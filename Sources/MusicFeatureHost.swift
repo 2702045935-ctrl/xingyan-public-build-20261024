@@ -1,5 +1,6 @@
 import Combine
 import Foundation
+import SwiftUI
 import UIKit
 import XingyanMusicFeature
 import XingyanStreamingCore
@@ -13,6 +14,7 @@ final class MusicFeatureHostAdapter: MusicFeatureHost {
     static let shared = MusicFeatureHostAdapter()
 
     private var callCancellable: AnyCancellable?
+    private weak var appState: AppState?
 
     private init() {
         Task { @MainActor [weak self] in
@@ -23,6 +25,11 @@ final class MusicFeatureHostAdapter: MusicFeatureHost {
                     MusicFeature.updateCallActive(phase == .active)
                 }
         }
+    }
+
+    @MainActor
+    func bind(_ state: AppState) {
+        appState = state
     }
 
     var authToken: String {
@@ -153,5 +160,24 @@ final class MusicFeatureHostAdapter: MusicFeatureHost {
         Task { @MainActor in
             PushCenter.forceMusicLandscape()
         }
+    }
+
+    @MainActor
+    func makeMusicForwardPicker(
+        items: [MusicForwardItem],
+        onComplete: @escaping () -> Void
+    ) -> AnyView {
+        let payload = items.map {
+            ForwardItem(
+                kind: $0.kind,
+                content: $0.content,
+                recordCount: $0.recordCount
+            )
+        }
+        let picker = ForwardPickerView(items: payload, onSent: onComplete)
+        if let appState {
+            return AnyView(picker.environmentObject(appState))
+        }
+        return AnyView(picker)
     }
 }

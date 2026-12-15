@@ -83,15 +83,17 @@ require(
 )
 require(
     "struct ScrollActiveGlassMask" in NAV
-    and "NativeComposerFrostedMaterial()\n                        .opacity(scheme == .dark ? 1 : 0.92)"
+    and "NativeComposerFrostedMaterial()\n                                .opacity(1)"
     in NAV
-    and "activeBaseOpacity ?? (scheme == .dark ? 0.50 : 0.58)" in NAV
-    and "base.opacity(scheme == .dark ? 0.24 : 0.24)" in NAV
+    and "NativeFrostedHeaderMaterial()\n                                .opacity(0.96)"
+    in NAV
+    and "activeBaseOpacity ?? (scheme == .dark ? 0.50 : 0.72)" in NAV
+    and "base.opacity(scheme == .dark ? 0.24 : 0.42)" in NAV
     and "base.opacity(scheme == .dark ? 0.10 : 0.06)" not in NAV
     and "ScrollActiveGlassMask(base: momentsBackground, active: solid)"
     in DISCOVER,
-    "the moments scroll mask must use ultra-thin native material and a "
-    "lighter tint wash instead of an opaque header color",
+    "the moments scroll mask must use stronger native material in light mode "
+    "while preserving the dark ultra-thin tint",
 )
 require(
     "enum MomentSemanticColor" in CORE

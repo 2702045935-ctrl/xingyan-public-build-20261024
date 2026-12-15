@@ -3557,40 +3557,17 @@ struct UnreadBadge: View {
                 .frame(minWidth: 18, minHeight: 18)
 
                 .background(Capsule().fill(ChatNotificationVisual.gradient))
-                .shadow(color: Color.black.opacity(0.12),
-                        radius: 1.8, y: 1)
-                .overlay(alignment: .topLeading) {
-                    Capsule()
-                        .fill(
-                            LinearGradient(
-                                colors: [
-                                    Color.white.opacity(0.42),
-                                    Color.white.opacity(0.04),
-                                    Color.clear
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .center
-                            )
-                        )
-                        .padding(1)
-                        .allowsHitTesting(false)
-                }
                 .overlay(Capsule().stroke(border, lineWidth: 1.2))
-                .overlay {
-                    Capsule()
-                        .inset(by: 0.7)
-                        .stroke(Color.white.opacity(0.15),
-                                lineWidth: 0.45)
-                        .allowsHitTesting(false)
-                }
+                .shadow(color: Color.black.opacity(0.07),
+                        radius: 1.2, y: 0.6)
         }
     }
 }
 
 enum ChatNotificationVisual {
-    static let ui = UIColor(hex: 0xFF3B30)
-    static let uiTop = UIColor(hex: 0xFF625A)
-    static let uiDepth = UIColor(hex: 0xC72820)
+    static let ui = UIColor(hex: 0xFA5151)
+    static let uiTop = UIColor(hex: 0xFF5E5E)
+    static let uiDepth = UIColor(hex: 0xEE4848)
     static var color: Color { Color(uiColor: ui) }
     static var gradient: LinearGradient {
         LinearGradient(
@@ -3599,8 +3576,8 @@ enum ChatNotificationVisual {
                 Color(uiColor: ui),
                 Color(uiColor: uiDepth)
             ],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
+            startPoint: .top,
+            endPoint: .bottom
         )
     }
 }
@@ -3611,34 +3588,27 @@ struct UnreadDot: View {
     var border: Color = C.cardBg
     var body: some View {
         Circle()
-            .fill(
-                RadialGradient(
-                    colors: [
-                        Color(uiColor: ChatNotificationVisual.uiTop),
-                        Color(uiColor: ChatNotificationVisual.ui),
-                        Color(uiColor: ChatNotificationVisual.uiDepth)
-                    ],
-                    center: UnitPoint(x: 0.34, y: 0.28),
-                    startRadius: 0,
-                    endRadius: size * 0.62
-                )
-            )
+            .fill(ChatNotificationVisual.gradient)
             .frame(width: size, height: size)
-            .overlay(alignment: .topLeading) {
+            .overlay(alignment: .top) {
                 Circle()
-                    .fill(Color.white.opacity(0.44))
-                    .frame(width: max(1.8, size * 0.22),
-                           height: max(1.8, size * 0.22))
-                    .offset(x: size * 0.18, y: size * 0.14)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(0.20),
+                                Color.clear
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                    .frame(width: size * 0.64,
+                           height: size * 0.32)
+                    .offset(y: size * 0.12)
+                    .allowsHitTesting(false)
             }
-            .overlay(Circle().stroke(border, lineWidth: 1.2))
-            .overlay {
-                Circle()
-                    .inset(by: 0.65)
-                    .stroke(Color.white.opacity(0.16),
-                            lineWidth: 0.4)
-            }
-            .shadow(color: .black.opacity(0.13), radius: 1.5, y: 1)
+            .overlay(Circle().stroke(border, lineWidth: 1.4))
+            .shadow(color: .black.opacity(0.07), radius: 1, y: 0.5)
     }
 }
 

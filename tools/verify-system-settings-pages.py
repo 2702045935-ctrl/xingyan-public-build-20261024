@@ -103,8 +103,10 @@ require(
     and "LazyVGrid(" in SHARE
     and "ShareActionTile(" in SHARE
     and "ShareSheetTheme" in SHARE
+    and "ShareSheetTheme.wechatGreen" in SHARE
+    and "struct SystemShareSheet" in SHARE
     and "UIActivityViewController(activityItems: items" in SHARE,
-    "share must use QQ's icon grid with the native activity fallback",
+    "share must use the quiet WeChat icon grid with the native activity fallback",
 )
 require(
     "List {" in PROFILE

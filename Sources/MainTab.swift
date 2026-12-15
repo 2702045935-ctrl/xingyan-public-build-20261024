@@ -904,31 +904,7 @@ private struct XingyanTabCountBadge: View {
             .frame(minWidth: 20, minHeight: 20)
             .background {
                 Capsule(style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                Color(uiColor: ChatNotificationVisual.uiTop),
-                                Color(uiColor: ChatNotificationVisual.ui),
-                                Color(uiColor: ChatNotificationVisual.uiDepth)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-            }
-            .overlay {
-                Capsule(style: .continuous)
-                    .stroke(
-                        LinearGradient(
-                            colors: [
-                                Color.white.opacity(0.58),
-                                Color.white.opacity(0.05)
-                            ],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        ),
-                        lineWidth: 0.7
-                    )
+                    .fill(ChatNotificationVisual.gradient)
             }
             .overlay {
                 Capsule(style: .continuous)
@@ -936,8 +912,6 @@ private struct XingyanTabCountBadge: View {
                             lineWidth: 1.8)
                     .padding(-1.8)
             }
-            .shadow(color: Color(uiColor: ChatNotificationVisual.uiDepth).opacity(0.28),
-                    radius: 5, y: 2)
             .offset(x: 7, y: -4)
             .accessibilityHidden(true)
     }
@@ -949,21 +923,7 @@ private struct XingyanTabDotBadge: View {
     var body: some View {
         ZStack {
             Circle()
-                .fill(ChatNotificationVisual.color.opacity(scheme == .dark ? 0.24 : 0.15))
-                .frame(width: 18, height: 18)
-
-            Circle()
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            Color(uiColor: ChatNotificationVisual.uiTop),
-                            Color(uiColor: ChatNotificationVisual.ui),
-                            Color(uiColor: ChatNotificationVisual.uiDepth)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
+                .fill(ChatNotificationVisual.gradient)
                 .frame(width: 12, height: 12)
                 .overlay {
                     Circle()
@@ -971,14 +931,6 @@ private struct XingyanTabDotBadge: View {
                                 lineWidth: 1.5)
                         .padding(-1.5)
                 }
-                .overlay(alignment: .topLeading) {
-                    Circle()
-                        .fill(Color.white.opacity(0.34))
-                        .frame(width: 3.5, height: 3.5)
-                        .offset(x: 2.2, y: 2.2)
-                }
-                .shadow(color: ChatNotificationVisual.color.opacity(0.30),
-                        radius: 4, y: 1.5)
         }
         .frame(width: 18, height: 18)
         .offset(x: 5, y: -3)
@@ -992,37 +944,7 @@ private struct XingyanWorldBadge: View {
     var body: some View {
         ZStack {
             Circle()
-                .stroke(
-                    AngularGradient(
-                        colors: [
-                            Color(uiColor: ChatNotificationVisual.uiTop).opacity(0.96),
-                            Color(uiColor: ChatNotificationVisual.uiDepth).opacity(0.32),
-                            ChatNotificationVisual.color.opacity(0.92),
-                            Color(uiColor: ChatNotificationVisual.uiTop).opacity(0.96)
-                        ],
-                        center: .center,
-                        angle: .degrees(18)
-                    ),
-                    lineWidth: 1.2
-                )
-                .frame(width: 20, height: 20)
-                .rotationEffect(.degrees(-24))
-                .shadow(color: ChatNotificationVisual.color.opacity(0.30),
-                        radius: 5, y: 1.5)
-
-            Circle()
-                .fill(
-                    RadialGradient(
-                        colors: [
-                            Color(uiColor: ChatNotificationVisual.uiTop),
-                            ChatNotificationVisual.color,
-                            Color(uiColor: ChatNotificationVisual.uiDepth)
-                        ],
-                        center: UnitPoint(x: 0.34, y: 0.28),
-                        startRadius: 0,
-                        endRadius: 9
-                    )
-                )
+                .fill(ChatNotificationVisual.gradient)
                 .frame(width: 13, height: 13)
                 .overlay {
                     Circle()
@@ -1035,11 +957,6 @@ private struct XingyanWorldBadge: View {
                 .font(.system(size: 5.6, weight: .bold))
                 .foregroundStyle(.white.opacity(0.96))
                 .offset(x: -0.3, y: -0.2)
-
-            Circle()
-                .fill(Color.white.opacity(0.34))
-                .frame(width: 2.4, height: 2.4)
-                .offset(x: 7.4, y: -7.2)
         }
         .frame(width: 20, height: 20)
         .offset(x: 6, y: -4)

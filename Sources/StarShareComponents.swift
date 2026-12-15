@@ -144,12 +144,12 @@ struct StarForwardSearch: View {
     @Binding var text: String
 
     var body: some View {
-        HStack(spacing: 9) {
+        HStack(spacing: 6) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(OrbitTheme.tertiary)
+                .font(.system(size: 13.5, weight: .medium))
+                .foregroundStyle(ShareSheetTheme.secondaryInk(.light))
             TextField(placeholder, text: $text)
-                .font(.system(size: 14.5))
+                .font(pf(15))
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
             if !text.isEmpty {
@@ -158,32 +158,17 @@ struct StarForwardSearch: View {
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .font(.system(size: 15))
-                        .foregroundStyle(OrbitTheme.tertiary)
+                        .foregroundStyle(C.searchIcon2)
                 }
                 .buttonStyle(.plain)
             }
         }
-        .padding(.horizontal, 13)
-        .frame(height: 43)
-        .background {
-            ZStack {
-                NativeMediaGlassSurface(
-                    shape: AnyShape(
-                        RoundedRectangle(cornerRadius: 14,
-                                         style: .continuous)
-                    ),
-                    interactive: true,
-                    showsEdge: false
-                )
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(OrbitTheme.raised.opacity(0.48))
-            }
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(OrbitTheme.divider, lineWidth: 0.7)
-        }
+        .padding(.horizontal, 10)
+        .frame(height: 36)
+        .background(
+            C.searchBg,
+            in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+        )
     }
 }
 
@@ -194,41 +179,34 @@ struct StarForwardQuickTarget: View {
     let selected: Bool
 
     var body: some View {
-        VStack(spacing: 7) {
-            ZStack {
-                Circle()
-                    .fill(selected ? OrbitTheme.jadeSoft : OrbitTheme.field)
-                    .frame(width: 58, height: 58)
-                Avatar(path: avatar,
-                       size: 48,
-                       radius: 15,
-                       circle: true,
-                       group: isGroup)
+        VStack(spacing: 6) {
+            ZStack(alignment: .bottomTrailing) {
+                Avatar(
+                    path: avatar,
+                    size: 48,
+                    radius: isGroup ? 10 : 24,
+                    circle: !isGroup,
+                    group: isGroup
+                )
                 if selected {
                     Circle()
-                        .fill(OrbitTheme.jade)
+                        .fill(ShareSheetTheme.wechatGreen)
                         .frame(width: 18, height: 18)
                         .overlay {
                             Image(systemName: "checkmark")
                                 .font(.system(size: 9, weight: .bold))
                                 .foregroundStyle(.white)
                         }
-                        .overlay(Circle().stroke(OrbitTheme.canvas, lineWidth: 2))
-                        .offset(x: 22, y: 20)
+                        .overlay(Circle().stroke(C.pageBg, lineWidth: 2))
+                        .offset(x: 3, y: 3)
                 }
-            }
-            .overlay {
-                Circle()
-                    .stroke(selected ? OrbitTheme.jade.opacity(0.42) : OrbitTheme.divider,
-                            lineWidth: 0.8)
-                    .frame(width: 58, height: 58)
             }
 
             Text(name)
-                .font(pfStyled(size: 10.5, weight: selected ? .semibold : .medium))
-                .foregroundStyle(selected ? OrbitTheme.jade : OrbitTheme.secondary)
+                .font(pf(11, selected ? .medium : .regular))
+                .foregroundStyle(C.label)
                 .lineLimit(1)
-                .frame(width: 66)
+                .frame(width: 62)
         }
         .contentShape(Rectangle())
     }
@@ -247,33 +225,26 @@ struct StarForwardTargetRow: View {
     var body: some View {
         HStack(spacing: 12) {
             Avatar(path: avatar,
-                   size: 50,
-                   radius: 16,
+                   size: 48,
+                   radius: isGroup ? 10 : 24,
+                   circle: !isGroup,
                    group: isGroup)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .stroke(selected ? OrbitTheme.jade.opacity(0.45) : OrbitTheme.divider,
-                                lineWidth: 0.8)
-                }
 
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(name)
-                        .font(pfStyled(size: 15.5, weight: .semibold))
-                        .foregroundStyle(OrbitTheme.ink)
+                        .font(pf(16))
+                        .foregroundStyle(C.label)
                         .lineLimit(1)
                     if let countBadge, !countBadge.isEmpty {
                         Text(countBadge)
-                            .font(pfStyled(size: 9, weight: .bold))
-                            .foregroundStyle(OrbitTheme.jade)
-                            .padding(.horizontal, 6)
-                            .frame(height: 17)
-                            .background(Capsule().fill(OrbitTheme.jadeSoft))
+                            .font(pf(10.5))
+                            .foregroundStyle(C.subLabel)
                     }
                 }
                 Text(subtitle)
-                    .font(pfStyled(size: 11.5))
-                    .foregroundStyle(OrbitTheme.secondary)
+                    .font(pf(12.5))
+                    .foregroundStyle(C.subLabel)
                     .lineLimit(1)
             }
 
@@ -281,62 +252,27 @@ struct StarForwardTargetRow: View {
 
             if loading {
                 ProgressView()
-                    .tint(OrbitTheme.jade)
+                    .tint(ShareSheetTheme.wechatGreen)
                     .scaleEffect(0.82)
                     .frame(width: 28, height: 28)
             } else if selecting {
-                ZStack {
-                    Circle()
-                        .fill(selected ? OrbitTheme.jade : Color.clear)
-                        .frame(width: 24, height: 24)
-                    Circle()
-                        .stroke(selected ? OrbitTheme.jade : OrbitTheme.tertiary.opacity(0.55),
-                                lineWidth: 1.2)
-                        .frame(width: 24, height: 24)
-                    if selected {
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(.white)
-                    }
-                }
+                SelectionCheck(
+                    selected: selected,
+                    size: 22,
+                    tint: ShareSheetTheme.wechatGreen
+                )
             } else {
                 Image(systemName: "arrow.up.right")
                     .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(OrbitTheme.jade)
+                    .foregroundStyle(C.subLabel)
                     .frame(width: 28, height: 28)
-                    .background(Circle().fill(OrbitTheme.jadeSoft))
+                    .background(Circle().fill(C.controlSurface))
             }
         }
-        .padding(.horizontal, 12)
-        .frame(height: 72)
-        .background {
-            ZStack {
-                NativeMediaGlassSurface(
-                    shape: AnyShape(
-                        RoundedRectangle(cornerRadius: 18,
-                                         style: .continuous)
-                    ),
-                    interactive: true,
-                    showsEdge: false
-                )
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(
-                        selected
-                            ? OrbitTheme.jadeSoft.opacity(0.58)
-                            : OrbitTheme.raised.opacity(0.44)
-                    )
-            }
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(selected ? OrbitTheme.jade.opacity(0.34) : OrbitTheme.divider,
-                        lineWidth: selected ? 1 : 0.7)
-        }
-        .shadow(color: Color.black.opacity(selected ? 0.045 : 0.025),
-                radius: 9,
-                y: 3)
-        .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .padding(.horizontal, 16)
+        .frame(height: 64)
+        .background(C.cardBg)
+        .contentShape(Rectangle())
     }
 }
 
@@ -344,22 +280,11 @@ struct StarForwardEmpty: View {
     let text: String
 
     var body: some View {
-        VStack(spacing: 10) {
-            ZStack {
-                Circle()
-                    .stroke(OrbitTheme.jade.opacity(0.16),
-                            style: StrokeStyle(lineWidth: 0.8, dash: [3, 5]))
-                    .frame(width: 70, height: 70)
-                Image(systemName: "point.3.connected.trianglepath.dotted")
-                    .font(.system(size: 25, weight: .light))
-                    .foregroundStyle(OrbitTheme.jade.opacity(0.66))
-            }
-            Text(text)
-                .font(pfStyled(size: 12.5))
-                .foregroundStyle(OrbitTheme.secondary)
-                .multilineTextAlignment(.center)
-        }
+        Text(text)
+            .font(pf(14))
+            .foregroundStyle(C.subLabel)
+            .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 34)
+        .padding(.vertical, 54)
     }
 }

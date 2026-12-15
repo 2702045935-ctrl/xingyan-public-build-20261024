@@ -14,6 +14,18 @@ import UniformTypeIdentifiers
 /// The only contract the host app needs to provide to the music feature.
 /// Playback, page state, curation, persistence and UI all live inside this
 /// module; the host only supplies account-scoped transport primitives.
+public struct MusicForwardItem: Hashable {
+    public var kind: String
+    public var content: String
+    public var recordCount: Int?
+
+    public init(kind: String, content: String, recordCount: Int? = nil) {
+        self.kind = kind
+        self.content = content
+        self.recordCount = recordCount
+    }
+}
+
 public protocol MusicFeatureHost: AnyObject {
     var authToken: String { get }
     var cacheNamespace: String { get }
@@ -56,12 +68,20 @@ public protocol MusicFeatureHost: AnyObject {
     func setMusicLandscape(_ landscape: Bool)
     func forceMusicPortrait()
     func forceMusicLandscape()
+    @MainActor
+    func makeMusicForwardPicker(items: [MusicForwardItem],
+                                onComplete: @escaping () -> Void) -> AnyView
 }
 
 extension MusicFeatureHost {
     public func setMusicLandscape(_ landscape: Bool) {}
     public func forceMusicPortrait() { setMusicLandscape(false) }
     public func forceMusicLandscape() { setMusicLandscape(true) }
+    @MainActor
+    public func makeMusicForwardPicker(items: [MusicForwardItem],
+                                       onComplete: @escaping () -> Void) -> AnyView {
+        AnyView(EmptyView())
+    }
 }
 
 enum MusicFeatureNotifications {
@@ -1046,48 +1066,52 @@ struct ShareSheet: UIViewControllerRepresentable {
                                 context: Context) {}
 }
 
-struct ForwardItem {
-    var kind: String
-    var content: String
-}
-
-struct ForwardPickerView: View {
-    let items: [ForwardItem]
-    let onComplete: () -> Void
+public struct MusicForwardSheet: View {
     @Environment(\.dismiss) private var dismiss
+    let items: [MusicForwardItem]
+    let onComplete: () -> Void
 
-    init(items: [ForwardItem],
-         onComplete: @escaping () -> Void) {
+    public init(items: [MusicForwardItem],
+                onComplete: @escaping () -> Void) {
         self.items = items
         self.onComplete = onComplete
     }
 
-    var body: some View {
-        NavigationStack {
-            VStack(spacing: 16) {
-                Image(systemName: "paperplane.fill")
-                    .font(.system(size: 34, weight: .light))
-                    .foregroundStyle(C.green)
-                Text("转发音乐")
-                    .font(pf(19, .semibold))
-                Text("音乐卡已准备好，可转发到聊天。")
-                    .font(pf(13))
-                    .foregroundStyle(C.subLabel)
-                Spacer()
+    public var body: some View {
+        Group {
+            if let host = MusicFeatureBridge.shared.host {
+                host.makeMusicForwardPicker(
+                    items: items,
+                    onComplete: onComplete
+                )
+            } else {
+                fallback
             }
-            .padding(.top, 48)
-            .navigationTitle("转发")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("完成") {
-                        onComplete()
-                        dismiss()
-                    }
-                }
+        }
+    }
+
+    private var fallback: some View {
+        VStack(spacing: 16) {
+            Image(systemName: "message")
+                .font(.system(size: 32, weight: .light))
+                .foregroundStyle(C.green)
+            Text(Tr("暂无可选会话"))
+                .font(pf(17, .semibold))
+            Text(Tr("连接恢复后即可转发给朋友"))
+                .font(pf(13))
+                .foregroundStyle(C.subLabel)
+            Spacer(minLength: 0)
+        }
+        .padding(.top, 48)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(C.pageBg.ignoresSafeArea())
+        .overlay(alignment: .topLeading) {
+            VStack(spacing: 16) {
+                Button(Tr("取消")) { dismiss() }
+                    .font(pf(16))
+                    .foregroundStyle(C.label)
+                    .frame(minWidth: 62, minHeight: 44, alignment: .leading)
+                    .padding(.leading, 16)
             }
         }
     }

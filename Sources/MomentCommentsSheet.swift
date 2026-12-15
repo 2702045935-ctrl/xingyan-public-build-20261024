@@ -308,7 +308,7 @@ struct MomentCommentsSheet: View {
     }
 
     private var sheetSurface: Color {
-        Color.dyn(0xFFFFFF, 0x000000)
+        Color.dyn(0xFFFFFF, 0x191919)
     }
 
     private var frostedCard: some View {

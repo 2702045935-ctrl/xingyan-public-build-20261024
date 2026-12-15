@@ -51,6 +51,14 @@ require(
     "the conversation list must use its solid frosted page tint instead of the generic gradient",
 )
 require(
+    "if baseFrosted {\n                                    NativeFrostedHeaderMaterial()"
+    in NAV
+    and "base.opacity(baseFrosted ? 0.48 : 0.10)" in NAV
+    and "base.opacity(baseFrosted ? 0.24 : 0.04)" in NAV,
+    "the light conversation top mask must use the thicker system header "
+    "material and a measured wash instead of remaining nearly transparent",
+)
+require(
     "table.topEdgeEffect.style = .hard" in NATIVE_LIST
     and "table.topEdgeEffect.isHidden = true" in NATIVE_LIST
     and "scrollView.topEdgeEffect.isHidden = hidden" not in NATIVE_LIST

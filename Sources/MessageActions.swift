@@ -163,212 +163,270 @@ struct ForwardPickerView: View {
         return Tr("共") + " \(items.count) " + Tr("条内容")
     }
 
-    private var recentChats: [Chat] {
-        keyword.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            ? Array(list.prefix(6))
-            : []
-    }
+    private var pageCanvas: Color { C.pageBg }
+    private var pageChrome: Color { Color.dyn(0xF2F2F7, 0x151517) }
+    private var searchFill: Color { Color.dyn(0xF7F7F7, 0x2C2C2E) }
+    private var pageRule: Color { Color.dyn(0xE5E5E5, 0x2C2C2E) }
 
     var body: some View {
         VStack(spacing: 0) {
-            NavBar(title: Tr("转发给朋友"), back: { dismiss() }) {
-                Button {
-                    if !picked.isEmpty {
-                        withAnimation(.easeOut(duration: 0.18)) { picked.removeAll() }
-                    } else {
-                        dismiss()
-                    }
-                } label: {
-                    Text(picked.isEmpty ? Tr("取消") : Tr("清空"))
-                        .font(pfStyled(size: 13.5, weight: .semibold))
-                        .foregroundStyle(picked.isEmpty ? OrbitTheme.secondary : OrbitTheme.jade)
-                        .padding(.horizontal, 12)
-                        .frame(height: 32)
-                }
-                .buttonStyle(.plain)
+            pickerTopBar
+
+            pickerSearch
+                .padding(.horizontal, 8)
+                .padding(.top, 4)
+                .padding(.bottom, 14)
+                .background(pageChrome.ignoresSafeArea(edges: .top))
+
+            if !selectedChats.isEmpty {
+                selectedChatsStrip
             }
 
             ScrollView(showsIndicators: false) {
-                LazyVStack(alignment: .leading, spacing: 14) {
-                    StarForwardHero(
-                        symbol: "paperplane.fill",
-                        kicker: "STAR ROUTE",
-                        title: Tr("把星光送到"),
-                        subtitle: Tr("选择会话即可转发，原内容会完整保留"),
-                        badge: contentSummary
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    pickerSectionTitle(
+                        keyword.trimmingCharacters(
+                            in: .whitespacesAndNewlines
+                        ).isEmpty ? Tr("选择聊天") : Tr("搜索结果")
                     )
-
-                    StarForwardSearch(placeholder: Tr("搜索会话或消息"), text: $keyword)
-
-                    if !recentChats.isEmpty {
-                        VStack(alignment: .leading, spacing: 10) {
-                            OrbitSectionLabel(text: Tr("常联系"), count: recentChats.count)
-                            ScrollView(.horizontal, showsIndicators: false) {
-                                HStack(alignment: .top, spacing: 13) {
-                                    ForEach(recentChats) { chat in
-                                        Button {
-                                            toggle(chat.id)
-                                        } label: {
-                                            StarForwardQuickTarget(
-                                                name: chat.name,
-                                                avatar: chat.avatar ?? "",
-                                                isGroup: chat.type == "group",
-                                                selected: picked.contains(chat.id)
-                                            )
-                                        }
-                                        .buttonStyle(.plain)
-                                    }
-                                }
-                                .padding(.horizontal, 1)
-                                .padding(.vertical, 2)
+                    if list.isEmpty {
+                        Text(Tr("没有找到匹配的会话"))
+                            .font(pf(15))
+                            .foregroundColor(C.subLabel)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 120)
+                    } else {
+                        ForEach(list) { chat in
+                            Button {
+                                toggle(chat.id)
+                            } label: {
+                                chatRow(chat)
                             }
+                            .buttonStyle(MenuPressStyle())
+                            .accessibilityAddTraits(
+                                picked.contains(chat.id) ? .isSelected : []
+                            )
                         }
                     }
 
-                    VStack(alignment: .leading, spacing: 9) {
-                        OrbitSectionLabel(
-                            text: keyword.isEmpty ? Tr("全部会话") : Tr("搜索结果"),
-                            count: list.count
-                        )
-
-                        if list.isEmpty {
-                            StarForwardEmpty(text: Tr("没有找到匹配的会话"))
-                        } else {
-                            ForEach(list) { chat in
-                                Button {
-                                    toggle(chat.id)
-                                } label: {
-                                    StarForwardTargetRow(
-                                        name: chat.name,
-                                        subtitle: subtitle(for: chat),
-                                        avatar: chat.avatar ?? "",
-                                        isGroup: chat.type == "group",
-                                        selected: picked.contains(chat.id),
-                                        countBadge: badge(for: chat)
-                                    )
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                    }
+                    Spacer(minLength: max(24, L.safeBottom))
                 }
-                .padding(.horizontal, 14)
-                .padding(.top, 4)
-                .padding(.bottom, 18)
             }
         }
-        .background {
-            StarRouteBackdrop()
-        }
+        .background(pageCanvas.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
-        .safeAreaInset(edge: .bottom) {
-            sendDock
-        }
         .swipeBack { dismiss() }
     }
 
-    private var sendDock: some View {
-        VStack(spacing: 10) {
-            if !selectedChats.isEmpty {
-                HStack(spacing: 8) {
-                    HStack(spacing: -7) {
-                        ForEach(Array(selectedChats.prefix(4))) { chat in
-                            Avatar(path: chat.avatar ?? "",
-                                   size: 25,
-                                   radius: 8,
-                                   circle: true,
-                                   group: chat.type == "group")
-                                .overlay(Circle().stroke(OrbitTheme.raised, lineWidth: 1.5))
-                        }
-                    }
-                    Text(Tr("已选") + " \(selectedChats.count) " + Tr("个会话"))
-                        .font(pfStyled(size: 12, weight: .medium))
-                        .foregroundStyle(OrbitTheme.secondary)
-                    Spacer(minLength: 6)
-                    Button {
-                        withAnimation(.easeOut(duration: 0.18)) { picked.removeAll() }
-                    } label: {
-                        Text(Tr("清空"))
-                            .font(pfStyled(size: 11.5, weight: .medium))
-                            .foregroundStyle(OrbitTheme.tertiary)
-                    }
-                    .buttonStyle(.plain)
-                }
-                .transition(.opacity.combined(with: .move(edge: .bottom)))
-            }
+    private var pickerTopBar: some View {
+        ZStack {
+            Text(Tr("转发给朋友"))
+                .font(pf(17, .semibold))
+                .foregroundStyle(C.label)
 
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(picked.isEmpty ? Tr("选择一个会话") : Tr("准备发送"))
-                        .font(pfStyled(size: 14, weight: .semibold))
-                        .foregroundStyle(OrbitTheme.ink)
-                    Text(contentSummary)
-                        .font(pfStyled(size: 10.5))
-                        .foregroundStyle(OrbitTheme.secondary)
+            HStack(spacing: 0) {
+                Button { dismiss() } label: {
+                    Text(Tr("取消"))
+                        .font(pf(16))
+                        .foregroundStyle(C.label)
+                        .frame(minWidth: 62, minHeight: 44, alignment: .leading)
                 }
-                Spacer(minLength: 8)
+                .buttonStyle(.plain)
+
+                Spacer(minLength: 0)
+
                 Button {
                     sendSelected()
                 } label: {
-                    HStack(spacing: 7) {
+                    Group {
                         if sending {
                             ProgressView()
-                                .tint(.white)
-                                .scaleEffect(0.72)
+                                .controlSize(.small)
                         } else {
-                            Image(systemName: "paperplane.fill")
-                                .font(.system(size: 12.5, weight: .semibold))
-                        }
-                        Text(sending ? Tr("发送中…") : Tr("发送"))
-                            .font(pfStyled(size: 14.5, weight: .semibold))
-                    }
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 19)
-                    .frame(height: 42)
-                    .background {
-                        Capsule()
-                            .fill(
-                                LinearGradient(
-                                    colors: picked.isEmpty || sending
-                                        ? [OrbitTheme.tertiary.opacity(0.55), OrbitTheme.tertiary.opacity(0.42)]
-                                        : [OrbitTheme.jade, OrbitTheme.jadeDeep],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
+                            Text(picked.isEmpty
+                                 ? Tr("发送")
+                                 : Tr("发送") + "(\(picked.count))")
+                                .font(pf(16, .semibold))
+                                .foregroundStyle(
+                                    picked.isEmpty
+                                        ? C.subLabel
+                                        : GroupInviteVisual.accent
                                 )
-                            )
+                        }
                     }
-                    .shadow(color: picked.isEmpty ? .clear : OrbitTheme.jade.opacity(0.24),
-                            radius: 9,
-                            y: 4)
+                    .frame(minWidth: 62, minHeight: 44, alignment: .trailing)
                 }
                 .buttonStyle(.plain)
                 .disabled(picked.isEmpty || sending)
             }
+            .padding(.horizontal, 16)
         }
-        .padding(.horizontal, 13)
-        .padding(.top, 10)
-        .padding(.bottom, max(8, L.safeBottom * 0.32))
-        .background {
-            ZStack {
-                NativeMediaGlassSurface(
-                    shape: AnyShape(Rectangle()),
-                    interactive: true,
-                    showsEdge: false
-                )
-                C.floatingSurface.opacity(0.54)
+        .frame(height: 44)
+        .background(pageChrome)
+    }
+
+    private var pickerSearch: some View {
+        HStack(spacing: 6) {
+            Spacer(minLength: 0)
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 15, weight: .medium))
+                .foregroundColor(C.subLabel)
+            TextField(Tr("搜索"), text: $keyword)
+                .font(pf(15))
+                .foregroundColor(C.label)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 180)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 14)
+        .frame(height: 36)
+        .background(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(searchFill)
+        )
+    }
+
+    private var selectedChatsStrip: some View {
+        let visible = Array(selectedChats.prefix(24))
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Text(String(format: Tr("已选择 %d 个聊天"), picked.count))
+                    .font(pf(12.5, .semibold))
+                    .foregroundColor(C.subLabel)
+                Spacer(minLength: 0)
+                Button {
+                    withAnimation(.easeOut(duration: 0.18)) {
+                        picked.removeAll()
+                    }
+                } label: {
+                    Text(Tr("清除"))
+                        .font(pf(12.5, .semibold))
+                        .foregroundColor(C.green)
+                        .padding(.horizontal, 9)
+                        .frame(height: 28)
+                        .background(Capsule().fill(C.green.opacity(0.09)))
+                }
+                .buttonStyle(MenuPressStyle())
+            }
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(visible) { chat in
+                        Button {
+                            toggle(chat.id)
+                        } label: {
+                            HStack(spacing: 7) {
+                                pickerAvatar(chat, size: 30)
+                                Text(chat.name)
+                                    .font(pf(13, .medium))
+                                    .foregroundColor(C.label)
+                                    .lineLimit(1)
+                                Image(systemName: "xmark")
+                                    .font(.system(size: 8.5, weight: .bold))
+                                    .foregroundColor(C.subLabel)
+                            }
+                            .padding(.leading, 4)
+                            .padding(.trailing, 10)
+                            .frame(height: 38)
+                            .background(
+                                Capsule().fill(
+                                    Color.dyn(0xF2F2F7, 0x2C2C2E)
+                                )
+                            )
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    if selectedChats.count > visible.count {
+                        Text("+\(selectedChats.count - visible.count)")
+                            .font(pf(12.5, .semibold))
+                            .foregroundColor(C.green)
+                            .padding(.horizontal, 12)
+                            .frame(height: 38)
+                            .background(C.green.opacity(0.09), in: Capsule())
+                    }
+                }
             }
         }
-        .overlay(alignment: .top) {
-            Rectangle()
-                .fill(OrbitTheme.divider.opacity(0.7))
-                .frame(height: 0.5)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(C.cardBg)
+    }
+
+    private func pickerSectionTitle(_ title: String) -> some View {
+        Text(title)
+            .font(pf(13))
+            .foregroundColor(C.subLabel)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.leading, 16)
+            .frame(height: 33)
+            .background(pageChrome)
+    }
+
+    private func chatRow(_ chat: Chat) -> some View {
+        let selected = picked.contains(chat.id)
+        return HStack(spacing: 0) {
+            SelectionCheck(
+                selected: selected,
+                size: 24,
+                tint: GroupInviteVisual.accent,
+                idleInk: C.subLabel
+            )
+            .padding(.leading, 16)
+
+            pickerAvatar(chat, size: 40)
+                .padding(.leading, 16)
+
+            Text(chat.name)
+                .font(pf(16))
+                .foregroundColor(C.label)
+                .lineLimit(1)
+                .layoutPriority(1)
+                .padding(.leading, 13)
+
+            Spacer(minLength: 8)
         }
-        .animation(.spring(response: 0.28, dampingFraction: 0.86), value: picked.count)
+        .padding(.trailing, 18)
+        .frame(height: 64)
+        .background(pageCanvas)
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(pageRule)
+                .frame(height: 0.5)
+                .padding(.leading, 109)
+        }
+        .contentShape(Rectangle())
+    }
+
+    @ViewBuilder
+    private func pickerAvatar(_ chat: Chat, size: CGFloat) -> some View {
+        let raw = (chat.avatar ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let group = chat.type == "group"
+            || (chat.memberCount ?? 0) > 2
+        if group && (raw.isEmpty || raw.contains("/uploads/group-")) {
+            GroupAvatarMosaic(
+                chatId: chat.id,
+                memberIds: chat.memberIds ?? [],
+                size: size,
+                radius: size * 0.15,
+                sphereIntensity: 0
+            )
+        } else {
+            Avatar(
+                path: raw,
+                size: size,
+                radius: group ? size * 0.15 : size / 2,
+                circle: !group,
+                group: group
+            )
+        }
     }
 
     private func toggle(_ id: String) {
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
-        withAnimation(.spring(response: 0.25, dampingFraction: 0.84)) {
+        SystemHaptics.selection()
+        withAnimation(.easeOut(duration: 0.14)) {
             if picked.contains(id) { picked.remove(id) } else { picked.insert(id) }
         }
     }

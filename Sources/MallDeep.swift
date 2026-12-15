@@ -632,111 +632,94 @@ struct DDShareSheet: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(Tr("分享商品"))
-                        .font(pf(20, .bold))
-                        .foregroundColor(ShareSheetTheme.ink(scheme))
-                    Text(Tr("把好物发送给朋友或更多应用"))
-                        .font(pf(11.5))
-                        .foregroundColor(ShareSheetTheme.secondaryInk(scheme))
+            ZStack {
+                Text(Tr("分享到"))
+                    .font(pf(17, .semibold))
+                    .foregroundColor(C.label)
+                HStack {
+                    Spacer(minLength: 0)
+                    Button { dismiss() } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(C.subLabel)
+                            .frame(width: 36, height: 36)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Tr("关闭"))
                 }
-                Spacer(minLength: 0)
-                Button { dismiss() } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundColor(ShareSheetTheme.secondaryInk(scheme))
-                        .frame(width: 34, height: 34)
-                        .background { NativeMediaGlassCircleBackground() }
-                }
-                .buttonStyle(.plain)
             }
-            .padding(.horizontal, 18)
-            .padding(.top, 18)
-            .padding(.bottom, 14)
+            .padding(.horizontal, 16)
+            .padding(.top, 10)
+            .padding(.bottom, 8)
 
             SharePreviewCard {
-                HStack(spacing: 13) {
-                    DDThumb(em: product.em, size: 76, radius: 13, img: product.img)
-                    VStack(alignment: .leading, spacing: 7) {
-                        Text(Tr("商品"))
-                            .font(pfStyled(size: 9, weight: .bold))
-                            .tracking(1.1)
-                            .foregroundColor(ShareSheetTheme.accent)
+                HStack(spacing: 11) {
+                    DDThumb(em: product.em, size: 54, radius: 8,
+                            img: product.img)
+                    VStack(alignment: .leading, spacing: 4) {
                         Text(product.title)
-                            .font(pf(14.5, .semibold))
-                            .foregroundColor(ShareSheetTheme.ink(scheme))
-                            .lineLimit(3)
-                        DDPrice(value: product.price, size: 15)
+                            .font(pf(15, .semibold))
+                            .foregroundColor(C.label)
+                            .lineLimit(2)
+                        DDPrice(value: product.price, size: 12.5)
                     }
                     Spacer(minLength: 0)
                 }
             }
             .padding(.horizontal, 16)
 
-            ShareBrandRail { brand in
-                let payload = "https://aa.x8iu.com/#mall/" + product.id + "\n" + product.title
-                let opened = ShareBrandAction.open(brand, text: payload)
-                dismiss()
-                if !opened {
-                    app.show(Tr("内容已复制，请确认已安装") + Tr(brand.label))
-                }
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 16)
-
-            Text(Tr("更多操作"))
-                .font(pf(12, .semibold))
-                .foregroundStyle(ShareSheetTheme.secondaryInk(scheme))
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 16)
-                .padding(.top, 16)
-
-            HStack(alignment: .top, spacing: 8) {
+            LazyVGrid(
+                columns: Array(
+                    repeating: GridItem(.flexible(), spacing: 8),
+                    count: 4
+                ),
+                spacing: 14
+            ) {
                 ShareActionTile(title: "转发给朋友",
-                                subtitle: "星言好友",
-                                symbol: "paperplane.fill",
-                                tint: ShareSheetTheme.accent) {
+                                symbol: "message.fill",
+                                tint: ShareSheetTheme.wechatGreen) {
                     showForward = true
                 }
                 ShareActionTile(title: "复制链接",
-                                subtitle: "发送或粘贴",
-                                symbol: "link",
-                                tint: ShareSheetTheme.secondaryAccent) {
+                                symbol: "doc.on.doc",
+                                tint: Color(hex: 0x2F80ED)) {
                     copyLink()
                 }
-                ShareActionTile(title: "系统分享",
-                                subtitle: "更多应用",
-                                symbol: "square.and.arrow.up",
-                                tint: Color(hex: 0x2B8CF6)) {
+                ShareActionTile(title: "更多",
+                                symbol: "ellipsis",
+                                tint: Color(hex: 0x8E8E93)) {
                     showSystemShare = true
                 }
-                Spacer(minLength: 0)
             }
             .padding(.horizontal, 16)
-            .padding(.top, 18)
+            .padding(.top, 12)
 
             Button { dismiss() } label: {
                 Text(Tr("取消"))
-                    .font(pf(16, .semibold))
-                    .foregroundColor(ShareSheetTheme.ink(scheme))
+                    .font(pf(16, .medium))
+                    .foregroundColor(C.label)
                     .frame(maxWidth: .infinity)
                     .frame(height: 52)
                     .background {
-                        NativeMediaGlassSurface(
-                            shape: AnyShape(Rectangle()),
-                            interactive: true,
-                            showsEdge: false
-                        )
+                        RoundedRectangle(cornerRadius: 12,
+                                         style: .continuous)
+                            .fill(C.cardBg)
+                    }
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 12,
+                                         style: .continuous)
+                            .stroke(C.hairline, lineWidth: 0.6)
                     }
             }
-            .buttonStyle(.plain)
-            .padding(.top, 18)
+            .buttonStyle(MenuPressStyle())
+            .padding(.horizontal, 12)
+            .padding(.top, 8)
+            .padding(.bottom, max(10, L.safeBottom))
         }
         .background(ShareSheetTheme.pageBackdrop(scheme).ignoresSafeArea())
-        .shareSheetTranslucentBackground()
         .presentationDragIndicator(.hidden)
-        .presentationDetents([.fraction(0.72), .large])
+        .presentationDetents([.height(380)])
         .sheet(isPresented: $showForward) {
             ForwardPickerView(items: [ForwardItem(kind: "mall", content: mallCardJSON)]) {
                 dismiss()
@@ -744,7 +727,7 @@ struct DDShareSheet: View {
             .environmentObject(app)
         }
         .sheet(isPresented: $showSystemShare) {
-            ShareSheet(items: [
+            SystemShareSheet(items: [
                 "https://aa.x8iu.com/#mall/" + product.id,
                 product.title
             ])

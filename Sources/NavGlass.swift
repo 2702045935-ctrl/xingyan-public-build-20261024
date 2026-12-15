@@ -408,23 +408,29 @@ struct NativeTopGlassMask: View {
                                 }
                             }
                         } else {
-                            NativeComposerFrostedMaterial()
-                                .opacity(
-                                    reduceTransparency
-                                        ? 1
-                                        : (baseFrosted ? 0.96 : 0.78)
-                                            * materialOpacity
-                                )
+                            Group {
+                                if baseFrosted {
+                                    NativeFrostedHeaderMaterial()
+                                } else {
+                                    NativeComposerFrostedMaterial()
+                                }
+                            }
+                            .opacity(
+                                reduceTransparency
+                                    ? 1
+                                    : (baseFrosted ? 0.96 : 0.78)
+                                        * materialOpacity
+                            )
                         }
                         if scheme != .dark && !reduceTransparency {
                             LinearGradient(
                                 stops: [
                                     .init(
-                                        color: base.opacity(baseFrosted ? 0.22 : 0.10),
+                                        color: base.opacity(baseFrosted ? 0.48 : 0.10),
                                         location: 0
                                     ),
                                     .init(
-                                        color: base.opacity(baseFrosted ? 0.10 : 0.04),
+                                        color: base.opacity(baseFrosted ? 0.24 : 0.04),
                                         location: 0.62
                                     ),
                                     .init(color: .clear, location: 1)
@@ -678,15 +684,22 @@ struct ScrollActiveGlassMask: View {
 
             if !reduceTransparency {
                 ZStack(alignment: .bottom) {
-                    NativeComposerFrostedMaterial()
-                        .opacity(scheme == .dark ? 1 : 0.92)
+                    Group {
+                        if scheme == .dark {
+                            NativeComposerFrostedMaterial()
+                                .opacity(1)
+                        } else {
+                            NativeFrostedHeaderMaterial()
+                                .opacity(0.96)
+                        }
+                    }
                     LinearGradient(
                         stops: [
                             .init(color: base.opacity(
-                                activeBaseOpacity ?? (scheme == .dark ? 0.50 : 0.58)
+                                activeBaseOpacity ?? (scheme == .dark ? 0.50 : 0.72)
                             ),
                                   location: 0),
-                            .init(color: base.opacity(scheme == .dark ? 0.24 : 0.24),
+                            .init(color: base.opacity(scheme == .dark ? 0.24 : 0.42),
                                   location: 0.64),
                             .init(color: .clear, location: 1)
                         ],

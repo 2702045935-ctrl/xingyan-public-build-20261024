@@ -213,11 +213,12 @@ struct ShareFile: Identifiable {
 }
 
 /// Shared visual language for every outbound share surface in the app.
-/// The hierarchy follows QQ: compact content preview, app grid, utility
-/// icon grid, then one explicit cancel action.
+/// The hierarchy follows WeChat: compact preview, a single action grid,
+/// then one separated cancel action.
 enum ShareSheetTheme {
-    static var accent: Color { Color.dyn(0x0099FF, 0x4CB8FF) }
-    static var secondaryAccent: Color { Color.dyn(0x5B6EF5, 0x8B9AFF) }
+    static let wechatGreen = Color.dyn(0x07C160, 0x2ABE72)
+    static var accent: Color { wechatGreen }
+    static var secondaryAccent: Color { Color.dyn(0x576B95, 0x7D90A9) }
 
     static func page(_ scheme: ColorScheme) -> Color {
         C.pageBg
@@ -225,15 +226,7 @@ enum ShareSheetTheme {
 
     @ViewBuilder
     static func pageBackdrop(_ scheme: ColorScheme) -> some View {
-        ZStack {
-            NativeMediaGlassSurface(
-                shape: AnyShape(Rectangle()),
-                interactive: false,
-                showsEdge: false
-            )
-            Rectangle()
-                .fill(page(scheme).opacity(scheme == .dark ? 0.68 : 0.74))
-        }
+        page(scheme).ignoresSafeArea()
     }
 
     static func card(_ scheme: ColorScheme) -> Color {
@@ -253,8 +246,8 @@ extension View {
     @ViewBuilder
     func shareSheetTranslucentBackground() -> some View {
         if #available(iOS 16.4, *) {
-            presentationBackground(.clear)
-                .presentationCornerRadius(30)
+            presentationBackground(C.pageBg)
+                .presentationCornerRadius(20)
         } else {
             self
         }
@@ -262,7 +255,6 @@ extension View {
 }
 
 struct SharePreviewCard<Content: View>: View {
-    @Environment(\.colorScheme) private var scheme
     let content: Content
 
     init(@ViewBuilder content: () -> Content) {
@@ -272,79 +264,61 @@ struct SharePreviewCard<Content: View>: View {
     var body: some View {
         content
             .padding(12)
-            .background {
-                ZStack {
-                    NativeMediaGlassSurface(
-                        shape: AnyShape(
-                            RoundedRectangle(cornerRadius: 20,
-                                             style: .continuous)
-                        ),
-                        interactive: false,
-                        showsEdge: false
-                    )
-                    RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .fill(C.floatingSurface.opacity(scheme == .dark
-                                                       ? 0.28 : 0.38))
-                }
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .background(
+                C.cardBg,
+                in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+            )
             .overlay {
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .stroke(Color.primary.opacity(scheme == .dark ? 0.08 : 0.05),
-                            lineWidth: 0.7)
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .stroke(C.hairline, lineWidth: 0.6)
             }
-            .shadow(color: Color.black.opacity(scheme == .dark ? 0.18 : 0.035),
-                    radius: 12, y: 5)
     }
 }
 
 struct ShareActionTile: View {
-    @Environment(\.colorScheme) private var scheme
     let title: String
     let subtitle: String?
     let symbol: String
     let tint: Color
+    let busy: Bool
     let action: () -> Void
 
     init(title: String,
          subtitle: String? = nil,
          symbol: String,
          tint: Color,
+         busy: Bool = false,
          action: @escaping () -> Void) {
         self.title = title
         self.subtitle = subtitle
         self.symbol = symbol
         self.tint = tint
+        self.busy = busy
         self.action = action
     }
 
     var body: some View {
-        Button(action: action) {
-            VStack(spacing: 8) {
+        Button {
+            if !busy { action() }
+        } label: {
+            VStack(spacing: 6) {
                 ZStack {
-                    NativeMediaGlassSurface(
-                        shape: AnyShape(
-                            RoundedRectangle(cornerRadius: 15,
-                                             style: .continuous)
-                        ),
-                        interactive: true,
-                        showsEdge: false
-                    )
-                    RoundedRectangle(cornerRadius: 15, style: .continuous)
-                        .fill(tint.opacity(scheme == .dark ? 0.09 : 0.07))
-                    Image(systemName: symbol)
-                        .font(.system(size: 21, weight: .semibold))
-                        .foregroundStyle(tint)
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(tint)
+                    if busy {
+                        ProgressView()
+                            .tint(.white)
+                            .scaleEffect(0.76)
+                    } else {
+                        Image(systemName: symbol)
+                            .font(.system(size: 21, weight: .semibold))
+                            .foregroundStyle(.white)
+                    }
                 }
-                .frame(width: 54, height: 54)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 15, style: .continuous)
-                        .stroke(tint.opacity(scheme == .dark ? 0.24 : 0.14),
-                                lineWidth: 0.8)
-                }
+                .frame(width: 52, height: 52)
                 Text(Tr(title))
-                    .font(pf(11, .medium))
-                    .foregroundStyle(ShareSheetTheme.ink(scheme))
+                    .font(pf(11.5, .medium))
+                    .foregroundStyle(C.label)
                     .lineLimit(1)
                     .minimumScaleFactor(0.78)
             }
@@ -352,6 +326,7 @@ struct ShareActionTile: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(ShareGlassPressStyle())
+        .disabled(busy)
     }
 }
 
@@ -374,6 +349,10 @@ struct ShareSheet: View {
     @Environment(\.colorScheme) private var scheme
     @State private var copied = false
     @State private var saved = false
+    @State private var favorited = false
+    @State private var preparingForward = false
+    @State private var showForward = false
+    @State private var forwardPayload: [ForwardItem] = []
     @State private var fetchedLinkTitle: String?
 
     private var image: UIImage? {
@@ -464,25 +443,35 @@ struct ShareSheet: View {
         return items.compactMap { $0 as? String }.first
     }
 
+    private var favoriteText: String? {
+        if let copyText { return copyText }
+        return items.compactMap { $0 as? String }.first {
+            !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             header
             ScrollView(showsIndicators: false) {
-                VStack(spacing: 18) {
+                VStack(spacing: 16) {
                     preview
-                    brandRail
                     actionGrid
-                    privacyNote
                 }
                 .padding(.horizontal, 16)
-                .padding(.bottom, 16)
+                .padding(.top, 2)
+                .padding(.bottom, 14)
             }
             cancelButton
         }
         .background(ShareSheetTheme.pageBackdrop(scheme).ignoresSafeArea())
-        .shareSheetTranslucentBackground()
-        .presentationDragIndicator(.visible)
-        .presentationDetents([.fraction(0.76), .large])
+        .presentationDragIndicator(.hidden)
+        .presentationDetents([.height(430)])
+        .sheet(isPresented: $showForward) {
+            ForwardPickerView(items: forwardPayload) {
+                dismiss()
+            }
+        }
         .task(id: shareURL?.absoluteString) {
             await loadLinkMetadata()
         }
@@ -499,10 +488,10 @@ struct ShareSheet: View {
                 Spacer(minLength: 0)
                 Button { dismiss() } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 13, weight: .bold))
+                        .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(ShareSheetTheme.secondaryInk(scheme))
-                        .frame(width: 34, height: 34)
-                        .background { NativeMediaGlassCircleBackground() }
+                        .frame(width: 36, height: 36)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Tr("关闭"))
@@ -520,8 +509,8 @@ struct ShareSheet: View {
                     Image(uiImage: image)
                         .resizable()
                         .scaledToFill()
-                        .frame(width: 78, height: 92)
-                        .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+                        .frame(width: 54, height: 54)
+                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                 } else if let remoteImageURL {
                     AsyncImage(url: remoteImageURL) { phase in
                         if let value = phase.image {
@@ -530,29 +519,21 @@ struct ShareSheet: View {
                             previewPlaceholder
                         }
                     }
-                    .frame(width: 78, height: 92)
-                    .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+                    .frame(width: 54, height: 54)
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                 } else {
                     previewPlaceholder
-                        .frame(width: 78, height: 92)
+                        .frame(width: 54, height: 54)
                 }
 
-                VStack(alignment: .leading, spacing: 7) {
-                    HStack(spacing: 6) {
-                        Circle()
-                            .fill(ShareSheetTheme.accent)
-                            .frame(width: 6, height: 6)
-                        Text(previewTitle.uppercased())
-                            .font(pfStyled(size: 9, weight: .bold))
-                            .tracking(1.15)
-                            .foregroundStyle(ShareSheetTheme.accent)
-                    }
+                VStack(alignment: .leading, spacing: 4) {
                     Text(primaryText)
-                        .font(pf(14.5, .semibold))
+                        .font(pf(15, .semibold))
                         .foregroundStyle(ShareSheetTheme.ink(scheme))
-                        .lineLimit(3)
-                    Text(shareURL.flatMap(readableHost) ?? Tr("来自星言"))
-                        .font(pf(10.5))
+                        .lineLimit(2)
+                    Text(previewTitle
+                         + (shareURL.flatMap(readableHost).map { " · " + $0 } ?? ""))
+                        .font(pf(11.5))
                         .foregroundStyle(ShareSheetTheme.secondaryInk(scheme))
                         .lineLimit(1)
                 }
@@ -563,150 +544,179 @@ struct ShareSheet: View {
 
     private var previewPlaceholder: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 13, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            ShareSheetTheme.accent.opacity(0.16),
-                            ShareSheetTheme.secondaryAccent.opacity(0.13)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(C.controlSurface)
             Image(systemName: previewSymbol)
-                .font(.system(size: 29, weight: .medium))
-                .foregroundStyle(ShareSheetTheme.accent)
+                .font(.system(size: 22, weight: .medium))
+                .foregroundStyle(C.subLabel)
         }
     }
 
     private var actionGrid: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            shareSectionTitle(Tr("更多操作"))
-
-            LazyVGrid(
-                columns: Array(
-                    repeating: GridItem(.flexible(), spacing: 8),
-                    count: 4
-                ),
-                spacing: 12
+        LazyVGrid(
+            columns: Array(
+                repeating: GridItem(.flexible(), spacing: 8),
+                count: 4
+            ),
+            spacing: 14
+        ) {
+            ShareActionTile(
+                title: "发送给朋友",
+                symbol: "message.fill",
+                tint: ShareSheetTheme.wechatGreen,
+                busy: preparingForward
             ) {
-                if copyText != nil {
-                    ShareActionTile(
-                        title: copied ? "已复制" : "复制链接",
-                        subtitle: copied ? nil : "发送给朋友",
-                        symbol: copied ? "checkmark" : "link",
-                        tint: ShareSheetTheme.accent
-                    ) {
-                        UIPasteboard.general.string = copyText
-                        withAnimation(.easeOut(duration: 0.16)) { copied = true }
-                        SystemHaptics.success()
-                    }
-                }
+                prepareForward()
+            }
 
-                if image != nil {
-                    ShareActionTile(
-                        title: saved ? "已保存" : "保存图片",
-                        subtitle: saved ? nil : "存入相册",
-                        symbol: saved ? "checkmark" : "arrow.down.to.line.compact",
-                        tint: ShareSheetTheme.secondaryAccent
-                    ) {
-                        guard let image else { return }
-                        UIImageWriteToSavedPhotosAlbum(image, nil, nil, nil)
-                        withAnimation(.easeOut(duration: 0.16)) { saved = true }
-                        SystemHaptics.success()
-                    }
-                }
+            ShareActionTile(
+                title: favorited ? "已收藏" : "收藏",
+                symbol: favorited ? "star.fill" : "star",
+                tint: Color(hex: 0xF2B43A)
+            ) {
+                favoriteContent()
+            }
 
+            if copyText != nil {
                 ShareActionTile(
-                    title: "系统分享",
-                    subtitle: "更多应用",
-                    symbol: "square.and.arrow.up",
-                    tint: ShareSheetTheme.secondaryAccent
+                    title: copied ? "已复制" : "复制内容",
+                    symbol: copied ? "checkmark" : "doc.on.doc",
+                    tint: Color(hex: 0x2F80ED)
                 ) {
-                    presentSystemShare()
-                }
-
-                if copyText != nil {
-                    ShareActionTile(
-                        title: "复制内容",
-                        subtitle: "复制原始内容",
-                        symbol: "doc.on.doc",
-                        tint: ShareSheetTheme.accent
-                    ) {
-                        UIPasteboard.general.string = copyText
-                        withAnimation(.easeOut(duration: 0.16)) { copied = true }
-                        SystemHaptics.success()
-                    }
+                    UIPasteboard.general.string = copyText
+                    withAnimation(.easeOut(duration: 0.16)) { copied = true }
+                    SystemHaptics.success()
                 }
             }
-        }
-    }
 
-    private var brandRail: some View {
-        ShareBrandRail { brand in
-            let text = copyText ?? primaryText
-            if ShareBrandAction.open(brand, text: text, image: image) {
-                dismiss()
-            } else {
-                dismiss()
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) {
-                    presentSystemShare()
+            if image != nil {
+                ShareActionTile(
+                    title: saved ? "已保存" : "保存图片",
+                    symbol: saved ? "checkmark" : "arrow.down.to.line.compact",
+                    tint: Color(hex: 0x34C759)
+                ) {
+                    guard let image else { return }
+                    UIImageWriteToSavedPhotosAlbum(image, nil, nil, nil)
+                    withAnimation(.easeOut(duration: 0.16)) { saved = true }
+                    SystemHaptics.success()
                 }
             }
-        }
-    }
 
-    private func shareSectionTitle(_ title: String) -> some View {
-        Text(title)
-            .font(pf(12, .semibold))
-            .foregroundStyle(ShareSheetTheme.secondaryInk(scheme))
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var privacyNote: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "lock.shield.fill")
-            Text(Tr("仅复制本次要分享的内容，不会读取其他信息"))
+            ShareActionTile(
+                title: "更多",
+                symbol: "ellipsis",
+                tint: Color(hex: 0x8E8E93)
+            ) {
+                presentSystemShare()
+            }
         }
-        .font(pf(10.5))
-        .foregroundStyle(ShareSheetTheme.secondaryInk(scheme))
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var cancelButton: some View {
         Button { dismiss() } label: {
             Text(Tr("取消"))
-                .font(pf(16, .semibold))
-                .foregroundStyle(ShareSheetTheme.ink(scheme))
+                .font(pf(16, .medium))
+                .foregroundStyle(C.label)
                 .frame(maxWidth: .infinity)
                 .frame(height: 52)
                 .background {
-                    ZStack {
-                        NativeMediaGlassSurface(
-                            shape: AnyShape(
-                                RoundedRectangle(cornerRadius: 16,
-                                                 style: .continuous)
-                            ),
-                            interactive: true,
-                            showsEdge: false
-                        )
-                        RoundedRectangle(cornerRadius: 16,
-                                         style: .continuous)
-                            .fill(C.cardBg.opacity(scheme == .dark
-                                                  ? 0.28 : 0.36))
-                    }
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(C.cardBg)
                 }
                 .overlay {
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .stroke(Color.primary.opacity(scheme == .dark
-                                                    ? 0.11 : 0.06),
-                                lineWidth: 0.6)
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .stroke(C.hairline, lineWidth: 0.6)
                 }
         }
         .buttonStyle(MenuPressStyle())
-        .padding(.horizontal, 16)
-        .padding(.top, 8)
+        .padding(.horizontal, 12)
+        .padding(.top, 6)
+        .padding(.bottom, max(10, L.safeBottom))
+    }
+
+    private var directForwardItems: [ForwardItem] {
+        items.compactMap { item in
+            if let raw = item as? String {
+                let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !text.isEmpty else { return nil }
+                if let url = URL(string: text),
+                   ["http", "https"].contains(url.scheme?.lowercased() ?? "") {
+                    return ForwardItem(kind: "link", content: text)
+                }
+                return ForwardItem(kind: "text", content: text)
+            }
+            if let url = item as? URL,
+               !url.isFileURL,
+               ["http", "https"].contains(url.scheme?.lowercased() ?? "") {
+                return ForwardItem(kind: "link", content: url.absoluteString)
+            }
+            return nil
+        }
+    }
+
+    private func prepareForward() {
+        guard !preparingForward else { return }
+        if let image {
+            preparingForward = true
+            Task {
+                var uploaded = ""
+                do {
+                    uploaded = try await API.shared.upload(image: image)
+                } catch {
+                    uploaded = ""
+                }
+                await MainActor.run {
+                    preparingForward = false
+                    guard !uploaded.isEmpty else {
+                        presentSystemShare()
+                        return
+                    }
+                    forwardPayload = [
+                        ForwardItem(kind: "image", content: uploaded)
+                    ]
+                    showForward = true
+                }
+            }
+            return
+        }
+        let payload = directForwardItems
+        guard !payload.isEmpty else {
+            presentSystemShare()
+            return
+        }
+        forwardPayload = payload
+        showForward = true
+    }
+
+    private func favoriteContent() {
+        guard !favorited else { return }
+        Task {
+            var ok = false
+            if let image {
+                if let uploaded = try? await API.shared.upload(image: image) {
+                    ok = await API.shared.addFavorite(
+                        kind: "text",
+                        content: "[图]" + uploaded,
+                        title: Tr("图片"),
+                        from: Tr("分享")
+                    )
+                }
+            } else if let content = favoriteText {
+                ok = await API.shared.addFavorite(
+                    kind: "text",
+                    content: content,
+                    title: previewTitle,
+                    from: Tr("分享")
+                )
+            }
+            guard ok else { return }
+            await MainActor.run {
+                withAnimation(.easeOut(duration: 0.16)) {
+                    favorited = true
+                }
+                SystemHaptics.success()
+            }
+        }
     }
 
     private func presentSystemShare() {
@@ -810,4 +820,21 @@ func writeTempFile(name: String, text: String) -> URL? {
     } catch {
         return nil
     }
+}
+
+/// Native system activity sheet used only for the explicit "More" action.
+struct SystemShareSheet: UIViewControllerRepresentable {
+    let items: [Any]
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(
+            activityItems: items,
+            applicationActivities: nil
+        )
+    }
+
+    func updateUIViewController(
+        _ uiViewController: UIActivityViewController,
+        context: Context
+    ) {}
 }

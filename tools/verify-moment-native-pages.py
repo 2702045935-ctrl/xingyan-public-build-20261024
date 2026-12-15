@@ -48,8 +48,11 @@ require(
     "NativeStaticList(" in COMMENTS
     and "MomentCommentNativeItem" in COMMENTS
     and "commentListController.scrollToID(" in COMMENTS
+    and "Color.dyn(0xFFFFFF, 0x191919)" in COMMENTS
+    and ".background(sheetSurface)" in COMMENTS
     and "LazyVStack" not in COMMENTS,
-    "moment comments must use one native list for context, comments and bottom inset",
+    "moment comments must use one native list, quiet #191919 dark surface "
+    "and the measured context/comment/bottom inset",
 )
 require(
     "NativeStaticList(" in LIKES

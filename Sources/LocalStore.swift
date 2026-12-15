@@ -163,6 +163,79 @@ enum LocalStore {
         try? data.write(to: u, options: .atomic)
     }
 
+    struct StoredNoteImage: Sendable {
+        let name: String
+        let data: Data
+    }
+
+    /// 备忘录拍照与相册附图都先落入受保护的本地媒体目录，写完再进入草稿。
+    /// 后续上传只负责同步；网络失败或退出页面时，本地原图仍然可以继续显示。
+    static func stageNoteImage(_ image: UIImage) async -> StoredNoteImage? {
+        let name = "note-local-"
+            + UUID().uuidString.lowercased()
+            + ".jpg"
+        guard let destination = localURL(name) else { return nil }
+        return await Task.detached(priority: .userInitiated) { () -> StoredNoteImage? in
+            guard let data = image.resizedJPEG(maxSide: 1920, quality: 0.9),
+                  !data.isEmpty else {
+                return nil
+            }
+            do {
+                try FileManager.default.createDirectory(
+                    at: destination.deletingLastPathComponent(),
+                    withIntermediateDirectories: true
+                )
+                try data.write(to: destination, options: .atomic)
+            } catch {
+                return nil
+            }
+            let preview = RemoteImage.downsampled(data, maxSide: 1920)
+                ?? image
+            ImageStore.shared.put(name, preview)
+            return StoredNoteImage(name: name, data: data)
+        }.value
+    }
+
+    /// 上传成功后把本地文件提升为服务端媒体引用对应的离线缓存，
+    /// 这样切换到远端路径后第一帧和重启后都不会发白。
+    @discardableResult
+    static func promoteNoteImage(localName: String,
+                                 remotePath: String) -> Bool {
+        guard let source = localURL(localName),
+              let destination = localURL(remotePath) else {
+            return false
+        }
+        let fm = FileManager.default
+        if source.standardizedFileURL == destination.standardizedFileURL {
+            return fm.fileExists(atPath: destination.path)
+        }
+        if fm.fileExists(atPath: destination.path) {
+            try? fm.removeItem(at: source)
+            return true
+        }
+        do {
+            try fm.createDirectory(
+                at: destination.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            try fm.moveItem(at: source, to: destination)
+            return true
+        } catch {
+            if let data = try? Data(contentsOf: source),
+               (try? data.write(to: destination, options: .atomic)) != nil {
+                try? fm.removeItem(at: source)
+                return true
+            }
+            return false
+        }
+    }
+
+    static func discardStagedNoteImage(_ name: String) {
+        guard name.hasPrefix("note-local-"),
+              let url = localURL(name) else { return }
+        try? FileManager.default.removeItem(at: url)
+    }
+
     static func keepOriginal(_ path: String, from: URL, name: String? = nil) {
         guard let u = localURL(name.map { "/uploads/" + $0 } ?? path) else { return }
         if FileManager.default.fileExists(atPath: u.path) { return }

@@ -3,13 +3,13 @@
   "files": [
     {
       "path": "Sources/API.swift",
-      "size": 264263,
-      "sha256": "d6bc2704fac5bc0aab7291ddc23037c7785516c62afbd30aaae4865e9fbb8f61"
+      "size": 264384,
+      "sha256": "086fb6dfc30063145d109b87750fa12e2bbcd089e49cfabbfbfdfb20d8dd4039"
     },
     {
       "path": "Sources/App.swift",
-      "size": 280283,
-      "sha256": "cae9008d98b217232c356a28c703ebc0908d7111fea6eb10692e03e58aa65889"
+      "size": 280413,
+      "sha256": "015ef5e3ed501512b11893c364fead77c3f14210d5ea5cbb46a9762c33963c2d"
     },
     {
       "path": "Sources/Realtime.swift",
@@ -53,8 +53,8 @@
     },
     {
       "path": "Sources/LocalStore.swift",
-      "size": 28423,
-      "sha256": "d5994e8b039b1b4a43039ba9492d09d1b7f25c558968778f3e6b141e3d2bc51d"
+      "size": 31310,
+      "sha256": "bc5fb6b8b55d82114a23b903a7015ecf8871f2cffe19687911de7f4e4e36f84b"
     },
     {
       "path": "Sources/MsgFrameKey.swift",

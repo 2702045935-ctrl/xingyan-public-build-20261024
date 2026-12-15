@@ -41,4 +41,29 @@ require(
     "gold card regression must run in the iOS build gate",
 )
 
+physical = PAYMENT.split(
+    "struct StarPayPhysicalCardSurface", 1
+)[1].split("private struct StarPayBrushedSurface", 1)[0]
+gold = PAYMENT.split(
+    "struct StarPayGoldCardSurface", 1
+)[1].split("private struct StarPayGoldBrushedMetal", 1)[0]
+balance = PAYMENT.split(
+    "private var walletBalanceCard", 1
+)[1].split("private var appleWalletHeader", 1)[0]
+channels = PAYMENT.split(
+    "private var paymentChannelsSection", 1
+)[1].split("private var financeAccountCard", 1)[0]
+require(
+    "RadialGradient(" not in physical
+    and "blendMode(.screen)" not in physical
+    and ".shadow(" not in physical
+    and "RadialGradient(" not in gold
+    and "blendMode(.screen)" not in gold
+    and ".shadow(" not in gold
+    and ".blur(" not in balance
+    and ".shadow(" not in balance
+    and "selected.tint.opacity(0.10)" not in channels,
+    "Xingyan Pay cards must keep a clean system surface without ambient glow",
+)
+
 print("payment-gold-card: passed")

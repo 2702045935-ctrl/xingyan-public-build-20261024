@@ -85,12 +85,19 @@ require(
     and "StarRouteBackdrop()" not in FORWARD
     and "OrbitTheme" not in FORWARD
     and "NativeMediaGlassSurface" not in FORWARD
-    and 'TextField(Tr("搜索好友"), text: $q)' in FORWARD
+    and '@State private var picked: Set<String> = []' in FORWARD
+    and "private var selectedStrip: some View" in FORWARD
     and "private func forwardContactRow(" in FORWARD
-    and 'HairLine(inset: 70)' in FORWARD
-    and 'Tr("最近联系人")' in FORWARD,
-    "the forward picker must use a quiet native grouped contact "
-    "hierarchy instead of the decorative orbit hero",
+    and "VideoForwardSelectionMark(" in FORWARD
+    and "private func sendSelected()" in FORWARD
+    and "withTaskGroup(of: (Int, Int).self)" in FORWARD
+    and 'Tr("选择朋友")' in FORWARD
+    and 'TextField(Tr("搜索"), text: $q)' in FORWARD
+    and "Color.dyn(0xF2F2F7, 0x151517)" in FORWARD
+    and "Color.dyn(0xF7F7F7, 0x2C2C2E)" in FORWARD
+    and "轻触好友即可发送" not in FORWARD,
+    "the video forward picker must use the real multi-select "
+    "group-invite hierarchy with shared page chrome",
 )
 require(
     "private func tile(_ w: FeedItem)" in WORKS

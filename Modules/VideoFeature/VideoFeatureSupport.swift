@@ -1079,8 +1079,8 @@ enum ShareBrandAction {
 }
 
 enum ShareSheetTheme {
-    static let accent = Color(hex: 0x2B8CF6)
-    static let secondaryAccent = Color(hex: 0x5B6EF5)
+    static let accent = Color(hex: 0x07C160)
+    static let secondaryAccent = Color(hex: 0x576B95)
     static func ink(_ scheme: ColorScheme) -> Color { C.label }
     static func secondaryInk(_ scheme: ColorScheme) -> Color { C.subLabel }
     static func pageBackdrop(_ scheme: ColorScheme) -> some View {
@@ -1109,8 +1109,12 @@ struct SharePreviewCard<Content: View>: View {
         content
             .padding(12)
             .background(C.cardBg,
-                        in: RoundedRectangle(cornerRadius: 20,
+                        in: RoundedRectangle(cornerRadius: 12,
                                              style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .stroke(C.hairline, lineWidth: 0.6)
+            }
     }
 }
 
@@ -1123,17 +1127,17 @@ struct ShareActionTile: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 8) {
+            VStack(spacing: 6) {
                 Image(systemName: symbol)
                     .font(.system(size: 21, weight: .semibold))
-                    .foregroundStyle(tint)
-                    .frame(width: 54, height: 54)
-                    .background(C.floatingSurface, in: RoundedRectangle(
-                        cornerRadius: 15,
+                    .foregroundStyle(.white)
+                    .frame(width: 52, height: 52)
+                    .background(tint, in: RoundedRectangle(
+                        cornerRadius: 12,
                         style: .continuous
                     ))
                 Text(Tr(title))
-                    .font(pf(11, .medium))
+                    .font(pf(11.5, .medium))
                     .foregroundStyle(C.label)
                     .lineLimit(1)
             }

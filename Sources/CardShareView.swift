@@ -38,6 +38,10 @@ struct CardShareView: View {
     }
 
     private var pickedCount: Int { picked.count }
+    private var pageCanvas: Color { C.pageBg }
+    private var pageChrome: Color { Color.dyn(0xF2F2F7, 0x151517) }
+    private var searchFill: Color { Color.dyn(0xF7F7F7, 0x2C2C2E) }
+    private var pageRule: Color { Color.dyn(0xE5E5E5, 0x2C2C2E) }
 
     private func pickKey(_ c: Chat) -> String { "chat:" + c.id }
 
@@ -52,41 +56,45 @@ struct CardShareView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            NavBar(title: Tr("发送名片"), back: { dismiss() }) {
-                Button { dismiss() } label: {
-                    Text(Tr("取消")).font(pf(17)).foregroundColor(C.label)
-                        .frame(height: L.navH).padding(.trailing, 16)
+            cardTopBar
+
+            VStack(spacing: 0) {
+                cardSearch
+                    .padding(.horizontal, 8)
+                    .padding(.top, 4)
+                    .padding(.bottom, 10)
+
+                SharePreviewCard {
+                    XingyanIdentityCompactCard(
+                        name: decode(user.name),
+                        username: decode(user.username ?? ""),
+                        avatar: user.avatarPath
+                    )
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .buttonStyle(.plain)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 10)
+            }
+            .background(pageChrome.ignoresSafeArea(edges: .top))
+
+            if !picked.isEmpty {
+                selectedStrip
             }
 
             ScrollView {
-                VStack(spacing: 0) {
-                    SharePreviewCard {
-                        HStack(spacing: 13) {
-                            cardPreview
-                            Spacer(minLength: 0)
-                        }
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 10)
-                    searchBar
+                LazyVStack(alignment: .leading, spacing: 0) {
                     if !recentRows.isEmpty {
                         sectionTitle(Tr("最近聊天"))
-                        GroupCard {
-                            ForEach(Array(recentRows.prefix(30).enumerated()), id: \.offset) { i, c in
-                                if i > 0 { HairLine(inset: 60) }
-                                chatRow(c)
-                            }
+                        ForEach(Array(recentRows.prefix(30).enumerated()),
+                                id: \.offset) { _, c in
+                            chatRow(c)
                         }
                     }
                     if !contactRows.isEmpty {
                         sectionTitle(Tr("联系人"))
-                        GroupCard {
-                            ForEach(Array(contactRows.prefix(80).enumerated()), id: \.offset) { i, u in
-                                if i > 0 { HairLine(inset: 60) }
-                                contactRow(u)
-                            }
+                        ForEach(Array(contactRows.prefix(80).enumerated()),
+                                id: \.offset) { _, u in
+                            contactRow(u)
                         }
                     }
                     if recentRows.isEmpty && contactRows.isEmpty {
@@ -97,57 +105,151 @@ struct CardShareView: View {
                         }
                         .frame(maxWidth: .infinity).padding(.top, 56)
                     }
-                    Spacer().frame(height: 12)
+                    Spacer(minLength: max(24, L.safeBottom))
                 }
             }
-            .background(ShareSheetTheme.pageBackdrop(scheme))
-            bottomBar
+            .background(pageCanvas)
         }
-        .background(ShareSheetTheme.pageBackdrop(scheme).ignoresSafeArea())
-        .shareSheetTranslucentBackground()
+        .background(pageCanvas.ignoresSafeArea())
         .presentationDetents([.fraction(0.82), .large])
         .toolbar(.hidden, for: .navigationBar)
         .swipeBack { dismiss() }
         .hidesTabBar()
     }
 
-    private var searchBar: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass").font(.system(size: 14.5)).foregroundColor(C.searchIcon)
-            TextField(Tr("搜索"), text: $query).font(pf(15))
-            if !query.isEmpty {
-                Button { query = "" } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 15)).foregroundColor(C.searchIcon2)
+    private var cardTopBar: some View {
+        ZStack {
+            Text(Tr("发送名片"))
+                .font(pf(17, .semibold))
+                .foregroundColor(C.label)
+            HStack(spacing: 0) {
+                Button { dismiss() } label: {
+                    Text(Tr("取消"))
+                        .font(pf(16))
+                        .foregroundColor(C.label)
+                        .frame(minWidth: 62, minHeight: 44,
+                               alignment: .leading)
                 }
                 .buttonStyle(.plain)
+                .disabled(sending)
+
+                Spacer(minLength: 0)
+
+                Button {
+                    sendPicked()
+                } label: {
+                    Group {
+                        if sending {
+                            ProgressView()
+                                .controlSize(.small)
+                        } else {
+                            Text(picked.isEmpty
+                                 ? Tr("发送")
+                                 : Tr("发送") + "(\(pickedCount))")
+                                .font(pf(16, .semibold))
+                                .foregroundStyle(
+                                    picked.isEmpty
+                                        ? C.subLabel
+                                        : GroupInviteVisual.accent
+                                )
+                        }
+                    }
+                    .frame(minWidth: 62, minHeight: 44,
+                           alignment: .trailing)
+                }
+                .buttonStyle(.plain)
+                .disabled(picked.isEmpty || sending)
             }
+            .padding(.horizontal, 16)
         }
-        .padding(.horizontal, 12).frame(height: 38)
+        .frame(height: 44)
+        .background(pageChrome)
+    }
+
+    private var cardSearch: some View {
+        HStack(spacing: 6) {
+            Spacer(minLength: 0)
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 15, weight: .medium))
+                .foregroundColor(C.subLabel)
+            TextField(Tr("搜索"), text: $query)
+                .font(pf(15))
+                .foregroundColor(C.label)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 180)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 14)
+        .frame(height: 36)
         .background {
-            ZStack {
-                NativeMediaGlassSurface(
-                    shape: AnyShape(
-                        RoundedRectangle(cornerRadius: 10,
-                                         style: .continuous)
-                    ),
-                    interactive: true,
-                    showsEdge: false
-                )
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(C.searchBg.opacity(0.48))
-            }
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(searchFill)
         }
-        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(C.hairline, lineWidth: 0.6))
-        .padding(.horizontal, 14).padding(.top, 10)
+    }
+
+    private var selectedStrip: some View {
+        HStack(spacing: 8) {
+            Text(Tr("已选择") + " \(pickedCount) " + Tr("位联系人"))
+                .font(pf(12.5, .semibold))
+                .foregroundColor(C.subLabel)
+            Spacer(minLength: 0)
+            Button {
+                withAnimation(.easeOut(duration: 0.16)) {
+                    picked.removeAll()
+                }
+            } label: {
+                Text(Tr("清除"))
+                    .font(pf(12.5, .semibold))
+                    .foregroundColor(C.green)
+                    .padding(.horizontal, 9)
+                    .frame(height: 28)
+                    .background(Capsule().fill(C.green.opacity(0.09)))
+            }
+            .buttonStyle(MenuPressStyle())
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 9)
+        .background(C.cardBg)
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(pageRule).frame(height: 0.5)
+        }
     }
 
     private func sectionTitle(_ text: String) -> some View {
-        HStack {
-            Text(text).font(pf(13)).foregroundColor(C.subLabel)
-            Spacer(minLength: 0)
+        Text(text)
+            .font(pf(13))
+            .foregroundColor(C.subLabel)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.leading, 16)
+            .frame(height: 33)
+            .background(pageChrome)
+    }
+
+    @ViewBuilder
+    private func chatAvatar(_ chat: Chat, size: CGFloat) -> some View {
+        let raw = (chat.avatar ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let group = chat.type == "group"
+            || (chat.memberCount ?? 0) > 2
+        if group && (raw.isEmpty || raw.contains("/uploads/group-")) {
+            GroupAvatarMosaic(
+                chatId: chat.id,
+                memberIds: chat.memberIds ?? [],
+                size: size,
+                radius: size * 0.15,
+                sphereIntensity: 0
+            )
+        } else {
+            Avatar(
+                path: raw,
+                size: size,
+                radius: group ? size * 0.15 : size / 2,
+                circle: !group,
+                group: group
+            )
         }
-        .padding(.horizontal, 22).padding(.top, 12).padding(.bottom, 6)
     }
 
     private func chatRow(_ c: Chat) -> some View {
@@ -156,14 +258,34 @@ struct CardShareView: View {
         return Button {
             if on { picked.remove(key) } else { picked.insert(key) }
         } label: {
-            HStack(spacing: 12) {
-                Avatar(path: c.avatar ?? "", size: 40, radius: c.type == "group" ? 8 : 20)
-                Text(c.name).font(pf(16)).foregroundColor(C.label).lineLimit(1)
+            HStack(spacing: 0) {
+                SelectionCheck(
+                    selected: on,
+                    size: 24,
+                    tint: GroupInviteVisual.accent,
+                    idleInk: C.subLabel
+                )
+                .padding(.leading, 16)
+                chatAvatar(c, size: 40)
+                    .padding(.leading, 16)
+                Text(c.name)
+                    .font(pf(16))
+                    .foregroundColor(C.label)
+                    .lineLimit(1)
+                    .layoutPriority(1)
+                    .padding(.leading, 13)
                 Spacer(minLength: 8)
-                SelectionCheck(selected: on, size: 21)
             }
-            .padding(.horizontal, 16).frame(height: 60)
-            .background(C.cardBg).contentShape(Rectangle())
+            .padding(.trailing, 18)
+            .frame(height: 64)
+            .background(pageCanvas)
+            .overlay(alignment: .bottom) {
+                Rectangle()
+                    .fill(pageRule)
+                    .frame(height: 0.5)
+                    .padding(.leading, 109)
+            }
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(sending)
@@ -175,70 +297,37 @@ struct CardShareView: View {
         return Button {
             if on { picked.remove(key) } else { picked.insert(key) }
         } label: {
-            HStack(spacing: 12) {
-                Avatar(path: u.avatarPath, size: 40, radius: 20)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(u.name).nicknameStyle(.contact).foregroundColor(C.label).lineLimit(1)
-                    if let username = u.username, !username.isEmpty {
-                        Text(username).font(pf(12.5)).foregroundColor(C.subLabel).lineLimit(1)
-                    }
-                }
+            HStack(spacing: 0) {
+                SelectionCheck(
+                    selected: on,
+                    size: 24,
+                    tint: GroupInviteVisual.accent,
+                    idleInk: C.subLabel
+                )
+                .padding(.leading, 16)
+                Avatar(path: u.avatarPath, size: 40, radius: 20, circle: true)
+                    .padding(.leading, 16)
+                Text(u.name)
+                    .nicknameStyle(.contact)
+                    .foregroundColor(C.label)
+                    .lineLimit(1)
+                    .layoutPriority(1)
+                    .padding(.leading, 13)
                 Spacer(minLength: 8)
-                SelectionCheck(selected: on, size: 21)
             }
-            .padding(.horizontal, 16).frame(height: 60)
-            .background(C.cardBg).contentShape(Rectangle())
+            .padding(.trailing, 18)
+            .frame(height: 64)
+            .background(pageCanvas)
+            .overlay(alignment: .bottom) {
+                Rectangle()
+                    .fill(pageRule)
+                    .frame(height: 0.5)
+                    .padding(.leading, 109)
+            }
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(sending)
-    }
-
-    private var cardPreview: some View {
-        XingyanIdentityCompactCard(
-            name: decode(user.name),
-            username: decode(user.username ?? ""),
-            avatar: user.avatarPath
-        )
-    }
-
-    private var bottomBar: some View {
-        VStack(spacing: 10) {
-            HStack {
-                Text(picked.isEmpty ? Tr("选择联系人") : Tr("已选择 \(pickedCount) 个"))
-                    .font(pf(13)).foregroundColor(C.subLabel)
-                Spacer(minLength: 0)
-                Button {
-                    sendPicked()
-                } label: {
-                    Group {
-                        if sending {
-                            ProgressView().tint(.white)
-                        } else {
-                            Text(Tr("发送") + (picked.isEmpty ? "" : "（\(pickedCount)）"))
-                        }
-                    }
-                    .font(pf(15, .medium))
-                    .foregroundColor(.white)
-                    .padding(.horizontal, 18).frame(minWidth: 82, minHeight: 36)
-                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(picked.isEmpty || sending ? C.green.opacity(0.5) : C.green))
-                }
-                .buttonStyle(.plain)
-                .disabled(picked.isEmpty || sending)
-            }
-        }
-        .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, max(10, L.safeBottom))
-        .background {
-            ZStack {
-                NativeMediaGlassSurface(
-                    shape: AnyShape(Rectangle()),
-                    interactive: true,
-                    showsEdge: false
-                )
-                C.pageBg.opacity(0.58)
-            }
-        }
-        .overlay(alignment: .top) { HairLine(inset: 0) }
     }
 
     private func sendPicked() {

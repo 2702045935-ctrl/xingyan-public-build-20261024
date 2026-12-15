@@ -7456,10 +7456,9 @@ struct ChatDetailView: View {
                             focused = false
                             panel = (panel == .emoji) ? .none : .emoji
                         } label: {
-                            Image(systemName: "face.smiling")
-                                .font(.system(size: 20, weight: .semibold))
-                                .symbolRenderingMode(.monochrome)
-                                .foregroundStyle(panel == .emoji ? C.green : adaptiveEmojiInk)
+                            ComposerQSmileGlyph(
+                                color: panel == .emoji ? C.green : adaptiveEmojiInk
+                            )
                                 .frame(
                                     width: ChatComposerMetrics.controlSide,
                                     height: ChatComposerMetrics.controlSide
@@ -7501,10 +7500,9 @@ struct ChatDetailView: View {
                                 focused = false
                                 panel = (panel == .emoji) ? .none : .emoji
                             } label: {
-                                Image(systemName: "face.smiling")
-                                    .font(.system(size: 20, weight: .semibold))
-                                    .symbolRenderingMode(.monochrome)
-                                    .foregroundStyle(panel == .emoji ? C.green : adaptiveEmojiInk)
+                                ComposerQSmileGlyph(
+                                    color: panel == .emoji ? C.green : adaptiveEmojiInk
+                                )
                                     .frame(
                                         width: ChatComposerMetrics.controlSide,
                                         height: ChatComposerMetrics.controlSide

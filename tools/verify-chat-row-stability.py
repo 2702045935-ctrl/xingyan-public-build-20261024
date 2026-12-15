@@ -59,6 +59,17 @@ require(
     "the row divider must stay lifecycle-stable and only follow real configuration",
 )
 require(
+    "if nextOrder == order {" in LIST
+    and "refreshVisibleRows(ids: Set(reload))" in LIST
+    and "private func refreshVisibleRows(ids: Set<Item.ID>)" in LIST
+    and "private func restoreViewport(" in LIST
+    and "UIView.performWithoutAnimation" in LIST
+    and "titleRowHeightConstraint?.constant = NativeChatRowMetrics.titleRowHeight" in CELL
+    and "titleFont: NativeChatRowMetrics.font(" in CELL,
+    "content updates must refresh visible rows in place while reorders restore "
+    "the viewport inside the same frame",
+)
+require(
     "python3 tools/verify-chat-row-stability.py" in WORKFLOW,
     "chat row stability must run in the iOS gate",
 )

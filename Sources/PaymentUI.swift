@@ -405,30 +405,6 @@ struct StarPayPhysicalCardSurface: View {
                 .opacity(0.62)
 
             RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        stops: [
-                            .init(color: .white.opacity(0.15), location: 0),
-                            .init(color: .clear, location: 0.17),
-                            .init(color: .white.opacity(0.055), location: 0.46),
-                            .init(color: .clear, location: 0.62),
-                            .init(color: .white.opacity(0.07), location: 1)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-                .blendMode(.screen)
-
-            RadialGradient(
-                colors: [.white.opacity(0.09), .clear],
-                center: UnitPoint(x: 0.76, y: 0.12),
-                startRadius: 0,
-                endRadius: 160
-            )
-            .blendMode(.screen)
-
-            RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .stroke(
                     LinearGradient(
                         colors: [
@@ -448,8 +424,6 @@ struct StarPayPhysicalCardSurface: View {
                 .padding(1.2)
         }
         .compositingGroup()
-        .shadow(color: .black.opacity(0.38), radius: 22, y: 13)
-        .shadow(color: .black.opacity(0.24), radius: 2, y: 1)
     }
 }
 
@@ -558,7 +532,6 @@ struct StarPayHologram: View {
             .overlay {
                 Circle().stroke(.white.opacity(0.20), lineWidth: 0.55)
             }
-            .shadow(color: Color(hex: 0xD8C8FF).opacity(0.20), radius: 7)
             .accessibilityHidden(true)
     }
 }
@@ -602,30 +575,6 @@ struct StarPayGoldCardSurface: View {
                 .opacity(0.68)
 
             RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        stops: [
-                            .init(color: .white.opacity(0.30), location: 0),
-                            .init(color: .clear, location: 0.18),
-                            .init(color: .white.opacity(0.07), location: 0.44),
-                            .init(color: .clear, location: 0.62),
-                            .init(color: .white.opacity(0.14), location: 1)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-                .blendMode(.screen)
-
-            RadialGradient(
-                colors: [.white.opacity(0.22), .clear],
-                center: UnitPoint(x: 0.78, y: 0.12),
-                startRadius: 0,
-                endRadius: 180
-            )
-            .blendMode(.screen)
-
-            RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .stroke(
                     LinearGradient(
                         colors: [
@@ -646,8 +595,6 @@ struct StarPayGoldCardSurface: View {
                 .padding(1.3)
         }
         .compositingGroup()
-        .shadow(color: .black.opacity(0.36), radius: 24, y: 14)
-        .shadow(color: Color(hex: 0x6D4A12).opacity(0.28), radius: 3, y: 1)
     }
 }
 
@@ -1589,21 +1536,6 @@ struct PayOfficialView: View {
                 RoundedRectangle(cornerRadius: 20,
                                  style: .continuous)
                     .fill(PayVisual.card.opacity(scheme == .dark ? 0.88 : 0.94))
-                    .overlay {
-                        RadialGradient(
-                            colors: [
-                                selected.tint.opacity(0.10),
-                                .clear
-                            ],
-                            center: .topLeading,
-                            startRadius: 4,
-                            endRadius: 220
-                        )
-                        .clipShape(
-                            RoundedRectangle(cornerRadius: 20,
-                                             style: .continuous)
-                        )
-                    }
             }
             .overlay {
                 RoundedRectangle(cornerRadius: 20,
@@ -1916,41 +1848,17 @@ struct PayOfficialView: View {
     private var walletBalanceCard: some View {
         ZStack(alignment: .topLeading) {
             RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: scheme == .dark
-                            ? [Color(hex: 0x15231D),
-                               Color(hex: 0x0A120E),
-                               Color(hex: 0x050806)]
-                            : [Color(hex: 0xE8F7EF),
-                               Color(hex: 0xCDEEDD),
-                               Color(hex: 0xB7E2CC)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-
-            Circle()
-                .fill(PayVisual.success.opacity(scheme == .dark ? 0.18 : 0.22))
-                .frame(width: 190, height: 190)
-                .blur(radius: 26)
-                .offset(x: 220, y: -82)
+                .fill(PayVisual.card)
 
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
                     Label(Tr("零钱账户"), systemImage: "wallet.bifold.fill")
                         .font(pf(16, .semibold))
-                        .foregroundStyle(
-                            scheme == .dark ? Color.white : Color(hex: 0x10281C)
-                        )
+                        .foregroundStyle(C.label)
                     Spacer()
                     Text(Tr("安全验证后查看"))
                         .font(pf(10.5, .medium))
-                        .foregroundStyle(
-                            scheme == .dark
-                                ? Color.white.opacity(0.62)
-                                : Color(hex: 0x315944)
-                        )
+                        .foregroundStyle(PayVisual.secondaryInk)
                 }
 
                 Spacer(minLength: 22)
@@ -1959,16 +1867,10 @@ struct PayOfficialView: View {
                      ? "¥" + moneyFmt(balance)
                      : "¥ ••••••")
                     .font(pfMoney(34, .bold))
-                    .foregroundStyle(
-                        scheme == .dark ? Color.white : Color(hex: 0x10281C)
-                    )
+                    .foregroundStyle(C.label)
                 Text(Tr("星言零钱 · 实时账本"))
                     .font(pf(12.5))
-                    .foregroundStyle(
-                        scheme == .dark
-                            ? Color.white.opacity(0.56)
-                            : Color(hex: 0x3F6752)
-                    )
+                    .foregroundStyle(PayVisual.secondaryInk)
                     .padding(.top, 6)
             }
             .padding(20)
@@ -1977,17 +1879,10 @@ struct PayOfficialView: View {
         .overlay {
             RoundedRectangle(cornerRadius: 26, style: .continuous)
                 .stroke(
-                    scheme == .dark
-                        ? Color.white.opacity(0.10)
-                        : Color.black.opacity(0.06),
+                    PayVisual.separator,
                     lineWidth: 0.7
                 )
         }
-        .shadow(
-            color: Color.black.opacity(scheme == .dark ? 0.30 : 0.10),
-            radius: 20,
-            y: 10
-        )
         .padding(.horizontal, 16)
         .onTapGesture {
             toggleBalancePrivacy()

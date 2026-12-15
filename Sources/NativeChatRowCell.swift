@@ -18,6 +18,9 @@ enum NativeChatRowMetrics {
 
     static let timeRailWidth: CGFloat = 52
     static let titlePreviewSpacing: CGFloat = 5
+    static var titleRowHeight: CGFloat {
+        max(22, ceil(font(17, weight: .medium, textStyle: .headline).lineHeight))
+    }
 
     static var dynamicScale: CGFloat {
         if let cachedDynamicScale { return cachedDynamicScale }
@@ -250,6 +253,7 @@ final class NativeChatRowCell: UITableViewCell {
     private var titleToMutedConstraint: NSLayoutConstraint?
     private var titleBaselineConstraint: NSLayoutConstraint?
     private var previewBaselineConstraint: NSLayoutConstraint?
+    private var titleRowHeightConstraint: NSLayoutConstraint?
     private var previewStickerToken = UUID()
 
     private let rowLeading: CGFloat = 16
@@ -331,11 +335,16 @@ final class NativeChatRowCell: UITableViewCell {
                                                      weight: .regular,
                                                      textStyle: .body)
         let baselines = NativeChatRowMetrics.baselineConstants(
-            titleFont: titleLabel.font,
+            titleFont: NativeChatRowMetrics.font(
+                17,
+                weight: .medium,
+                textStyle: .headline
+            ),
             previewFont: previewLabel.font
         )
         titleBaselineConstraint?.constant = baselines.title
         previewBaselineConstraint?.constant = baselines.preview
+        titleRowHeightConstraint?.constant = NativeChatRowMetrics.titleRowHeight
         let stickerPath = configuration.previewStickerPath
             .trimmingCharacters(in: .whitespacesAndNewlines)
         previewStickerView.isHidden = stickerPath.isEmpty
@@ -410,15 +419,15 @@ final class NativeChatRowCell: UITableViewCell {
                 unreadFill.layer.cornerRadius = 9
                 unreadFill.backgroundColor = ChatNotificationVisual.ui
                 unreadFill.layer.shadowColor = UIColor.black.cgColor
-                unreadFill.layer.shadowOpacity = 0.13
-                unreadFill.layer.shadowRadius = 1.8
-                unreadFill.layer.shadowOffset = CGSize(width: 0, height: 1)
+                unreadFill.layer.shadowOpacity = 0
+                unreadFill.layer.shadowRadius = 0
+                unreadFill.layer.shadowOffset = .zero
                 unreadGradient.colors = [
                     ChatNotificationVisual.uiTop.cgColor,
                     ChatNotificationVisual.ui.cgColor,
                     ChatNotificationVisual.uiDepth.cgColor
                 ]
-                unreadGradient.locations = [0, 0.48, 1]
+                unreadGradient.locations = [0, 0.56, 1]
             }
             unreadLabel.layer.borderWidth = 1.25
             unreadLabel.layer.borderColor = configuration.badgeRing.cgColor
@@ -714,14 +723,18 @@ final class NativeChatRowCell: UITableViewCell {
             constant: NativeChatRowMetrics.titleBaseline
         )
         titleBaselineConstraint = titleBaseline
+        let titleHeight = titleRow.heightAnchor.constraint(
+            greaterThanOrEqualToConstant: NativeChatRowMetrics.titleRowHeight
+        )
+        titleRowHeightConstraint = titleHeight
         let previewBaseline = previewLabel.firstBaselineAnchor.constraint(
             equalTo: foreground.topAnchor,
             constant: NativeChatRowMetrics.previewBaseline
         )
         previewBaselineConstraint = previewBaseline
         unreadFill.layer.insertSublayer(unreadGradient, at: 0)
-        unreadGradient.startPoint = CGPoint(x: 0.12, y: 0.05)
-        unreadGradient.endPoint = CGPoint(x: 0.88, y: 1)
+        unreadGradient.startPoint = CGPoint(x: 0.5, y: 0)
+        unreadGradient.endPoint = CGPoint(x: 0.5, y: 1)
         unreadFill.isUserInteractionEnabled = false
         unreadFill.isHidden = true
         unreadFill.layer.masksToBounds = false
@@ -770,7 +783,7 @@ final class NativeChatRowCell: UITableViewCell {
                                               constant: avatarGap),
             titleToTime,
             titleBaseline,
-            titleRow.heightAnchor.constraint(greaterThanOrEqualToConstant: 22),
+            titleHeight,
 
             mutedBell.trailingAnchor.constraint(equalTo: timeLabel.leadingAnchor,
                                                 constant: -5),

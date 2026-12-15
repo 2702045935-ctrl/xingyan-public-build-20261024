@@ -3854,6 +3854,7 @@ struct CHRISApp: App {
                     .preferredColorScheme(app.preferredScheme)
                     .onAppear {
                         VideoFeatureHostAdapter.shared.bind(app)
+                        MusicFeatureHostAdapter.shared.bind(app)
                         MusicFeature.updateSession(
                             userID: app.me?.id ?? "",
                             isAdmin: app.me?.ops == true,
@@ -3862,6 +3863,7 @@ struct CHRISApp: App {
                     }
                     .onChange(of: app.me?.id) { _ in
                         VideoFeatureHostAdapter.shared.bind(app)
+                        MusicFeatureHostAdapter.shared.bind(app)
                         MusicFeature.updateSession(
                             userID: app.me?.id ?? "",
                             isAdmin: app.me?.ops == true,

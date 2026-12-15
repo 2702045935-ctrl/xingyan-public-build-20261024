@@ -6340,6 +6340,10 @@ private struct StarredPayload: Decodable {
         return try await uploadData(data)
     }
 
+    func uploadNoteJPEG(_ data: Data) async throws -> String {
+        try await uploadRawJPEG(data, timeout: 15)
+    }
+
     func uploadAvatar(_ image: UIImage) async throws -> String {
         let data = await Task.detached(priority: .userInitiated) {
             image.resizedJPEG(maxSide: 1024, quality: 0.82)

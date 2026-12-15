@@ -7089,14 +7089,15 @@ public struct MusicPlayingView: View {
             .navigationBarBackButtonHidden(true)
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $shareTo) {
-                ForwardPickerView(items: [ForwardItem(kind: "music", content: musicCardJSON)]) {
+                MusicForwardSheet(items: [
+                    MusicForwardItem(kind: "music", content: musicCardJSON)
+                ]) {
                     if let track = t {
                         RecommendationEventStore.shared.record(track.id, .share)
                         shareCountNow = max(0, shareCount + 1)
                         Task { await API.shared.musicShareCount(track.id) }
                     }
                 }
-                .environmentObject(app)
             }
             .sheet(isPresented: $shareSystem) {
                 ShareSheet(items: [shareText])

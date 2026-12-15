@@ -500,6 +500,23 @@ where Item.ID: Hashable {
                 pendingItems = nil
                 return
             }
+            let reload = next.compactMap { item -> Item.ID? in
+                guard let old = lookup[item.id] else { return nil }
+                return old == item ? nil : item.id
+            }
+            /* Most updates only change text, badges, presence or unread state.
+               Reapplying a diffable snapshot for those updates can make an
+               otherwise fixed row hop for one frame. Reconfigure visible
+               rows in place instead; the order never leaves this transaction. */
+            if nextOrder == order {
+                pendingItems = nil
+                for id in reload {
+                    heightCache.removeValue(forKey: id)
+                }
+                lookup = nextLookup
+                refreshVisibleRows(ids: Set(reload))
+                return
+            }
             var commonPrefix = 0
             while commonPrefix < order.count,
                   commonPrefix < nextOrder.count,
@@ -526,10 +543,6 @@ where Item.ID: Hashable {
             } else {
                 offsetAdjustment = 0
             }
-            let reload = next.compactMap { item -> Item.ID? in
-                guard let old = lookup[item.id] else { return nil }
-                return old == item ? nil : item.id
-            }
             for id in reload {
                 heightCache.removeValue(forKey: id)
             }
@@ -551,35 +564,94 @@ where Item.ID: Hashable {
             appliedItemCount = nextOrder.count
             endRequestInFlight = false
             pendingItems = nil
-            dataSource.apply(snapshot, animatingDifferences: animated) { [weak self, weak table] in
+            let applyCompletion: () -> Void = { [weak self, weak table] in
                 guard let self, let table else { return }
                 guard generation == self.applyGeneration,
                       self.table === table else { return }
                 table.layoutIfNeeded()
                 self.revealInitialTableIfNeeded(table)
                 self.prefetchEndRunwayIfNeeded(table)
-                guard !table.isTracking,
-                      !table.isDragging,
-                      !table.isDecelerating else { return }
-                let minimumY = -table.adjustedContentInset.top
-                let maximumY = max(
-                    minimumY,
-                    table.contentSize.height - table.bounds.height
-                        + table.adjustedContentInset.bottom
+                self.restoreViewport(
+                    previousOffset: previousOffset,
+                    keepsTopAnchor: keepsTopAnchor,
+                    visibleAnchor: visibleAnchor,
+                    offsetAdjustment: offsetAdjustment
                 )
-                var target = previousOffset
-                if keepsTopAnchor {
-                    target.y = minimumY
-                } else if let visibleAnchor,
-                          let indexPath = dataSource.indexPath(for: visibleAnchor.id) {
-                    table.layoutIfNeeded()
-                    target.y = table.rectForRow(at: indexPath).minY
-                        - visibleAnchor.offset
-                } else {
-                    target.y += offsetAdjustment
+            }
+            UIView.performWithoutAnimation {
+                dataSource.apply(snapshot, animatingDifferences: animated) {
+                    applyCompletion()
                 }
-                target.y = min(max(target.y, minimumY), maximumY)
+                if !animated {
+                    table.layoutIfNeeded()
+                    applyCompletion()
+                }
+            }
+        }
+
+        private func restoreViewport(
+            previousOffset: CGPoint,
+            keepsTopAnchor: Bool,
+            visibleAnchor: (id: Item.ID, offset: CGFloat)?,
+            offsetAdjustment: CGFloat
+        ) {
+            guard let table, let dataSource,
+                  !table.isTracking,
+                  !table.isDragging,
+                  !table.isDecelerating else { return }
+            let minimumY = -table.adjustedContentInset.top
+            let maximumY = max(
+                minimumY,
+                table.contentSize.height - table.bounds.height
+                    + table.adjustedContentInset.bottom
+            )
+            var target = previousOffset
+            if keepsTopAnchor {
+                target.y = minimumY
+            } else if let visibleAnchor,
+                      let indexPath = dataSource.indexPath(for: visibleAnchor.id) {
+                table.layoutIfNeeded()
+                target.y = table.rectForRow(at: indexPath).minY
+                    - visibleAnchor.offset
+            } else {
+                target.y += offsetAdjustment
+            }
+            target.y = min(max(target.y, minimumY), maximumY)
+            if abs(table.contentOffset.y - target.y) > 0.25
+                || abs(table.contentOffset.x - target.x) > 0.25 {
                 table.setContentOffset(target, animated: false)
+            }
+        }
+
+        private func refreshVisibleRows(ids: Set<Item.ID>) {
+            guard !ids.isEmpty, let table, let dataSource else { return }
+            let previousOffset = table.contentOffset
+            UIView.performWithoutAnimation {
+                for indexPath in table.indexPathsForVisibleRows ?? [] {
+                    guard let id = dataSource.itemIdentifier(for: indexPath),
+                          ids.contains(id),
+                          let entry = lookup[id],
+                          let cell = table.cellForRow(at: indexPath) else {
+                        continue
+                    }
+                    if let nativeCell = cell as? NativeChatRowCell,
+                       let configuration = nativeRow?(entry) {
+                        nativeCell.configure(configuration)
+                        nativeCell.layoutIfNeeded()
+                    } else {
+                        cell.contentConfiguration = UIHostingConfiguration {
+                            row(entry)
+                                .frame(maxWidth: .infinity,
+                                       alignment: .leading)
+                        }
+                        .margins(.all, 0)
+                        .background(.clear)
+                    }
+                }
+                table.layoutIfNeeded()
+                if table.contentOffset != previousOffset {
+                    table.setContentOffset(previousOffset, animated: false)
+                }
             }
         }
 
@@ -1076,26 +1148,35 @@ where Item.ID: Hashable {
 
         fileprivate func refreshVisibleRowsAfterThemeChange() {
             guard let table, let dataSource else { return }
-            for indexPath in table.indexPathsForVisibleRows ?? [] {
-                guard let id = dataSource.itemIdentifier(for: indexPath),
-                      let entry = lookup[id],
-                      let cell = table.cellForRow(at: indexPath) else {
-                    continue
-                }
-                if let nativeCell = cell as? NativeChatRowCell,
-                   let configuration = nativeRow?(entry) {
-                    // Reconfigure in place. Submitting a UITableView reload here
-                    // can race the snapshot/prefetch transaction.
-                    nativeCell.configure(configuration)
-                } else {
-                    cell.backgroundColor = .clear
-                    cell.contentView.backgroundColor = .clear
-                    cell.contentConfiguration = UIHostingConfiguration {
-                        row(entry)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+            let previousOffset = table.contentOffset
+            UIView.performWithoutAnimation {
+                for indexPath in table.indexPathsForVisibleRows ?? [] {
+                    guard let id = dataSource.itemIdentifier(for: indexPath),
+                          let entry = lookup[id],
+                          let cell = table.cellForRow(at: indexPath) else {
+                        continue
                     }
-                    .margins(.all, 0)
-                    .background(.clear)
+                    if let nativeCell = cell as? NativeChatRowCell,
+                       let configuration = nativeRow?(entry) {
+                        // Reconfigure in place. Submitting a UITableView reload
+                        // here can race the snapshot/prefetch transaction.
+                        nativeCell.configure(configuration)
+                        nativeCell.layoutIfNeeded()
+                    } else {
+                        cell.backgroundColor = .clear
+                        cell.contentView.backgroundColor = .clear
+                        cell.contentConfiguration = UIHostingConfiguration {
+                            row(entry)
+                                .frame(maxWidth: .infinity,
+                                       alignment: .leading)
+                        }
+                        .margins(.all, 0)
+                        .background(.clear)
+                    }
+                }
+                table.layoutIfNeeded()
+                if table.contentOffset != previousOffset {
+                    table.setContentOffset(previousOffset, animated: false)
                 }
             }
         }
