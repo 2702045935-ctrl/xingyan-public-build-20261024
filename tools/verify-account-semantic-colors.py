@@ -54,40 +54,11 @@ require(
 )
 
 require(
-    "private var primaryInk: Color { AppSemanticColor.primaryText }" in SIDEBAR
-    and "private var secondaryInk: Color { AppSemanticColor.secondaryText }"
-    in SIDEBAR
-    and "private var tertiaryInk: Color { AppSemanticColor.tertiaryText }"
-    in SIDEBAR
-    and "private var rule: Color { AppSemanticColor.divider }" in SIDEBAR
-    and "private var accent: Color { AppSemanticColor.accent }" in SIDEBAR
-    and "private var danger: Color { AppSemanticColor.danger }" in SIDEBAR
-    and all(
-        token not in SIDEBAR
-        for token in (
-            "0x0F8B65",
-            "0x36CA95",
-            "0xFF3B30",
-            "0xFF453A",
-            "0x737980",
-            "0x969CA2",
-            "0xE8EAED",
-            "0x6C5CE7",
-            "0x24B8A6",
-            "0x5A45FF",
-            "0xFFB65C",
-            "0xD96C4B",
-            "0xFF9F43",
-            "0xFFC76B",
-            "0x2979FF",
-            "0x19A7CE",
-            "0x2D8CFF",
-            "0x30396B",
-            "0x264A73",
-        )
-    ),
-    "the sidebar must resolve accent, danger, ink, divider and category icons "
-    "through the restrained shared semantic palette instead of rainbow colors",
+    "Color.dyn(0x0F8B65, 0x36CA95)" in SIDEBAR
+    and "Color.dyn(0xFF3B30, 0xFF453A)" in SIDEBAR
+    and "AppSemanticColor" not in SIDEBAR,
+    "the sidebar must stay on its previous palette because only account "
+    "switching was requested to adopt the shared semantic colors",
 )
 require(
     "if scheme == .dark {\n                Color.black" in SIDEBAR,

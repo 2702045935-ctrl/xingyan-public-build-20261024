@@ -65,11 +65,11 @@ require(
 )
 require(
     "@Environment(\\.colorScheme) private var scheme" in SIDEBAR
-    and "AppSemanticColor.primaryText" in SIDEBAR
+    and "Color.dyn(" in SIDEBAR
     and "AppCanvas.color(appearance: app.appearance, scheme: scheme)"
     in ACCOUNTS
     and ".scrollContentBackground(.hidden)" in ACCOUNTS,
-    "account surfaces must resolve through the shared app semantic colors",
+    "account surfaces must resolve through system semantic colors",
 )
 require(
     "python3 tools/verify-theme-immediacy.py" in WORKFLOW,
