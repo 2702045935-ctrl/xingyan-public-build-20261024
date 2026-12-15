@@ -49,8 +49,10 @@ private final class NativeChatEdgeBlurView: UIView {
         blurView.frame = bounds
         gradientMask.frame = bounds
         let clear = UIColor.white.withAlphaComponent(0).cgColor
-        let soft = UIColor.white.withAlphaComponent(0.34).cgColor
-        let strong = UIColor.white.withAlphaComponent(0.88).cgColor
+        // Messages-style progressive blur: visible enough to separate chrome
+        // from content, never strong enough to read as a glass band.
+        let soft = UIColor.white.withAlphaComponent(0.14).cgColor
+        let strong = UIColor.white.withAlphaComponent(0.42).cgColor
         switch edge {
         case .top:
             gradientMask.colors = [strong, soft, clear, clear]

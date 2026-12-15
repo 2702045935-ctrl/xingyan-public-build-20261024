@@ -46,8 +46,8 @@ require(
     and "layer.mask = gradientMask" in TIMELINE
     and "blurView.frame = bounds" in TIMELINE
     and "UIColor.white.withAlphaComponent(0).cgColor" in TIMELINE
-    and "UIColor.white.withAlphaComponent(0.34).cgColor" in TIMELINE
-    and "UIColor.white.withAlphaComponent(0.88).cgColor" in TIMELINE
+    and "UIColor.white.withAlphaComponent(0.14).cgColor" in TIMELINE
+    and "UIColor.white.withAlphaComponent(0.42).cgColor" in TIMELINE
     and "gradientMask.colors = [strong, soft, clear, clear]" in TIMELINE
     and "gradientMask.colors = [clear, clear, soft, strong]" in TIMELINE
     and "topEdgeBlur.alpha = min(1, topOverlap / 18)" in TIMELINE
