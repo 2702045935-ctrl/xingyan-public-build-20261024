@@ -337,7 +337,6 @@ final class AppState: ObservableObject {
 
     @Published var inAppGroupNotification: InAppGroupNotification?
     private var inAppGroupNotificationTask: Task<Void, Never>?
-    private var inAppOpenAfterCoverTask: Task<Void, Never>?
 
     @Published var payScan: PayScanInfo?
 
@@ -382,9 +381,13 @@ final class AppState: ObservableObject {
     }
 
     func presentFloatingChat(_ chat: Chat) {
+        if openChat?.id == chat.id {
+            closeFloatingChat()
+            return
+        }
         prepareChatForImmediatePresentation(chat)
         pendingPushChatId = nil
-        floatingChatExpanded = false
+        floatingChatExpanded = true
         floatingChat = chat
     }
 
@@ -400,63 +403,10 @@ final class AppState: ObservableObject {
         guard let chat = chats.first(where: { $0.id == note.chatId }) else {
             return
         }
-        if floatingChat != nil {
-            closeFloatingChat()
-        }
         if openChat?.id == chat.id {
             return
         }
-        if openChat != nil {
-            presentChatAfterCardDismissal(chat)
-            return
-        }
-
-        inAppOpenAfterCoverTask?.cancel()
-        inAppOpenAfterCoverTask = nil
-        var dismissedCover = false
-        if openMiniApp != nil {
-            resumeChatAfterMiniApp = nil
-            miniAppReturnTask?.cancel()
-            miniAppReturnTask = nil
-            openMiniApp = nil
-            dismissedCover = true
-        }
-        if scanWebURL != nil {
-            scanWebURL = nil
-            dismissedCover = true
-        }
-        if nearbyDropInvite != nil {
-            nearbyDropInvite = nil
-            dismissedCover = true
-        }
-        if payScan != nil {
-            payScan = nil
-            dismissedCover = true
-        }
-        if scanCardUser != nil {
-            scanCardUser = nil
-            dismissedCover = true
-        }
-        if MusicSheet.shared.open {
-            MusicSheet.shared.close()
-            dismissedCover = true
-        }
-        if MallSheet.shared.open {
-            MallSheet.shared.close()
-            dismissedCover = true
-        }
-
-        if dismissedCover {
-            inAppOpenAfterCoverTask = Task { @MainActor [weak self] in
-                try? await Task.sleep(nanoseconds: 340_000_000)
-                guard let self, !Task.isCancelled,
-                      self.openChat == nil else { return }
-                self.openChatViaList(chat)
-                self.inAppOpenAfterCoverTask = nil
-            }
-        } else {
-            openChatViaList(chat)
-        }
+        presentFloatingChat(chat)
     }
 
     func minimizeFloatingChat() {
@@ -727,8 +677,6 @@ final class AppState: ObservableObject {
         floatingChatExpanded = true
         wantChatsTab = false
         dismissInAppGroupNotification()
-        inAppOpenAfterCoverTask?.cancel()
-        inAppOpenAfterCoverTask = nil
         resumeChatAfterMiniApp = nil
         miniAppReturnTask?.cancel()
         miniAppReturnTask = nil

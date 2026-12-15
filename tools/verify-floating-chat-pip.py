@@ -72,7 +72,8 @@ require(
     "the minimized avatar must restore, move and close without a system PiP controller",
 )
 require(
-    "floatingChatExpanded = false\n        floatingChat = chat" in APP
+    "floatingChatExpanded = true\n        floatingChat = chat" in APP
+    and "if openChat?.id == chat.id" in APP
     and 'floatingChat.anchorVersion' in FLOATING
     and "let size = CGSize(width: 152, height: 86)" in FLOATING
     and ".fill(.regularMaterial)" in FLOATING
@@ -84,8 +85,12 @@ require(
     and "AngularGradient(" not in FLOATING
     and ".accessibilityValue(chat.name)" in FLOATING
     and "proxy.size.height * 0.50" in FLOATING
+    and "let halfHeight = proxy.size.height * 0.50" in FLOATING
+    and "let height = min(max(360, halfHeight), 560)" in FLOATING
+    and "cornerRadius: 28" in FLOATING
     and "storedY = 0.26" in FLOATING,
-    "notification PiP must use the native material window and edge snapping",
+    "notification PiP must open at a true half-height state with native "
+    "material depth and edge snapping",
 )
 require(
     "if let cached = app.chats.first(where: { $0.id == chatId })" in MAIN

@@ -61,13 +61,13 @@ struct FloatingChatPiP: View {
         .background(defaultChatCanvasColor())
         .clipShape(
             RoundedRectangle(
-                cornerRadius: XDesign.Radius.sheet,
+                cornerRadius: 28,
                 style: .continuous
             )
         )
         .overlay {
             RoundedRectangle(
-                cornerRadius: XDesign.Radius.sheet,
+                cornerRadius: 28,
                 style: .continuous
             )
             .stroke(Color.white.opacity(0.14), lineWidth: XDesign.Stroke.hairline)
@@ -240,10 +240,10 @@ struct FloatingChatPiP: View {
     }
 
     private func expandedSize(in proxy: GeometryProxy) -> CGSize {
-        CGSize(
-            width: min(max(304, proxy.size.width - 40), 340),
-            height: min(max(400, proxy.size.height * 0.50), 480)
-        )
+        let width = min(max(320, proxy.size.width - 28), 392)
+        let halfHeight = proxy.size.height * 0.50
+        let height = min(max(360, halfHeight), 560)
+        return CGSize(width: width, height: height)
     }
 
     private func resolvedCenter(

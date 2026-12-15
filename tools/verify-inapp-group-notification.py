@@ -27,12 +27,11 @@ require(
     and "private var inAppGroupNotificationTask: Task<Void, Never>?" in APP
     and "func dismissInAppGroupNotification()" in APP
     and "func openInAppGroupNotification(_ note: InAppGroupNotification)" in APP
-    and "presentChatAfterCardDismissal(chat)" in APP
-    and "openChatViaList(chat)" in APP
-    and "self.openChatViaList(chat)" in APP
+    and "presentFloatingChat(chat)" in APP
+    and "if openChat?.id == chat.id" in APP
     and "app.dismissInAppGroupNotification()" in APP,
-    "AppState must own the notification lifecycle and route taps through the "
-    "existing chat presentation paths",
+    "AppState must own the notification lifecycle and route taps into the "
+    "half-height floating chat without dismissing the current page",
 )
 
 require(
