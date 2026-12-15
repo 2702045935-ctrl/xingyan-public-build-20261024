@@ -3454,6 +3454,9 @@ final class AppState: ObservableObject {
         case "location": return "[位置]"
         case "card":
             let name = title(message.body, keys: ["name", "nickname"])
+            if GroupInviteCardInfo(json: message.body) != nil {
+                return name.isEmpty ? "[群邀请]" : "[群邀请] " + name
+            }
             return name.isEmpty ? "[名片]" : "[名片] " + name
         case "transfer":
             return message.moneyCardAmount.map { "[转账] ¥" + moneyFmt($0) } ?? "[转账]"

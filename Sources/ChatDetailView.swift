@@ -1235,6 +1235,7 @@ struct ChatDetailView: View {
     @State private var showForward = false
     @State private var forwardBuilding = false
     @State private var chatRecordPreview: ChatRecordSnapshot?
+    @State private var groupInviteCard: GroupInviteCardInfo?
     @State private var selectMode = false
     @State private var selected: Set<String> = []
     @State private var quote: Message?
@@ -3353,6 +3354,16 @@ struct ChatDetailView: View {
                 chatRecordPreview = nil
             }
         }
+        .fullScreenCover(item: $groupInviteCard) { info in
+            GroupInviteLandingView(info: info) { joined in
+                groupInviteCard = nil
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: 220_000_000)
+                    app.presentChatAfterCardDismissal(joined)
+                }
+            }
+            .environmentObject(app)
+        }
         .sheet(item: $quoteInspect) { item in
             QuoteInspectSheet(
                 quote: item.quote,
@@ -4333,7 +4344,9 @@ struct ChatDetailView: View {
                 tapRedPacket(info)
             }
         case "card":
-            if let info = UserCardInfo(json: message.body) {
+            if let invite = GroupInviteCardInfo(json: message.body) {
+                groupInviteCard = invite
+            } else if let info = UserCardInfo(json: message.body) {
                 openCardUser(info.userId)
             }
         case "music":
@@ -4625,10 +4638,20 @@ struct ChatDetailView: View {
             }
         case "card":
             model.style = .card
-            model.symbol = "person.crop.rectangle"
-            model.title = (object["name"] as? String) ?? Tr("名片")
-            model.detail = (object["username"] as? String)
-                ?? (object["userId"] as? String) ?? ""
+            if let invite = GroupInviteCardInfo(json: message.body) {
+                model.groupInvite = invite
+                model.symbol = "person.3.fill"
+                model.title = invite.groupName
+                model.detail = invite.inviterLine
+                model.footerTitle = Tr("群聊邀请")
+                model.footerSymbol = "person.badge.plus"
+                model.footerTrailing = Tr("加入")
+            } else {
+                model.symbol = "person.crop.rectangle"
+                model.title = (object["name"] as? String) ?? Tr("名片")
+                model.detail = (object["username"] as? String)
+                    ?? (object["userId"] as? String) ?? ""
+            }
         case "music":
             model.style = .card
             model.symbol = "music.note"
@@ -6093,6 +6116,7 @@ struct ChatDetailView: View {
                    onOpenWeb: { url in web = WebURL(url: url) },
                    onOpenLocation: { p in openLocation = p },
                    onOpenUserCard: { uid in openCardUser(uid) },
+                   onOpenGroupInvite: { invite in groupInviteCard = invite },
                    onOpenAnnounce: { text in announcePage = text; showAnnouncePage = true },
 
                    onOpenMiniApp: { g in app.launchMiniApp(g, returningTo: chat) },
@@ -11268,6 +11292,8 @@ struct MessageRow: View {
 
     var onOpenUserCard: ((String) -> Void)? = nil
 
+    var onOpenGroupInvite: ((GroupInviteCardInfo) -> Void)? = nil
+
     var onOpenAnnounce: ((String) -> Void)? = nil
 
     var onOpenMiniApp: ((MiniApp) -> Void)? = nil
@@ -11612,7 +11638,10 @@ struct MessageRow: View {
 
         case "card":
 
-            if let info = UserCardInfo(json: message.body) {
+            if let invite = GroupInviteCardInfo(json: message.body) {
+                GroupInviteCardBubble(info: invite)
+                    .onTapGesture { onOpenGroupInvite?(invite) }
+            } else if let info = UserCardInfo(json: message.body) {
                 UserCardBubble(info: info)
                     .onTapGesture { onOpenUserCard?(info.userId) }
             } else {
@@ -12158,13 +12187,15 @@ struct MessageRow: View {
             HStack(spacing: 10) {
                 Image(systemName: "mappin.and.ellipse")
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(mine ? ChatTheme.mineInk : C.green)
+                    .foregroundStyle(mine
+                                     ? ChatTheme.mineInk
+                                     : LocationVisual.accent)
                     .frame(width: ChatMessageSurface.iconSide,
                            height: ChatMessageSurface.iconSide)
                     .background(
                         mine
                             ? Color.black.opacity(0.08)
-                            : C.green.opacity(0.10),
+                            : LocationVisual.accentSoft.opacity(0.88),
                         in: RoundedRectangle(cornerRadius: 10,
                                              style: .continuous)
                     )

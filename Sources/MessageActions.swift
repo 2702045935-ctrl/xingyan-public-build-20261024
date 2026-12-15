@@ -147,6 +147,11 @@ struct ForwardPickerView: View {
 
     private var contentSummary: String {
         if items.count == 1,
+           items[0].kind == "card",
+           GroupInviteCardInfo(json: items[0].content) != nil {
+            return Tr("群聊邀请卡")
+        }
+        if items.count == 1,
            items[0].kind == "chat_record",
            let count = items[0].recordCount
             ?? ChatRecordSnapshot(json: items[0].content)?.records.count {
@@ -396,6 +401,7 @@ struct ForwardPickerView: View {
         case "mall": return Tr("商城卡片")
         case "note": return Tr("笔记")
         case "chat_record": return Tr("聊天记录")
+        case "card": return Tr("卡片")
         default: return Tr("内容")
         }
     }

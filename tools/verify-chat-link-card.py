@@ -80,9 +80,9 @@ require(
     and 'Text(Tr("网页链接"))' in CHAT
     and "let previewSide: CGFloat = 66" in BUBBLE
     and "? ((model.linkURL.isEmpty && model.latitude == nil) ? 64 : 90)" in BUBBLE
-    and "UIColor.separator.withAlphaComponent(0.36)" in BUBBLE,
+    and "UIColor(ChatMessageSurface.cardBorder)" in BUBBLE,
     "native and fallback link cards must use the same mature hierarchy: "
-    "real preview, concise title, two-line summary and one-pixel surface edge",
+    "real preview, concise title, two-line summary and shared surface edge",
 )
 require(
     "private var bubbleLinkInk: Color" in CHAT

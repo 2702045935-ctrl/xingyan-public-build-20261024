@@ -1889,6 +1889,7 @@ struct LocationSheet: View {
             }
             .navigationTitle(Tr("发送位置"))
             .navigationBarTitleDisplayMode(.inline)
+            .tint(LocationVisual.accent)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) { Button(Tr("取消")) { dismiss() } }
                 ToolbarItem(placement: .navigationBarTrailing) {

@@ -2,6 +2,12 @@ import SwiftUI
 import MapKit
 import UIKit
 
+enum LocationVisual {
+    static var accent: Color { OrbitTheme.jade }
+    static var accentDeep: Color { OrbitTheme.jadeDeep }
+    static var accentSoft: Color { OrbitTheme.jadeSoft }
+}
+
 struct LocationPoint: Identifiable, Equatable {
     var lat: Double
     var lng: Double
@@ -92,7 +98,7 @@ struct MapSnapshotView: View {
             pin.close()
             UIColor.white.setStroke()
             pin.lineWidth = 2
-            UIColor(red: 0.98, green: 0.32, blue: 0.32, alpha: 1).setFill()
+            UIColor(LocationVisual.accent).setFill()
             pin.fill()
             pin.stroke()
             let dot = UIBezierPath(ovalIn: CGRect(x: cx - 2.4, y: cy - 4.4, width: 4.8, height: 4.8))
@@ -140,7 +146,19 @@ struct LocationDetailView: View {
                         .foregroundColor(.white)
                         .frame(maxWidth: .infinity)
                         .frame(height: 42)
-                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(C.green))
+                        .background {
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .fill(
+                                    LinearGradient(
+                                        colors: [LocationVisual.accent,
+                                                 LocationVisual.accentDeep],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    )
+                                )
+                                .shadow(color: LocationVisual.accent.opacity(0.20),
+                                        radius: 8, y: 3)
+                        }
                     }
                     .buttonStyle(.plain)
                     Button {
@@ -185,6 +203,7 @@ struct MapBigView: UIViewRepresentable {
         v.isRotateEnabled = false
         v.isPitchEnabled = false
         v.showsCompass = false
+        v.tintColor = UIColor(LocationVisual.accent)
         v.pointOfInterestFilter = .includingAll
         let ann = MKPointAnnotation()
         ann.coordinate = point.coord
@@ -198,5 +217,7 @@ struct MapBigView: UIViewRepresentable {
         return v
     }
 
-    func updateUIView(_ v: MKMapView, context: Context) { }
+    func updateUIView(_ v: MKMapView, context: Context) {
+        v.tintColor = UIColor(LocationVisual.accent)
+    }
 }

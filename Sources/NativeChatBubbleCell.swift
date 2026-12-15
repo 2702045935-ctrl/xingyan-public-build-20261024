@@ -55,6 +55,7 @@ struct NativeChatBubbleModel {
     var voicePlaying = false
     var bottomGap: CGFloat = 17
     var chatRecord = false
+    var groupInvite: GroupInviteCardInfo?
 }
 
 struct NativeChatQuoteModel {
@@ -603,6 +604,12 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         cardFooter.isHidden = true
         cardFooterIcon.isHidden = true
         cardFooterSymbol.isHidden = true
+        cardFooterSymbol.tintColor = model.groupInvite == nil
+            ? UIColor(ChatTheme.link)
+            : UIColor(GroupInviteVisual.accent)
+        cardFooterAction.textColor = model.groupInvite == nil
+            ? .tertiaryLabel
+            : UIColor(GroupInviteVisual.accentDeep)
         liveBadge.isHidden = true
         titleLabel.isHidden = model.style == .system || isPat
         bodyTextView.isHidden = true
@@ -836,7 +843,29 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                     )
                 }
             }
-            if !model.imagePath.isEmpty {
+            if model.groupInvite != nil {
+                titleLabel.numberOfLines = 2
+                detailLabel.numberOfLines = 1
+                detailLabel.textColor = .secondaryLabel
+                if !model.imagePath.isEmpty {
+                    imageView.isHidden = false
+                    imageView.contentMode = .scaleAspectFill
+                    imageView.layer.cornerRadius = 12
+                    imageView.layer.cornerCurve = .continuous
+                    imageView.backgroundColor = UIColor.secondarySystemFill
+                    loadImage(model.imagePath)
+                } else {
+                    iconView.isHidden = false
+                    iconView.image = UIImage(systemName: "person.3.fill")
+                    iconView.tintColor = UIColor(GroupInviteVisual.accent)
+                    iconView.layer.shadowOpacity = 0
+                    iconView.layer.shadowColor = nil
+                    iconView.backgroundColor = UIColor(GroupInviteVisual.accent)
+                        .withAlphaComponent(0.12)
+                    iconView.layer.cornerRadius = 12
+                    iconView.layer.cornerCurve = .continuous
+                }
+            } else if !model.imagePath.isEmpty {
                 titleLabel.numberOfLines = 2
                 detailLabel.numberOfLines = 1
                 imageView.isHidden = false
@@ -880,7 +909,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                                          ? "rectangle.fill" : model.symbol)
             }
         }
-        if model.style != .file && !(model.style == .audio && model.voicePlaying) {
+        if model.style != .file
+            && !(model.style == .audio && model.voicePlaying)
+            && model.groupInvite == nil {
             iconView.tintColor = primary
         }
         accessibilityLabel = [model.senderName, model.title, model.detail,
@@ -916,7 +947,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         } else if model.style == .pat {
             bubbleLayer.fillColor = resolvedPatSurface.cgColor
         } else if model.style == .file || model.style == .card {
-            bubbleLayer.fillColor = UIColor.secondarySystemGroupedBackground.cgColor
+            bubbleLayer.fillColor = model.style == .card
+                ? UIColor(ChatMessageSurface.cardFill).cgColor
+                : UIColor.secondarySystemGroupedBackground.cgColor
         } else {
             bubbleLayer.fillColor = UIColor(
                 model.mine ? ChatTheme.bubbleMine : ChatTheme.bubbleOther
@@ -925,13 +958,16 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         bubbleLayer.strokeColor = model.style == .pat
             ? resolvedPatBorder.cgColor
             : (model.style == .card
-                ? UIColor.separator.withAlphaComponent(0.36).cgColor
+                ? UIColor(ChatMessageSurface.cardBorder)
+                    .withAlphaComponent(0.82).cgColor
                 : UIColor.clear.cgColor)
         bubbleLayer.lineWidth = model.style == .pat || model.style == .card
             ? 0.55 : 0
         let radius: CGFloat = model.style == .audio || model.style == .pat
             ? bubbleView.bounds.height / 2
-            : (model.style == .text || model.style == .media ? 18 : 16)
+            : (model.style == .card
+                ? ChatMessageSurface.cardRadius
+                : (model.style == .text || model.style == .media ? 18 : 16))
         let path = UIBezierPath(
             roundedRect: bubbleView.bounds,
             cornerRadius: min(radius, bubbleView.bounds.height / 2)
@@ -1116,7 +1152,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                         width: bubbleView.bounds.width,
                         height: footerHeight
                     )
-                    cardFooter.layer.cornerRadius = 14
+                    cardFooter.layer.cornerRadius = ChatMessageSurface.cardRadius
                     cardFooter.layer.cornerCurve = .continuous
                     cardFooter.layer.maskedCorners = [
                         .layerMinXMaxYCorner,
@@ -1185,7 +1221,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                     width: bubbleView.bounds.width,
                     height: footerHeight
                 )
-                cardFooter.layer.cornerRadius = 16
+                cardFooter.layer.cornerRadius = ChatMessageSurface.cardRadius
                 cardFooter.layer.cornerCurve = .continuous
                 cardFooter.layer.maskedCorners = [
                     .layerMinXMaxYCorner,
@@ -2113,9 +2149,49 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             guard let snapshot = try? await MKMapSnapshotter(options: options)
                 .start(),
                 mapToken == token else { return }
-            Self.mapCache.setObject(snapshot.image, forKey: key)
-            imageView.image = snapshot.image
+            let marked = Self.markedMapSnapshot(
+                snapshot.image,
+                size: CGSize(width: 120, height: 120)
+            )
+            Self.mapCache.setObject(marked, forKey: key)
+            imageView.image = marked
             iconView.isHidden = true
+        }
+    }
+
+    private static func markedMapSnapshot(_ image: UIImage,
+                                          size: CGSize) -> UIImage {
+        let renderer = UIGraphicsImageRenderer(size: size)
+        return renderer.image { _ in
+            image.draw(in: CGRect(origin: .zero, size: size))
+            let center = CGPoint(x: size.width / 2, y: size.height / 2)
+            let radius: CGFloat = 8.5
+            let pin = UIBezierPath()
+            pin.move(to: CGPoint(x: center.x, y: center.y + 17))
+            pin.addLine(to: CGPoint(x: center.x - radius, y: center.y + 1))
+            pin.addArc(
+                withCenter: CGPoint(x: center.x, y: center.y - 2),
+                radius: radius,
+                startAngle: .pi,
+                endAngle: 0,
+                clockwise: true
+            )
+            pin.close()
+            UIColor(LocationVisual.accent).setFill()
+            pin.fill()
+            UIColor.white.setStroke()
+            pin.lineWidth = 2.2
+            pin.stroke()
+            let dot = UIBezierPath(
+                ovalIn: CGRect(
+                    x: center.x - 2.7,
+                    y: center.y - 5,
+                    width: 5.4,
+                    height: 5.4
+                )
+            )
+            UIColor.white.setFill()
+            dot.fill()
         }
     }
 

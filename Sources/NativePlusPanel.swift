@@ -555,7 +555,7 @@ private final class NativePlusTileView: UIControl {
         case "photo", "camera": return UIColor(C.green)
         case "video", "videocall": return UIColor(hex: 0xFF8A73)
         case "voice", "voicecall": return UIColor(hex: 0x64B5F6)
-        case "location", "liveshare": return UIColor(hex: 0x4ECDC4)
+        case "location", "liveshare": return UIColor(LocationVisual.accent)
         case "redpacket": return UIColor(hex: 0xF4634A)
         case "gift": return UIColor(hex: 0xFFC85C)
         case "starlight": return UIColor(hex: 0x9F7AFF)

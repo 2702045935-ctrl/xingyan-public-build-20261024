@@ -3362,6 +3362,16 @@
       return specialCard('▣', o.title || o.name || '小程序', o.desc || '打开小程序', 'is-miniapp-card');
     }
     if (kind === 'card') {
+      if (o.cardType === 'group_invite') {
+        return specialCard(
+          '👥',
+          o.name || '群聊邀请',
+          (o.inviterName ? o.inviterName + ' ' : '') + '邀请你加入群聊',
+          'is-group-invite-card',
+          '',
+          ' data-group-invite="' + esc(o.code || '') + '"'
+        );
+      }
       return specialCard('👤', o.name || '个人名片', o.username || '点击查看资料', 'is-card-card');
     }
     if (kind === 'sysnotice') {
@@ -6738,6 +6748,19 @@
       }
       var card = e.target.closest('[data-transfer]');
       if (card) { onTransferTap(card, e); return; }
+      var groupInvite = e.target.closest('[data-group-invite]');
+      if (groupInvite) {
+        var inviteCode = groupInvite.getAttribute('data-group-invite') || '';
+        if (!inviteCode) { toast('这张群邀请卡已经失效'); return; }
+        api('/join', {
+          method: 'POST',
+          body: JSON.stringify({ code: inviteCode })
+        }).then(function (d) {
+          toast(d && d.already ? '你已经在群里了' : ('已加入「' + ((d && d.chat && d.chat.title) || '群聊') + '」'), 'ok');
+          loadChats();
+        }).catch(function (err) { toast(err.message || '进群失败'); });
+        return;
+      }
       var rp = e.target.closest('[data-rp]');
       if (rp) { onRedPacketTap(rp.getAttribute('data-rp')); return; }
       var loc = e.target.closest('[data-loc]');

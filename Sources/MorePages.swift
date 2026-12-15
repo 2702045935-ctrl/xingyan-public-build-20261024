@@ -892,7 +892,18 @@ struct ChatSearchView: View {
         case "transfer":  return Tr("[转账]")
         case "gift":      return Tr("[礼物]")
         case "call":      return Tr("[通话]")
-        case "card":      return Tr("[名片]")
+        case "card":
+            if GroupInviteCardInfo(json: c) != nil {
+                if let data = c.data(using: .utf8),
+                   let object = try? JSONSerialization.jsonObject(with: data)
+                    as? [String: Any],
+                   let name = object["name"] as? String,
+                   !name.trimmingCharacters(in: .whitespaces).isEmpty {
+                    return Tr("[群邀请] ") + name
+                }
+                return Tr("[群邀请]")
+            }
+            return Tr("[名片]")
         case "sticker", "emoji": return Tr("[表情]")
         case "link", "oa":
             if let d = c.data(using: .utf8),

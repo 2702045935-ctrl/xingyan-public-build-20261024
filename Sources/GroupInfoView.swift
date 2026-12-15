@@ -319,20 +319,10 @@ struct GroupInfoView: View {
         .navigationDestination(isPresented: $showQR) { GroupQRView(chat: liveChat) }
         .navigationDestination(isPresented: $showAdd) {
             GroupAddMembersView(chat: chat, existing: members.map { $0.id }) { names in
-                app.show(names.isEmpty ? Tr("没有新增成员") : (Tr("已邀请 ") + names.joined(separator: "、") + Tr(" 进群")))
-                Task {
-                    if let r = try? await API.shared.chatMembersPage(
-                        chatId: chat.id,
-                        limit: 100,
-                        cursor: 0
-                    ) {
-                        members = r.members
-                        memberCount = r.memberCount
-                        memberNextCursor = r.nextCursor
-                        membersHasMore = r.hasMore
-                    }
-                    await app.loadChats()
-                }
+                app.show(names.isEmpty
+                    ? Tr("没有可邀请的好友")
+                    : (Tr("已发送群邀请：") + names.joined(separator: "、")))
+                Task { await app.loadChats() }
             }
         }
         .navigationDestination(isPresented: $showAllMembers) {
@@ -2767,10 +2757,11 @@ struct GroupAddMembersView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             GroupInvitePrimaryButton(
                 title: busy
-                    ? Tr("加入中…")
+                    ? Tr("发送中…")
                     : (picked.isEmpty
                        ? Tr("选择好友")
-                       : Tr("邀请") + " \(picked.count) " + Tr("人")),
+                       : Tr("发送邀请") + " \(picked.count) " + Tr("人")),
+                symbol: "person.badge.plus",
                 busy: busy,
                 enabled: !picked.isEmpty
             ) { submit() }
@@ -2784,15 +2775,61 @@ struct GroupAddMembersView: View {
     private func submit() {
         guard !picked.isEmpty, !busy else { return }
         busy = true
-        let ids = Array(picked)
-        Task {
-            let r = await API.shared.addGroupMembers(chatId: chat.id, userIds: ids)
-            busy = false
-            if let err = r.error {
-                app.show(err)
+        let targets = picked.compactMap { app.contact(for: $0) }
+        Task { @MainActor in
+            let invite = await API.shared.groupInvite(chatId: chat.id)
+            guard !invite.code.isEmpty else {
+                busy = false
+                app.show(Tr("群邀请生成失败，请稍后重试"))
                 return
             }
-            onDone(r.added)
+            let info = GroupInviteCardInfo(
+                groupId: chat.id,
+                groupName: chat.name,
+                avatar: chat.avatar ?? "",
+                memberIds: Array(
+                    (chat.memberIds ?? []).prefix(
+                        GroupMosaicGeometry.previewMemberLimit
+                    )
+                ),
+                memberCount: chat.memberCount ?? 0,
+                inviterId: app.me?.id ?? "",
+                inviterName: app.me?.name ?? "",
+                code: invite.code,
+                inviteURL: invite.url
+            )
+            let content = info.jsonString
+            let delivered = await withTaskGroup(of: String?.self) { group in
+                for user in targets {
+                    group.addTask {
+                        do {
+                            let direct = try await API.shared.directChat(
+                                userId: user.id
+                            )
+                            let sent = try await API.shared.send(
+                                chatId: direct.id,
+                                kind: "card",
+                                content: content,
+                                clientId: UUID().uuidString.lowercased()
+                            )
+                            return sent == nil ? nil : user.name
+                        } catch {
+                            return nil
+                        }
+                    }
+                }
+                var names: [String] = []
+                for await name in group {
+                    if let name { names.append(name) }
+                }
+                return names
+            }
+            busy = false
+            guard !delivered.isEmpty else {
+                app.show(Tr("群邀请发送失败，请稍后重试"))
+                return
+            }
+            onDone(delivered)
             dismiss()
         }
     }

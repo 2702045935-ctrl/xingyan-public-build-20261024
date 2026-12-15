@@ -83,6 +83,7 @@ struct GroupQRView: View {
     @State private var loading = true
     @State private var saved = false
     @State private var showShare = false
+    @State private var showInviteCard = false
 
     private let whatsappGreen = Color(hex: 0x25D366)
     private let whatsappDeep = Color(hex: 0x128C7E)
@@ -100,7 +101,7 @@ struct GroupQRView: View {
                 } label: {
                     Text(saved ? "已存" : "保存")
                         .font(pf(15.5, .semibold))
-                        .foregroundColor(whatsappDeep)
+                        .foregroundColor(GroupInviteVisual.accentDeep)
                         .frame(height: L.navH)
                         .padding(.trailing, 16)
                 }
@@ -134,6 +135,12 @@ struct GroupQRView: View {
         .modifier(BrightenScreen())
         .sheet(isPresented: $showShare) {
             ShareSheet(items: [url])
+        }
+        .sheet(isPresented: $showInviteCard) {
+            ForwardPickerView(items: [inviteForwardItem]) {
+                app.show(Tr("群邀请卡已发送"))
+            }
+            .environmentObject(app)
         }
         .task {
             let r = await API.shared.groupInvite(chatId: chat.id)
@@ -194,12 +201,12 @@ struct GroupQRView: View {
                 Spacer(minLength: 0)
                 Text(Tr("群聊邀请"))
                     .font(pf(11.5, .semibold))
-                    .foregroundColor(whatsappDeep)
+                    .foregroundColor(GroupInviteVisual.accentDeep)
             }
             .padding(.horizontal, 11)
             .frame(height: 34)
             .background(
-                whatsappGreen.opacity(0.075),
+                GroupInviteVisual.accentSoft,
                 in: RoundedRectangle(cornerRadius: 11, style: .continuous)
             )
         }
@@ -225,7 +232,7 @@ struct GroupQRView: View {
                     .fill(Color.white)
                 if loading {
                     ProgressView()
-                        .tint(whatsappDeep)
+                        .tint(GroupInviteVisual.accentDeep)
                 } else if rows.isEmpty {
                     Text(Tr("二维码生成失败，稍后再试"))
                         .font(pf(13.5))
@@ -284,6 +291,17 @@ struct GroupQRView: View {
                 showShare = true
             }
             .disabled(url.isEmpty)
+
+            HairLine(inset: 56)
+
+            inviteActionRow(
+                symbol: "paperplane.fill",
+                title: Tr("发送群邀请卡"),
+                detail: Tr("发给朋友或群聊")
+            ) {
+                showInviteCard = true
+            }
+            .disabled(rows.isEmpty || code.isEmpty)
         }
         .background {
             RoundedRectangle(cornerRadius: 18, style: .continuous)
@@ -305,10 +323,10 @@ struct GroupQRView: View {
             HStack(spacing: 12) {
                 Image(systemName: symbol)
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundColor(whatsappDeep)
+                    .foregroundColor(GroupInviteVisual.accent)
                     .frame(width: 34, height: 34)
                     .background(
-                        whatsappGreen.opacity(0.09),
+                        GroupInviteVisual.accentSoft,
                         in: RoundedRectangle(cornerRadius: 10, style: .continuous)
                     )
                 VStack(alignment: .leading, spacing: 2) {
@@ -336,6 +354,25 @@ struct GroupQRView: View {
         guard !url.isEmpty else { return }
         UIPasteboard.general.string = url
         app.show(Tr("邀请链接已复制"))
+    }
+
+    private var inviteForwardItem: ForwardItem {
+        let info = GroupInviteCardInfo(
+            groupId: chat.id,
+            groupName: chat.name,
+            avatar: chat.avatar ?? "",
+            memberIds: Array(
+                (chat.memberIds ?? []).prefix(
+                    GroupMosaicGeometry.previewMemberLimit
+                )
+            ),
+            memberCount: chat.memberCount ?? 0,
+            inviterId: app.me?.id ?? "",
+            inviterName: app.me?.name ?? "",
+            code: code,
+            inviteURL: url
+        )
+        return ForwardItem(kind: "card", content: info.jsonString)
     }
 
     private func saveToAlbum() {

@@ -9048,7 +9048,12 @@ function previewTextOf(m) {
     case 'location': return '[位置]';
     /* 名片：会话列表里显示「[名片] 名字」（微信就是这样） */
     case 'card': {
-      try { const o = JSON.parse(String(m.content || '{}')); return '[名片] ' + String(o.name || ''); } catch (err) { return '[名片]'; }
+      try {
+        const o = JSON.parse(String(m.content || '{}'));
+        const groupInvite = o.cardType === 'group_invite';
+        return (groupInvite ? '[群邀请] ' : '[名片] ')
+          + String(o.name || '');
+      } catch (err) { return '[名片]'; }
     }
     default: return '[' + m.kind + ']';
   }
@@ -9785,15 +9790,22 @@ const CARD_MIN_BUILD = 0;   // 临时：先把名片降级成文字，验证是�
 function cardFallbackName(content) {
   try { return String(JSON.parse(String(content || '{}')).name || ''); } catch (err) { return ''; }
 }
+function cardFallbackLabel(content) {
+  try {
+    const o = JSON.parse(String(content || '{}'));
+    return o.cardType === 'group_invite' ? '[群邀请]' : '[名片]';
+  } catch (err) { return '[名片]'; }
+}
 function degradedForBuild(payload, build) {
   if (build >= CARD_MIN_BUILD) return payload;
   if (!payload || payload.type !== 'message' || !payload.message) return payload;
   const m = payload.message;
   if (m.kind !== 'card') return payload;
   const name = cardFallbackName(m.content);
+  const label = cardFallbackLabel(m.content);
   const msg = Object.assign({}, m, {
     kind: 'text',
-    content: name ? ('[名片] ' + name) : '[名片]'
+    content: name ? (label + ' ' + name) : label
   });
   return Object.assign({}, payload, { message: msg });
 }
@@ -27479,8 +27491,9 @@ async function handleApi(req, res, pathname, query) {
       }
       if (reqBuild < CARD_MIN_BUILD && one.kind === 'card') {
         const nm = cardFallbackName(one.content);
+        const label = cardFallbackLabel(one.content);
         one.kind = 'text';
-        one.content = nm ? ('[名片] ' + nm) : '[名片]';
+        one.content = nm ? (label + ' ' + nm) : label;
       } else if (one.kind === 'card') {
         /* 读历史时把名片补全：老的那几张 content 里存的可能就是一串号，
            这里用服务端最新资料重写一遍（名字优先取我对他的备注） */

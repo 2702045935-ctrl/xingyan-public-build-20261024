@@ -80,7 +80,9 @@ struct SendLocationView: View {
                 annotationItems: places.enumerated().map { IndexedPlace(index: $0.offset, name: $0.element.0,
                                                                        lat: $0.element.2, lng: $0.element.3) }) { p in
                 MapMarker(coordinate: CLLocationCoordinate2D(latitude: p.lat, longitude: p.lng),
-                          tint: p.index == picked ? C.green : .red)
+                          tint: p.index == picked
+                            ? LocationVisual.accent
+                            : LocationVisual.accent.opacity(0.42))
             }
             .ignoresSafeArea()
             .onChange(of: region.center.latitude) { _ in centerMoved() }
@@ -110,7 +112,7 @@ struct SendLocationView: View {
                     Button(action: recenter) {
                         Image(systemName: "location.fill")
                             .font(.system(size: 18, weight: .semibold))
-                            .foregroundColor(C.green)
+                            .foregroundColor(LocationVisual.accent)
                             .frame(width: 44, height: 44)
                             .contentShape(Circle())
                     }
@@ -192,7 +194,8 @@ struct SendLocationView: View {
                         places.isEmpty
                             ? AnyShapeStyle(C.controlSurface)
                             : AnyShapeStyle(LinearGradient(
-                                colors: [Color(hex: 0x45C892), C.green],
+                                colors: [LocationVisual.accent,
+                                         LocationVisual.accentDeep],
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             ))
@@ -200,7 +203,9 @@ struct SendLocationView: View {
                     .overlay(Capsule(style: .continuous)
                         .stroke(Color.white.opacity(places.isEmpty ? 0 : 0.16),
                                 lineWidth: 0.7))
-                    .shadow(color: places.isEmpty ? .clear : C.green.opacity(0.20),
+                    .shadow(color: places.isEmpty
+                                ? .clear
+                                : LocationVisual.accent.opacity(0.22),
                             radius: 8, y: 3)
             }
             .disabled(places.isEmpty)
@@ -254,7 +259,7 @@ struct SendLocationView: View {
             HStack(spacing: 8) {
                 Image(systemName: trimmed.isEmpty ? "mappin.and.ellipse" : "magnifyingglass")
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(C.green)
+                    .foregroundColor(LocationVisual.accent)
                 Text(trimmed.isEmpty ? Tr("附近地点") : Tr("搜索结果"))
                     .font(pf(15, .semibold))
                     .foregroundColor(C.label)
@@ -369,7 +374,9 @@ struct SendLocationView: View {
             HStack(spacing: 12) {
                 Image(systemName: i == picked ? "mappin.circle.fill" : "mappin.circle")
                     .font(.system(size: 17))
-                    .foregroundColor(i == picked ? C.green : C.subLabel)
+                    .foregroundColor(i == picked
+                                     ? LocationVisual.accent
+                                     : C.subLabel)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(p.0).font(pf(16)).foregroundColor(C.label).lineLimit(1)
                     if !p.1.isEmpty {
@@ -379,12 +386,14 @@ struct SendLocationView: View {
                 Spacer(minLength: 8)
                 if i == picked {
                     Image(systemName: "checkmark")
-                        .foregroundColor(CheckmarkVisual.blue)
+                        .foregroundColor(LocationVisual.accentDeep)
                 }
             }
             .padding(.horizontal, 16)
             .frame(height: 58)
-            .background(i == picked ? C.green.opacity(0.10) : Color.clear)
+            .background(i == picked
+                        ? LocationVisual.accentSoft.opacity(0.82)
+                        : Color.clear)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

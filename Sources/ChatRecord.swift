@@ -189,6 +189,9 @@ struct ChatRecordSnapshot: Codable, Hashable, Identifiable {
                 record.content,
                 keys: ["name", "nickname", "username"]
             )
+            if GroupInviteCardInfo(json: record.content) != nil {
+                return name.isEmpty ? Tr("[群邀请]") : Tr("[群邀请] ") + name
+            }
             return name.isEmpty ? Tr("[名片]") : Tr("[名片] ") + name
         case "music":
             let title = objectText(
@@ -616,17 +619,28 @@ private struct ChatRecordDetailRow: View {
                 ) ?? ""
             )
         case "card":
-            ChatRecordLabel(
-                symbol: "person.crop.rectangle",
-                title: Self.string(
-                    record.content,
-                    keys: ["name", "nickname"]
-                ) ?? Tr("名片"),
-                detail: Self.string(
-                    record.content,
-                    keys: ["username", "userId"]
-                ) ?? ""
-            )
+            if GroupInviteCardInfo(json: record.content) != nil {
+                ChatRecordLabel(
+                    symbol: "person.3.fill",
+                    title: Self.string(
+                        record.content,
+                        keys: ["name", "groupName"]
+                    ) ?? Tr("群聊邀请"),
+                    detail: Tr("群聊邀请")
+                )
+            } else {
+                ChatRecordLabel(
+                    symbol: "person.crop.rectangle",
+                    title: Self.string(
+                        record.content,
+                        keys: ["name", "nickname"]
+                    ) ?? Tr("名片"),
+                    detail: Self.string(
+                        record.content,
+                        keys: ["username", "userId"]
+                    ) ?? ""
+                )
+            }
         case "music":
             ChatRecordLabel(
                 symbol: "music.note",

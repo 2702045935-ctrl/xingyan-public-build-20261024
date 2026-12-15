@@ -504,6 +504,9 @@ private final class CarPlayCoordinator {
         case "call":
             return Tr("发起过通话")
         case "card":
+            if GroupInviteCardInfo(json: raw ?? "") != nil {
+                return Tr("分享了一张群邀请卡")
+            }
             return Tr("分享了一张名片")
         case "transfer":
             if let amount = jsonMoneyAmount(raw ?? "", keys: ["amount"]) {
