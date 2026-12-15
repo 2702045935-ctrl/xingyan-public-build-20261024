@@ -779,26 +779,19 @@ struct ChatRow: View, Equatable {
                 .frame(width: 16, height: 16)
                 .accessibilityLabel(Tr("标为未读"))
         } else if chat.unreadCount > 0 {
-            if chat.muted == true, chat.bot != "qqnews" {
-                Circle()
-                    .fill(ChatListVisual.utilityIconInk)
-                    .frame(width: 8, height: 8)
-                    .overlay(Circle().stroke(ChatListVisual.badgeRing, lineWidth: 1.5))
-            } else {
-                Text(UnreadBadgeText.value(chat.unreadCount))
-                    .font(pfStyled(size: 9.5, weight: .bold))
-                    .tracking(
-                        UnreadBadgeText.isOverflow(chat.unreadCount)
-                            ? -0.85 : 0
-                    )
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.72)
-                    .padding(.horizontal, chat.unreadCount > 9 ? 5 : 0)
-                    .frame(minWidth: 18, minHeight: 18)
-                    .background(Capsule().fill(ChatNotificationVisual.gradient))
-                    .overlay(Capsule().stroke(ChatListVisual.badgeRing, lineWidth: 1.25))
-            }
+            let unreadText = String(max(0, chat.unreadCount))
+            Text(unreadText)
+                .font(pfStyled(
+                    size: unreadText.count >= 4 ? 8.5 : 9.5,
+                    weight: .bold
+                ))
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.72)
+                .padding(.horizontal, chat.unreadCount > 9 ? 5 : 0)
+                .frame(minWidth: 18, minHeight: 18)
+                .background(Capsule().fill(ChatNotificationVisual.gradient))
+                .overlay(Capsule().stroke(ChatListVisual.badgeRing, lineWidth: 1.25))
         }
     }
 

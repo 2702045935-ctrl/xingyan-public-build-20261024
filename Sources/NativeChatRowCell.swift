@@ -373,62 +373,36 @@ final class NativeChatRowCell: UITableViewCell {
         unreadLabel.isHidden = configuration.isManuallyUnread || configuration.unread <= 0
         unreadFill.isHidden = unreadLabel.isHidden
         unreadLabel.backgroundColor = .clear
-        unreadHeightConstraint?.constant = configuration.unreadMuted ? 8 : 18
-        unreadCenterYConstraint?.constant = configuration.unreadMuted ? 2 : 7
+        unreadHeightConstraint?.constant = 18
+        unreadCenterYConstraint?.constant = 7
         if !configuration.isManuallyUnread, configuration.unread > 0 {
             unreadFill.layer.shadowOpacity = 0
             unreadFill.layer.shadowRadius = 0
             unreadFill.layer.shadowOffset = .zero
-            if configuration.unreadMuted {
-                unreadLabel.text = "●"
-                unreadLabel.font = NativeChatRowMetrics.font(7, weight: .bold,
-                                                             textStyle: .caption2)
-                unreadLabel.textColor = Self.utilityInk
-                unreadLabel.layer.cornerRadius = 4
-                unreadFill.layer.cornerRadius = 4
-                unreadFill.layer.shadowOpacity = 0
-                unreadFill.layer.shadowRadius = 0
-                unreadFill.layer.shadowOffset = .zero
-                unreadFill.backgroundColor = Self.utilityInk
-                unreadGradient.colors = [
-                    Self.utilityInk.cgColor,
-                    Self.utilityInk.cgColor
-                ]
-            } else {
-                unreadLabel.text = UnreadBadgeText.value(configuration.unread)
-                let overflow = UnreadBadgeText.isOverflow(configuration.unread)
-                let badgeFont = NativeChatRowMetrics.font(
-                    overflow ? 9 : 10,
-                    weight: .semibold,
-                    textStyle: .caption2
-                )
-                unreadLabel.font = badgeFont
-                if overflow {
-                    unreadLabel.attributedText = NSAttributedString(
-                        string: unreadLabel.text ?? "•••",
-                        attributes: [
-                            .font: badgeFont,
-                            .kern: -0.75
-                        ]
-                    )
-                } else {
-                    unreadLabel.attributedText = nil
-                }
-                unreadLabel.textColor = .white
-                unreadLabel.layer.cornerRadius = 9
-                unreadFill.layer.cornerRadius = 9
-                unreadFill.backgroundColor = ChatNotificationVisual.ui
-                unreadFill.layer.shadowColor = UIColor.black.cgColor
-                unreadFill.layer.shadowOpacity = 0
-                unreadFill.layer.shadowRadius = 0
-                unreadFill.layer.shadowOffset = .zero
-                unreadGradient.colors = [
-                    ChatNotificationVisual.uiTop.cgColor,
-                    ChatNotificationVisual.ui.cgColor,
-                    ChatNotificationVisual.uiDepth.cgColor
-                ]
-                unreadGradient.locations = [0, 0.56, 1]
-            }
+            let unreadText = String(max(0, configuration.unread))
+            let digits = unreadText.count
+            let badgeFont = NativeChatRowMetrics.font(
+                digits >= 4 ? 8 : (digits == 3 ? 9 : 10),
+                weight: .semibold,
+                textStyle: .caption2
+            )
+            unreadLabel.attributedText = nil
+            unreadLabel.text = unreadText
+            unreadLabel.font = badgeFont
+            unreadLabel.textColor = .white
+            unreadLabel.layer.cornerRadius = 9
+            unreadFill.layer.cornerRadius = 9
+            unreadFill.backgroundColor = ChatNotificationVisual.ui
+            unreadFill.layer.shadowColor = UIColor.black.cgColor
+            unreadFill.layer.shadowOpacity = 0
+            unreadFill.layer.shadowRadius = 0
+            unreadFill.layer.shadowOffset = .zero
+            unreadGradient.colors = [
+                ChatNotificationVisual.uiTop.cgColor,
+                ChatNotificationVisual.ui.cgColor,
+                ChatNotificationVisual.uiDepth.cgColor
+            ]
+            unreadGradient.locations = [0, 0.56, 1]
             unreadLabel.layer.borderWidth = 1.25
             unreadLabel.layer.borderColor = configuration.badgeRing.cgColor
             unreadLabel.clipsToBounds = true
@@ -453,11 +427,11 @@ final class NativeChatRowCell: UITableViewCell {
         }
         let unread = configuration.unread
         let badgeScale = min(1.4, max(1, unreadLabel.font.pointSize / 10))
+        let digits = String(max(0, unread)).count
+        let numericWidth = ceil(12 + CGFloat(digits) * 5.5)
         let unreadWidth: CGFloat = configuration.isManuallyUnread
             ? 16
-            : (configuration.unreadMuted
-                ? 8
-                : (unread > 99 ? 28 : (unread > 9 ? 23 : 18)) * badgeScale)
+            : numericWidth * badgeScale
         unreadWidthConstraint?.constant = unread > 0 ? unreadWidth : 0
         previewTrailingConstraint?.constant = -rowTrailing
 
@@ -873,7 +847,7 @@ final class NativeChatRowCell: UITableViewCell {
         unreadBell.isHidden = true
         unreadLabel.font = .systemFont(ofSize: 10, weight: .bold)
         unreadLabel.adjustsFontSizeToFitWidth = true
-        unreadLabel.minimumScaleFactor = 0.9
+        unreadLabel.minimumScaleFactor = 0.72
         memberLabel.font = .systemFont(ofSize: 8.5, weight: .semibold)
         memberLabel.textColor = .white
         memberLabel.layer.cornerRadius = 4

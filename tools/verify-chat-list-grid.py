@@ -39,8 +39,13 @@ require(
     and "unreadFill.layer.shadowOpacity = 0" in NATIVE
     and "unreadFill.backgroundColor = ChatNotificationVisual.ui\n" in NATIVE
     and "unreadLabel.layer.borderWidth = 1.25" in NATIVE
-    and "unreadHeightConstraint?.constant = configuration.unreadMuted ? 8 : 18" in NATIVE
-    and "unreadCenterYConstraint?.constant = configuration.unreadMuted ? 2 : 7" in NATIVE
+    and "unreadHeightConstraint?.constant = 18" in NATIVE
+    and "unreadCenterYConstraint?.constant = 7" in NATIVE
+    and "let unreadText = String(max(0, configuration.unread))" in NATIVE
+    and "unreadLabel.text = unreadText" in NATIVE
+    and "let numericWidth = ceil(12 + CGFloat(digits) * 5.5)" in NATIVE
+    and "UnreadBadgeText.value(configuration.unread)" not in NATIVE
+    and 'unreadLabel.text = "●"' not in NATIVE
     and "tileContainer.layer.borderWidth = 0" in NATIVE
     and "onlineDot.backgroundColor = .systemGreen" in NATIVE
     and "moodLabel.backgroundColor = .clear" in NATIVE
@@ -49,6 +54,18 @@ require(
     and "titleLabel.frame =" not in NATIVE
     and "layoutTitleBadges" not in NATIVE,
     "conversation metadata must be laid out by Auto Layout, not manual frames",
+)
+avatar_badge = CHATS[
+    CHATS.index("private var unreadAvatarBadge"):
+    CHATS.index("private var avatar: some View", CHATS.index("private var unreadAvatarBadge"))
+]
+require(
+    "let unreadText = String(max(0, chat.unreadCount))" in avatar_badge
+    and "Text(unreadText)" in avatar_badge
+    and "Capsule().fill(ChatNotificationVisual.gradient)" in avatar_badge
+    and "Circle()\n                    .fill(ChatListVisual.utilityIconInk)" not in avatar_badge
+    and "UnreadBadgeText.value(chat.unreadCount)" not in avatar_badge,
+    "avatar unread indicators must always show the numeric count instead of a dot",
 )
 require(
     "NativeChatRowMetrics.font(\n            17," in NATIVE
