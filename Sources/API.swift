@@ -5429,7 +5429,8 @@ private struct StarredPayload: Decodable {
 
     @discardableResult
     func publishChatAnnouncement(chatId: String,
-                                 text: String) async
+                                 text: String,
+                                 fallbackName: String = "") async
         -> (error: String?, announcement: ChatAnnouncement?) {
         struct Payload: Decodable {
             var announcement: ChatAnnouncement?
@@ -5442,8 +5443,32 @@ private struct StarredPayload: Decodable {
             )
             return (nil, payload.announcement)
         } catch {
+            let message = (error as? APIError)?.errorDescription
+                ?? error.localizedDescription
+            let lower = message.lowercased()
+            let missingEndpoint = message.contains("接口不存在")
+                || lower.contains("not found")
+                || lower.contains("404")
+            if missingEndpoint, !fallbackName.isEmpty {
+                if let legacyError = await updateChatInfo(
+                    chatId: chatId,
+                    name: fallbackName,
+                    announce: text
+                ) {
+                    return (legacyError, nil)
+                }
+                return (
+                    nil,
+                    ChatAnnouncement(
+                        id: "legacy-" + UUID().uuidString,
+                        text: text,
+                        createdAt: TimeFmt.isoFrac.string(from: Date()),
+                        senderId: nil
+                    )
+                )
+            }
             return (
-                (error as? APIError)?.errorDescription ?? "公告发布失败",
+                message.isEmpty ? "公告发布失败" : message,
                 nil
             )
         }

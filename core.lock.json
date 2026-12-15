@@ -3,8 +3,8 @@
   "files": [
     {
       "path": "Sources/API.swift",
-      "size": 264515,
-      "sha256": "1159f480768e6438022e460a83c3dddd6ad786f190a05b3a78666839822cd803"
+      "size": 265533,
+      "sha256": "74e70b982a874631c5f999312780fa6a463012171eae5c6d646b06e8d84525e6"
     },
     {
       "path": "Sources/App.swift",
@@ -68,8 +68,8 @@
     },
     {
       "path": "Sources/GroupInfoView.swift",
-      "size": 123084,
-      "sha256": "a2717e3e292665ed5039bdb5ec1355bf1f840d06cb620cffe8f6c5bf10b5440d"
+      "size": 123129,
+      "sha256": "319de9adfba302ff2f88354c5853b41c71015a3f4d8a21d2f488bd4bda1da618"
     },
     {
       "path": "Sources/OtherLogin.swift",

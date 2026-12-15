@@ -659,7 +659,8 @@ struct GroupInfoView: View {
         Task {
             let result = await API.shared.publishChatAnnouncement(
                 chatId: chat.id,
-                text: text
+                text: text,
+                fallbackName: liveChat.name
             )
             if let err = result.error {
                 if syncState.isPending("announce", token: token) {

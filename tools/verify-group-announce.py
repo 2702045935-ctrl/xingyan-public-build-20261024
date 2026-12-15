@@ -127,10 +127,15 @@ require(
     and "@Binding var text: String" in INFO
     and "text: $announcePage" in CHAT
     and "result.announcement" in INFO
-    and "-> (error: String?, announcement: ChatAnnouncement?)" in API,
+    and "-> (error: String?, announcement: ChatAnnouncement?)" in API
+    and "fallbackName: liveChat.name" in INFO
+    and 'message.contains("接口不存在")' in API
+    and "await updateChatInfo(" in API
+    and 'id: "legacy-" + UUID().uuidString' in API,
     "announcement publish/delete must keep a token-scoped pending mutation, "
     "fold the returned history record into the live chat, and let stale "
-    "list or realtime snapshots converge without blanking the edited notice",
+    "list or realtime snapshots converge without blanking the edited notice; "
+    "old shards must fall back to the existing chat-info endpoint",
 )
 
 print("group-announce: passed")
