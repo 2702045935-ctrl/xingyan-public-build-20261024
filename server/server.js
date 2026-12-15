@@ -30897,7 +30897,26 @@ async function handleHttpRequest(req, res) {
         return fail(res, 403, '禁止访问');
       }
       const body = await readBody(req);
-      return ok(res, { updated: updateCallSession(body) });
+      const updated = updateCallSession(body);
+      let replayed = false;
+      if (updated && body.action === 'register'
+          && PORT === CALL_SIGNAL_PORT && calls.size > 0) {
+        const pending = pendingCallFor(body.userId);
+        if (pending) {
+          callSend(body.userId, {
+            type: 'call',
+            action: 'incoming',
+            callId: pending.callId,
+            media: pending.media,
+            peerId: pending.peerId,
+            peerName: pending.peerName,
+            peerAvatar: pending.peerAvatar,
+            sdp: pending.sdp || null
+          });
+          replayed = true;
+        }
+      }
+      return ok(res, { updated, replayed });
     }
     if (parsed.pathname === '/__shard/call-signal') {
       if (req.method !== 'POST') return fail(res, 405, 'Method Not Allowed');
