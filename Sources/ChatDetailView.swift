@@ -928,6 +928,137 @@ private struct ChatHeaderGlassGroup<Content: View>: View {
     }
 }
 
+private struct ChatHeaderNavigationLayout: Layout {
+    var spacing: CGFloat = 8
+    var centerMaxWidth: CGFloat = 220
+
+    private struct Metrics {
+        let leading: CGSize
+        let center: CGSize
+        let trailing: CGSize
+        let centerX: CGFloat
+    }
+
+    func sizeThatFits(
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache: inout ()
+    ) -> CGSize {
+        let leading = subviews[0].sizeThatFits(
+            ProposedViewSize(width: nil, height: proposal.height)
+        )
+        let trailing = subviews[2].sizeThatFits(
+            ProposedViewSize(width: nil, height: proposal.height)
+        )
+        let intrinsicCenter = subviews[1].sizeThatFits(
+            ProposedViewSize(width: centerMaxWidth, height: proposal.height)
+        )
+        let intrinsicWidth = leading.width + spacing
+            + min(intrinsicCenter.width, centerMaxWidth)
+            + spacing + trailing.width
+        let width = max(0, proposal.width ?? intrinsicWidth)
+        let height = proposal.height
+            ?? max(leading.height, intrinsicCenter.height, trailing.height)
+        return CGSize(width: width, height: height)
+    }
+
+    func placeSubviews(
+        in bounds: CGRect,
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache: inout ()
+    ) {
+        let metrics = metrics(
+            in: bounds.size,
+            proposedHeight: proposal.height,
+            subviews: subviews
+        )
+        let leadingX = bounds.minX
+        let trailingX = bounds.maxX - metrics.trailing.width
+        let centerX = bounds.minX + metrics.centerX
+
+        subviews[0].place(
+            at: CGPoint(
+                x: leadingX,
+                y: bounds.midY - metrics.leading.height / 2
+            ),
+            proposal: ProposedViewSize(
+                width: metrics.leading.width,
+                height: metrics.leading.height
+            )
+        )
+        subviews[1].place(
+            at: CGPoint(
+                x: centerX,
+                y: bounds.midY - metrics.center.height / 2
+            ),
+            proposal: ProposedViewSize(
+                width: metrics.center.width,
+                height: metrics.center.height
+            )
+        )
+        subviews[2].place(
+            at: CGPoint(
+                x: trailingX,
+                y: bounds.midY - metrics.trailing.height / 2
+            ),
+            proposal: ProposedViewSize(
+                width: metrics.trailing.width,
+                height: metrics.trailing.height
+            )
+        )
+    }
+
+    private func metrics(
+        in size: CGSize,
+        proposedHeight: CGFloat?,
+        subviews: Subviews
+    ) -> Metrics {
+        let leading = subviews[0].sizeThatFits(
+            ProposedViewSize(width: nil, height: proposedHeight)
+        )
+        let trailing = subviews[2].sizeThatFits(
+            ProposedViewSize(width: nil, height: proposedHeight)
+        )
+        let availableCenterWidth = max(
+            0,
+            size.width - leading.width - trailing.width - spacing * 2
+        )
+        let centerLimit = min(centerMaxWidth, availableCenterWidth)
+        let measuredCenter = subviews[1].sizeThatFits(
+            ProposedViewSize(width: centerLimit, height: proposedHeight)
+        )
+        let center = CGSize(
+            width: min(measuredCenter.width, centerLimit),
+            height: measuredCenter.height
+        )
+
+        // Match UINavigationBar: keep the principal item visually centred
+        // whenever it can clear both bar-item groups. Move it only by the
+        // minimum amount required to preserve the native 8pt control gap.
+        let idealCenterX = (size.width - center.width) / 2
+        let minimumCenterX = leading.width + spacing
+        let maximumCenterX = size.width - trailing.width
+            - spacing - center.width
+        let centerX: CGFloat
+        if maximumCenterX >= minimumCenterX {
+            centerX = min(
+                max(idealCenterX, minimumCenterX),
+                maximumCenterX
+            )
+        } else {
+            centerX = minimumCenterX
+        }
+
+        return Metrics(
+            leading: leading,
+            center: center,
+            trailing: trailing,
+            centerX: centerX
+        )
+    }
+}
+
 private struct ChatHeaderMoreGlyph: View {
     let ink: Color
 
@@ -2162,7 +2293,7 @@ struct ChatDetailView: View {
             && !loadingAllGroupHistory ? liveGroupMemberCount : 0
         let displayTitle = groupCount > 0 ? "\(title)（\(groupCount)）" : title
 
-        return HStack(spacing: 0) {
+        return ChatHeaderNavigationLayout(spacing: 8, centerMaxWidth: 220) {
             if let back = navBackAction {
                 ChatHeaderGlassGroup(lightInk: topBarUsesLightInk) {
                     HStack(spacing: 0) {
@@ -2179,11 +2310,8 @@ struct ChatDetailView: View {
                         .accessibilityLabel(Tr("返回"))
 
                         if let badge = leftUnreadBadge {
-                            Rectangle()
-                                .fill(adaptiveTopInk.opacity(0.10))
-                                .frame(width: 0.5, height: 17)
                             badge
-                                .padding(.leading, 3)
+                                .padding(.leading, 2)
                                 .padding(.trailing, 7)
                         }
                     }
@@ -2191,8 +2319,6 @@ struct ChatDetailView: View {
             } else {
                 Color.clear.frame(width: 44, height: 44)
             }
-
-            Spacer(minLength: 6)
 
             ChatHeaderGlassGroup(lightInk: topBarUsesLightInk) {
                 Button {
@@ -2244,7 +2370,6 @@ struct ChatDetailView: View {
                                 )
                             }
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .padding(.horizontal, 8)
                     .frame(height: 44)
@@ -2255,9 +2380,6 @@ struct ChatDetailView: View {
                 )
                 .accessibilityLabel(displayTitle)
             }
-            .frame(maxWidth: 176)
-
-            Spacer(minLength: 6)
 
             ChatHeaderGlassGroup(lightInk: topBarUsesLightInk) {
                 HStack(spacing: 0) {
@@ -2267,7 +2389,7 @@ struct ChatDetailView: View {
                         } label: {
                             Image(systemName: "video")
                                 .font(.system(size: 17.5, weight: .medium))
-                                .foregroundStyle(adaptiveTopInk.opacity(0.82))
+                                .foregroundStyle(adaptiveTopInk)
                                 .frame(width: 44, height: 44)
                                 .contentShape(Rectangle())
                         }
@@ -2276,16 +2398,12 @@ struct ChatDetailView: View {
                         )
                         .accessibilityLabel(Tr("视频通话"))
 
-                        Rectangle()
-                            .fill(adaptiveTopInk.opacity(0.10))
-                            .frame(width: 0.5, height: 18)
-
                         Button {
                             startRealCall(video: false)
                         } label: {
                             Image(systemName: "phone")
                                 .font(.system(size: 17.5, weight: .medium))
-                                .foregroundStyle(adaptiveTopInk.opacity(0.82))
+                                .foregroundStyle(adaptiveTopInk)
                                 .frame(width: 44, height: 44)
                                 .contentShape(Rectangle())
                         }
@@ -2293,10 +2411,6 @@ struct ChatDetailView: View {
                             ChatHeaderButtonStyle(ink: adaptiveTopInk)
                         )
                         .accessibilityLabel(Tr("语音通话"))
-
-                        Rectangle()
-                            .fill(adaptiveTopInk.opacity(0.10))
-                            .frame(width: 0.5, height: 18)
                     }
 
                     Menu {
@@ -2342,6 +2456,7 @@ struct ChatDetailView: View {
             }
         }
         .shadow(color: adaptiveTopGlyphShadow, radius: 0.9, x: 0, y: 0.35)
+        .frame(maxWidth: .infinity)
         .padding(.horizontal, 16)
         .frame(height: L.navH)
     }

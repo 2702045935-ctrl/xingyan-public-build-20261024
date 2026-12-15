@@ -78,16 +78,25 @@ header = CHAT.split("private var whatsAppChatHeader: some View", 1)[1].split(
     "private var chatTopNavigation: AnyView", 1
 )[0]
 require(
-    "return HStack(spacing: 0)" in header
-    and "Spacer(minLength: 6)" in header
+    "return ChatHeaderNavigationLayout(spacing: 8, centerMaxWidth: 220)"
+    in header
+    and "private struct ChatHeaderNavigationLayout: Layout" in CHAT
+    and "let idealCenterX = (size.width - center.width) / 2" in CHAT
+    and "let minimumCenterX = leading.width + spacing" in CHAT
+    and "let maximumCenterX = size.width - trailing.width" in CHAT
+    and "- spacing - center.width" in CHAT
     and "let groupCount = isGroup && liveGroupMemberCount > 0" in header
     and "Text(title)" in header
     and 'Text("（\\(groupCount)）")' in header
     and "ChatHeaderMoreGlyph(ink: adaptiveTopInk)" in header
+    and header.count("ChatHeaderGlassGroup") == 3
+    and "Spacer(minLength:" not in header
     and "ZStack {" not in header
+    and ".frame(maxWidth: 220)" not in header
     and ".frame(maxWidth: 126)" not in header,
-    "the centered identity control must participate in the header HStack, "
-    "keep the member count inline and use horizontal overflow dots",
+    "the chat header must follow the native navigation-bar collision layout: "
+    "centre the identity whenever possible, preserve 8pt control gaps and "
+    "44pt side rails, keep the member count inline and use overflow dots",
 )
 require(
     "python3 tools/verify-chat-chrome-contrast.py" in WORKFLOW,
