@@ -29,8 +29,10 @@ require(
 )
 require(
     "onVideoPreview: ((Bool) -> Void)? = nil" in TAB
-    and "onLongPressGesture(" in TAB
-    and "minimumDuration: 0.35" in TAB
+    and "TabBarTouchLayer(" in TAB
+    and "minimumPressDuration: 0.42" in TAB
+    and "handleDockLongPressBegan" in TAB
+    and "handleDockLongPressEnded" in TAB
     and "onVideoPreview?(true)" in TAB
     and "onVideoPreview?(false)" in TAB
     and "selection = index" in TAB

@@ -825,6 +825,7 @@ struct TabBarTouchLayer: UIViewRepresentable {
     var onSlide: (CGFloat) -> Void
 
     var onSlideEnded: (CGFloat) -> Void
+    var minimumPressDuration: TimeInterval? = nil
 
     final class Coord: NSObject, UIGestureRecognizerDelegate {
         var onTap: (CGFloat) -> Void = { _ in }
@@ -835,6 +836,7 @@ struct TabBarTouchLayer: UIViewRepresentable {
         var onSlideEnded: (CGFloat) -> Void = { _ in }
 
         private var lastPressEnd = Date.distantPast
+        private var slideActive = false
 
         @objc func handleTap(_ g: UITapGestureRecognizer) {
             guard g.state == .ended, let v = g.view else { return }
@@ -847,8 +849,18 @@ struct TabBarTouchLayer: UIViewRepresentable {
             let x = g.location(in: v).x
             switch g.state {
             case .began, .changed:
+                if !slideActive {
+                    let translation = g.translation(in: v)
+                    guard abs(translation.x) >= 18,
+                          abs(translation.x) > abs(translation.y) * 1.25 else {
+                        return
+                    }
+                    slideActive = true
+                }
                 onSlide(x)
             case .ended, .cancelled, .failed:
+                guard slideActive else { return }
+                slideActive = false
                 onSlideEnded(x)
             default:
                 break
@@ -894,7 +906,8 @@ struct TabBarTouchLayer: UIViewRepresentable {
         let press = UILongPressGestureRecognizer(target: context.coordinator,
                                                  action: #selector(Coord.handlePress(_:)))
 
-        press.minimumPressDuration = min(0.18, max(0.12, UIConfig.num("tabLoupePress", 0.12)))
+        press.minimumPressDuration = minimumPressDuration
+            ?? min(0.18, max(0.12, UIConfig.num("tabLoupePress", 0.12)))
 
         press.allowableMovement = 10000
         press.delegate = context.coordinator

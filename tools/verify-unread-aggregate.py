@@ -23,14 +23,19 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "var onUnreadLongPress: (() -> Void)? = nil" in TAB
-    and "else if index == 0" in TAB
-    and "minimumDuration: 0.42" in TAB
-    and "unreadLongPressAt = Date()" in TAB
+    and "TabBarTouchLayer(" in TAB
+    and "minimumPressDuration: 0.42" in TAB
+    and "handleDockLongPressBegan" in TAB
+    and "if index == 0" in TAB
     and "SystemHaptics.light()" in TAB
     and "onUnreadLongPress?()" in TAB
-    and "Date().timeIntervalSince(unreadLongPressAt) < 0.9" in TAB,
-    "the first dock item must own a long press without changing its tap or "
-    "visual hierarchy",
+    and "handleDockSlide" in TAB
+    and "finishDockSlide" in TAB
+    and "TabBarTouchLayer(" in (
+        ROOT / "Sources" / "MainTab.swift"
+    ).read_text(encoding="utf-8"),
+    "the first dock item must use the native touch layer for long press and "
+    "horizontal slide without changing its visual hierarchy",
 )
 require(
     "@State private var showUnreadAggregate = false" in MAIN

@@ -477,8 +477,9 @@ struct SolidNativeTabBar: View {
     var onUnreadLongPress: (() -> Void)? = nil
 
     @State private var videoPreviewHeld = false
-    @State private var suppressVideoTap = false
-    @State private var unreadLongPressAt = Date.distantPast
+    @State private var longPressIndex: Int?
+    @State private var lastLongPressAt = Date.distantPast
+    @State private var slideTarget: Int?
 
     private var titles: [String] {
         [C.tabText0, C.tabText1, C.tabTextVideo, C.tabText2, C.tabText3]
@@ -495,24 +496,45 @@ struct SolidNativeTabBar: View {
 
             HStack(spacing: 0) {
                 ForEach(titles.indices, id: \.self) { index in
-                    tabButton(index)
+                    tabButton(
+                        index,
+                        selected: (slideTarget ?? selection) == index
+                    )
                 }
             }
             .frame(height: Self.standardHeight)
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 18)
-                    .onEnded { value in
-                        let dx = value.translation.width
-                        let dy = value.translation.height
-                        guard abs(dx) > 28,
-                              abs(dx) > abs(dy) * 1.25 else { return }
-                        let next = dx < 0 ? selection + 1 : selection - 1
-                        guard (0..<titles.count).contains(next),
-                              next != selection else { return }
-                        SystemHaptics.selection()
-                        selection = next
-                    }
-            )
+            .overlay {
+                GeometryReader { proxy in
+                    TabBarTouchLayer(
+                        onTap: { x in
+                            handleDockTap(x, width: proxy.size.width)
+                        },
+                        onLongPressBegan: { x in
+                            handleDockLongPressBegan(
+                                x,
+                                width: proxy.size.width
+                            )
+                        },
+                        onLongPressChanged: { _ in },
+                        onLongPressEnded: { _ in
+                            handleDockLongPressEnded()
+                        },
+                        onSlide: { x in
+                            handleDockSlide(
+                                x,
+                                width: proxy.size.width
+                            )
+                        },
+                        onSlideEnded: { x in
+                            finishDockSlide(
+                                x,
+                                width: proxy.size.width
+                            )
+                        },
+                        minimumPressDuration: 0.42
+                    )
+                }
+            }
         }
         .overlay(alignment: .top) {
             Rectangle()
@@ -527,90 +549,72 @@ struct SolidNativeTabBar: View {
         NativeTabDockGlassSurface(surface: surface)
     }
 
-    @ViewBuilder
-    private func tabButton(_ index: Int) -> some View {
-        let selected = selection == index
-        if index == 2 {
-            Button {
-                if suppressVideoTap {
-                    suppressVideoTap = false
-                    return
-                }
-                SystemHaptics.selection()
-                selection = index
-            } label: {
-                VStack(spacing: 2) {
-                    tabGlyph(index, selected: selected)
-                    .frame(width: L.tabIcon + 16,
-                           height: L.tabIcon + 2)
-
-                    Text(titles[index])
-                        .font(.system(size: L.tabLabel,
-                                      weight: selected ? .medium : .regular))
-                        .foregroundStyle(selected
-                                         ? NativeTabBarVisual.selectedInk
-                                         : NativeTabBarVisual.normalGlyphInk)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.82)
-                        .frame(height: max(12, L.tabLabel + 2))
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .onLongPressGesture(
-                minimumDuration: 0.35,
-                maximumDistance: 34,
-                pressing: { pressing in
-                    guard !pressing, videoPreviewHeld else { return }
-                    videoPreviewHeld = false
-                    onVideoPreview?(false)
-                },
-                perform: {
-                    videoPreviewHeld = true
-                    suppressVideoTap = true
-                    SystemHaptics.selection()
-                    onVideoPreview?(true)
-                }
-            )
-            .accessibilityLabel(titles[index])
-            .accessibilityAddTraits(selected ? .isSelected : [])
-        } else if index == 0 {
-            Button {
-                if Date().timeIntervalSince(unreadLongPressAt) < 0.9 {
-                    return
-                }
-                SystemHaptics.selection()
-                selection = index
-            } label: {
-                standardTabLabel(index, selected: selected)
-            }
-            .buttonStyle(.plain)
-            .onLongPressGesture(
-                minimumDuration: 0.42,
-                maximumDistance: 30,
-                perform: {
-                    unreadLongPressAt = Date()
-                    SystemHaptics.light()
-                    onUnreadLongPress?()
-                }
-            )
-            .accessibilityLabel(titles[index])
-            .accessibilityAddTraits(selected ? .isSelected : [])
-            .accessibilityAction(named: Text(Tr("未读消息"))) {
-                onUnreadLongPress?()
-            }
-        } else {
-            Button {
-                SystemHaptics.selection()
-                selection = index
-            } label: {
-                standardTabLabel(index, selected: selected)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(titles[index])
-            .accessibilityAddTraits(selected ? .isSelected : [])
+    private func tabButton(_ index: Int, selected: Bool) -> some View {
+        Button {
+            SystemHaptics.selection()
+            selection = index
+        } label: {
+            standardTabLabel(index, selected: selected)
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(titles[index])
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityAction(named: Text(Tr("未读消息"))) {
+            guard index == 0 else { return }
+            onUnreadLongPress?()
+        }
+    }
+
+    private func dockIndex(at x: CGFloat, width: CGFloat) -> Int {
+        let count = max(1, titles.count)
+        let width = max(1, width)
+        let normalized = min(max(0.001, x / width), 0.999)
+        return min(count - 1, max(0, Int(normalized * CGFloat(count))))
+    }
+
+    private func handleDockTap(_ x: CGFloat, width: CGFloat) {
+        guard Date().timeIntervalSince(lastLongPressAt) > 0.35 else {
+            return
+        }
+        let index = dockIndex(at: x, width: width)
+        SystemHaptics.selection()
+        selection = index
+    }
+
+    private func handleDockLongPressBegan(_ x: CGFloat, width: CGFloat) {
+        let index = dockIndex(at: x, width: width)
+        longPressIndex = index
+        lastLongPressAt = Date()
+        if index == 0 {
+            SystemHaptics.light()
+            onUnreadLongPress?()
+        } else if index == 2 {
+            videoPreviewHeld = true
+            SystemHaptics.selection()
+            onVideoPreview?(true)
+        }
+    }
+
+    private func handleDockLongPressEnded() {
+        if longPressIndex == 2, videoPreviewHeld {
+            videoPreviewHeld = false
+            onVideoPreview?(false)
+        }
+        longPressIndex = nil
+    }
+
+    private func handleDockSlide(_ x: CGFloat, width: CGFloat) {
+        guard longPressIndex == nil else { return }
+        slideTarget = dockIndex(at: x, width: width)
+    }
+
+    private func finishDockSlide(_ x: CGFloat, width: CGFloat) {
+        guard longPressIndex == nil else { return }
+        let target = dockIndex(at: x, width: width)
+        slideTarget = nil
+        guard target != selection else { return }
+        SystemHaptics.selection()
+        selection = target
     }
 
     private func standardTabLabel(_ index: Int,
