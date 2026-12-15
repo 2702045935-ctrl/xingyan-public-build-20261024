@@ -875,16 +875,12 @@ final class NativeMomentRowCell: UITableViewCell {
         installedMediaSignature = ""
     }
 
-    static func prefetch(_ moment: Moment, imageLimit: Int? = nil) {
+    static func prefetch(_ moment: Moment) {
         let avatar = moment.author?.avatarPath ?? ""
         if !avatar.isEmpty {
             NativeMomentImageStore.shared.load(path: avatar, maxSide: 120) { _ in }
         }
-        let images = moment.images ?? []
-        let limited = imageLimit.map {
-            Array(images.prefix(max(0, $0)))
-        } ?? images
-        for path in limited {
+        for path in moment.images ?? [] {
             NativeMomentImageStore.shared.load(path: path, maxSide: 1440) { _ in }
         }
         if let cover = moment.videoCover, !cover.isEmpty {
