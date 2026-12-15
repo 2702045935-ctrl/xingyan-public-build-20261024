@@ -7,6 +7,7 @@ import QuickLookThumbnailing
 import CoreImage
 import ImageIO
 import LinkPresentation
+import Photos
 import XingyanMusicFeature
 
 private struct ChatTypingDots: View {
@@ -81,15 +82,15 @@ enum ChatTheme {
     static var bubbleOther: Color { preset.other }
     static var bubbleBorder: Color { preset.bubbleBorder }
     static var bubbleSheen: Color { preset.bubbleSheen }
-    static let ink = Color.dyn(0x171A18, 0xEDF1EE)
+    static let ink = Color.dyn(0x17191C, 0xEDF1EE)
     static var mineInk: Color { preset.mineInk }
-    static let secondary = Color.dyn(0x626B66, 0xAEAEB2)
-    static let groupSenderNameOnLight = Color.dyn(0x171A18, 0x171A18)
+    static let secondary = Color.dyn(0x62666D, 0xAEAEB2)
+    static let groupSenderNameOnLight = Color.dyn(0x17191C, 0x171A18)
     static let groupSenderNameOnDark = Color.dyn(0xEDF1EE, 0xEDF1EE)
     static var secondaryOnMine: Color { preset.mineSecondaryInk }
-    static let timeInk = Color.dyn(0x858D88, 0x8E8E93)
+    static let timeInk = Color.dyn(0x888C93, 0x8E8E93)
     static var composerBg: Color { preset.panel }
-    static let separator = Color.dyn(0xDDE2DD, 0x38383A)
+    static let separator = Color.dyn(0xE2E2E7, 0x38383A)
     static let link = Color.dyn(0x0A60BE, 0x8FD3FF)
     static let linkOnMine = Color.dyn(0xEFFFFC, 0xD9FFF8)
     static let readReceipt = Color(hex: 0x53BDEB)
@@ -1354,6 +1355,12 @@ private struct StarWhisperLine: View {
     }
 }
 
+private struct MultiSelectionSummary: Equatable {
+    var forwardableCount = 0
+    var canSave = false
+    var canReport = false
+}
+
 struct ChatDetailView: View {
     @ObservedObject private var lang = LangStore.shared
 
@@ -1459,10 +1466,14 @@ struct ChatDetailView: View {
     @State private var forwardItems: [ForwardItem] = []
     @State private var showForward = false
     @State private var forwardBuilding = false
+    @State private var forwardPreservesDuplicates = false
     @State private var chatRecordPreview: ChatRecordSnapshot?
     @State private var groupInviteCard: GroupInviteCardInfo?
     @State private var selectMode = false
     @State private var selected: Set<String> = []
+    @State private var multiSummary = MultiSelectionSummary()
+    @State private var multiBusy = false
+    @State private var showMultiForwardChoice = false
     @State private var quote: Message?
     @State private var quoteInspect: QuoteInspectItem?
 
@@ -1877,14 +1888,13 @@ struct ChatDetailView: View {
             UIPasteboard.general.string = m.kindName == "text" ? m.body : "[" + m.kindName + "]"
             app.show(Tr("已复制"))
         case "forward":
-            nativeMessageController.setSelectionMode(true)
-            nativeMessageController.updateSelection(id: m.id, selected: true)
-            var forwardTransaction = Transaction(animation: nil)
-            forwardTransaction.disablesAnimations = true
-            withTransaction(forwardTransaction) {
-                selectMode = true
-                selected = [m.id]
+            guard let item = forwardItem(for: m) else {
+                app.show(Tr("这条消息无法转发"))
+                return
             }
+            forwardPreservesDuplicates = false
+            forwardItems = [item]
+            showForward = true
         case "share":
             prepareFileShare(m)
         case "fav":
@@ -1907,11 +1917,14 @@ struct ChatDetailView: View {
         case "multi":
             nativeMessageController.setSelectionMode(true)
             nativeMessageController.updateSelection(id: m.id, selected: true)
+            let summary = summarizeMultiSelection([m])
             var multiTransaction = Transaction(animation: nil)
             multiTransaction.disablesAnimations = true
             withTransaction(multiTransaction) {
                 selectMode = true
                 selected = [m.id]
+                multiSummary = summary
+                multiBusy = false
             }
         case "del":
             persistDeletedMessageIds([m.id])
@@ -1925,21 +1938,18 @@ struct ChatDetailView: View {
     }
 
     private func toggleSelect(_ m: Message) {
-        let isSelected: Bool
-        if selected.contains(m.id) {
-            isSelected = false
-        } else {
-            isSelected = true
-        }
+        var next = selected
+        let isSelected = !next.contains(m.id)
+        if isSelected { next.insert(m.id) } else { next.remove(m.id) }
+        let summary = summarizeMultiSelection(
+            messages.filter { next.contains($0.id) }
+        )
         nativeMessageController.updateSelection(id: m.id, selected: isSelected)
         var transaction = Transaction(animation: nil)
         transaction.disablesAnimations = true
         withTransaction(transaction) {
-            if isSelected {
-                selected.insert(m.id)
-            } else {
-                selected.remove(m.id)
-            }
+            selected = next
+            multiSummary = summary
         }
         UISelectionFeedbackGenerator().selectionChanged()
     }
@@ -1948,14 +1958,13 @@ struct ChatDetailView: View {
         nativeMessageController.setSelectionMode(false)
         selectMode = false
         selected = []
+        multiSummary = MultiSelectionSummary()
+        multiBusy = false
+        showMultiForwardChoice = false
         actionMessage = nil
         DispatchQueue.main.async {
             nativeMessageController.setSelectionMode(false)
         }
-    }
-
-    private func mySelected() -> [Message] {
-        messages.filter { selected.contains($0.id) }
     }
 
     private func forwardedKind(_ m: Message) -> String {
@@ -1996,10 +2005,151 @@ struct ChatDetailView: View {
         return ("text", "[" + label + "]" + (title.isEmpty ? "" : " " + title))
     }
 
-    private func multiForward() {
-        guard !forwardBuilding else { return }
-        let picked = mySelected()
+    private func multiSelectedMessages() -> [Message] {
+        messages.filter { selected.contains($0.id) }
+    }
+
+    private func forwardItem(for message: Message) -> ForwardItem? {
+        guard !message.isRecalled else { return nil }
+        let body = message.body.trimmingCharacters(in: .whitespacesAndNewlines)
+        let kind = message.kindName
+        switch kind {
+        case "text":
+            guard !body.isEmpty else { return nil }
+            return ForwardItem(kind: "text", content: message.body)
+        case "image", "images", "video", "livephoto", "audio", "file",
+             "location", "link", "mall", "card", "music", "miniapp",
+             "sticker":
+            guard !body.isEmpty else { return nil }
+            return ForwardItem(kind: kind, content: message.body)
+        case "chat_record":
+            guard !body.isEmpty else { return nil }
+            let count = ChatRecordSnapshot(json: message.body)?.records.count
+            return ForwardItem(kind: "chat_record",
+                               content: message.body,
+                               recordCount: count)
+        default:
+            return nil
+        }
+    }
+
+    private func multiCopyText(_ message: Message) -> String {
+        switch message.kindName {
+        case "text", "link":
+            return message.body.trimmingCharacters(in: .whitespacesAndNewlines)
+        case "image", "images", "sticker":
+            return "[" + Tr("图片") + "]"
+        case "video", "livephoto":
+            return "[" + Tr("视频") + "]"
+        case "audio":
+            return "[" + Tr("语音") + "]"
+        case "file":
+            let name = Self.firstJSONString(message.body, key: "name") ?? ""
+            return "[" + Tr("文件") + "]" + (name.isEmpty ? "" : " " + name)
+        case "chat_record":
+            return "[" + Tr("聊天记录") + "]"
+        case "mall", "card", "music", "miniapp":
+            return "[" + Tr("卡片") + "]"
+        default:
+            return nativeReadableText(message.body, fallback: "")
+        }
+    }
+
+    private func mediaSavePaths(
+        for message: Message
+    ) -> (images: [String], videos: [String]) {
+        let object = nativePayload(message.body)
+        switch message.kindName {
+        case "image":
+            let path = message.imagePath.trimmingCharacters(in: .whitespacesAndNewlines)
+            return path.isEmpty ? ([], []) : ([path], [])
+        case "images":
+            let paths = (object["paths"] as? [String]) ?? []
+            let clean = paths.map {
+                $0.trimmingCharacters(in: .whitespacesAndNewlines)
+            }.filter { !$0.isEmpty }
+            return (clean, [])
+        case "livephoto":
+            let image = (object["image"] as? String)
+                ?? (object["cover"] as? String)
+                ?? message.imagePath
+            let video = (object["video"] as? String)
+                ?? (object["url"] as? String)
+                ?? ""
+            let cleanImage = image.trimmingCharacters(in: .whitespacesAndNewlines)
+            let cleanVideo = video.trimmingCharacters(in: .whitespacesAndNewlines)
+            return (
+                cleanImage.isEmpty ? [] : [cleanImage],
+                cleanVideo.isEmpty ? [] : [cleanVideo]
+            )
+        case "video":
+            let raw = (object["url"] as? String)
+                ?? ((message.body.hasPrefix("http://")
+                     || message.body.hasPrefix("https://")
+                     || message.body.hasPrefix("/"))
+                    ? message.body : "")
+            let path = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            return path.isEmpty ? ([], []) : ([], [path])
+        case "sticker":
+            let path = message.body.trimmingCharacters(in: .whitespacesAndNewlines)
+            return path.isEmpty ? ([], []) : ([path], [])
+        default:
+            return ([], [])
+        }
+    }
+
+    private func summarizeMultiSelection(
+        _ picked: [Message]
+    ) -> MultiSelectionSummary {
+        var summary = MultiSelectionSummary()
+        for message in picked {
+            if forwardItem(for: message) != nil {
+                summary.forwardableCount += 1
+            }
+            if let sender = message.senderId,
+               !sender.isEmpty,
+               sender != myId {
+                summary.canReport = true
+            }
+            let media = mediaSavePaths(for: message)
+            if !media.images.isEmpty || !media.videos.isEmpty {
+                summary.canSave = true
+            }
+        }
+        return summary
+    }
+
+    private func handleMultiForwardButton() {
+        guard !multiBusy, !forwardBuilding else { return }
+        let picked = multiSelectedMessages()
         guard !picked.isEmpty else { return }
+        if picked.count == 1 || multiSummary.forwardableCount <= 1 {
+            forwardSelectedMessages(individually: true)
+        } else {
+            showMultiForwardChoice = true
+        }
+    }
+
+    private func forwardSelectedMessages(individually: Bool) {
+        guard !forwardBuilding, !multiBusy else { return }
+        let picked = multiSelectedMessages()
+        guard !picked.isEmpty else { return }
+        if individually {
+            let items = picked.compactMap { forwardItem(for: $0) }
+            guard !items.isEmpty else {
+                app.show(Tr("所选消息无法转发"))
+                return
+            }
+            forwardPreservesDuplicates = true
+            forwardItems = items
+            showForward = true
+            return
+        }
+        forwardSelectedMerged(picked)
+    }
+
+    private func forwardSelectedMerged(_ picked: [Message]) {
+        guard !forwardBuilding, !picked.isEmpty else { return }
         let records = picked.map { message in
             let normalized = ChatRecordSnapshot.normalizedRecord(
                 kind: message.kindName,
@@ -2033,6 +2183,7 @@ struct ChatDetailView: View {
                     app.show(Tr("聊天记录无法生成"))
                     return
                 }
+                forwardPreservesDuplicates = false
                 forwardItems = [
                     ForwardItem(
                         kind: "chat_record",
@@ -2055,26 +2206,196 @@ struct ChatDetailView: View {
     }
 
     private func multiFavorite() {
-        let picked = mySelected()
+        guard !multiBusy else { return }
+        let picked = multiSelectedMessages()
         guard !picked.isEmpty else { return }
-        Task {
+        multiBusy = true
+        Task { @MainActor in
             var n = 0
             for m in picked {
                 let fav = favoritePayload(m)
                 if await API.shared.addFavorite(kind: fav.kind,
                                                 content: fav.content, title: chat.name, from: displayName(m)) { n += 1 }
             }
+            multiBusy = false
+            if n > 0 { SystemHaptics.success() } else { SystemHaptics.warning() }
             app.show(Tr("已收藏") + " \(n) " + Tr("条"))
             exitSelectMode()
         }
     }
 
+    private func multiCopy() {
+        guard !multiBusy else { return }
+        let picked = multiSelectedMessages()
+        guard !picked.isEmpty else { return }
+        let text = picked.map { multiCopyText($0) }
+            .filter { !$0.isEmpty }
+            .joined(separator: "\n")
+        guard !text.isEmpty else { return }
+        UIPasteboard.general.string = text
+        SystemHaptics.success()
+        app.show(Tr("已复制") + " \(picked.count) " + Tr("条消息"))
+        exitSelectMode()
+    }
+
+    private func multiReport() {
+        guard !multiBusy else { return }
+        let picked = multiSelectedMessages().filter {
+            guard let sender = $0.senderId, !sender.isEmpty else { return false }
+            return sender != myId
+        }
+        guard !picked.isEmpty else { return }
+        let grouped = Dictionary(grouping: picked) { $0.senderId ?? "" }
+        multiBusy = true
+        Task { @MainActor in
+            for (target, rows) in grouped where !target.isEmpty {
+                let content = rows.map {
+                    String($0.body.prefix(160))
+                }.joined(separator: "\n")
+                _ = await API.shared.report(
+                    userId: target,
+                    chatId: chat.id,
+                    reason: "聊天内容举报",
+                    content: String(content.prefix(500))
+                )
+            }
+            multiBusy = false
+            SystemHaptics.success()
+            app.show(Tr("已举报，管理员会处理"))
+            exitSelectMode()
+        }
+    }
+
+    private func multiSaveMedia() {
+        guard !multiBusy else { return }
+        let picked = multiSelectedMessages()
+        var imagePaths: [String] = []
+        var videoPaths: [String] = []
+        for message in picked {
+            let media = mediaSavePaths(for: message)
+            imagePaths.append(contentsOf: media.images)
+            videoPaths.append(contentsOf: media.videos)
+        }
+        imagePaths = uniqueSavePaths(imagePaths)
+        videoPaths = uniqueSavePaths(videoPaths)
+        guard !imagePaths.isEmpty || !videoPaths.isEmpty else {
+            app.show(Tr("没有可保存的图片或视频"))
+            return
+        }
+        multiBusy = true
+        Task { @MainActor in
+            let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
+            guard status == .authorized || status == .limited else {
+                multiBusy = false
+                app.show(Tr("没有相册保存权限"))
+                return
+            }
+            var saved = 0
+            for path in imagePaths {
+                guard let image = await imageForSaving(path) else { continue }
+                do {
+                    try await PHPhotoLibrary.shared().performChanges {
+                        PHAssetChangeRequest.creationRequestForAsset(from: image)
+                    }
+                    saved += 1
+                } catch {
+                }
+            }
+            for path in videoPaths {
+                guard let media = await videoFileForSaving(path) else { continue }
+                do {
+                    try await PHPhotoLibrary.shared().performChanges {
+                        PHAssetChangeRequest.creationRequestForAssetFromVideo(
+                            atFileURL: media.url
+                        )
+                    }
+                    saved += 1
+                } catch {
+                }
+                if media.temporary {
+                    try? FileManager.default.removeItem(at: media.url)
+                }
+            }
+            multiBusy = false
+            if saved > 0 {
+                SystemHaptics.success()
+                app.show(Tr("已保存到相册") + " \(saved) " + Tr("项"))
+                exitSelectMode()
+            } else {
+                SystemHaptics.warning()
+                app.show(Tr("保存失败"))
+            }
+        }
+    }
+
+    private func uniqueSavePaths(_ paths: [String]) -> [String] {
+        var seen = Set<String>()
+        return paths.compactMap { path in
+            let clean = path.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !clean.isEmpty, seen.insert(clean).inserted else { return nil }
+            return clean
+        }
+    }
+
+    private func imageForSaving(_ path: String) async -> UIImage? {
+        let clean = path.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty else { return nil }
+        if let local = LocalStore.localURL(clean),
+           FileManager.default.fileExists(atPath: local.path),
+           let image = UIImage(contentsOfFile: local.path) {
+            return image
+        }
+        if let data = LocalStore.read(clean),
+           let image = UIImage(data: data) {
+            return image
+        }
+        if let cached = ImageStore.shared.getBestAvailable(clean) {
+            return cached
+        }
+        if let url = URL(string: clean),
+           url.isFileURL,
+           let image = UIImage(contentsOfFile: url.path) {
+            return image
+        }
+        guard let url = API.shared.assetURL(clean) else { return nil }
+        guard let data = try? await API.shared.imageData(url) else { return nil }
+        return UIImage(data: data)
+    }
+
+    private func videoFileForSaving(
+        _ path: String
+    ) async -> (url: URL, temporary: Bool)? {
+        let clean = path.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty else { return nil }
+        if let local = LocalStore.localURL(clean),
+           FileManager.default.fileExists(atPath: local.path) {
+            return (local, false)
+        }
+        if let url = URL(string: clean),
+           url.isFileURL,
+           FileManager.default.fileExists(atPath: url.path) {
+            return (url, false)
+        }
+        guard let remote = API.shared.assetURL(clean) else { return nil }
+        let ext = remote.pathExtension.isEmpty ? "mp4" : remote.pathExtension
+        let temp = FileManager.default.temporaryDirectory
+            .appendingPathComponent("multi-save-\(UUID().uuidString).\(ext)")
+        do {
+            try await API.shared.downloadAssetToDisk(remote, destination: temp)
+            return (temp, true)
+        } catch {
+            return nil
+        }
+    }
+
     private func multiDelete() {
+        guard !multiBusy, !selected.isEmpty else { return }
         let ids = Array(selected)
         guard !ids.isEmpty else { return }
         persistDeletedMessageIds(ids)
         messages.removeAll { ids.contains($0.id) }
         rebuildIndex()
+        SystemHaptics.success()
         exitSelectMode()
     }
 
@@ -3596,10 +3917,25 @@ struct ChatDetailView: View {
         .overlay(alignment: .bottom) {
             AnyView(Group {
                 if selectMode {
-                    MultiSelectBar(count: selected.count,
-                                   onForward: { multiForward() },
-                                   onFavorite: { multiFavorite() },
-                                   onDelete: { multiDelete() })
+                    MultiSelectBar(
+                        count: selected.count,
+                        busy: multiBusy,
+                        canForward: multiSummary.forwardableCount > 0,
+                        canSave: multiSummary.canSave,
+                        canReport: multiSummary.canReport,
+                        onForward: { handleMultiForwardButton() },
+                        onForwardSeparately: {
+                            forwardSelectedMessages(individually: true)
+                        },
+                        onForwardMerged: {
+                            forwardSelectedMessages(individually: false)
+                        },
+                        onFavorite: { multiFavorite() },
+                        onDelete: { multiDelete() },
+                        onCopy: { multiCopy() },
+                        onSave: { multiSaveMedia() },
+                        onReport: { multiReport() }
+                    )
                 } else {
                     VStack(spacing: 0) {
                         if chat.sysTeam == true, !focused, panel == .none {
@@ -3678,7 +4014,12 @@ struct ChatDetailView: View {
                 .zIndex(190)
         }
         .sheet(isPresented: $showForward) {
-            ForwardPickerView(items: forwardItems) { }
+            ForwardPickerView(
+                items: forwardItems,
+                preserveDuplicates: forwardPreservesDuplicates
+            ) {
+                if selectMode { exitSelectMode() }
+            }
                 .environmentObject(app)
         }
         .fullScreenCover(item: $chatRecordPreview) { snapshot in
@@ -3745,6 +4086,19 @@ struct ChatDetailView: View {
                 Button(Tr("视频通话")) { startRedial(true) }
             }
             Button(Tr("取消"), role: .cancel) { redialAsk = nil }
+        }
+        .confirmationDialog(
+            Tr("转发所选消息"),
+            isPresented: $showMultiForwardChoice,
+            titleVisibility: .visible
+        ) {
+            Button(Tr("逐条转发")) {
+                forwardSelectedMessages(individually: true)
+            }
+            Button(Tr("合并转发")) {
+                forwardSelectedMessages(individually: false)
+            }
+            Button(Tr("取消"), role: .cancel) { }
         }
 
         .fullScreenCover(isPresented: $showChatInfo, onDismiss: {
@@ -3993,6 +4347,9 @@ struct ChatDetailView: View {
             outbox.removeAll()
             selected.removeAll()
             selectMode = false
+            multiSummary = MultiSelectionSummary()
+            multiBusy = false
+            showMultiForwardChoice = false
             hasOlder = false
             hiddenMessageIds.removeAll()
             UserDefaults.standard.removeObject(forKey: deletedMessageKey)

@@ -93,8 +93,9 @@ require(
     and "withTaskGroup(of: (Int, Int).self)" in FORWARD
     and 'Tr("选择朋友")' in FORWARD
     and 'TextField(Tr("搜索"), text: $q)' in FORWARD
-    and "Color.dyn(0xF2F2F7, 0x151517)" in FORWARD
-    and "Color.dyn(0xF7F7F7, 0x2C2C2E)" in FORWARD
+    and "private var pageChrome: Color { C.chrome }" in FORWARD
+    and "private var searchFill: Color { C.fieldBg }" in FORWARD
+    and "private var pageRule: Color { C.hairline }" in FORWARD
     and "轻触好友即可发送" not in FORWARD,
     "the video forward picker must use the real multi-select "
     "group-invite hierarchy with shared page chrome",

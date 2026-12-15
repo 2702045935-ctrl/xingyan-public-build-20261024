@@ -558,7 +558,10 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                 )
                 return
             }
-            guard signatureChanged else { return }
+            guard signatureChanged else {
+                reconcileUpdatedMoments(moments)
+                return
+            }
             invalidateAllRowHeights()
             table?.estimatedRowHeight = 0
 
@@ -673,6 +676,30 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                         table.scrollToRow(at: indexPath, at: .top, animated: false)
                     }
                 }
+            }
+        }
+
+        /// Like and comment counters can change without rebuilding the feed.
+        /// Keep the native item cache current so reused cells inherit the
+        /// confirmed state, while visible cells keep their local optimistic
+        /// presentation and no diffable reload or layout jump happens.
+        private func reconcileUpdatedMoments(_ moments: [Moment]) {
+            guard !usingVirtualSource,
+                  moments.count == sourceMomentCount,
+                  moments.count == items.count else { return }
+            for index in moments.indices {
+                let moment = moments[index]
+                let id = "moment:\(moment.id)"
+                guard items[index].id == id else { return }
+                guard items[index].moment != moment else { continue }
+                let previous = items[index]
+                items[index] = NativeMomentFeedItem(
+                    id: id,
+                    moment: moment,
+                    dayText: previous.dayText,
+                    isFirst: previous.isFirst,
+                    isLast: previous.isLast
+                )
             }
         }
 

@@ -3,8 +3,8 @@
   "files": [
     {
       "path": "Sources/ChatDetailView.swift",
-      "size": 577111,
-      "sha256": "fb7da47bf1138259c10315f361a6fc320f79f222b05fc7748008400e311faba8"
+      "size": 591138,
+      "sha256": "bad059e89b03f4fc7fd45c996e3826991013ae390b7505ff98d477f0eff6fa5b"
     },
     {
       "path": "Sources/ChatDeferred.swift",
@@ -19,12 +19,12 @@
     {
       "path": "Sources/ChatBackgroundSheet.swift",
       "size": 35321,
-      "sha256": "a76501c60c8c0bd6974e344e3999e6dcda85e92ba2cc5aeb9123d8df1f30f5ff"
+      "sha256": "38c4768fd7685c7929986c542bfbf2653a67c3695b7db5d2af09d0c35ec5b0e8"
     },
     {
       "path": "Sources/ChatComposerField.swift",
-      "size": 15617,
-      "sha256": "82b936203a49977fd6ec2defcae6b52475c2b83a1b0f74bdbd68a8ee8ec5c458"
+      "size": 16358,
+      "sha256": "44e23115e00b5538e9e288d24ea433cfc796341e66a515075e8d1abd6a47dc34"
     },
     {
       "path": "Sources/ChatMediaBubbles.swift",
@@ -39,17 +39,17 @@
     {
       "path": "Sources/ChatThemes.swift",
       "size": 30714,
-      "sha256": "25a560f2bad2adc9dd419e7cd8b010767f4ac06f9696977d6309dfb701db4bc6"
+      "sha256": "8b5c84a4bec18bf5dccb44e3ffd20f4b34831806475a4a4cf2513377dd58e48a"
     },
     {
       "path": "Sources/ChatWallpaperEffect.swift",
       "size": 41468,
-      "sha256": "88fe5b1aa7c51bb6caad7e70f156e0662477c825396bf86ed412f623ede60541"
+      "sha256": "cb8d3e1770a7e9f1b575ad5bd1a5755ff96ec82ac9d31fb6480716ade0c2a264"
     },
     {
       "path": "Sources/ChatsView.swift",
-      "size": 174415,
-      "sha256": "0f02ec012d5f7e6bdc5fcc0aac2c32bc36fba77d48ed043c63726fe46d1e1b41"
+      "size": 174395,
+      "sha256": "2befc0fde240b8393a90e75719f9427e149a38f72c833fcbebf5095474e4e935"
     },
     {
       "path": "Sources/NativeChatList.swift",
@@ -68,8 +68,8 @@
     },
     {
       "path": "Sources/DiscoverView.swift",
-      "size": 262351,
-      "sha256": "4d35556e3f2f531a360347736225df3faa78bd7b64ccefc8385b61e197e4efc0"
+      "size": 267393,
+      "sha256": "2b29be983afb09391df9e40da6df1534b84916f23895a176ed644e22a7e259eb"
     },
     {
       "path": "Sources/MomentMediaLayout.swift",
@@ -103,8 +103,8 @@
     },
     {
       "path": "Sources/NativeMomentFeed.swift",
-      "size": 54770,
-      "sha256": "2605f1bf5586c006e21ceb56d46a046e748f215d33254f0bb530b31cb7fdb24a"
+      "size": 55979,
+      "sha256": "2b9e57af815304116adf20f41561e9574e272e246a376d2d14b9b1c926643fde"
     },
     {
       "path": "Sources/NativeMomentRowCell.swift",

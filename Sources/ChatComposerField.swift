@@ -114,7 +114,14 @@ struct FullScreenComposerView: View {
                     }
                 }
                 .overlay {
-                    Capsule().stroke(Color.white.opacity(0.20), lineWidth: 0.7)
+                    if #available(iOS 26.0, *) {
+                        Capsule().stroke(Color.white.opacity(0.20), lineWidth: 0.7)
+                    } else {
+                        Capsule().stroke(
+                            C.hairline.opacity(scheme == .dark ? 0.55 : 0.42),
+                            lineWidth: 0.5
+                        )
+                    }
                 }
             }
             .buttonStyle(.plain)
@@ -153,21 +160,31 @@ struct FullScreenComposerView: View {
                 .fill(C.pageBg.opacity(scheme == .dark ? 0.20 : 0.10))
         }
         .background {
-            NativeMediaGlassSurface(shape: AnyShape(editorShape))
+            NativeMediaGlassSurface(
+                shape: AnyShape(editorShape),
+                showsEdge: false
+            )
         }
         .overlay {
-            editorShape.stroke(
-                LinearGradient(
-                    colors: [
-                        Color.white.opacity(scheme == .dark ? 0.12 : 0.50),
-                        Color.white.opacity(0.025),
-                        C.hairline.opacity(scheme == .dark ? 0.42 : 0.28)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ),
-                lineWidth: 0.8
-            )
+            if #available(iOS 26.0, *) {
+                editorShape.stroke(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(scheme == .dark ? 0.12 : 0.50),
+                            Color.white.opacity(0.025),
+                            C.hairline.opacity(scheme == .dark ? 0.42 : 0.28)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 0.8
+                )
+            } else {
+                editorShape.stroke(
+                    C.hairline.opacity(scheme == .dark ? 0.52 : 0.42),
+                    lineWidth: 0.5
+                )
+            }
         }
         .clipShape(editorShape)
     }
@@ -209,17 +226,19 @@ struct FullScreenComposerView: View {
             )
                 .ignoresSafeArea()
 
-            LinearGradient(
-                colors: [
-                    Color.white.opacity(scheme == .dark ? 0.018 : 0.08),
-                    Color.clear,
-                    Color.black.opacity(scheme == .dark ? 0.12 : 0.025)
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-            .ignoresSafeArea()
-            .allowsHitTesting(false)
+            if #available(iOS 26.0, *) {
+                LinearGradient(
+                    colors: [
+                        Color.white.opacity(scheme == .dark ? 0.018 : 0.08),
+                        Color.clear,
+                        Color.black.opacity(scheme == .dark ? 0.12 : 0.025)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+            }
 
             VStack(spacing: 16) {
                 header

@@ -111,7 +111,7 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
 
     var other: Color {
         switch self {
-        case .whatsapp: return Color.dyn(0xF6F7F4, 0x242628)
+        case .whatsapp: return Color.dyn(0xF5F5F8, 0x242628)
         case .aurora: return Color.dyn(0xFFFFFF, 0x172426)
         case .porcelain: return Color.dyn(0xFFFFFF, 0x2A3035)
         case .olive: return Color.dyn(0xFFFEFA, 0x23261E)
@@ -198,7 +198,7 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
     }
 
     var panelSecondaryInk: Color {
-        Color.dyn(0x727B76, 0x9EA7A2)
+        Color.dyn(0x72767D, 0x9EA7A2)
     }
 
     var selectionInk: Color {

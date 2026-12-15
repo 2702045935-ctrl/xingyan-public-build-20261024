@@ -184,7 +184,7 @@ private struct AccountSidebarPanel: View {
     private var primaryInk: Color { Color.dyn(0x17191C, 0xF3F4F4) }
     private var secondaryInk: Color { Color.dyn(0x737980, 0xA0A6AB) }
     private var tertiaryInk: Color { Color.dyn(0x969CA2, 0x70777D) }
-    private var rule: Color { Color.dyn(0xE8EAED, 0x24282B) }
+    private var rule: Color { Color.dyn(0xE2E2E7, 0x24282B) }
     private var accent: Color { Color.dyn(0x0F8B65, 0x36CA95) }
     private var danger: Color { Color.dyn(0xFF3B30, 0xFF453A) }
     private var panelTint: Color {

@@ -18,12 +18,12 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "case .whatsapp: return Color.dyn(0xFFD60A, 0xFFD60A)" in THEMES
-    and "case .whatsapp: return Color.dyn(0xF6F7F4, 0x242628)" in THEMES,
+    and "case .whatsapp: return Color.dyn(0xF5F5F8, 0x242628)" in THEMES,
     "the default sent bubble must use highlighter yellow with the graphite reply bubble",
 )
 require(
     'UIConfig.color("bubbleMineColor", 0xFFD60A, 0xFFD60A)' in CORE
-    and 'UIConfig.fixedDark("bubbleOtherColor", 0xF6F7F4, 0x242628)' in CORE,
+    and 'UIConfig.fixedDark("bubbleOtherColor", 0xF5F5F8, 0x242628)' in CORE,
     "legacy bubble fallbacks must match the selected default preset",
 )
 require(

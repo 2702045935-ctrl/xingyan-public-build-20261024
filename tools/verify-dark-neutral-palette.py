@@ -34,15 +34,16 @@ require("unreadLabel.backgroundColor = .clear" in ROW
         "unread counts must use one branded pink notification language")
 for key, light, dark in (
     ("pageBg", "0xF2F2F7", "0x191919"),
-    ("navBg", "0xF5F6F4", "0x191919"),
-    ("tabBg", "0xF5F6F4", "0x151517"),
+    ("navBg", "0xF7F7FA", "0x191919"),
+    ("tabBg", "0xF7F7FA", "0x151517"),
+    ("chrome", "0xF7F7FA", "0x151517"),
     ("chatRowBg", "0xFFFFFF", "0x191919"),
-    ("chatsTopBg", "0xF4F6F3", "0x191919"),
-    ("chatsPageBg", "0xF2F4F1", "0x191919"),
-    ("chatsRowBg", "0xFAFBF9", "0x191919"),
-    ("contactsBg", "0xF2F4F1", "0x191919"),
-    ("discoverBg", "0xF2F4F1", "0x191919"),
-    ("momentsBg", "0xF2F4F1", "0x151517"),
+    ("chatsTopBg", "0xF2F2F7", "0x191919"),
+    ("chatsPageBg", "0xF2F2F7", "0x191919"),
+    ("chatsRowBg", "0xFFFFFF", "0x191919"),
+    ("contactsBg", "0xF2F2F7", "0x191919"),
+    ("discoverBg", "0xF2F2F7", "0x191919"),
+    ("momentsBg", "0xF2F2F7", "0x151517"),
 ):
     require(
         f'UIConfig.fixedDark("{key}", {light}, {dark})' in CORE,
@@ -54,12 +55,12 @@ require(
     "the dark native chrome fallback must use the app-wide navigation canvas",
 )
 require(
-    'UIConfig.fixedDark("lineColor", 0xDDE2DD, 0x2C2C2E)' in CORE
-    and 'UIConfig.fixedDark("navLineColor", 0xD9DED9, 0x2C2C2E)' in CORE
+    'UIConfig.fixedDark("lineColor", 0xE2E2E7, 0x2C2C2E)' in CORE
+    and 'UIConfig.fixedDark("navLineColor", 0xD8D8DE, 0x2C2C2E)' in CORE
     and "static let iconInk = Color.dyn(0x3C3C43, 0xAEAEB2)" in CHATS
-    and "Color.dyn(0xEDEDED, 0x2C2C2E)" in CHATS
-    and "static let selectedChipFill = Color.dyn(0x171A18, 0x0A84FF)" in CHATS
-    and "static let selectedChipInk = Color.dyn(0xF7F9F6, 0xFFFFFF)" in CHATS,
+    and "fill(C.fieldBg)" in CHATS
+    and "static let selectedChipFill = Color.dyn(0x17191C, 0x0A84FF)" in CHATS
+    and "static let selectedChipInk = Color.dyn(0xFFFFFF, 0xFFFFFF)" in CHATS,
     "dark mode must follow Messages' black canvas, neutral raised surfaces and weakest separators",
 )
 require(
@@ -73,7 +74,7 @@ require(
 )
 require(
     "private enum NativeTabBarVisual" in TAB
-    and "static var normalInk: Color { Color.dyn(0x757D78, 0x8E8E93) }" in TAB
+    and "static var normalInk: Color { Color.dyn(0x74787F, 0x8E8E93) }" in TAB
     and "static var normalGlyphInk: Color { Color.dyn(0x111111, 0xF2F2F7) }" in TAB
     and "static var selectedInk: Color { Color.dyn(0x117A58, 0x42C693) }" in TAB
     and "let normalIcon = UIColor(NativeTabBarVisual.normalGlyphInk)" in TAB
@@ -119,6 +120,43 @@ require(
     and "messagesStyle: true" in CHATS
     and "chatsIsDark\n            ? C.chatRowBg" in CHATS,
     "root tab pages must share the same app canvas without changing the native tab bar",
+)
+def relative_luminance(rgb: int) -> float:
+    channels = [((rgb >> shift) & 0xFF) / 255 for shift in (16, 8, 0)]
+    linear = [
+        channel / 12.92
+        if channel <= 0.04045
+        else ((channel + 0.055) / 1.055) ** 2.4
+        for channel in channels
+    ]
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+def contrast(foreground: int, background: int) -> float:
+    a, b = sorted(
+        (relative_luminance(foreground), relative_luminance(background)),
+        reverse=True,
+    )
+    return (a + 0.05) / (b + 0.05)
+
+
+require(
+    relative_luminance(0xE2E2E7)
+    < relative_luminance(0xE9E9EE)
+    < relative_luminance(0xECECF1)
+    < relative_luminance(0xF2F2F7)
+    < relative_luminance(0xF7F7FA)
+    < relative_luminance(0xFFFFFF),
+    "light neutrals must keep a six-level surface ladder: divider, recessed "
+    "field, control, canvas, chrome and raised card",
+)
+require(
+    contrast(0x17191C, 0xFFFFFF) > contrast(0x62666D, 0xFFFFFF)
+    and contrast(0x62666D, 0xFFFFFF) > contrast(0x72767D, 0xFFFFFF)
+    and contrast(0x72767D, 0xFFFFFF) > contrast(0x888C93, 0xFFFFFF)
+    and contrast(0x888C93, 0xFFFFFF) >= 3.0,
+    "light typography must keep four legible levels from primary ink "
+    "through time and placeholder ink",
 )
 
 print("dark-neutral-palette: passed")

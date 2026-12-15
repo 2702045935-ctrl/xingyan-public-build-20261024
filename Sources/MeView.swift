@@ -1142,11 +1142,11 @@ struct MeView: View {
         Button(action: action) {
             HStack(spacing: L.v(2, 1, 4)) { content() }
                 .font(pf(L.v(12.5, 3.4, 13.5)))
-                .foregroundColor(Color.dyn(0x191919, 0xF2F2F7))
+                .foregroundColor(Color.dyn(0x17191C, 0xF2F2F7))
                 .padding(.horizontal, L.v(10, 3.2, 13))
                 .frame(height: L.v(28, 8, 32))
                 .overlay(
-                    Capsule().stroke(Color.dyn(0xE5E5E5, 0x333335), lineWidth: 0.5)
+                    Capsule().stroke(Color.dyn(0xE2E2E7, 0x333335), lineWidth: 0.5)
                 )
         }
         .buttonStyle(.plain)

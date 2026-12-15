@@ -22,7 +22,7 @@ require(
 require(
     "} else if users.count == 2 || users.count == 3 {" in PROFILE
     and "GroupMosaicGeometry.frames(" in PROFILE
-    and ".stroke(\n                                Color.dyn(0xE8E8EC, 0x222528)" in PROFILE,
+    and ".stroke(\n                                Color.dyn(0xE2E2E7, 0x222528)" in PROFILE,
     "group creation preview must match the overlapping two/three-tile design",
 )
 require(

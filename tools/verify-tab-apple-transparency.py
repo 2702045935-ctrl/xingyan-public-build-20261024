@@ -73,6 +73,14 @@ require(
     "the custom tab glyphs must use the restrained Apple optical size",
 )
 require(
+    "static let standardHeight: CGFloat = 49" in SOLID
+    and NATIVE.count("static let standardHeight: CGFloat = 49") >= 2
+    and 'static var tabH: CGFloat { o("tabH", 49) }' in CORE
+    and ".frame(height: SolidNativeTabBar.standardHeight + L.safeBottom)" in DOCK,
+    "the root dock must keep WeChat's 49pt content height above the "
+    "system bottom safe area",
+)
+require(
     ".frame(height: SolidNativeTabBar.standardHeight + L.safeBottom)" in DOCK
     and ".offset(y: L.safeBottom)" in DOCK
     and ".ignoresSafeArea(edges: .bottom)" in DOCK

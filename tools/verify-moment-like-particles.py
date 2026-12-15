@@ -5,6 +5,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CARD = (ROOT / "Sources" / "NativeMomentRowCell.swift").read_text(encoding="utf-8")
 FEED = (ROOT / "Sources" / "NativeMomentFeed.swift").read_text(encoding="utf-8")
+DISCOVER = (ROOT / "Sources" / "DiscoverView.swift").read_text(encoding="utf-8")
+APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -48,6 +50,22 @@ require(
     in CARD,
     "liking must switch only the heart immediately and defer social-row "
     "layout changes until the server confirms",
+)
+require(
+    "applyMomentLikeLocally(id: moment.id, desired: desired)" in DISCOVER
+    and DISCOVER.count("applyMomentLikeLocally(") >= 4
+    and "onLikeChanged?(id, desired)" in DISCOVER
+    and "completion(nil)\n                    }\n                    await app.loadMoments()"
+    not in DISCOVER
+    and "guard signatureChanged else {\n                reconcileUpdatedMoments(moments)"
+    in FEED
+    and "private func reconcileUpdatedMoments(_ moments: [Moment])" in FEED
+    and "if ev.action == \"like\", ev.userId == app.me?.id { return }" in DISCOVER
+    and "if ev.action == \"like\", ev.userId == me?.id {\n                return"
+    in APP,
+    "liking a moment must apply a targeted local state update and keep the "
+    "native feed rows stable without a full feed request, snapshot reload or "
+    "self-like realtime refresh",
 )
 require(
     "python3 tools/verify-moment-like-particles.py" in WORKFLOW,

@@ -39,9 +39,9 @@ struct CardShareView: View {
 
     private var pickedCount: Int { picked.count }
     private var pageCanvas: Color { C.pageBg }
-    private var pageChrome: Color { Color.dyn(0xF2F2F7, 0x151517) }
-    private var searchFill: Color { Color.dyn(0xF7F7F7, 0x2C2C2E) }
-    private var pageRule: Color { Color.dyn(0xE5E5E5, 0x2C2C2E) }
+    private var pageChrome: Color { C.chrome }
+    private var searchFill: Color { C.fieldBg }
+    private var pageRule: Color { C.hairline }
 
     private func pickKey(_ c: Chat) -> String { "chat:" + c.id }
 
@@ -278,7 +278,7 @@ struct CardShareView: View {
             }
             .padding(.trailing, 18)
             .frame(height: 64)
-            .background(pageCanvas)
+            .background(C.chatRowBg)
             .overlay(alignment: .bottom) {
                 Rectangle()
                     .fill(pageRule)
@@ -317,7 +317,7 @@ struct CardShareView: View {
             }
             .padding(.trailing, 18)
             .frame(height: 64)
-            .background(pageCanvas)
+            .background(C.chatRowBg)
             .overlay(alignment: .bottom) {
                 Rectangle()
                     .fill(pageRule)

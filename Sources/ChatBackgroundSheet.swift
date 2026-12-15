@@ -72,7 +72,7 @@ func chatBackgroundSolidColor(_ path: String) -> Color? {
 func renderedChatBackgroundSolidColor(_ path: String, dark: Bool) -> Color? {
     switch normalizedChatBackground(path) {
     case "solid:white":
-        return dark ? Color(hex: 0x191919) : Color(hex: 0xF2F3EF)
+        return dark ? Color(hex: 0x191919) : Color(hex: 0xF2F2F7)
     case "solid:black":
         return Color(hex: 0x191919)
     default:
@@ -554,7 +554,7 @@ struct ChatBackgroundSheet: View {
         return ZStack {
             (effect == .blackBlur
              ? Color.black
-             : Color(hex: 0xEFF1EE))
+             : Color(hex: 0xF2F2F7))
 
             if let solid = renderedChatBackgroundSolidColor(
                 immersivePath,

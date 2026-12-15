@@ -60,12 +60,12 @@ struct NativePremiumGlassMaterial: UIViewRepresentable {
     func makeUIView(context: Context) -> UIView {
         let view = UIView()
         view.isUserInteractionEnabled = false
-        view.backgroundColor = UIColor(hex: dark ? 0x1C1C1E : 0xF5F6F4)
+        view.backgroundColor = UIColor(hex: dark ? 0x1C1C1E : 0xF7F7FA)
         return view
     }
 
     func updateUIView(_ view: UIView, context: Context) {
-        view.backgroundColor = UIColor(hex: dark ? 0x000000 : 0xF5F6F4)
+        view.backgroundColor = UIColor(hex: dark ? 0x000000 : 0xF7F7FA)
     }
 }
 
@@ -78,13 +78,13 @@ struct NativeGlassHeaderMaterial: UIViewRepresentable {
         let dark = forcedDark ?? (scheme == .dark)
         let view = UIView()
         view.isUserInteractionEnabled = false
-        view.backgroundColor = UIColor(hex: dark ? 0x101412 : 0xF5F6F4)
+        view.backgroundColor = UIColor(hex: dark ? 0x101412 : 0xF7F7FA)
         return view
     }
 
     func updateUIView(_ view: UIView, context: Context) {
         let dark = forcedDark ?? (scheme == .dark)
-        view.backgroundColor = UIColor(hex: dark ? 0x101412 : 0xF5F6F4)
+        view.backgroundColor = UIColor(hex: dark ? 0x101412 : 0xF7F7FA)
     }
 }
 #endif
@@ -275,6 +275,43 @@ struct NativeMediaGlassSurface: View {
     }
 
     var body: some View {
+        if #available(iOS 26.0, *) {
+            liquidGlassSurface
+        } else {
+            nativeMaterialSurface
+        }
+    }
+
+    /// iOS 26 uses the system Liquid Glass effect with its own refraction and
+    /// specular behavior. Older systems receive a real UIBlurEffect material
+    /// with one neutral hairline instead of simulated glass highlights.
+    private var nativeMaterialSurface: some View {
+        Group {
+            if reduceTransparency {
+                shape.fill(C.controlSurface)
+            } else {
+                NativeMediaGlassMaterial(
+                    interactive: interactive,
+                    clear: clear,
+                    tint: nil
+                )
+                .clipShape(shape)
+            }
+        }
+        .overlay {
+            if showsEdge {
+                shape.stroke(
+                    scheme == .dark
+                        ? Color.white.opacity(0.10)
+                        : Color.black.opacity(0.07),
+                    lineWidth: 0.5
+                )
+            }
+        }
+        .allowsHitTesting(false)
+    }
+
+    private var liquidGlassSurface: some View {
         Group {
             if reduceTransparency {
                 shape.fill(C.controlSurface)
@@ -733,7 +770,7 @@ struct NativeChromeMaterial: View {
 
     private var reducedSurface: some View {
         Rectangle()
-            .fill(UIConfig.fixedDark("glassReducedSurface", 0xFAFBF9, 0x1C1C1E))
+            .fill(UIConfig.fixedDark("glassReducedSurface", 0xF7F7FA, 0x1C1C1E))
             .overlay {
                 Rectangle()
                     .stroke(C.hairline.opacity(scheme == .dark ? 0.72 : 0.55),

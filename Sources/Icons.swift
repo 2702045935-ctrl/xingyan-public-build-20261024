@@ -70,7 +70,7 @@ struct GlassBackground<S: Shape>: View {
 
     private var reducedTransparencySurface: some View {
         ZStack {
-            shape.fill(UIConfig.fixedDark("glassReducedSurface", 0xFAFBF9, 0x1C1C1E))
+            shape.fill(UIConfig.fixedDark("glassReducedSurface", 0xF7F7FA, 0x1C1C1E))
             if let tint {
                 shape.fill(tint.opacity(scheme == .dark ? 0.42 : 0.34))
             }

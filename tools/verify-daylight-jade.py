@@ -29,10 +29,10 @@ def require(condition: bool, message: str) -> None:
 for token in (
     'UIConfig.fixedDark("pageBg", 0xF2F2F7, 0x191919)',
     'UIConfig.fixedDark("cardBg", 0xFFFFFF, 0x1C1C1E)',
-    'UIConfig.fixedDark("chatsRowBg", 0xFAFBF9, 0x191919)',
-    'UIConfig.fixedDark("previewColor", 0x626B66, 0xAEAEB2)',
-    'UIConfig.fixedDark("timeColor", 0x858D88, 0x8E8E93)',
-    'UIConfig.fixedDark("lineColor", 0xDDE2DD, 0x2C2C2E)',
+    'UIConfig.fixedDark("chatsRowBg", 0xFFFFFF, 0x191919)',
+    'UIConfig.fixedDark("previewColor", 0x62666D, 0xAEAEB2)',
+    'UIConfig.fixedDark("timeColor", 0x888C93, 0x8E8E93)',
+    'UIConfig.fixedDark("lineColor", 0xE2E2E7, 0x2C2C2E)',
 ):
     require(token in CORE, "missing shared Apple Messages dark token: " + token)
 
@@ -76,7 +76,7 @@ require(
     "restored chat chrome must use Messages-style native material",
 )
 require(
-    "Color.dyn(0x757D78, 0x8E8E93)" in TAB
+    "Color.dyn(0x74787F, 0x8E8E93)" in TAB
     and "Color.dyn(0x117A58, 0x42C693)" in TAB,
     "tab icons must share the neutral Apple hierarchy and jade accent",
 )
@@ -85,7 +85,7 @@ require(
     and "private var sheetBg: Color { C.cardBg }" in CONTACTS
     and "private var pageChrome: Color { C.pageBg }" in PROFILE
     and ".background(C.pageBg)" in MISC
-    and "private var xhsCanvas: Color {\n        contactsOnly ? Color.dyn(0xF2F4F1, 0x151517) : C.pageBg" in SEARCH
+    and "private var xhsCanvas: Color {\n        contactsOnly ? Color.dyn(0xF2F2F7, 0x151517) : C.pageBg" in SEARCH
     and "static let page     = C.pageBg" in MALL
     and "static let card     = C.cardBg" in MALL
     and "static func page(_ scheme: ColorScheme) -> Color {\n        C.pageBg"

@@ -1084,13 +1084,13 @@ enum ShareSheetTheme {
     static func ink(_ scheme: ColorScheme) -> Color { C.label }
     static func secondaryInk(_ scheme: ColorScheme) -> Color { C.subLabel }
     static func canvas(_ scheme: ColorScheme) -> Color {
-        Color.dyn(0xF2F2F7, 0x191919)
+        C.pageBg
     }
     static func chrome(_ scheme: ColorScheme) -> Color {
-        Color.dyn(0xF2F2F7, 0x151517)
+        C.chrome
     }
     static func rule(_ scheme: ColorScheme) -> Color {
-        Color.dyn(0xE5E5E5, 0x2C2C2E)
+        C.hairline
     }
     static func pageBackdrop(_ scheme: ColorScheme) -> some View {
         C.pageBg

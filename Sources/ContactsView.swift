@@ -1171,7 +1171,7 @@ private var funcs: [(String, String, Color, String)] {
                     LinearGradient(
                         colors: usesDarkContacts
                             ? [Color(hex: 0x313834), Color(hex: 0x202522)]
-                            : [Color(hex: 0xE5EAE6), Color(hex: 0xD5DDD7)],
+                            : [Color(hex: 0xECECF1), Color(hex: 0xDDDDE4)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )

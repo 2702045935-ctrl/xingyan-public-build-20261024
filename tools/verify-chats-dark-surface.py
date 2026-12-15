@@ -32,10 +32,10 @@ require(
     and "chatsIsDark\n            ? Color(hex: 0x191919)" in CHATS
     and "private var chatsRowFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x191919)\n            : C.chatsRowBg" in CHATS
     and "let rowBg = isDark\n            ? UIColor(hex: 0x191919)\n            : UIColor(C.chatsRowBg)" in CHATS
-    and 'UIConfig.fixedDark("chatsRowBg", 0xFAFBF9, 0x191919)' in CORE
+    and 'UIConfig.fixedDark("chatsRowBg", 0xFFFFFF, 0x191919)' in CORE
     and "AppInfo.isIPhoneAir" not in CHATS,
-    "dark rows must stay #191919 while light rows use the WhatsApp luminous "
-    "white #FAFBF9 without changing the shared canvas",
+    "dark rows must stay #191919 while light rows use the unified white "
+    "surface without changing the shared canvas",
 )
 require(
     "showsDivider: true" in CHATS
@@ -139,8 +139,8 @@ def contrast(foreground: int, background: int) -> float:
 
 
 require(
-    contrast(0x000000, 0xFAFBF9) > contrast(0x8E8E93, 0xFAFBF9) * 2
-    and contrast(0x8E8E93, 0xFAFBF9) > contrast(0xC7C7CC, 0xFAFBF9) * 1.25,
+    contrast(0x000000, 0xFFFFFF) > contrast(0x8E8E93, 0xFFFFFF) * 2
+    and contrast(0x8E8E93, 0xFFFFFF) > contrast(0xC7C7CC, 0xFFFFFF) * 1.25,
     "light conversation text must keep a measured three-level contrast "
     "hierarchy on WhatsApp luminous white",
 )

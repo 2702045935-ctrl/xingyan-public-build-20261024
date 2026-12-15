@@ -12,11 +12,11 @@ struct UnreadAggregateSheet: View {
     }
 
     private var sheetBackground: Color {
-        Color.dyn(0xF2F2F7, 0x151517)
+        C.chrome
     }
 
     private var cardBackground: Color {
-        Color.dyn(0xFFFFFF, 0x1C1C1E)
+        C.cardBg
     }
 
     private var separator: Color {

@@ -32,7 +32,7 @@ require(
     "private var composerSurface: Color" in VIEW
     and "Color.dyn(0xFFFFFF, 0x111111)" in VIEW
     and "private var composerRule: Color" in VIEW
-    and "Color.dyn(0xE7E7E7, 0x2A2A2A)" in VIEW,
+    and "Color.dyn(0xE2E2E7, 0x2A2A2A)" in VIEW,
     "the composer must share one flat light/dark writing surface",
 )
 require(

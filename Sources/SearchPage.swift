@@ -618,7 +618,7 @@ struct SearchPage: View {
     }
 
     private var xhsCanvas: Color {
-        contactsOnly ? Color.dyn(0xF2F4F1, 0x151517) : C.pageBg
+        contactsOnly ? Color.dyn(0xF2F2F7, 0x151517) : C.pageBg
     }
 
     private var xhsCard: Color {
@@ -626,7 +626,7 @@ struct SearchPage: View {
     }
 
     private var xhsField: Color {
-        C.searchBg
+        C.chatRowBg
     }
 
     private var xhsRed: Color {

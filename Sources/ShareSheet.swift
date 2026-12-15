@@ -234,11 +234,11 @@ enum ShareSheetTheme {
     }
 
     static func chrome(_ scheme: ColorScheme) -> Color {
-        Color.dyn(0xF2F2F7, 0x151517)
+        C.chrome
     }
 
     static func rule(_ scheme: ColorScheme) -> Color {
-        Color.dyn(0xE5E5E5, 0x2C2C2E)
+        C.hairline
     }
 
     static func ink(_ scheme: ColorScheme) -> Color {
@@ -408,7 +408,7 @@ struct ShareActionRow: View {
             }
             .padding(.horizontal, 16)
             .frame(minHeight: 58)
-            .background(C.pageBg)
+            .background(C.chatRowBg)
             .overlay(alignment: .bottom) {
                 Rectangle()
                     .fill(ShareSheetTheme.rule(scheme))

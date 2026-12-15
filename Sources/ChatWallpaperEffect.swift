@@ -974,7 +974,7 @@ struct ChatWallpaperEffectImage: View {
             ZStack(alignment: displayAlignment) {
                 (resolved == .blackBlur
                  ? Color(hex: 0x101110)
-                 : Color(hex: 0xF3F4F1))
+                 : Color(hex: 0xF2F2F7))
                     .frame(width: target.width, height: target.height)
                 if let image {
                     Image(uiImage: image)

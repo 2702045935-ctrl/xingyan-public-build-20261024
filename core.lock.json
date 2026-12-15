@@ -8,8 +8,8 @@
     },
     {
       "path": "Sources/App.swift",
-      "size": 297241,
-      "sha256": "e463ffc99ebb1a49e760d99322ff1981f939f1907401882972ceef482bf33b22"
+      "size": 297336,
+      "sha256": "f659cd59c1a6182dbaa94492206787cbc1ed7d0067f364a7f03a0cac044a5086"
     },
     {
       "path": "Sources/Realtime.swift",
@@ -114,7 +114,7 @@
     {
       "path": "Sources/NativeMallProductGrid.swift",
       "size": 23357,
-      "sha256": "81fef6d51761de09b9c92faf0f67ef3ae14fa1a6d06832aaab18f71ecdae2416"
+      "sha256": "0b35e9daa486adc51bd9cb91ea2c50f4bd23f59f426b42005f0fb15fbd7d20c1"
     },
     {
       "path": "Modules/MusicFeature/RecommendationEngine.swift",

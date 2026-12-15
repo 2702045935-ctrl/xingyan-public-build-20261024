@@ -16,12 +16,12 @@ struct BillSearchView: View {
     @State private var showDetail = false
     @FocusState private var focused: Bool
 
-    private let fieldBg = Color.dyn(0xF1F2F5, 0x2C2C2E)
-    private let fieldEdge = Color.dyn(0xE3E4E8, 0x3A3A3C)
+    private let fieldBg = C.fieldBg
+    private let fieldEdge = Color.dyn(0xD8D8DE, 0x3A3A3C)
     private let ink = C.label
     private let subInk = C.subLabel
     private let incomeGold = Color(hex: 0xFFC406)
-    private let chipBg = Color.dyn(0xF1F2F5, 0x2C2C2E)
+    private let chipBg = C.fieldBg
 
     var body: some View {
         VStack(spacing: 0) {
@@ -338,7 +338,7 @@ struct FlowChips: View {
                                 .lineLimit(1)
                                 .padding(.horizontal, 12)
                                 .frame(height: 30)
-                                .background(Capsule().fill(Color.dyn(0xF1F2F5, 0x2C2C2E)))
+                                .background(Capsule().fill(C.fieldBg))
                         }
                         .buttonStyle(.plain)
                     }

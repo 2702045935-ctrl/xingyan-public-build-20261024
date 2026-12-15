@@ -50,7 +50,7 @@ require(
     and "private func loadContactFilterOptions() async" in PAGE
     and "private func contactRecentChatLabel(_ date: Date?) -> String" in PAGE
     and "contactRecentDates = contactRecentChatDates()" in PAGE
-    and "contactsOnly ? Color.dyn(0xF2F4F1, 0x151517) : C.pageBg" in PAGE
+    and "contactsOnly ? Color.dyn(0xF2F2F7, 0x151517) : C.pageBg" in PAGE
     and 'title: Tr("标签")' in PAGE
     and 'title: Tr("来源")' in PAGE
     and 'title: Tr("添加时间")' in PAGE

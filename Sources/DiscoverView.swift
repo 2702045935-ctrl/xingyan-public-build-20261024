@@ -884,7 +884,12 @@ struct DiscoverView: View {
         }
 
         .onChange(of: realtime.event) { ev in
-            if ev.type == "moment" || ev.user != nil { Task { await app.loadMoments() } }
+            if ev.type == "moment" {
+                if ev.action == "like", ev.userId == app.me?.id { return }
+                Task { await app.loadMoments() }
+            } else if ev.user != nil {
+                Task { await app.loadMoments() }
+            }
             if ev.type == "ui" { Task { await loadItems() } }
         }
 
@@ -2806,6 +2811,8 @@ struct MomentsView: View {
                         await reload()
                         await app.loadMoments()
                     }
+                }, onLikeChanged: { id, desired in
+                    applyMomentLikeLocally(id: id, desired: desired)
                 }, readerEnabled: mineOnly)
             }
         }
@@ -2915,6 +2922,11 @@ struct MomentsView: View {
 
             let t = event.type.lowercased()
             guard t.contains("moment") || t.contains("like") || t.contains("comment") else { return }
+            if event.type == "moment",
+               event.action == "like",
+               event.userId == app.me?.id {
+                return
+            }
             if event.type == "moment", event.action == "delete", !event.momentId.isEmpty {
                 forgetMomentLocally(event.momentId)
             }
@@ -3077,12 +3089,10 @@ struct MomentsView: View {
                     likesSnapshot = likes
                     showLikes = true
                 },
-                onToggleLike: { _ in
-                    Task {
-                        if let error = await API.shared.likeMoment(id: moment.id) {
-                            app.show(error)
-                        }
-                    }
+                onToggleLike: { desired in
+                    let live = moments.first(where: { $0.id == moment.id })
+                        ?? moment
+                    like(live, desired: desired, completion: { _ in })
                 },
                 onClose: closeMomentReader
             )
@@ -3386,7 +3396,7 @@ struct MomentsView: View {
                                     maxSide: 480
                                 )
                             } else {
-                                Color.dyn(0xF3F4F3, 0x202020)
+                                Color.dyn(0xF2F2F7, 0x202020)
                                     .overlay {
                                         Image(systemName: "photo")
                                             .font(.system(size: 12, weight: .regular))
@@ -4611,7 +4621,7 @@ struct MomentsView: View {
     }
 
     private var composerRule: Color {
-        Color.dyn(0xE7E7E7, 0x2A2A2A)
+        Color.dyn(0xE2E2E7, 0x2A2A2A)
     }
 
     private var composerGrid: some View {
@@ -4773,7 +4783,7 @@ struct MomentsView: View {
                 subtitle: Tr("选择看不到这条动态的人")
             )
         }
-        .background(Color.dyn(0xF7F7F7, 0x181818))
+        .background(Color.dyn(0xF7F7FA, 0x181818))
         .overlay(alignment: .top) {
             Rectangle()
                 .fill(composerRule)
@@ -5803,11 +5813,12 @@ struct MomentsView: View {
 
     private func like(
         _ moment: Moment,
-        desired _: Bool,
+        desired: Bool,
         completion: @escaping @MainActor (String?) -> Void
     ) {
         guard !isPendingLocalMoment(moment) else {
             showMomentPublishing()
+            completion(Tr("正在发布，完成后即可操作"))
             return
         }
         Task { @MainActor in
@@ -5815,8 +5826,70 @@ struct MomentsView: View {
                 app.show(err)
                 completion(err)
             } else {
+                applyMomentLikeLocally(id: moment.id, desired: desired)
                 completion(nil)
             }
+        }
+    }
+
+    private func momentApplyingLike(_ moment: Moment,
+                                    desired: Bool) -> Moment {
+        var next = moment
+        let myId = app.me?.id ?? ""
+        var likes = next.likes ?? []
+        if desired {
+            if !myId.isEmpty,
+               !likes.contains(where: { $0.userId == myId }) {
+                likes.insert(
+                    MomentLike(
+                        userId: myId,
+                        nickname: app.me?.name ?? Tr("我"),
+                        at: nil
+                    ),
+                    at: 0
+                )
+            }
+        } else if !myId.isEmpty {
+            likes.removeAll { $0.userId == myId }
+        }
+        next.likes = likes
+        next.likedByMe = desired
+        return next
+    }
+
+    private func applyMomentLikeLocally(id: String, desired: Bool) {
+        guard !id.isEmpty else { return }
+        var updated: Moment?
+        if let index = moments.firstIndex(where: { $0.id == id }) {
+            let next = momentApplyingLike(moments[index], desired: desired)
+            moments[index] = next
+            updated = next
+        }
+        if let index = prefetchedMoments.firstIndex(where: { $0.id == id }) {
+            prefetchedMoments[index] = momentApplyingLike(
+                prefetchedMoments[index],
+                desired: desired
+            )
+        }
+        if let pending = locallyPostedMoments[id] {
+            locallyPostedMoments[id] = momentApplyingLike(
+                pending,
+                desired: desired
+            )
+        }
+        if let index = app.moments.firstIndex(where: { $0.id == id }) {
+            app.moments[index] = momentApplyingLike(
+                app.moments[index],
+                desired: desired
+            )
+        }
+        if let viewerMoment, viewerMoment.id == id {
+            self.viewerMoment = updated
+                ?? momentApplyingLike(viewerMoment, desired: desired)
+        }
+        if let commentsSheet, commentsSheet.id == id {
+            self.commentsSheet = updated
+                ?? momentApplyingLike(commentsSheet, desired: desired)
         }
     }
 
@@ -6015,8 +6088,8 @@ private struct MomentVisibilitySheet: View {
 
 struct MomentGroupPage: View {
     let title: String
-    let moments: [Moment]
     var onDeleted: (() -> Void)? = nil
+    var onLikeChanged: ((String, Bool) -> Void)? = nil
     var readerEnabled = false
     @EnvironmentObject private var app: AppState
     @Environment(\.colorScheme) private var scheme
@@ -6024,12 +6097,25 @@ struct MomentGroupPage: View {
     @State private var viewerPaths: [String] = []
     @State private var viewerIndex: Int?
     @State private var viewerMoment: Moment?
+    @State private var moments: [Moment]
     @State private var commentsMoment: Moment?
     @State private var likesSnapshot: [MomentLike] = []
     @State private var showLikes = false
     @State private var videoURL: URL?
     @State private var cardUser: User?
     @State private var actionMoment: Moment?
+
+    init(title: String,
+         moments: [Moment],
+         onDeleted: (() -> Void)? = nil,
+         onLikeChanged: ((String, Bool) -> Void)? = nil,
+         readerEnabled: Bool = false) {
+        self.title = title
+        self.onDeleted = onDeleted
+        self.onLikeChanged = onLikeChanged
+        self.readerEnabled = readerEnabled
+        _moments = State(initialValue: moments)
+    }
 
     var body: some View {
         ZStack {
@@ -6074,12 +6160,15 @@ struct MomentGroupPage: View {
                             likesSnapshot = $0
                             showLikes = true
                         },
-                        onToggleLike: { _ in
-                            Task {
-                                if let error = await API.shared.likeMoment(
-                                    id: moment.id
-                                ) {
+                        onToggleLike: { desired in
+                            Task { @MainActor in
+                                if let error = await API.shared.likeMoment(id: moment.id) {
                                     app.show(error)
+                                } else {
+                                    applyMomentLikeLocally(
+                                        id: moment.id,
+                                        desired: desired
+                                    )
                                 }
                             }
                         },
@@ -6172,19 +6261,66 @@ struct MomentGroupPage: View {
             isFriend: { id in
                 app.contact(for: id) != nil
             },
-            like: { moment, _, completion in
+            like: { moment, desired, completion in
                 Task { @MainActor in
                     if let error = await API.shared.likeMoment(id: moment.id) {
                         app.show(error)
                         completion(error)
                     } else {
+                        applyMomentLikeLocally(
+                            id: moment.id,
+                            desired: desired
+                        )
                         completion(nil)
                     }
-                    await app.loadMoments()
                 }
             },
             more: { actionMoment = $0 }
         )
+    }
+
+    private func momentApplyingLike(_ moment: Moment,
+                                    desired: Bool) -> Moment {
+        var next = moment
+        let myId = app.me?.id ?? ""
+        var likes = next.likes ?? []
+        if desired {
+            if !myId.isEmpty,
+               !likes.contains(where: { $0.userId == myId }) {
+                likes.insert(
+                    MomentLike(
+                        userId: myId,
+                        nickname: app.me?.name ?? Tr("我"),
+                        at: nil
+                    ),
+                    at: 0
+                )
+            }
+        } else if !myId.isEmpty {
+            likes.removeAll { $0.userId == myId }
+        }
+        next.likes = likes
+        next.likedByMe = desired
+        return next
+    }
+
+    private func applyMomentLikeLocally(id: String, desired: Bool) {
+        guard !id.isEmpty else { return }
+        var updated: Moment?
+        if let index = moments.firstIndex(where: { $0.id == id }) {
+            let next = momentApplyingLike(moments[index], desired: desired)
+            moments[index] = next
+            updated = next
+        }
+        if let viewerMoment, viewerMoment.id == id {
+            self.viewerMoment = updated
+                ?? momentApplyingLike(viewerMoment, desired: desired)
+        }
+        if let commentsMoment, commentsMoment.id == id {
+            self.commentsMoment = updated
+                ?? momentApplyingLike(commentsMoment, desired: desired)
+        }
+        onLikeChanged?(id, desired)
     }
 
     private func fullDateLabel(_ s: String?) -> String {

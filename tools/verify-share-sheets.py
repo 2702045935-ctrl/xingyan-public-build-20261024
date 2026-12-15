@@ -93,8 +93,9 @@ require(
     and "Text(picked.isEmpty" in CARD
     and '? Tr("发送")' in CARD
     and "GroupInviteVisual.accent" in CARD
-    and "Color.dyn(0xF2F2F7, 0x151517)" in CARD
-    and "Color.dyn(0xF7F7F7, 0x2C2C2E)" in CARD
+    and "private var pageChrome: Color { C.chrome }" in CARD
+    and "private var searchFill: Color { C.fieldBg }" in CARD
+    and "private var pageRule: Color { C.hairline }" in CARD
     and 'NavBar(title: Tr("发送名片")' not in CARD,
     "contact-card sharing must use the group-invite list language",
 )
@@ -110,8 +111,9 @@ require(
     and 'Text(Tr("取消"))' in ACTIONS
     and "Text(picked.isEmpty" in ACTIONS
     and '? Tr("发送")' in ACTIONS
-    and "Color.dyn(0xF2F2F7, 0x151517)" in ACTIONS
-    and "Color.dyn(0xF7F7F7, 0x2C2C2E)" in ACTIONS
+    and "private var pageChrome: Color { C.chrome }" in ACTIONS
+    and "private var searchFill: Color { C.fieldBg }" in ACTIONS
+    and "private var pageRule: Color { C.hairline }" in ACTIONS
     and ".frame(height: 64)" in ACTIONS
     and "@State private var picked: Set<String> = []" in ACTIONS,
     "the shared forward picker must use a real multi-select group-invite hierarchy",
@@ -138,8 +140,9 @@ require(
     and "withTaskGroup(of: (Int, Int).self)" in FORWARD
     and 'Tr("选择朋友")' in FORWARD
     and 'kind: "video"' in FORWARD
-    and "Color.dyn(0xF2F2F7, 0x151517)" in FORWARD
-    and "Color.dyn(0xF7F7F7, 0x2C2C2E)" in FORWARD
+    and "private var pageChrome: Color { C.chrome }" in FORWARD
+    and "private var searchFill: Color { C.fieldBg }" in FORWARD
+    and "private var pageRule: Color { C.hairline }" in FORWARD
     and "VideoShareRecipientRail" not in VIDEO
     and "轻触好友即可发送" not in FORWARD
     and "StarForwardHero(" not in FORWARD

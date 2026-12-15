@@ -114,7 +114,7 @@ private final class NativeMallProductCell: UICollectionViewCell {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        contentView.backgroundColor = UIColor(hex: 0xFAFBF9)
+        contentView.backgroundColor = UIColor(hex: 0xFFFFFF)
         contentView.layer.cornerRadius = 13
         contentView.layer.cornerCurve = .continuous
         contentView.layer.borderWidth = 0.6
@@ -177,12 +177,12 @@ private final class NativeMallProductCell: UICollectionViewCell {
 
     private func applyTheme() {
         let dark = traitCollection.userInterfaceStyle == .dark
-        contentView.backgroundColor = UIColor(hex: dark ? 0x1C1C1E : 0xFAFBF9)
+        contentView.backgroundColor = UIColor(hex: dark ? 0x1C1C1E : 0xFFFFFF)
         contentView.layer.borderColor = (dark
             ? UIColor(hex: 0x38383A)
-            : UIColor(hex: 0xDDE2DD)).cgColor
-        imageView.backgroundColor = UIColor(hex: dark ? 0x2C2C2E : 0xF2F4F1)
-        titleLabel.textColor = UIColor(hex: dark ? 0xEDF1EE : 0x171A18)
+            : UIColor(hex: 0xE2E2E7)).cgColor
+        imageView.backgroundColor = UIColor(hex: dark ? 0x2C2C2E : 0xF2F2F7)
+        titleLabel.textColor = UIColor(hex: dark ? 0xEDF1EE : 0x17191C)
     }
 
     override func prepareForReuse() {
@@ -527,7 +527,7 @@ struct NativeMallProductGrid: UIViewRepresentable {
         section.boundarySupplementaryItems = supplementary
         let layout = UICollectionViewCompositionalLayout(section: section)
         let view = UICollectionView(frame: .zero, collectionViewLayout: layout)
-        view.backgroundColor = UIColor.dyn(0xF2F4F1, 0x101412)
+        view.backgroundColor = UIColor.dyn(0xF2F2F7, 0x101412)
         view.indicatorStyle = .default
         view.alwaysBounceVertical = true
         view.showsVerticalScrollIndicator = true

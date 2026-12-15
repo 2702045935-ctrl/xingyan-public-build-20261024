@@ -98,7 +98,7 @@ require(
     and "snapshot.reloadItems(changed)" in NATIVE_GRID
     and "NativeMallImageLoader.shared.cancelPrefetch(paths, side: 360)" in NATIVE_GRID
     and "collectionView.reloadData()" not in NATIVE_GRID
-    and "UIColor.dyn(0xF2F4F1, 0x101412)" in NATIVE_GRID,
+    and "UIColor.dyn(0xF2F2F7, 0x101412)" in NATIVE_GRID,
     "the native product grid must recycle cells, cancel stale prefetch and preserve its anchor",
 )
 require(

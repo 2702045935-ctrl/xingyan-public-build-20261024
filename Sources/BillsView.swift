@@ -32,8 +32,8 @@ struct BillsView: View {
 
     @State private var showFilterMenu = false
 
-    private let fieldBg = Color.dyn(0xF1F2F5, 0x2C2C2E)
-    private let fieldEdge = Color.dyn(0xE3E4E8, 0x3A3A3C)
+    private let fieldBg = C.fieldBg
+    private let fieldEdge = Color.dyn(0xD8D8DE, 0x3A3A3C)
     private let fieldInk = Color.dyn(0x3A3A3A, 0xEDEDED)
     private let timeGray = Color.dyn(0xB2B2B2, 0x8A8A8E)
     private let sumGray = Color.dyn(0x7B7B7B, 0x8A8A8E)

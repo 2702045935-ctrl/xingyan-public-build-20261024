@@ -195,7 +195,7 @@ struct BotChatView: View {
         .padding(.horizontal, 12)
         .padding(.top, 8)
         .padding(.bottom, 10)
-        .background(Color.dyn(0xF7F7F7, 0x141416).opacity(0.97))
+        .background(Color.dyn(0xF7F7FA, 0x141416).opacity(0.97))
     }
 
     private var canSend: Bool { !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -207,7 +207,7 @@ struct BotChatView: View {
                 .foregroundColor(C.subLabel)
                 .padding(.horizontal, 11)
                 .padding(.vertical, 5)
-                .background(Capsule().fill(Color.dyn(0xF2F2F4, 0x2C2C2E)))
+                .background(Capsule().fill(C.fieldBg))
         }
         .buttonStyle(.plain)
     }

@@ -2081,6 +2081,14 @@ enum L10n {
         "暂无可转发的会话或联系人": "No chats or contacts to share with",
         "查看文件内容": "View file contents",
         "系统分享 · 面对面快传": "System Share · Nearby Transfer",
+        "逐条转发": "Forward separately",
+        "合并转发": "Combine and forward",
+        "保存到手机": "Save to Phone",
+        "转发所选消息": "Forward selected messages",
+        "没有可保存的图片或视频": "No photos or videos to save",
+        "这条消息无法转发": "This message can't be forwarded",
+        "所选消息无法转发": "The selected messages can't be forwarded",
+        "卡片": "Card",
 
     ]
 

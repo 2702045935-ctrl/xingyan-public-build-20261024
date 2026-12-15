@@ -866,6 +866,9 @@ final class AppState: ObservableObject {
             }
             coalesce { [weak self] in await self?.loadChats() }
         case "moment":
+            if ev.action == "like", ev.userId == me?.id {
+                return
+            }
             if ev.action == "delete", !ev.momentId.isEmpty {
                 moments.removeAll { $0.id == ev.momentId }
                 if let userId = me?.id, !userId.isEmpty {

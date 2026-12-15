@@ -36,9 +36,9 @@ private enum ChatListVisual {
             : UIColor.separator.withAlphaComponent(0.58)
     })
     static let badgeRing = Color.dyn(0xFFFFFF, 0x000000)
-    static let chipInk = Color.dyn(0x5E6862, 0xAEAEB2)
-    static let selectedChipFill = Color.dyn(0x171A18, 0x0A84FF)
-    static let selectedChipInk = Color.dyn(0xF7F9F6, 0xFFFFFF)
+    static let chipInk = Color.dyn(0x62666D, 0xAEAEB2)
+    static let selectedChipFill = Color.dyn(0x17191C, 0x0A84FF)
+    static let selectedChipInk = Color.dyn(0xFFFFFF, 0xFFFFFF)
 }
 
 /// SwiftUI conversation rows share the native row's optical grid:
@@ -4220,7 +4220,7 @@ struct MiniAppSearchView: View {
                 .padding(.horizontal, 10)
                 .frame(height: 36)
                 .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(Color.dyn(0xEDEDED, 0x2C2C2E)))
+                    .fill(C.fieldBg))
 
                 Button(Tr("取消")) { dismiss() }
                     .font(pf(15))

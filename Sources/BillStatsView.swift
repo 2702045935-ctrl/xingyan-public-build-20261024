@@ -12,7 +12,7 @@ struct BillsStatsView: View {
 
     private let expColor = Color(hex: 0xFA5151)
     private let incColor = Color(hex: 0xFFC406)
-    private let barTrack = Color.dyn(0xF0F0F0, 0x2C2C2E)
+    private let barTrack = Color.dyn(0xE9E9EE, 0x2C2C2E)
 
     var body: some View {
         VStack(spacing: 0) {

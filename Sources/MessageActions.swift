@@ -78,11 +78,13 @@ struct MsgMenuBox: View {
                 interactive: false
             )
         }
-        .overlay(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .stroke(Color.white.opacity(scheme == .dark ? 0.14 : 0.28),
-                        lineWidth: 0.6)
-        )
+        .overlay {
+            if #available(iOS 26.0, *) {
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .stroke(Color.white.opacity(scheme == .dark ? 0.14 : 0.28),
+                            lineWidth: 0.6)
+            }
+        }
         .shadow(color: Color.black.opacity(scheme == .dark ? 0.28 : 0.16),
                 radius: 20, y: 8)
     }
@@ -126,7 +128,16 @@ struct ForwardPickerView: View {
     @Environment(\.dismiss) private var dismiss
 
     let items: [ForwardItem]
+    var preserveDuplicates: Bool = false
     var onSent: () -> Void
+
+    init(items: [ForwardItem],
+         preserveDuplicates: Bool = false,
+         onSent: @escaping () -> Void) {
+        self.items = items
+        self.preserveDuplicates = preserveDuplicates
+        self.onSent = onSent
+    }
 
     @State private var keyword = ""
     @State private var sending = false
@@ -151,6 +162,7 @@ struct ForwardPickerView: View {
     }
 
     private var uniqueItems: [ForwardItem] {
+        if preserveDuplicates { return items }
         var seen = Set<String>()
         return items.filter {
             seen.insert($0.kind + "\u{1F}" + $0.content).inserted
@@ -176,9 +188,9 @@ struct ForwardPickerView: View {
     }
 
     private var pageCanvas: Color { C.pageBg }
-    private var pageChrome: Color { Color.dyn(0xF2F2F7, 0x151517) }
-    private var searchFill: Color { Color.dyn(0xF7F7F7, 0x2C2C2E) }
-    private var pageRule: Color { Color.dyn(0xE5E5E5, 0x2C2C2E) }
+    private var pageChrome: Color { C.chrome }
+    private var searchFill: Color { C.fieldBg }
+    private var pageRule: Color { C.hairline }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -344,7 +356,7 @@ struct ForwardPickerView: View {
                             .frame(height: 38)
                             .background(
                                 Capsule().fill(
-                                    Color.dyn(0xF2F2F7, 0x2C2C2E)
+                                    C.fieldBg
                                 )
                             )
                         }
@@ -401,7 +413,7 @@ struct ForwardPickerView: View {
         }
         .padding(.trailing, 18)
         .frame(height: 64)
-        .background(pageCanvas)
+        .background(C.chatRowBg)
         .overlay(alignment: .bottom) {
             Rectangle()
                 .fill(pageRule)
@@ -563,9 +575,18 @@ struct ForwardPickerView: View {
 
 struct MultiSelectBar: View {
     let count: Int
+    var busy: Bool = false
+    var canForward: Bool = true
+    var canSave: Bool = false
+    var canReport: Bool = false
     var onForward: () -> Void
+    var onForwardSeparately: () -> Void
+    var onForwardMerged: () -> Void
     var onFavorite: () -> Void
     var onDelete: () -> Void
+    var onCopy: () -> Void
+    var onSave: () -> Void
+    var onReport: () -> Void
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -576,11 +597,20 @@ struct MultiSelectBar: View {
     var body: some View {
         NativeMultiSelectBar(
             count: count,
+            busy: busy,
+            canForward: canForward,
+            canSave: canSave,
+            canReport: canReport,
             dark: scheme == .dark,
             reduceTransparency: reduceTransparency,
             onForward: onForward,
+            onForwardSeparately: onForwardSeparately,
+            onForwardMerged: onForwardMerged,
             onFavorite: onFavorite,
-            onDelete: onDelete
+            onDelete: onDelete,
+            onCopy: onCopy,
+            onSave: onSave,
+            onReport: onReport
         )
         .frame(width: barWidth, height: 56)
         .frame(maxWidth: .infinity, alignment: .center)
@@ -591,11 +621,20 @@ struct MultiSelectBar: View {
 
 private struct NativeMultiSelectBar: UIViewRepresentable {
     let count: Int
+    let busy: Bool
+    let canForward: Bool
+    let canSave: Bool
+    let canReport: Bool
     let dark: Bool
     let reduceTransparency: Bool
     let onForward: () -> Void
+    let onForwardSeparately: () -> Void
+    let onForwardMerged: () -> Void
     let onFavorite: () -> Void
     let onDelete: () -> Void
+    let onCopy: () -> Void
+    let onSave: () -> Void
+    let onReport: () -> Void
 
     func makeUIView(context: Context) -> NativeMultiSelectBarView {
         let view = NativeMultiSelectBarView()
@@ -610,10 +649,19 @@ private struct NativeMultiSelectBar: UIViewRepresentable {
 
     private func apply(to view: NativeMultiSelectBarView) {
         view.onForward = onForward
+        view.onForwardSeparately = onForwardSeparately
+        view.onForwardMerged = onForwardMerged
         view.onFavorite = onFavorite
         view.onDelete = onDelete
+        view.onCopy = onCopy
+        view.onSave = onSave
+        view.onReport = onReport
         view.update(
             count: count,
+            busy: busy,
+            canForward: canForward,
+            canSave: canSave,
+            canReport: canReport,
             dark: dark,
             reduceTransparency: reduceTransparency
         )
@@ -622,8 +670,13 @@ private struct NativeMultiSelectBar: UIViewRepresentable {
 
 private final class NativeMultiSelectBarView: UIView {
     var onForward: (() -> Void)?
+    var onForwardSeparately: (() -> Void)?
+    var onForwardMerged: (() -> Void)?
     var onFavorite: (() -> Void)?
     var onDelete: (() -> Void)?
+    var onCopy: (() -> Void)?
+    var onSave: (() -> Void)?
+    var onReport: (() -> Void)?
 
     private let glassView = UIVisualEffectView(effect: nil)
     private let stack = UIStackView()
@@ -639,6 +692,11 @@ private final class NativeMultiSelectBarView: UIView {
         title: Tr("删除"),
         symbol: "trash"
     )
+    private let moreButton = NativeMultiSelectButton(
+        title: Tr("更多"),
+        symbol: "ellipsis"
+    )
+    private var selectedCount = 0
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -657,7 +715,7 @@ private final class NativeMultiSelectBarView: UIView {
         stack.alignment = .fill
         stack.distribution = .fillEqually
         stack.spacing = 2
-        [forwardButton, favoriteButton, deleteButton].forEach {
+        [forwardButton, favoriteButton, deleteButton, moreButton].forEach {
             stack.addArrangedSubview($0)
         }
         addSubview(stack)
@@ -671,6 +729,7 @@ private final class NativeMultiSelectBarView: UIView {
         deleteButton.addAction(UIAction { [weak self] _ in
             self?.onDelete?()
         }, for: .touchUpInside)
+        moreButton.showsMenuAsPrimaryAction = true
     }
 
     required init?(coder: NSCoder) {
@@ -689,19 +748,32 @@ private final class NativeMultiSelectBarView: UIView {
     }
 
     func update(count: Int,
+                busy: Bool,
+                canForward: Bool,
+                canSave: Bool,
+                canReport: Bool,
                 dark: Bool,
                 reduceTransparency: Bool) {
-        let enabled = count > 0
+        selectedCount = count
+        let enabled = count > 0 && !busy
         let ink = dark
             ? UIColor(hex: 0xEDEDED)
             : UIColor(hex: 0x1A1A1A)
         let danger = UIColor(hex: 0xFF453A)
-        forwardButton.isEnabled = enabled
+        forwardButton.isEnabled = enabled && canForward
         favoriteButton.isEnabled = enabled
         deleteButton.isEnabled = enabled
+        moreButton.isEnabled = enabled
         forwardButton.setBaseColor(ink)
         favoriteButton.setBaseColor(ink)
         deleteButton.setBaseColor(danger)
+        moreButton.setBaseColor(ink)
+        rebuildMenu(
+            canForward: canForward && enabled,
+            canSave: canSave,
+            canReport: canReport,
+            busy: busy
+        )
 
         glassView.effect = reduceTransparency
             ? nil
@@ -723,6 +795,56 @@ private final class NativeMultiSelectBarView: UIView {
                 : UIColor.black.withAlphaComponent(0.07)).cgColor
         }
         layer.shadowOpacity = dark ? 0.34 : 0.16
+    }
+
+    private func rebuildMenu(canForward: Bool,
+                             canSave: Bool,
+                             canReport: Bool,
+                             busy: Bool) {
+        guard !busy, selectedCount > 0 else {
+            moreButton.menu = nil
+            moreButton.showsMenuAsPrimaryAction = false
+            return
+        }
+        var actions: [UIAction] = []
+        if canForward, selectedCount > 1 {
+            actions.append(UIAction(
+                title: Tr("逐条转发"),
+                image: UIImage(systemName: "arrowshape.turn.up.right")
+            ) { [weak self] _ in
+                self?.onForwardSeparately?()
+            })
+            actions.append(UIAction(
+                title: Tr("合并转发"),
+                image: UIImage(systemName: "bubble.left.and.bubble.right")
+            ) { [weak self] _ in
+                self?.onForwardMerged?()
+            })
+        }
+        actions.append(UIAction(
+            title: Tr("复制"),
+            image: UIImage(systemName: "doc.on.doc")
+        ) { [weak self] _ in
+            self?.onCopy?()
+        })
+        if canSave {
+            actions.append(UIAction(
+                title: Tr("保存到手机"),
+                image: UIImage(systemName: "square.and.arrow.down")
+            ) { [weak self] _ in
+                self?.onSave?()
+            })
+        }
+        if canReport {
+            actions.append(UIAction(
+                title: Tr("举报"),
+                image: UIImage(systemName: "exclamationmark.bubble")
+            ) { [weak self] _ in
+                self?.onReport?()
+            })
+        }
+        moreButton.menu = UIMenu(children: actions)
+        moreButton.showsMenuAsPrimaryAction = !actions.isEmpty
     }
 }
 

@@ -390,8 +390,8 @@ struct NewFriendsView: View {
     }
     private var pageCanvas: Color { Color.dyn(0xFFFFFF, 0x000000) }
     private var pageChrome: Color { C.pageBg }
-    private var searchFill: Color { Color.dyn(0xF7F7F7, 0x2C2C2E) }
-    private var pageRule: Color { Color.dyn(0xE5E5E5, 0x2C2C2E) }
+    private var searchFill: Color { C.fieldBg }
+    private var pageRule: Color { C.hairline }
 
     var body: some View {
         let incomingRows = shownIncoming
@@ -2165,9 +2165,9 @@ struct GroupCreateView: View {
         displayedContactSections
     }
     private var pageCanvas: Color { C.pageBg }
-    private var pageChrome: Color { Color.dyn(0xF2F2F7, 0x151517) }
-    private var searchFill: Color { Color.dyn(0xF7F7F7, 0x2C2C2E) }
-    private var pageRule: Color { Color.dyn(0xE5E5E5, 0x2C2C2E) }
+    private var pageChrome: Color { C.chrome }
+    private var searchFill: Color { C.fieldBg }
+    private var pageRule: Color { C.hairline }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -2369,7 +2369,7 @@ struct GroupCreateView: View {
             }
             .padding(.horizontal, 16)
             .frame(height: 64)
-            .background(pageCanvas)
+            .background(C.chatRowBg)
             .overlay(alignment: .bottom) {
                 Rectangle()
                     .fill(pageRule)
@@ -2406,7 +2406,7 @@ struct GroupCreateView: View {
             }
             .padding(.horizontal, 16)
             .frame(height: 64)
-            .background(pageCanvas)
+            .background(C.chatRowBg)
             .overlay(alignment: .bottom) {
                 Rectangle()
                     .fill(pageRule)
@@ -2571,7 +2571,7 @@ struct GroupCreateView: View {
                                 .padding(.trailing, 10)
                                 .frame(height: 38)
                                 .background(
-                                    Capsule().fill(Color.dyn(0xF2F2F7, 0x2C2C2E))
+                                    Capsule().fill(C.fieldBg)
                                 )
                             }
                             .buttonStyle(.plain)
@@ -2638,7 +2638,7 @@ struct GroupCreateView: View {
                             .padding(.trailing, 10)
                             .frame(height: 38)
                             .background(
-                                Capsule().fill(Color.dyn(0xF2F2F7, 0x2C2C2E))
+                                Capsule().fill(C.fieldBg)
                             )
                         }
                         .buttonStyle(GroupMemberChipPressStyle())
@@ -2707,7 +2707,7 @@ struct GroupCreateView: View {
         }
         .padding(.trailing, 18)
         .frame(height: 64)
-        .background(pageCanvas)
+        .background(C.chatRowBg)
         .overlay(alignment: .bottom) {
             Rectangle()
                 .fill(pageRule)
@@ -3062,7 +3062,7 @@ private struct GroupCreationAvatar: View {
                                 style: .continuous
                             )
                             .stroke(
-                                Color.dyn(0xE8E8EC, 0x222528),
+                                Color.dyn(0xE2E2E7, 0x222528),
                                 lineWidth: 0.9
                             )
                         }
@@ -3097,7 +3097,7 @@ private struct GroupCreationAvatar: View {
                     .clipped()
             } else {
                 ZStack {
-                    Color.dyn(0xEDEDED, 0x2C2C2E)
+                    C.fieldBg
                     Image(systemName: "person.fill")
                         .font(.system(size: 22, weight: .regular))
                         .foregroundColor(C.subLabel)

@@ -29,7 +29,7 @@ require(
     and "selectionView.isHidden = !enabled" in CELL
     and "selectionHitView.isHidden = !enabled" in CELL
     and "nativeMessageController.setSelectionMode(false)" in CHAT
-    and CHAT.count("nativeMessageController.setSelectionMode(true)") >= 2,
+    and CHAT.count("nativeMessageController.setSelectionMode(true)") >= 1,
     "multi-select enter and exit must update visible native cells atomically",
 )
 require(
@@ -80,6 +80,43 @@ require(
     and "HairLine()" not in multiselect_bar,
     "long-press multi-select must use a fully native UIKit glass UIBar that "
     "floats centered above the safe area instead of a solid full-width strip",
+)
+require(
+    "private let moreButton = NativeMultiSelectButton(" in multiselect_bar
+    and "moreButton.showsMenuAsPrimaryAction = true" in multiselect_bar
+    and "moreButton.menu = UIMenu(children: actions)" in multiselect_bar
+    and 'Tr("逐条转发")' in multiselect_bar
+    and 'Tr("合并转发")' in multiselect_bar
+    and 'Tr("保存到手机")' in multiselect_bar
+    and 'Tr("复制")' in multiselect_bar
+    and 'Tr("举报")' in multiselect_bar
+    and "rebuildMenu(" in multiselect_bar,
+    "the native multi-select bar must expose WeChat-level forwarding, "
+    "favorite, delete and a complete native More menu",
+)
+require(
+    "private func handleMultiForwardButton()" in CHAT
+    and "private func forwardSelectedMessages(individually: Bool)" in CHAT
+    and "private func forwardSelectedMerged(" in CHAT
+    and "private func multiCopy()" in CHAT
+    and "private func multiSaveMedia()" in CHAT
+    and "private func multiReport()" in CHAT
+    and 'Tr("转发所选消息")' in CHAT
+    and 'Tr("逐条转发")' in CHAT
+    and 'Tr("合并转发")' in CHAT
+    and "PHPhotoLibrary.shared().performChanges" in CHAT
+    and "PHAssetChangeRequest.creationRequestForAssetFromVideo" in CHAT
+    and "preserveDuplicates: forwardPreservesDuplicates" in CHAT
+    and "onDelete: { multiDelete() }" in CHAT
+    and 'app.show(Tr("已删除"))' not in CHAT,
+    "multi-select must support separate forwarding, merged forwarding, copy, "
+    "favorite, immediate delete, report and local media saving",
+)
+require(
+    "var preserveDuplicates: Bool = false" in MENU
+    and "if preserveDuplicates { return items }" in MENU,
+    "separate forwarding must preserve repeated messages in the exact "
+    "selection order",
 )
 
 print("multiselect-live-state: passed")

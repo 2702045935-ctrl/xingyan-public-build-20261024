@@ -39,7 +39,7 @@ require(
     "of a separate pure-black sheet",
 )
 require(
-    "private var pageChrome: Color { Color.dyn(0xF2F2F7, 0x151517) }"
+    "private var pageChrome: Color { C.chrome }"
     in PROFILE.split("struct GroupCreateView: View", 1)[1].split(
         "struct ServiceView", 1
     )[0],
