@@ -2663,25 +2663,32 @@ struct ChatsView: View {
                                radius: 14, circle: true)
                     }
 
-                    ChatListTextColumn {
-                        Text(payOfficialRowName)
-                            .font(systemTextFont(17, .semibold, relativeTo: .headline))
-                            .foregroundStyle(ChatListVisual.ink)
-                            .lineLimit(1)
-                        Image(systemName: "checkmark.seal.fill")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(PayVisual.tint)
-                    } subtitle: {
+                    VStack(alignment: .leading,
+                           spacing: NativeChatRowMetrics.titlePreviewSpacing) {
+                        HStack(spacing: 5) {
+                            Text(payOfficialRowName)
+                                .font(systemTextFont(
+                                    17,
+                                    .semibold,
+                                    relativeTo: .headline
+                                ))
+                                .foregroundStyle(ChatListVisual.ink)
+                                .lineLimit(1)
+                            Image(systemName: "checkmark.seal.fill")
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(PayVisual.tint)
+                        }
                         Text(payOfficialConversationPreview)
                             .font(systemTextFont(ChatListVisual.previewFontSize,
                                                  .regular,
                                                  relativeTo: .body))
                             .foregroundStyle(ChatListVisual.conversationPreviewInk)
                             .lineLimit(1)
-                    } meta: {
-                        chatListMetaSlot {
-                            Text(payOfficialConversationTime)
-                        }
+                    }
+                    .layoutPriority(1)
+                    Spacer(minLength: 8)
+                    chatListMetaSlot {
+                        Text(payOfficialConversationTime)
                     }
                 }
                 .padding(.leading, ChatListVisual.rowLeading)

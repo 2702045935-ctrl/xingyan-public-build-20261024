@@ -67,6 +67,20 @@ require(
     and "UnreadBadgeText.value(chat.unreadCount)" not in avatar_badge,
     "avatar unread indicators must always show the numeric count instead of a dot",
 )
+pay_row = CHATS[
+    CHATS.index("private var payOfficialConversationRow"):
+    CHATS.index("private var weatherConversationRow")
+]
+require(
+    "VStack(alignment: .leading,\n"
+    "                           spacing: NativeChatRowMetrics.titlePreviewSpacing)"
+    in pay_row
+    and "Text(payOfficialConversationPreview)" in pay_row
+    and "ChatListTextColumn {" not in pay_row
+    and "Spacer(minLength: 8)" in pay_row,
+    "the payment conversation row must keep its two-line title and preview "
+    "column visible beside the time rail",
+)
 require(
     "NativeChatRowMetrics.font(\n            17," in NATIVE
     and "NativeChatRowMetrics.font(14," in NATIVE
@@ -104,7 +118,7 @@ require(
     "private struct ChatListTextColumn" in CHATS
     and "HStack(alignment: .firstTextBaseline, spacing: 0)" in CHATS
     and "spacing: NativeChatRowMetrics.titlePreviewSpacing" in CHATS
-    and CHATS.count("ChatListTextColumn {") >= 5
+    and CHATS.count("ChatListTextColumn {") >= 4
     and "digestUnreadBadge(officialAccounts.digestUnread)" in CHATS
     and ".offset(x: 2, y: -2)" in CHATS
     and ".minimumScaleFactor(0.86)" in CHATS,

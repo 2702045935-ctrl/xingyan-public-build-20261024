@@ -169,9 +169,8 @@ require(
     and "OfficialRowVisual.weatherSun" in CHATS
     and "PayVisual.tint.opacity(0.20)" in CHATS
     and ".foregroundStyle(OfficialAccountVisual.name)\n                                .lineLimit(1)" not in CHATS
-    and CHATS.count(
-        ".foregroundStyle(ChatListVisual.ink)\n                            .lineLimit(1)"
-    ) >= 2,
+    and "OfficialAccountVisual.name" not in CHATS
+    and CHATS.count(".foregroundStyle(ChatListVisual.ink)") >= 3,
     "official and payment rows must use the normal conversation ink hierarchy",
 )
 require(
