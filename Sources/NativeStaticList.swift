@@ -201,10 +201,12 @@ where Item.ID: Hashable {
         context.coordinator.attachScroll(collection)
         context.coordinator.apply(items, animated: false)
         let appearance = dark.map { $0 ? "dark" : "light" } ?? "auto"
-        NativeScrollPrewarmer.schedule(
-            collection,
-            fingerprint: "static:\(items.count):\(appearance)"
-        )
+        if let collection = controller.collectionView {
+            NativeScrollPrewarmer.schedule(
+                collection,
+                fingerprint: "static:\(items.count):\(appearance)"
+            )
+        }
         return controller
     }
 
