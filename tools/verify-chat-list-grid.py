@@ -77,9 +77,14 @@ require(
     in pay_row
     and "Text(payOfficialConversationPreview)" in pay_row
     and "ChatListTextColumn {" not in pay_row
-    and "Spacer(minLength: 8)" in pay_row,
+    and "Spacer(minLength: 8)" in pay_row
+    and ".fixedSize(horizontal: false, vertical: true)" in pay_row
+    and ".frame(height: payOfficialConversationRowHeight)" in pay_row
+    and "private var payOfficialConversationRowHeight: CGFloat" in CHATS
+    and "ceil(ChatListVisual.rowHeight * max(1, fontScale))" in CHATS
+    and "case .pay:\n            return payOfficialConversationRowHeight" in CHATS,
     "the payment conversation row must keep its two-line title and preview "
-    "column visible beside the time rail",
+    "column visible beside the time rail, including enlarged admin fonts",
 )
 require(
     "NativeChatRowMetrics.font(\n            17," in NATIVE

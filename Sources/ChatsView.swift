@@ -2625,6 +2625,14 @@ struct ChatsView: View {
         ].joined(separator: "|")
     }
 
+    /// 运维账号可单独放大应用字体；支付行必须跟着字号长高，不能把预览裁掉。
+    private var payOfficialConversationRowHeight: CGFloat {
+        max(
+            ChatListVisual.rowHeight,
+            ceil(ChatListVisual.rowHeight * max(1, fontScale))
+        )
+    }
+
     private var payOfficialConversationRow: some View {
         ZStack(alignment: .trailing) {
             Button {
@@ -2685,6 +2693,7 @@ struct ChatsView: View {
                             .foregroundStyle(ChatListVisual.conversationPreviewInk)
                             .lineLimit(1)
                     }
+                    .fixedSize(horizontal: false, vertical: true)
                     .layoutPriority(1)
                     Spacer(minLength: 8)
                     chatListMetaSlot {
@@ -2693,7 +2702,7 @@ struct ChatsView: View {
                 }
                 .padding(.leading, ChatListVisual.rowLeading)
                 .padding(.trailing, ChatListVisual.trailing)
-                .frame(height: ChatListVisual.rowHeight)
+                .frame(height: payOfficialConversationRowHeight)
                 .background(chatsRowFill)
                 .contentShape(Rectangle())
                 .overlay(alignment: .bottom) {
@@ -3004,8 +3013,10 @@ struct ChatsView: View {
             return L.safeTop + chatsHeaderH + chatFilterOffset
         case .search:
             return chatsSearchH
-        case .official, .pay, .chat:
+        case .official, .chat:
             return ChatListVisual.rowHeight
+        case .pay:
+            return payOfficialConversationRowHeight
         case .empty:
             return chatFilter == .unread && keyword.isEmpty &&
                 !app.loadingChats && app.loadError == nil ? 248 : 96
