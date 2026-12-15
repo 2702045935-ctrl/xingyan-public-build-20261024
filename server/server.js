@@ -31571,6 +31571,11 @@ async function handleHttpRequest(req, res) {
 }
 
 const server = http.createServer(handleHttpRequest);
+const configuredKeepAlive = Number(process.env.SERVER_KEEP_ALIVE_TIMEOUT_MS) || 0;
+if (configuredKeepAlive > 0) {
+  server.keepAliveTimeout = configuredKeepAlive;
+  server.headersTimeout = Math.max(server.headersTimeout, configuredKeepAlive + 5000);
+}
 
 /* ============================================================
    后台只允许局域网/本机访问：

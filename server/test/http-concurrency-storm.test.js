@@ -54,9 +54,6 @@ const MAX_STORM_SOCKETS = Math.max(
 );
 const HTTP_AGENT = new http.Agent({
   keepAlive: true,
-  /* Node's HTTP server expires idle keep-alive sockets at 5s. Retire the
-     client socket first so slower CI runners never race a half-closed socket. */
-  timeout: 4500,
   maxSockets: MAX_STORM_SOCKETS,
   maxFreeSockets: MAX_STORM_SOCKETS,
   scheduling: 'lifo'
@@ -330,7 +327,8 @@ async function main() {
         GLOBAL_MSG_PER_SEC: '1000000',
         MOMENT_MAX_PER_MINUTE: '1000000',
         MOMENT_MAX_PER_DAY: '1000000',
-        REGISTRATION_WORKERS: '8'
+        REGISTRATION_WORKERS: '8',
+        SERVER_KEEP_ALIVE_TIMEOUT_MS: '60000'
       }),
       stdio: ['ignore', 'pipe', 'pipe'],
       windowsHide: true
