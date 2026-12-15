@@ -14,9 +14,12 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "let bottomBlurView = UIVisualEffectView(effect: nil)" in FEED
+    "private final class NativeMomentViewportBlurView: UIView" in FEED
+    and "let effectView = UIVisualEffectView(effect: nil)" in FEED
+    and "let bottomBlurView = NativeMomentViewportBlurView()" in FEED
     and "bottomBlurView.layer.mask = context.coordinator.bottomBlurMask"
     in FEED
+    and "effectView.frame = bounds" in FEED
     and "UIBlurEffect(style: dark" in FEED
     and ".systemUltraThinMaterialDark" in FEED
     and ".systemUltraThinMaterialLight" in FEED,

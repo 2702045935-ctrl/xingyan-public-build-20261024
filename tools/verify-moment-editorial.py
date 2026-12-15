@@ -49,7 +49,7 @@ require(
     and "nameLabel.textColor = MomentSemanticColor.authorNameUI" in CARD
     and "UIStackView(arrangedSubviews: [avatar, detailStack])" in CARD
     and "detailStack.addArrangedSubview(bodyView)" in CARD
-    and "detailStack.addArrangedSubview(mediaCanvas)" in CARD
+    and "detailStack.addArrangedSubview(mediaHost)" in CARD
     and "detailStack.addArrangedSubview(metaRow)" in CARD
     and "metaRow.addArrangedSubview(timeLabel)" in CARD
     and "metaRow.addArrangedSubview(actionHost)" in CARD,
@@ -58,7 +58,7 @@ require(
 require(
     "private func updateDetailRhythm()" in CARD
     and "let nameToBody: CGFloat = bodyView.isHidden ? 8 : 8" in CARD
-    and "let bodyToNext: CGFloat = mediaCanvas.isHidden ? 12 : 16" in CARD,
+    and "let bodyToNext: CGFloat = mediaHost.isHidden ? 12 : 16" in CARD,
     "text, media and mixed posts must keep one vertical rhythm when modules are absent",
 )
 require(

@@ -3,6 +3,41 @@ import UIKit
 
 private let nativeMomentFeedVirtualSourceThreshold = 20_000
 
+private final class NativeMomentViewportBlurView: UIView {
+    let effectView = UIVisualEffectView(effect: nil)
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        isOpaque = false
+        backgroundColor = .clear
+        effectView.isUserInteractionEnabled = false
+        effectView.isOpaque = false
+        effectView.backgroundColor = .clear
+        effectView.contentView.isOpaque = false
+        effectView.contentView.backgroundColor = .clear
+        addSubview(effectView)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        effectView.frame = bounds
+        CATransaction.commit()
+    }
+
+    func apply(effect: UIVisualEffect?, fill: UIColor) {
+        effectView.effect = effect
+        effectView.contentView.backgroundColor = fill
+    }
+}
+
 struct MomentFeedHeaderRoot<Content: View>: View {
     let content: Content
 
@@ -113,16 +148,12 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         table.register(NativeMomentRowCell.self,
                        forCellReuseIdentifier: NativeMomentRowCell.reuseIdentifier)
 
-        let depthBlurView = UIVisualEffectView(effect: nil)
-        depthBlurView.isUserInteractionEnabled = false
-        depthBlurView.isOpaque = false
+        let depthBlurView = NativeMomentViewportBlurView()
         depthBlurView.alpha = 0
         depthBlurView.layer.mask = context.coordinator.depthBlurMask
         table.addSubview(depthBlurView)
 
-        let bottomBlurView = UIVisualEffectView(effect: nil)
-        bottomBlurView.isUserInteractionEnabled = false
-        bottomBlurView.isOpaque = false
+        let bottomBlurView = NativeMomentViewportBlurView()
         bottomBlurView.alpha = 0
         bottomBlurView.layer.mask = context.coordinator.bottomBlurMask
         table.addSubview(bottomBlurView)
@@ -225,8 +256,8 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                              UITableViewDataSourcePrefetching {
         weak var table: UITableView?
         weak var headerContainer: UIView?
-        weak var depthBlurView: UIVisualEffectView?
-        weak var bottomBlurView: UIVisualEffectView?
+        weak var depthBlurView: NativeMomentViewportBlurView?
+        weak var bottomBlurView: NativeMomentViewportBlurView?
         var headerHost: UIHostingController<MomentFeedHeaderRoot<Header>>?
         var dataSource: UITableViewDiffableDataSource<Int, String>?
         var header: (CGFloat) -> Header
@@ -980,27 +1011,31 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         func updateDepthBlurAppearance(dark: Bool) {
             guard let depthBlurView else { return }
             let reduced = UIAccessibility.isReduceTransparencyEnabled
-            depthBlurView.effect = reduced
-                ? nil
-                : UIBlurEffect(style: dark
-                    ? .systemUltraThinMaterialDark
-                    : .systemUltraThinMaterialLight)
-            depthBlurView.contentView.backgroundColor = reduced
-                ? UIColor(C.momentsBg).withAlphaComponent(0.82)
-                : .clear
+            depthBlurView.apply(
+                effect: reduced
+                    ? nil
+                    : UIBlurEffect(style: dark
+                        ? .systemUltraThinMaterialDark
+                        : .systemUltraThinMaterialLight),
+                fill: reduced
+                    ? UIColor(C.momentsBg).withAlphaComponent(0.82)
+                    : .clear
+            )
         }
 
         func updateBottomBlurAppearance(dark: Bool) {
             guard let bottomBlurView else { return }
             let reduced = UIAccessibility.isReduceTransparencyEnabled
-            bottomBlurView.effect = reduced
-                ? nil
-                : UIBlurEffect(style: dark
-                    ? .systemUltraThinMaterialDark
-                    : .systemUltraThinMaterialLight)
-            bottomBlurView.contentView.backgroundColor = reduced
-                ? UIColor(C.momentsBg).withAlphaComponent(0.64)
-                : .clear
+            bottomBlurView.apply(
+                effect: reduced
+                    ? nil
+                    : UIBlurEffect(style: dark
+                        ? .systemUltraThinMaterialDark
+                        : .systemUltraThinMaterialLight),
+                fill: reduced
+                    ? UIColor(C.momentsBg).withAlphaComponent(0.64)
+                    : .clear
+            )
         }
 
         private func layoutDepthBlur(in table: UITableView, pull: CGFloat) {

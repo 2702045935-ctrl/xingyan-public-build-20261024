@@ -37,9 +37,12 @@ require(
 )
 require(
     "let nameToBody: CGFloat = bodyView.isHidden ? 8 : 8" in CARD
-    and "let bodyToNext: CGFloat = mediaCanvas.isHidden ? 12 : 16" in CARD
+    and "let bodyToNext: CGFloat = mediaHost.isHidden ? 12 : 16" in CARD
     and "detailStack.setCustomSpacing(bodyIsLong ? 2 : bodyToNext, after: bodyView)" in CARD
     and "mediaCanvas.clipsToBounds = true" in CARD
+    and "mediaHost.addSubview(mediaCanvas)" in CARD
+    and "mediaCanvas.leadingAnchor.constraint(equalTo: mediaHost.leadingAnchor)" in CARD
+    and "mediaCanvas.trailingAnchor.constraint(\n                lessThanOrEqualTo: mediaHost.trailingAnchor\n            )" in CARD
     and "socialStack.spacing = NativeMomentSocialMetrics.spacing" in CARD
     and "static let spacing: CGFloat = 8" in CARD
     and "top: NativeMomentSocialMetrics.verticalInset," in CARD
@@ -63,6 +66,18 @@ require(
     and "constant: -NativeMomentTimelineMetrics.trailingInset" in CARD
     and "withAlphaComponent(NativeMomentTimelineMetrics.dividerAlpha)" in CARD,
     "each adjacent moment pair must share one neutral content-aligned hairline",
+)
+require(
+    "private var socialCommentHeightConstraints: [NSLayoutConstraint] = []" in CARD
+    and "commentText.boundingRect(" in CARD
+    and "socialCommentHeightConstraints[index].constant = height" in CARD
+    and "return partial + socialCommentHeights[index]" in CARD
+    and "moreHeightConstraint = moreButton.heightAnchor.constraint(equalToConstant: 24)" in CARD
+    and "moreHeightConstraint.constant = canManage ? 24 : 0" in CARD
+    and "nameRow.addGestureRecognizer" not in CARD
+    and "let commentNameColor = MomentSemanticColor.authorNameUI" in CARD,
+    "comments, author actions and compact metadata must keep measured rhythm "
+    "without two-line holes or gesture overlap",
 )
 require(
     "private let dayView = UIView()" not in CARD

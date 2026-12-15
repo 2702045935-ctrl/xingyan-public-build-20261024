@@ -23,7 +23,9 @@ require(
     "time and actions must share one compact WeChat metadata row",
 )
 require(
-    "socialView.backgroundColor = UIColor(Color.dyn(0xF8F8F6, 0x1A1A1C))" in CARD
+    "static var surface: UIColor" in CARD
+    and "UIColor(Color.dyn(0xF8F8F6, 0x1A1A1C))" in CARD
+    and "socialView.backgroundColor = NativeMomentSocialMetrics.surface" in CARD
     and "socialView.layer.cornerRadius = 8" in CARD
     and "socialView.layer.borderWidth = 0" in CARD
     and "likeSummaryLabel.textColor = UIColor(C.label).withAlphaComponent(0.82)" in CARD,

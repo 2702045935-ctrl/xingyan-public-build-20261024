@@ -114,7 +114,7 @@ require(
     "cover photos and videos must use high-quality fill and a stable buffered first frame",
 )
 require(
-    "let depthBlurView = UIVisualEffectView(effect: nil)" in NATIVE
+    "let depthBlurView = NativeMomentViewportBlurView()" in NATIVE
     and "let depthBlurMask: CAGradientLayer" in NATIVE
     and "func layoutDepthBlur(in table: UITableView, pull: CGFloat)" in NATIVE
     and "let expansion = max(0, headerHeight - baseHeaderHeight)\n                + max(0, pull)"

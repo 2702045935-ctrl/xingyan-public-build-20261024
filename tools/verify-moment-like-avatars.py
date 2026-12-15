@@ -23,7 +23,8 @@ require(
     "private let likeAvatarViews = (0..<3)" in CELL
     and "likeAvatarStack.spacing = -6" in CELL
     and "likeAvatarStack.addArrangedSubview($0)" in CELL
-    and "NativeMomentAvatarView(size: 18, ringColor: UIColor(C.cardBg))" in CELL,
+    and "NativeMomentAvatarView(\n            size: 18,\n            ringColor: NativeMomentSocialMetrics.surface\n        )" in CELL
+    and "likeAvatarStack.isHidden = visible.isEmpty" in CELL,
     "moment likes must render three overlapping 18pt avatars with a separation ring",
 )
 require(
