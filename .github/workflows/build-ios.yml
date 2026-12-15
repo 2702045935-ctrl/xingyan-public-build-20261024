@@ -104,6 +104,8 @@ jobs:
 
       - name: 检查英文词典有没有重复 key
         if: ${{ inputs.skipStaticChecks != 'true' }}
+        env:
+          RESOURCE_BREAKER_ENABLED: "0"
         run: |
           python3 - <<'PY'
           import re, collections, sys
