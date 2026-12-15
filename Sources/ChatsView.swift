@@ -718,7 +718,7 @@ struct ChatRow: View, Equatable {
         case "music": return sessionCopy(zh: "[音乐]", en: "[Music]", ru: "[Музыка]")
         case "location": return sessionCopy(zh: "[位置]", en: "[Location]", ru: "[Место]")
         case "card": return sessionCopy(zh: "[名片]", en: "[Contact]", ru: "[Контакт]")
-        case "chat_record": return sessionCopy(zh: "[聊天记录]", en: "[Chat history]", ru: "[История чата]")
+        case "chat_record": return sessionCopy(zh: "聊天记录", en: "Chat history", ru: "История чата")
         case "transfer": return sessionCopy(zh: "[转账]", en: "[Transfer]", ru: "[Перевод]")
         case "redpacket": return sessionCopy(zh: "[红包]", en: "[Red Packet]", ru: "[Красный конверт]")
         case "gift": return sessionCopy(zh: "[礼物]", en: "[Gift]", ru: "[Подарок]")
@@ -3225,9 +3225,9 @@ struct ChatsView: View {
         if kind == "chat_record"
             || ChatRecordSnapshot.compatible(kind: kind, content: input) != nil {
             return sessionCopy(
-                zh: "[聊天记录]",
-                en: "[Chat history]",
-                ru: "[История чата]"
+                zh: "聊天记录",
+                en: "Chat history",
+                ru: "История чата"
             )
         }
         if kind == "sticker" {
@@ -3262,6 +3262,7 @@ struct ChatsView: View {
             "[文章]": ("[Article]", "[Статья]"),
             "[笔记]": ("[Note]", "[Заметка]"),
             "[聊天记录]": ("[Chat history]", "[История чата]"),
+            "聊天记录": ("Chat history", "История чата"),
             "[实况]": ("[Live Photo]", "[Живое фото]"),
             "[消息已撤回]": ("[Message recalled]", "[Сообщение отозвано]")
         ]

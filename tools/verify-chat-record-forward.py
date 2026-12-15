@@ -78,6 +78,35 @@ require(
     "the native bubble must reserve a dedicated three-line chat-record layout",
 )
 require(
+    "var chatRecordSource = \"\"" in CELL
+    and "private let chatRecordMetaLabel = UILabel()" in CELL
+    and "private static func chatRecordPreviewText(" in CELL
+    and "bubble.left.and.bubble.right.fill" in CELL
+    and "height: model.chatRecord\n                    ? 170" in CELL
+    and "let recordFooterHeight: CGFloat = 38" in CELL
+    and "let pillWidth = actionText.isEmpty" in CELL
+    and "cardFooterAction.backgroundColor = jade.withAlphaComponent(" in CELL
+    and "model.chatRecordSource = snapshot.sourceName" in CHAT,
+    "the chat-record card must show a semantic icon tile, source line, "
+    "sender-weighted preview and compact count pill",
+)
+require(
+    "app.previewOutgoingMessage(" in (
+        ROOT / "Sources" / "MessageActions.swift"
+    ).read_text(encoding="utf-8")
+    and "onSent()\n        dismiss()" in (
+        ROOT / "Sources" / "MessageActions.swift"
+    ).read_text(encoding="utf-8")
+    and "plans.append(ForwardSendPlan(" in (
+        ROOT / "Sources" / "MessageActions.swift"
+    ).read_text(encoding="utf-8")
+    and "await app.loadChats()" in (
+        ROOT / "Sources" / "MessageActions.swift"
+    ).read_text(encoding="utf-8"),
+    "multi-select forwarding must paint optimistic conversation previews and "
+    "dismiss immediately while network fanout continues in the background",
+)
+require(
     "version: Math.max(2, Number(o.version) || 2)" in SERVER
     and "typeof content !== 'string'" in SERVER
     and "content: str(content, 4000)" in SERVER,

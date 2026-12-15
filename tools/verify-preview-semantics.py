@@ -79,11 +79,22 @@ require(
 require(
     "preview = Self.visiblePreview(" in API
     and "ChatRecordSnapshot.compatible(" in API
-    and 'return "[聊天记录]"' in API
+    and 'return "聊天记录"' in API
     and 'return "[消息]"' in API
     and "ChatRecordSnapshot.compatible(kind: kind, content: value) != nil" in CHATS
     and "ChatRecordSnapshot.compatible(kind: kind, content: input) != nil" in CHATS,
     "decoded legacy summaries and both conversation rows must never expose raw JSON",
+)
+require(
+    'case "chat_record": return sessionCopy(zh: "聊天记录", en: "Chat history", ru: "История чата")'
+    in CHATS
+    and 'zh: "聊天记录",\n                en: "Chat history",\n                ru: "История чата"'
+    in CHATS
+    and 'return "聊天记录"' in (
+        ROOT / "Sources" / "App.swift"
+    ).read_text(encoding="utf-8"),
+    "conversation previews for chat records must be only the localized "
+    "chat-history label without brackets, titles or counts",
 )
 for token in ("[文件]", "[文章]", "[名片]", "[消息已撤回]"):
     require(token in CHATS, "special preview label is missing: " + token)

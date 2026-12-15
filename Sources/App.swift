@@ -3571,7 +3571,7 @@ final class AppState: ObservableObject {
                 kind: message.kindName,
                 content: message.body
             ) {
-                return "[聊天记录] " + snapshot.title
+                return "聊天记录"
             }
             let text = message.body.trimmingCharacters(in: .whitespacesAndNewlines)
             return text.isEmpty ? "消息" : String(text.prefix(80))
@@ -3632,9 +3632,9 @@ final class AppState: ObservableObject {
                 kind: message.kindName,
                 content: message.body
             ) {
-                return "[聊天记录] " + snapshot.title
+                return "聊天记录"
             }
-            return "[聊天记录]"
+            return "聊天记录"
         case "system":
             let body = message.body.trimmingCharacters(in: .whitespacesAndNewlines)
             return body.hasPrefix("{") || body.hasPrefix("[") || body.isEmpty

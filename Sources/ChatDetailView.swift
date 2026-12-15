@@ -1800,15 +1800,7 @@ struct ChatDetailView: View {
         forwardBuilding = true
         Task {
             let content = await Task.detached(priority: .userInitiated) {
-                let value = snapshot.jsonString
-                if let value {
-                    _ = LocalStore.writeOutboxData(
-                        Data(value.utf8),
-                        kind: "chat_record",
-                        name: snapshot.id + ".json"
-                    )
-                }
-                return value
+                snapshot.jsonString
             }.value
             await MainActor.run {
                 forwardBuilding = false
@@ -1824,6 +1816,15 @@ struct ChatDetailView: View {
                     )
                 ]
                 showForward = true
+            }
+            if let content {
+                Task.detached(priority: .utility) {
+                    _ = LocalStore.writeOutboxData(
+                        Data(content.utf8),
+                        kind: "chat_record",
+                        name: snapshot.id + ".json"
+                    )
+                }
             }
         }
     }
@@ -4657,6 +4658,7 @@ struct ChatDetailView: View {
         ) {
             model.style = .card
             model.chatRecord = true
+            model.chatRecordSource = snapshot.sourceName
             model.symbol = "text.bubble.fill"
             model.title = snapshot.title
             model.detail = snapshot.previewLines.joined(separator: "\n")
@@ -4805,6 +4807,7 @@ struct ChatDetailView: View {
             model.chatRecord = true
             model.symbol = "text.bubble.fill"
             if let snapshot = ChatRecordSnapshot(json: message.body) {
+                model.chatRecordSource = snapshot.sourceName
                 model.title = snapshot.title
                 model.detail = snapshot.previewLines.joined(separator: "\n")
                 model.footerTitle = Tr("聊天记录")

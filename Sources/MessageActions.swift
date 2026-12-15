@@ -109,6 +109,17 @@ struct ForwardItem: Hashable {
     var recordCount: Int? = nil
 }
 
+private struct ForwardSendPayload: Sendable {
+    let kind: String
+    let content: String
+    let clientId: String
+}
+
+private struct ForwardSendPlan: Sendable {
+    let chatId: String
+    let payloads: [ForwardSendPayload]
+}
+
 struct ForwardPickerView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
@@ -470,23 +481,51 @@ struct ForwardPickerView: View {
         let payloads = uniqueItems
         guard !targets.isEmpty, !payloads.isEmpty else { return }
         sending = true
-        Task {
+        let targetIds = targets.map(\.id)
+        var plans: [ForwardSendPlan] = []
+        plans.reserveCapacity(targets.count)
+        for chat in targets {
+            var sends: [ForwardSendPayload] = []
+            sends.reserveCapacity(payloads.count)
+            for item in payloads {
+                // Stable per-send ids keep failover retries idempotent while the
+                // picker dismisses on the same frame as the tap.
+                let clientId = UUID().uuidString.lowercased()
+                sends.append(ForwardSendPayload(
+                    kind: item.kind,
+                    content: item.content,
+                    clientId: clientId
+                ))
+                app.previewOutgoingMessage(
+                    chat,
+                    clientId: clientId,
+                    kind: item.kind,
+                    content: item.content
+                )
+            }
+            plans.append(ForwardSendPlan(
+                chatId: chat.id,
+                payloads: sends
+            ))
+        }
+        SystemHaptics.soft()
+        onSent()
+        dismiss()
+        Task { @MainActor [app] in
             var delivered = 0
             var failed = 0
             await withTaskGroup(of: (Int, Int).self) { group in
-                for chat in targets {
+                for plan in plans {
                     group.addTask {
                         var ok = 0
                         var bad = 0
-                        for it in payloads {
-                            // Stable per-send ids keep failover retries idempotent.
-                            let clientId = UUID().uuidString.lowercased()
+                        for it in plan.payloads {
                             do {
                                 if try await API.shared.send(
-                                    chatId: chat.id,
+                                    chatId: plan.chatId,
                                     kind: it.kind,
                                     content: it.content,
-                                    clientId: clientId
+                                    clientId: it.clientId
                                 ) != nil {
                                     ok += 1
                                 } else {
@@ -504,20 +543,19 @@ struct ForwardPickerView: View {
                     failed += result.1
                 }
             }
-            sending = false
+            if failed > 0 {
+                for chatId in targetIds {
+                    app.dropOptimisticSummary(chatId)
+                }
+            }
             if delivered == 0 {
                 app.show(Tr("转发失败，请检查网络后重试"))
                 return
             }
             if failed > 0 {
                 app.show(Tr("部分内容转发失败，请重试"))
-            } else if targets.count == 1 {
-                app.show(Tr("已转发给") + "「" + targets[0].name + "」")
-            } else {
-                app.show(Tr("已转发给") + " " + String(targets.count) + " " + Tr("个聊天"))
             }
-            onSent()
-            dismiss()
+            await app.loadChats()
         }
     }
 }

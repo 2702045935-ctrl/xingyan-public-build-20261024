@@ -216,7 +216,7 @@ struct LastMessage: Codable, Hashable {
             kind: kind ?? "",
             content: raw
         ) != nil {
-            return "[聊天记录]"
+            return "聊天记录"
         }
         guard let data = raw.data(using: .utf8),
               (try? JSONSerialization.jsonObject(with: data)) != nil else {
