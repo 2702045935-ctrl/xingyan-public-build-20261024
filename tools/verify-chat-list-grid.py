@@ -39,6 +39,8 @@ require(
     and "unreadFill.layer.shadowOpacity = 0" in NATIVE
     and "unreadFill.backgroundColor = ChatNotificationVisual.ui\n" in NATIVE
     and "unreadLabel.layer.borderWidth = 1.25" in NATIVE
+    and "unreadHeightConstraint?.constant = configuration.unreadMuted ? 8 : 18" in NATIVE
+    and "unreadCenterYConstraint?.constant = configuration.unreadMuted ? 2 : 7" in NATIVE
     and "tileContainer.layer.borderWidth = 0" in NATIVE
     and "onlineDot.backgroundColor = .systemGreen" in NATIVE
     and "moodLabel.backgroundColor = .clear" in NATIVE
@@ -51,6 +53,11 @@ require(
 require(
     "NativeChatRowMetrics.font(\n            17," in NATIVE
     and "NativeChatRowMetrics.font(14," in NATIVE
+    and "static let titlePreviewSpacing: CGFloat = 5" in NATIVE
+    and "static func baselineConstants(" in NATIVE
+    and "let top = max(0, (rowHeight - stackHeight) * 0.5)" in NATIVE
+    and "titleBaselineConstraint?.constant = baselines.title" in NATIVE
+    and "previewBaselineConstraint?.constant = baselines.preview" in NATIVE
     and "max(72, (72 + (combinedScale - 1) * 34).rounded())" in NATIVE
     and "titleLabel.firstBaselineAnchor.constraint(" in NATIVE
     and "previewLabel.firstBaselineAnchor.constraint(" in NATIVE
@@ -75,6 +82,17 @@ require(
     and "mutedBell.widthAnchor.constraint(equalToConstant: 12)" in NATIVE
     and "mutedBell.heightAnchor.constraint(equalToConstant: 13)" in NATIVE,
     "a muted conversation needs one compact slashed bell beside the time rail",
+)
+require(
+    "private struct ChatListTextColumn" in CHATS
+    and "HStack(alignment: .firstTextBaseline, spacing: 0)" in CHATS
+    and "spacing: NativeChatRowMetrics.titlePreviewSpacing" in CHATS
+    and CHATS.count("ChatListTextColumn {") >= 5
+    and "digestUnreadBadge(officialAccounts.digestUnread)" in CHATS
+    and ".offset(x: 2, y: -2)" in CHATS
+    and ".minimumScaleFactor(0.86)" in CHATS,
+    "native and SwiftUI rows must share one centered title, preview and "
+    "time-baseline grid without hiding row metadata",
 )
 require(
     "private func chatListMetaSlot" in CHATS

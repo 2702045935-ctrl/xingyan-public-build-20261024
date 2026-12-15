@@ -95,7 +95,7 @@ require(
     "dark conversation timestamps must use the softer secondary tone",
 )
 require(
-    ".font(systemTextFont(\n                                    17,\n                                    .semibold," in CHATS
+    ".font(systemTextFont(\n                                17,\n                                .semibold," in CHATS
     and "chatsIsDark ? Color(hex: 0xFAFAFC) : ChatListVisual.ink" in CHATS
     and "Color.black.opacity(0.22)" in CHATS,
     "official conversation names must share the dark optical treatment",

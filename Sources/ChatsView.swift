@@ -41,6 +41,39 @@ private enum ChatListVisual {
     static let selectedChipInk = Color.dyn(0xF7F9F6, 0xFFFFFF)
 }
 
+/// SwiftUI conversation rows share the native row's optical grid:
+/// one 48pt avatar column, one identity column, and a 52pt right metadata
+/// rail whose first baseline is locked to the conversation title.
+private struct ChatListTextColumn<Title: View, Subtitle: View, Meta: View>: View {
+    let title: Title
+    let subtitle: Subtitle
+    let meta: Meta
+
+    init(@ViewBuilder title: () -> Title,
+         @ViewBuilder subtitle: () -> Subtitle,
+         @ViewBuilder meta: () -> Meta) {
+        self.title = title()
+        self.subtitle = subtitle()
+        self.meta = meta()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading,
+               spacing: NativeChatRowMetrics.titlePreviewSpacing) {
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                HStack(alignment: .center, spacing: 5) {
+                    title
+                }
+                Spacer(minLength: 8)
+                meta
+                    .layoutPriority(1)
+            }
+            subtitle
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 private enum OfficialRowVisual {
     static let officialAvatar = LinearGradient(
         colors: [
@@ -405,45 +438,42 @@ struct ChatRow: View, Equatable {
                 avatar
             }
         }
+        .overlay(alignment: .topTrailing) {
+            unreadAvatarBadge
+                .offset(x: 2, y: -2)
+                .allowsHitTesting(false)
+        }
     }
 
     private var textColumn: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 5) {
-                    Text(displayTitle)
-                        .font(systemTextFont(17, .medium, relativeTo: .headline))
-                        .foregroundStyle(ChatListVisual.ink)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                        .layoutPriority(1)
+        ChatListTextColumn {
+            Text(displayTitle)
+                .font(systemTextFont(17, .medium, relativeTo: .headline))
+                .foregroundStyle(ChatListVisual.ink)
+                .lineLimit(1)
+                .truncationMode(.tail)
 
-                    MemberBadge(tier: chat.memberTier,
-                                short: chat.memberShort,
-                                color: chat.memberColor,
-                                color2: chat.memberColor2,
-                                height: L.v(11.5, 3.2, 13))
-                        .fixedSize()
-                }
-
-                mentionPreview
-                    .font(systemTextFont(14, .regular, relativeTo: .body))
-                    .lineLimit(1)
-                    .truncationMode(.tail)
+            MemberBadge(tier: chat.memberTier,
+                        short: chat.memberShort,
+                        color: chat.memberColor,
+                        color2: chat.memberColor2,
+                        height: L.v(11.5, 3.2, 13))
+                .fixedSize()
+        } subtitle: {
+            mentionPreview
+                .font(systemTextFont(14, .regular, relativeTo: .body))
+                .lineLimit(1)
+                .truncationMode(.tail)
+        } meta: {
+            Text(TimeFmt.listConversation(chat.listTimestamp))
+                .font(pfStyled(size: 12,
+                               weight: .regular))
+                .foregroundStyle(ChatListVisual.timeInk)
+                .lineLimit(1)
+                .minimumScaleFactor(0.86)
+                .frame(minWidth: ChatListVisual.minimumTimeWidth,
+                       alignment: .trailing)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            VStack(alignment: .trailing, spacing: 2) {
-                Text(TimeFmt.listConversation(chat.listTimestamp))
-                    .font(pfStyled(size: 12,
-                                   weight: .regular))
-                    .foregroundStyle(ChatListVisual.timeInk)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.78)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                unreadAvatarBadge
-            }
-            .frame(minWidth: ChatListVisual.minimumTimeWidth, alignment: .trailing)
         }
     }
 
@@ -1543,9 +1573,26 @@ struct ChatsView: View {
                 .font(systemTextFont(12, .regular, relativeTo: .footnote))
                 .foregroundStyle(ChatListVisual.timeInk)
                 .lineLimit(1)
-                .minimumScaleFactor(0.78)
+                .minimumScaleFactor(0.86)
                 .frame(minWidth: ChatListVisual.minimumTimeWidth, alignment: .trailing)
         }
+    }
+
+    @ViewBuilder
+    private func digestUnreadBadge(_ count: Int) -> some View {
+        let overflow = UnreadBadgeText.isOverflow(count)
+        let badgeWidth: CGFloat = count > 99 ? 28 : (count > 9 ? 23 : 18)
+        Text(UnreadBadgeText.value(count))
+            .font(systemTextFont(overflow ? 9 : 10,
+                                 .semibold,
+                                 relativeTo: .caption2))
+            .tracking(overflow ? -0.75 : 0)
+            .foregroundStyle(.white)
+            .lineLimit(1)
+            .minimumScaleFactor(0.9)
+            .frame(minWidth: badgeWidth, minHeight: 18)
+            .background(Capsule().fill(ChatNotificationVisual.gradient))
+            .overlay(Capsule().stroke(ChatListVisual.badgeRing, lineWidth: 1.25))
     }
 
     private var navTitle: String {
@@ -2391,37 +2438,35 @@ struct ChatsView: View {
                                circle: true)
                     }
 
-                    VStack(alignment: .leading, spacing: 5) {
-                        HStack(spacing: 5) {
-                            Text(officialRowName)
-                                .font(systemTextFont(
-                                    17,
-                                    .semibold,
-                                    relativeTo: .headline
-                                ))
-                                .foregroundStyle(
-                                    chatsIsDark ? Color(hex: 0xFAFAFC) : ChatListVisual.ink
-                                )
-                                .shadow(
-                                    color: chatsIsDark
-                                        ? Color.black.opacity(0.22)
-                                        : Color.clear,
-                                    radius: 0.45,
-                                    y: 0.5
-                                )
-                                .lineLimit(1)
-                        }
+                    ChatListTextColumn {
+                        Text(officialRowName)
+                            .font(systemTextFont(
+                                17,
+                                .semibold,
+                                relativeTo: .headline
+                            ))
+                            .foregroundStyle(
+                                chatsIsDark ? Color(hex: 0xFAFAFC) : ChatListVisual.ink
+                            )
+                            .shadow(
+                                color: chatsIsDark
+                                    ? Color.black.opacity(0.22)
+                                    : Color.clear,
+                                radius: 0.45,
+                                y: 0.5
+                            )
+                            .lineLimit(1)
+                    } subtitle: {
                         Text(officialRowSubtitle)
                             .font(systemTextFont(ChatListVisual.previewFontSize,
                                                  .regular,
                                                  relativeTo: .body))
                             .foregroundStyle(ChatListVisual.conversationPreviewInk)
                             .lineLimit(1)
-                    }
-                    Spacer(minLength: 8)
-
-                    chatListMetaSlot {
-                        Text(officialRowTime("official"))
+                    } meta: {
+                        chatListMetaSlot {
+                            Text(officialRowTime("official"))
+                        }
                     }
                 }
                 .padding(.leading, ChatListVisual.rowLeading)
@@ -2498,12 +2543,20 @@ struct ChatsView: View {
                 .frame(width: ChatListVisual.avatarSize,
                        height: ChatListVisual.avatarSize)
                 .shadow(color: Color.black.opacity(0.14), radius: 3, y: 1.5)
+                .overlay(alignment: .topTrailing) {
+                    if officialAccounts.digestUnread > 0 {
+                        digestUnreadBadge(officialAccounts.digestUnread)
+                            .offset(x: 2, y: -2)
+                            .allowsHitTesting(false)
+                    }
+                }
 
-                VStack(alignment: .leading, spacing: 5) {
+                ChatListTextColumn {
                     Text(Tr("订阅号消息"))
                         .font(systemTextFont(17, .semibold, relativeTo: .headline))
                         .foregroundStyle(ChatListVisual.ink)
                         .lineLimit(1)
+                } subtitle: {
                     Text("\(officialAccounts.digestAccounts.count) "
                          + Tr("个订阅号"))
                         .font(systemTextFont(ChatListVisual.previewFontSize,
@@ -2511,25 +2564,9 @@ struct ChatsView: View {
                                              relativeTo: .body))
                         .foregroundStyle(ChatListVisual.conversationPreviewInk)
                         .lineLimit(1)
-                }
-
-                Spacer(minLength: 8)
-
-                chatListMetaSlot {
-                    VStack(alignment: .trailing, spacing: 5) {
+                } meta: {
+                    chatListMetaSlot {
                         Text(officialRowTime("digest"))
-                        if officialAccounts.digestUnread > 0 {
-                            Text(UnreadBadgeText.value(
-                                officialAccounts.digestUnread
-                            ))
-                                .font(pfStyled(size: 10, weight: .semibold))
-                                .foregroundStyle(.white)
-                                .padding(.horizontal, 5)
-                                .frame(minWidth: 18, minHeight: 18)
-                                .background(
-                                    Capsule().fill(ChatNotificationVisual.color)
-                                )
-                        }
                     }
                 }
             }
@@ -2649,26 +2686,25 @@ struct ChatsView: View {
                                radius: 14, circle: true)
                     }
 
-                    VStack(alignment: .leading, spacing: 5) {
-                        HStack(spacing: 5) {
-                            Text(payOfficialRowName)
-                                .font(systemTextFont(17, .semibold, relativeTo: .headline))
-                                .foregroundStyle(ChatListVisual.ink)
-                                .lineLimit(1)
-                            Image(systemName: "checkmark.seal.fill")
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(PayVisual.tint)
-                        }
+                    ChatListTextColumn {
+                        Text(payOfficialRowName)
+                            .font(systemTextFont(17, .semibold, relativeTo: .headline))
+                            .foregroundStyle(ChatListVisual.ink)
+                            .lineLimit(1)
+                        Image(systemName: "checkmark.seal.fill")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(PayVisual.tint)
+                    } subtitle: {
                         Text(payOfficialConversationPreview)
                             .font(systemTextFont(ChatListVisual.previewFontSize,
                                                  .regular,
                                                  relativeTo: .body))
                             .foregroundStyle(ChatListVisual.conversationPreviewInk)
                             .lineLimit(1)
-                    }
-                    Spacer(minLength: 8)
-                    chatListMetaSlot {
-                        Text(payOfficialConversationTime)
+                    } meta: {
+                        chatListMetaSlot {
+                            Text(payOfficialConversationTime)
+                        }
                     }
                 }
                 .padding(.leading, ChatListVisual.rowLeading)
@@ -2755,23 +2791,22 @@ struct ChatsView: View {
                                radius: 14, circle: true)
                     }
 
-                    VStack(alignment: .leading, spacing: 5) {
-                        HStack(spacing: 5) {
-                            Text(weatherRowName)
-                                .font(systemTextFont(17, .semibold, relativeTo: .headline))
-                                .foregroundStyle(ChatListVisual.ink)
-                                .lineLimit(1)
-                        }
+                    ChatListTextColumn {
+                        Text(weatherRowName)
+                            .font(systemTextFont(17, .semibold, relativeTo: .headline))
+                            .foregroundStyle(ChatListVisual.ink)
+                            .lineLimit(1)
+                    } subtitle: {
                         Text(weatherRowSubtitle)
                             .font(systemTextFont(ChatListVisual.previewFontSize,
                                                  .regular,
                                                  relativeTo: .body))
                             .foregroundStyle(ChatListVisual.conversationPreviewInk)
                             .lineLimit(1)
-                    }
-                    Spacer(minLength: 8)
-                    chatListMetaSlot {
-                        Text(officialRowTime("weather"))
+                    } meta: {
+                        chatListMetaSlot {
+                            Text(officialRowTime("weather"))
+                        }
                     }
                 }
                 .padding(.leading, ChatListVisual.rowLeading)

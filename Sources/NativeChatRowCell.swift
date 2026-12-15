@@ -17,6 +17,7 @@ enum NativeChatRowMetrics {
     private static var cachedCombinedScale: CGFloat?
 
     static let timeRailWidth: CGFloat = 52
+    static let titlePreviewSpacing: CGFloat = 5
 
     static var dynamicScale: CGFloat {
         if let cachedDynamicScale { return cachedDynamicScale }
@@ -39,11 +40,33 @@ enum NativeChatRowMetrics {
     }
 
     static var titleBaseline: CGFloat {
-        (25 + (combinedScale - 1) * 18).rounded()
+        baselineConstants(
+            titleFont: font(17, weight: .medium, textStyle: .headline),
+            previewFont: font(14, weight: .regular, textStyle: .body)
+        ).title
     }
 
     static var previewBaseline: CGFloat {
-        (50 + (combinedScale - 1) * 23).rounded()
+        baselineConstants(
+            titleFont: font(17, weight: .medium, textStyle: .headline),
+            previewFont: font(14, weight: .regular, textStyle: .body)
+        ).preview
+    }
+
+    static func baselineConstants(
+        titleFont: UIFont,
+        previewFont: UIFont
+    ) -> (title: CGFloat, preview: CGFloat) {
+        let stackHeight = titleFont.lineHeight
+            + titlePreviewSpacing
+            + previewFont.lineHeight
+        let top = max(0, (rowHeight - stackHeight) * 0.5)
+        return (
+            (top + titleFont.ascender).rounded(),
+            (top + titleFont.lineHeight
+                + titlePreviewSpacing
+                + previewFont.ascender).rounded()
+        )
     }
 
     static func invalidateScaleCache() {
@@ -221,8 +244,12 @@ final class NativeChatRowCell: UITableViewCell {
     private var previewLeadingConstraint: NSLayoutConstraint?
     private var previewStickerLeadingConstraint: NSLayoutConstraint?
     private var unreadWidthConstraint: NSLayoutConstraint?
+    private var unreadHeightConstraint: NSLayoutConstraint?
+    private var unreadCenterYConstraint: NSLayoutConstraint?
     private var titleToTimeConstraint: NSLayoutConstraint?
     private var titleToMutedConstraint: NSLayoutConstraint?
+    private var titleBaselineConstraint: NSLayoutConstraint?
+    private var previewBaselineConstraint: NSLayoutConstraint?
     private var previewStickerToken = UUID()
 
     private let rowLeading: CGFloat = 16
@@ -265,6 +292,10 @@ final class NativeChatRowCell: UITableViewCell {
         unreadLabel.isHidden = true
         unreadFill.isHidden = true
         unreadBell.isHidden = true
+        unreadHeightConstraint?.constant = 18
+        unreadCenterYConstraint?.constant = 7
+        titleBaselineConstraint?.constant = NativeChatRowMetrics.titleBaseline
+        previewBaselineConstraint?.constant = NativeChatRowMetrics.previewBaseline
         avatarView.invalidate()
         avatarSignature = ""
         accessibilitySignature = ""
@@ -299,6 +330,12 @@ final class NativeChatRowCell: UITableViewCell {
         previewLabel.font = NativeChatRowMetrics.font(14,
                                                      weight: .regular,
                                                      textStyle: .body)
+        let baselines = NativeChatRowMetrics.baselineConstants(
+            titleFont: titleLabel.font,
+            previewFont: previewLabel.font
+        )
+        titleBaselineConstraint?.constant = baselines.title
+        previewBaselineConstraint?.constant = baselines.preview
         let stickerPath = configuration.previewStickerPath
             .trimmingCharacters(in: .whitespacesAndNewlines)
         previewStickerView.isHidden = stickerPath.isEmpty
@@ -327,6 +364,8 @@ final class NativeChatRowCell: UITableViewCell {
         unreadLabel.isHidden = configuration.isManuallyUnread || configuration.unread <= 0
         unreadFill.isHidden = unreadLabel.isHidden
         unreadLabel.backgroundColor = .clear
+        unreadHeightConstraint?.constant = configuration.unreadMuted ? 8 : 18
+        unreadCenterYConstraint?.constant = configuration.unreadMuted ? 2 : 7
         if !configuration.isManuallyUnread, configuration.unread > 0 {
             unreadFill.layer.shadowOpacity = 0
             unreadFill.layer.shadowRadius = 0
@@ -665,6 +704,21 @@ final class NativeChatRowCell: UITableViewCell {
         timeMinWidthConstraint = timeMinWidth
         let unreadWidth = unreadLabel.widthAnchor.constraint(equalToConstant: 18)
         unreadWidthConstraint = unreadWidth
+        let unreadHeight = unreadLabel.heightAnchor.constraint(equalToConstant: 18)
+        unreadHeightConstraint = unreadHeight
+        let unreadCenterY = unreadLabel.centerYAnchor.constraint(equalTo: avatarView.topAnchor,
+                                                                constant: 7)
+        unreadCenterYConstraint = unreadCenterY
+        let titleBaseline = titleLabel.firstBaselineAnchor.constraint(
+            equalTo: foreground.topAnchor,
+            constant: NativeChatRowMetrics.titleBaseline
+        )
+        titleBaselineConstraint = titleBaseline
+        let previewBaseline = previewLabel.firstBaselineAnchor.constraint(
+            equalTo: foreground.topAnchor,
+            constant: NativeChatRowMetrics.previewBaseline
+        )
+        previewBaselineConstraint = previewBaseline
         unreadFill.layer.insertSublayer(unreadGradient, at: 0)
         unreadGradient.startPoint = CGPoint(x: 0.12, y: 0.05)
         unreadGradient.endPoint = CGPoint(x: 0.88, y: 1)
@@ -715,10 +769,7 @@ final class NativeChatRowCell: UITableViewCell {
             titleRow.leadingAnchor.constraint(equalTo: avatarView.trailingAnchor,
                                               constant: avatarGap),
             titleToTime,
-            titleLabel.firstBaselineAnchor.constraint(
-                equalTo: foreground.topAnchor,
-                constant: NativeChatRowMetrics.titleBaseline
-            ),
+            titleBaseline,
             titleRow.heightAnchor.constraint(greaterThanOrEqualToConstant: 22),
 
             mutedBell.trailingAnchor.constraint(equalTo: timeLabel.leadingAnchor,
@@ -734,10 +785,7 @@ final class NativeChatRowCell: UITableViewCell {
             previewStickerView.widthAnchor.constraint(equalToConstant: 18),
             previewStickerView.heightAnchor.constraint(equalToConstant: 18),
             previewLeading,
-            previewLabel.firstBaselineAnchor.constraint(
-                equalTo: foreground.topAnchor,
-                constant: NativeChatRowMetrics.previewBaseline
-            ),
+            previewBaseline,
             previewLabel.heightAnchor.constraint(greaterThanOrEqualToConstant: 19),
             previewTrailing,
 
@@ -751,9 +799,8 @@ final class NativeChatRowCell: UITableViewCell {
 
             unreadLabel.trailingAnchor.constraint(equalTo: avatarView.trailingAnchor,
                                                   constant: 2),
-            unreadLabel.centerYAnchor.constraint(equalTo: avatarView.topAnchor,
-                                                 constant: 7),
-            unreadLabel.heightAnchor.constraint(greaterThanOrEqualToConstant: 18),
+            unreadCenterY,
+            unreadHeight,
             unreadWidth,
 
             unreadFill.trailingAnchor.constraint(equalTo: unreadLabel.trailingAnchor),
