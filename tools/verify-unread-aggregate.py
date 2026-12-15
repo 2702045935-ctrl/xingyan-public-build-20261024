@@ -45,8 +45,9 @@ require(
     and "app.chats.filter { $0.unreadCount > 0 }" in SHEET
     and "LazyVStack(spacing: 0)" in SHEET
     and "RoundedRectangle(\n                                cornerRadius: 20" in SHEET
-    and ".presentationDetents([.fraction(0.64), .large])" in SHEET
+    and ".presentationDetents([.fraction(0.52), .large])" in SHEET
     and ".presentationDragIndicator(.visible)" in SHEET
+    and ".presentationBackgroundInteraction(\n                    .enabled(upThrough: .fraction(0.52))" in SHEET
     and "UnreadBadgeText.value(chat.unreadCount)" in SHEET
     and "app.openChatViaList(selected)" in SHEET
     and "ChatUnreadKernel" not in SHEET

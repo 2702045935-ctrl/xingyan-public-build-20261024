@@ -78,8 +78,7 @@ struct UnreadAggregateSheet: View {
                 }
             }
         }
-        .presentationDetents([.fraction(0.64), .large])
-        .presentationDragIndicator(.visible)
+        .modifier(UnreadAggregatePresentationModifier())
     }
 
     private func aggregateHeader(rows: [Chat],
@@ -236,6 +235,24 @@ struct UnreadAggregateSheet: View {
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 240_000_000)
             app.openChatViaList(selected)
+        }
+    }
+}
+
+private struct UnreadAggregatePresentationModifier: ViewModifier {
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 16.4, *) {
+            content
+                .presentationDetents([.fraction(0.52), .large])
+                .presentationDragIndicator(.visible)
+                .presentationBackgroundInteraction(
+                    .enabled(upThrough: .fraction(0.52))
+                )
+        } else {
+            content
+                .presentationDetents([.fraction(0.52), .large])
+                .presentationDragIndicator(.visible)
         }
     }
 }
