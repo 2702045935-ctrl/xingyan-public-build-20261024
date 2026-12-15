@@ -36,9 +36,7 @@ struct InAppGroupNotificationHost: View {
                     .id(note.chatId)
                     .frame(maxWidth: 420)
                     .offset(y: dragOffset)
-                    .opacity(reduceMotion
-                             ? 1
-                             : max(0.32, 1 - abs(dragOffset) / 130))
+                    .opacity(dragOpacity)
                     .transition(transition)
                     .highPriorityGesture(
                         DragGesture(minimumDistance: 8, coordinateSpace: .local)
@@ -89,6 +87,12 @@ struct InAppGroupNotificationHost: View {
                 .combined(with: .scale(scale: 0.98, anchor: .top))
                 .combined(with: .opacity)
         )
+    }
+
+    private var dragOpacity: Double {
+        guard !reduceMotion else { return 1 }
+        let progress = abs(dragOffset) / CGFloat(130)
+        return max(0.32, 1 - Double(progress))
     }
 
     private func notificationCard(_ note: InAppGroupNotification) -> some View {
@@ -247,6 +251,7 @@ struct InAppGroupNotificationHost: View {
 
 private struct InAppLocalGroupAvatar: View {
     @EnvironmentObject private var app: AppState
+    @Environment(\.colorScheme) private var scheme
 
     let note: InAppGroupNotification
     let size: CGFloat
@@ -275,7 +280,13 @@ private struct InAppLocalGroupAvatar: View {
         .frame(width: size, height: size)
         .clipShape(Circle())
         .overlay {
-            AvatarSystemEdge(shape: AnyShape(Circle()))
+            Circle()
+                .stroke(
+                    scheme == .dark
+                        ? Color.white.opacity(0.10)
+                        : Color.black.opacity(0.10),
+                    lineWidth: 0.55
+                )
                 .allowsHitTesting(false)
         }
     }
