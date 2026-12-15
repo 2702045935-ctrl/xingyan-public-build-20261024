@@ -29,7 +29,10 @@ require(
     "chat header controls must float on one native clear glass surface",
 )
 require(
-    "ChatEmojiPanelMaterial(\n                    shape: AnyShape(composerDockShape),\n                    interactive: true" in CHAT
+    "private var composerPlusButton: some View" in CHAT
+    and "shape: AnyShape(composerDockShape)" in CHAT
+    and "interactive: true" in CHAT
+    and "shape: AnyShape(Circle())" in CHAT
     and "ChatEmojiPanelMaterial" in (
         ROOT / "Sources" / "Panels.swift"
     ).read_text(encoding="utf-8")
@@ -42,7 +45,8 @@ require(
     and "NativeComposerFrostedMaterial()" not in CHAT
     and "if panel != .none && !(panel == .emoji && emojiPanelExpanded)"
     not in CHAT,
-    "the full composer row must float on one wallpaper-aware clear glass dock",
+    "the Messages-style input dock and standalone plus control must float "
+    "on matching wallpaper-aware clear native glass surfaces",
 )
 require(
     "private var chatTopNavigation: AnyView" in CHAT

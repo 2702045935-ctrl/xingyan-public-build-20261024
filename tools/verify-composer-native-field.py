@@ -10,7 +10,7 @@ FIELD = (ROOT / "Sources" / "ChatComposerField.swift").read_text(
 STYLE_START = CHAT.index("private struct ComposerIconButtonStyle")
 STYLE_END = CHAT.index("private struct ComposerSendButtonStyle", STYLE_START)
 INLINE_CONTROL_STYLE = CHAT[STYLE_START:STYLE_END]
-COMPOSER_START = CHAT.index("private var activeComposer")
+COMPOSER_START = CHAT.index("private var composerPlusButton")
 COMPOSER_END = CHAT.index("private var panelView", COMPOSER_START)
 COMPOSER = CHAT[COMPOSER_START:COMPOSER_END]
 
@@ -23,7 +23,8 @@ def require(condition: bool, message: str) -> None:
 require(
     "private var composerBarShape: RoundedRectangle" in CHAT
     and "private var composerDockShape: RoundedRectangle" in CHAT
-    and "ChatEmojiPanelMaterial(\n                    shape: AnyShape(composerDockShape),\n                    interactive: true\n                )" in COMPOSER
+    and "shape: AnyShape(composerDockShape)" in COMPOSER
+    and "shape: AnyShape(Circle())" in COMPOSER
     and "struct ChatEmojiPanelMaterial" in (
         ROOT / "Sources" / "Panels.swift"
     ).read_text(encoding="utf-8")
@@ -35,7 +36,7 @@ require(
     and ".padding(.horizontal, ChatComposerMetrics.outerHorizontalPadding)" in COMPOSER
     and "lightInk ? .dark : .light" in CHAT,
     "the composer must reuse interactive emoji-panel glass with one native "
-    "focus rebound",
+    "focus rebound for the input dock and standalone plus control",
 )
 require(
     "NativeMediaGlassSurface" not in INLINE_CONTROL_STYLE
@@ -48,11 +49,12 @@ require(
     ]
     and COMPOSER[
         :COMPOSER.index("private var composerPanelSurface")
-    ].count("ChatEmojiPanelMaterial(") == 1
+    ].count("ChatEmojiPanelMaterial(") == 2
     and "NativeMediaGlassSurface(" not in COMPOSER
     and "Color(hex: 0x1B1E20).opacity(0.42)" not in COMPOSER
     and ".saturation(0.72)" not in COMPOSER,
-    "the composer surface must use exactly one shared emoji-panel glass layer",
+    "the composer input dock and standalone plus control must use the same "
+    "two native emoji-panel glass surfaces without custom overlays",
 )
 require(
     "ChatEmojiPanelMaterial(" in COMPOSER
@@ -84,6 +86,8 @@ require(
     COMPOSER.count(
         ".padding(.horizontal, ChatComposerMetrics.innerHorizontalPadding)"
     ) == 1
+    and "composerPlusButton\n\n                HStack(alignment: .top"
+    in COMPOSER
     and ".padding(.trailing, composerCanExpand ? 32 : 0)" in COMPOSER
     and ".padding(.leading, 3)" in COMPOSER
     and "composerPlaceholderInk" in CHAT

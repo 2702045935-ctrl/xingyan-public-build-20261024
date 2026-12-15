@@ -19,10 +19,14 @@ require(
     "private enum ChatComposerMetrics" in CHAT
     and "static let textFieldMinHeight: CGFloat = 36" in CHAT
     and "static let controlSide: CGFloat = 34" in CHAT
-    and "static let rowSpacing: CGFloat = 6" in CHAT
+    and "static let plusControlSide: CGFloat = 36" in CHAT
+    and "static let rowSpacing: CGFloat = 8" in CHAT
+    and "static let innerHorizontalPadding: CGFloat = 4" in CHAT
+    and "static let innerVerticalPadding: CGFloat = 0" in CHAT
     and "static let outerHorizontalPadding: CGFloat = 8" in CHAT
     and "static let outerVerticalPadding: CGFloat = 6" in CHAT,
-    "the Messages-style composer must share one precise size and spacing system",
+    "the Messages-style composer must use a 36pt input capsule, 36pt "
+    "standalone plus control, 8pt spacing and 6pt outer vertical inset",
 )
 require(
     "private struct FiveBarVoiceGlyph: View" in CHAT
@@ -46,10 +50,13 @@ require(
 require(
     "@State private var composerFocusScale: CGFloat = 1" in CHAT
     and "private func animateComposerFocus(_ focused: Bool)" in CHAT
-    and "composerFocusScale = focused ? 0.982 : 0.992" in CHAT
-    and "dampingFraction: focused ? 0.64 : 0.84" in CHAT
-    and "voiceHoldScale = pressed ? 0.986 : 1" in CHAT
-    and "dampingFraction: 0.64" in CHAT
+    and "composerFocusScale = focused ? 0.97 : 0.988" in CHAT
+    and "response: focused ? 0.38 : 0.28" in CHAT
+    and "dampingFraction: focused ? 0.56 : 0.78" in CHAT
+    and "voiceHoldScale = pressed ? 0.978 : 1" in CHAT
+    and "dampingFraction: 0.56" in CHAT
+    and "response: 0.32" in CHAT
+    and "dampingFraction: 0.72" in CHAT
     and "composerFocusScale * voiceHoldScale" in CHAT,
     "the whole glass composer must use a short compression and native spring "
     "rebound on focus and blur",
@@ -66,6 +73,7 @@ composer_body = CHAT[
 require(
     "ChatEmojiPanelMaterial(" in composer_body
     and "shape: AnyShape(composerDockShape)" in composer_body
+    and "composerPlusButton" in composer_body
     and "NativeMediaGlassSurface(" not in composer_body
     and ".scaleEffect(focused ?" not in composer_body
     and "composerFocusScale * voiceHoldScale" in composer_body
@@ -74,6 +82,17 @@ require(
     and "composerDockShape.stroke(" not in composer_body,
     "the composer must share the emoji panel's native glass without a second "
     "frosted material or custom edge stack",
+)
+require(
+    "private var composerPlusButton: some View" in CHAT
+    and "shape: AnyShape(Circle())" in CHAT
+    and "width: ChatComposerMetrics.plusControlSide" in CHAT
+    and "height: ChatComposerMetrics.plusControlSide" in CHAT
+    and ".clipShape(Circle())" in CHAT
+    and "composerPlusButton\n\n                HStack(alignment: .top"
+    in composer_body,
+    "the Messages-style plus control must stand alone as a 36pt native "
+    "glass circle with a 44pt hit target instead of living inside the input dock",
 )
 require(
     "return .systemFont(ofSize: scaled, weight: .regular)" in (

@@ -132,9 +132,10 @@ enum ChatFeedMetrics {
 private enum ChatComposerMetrics {
     static let textFieldMinHeight: CGFloat = 36
     static let controlSide: CGFloat = 34
-    static let rowSpacing: CGFloat = 6
-    static let innerHorizontalPadding: CGFloat = 6
-    static let innerVerticalPadding: CGFloat = 4
+    static let plusControlSide: CGFloat = 36
+    static let rowSpacing: CGFloat = 8
+    static let innerHorizontalPadding: CGFloat = 4
+    static let innerVerticalPadding: CGFloat = 0
     static let outerHorizontalPadding: CGFloat = 8
     static let outerVerticalPadding: CGFloat = 6
 }
@@ -7216,7 +7217,7 @@ struct ChatDetailView: View {
             <= ChatComposerMetrics.textFieldMinHeight + 0.5
         let radius = singleLine
             ? singleLineDockHeight / 2
-            : min(26, max(22, composerInputHeight * 0.42))
+            : min(22, max(18, composerInputHeight * 0.42))
         return RoundedRectangle(cornerRadius: radius, style: .continuous)
     }
 
@@ -7287,15 +7288,15 @@ struct ChatDetailView: View {
             return
         }
         composerFocusBounceTask = Task { @MainActor in
-            withAnimation(.easeOut(duration: 0.07)) {
-                composerFocusScale = focused ? 0.982 : 0.992
+            withAnimation(.easeOut(duration: 0.06)) {
+                composerFocusScale = focused ? 0.97 : 0.988
             }
             try? await Task.sleep(nanoseconds: 75_000_000)
             guard !Task.isCancelled else { return }
             withAnimation(
                 .interactiveSpring(
-                    response: focused ? 0.34 : 0.24,
-                    dampingFraction: focused ? 0.64 : 0.84,
+                    response: focused ? 0.38 : 0.28,
+                    dampingFraction: focused ? 0.56 : 0.78,
                     blendDuration: 0.04
                 )
             ) {
@@ -7313,13 +7314,45 @@ struct ChatDetailView: View {
             pressed
                 ? .easeOut(duration: 0.075)
                 : .interactiveSpring(
-                    response: 0.30,
-                    dampingFraction: 0.64,
+                    response: 0.32,
+                    dampingFraction: 0.56,
                     blendDuration: 0.04
                 )
         ) {
-            voiceHoldScale = pressed ? 0.986 : 1
+            voiceHoldScale = pressed ? 0.978 : 1
         }
+    }
+
+    private var composerPlusButton: some View {
+        Button {
+            UISelectionFeedbackGenerator().selectionChanged()
+            focused = false
+            panel = (panel == .plus) ? .none : .plus
+        } label: {
+            plusIcon
+                .frame(
+                    width: ChatComposerMetrics.plusControlSide,
+                    height: ChatComposerMetrics.plusControlSide
+                )
+                .contentShape(Circle())
+        }
+        .buttonStyle(ComposerIconButtonStyle(
+            ink: panel == .plus ? C.green : composerUtilityInk,
+            active: panel == .plus
+        ))
+        .frame(
+            width: ChatComposerMetrics.plusControlSide,
+            height: ChatComposerMetrics.plusControlSide
+        )
+        .background {
+            ChatEmojiPanelMaterial(
+                shape: AnyShape(Circle()),
+                interactive: true
+            )
+        }
+        .clipShape(Circle())
+        .xHitExpansion()
+        .accessibilityLabel(Tr("更多功能"))
     }
 
     private var activeComposer: some View {
@@ -7363,54 +7396,59 @@ struct ChatDetailView: View {
             HStack(alignment: .top,
                    spacing: ChatComposerMetrics.rowSpacing) {
 
-                Button {
-                    if recorder.recording { return }
-                    UISelectionFeedbackGenerator().selectionChanged()
-                    if voiceMode {
-                        if pendingVoiceURL != nil { discardPendingVoice() }
-                        withAnimation(.spring(response: 0.28,
-                                              dampingFraction: 0.90)) {
-                            voiceMode = false
-                            focused = true
-                        }
-                    } else {
-                        withAnimation(.spring(response: 0.30,
-                                              dampingFraction: 0.90)) {
-                            focused = false
-                            panel = .none
-                            voiceMode = true
-                        }
-                    }
-                } label: {
-                    Group {
-                        if recorder.recording {
-                            Image(systemName: "waveform")
-                                .font(.system(size: 15, weight: .semibold))
-                                .foregroundStyle(recorder.willCancel ? C.red : OrbitTheme.jadeDeep)
-                        } else if voiceMode {
-                            Image(systemName: "keyboard")
-                                .font(.system(size: 17.5, weight: .semibold))
-                                .foregroundStyle(composerUtilityInk)
+                composerPlusButton
+
+                HStack(alignment: .top,
+                       spacing: ChatComposerMetrics.rowSpacing) {
+
+                    Button {
+                        if recorder.recording { return }
+                        UISelectionFeedbackGenerator().selectionChanged()
+                        if voiceMode {
+                            if pendingVoiceURL != nil { discardPendingVoice() }
+                            withAnimation(.spring(response: 0.28,
+                                                  dampingFraction: 0.90)) {
+                                voiceMode = false
+                                focused = true
+                            }
                         } else {
-                            FiveBarVoiceGlyph(ink: composerUtilityInk)
+                            withAnimation(.spring(response: 0.30,
+                                                  dampingFraction: 0.90)) {
+                                focused = false
+                                panel = .none
+                                voiceMode = true
+                            }
                         }
+                    } label: {
+                        Group {
+                            if recorder.recording {
+                                Image(systemName: "waveform")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(recorder.willCancel ? C.red : OrbitTheme.jadeDeep)
+                            } else if voiceMode {
+                                Image(systemName: "keyboard")
+                                    .font(.system(size: 17.5, weight: .semibold))
+                                    .foregroundStyle(composerUtilityInk)
+                            } else {
+                                FiveBarVoiceGlyph(ink: composerUtilityInk)
+                            }
+                        }
+                        .frame(
+                            width: ChatComposerMetrics.controlSide,
+                            height: ChatComposerMetrics.controlSide
+                        )
+                        .contentShape(Circle())
                     }
+                    .buttonStyle(ComposerIconButtonStyle(
+                        ink: composerUtilityInk,
+                        active: voiceMode || recorder.recording
+                    ))
                     .frame(
                         width: ChatComposerMetrics.controlSide,
-                        height: ChatComposerMetrics.controlSide
+                        height: ChatComposerMetrics.textFieldMinHeight
                     )
-                    .contentShape(Circle())
-                }
-                .buttonStyle(ComposerIconButtonStyle(
-                    ink: composerUtilityInk,
-                    active: voiceMode || recorder.recording
-                ))
-                .frame(
-                    width: ChatComposerMetrics.controlSide,
-                    height: ChatComposerMetrics.textFieldMinHeight
-                )
-                .xHitExpansion()
-                .accessibilityLabel(Tr(voiceMode ? "切换到键盘" : "切换到语音"))
+                    .xHitExpansion()
+                    .accessibilityLabel(Tr(voiceMode ? "切换到键盘" : "切换到语音"))
 
                 HStack(spacing: 0) {
                     if voiceMode {
@@ -7652,9 +7690,11 @@ struct ChatDetailView: View {
                                               maxHeight: composerMaxHeight,
                                               onHeightChange: { height in
                                                   guard abs(inputBoxHeight - height) > 0.5 else { return }
-                                                  withAnimation(.spring(response: 0.22,
-                                                                        dampingFraction: 0.92,
-                                                                        blendDuration: 0.08)) {
+                                                  withAnimation(.interactiveSpring(
+                                                      response: 0.32,
+                                                      dampingFraction: 0.72,
+                                                      blendDuration: 0.04
+                                                  )) {
                                                       inputBoxHeight = height
                                                   }
                                               },
@@ -7741,24 +7781,6 @@ struct ChatDetailView: View {
                         ))
                         .xHitExpansion()
                         .accessibilityLabel(Tr("表情"))
-
-                        Button {
-                            UISelectionFeedbackGenerator().selectionChanged()
-                            focused = false
-                            panel = (panel == .plus) ? .none : .plus
-                        } label: {
-                            plusIcon
-                                .frame(
-                                    width: ChatComposerMetrics.controlSide,
-                                    height: ChatComposerMetrics.controlSide
-                                )
-                        }
-                        .buttonStyle(ComposerIconButtonStyle(
-                            ink: panel == .plus ? C.green : composerUtilityInk,
-                            active: panel == .plus
-                        ))
-                        .xHitExpansion()
-                        .accessibilityLabel(Tr("更多功能"))
                     }
                     .padding(.leading, 3)
                     .frame(height: ChatComposerMetrics.textFieldMinHeight)
@@ -7840,19 +7862,20 @@ struct ChatDetailView: View {
                     .frame(height: ChatComposerMetrics.textFieldMinHeight)
                 }
             }
-            .padding(.horizontal, ChatComposerMetrics.innerHorizontalPadding)
-            .padding(.vertical, ChatComposerMetrics.innerVerticalPadding)
-            .background {
-                ChatEmojiPanelMaterial(
-                    shape: AnyShape(composerDockShape),
-                    interactive: true
+                .padding(.horizontal, ChatComposerMetrics.innerHorizontalPadding)
+                .padding(.vertical, ChatComposerMetrics.innerVerticalPadding)
+                .background {
+                    ChatEmojiPanelMaterial(
+                        shape: AnyShape(composerDockShape),
+                        interactive: true
+                    )
+                }
+                .clipShape(composerDockShape)
+                .scaleEffect(
+                    composerFocusScale * voiceHoldScale,
+                    anchor: .bottom
                 )
             }
-            .clipShape(composerDockShape)
-            .scaleEffect(
-                composerFocusScale * voiceHoldScale,
-                anchor: .bottom
-            )
             .padding(.horizontal, ChatComposerMetrics.outerHorizontalPadding)
             .padding(.top, ChatComposerMetrics.outerVerticalPadding)
             .padding(.bottom, ChatComposerMetrics.outerVerticalPadding)
