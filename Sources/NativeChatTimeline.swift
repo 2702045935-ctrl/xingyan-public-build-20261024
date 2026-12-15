@@ -1,21 +1,31 @@
 import SwiftUI
 import UIKit
 
-private final class NativeChatEdgeBlurView: UIVisualEffectView {
+private final class NativeChatEdgeBlurView: UIView {
     enum Edge {
         case top
         case bottom
     }
 
     private let edge: Edge
+    private let blurView = UIVisualEffectView(
+        effect: UIBlurEffect(style: .systemUltraThinMaterial)
+    )
     private let gradientMask = CAGradientLayer()
     private var appliedDark: Bool?
 
     init(edge: Edge) {
         self.edge = edge
-        super.init(effect: nil)
+        super.init(frame: .zero)
         isUserInteractionEnabled = false
-        contentView.backgroundColor = .clear
+        isOpaque = false
+        backgroundColor = .clear
+        blurView.isUserInteractionEnabled = false
+        blurView.isOpaque = false
+        blurView.backgroundColor = .clear
+        blurView.contentView.isOpaque = false
+        blurView.contentView.backgroundColor = .clear
+        addSubview(blurView)
         gradientMask.type = .axial
         gradientMask.startPoint = CGPoint(x: 0.5, y: 0)
         gradientMask.endPoint = CGPoint(x: 0.5, y: 1)
@@ -29,24 +39,25 @@ private final class NativeChatEdgeBlurView: UIVisualEffectView {
     func apply(dark: Bool) {
         guard appliedDark != dark else { return }
         appliedDark = dark
-        effect = UIBlurEffect(style: dark ? .dark : .light)
+        overrideUserInterfaceStyle = dark ? .dark : .light
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
         CATransaction.begin()
         CATransaction.setDisableActions(true)
+        blurView.frame = bounds
         gradientMask.frame = bounds
         let clear = UIColor.white.withAlphaComponent(0).cgColor
-        let soft = UIColor.white.withAlphaComponent(0.22).cgColor
-        let strong = UIColor.white.withAlphaComponent(0.64).cgColor
+        let soft = UIColor.white.withAlphaComponent(0.34).cgColor
+        let strong = UIColor.white.withAlphaComponent(0.88).cgColor
         switch edge {
         case .top:
-            gradientMask.colors = [strong, soft, clear]
-            gradientMask.locations = [0, 0.46, 1]
+            gradientMask.colors = [strong, soft, clear, clear]
+            gradientMask.locations = [0, 0.46, 0.92, 1]
         case .bottom:
-            gradientMask.colors = [clear, soft, strong]
-            gradientMask.locations = [0, 0.54, 1]
+            gradientMask.colors = [clear, clear, soft, strong]
+            gradientMask.locations = [0, 0.08, 0.54, 1]
         }
         CATransaction.commit()
     }
@@ -435,7 +446,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
         }
 
         private func edgeBlurHeight(_ reservedInset: CGFloat) -> CGFloat {
-            min(116, max(44, reservedInset + 18))
+            min(104, max(40, reservedInset + 12))
         }
 
         private func updateEdgeBlurVisibility(_ scroll: UIScrollView) {

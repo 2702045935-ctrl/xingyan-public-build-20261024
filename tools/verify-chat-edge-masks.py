@@ -40,16 +40,21 @@ require(
     "has no opaque full-width edge layer",
 )
 require(
-    "private final class NativeChatEdgeBlurView: UIVisualEffectView" in TIMELINE
-    and "effect = UIBlurEffect(style: dark ? .dark : .light)" in TIMELINE
+    "private final class NativeChatEdgeBlurView: UIView" in TIMELINE
+    and "effect: UIBlurEffect(style: .systemUltraThinMaterial)" in TIMELINE
+    and "addSubview(blurView)" in TIMELINE
+    and "layer.mask = gradientMask" in TIMELINE
+    and "blurView.frame = bounds" in TIMELINE
     and "UIColor.white.withAlphaComponent(0).cgColor" in TIMELINE
-    and "UIColor.white.withAlphaComponent(0.22).cgColor" in TIMELINE
-    and "UIColor.white.withAlphaComponent(0.64).cgColor" in TIMELINE
+    and "UIColor.white.withAlphaComponent(0.34).cgColor" in TIMELINE
+    and "UIColor.white.withAlphaComponent(0.88).cgColor" in TIMELINE
+    and "gradientMask.colors = [strong, soft, clear, clear]" in TIMELINE
+    and "gradientMask.colors = [clear, clear, soft, strong]" in TIMELINE
     and "topEdgeBlur.alpha = min(1, topOverlap / 18)" in TIMELINE
     and "bottomEdgeBlur.alpha = min(1, bottomOverlap / 18)" in TIMELINE
     and "CADisplayLink" not in TIMELINE,
-    "chat must use a narrow native blur with a transparent gradient and no "
-    "opaque color, continuously-driven animation, or always-on edge layer",
+    "chat must mask a separate native ultra-thin blur container so the edge "
+    "never paints a solid band, with no continuously-driven animation",
 )
 require(
     "private let edgeFeather = CAGradientLayer()" in TIMELINE
