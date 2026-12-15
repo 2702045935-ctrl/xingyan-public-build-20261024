@@ -2317,23 +2317,57 @@ final class API {
         if url.isFileURL {
             return try Data(contentsOf: url)
         }
-        var req = URLRequest(url: url)
-        req.timeoutInterval = 15
-
-        /*
-         商城商品图来自阿里 CDN。它们必须走系统默认 TLS 校验，
-         不能用只信任星言服务器证书的固定会话；同时也不能把登录令牌
-         发给第三方图片域名。自家服务器仍走固定证书会话并带上令牌。
-        */
-        let host = url.host ?? ""
-        if !API.trustedHost(host) {
-            let (data, _) = try await URLSession.shared.data(for: req)
-            return data
+        var targets: [URL] = []
+        if let gateway = uploadGatewayURL(for: url) {
+            targets.append(gateway)
         }
+        if !targets.contains(url) {
+            targets.append(url)
+        }
+        var lastError: Error?
+        for target in targets {
+            var req = URLRequest(url: target)
+            req.timeoutInterval = 15
 
-        if !token.isEmpty { req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
-        let (data, _) = try await session.data(for: req)
-        return data
+            /*
+             商城商品图来自阿里 CDN。它们必须走系统默认 TLS 校验，
+             不能用只信任星言服务器证书的固定会话；同时也不能把登录令牌
+             发给第三方图片域名。自家服务器仍走固定证书会话并带上令牌。
+            */
+            let host = target.host ?? ""
+            let trusted = API.trustedHost(host)
+            if trusted, !token.isEmpty {
+                req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            }
+            do {
+                let result: (Data, URLResponse)
+                if trusted {
+                    result = try await session.data(for: req)
+                } else {
+                    result = try await URLSession.shared.data(for: req)
+                }
+                let data = result.0
+                let response = result.1
+                if let http = response as? HTTPURLResponse,
+                   !(200...299).contains(http.statusCode) {
+                    throw URLError(.badServerResponse)
+                }
+                return data
+            } catch {
+                lastError = error
+            }
+        }
+        throw lastError ?? URLError(.badServerResponse)
+    }
+
+    private func uploadGatewayURL(for url: URL) -> URL? {
+        guard url.path.hasPrefix("/uploads/") else { return nil }
+        var components = URLComponents(string: API.publicIngressBase)
+        let source = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        components?.path = API.publicIngressPath + url.path
+        components?.query = source?.query
+        components?.fragment = nil
+        return components?.url
     }
 
     static func resolve(_ host: String) -> [String] {

@@ -6,6 +6,10 @@ ROOT = Path(__file__).resolve().parents[1]
 CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 MEDIA = (ROOT / "Sources" / "ChatMediaBubbles.swift").read_text(encoding="utf-8")
+API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
+BUBBLE = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(
+    encoding="utf-8"
+)
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -43,6 +47,19 @@ require(
     and "if url.scheme == \"http\" || url.scheme == \"https\",\n"
     "           let local = LocalStore.localURL(url.path)" in MEDIA,
     "video bubbles and the player must use an existing local file first",
+)
+require(
+    "private func uploadGatewayURL(for url: URL) -> URL?" in API
+    and "if let gateway = uploadGatewayURL(for: url)" in API
+    and "if !targets.contains(url)" in API
+    and "!(200...299).contains(http.statusCode)" in API
+    and "var videoPreviewPath = \"\"" in BUBBLE
+    and "private func loadVideoFrame(_ path: String)" in BUBBLE
+    and "MediaTool.firstFrame(url)" in BUBBLE
+    and 'let cacheKey = "video-frame:" + path' in BUBBLE,
+    "received uploads must try the authenticated gateway before the media "
+    "origin, and outgoing videos must extract a local first frame instead "
+    "of rendering an empty media placeholder",
 )
 require(
     "python3 tools/verify-chat-local-media.py" in WORKFLOW,

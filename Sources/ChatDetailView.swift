@@ -4733,8 +4733,13 @@ struct ChatDetailView: View {
         default:
             model.style = .media
             model.image = pendingMediaPreviews[pending.id]?.first
-            model.imagePath = media.coverPath ?? media.paths.first ?? ""
-            model.galleryPaths = media.kind == "images" ? media.paths : []
+            if media.kind == "video" {
+                model.imagePath = media.coverPath ?? ""
+                model.videoPreviewPath = media.paths.first ?? ""
+            } else {
+                model.imagePath = media.coverPath ?? media.paths.first ?? ""
+                model.galleryPaths = media.kind == "images" ? media.paths : []
+            }
             let width = media.widths.first ?? Int(model.image?.size.width ?? 0)
             let height = media.heights.first ?? Int(model.image?.size.height ?? 0)
             model.imageSize = ChatMediaBubbleSizing.size(
@@ -8951,7 +8956,21 @@ struct ChatDetailView: View {
                                         cover: UIImage?,
                                         original: Bool) {
         let images = [cover].compactMap { $0 }
-        let id = enqueueOptimisticMedia(kind: "video", images: images)
+        let id = UUID().uuidString
+        _ = enqueueOptimisticMedia(
+            id: id,
+            kind: "video",
+            images: images,
+            initialPayload: PendingMediaPayload(
+                kind: "video",
+                paths: [url.path],
+                widths: [],
+                heights: [],
+                seconds: 0,
+                coverPath: nil,
+                original: original
+            )
+        )
         Task {
             let payload = await Task.detached(priority: .userInitiated) {
                 () -> PendingMediaPayload? in

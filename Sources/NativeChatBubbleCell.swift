@@ -31,6 +31,7 @@ struct NativeChatBubbleModel {
     var quote: NativeChatQuoteModel?
     var symbol = ""
     var imagePath = ""
+    var videoPreviewPath = ""
     var galleryPaths: [String] = []
     var image: UIImage?
     var imageSize = CGSize(width: 180, height: 180)
@@ -741,6 +742,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 imageView.image = image
             } else if !model.imagePath.isEmpty {
                 loadImage(model.imagePath)
+            } else if !model.videoPreviewPath.isEmpty {
+                loadVideoFrame(model.videoPreviewPath)
             } else {
                 imageView.image = nil
             }
@@ -1897,6 +1900,38 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             await MainActor.run {
                 guard self.imageToken == token,
                       self.requestedImage == key else { return }
+                self.imageView.image = image
+            }
+        }
+    }
+
+    private func loadVideoFrame(_ path: String) {
+        let url = URL(fileURLWithPath: path)
+        guard url.isFileURL,
+              FileManager.default.fileExists(atPath: url.path) else {
+            imageView.image = nil
+            return
+        }
+        let cacheKey = "video-frame:" + path
+        if let cached = ImageStore.shared.get(cacheKey) {
+            imageToken = UUID()
+            requestedImage = path
+            imageView.image = cached
+            return
+        }
+        if requestedImage == path, imageView.image != nil { return }
+        let token = UUID()
+        imageToken = token
+        if requestedImage != path {
+            imageView.image = nil
+        }
+        requestedImage = path
+        Task {
+            guard let image = await MediaTool.firstFrame(url) else { return }
+            await MainActor.run {
+                guard self.imageToken == token,
+                      self.requestedImage == path else { return }
+                ImageStore.shared.put(cacheKey, image)
                 self.imageView.image = image
             }
         }
