@@ -1118,6 +1118,28 @@ private struct ComposerIconButtonStyle: ButtonStyle {
     }
 }
 
+private struct ComposerStandaloneGlassButtonStyle: ButtonStyle {
+    let reduceMotion: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(
+                configuration.isPressed && !reduceMotion ? 0.94 : 1
+            )
+            .opacity(configuration.isPressed ? 0.88 : 1)
+            .animation(
+                configuration.isPressed
+                    ? .easeOut(duration: 0.07)
+                    : .interactiveSpring(
+                        response: 0.32,
+                        dampingFraction: 0.58,
+                        blendDuration: 0.04
+                    ),
+                value: configuration.isPressed
+            )
+    }
+}
+
 private struct ChatHeaderButtonStyle: ButtonStyle {
     let ink: Color
 
@@ -7334,23 +7356,22 @@ struct ChatDetailView: View {
                     width: ChatComposerMetrics.plusControlSide,
                     height: ChatComposerMetrics.plusControlSide
                 )
+                .background {
+                    ChatEmojiPanelMaterial(
+                        shape: AnyShape(Circle()),
+                        interactive: true
+                    )
+                }
+                .clipShape(Circle())
                 .contentShape(Circle())
         }
-        .buttonStyle(ComposerIconButtonStyle(
-            ink: panel == .plus ? C.green : composerUtilityInk,
-            active: panel == .plus
-        ))
+        .buttonStyle(
+            ComposerStandaloneGlassButtonStyle(reduceMotion: reduceMotion)
+        )
         .frame(
             width: ChatComposerMetrics.plusControlSide,
             height: ChatComposerMetrics.plusControlSide
         )
-        .background {
-            ChatEmojiPanelMaterial(
-                shape: AnyShape(Circle()),
-                interactive: true
-            )
-        }
-        .clipShape(Circle())
         .xHitExpansion()
         .accessibilityLabel(Tr("更多功能"))
     }

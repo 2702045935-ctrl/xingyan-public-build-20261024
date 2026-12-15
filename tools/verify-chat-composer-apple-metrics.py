@@ -83,16 +83,29 @@ require(
     "the composer must share the emoji panel's native glass without a second "
     "frosted material or custom edge stack",
 )
+plus_button = CHAT[
+    CHAT.index("private var composerPlusButton"):
+    CHAT.index("private var activeComposer")
+]
 require(
-    "private var composerPlusButton: some View" in CHAT
+    "private struct ComposerStandaloneGlassButtonStyle: ButtonStyle" in CHAT
+    and "configuration.isPressed && !reduceMotion ? 0.94 : 1" in CHAT
+    and "dampingFraction: 0.58" in CHAT
+    and "ComposerStandaloneGlassButtonStyle(reduceMotion: reduceMotion)"
+    in plus_button
+    and "private var composerPlusButton: some View" in CHAT
     and "shape: AnyShape(Circle())" in CHAT
     and "width: ChatComposerMetrics.plusControlSide" in CHAT
     and "height: ChatComposerMetrics.plusControlSide" in CHAT
-    and ".clipShape(Circle())" in CHAT
+    and "ChatEmojiPanelMaterial(" in plus_button
+    and plus_button.index("ChatEmojiPanelMaterial(")
+    < plus_button.index("ComposerStandaloneGlassButtonStyle")
+    and "ComposerIconButtonStyle" not in plus_button
     and "composerPlusButton\n\n                HStack(alignment: .top"
     in composer_body,
     "the Messages-style plus control must stand alone as a 36pt native "
-    "glass circle with a 44pt hit target instead of living inside the input dock",
+    "glass circle whose whole surface compresses and springs back with a "
+    "44pt hit target instead of living inside the input dock",
 )
 require(
     "return .systemFont(ofSize: scaled, weight: .regular)" in (
