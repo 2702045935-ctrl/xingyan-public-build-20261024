@@ -73,7 +73,7 @@ composer_body = CHAT[
 require(
     "ChatEmojiPanelMaterial(" in composer_body
     and "shape: AnyShape(composerDockShape)" in composer_body
-    and "composerPlusButton" in composer_body
+    and "composerPlusControl" in composer_body
     and "NativeMediaGlassSurface(" not in composer_body
     and ".scaleEffect(focused ?" not in composer_body
     and "composerFocusScale * voiceHoldScale" in composer_body
@@ -105,7 +105,7 @@ require(
     and plus_button.index("ChatEmojiPanelMaterial(")
     < plus_button.index("ComposerStandaloneGlassButtonStyle")
     and "ComposerIconButtonStyle" not in plus_button
-    and "composerPlusButton\n\n                HStack(alignment: .top"
+    and "composerPlusControl\n\n                HStack(alignment: .top"
     in composer_body,
     "the Messages-style plus control must stand alone as a 36pt native "
     "glass circle whose whole surface compresses and springs back with a "
@@ -115,9 +115,16 @@ require(
     'Image(systemName: "plus")' in plus_icon
     and ".symbolRenderingMode(.monochrome)" in plus_icon
     and "RemoteImage" not in plus_icon
-    and "app.plusButton" not in plus_icon,
+    and "app.plusButton" not in plus_icon
+    and "private struct NativeGlassPlusButton: UIViewRepresentable" in CHAT
+    and "UIButton.Configuration.glass()" in CHAT
+    and "configuration.cornerStyle = .capsule" in CHAT
+    and "NativeGlassPlusButton(\n                active: panel == .plus"
+    in CHAT
+    and "if #available(iOS 26.0, *)" in CHAT,
     "the standalone plus glyph must use the native SF Symbol plus instead "
-    "of a configurable remote image or a custom-drawn substitute",
+    "of a configurable remote image, and iOS 26 must render the control "
+    "through the native UIButton glass configuration",
 )
 require(
     "return .systemFont(ofSize: scaled, weight: .regular)" in (

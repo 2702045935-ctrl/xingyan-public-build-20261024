@@ -1140,6 +1140,77 @@ private struct ComposerStandaloneGlassButtonStyle: ButtonStyle {
     }
 }
 
+private struct NativeGlassPlusButton: UIViewRepresentable {
+    let active: Bool
+    let ink: UIColor
+    let action: () -> Void
+
+    final class Button: UIButton {
+        override var intrinsicContentSize: CGSize {
+            CGSize(width: 36, height: 36)
+        }
+    }
+
+    final class Coordinator {
+        var action: () -> Void = {}
+        var configuredActive: Bool?
+        var configuredInk: UIColor?
+    }
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+
+    func makeUIView(context: Context) -> Button {
+        let button = Button(type: .system)
+        button.translatesAutoresizingMaskIntoConstraints = false
+        button.backgroundColor = .clear
+        button.addAction(
+            UIAction { [weak coordinator = context.coordinator] _ in
+                coordinator?.action()
+            },
+            for: .touchUpInside
+        )
+        configure(button, coordinator: context.coordinator, force: true)
+        return button
+    }
+
+    func updateUIView(_ button: Button, context: Context) {
+        context.coordinator.action = action
+        button.accessibilityLabel = Tr("更多功能")
+        configure(button, coordinator: context.coordinator, force: false)
+    }
+
+    private func configure(
+        _ button: Button,
+        coordinator: Coordinator,
+        force: Bool
+    ) {
+        if !force,
+           coordinator.configuredActive == active,
+           coordinator.configuredInk?.isEqual(ink) == true {
+            return
+        }
+        if #available(iOS 26.0, *) {
+            var configuration = button.configuration
+                ?? UIButton.Configuration.glass()
+            configuration.image = UIImage(
+                systemName: "plus",
+                withConfiguration: UIImage.SymbolConfiguration(
+                    pointSize: 18.5,
+                    weight: .medium
+                )
+            )
+            configuration.baseForegroundColor = ink
+            configuration.cornerStyle = .capsule
+            configuration.contentInsets = .zero
+            button.configuration = configuration
+        }
+        coordinator.configuredActive = active
+        coordinator.configuredInk = ink
+    }
+}
+
 private struct ChatHeaderButtonStyle: ButtonStyle {
     let ink: Color
 
@@ -7334,11 +7405,34 @@ struct ChatDetailView: View {
         }
     }
 
+    private func toggleComposerPlus() {
+        UISelectionFeedbackGenerator().selectionChanged()
+        focused = false
+        panel = (panel == .plus) ? .none : .plus
+    }
+
+    @ViewBuilder
+    private var composerPlusControl: some View {
+        if #available(iOS 26.0, *) {
+            NativeGlassPlusButton(
+                active: panel == .plus,
+                ink: UIColor(panel == .plus ? C.green : composerUtilityInk)
+            ) {
+                toggleComposerPlus()
+            }
+            .frame(
+                width: ChatComposerMetrics.plusControlSide,
+                height: ChatComposerMetrics.plusControlSide
+            )
+            .xHitExpansion()
+        } else {
+            composerPlusButton
+        }
+    }
+
     private var composerPlusButton: some View {
         Button {
-            UISelectionFeedbackGenerator().selectionChanged()
-            focused = false
-            panel = (panel == .plus) ? .none : .plus
+            toggleComposerPlus()
         } label: {
             plusIcon
                 .frame(
@@ -7406,7 +7500,7 @@ struct ChatDetailView: View {
             HStack(alignment: .top,
                    spacing: ChatComposerMetrics.rowSpacing) {
 
-                composerPlusButton
+                composerPlusControl
 
                 HStack(alignment: .top,
                        spacing: ChatComposerMetrics.rowSpacing) {

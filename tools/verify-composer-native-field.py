@@ -86,7 +86,7 @@ require(
     COMPOSER.count(
         ".padding(.horizontal, ChatComposerMetrics.innerHorizontalPadding)"
     ) == 1
-    and "composerPlusButton\n\n                HStack(alignment: .top"
+    and "composerPlusControl\n\n                HStack(alignment: .top"
     in COMPOSER
     and ".padding(.trailing, composerCanExpand ? 32 : 0)" in COMPOSER
     and ".padding(.leading, 3)" in COMPOSER
