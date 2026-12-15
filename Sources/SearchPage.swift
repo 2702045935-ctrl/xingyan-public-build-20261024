@@ -141,6 +141,7 @@ struct SearchPage: View {
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var scheme
 
     var onOpenChat: ((Chat) -> Void)? = nil
     var onOpenUser: ((User) -> Void)? = nil
