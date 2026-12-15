@@ -118,6 +118,7 @@ struct ExternalFileSendView: View {
     @EnvironmentObject private var app: AppState
     @EnvironmentObject private var inbox: ExternalFileInbox
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
 
     @State private var query = ""
     @State private var selectedId = ""
@@ -153,43 +154,65 @@ struct ExternalFileSendView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                StarRouteBackdrop()
+                ShareSheetTheme.pageBackdrop(scheme)
 
                 VStack(spacing: 0) {
-                    NavBar(title: Tr("文件收件箱")) {
+                    NavBar(title: Tr("文件收件箱"),
+                           back: nil,
+                           titleColor: C.label,
+                           backGlass: false,
+                           floating: false,
+                           titleGlass: false,
+                           rightGlass: false) {
                         Button {
                             if !sending && !favoriteBusy { inbox.finish() }
                         } label: {
                             Text(Tr("取消"))
-                                .font(pfStyled(size: 13.5, weight: .semibold))
+                                .font(pfStyled(size: 15.5, weight: .regular))
                                 .foregroundStyle(sending || favoriteBusy
-                                                 ? OrbitTheme.tertiary
-                                                 : OrbitTheme.secondary)
-                                .padding(.horizontal, 12)
-                                .frame(height: 32)
+                                                 ? C.subLabel.opacity(0.48)
+                                                 : C.label)
+                                .frame(width: 52, height: 44)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(FileInboxBarPressStyle())
                         .disabled(sending || favoriteBusy)
+                        .accessibilityLabel(Tr("取消"))
+                    }
+                    .background(
+                        ShareSheetTheme.chrome(scheme)
+                            .ignoresSafeArea(edges: .top)
+                    )
+                    .overlay(alignment: .bottom) {
+                        Rectangle()
+                            .fill(ShareSheetTheme.rule(scheme))
+                            .frame(height: 0.5)
                     }
 
                     ScrollViewReader { proxy in
                         ScrollView(showsIndicators: false) {
-                            LazyVStack(alignment: .leading, spacing: 14) {
-                                fileHero
+                            LazyVStack(alignment: .leading, spacing: 0) {
                                 fileStrip
+                                    .padding(.top, 12)
                                 actionRail
+                                    .padding(.top, 18)
 
                                 if forwardExpanded {
-                                    recipientSection
+                                    sectionHeader(Tr("转发给朋友"))
+                                        .padding(.top, 18)
                                         .id("forward-targets")
+
+                                    recipientSearchField
+                                        .padding(.top, 6)
+
+                                    recipientResults
                                 }
                             }
-                            .padding(.horizontal, 14)
-                            .padding(.top, 4)
-                            .padding(.bottom, 18)
+                            .padding(.horizontal, 16)
+                            .padding(.bottom, 24)
                         }
+                        .scrollDismissesKeyboard(.interactively)
                         .onChange(of: forwardScrollTick) { _ in
-                            withAnimation(.spring(response: 0.34, dampingFraction: 0.88)) {
+                            withAnimation(.easeInOut(duration: 0.24)) {
                                 proxy.scrollTo("forward-targets", anchor: .top)
                             }
                         }
@@ -216,75 +239,69 @@ struct ExternalFileSendView: View {
         }
     }
 
-    private var fileHero: some View {
-        HStack(spacing: 15) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(.white.opacity(0.13))
-                Image(systemName: "doc.on.doc.fill")
-                    .font(.system(size: 25, weight: .semibold))
-                    .foregroundStyle(.white)
-            }
-            .frame(width: 58, height: 58)
-            .overlay {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(.white.opacity(0.14), lineWidth: 0.7)
-            }
-
-            VStack(alignment: .leading, spacing: 5) {
-                Text(Tr("文件已准备好"))
-                    .font(pf(21, .bold))
-                    .foregroundStyle(.white)
-                HStack(spacing: 7) {
-                    Text("\(inbox.files.count) " + Tr("个文件"))
-                    Text("·")
-                    Text(fileBytes)
-                }
-                .font(pf(12, .medium))
-                .foregroundStyle(.white.opacity(0.66))
-                Text(fileTypeSummary)
-                    .font(pf(10.5))
-                    .foregroundStyle(.white.opacity(0.44))
-                    .lineLimit(1)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(17)
-        .background {
-            ZStack {
-                RoundedRectangle(cornerRadius: 23, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [Color(hex: 0x173D70),
-                                     Color(hex: 0x102134)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                Circle()
-                    .fill(Color(hex: 0x4FADFF).opacity(0.24))
-                    .frame(width: 150, height: 150)
-                    .blur(radius: 42)
-                    .offset(x: 126, y: -72)
-                RoundedRectangle(cornerRadius: 23, style: .continuous)
-                    .stroke(.white.opacity(0.10), lineWidth: 0.7)
-            }
-        }
-        .shadow(color: .black.opacity(0.17), radius: 18, y: 9)
-    }
-
     private var fileStrip: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            OrbitSectionLabel(text: Tr("传入文件"), count: inbox.files.count)
-            LazyVStack(spacing: 8) {
-                ForEach(inbox.files) { item in
-                    Button {
-                        filePreview = FilePreviewData(name: item.name, local: item.local)
-                    } label: {
-                        fileTile(item)
+        VStack(alignment: .leading, spacing: 6) {
+            sectionHeader(
+                Tr("文件"),
+                detail: inbox.files.isEmpty
+                    ? nil
+                    : "\(inbox.files.count) " + Tr("个文件") + " · " + fileBytes
+            )
+
+            if inbox.files.isEmpty {
+                HStack(spacing: 12) {
+                    Image(systemName: "doc")
+                        .font(.system(size: 22, weight: .regular))
+                        .foregroundStyle(ShareSheetTheme.secondaryInk(scheme))
+                        .frame(width: 42, height: 48)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(Tr("等待外部文件"))
+                            .font(pf(16))
+                            .foregroundStyle(ShareSheetTheme.ink(scheme))
+                        Text(Tr("从系统分享打开的文件会显示在这里"))
+                            .font(pf(12.5))
+                            .foregroundStyle(ShareSheetTheme.secondaryInk(scheme))
                     }
-                    .buttonStyle(.plain)
+                    Spacer(minLength: 0)
                 }
+                .padding(.horizontal, 14)
+                .frame(minHeight: 70)
+                .background(
+                    ShareSheetTheme.card(scheme),
+                    in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                )
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(Array(inbox.files.enumerated()), id: \.element.id) { index, item in
+                        Button {
+                            SystemHaptics.selection()
+                            filePreview = FilePreviewData(name: item.name, local: item.local)
+                        } label: {
+                            fileTile(item)
+                        }
+                        .buttonStyle(MenuPressStyle())
+                        .accessibilityLabel(
+                            Text(item.name + "，" + fileSize(item.bytes))
+                        )
+
+                        if index < inbox.files.count - 1 {
+                            sectionDivider(inset: 68)
+                        }
+                    }
+                }
+                .background(ShareSheetTheme.card(scheme))
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .stroke(ShareSheetTheme.rule(scheme).opacity(0.62), lineWidth: 0.5)
+                }
+
+                Text(fileTypeSummary)
+                    .font(pf(11.5))
+                    .foregroundStyle(ShareSheetTheme.secondaryInk(scheme))
+                    .lineLimit(1)
+                    .padding(.horizontal, 4)
+                    .padding(.top, 1)
             }
         }
     }
@@ -292,206 +309,418 @@ struct ExternalFileSendView: View {
     private func fileTile(_ item: ExternalFileItem) -> some View {
         let look = FileKind.look(item.name)
         return HStack(spacing: 12) {
-            VStack(spacing: 1) {
+            VStack(spacing: 2) {
                 Image(systemName: look.symbol)
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.system(size: 19, weight: .medium))
                     .foregroundStyle(look.color)
                 Text(look.badge)
-                    .font(pfExact(7.5, .bold))
+                    .font(pfExact(7, .bold))
                     .foregroundStyle(look.color)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                    .minimumScaleFactor(0.62)
             }
-            .frame(width: 48, height: 48)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(look.color.opacity(0.13)))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(look.color.opacity(0.20), lineWidth: 0.7))
+            .frame(width: 42, height: 48)
+            .background(
+                Color.dyn(0xF4F4F6, 0x2C2C2E),
+                in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .stroke(ShareSheetTheme.rule(scheme).opacity(0.55), lineWidth: 0.5)
+            }
 
-            VStack(alignment: .leading, spacing: 5) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(item.name)
-                    .font(pfStyled(size: 14.5, weight: .semibold))
-                    .foregroundStyle(OrbitTheme.ink)
-                    .lineLimit(1)
+                    .font(pf(16))
+                    .foregroundStyle(ShareSheetTheme.ink(scheme))
+                    .lineLimit(2)
                     .truncationMode(.middle)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 6) {
                     Text(fileSize(item.bytes))
                     Text("·")
                     Text(look.badge.uppercased())
                 }
-                .font(pfStyled(size: 10.5))
-                .foregroundStyle(OrbitTheme.secondary)
+                .font(pf(12.5))
+                .foregroundStyle(ShareSheetTheme.secondaryInk(scheme))
             }
-            Spacer(minLength: 0)
-            Image(systemName: "eye.fill")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(look.color)
-                .frame(width: 30, height: 30)
-                .background(look.color.opacity(0.09), in: Circle())
+            Spacer(minLength: 6)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 12.5, weight: .semibold))
+                .foregroundStyle(ShareSheetTheme.secondaryInk(scheme).opacity(0.55))
         }
-        .padding(.horizontal, 13)
-        .frame(height: 74)
-        .background(OrbitTheme.raised,
-                    in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(OrbitTheme.divider, lineWidth: 0.7)
-        }
-        .shadow(color: Color.black.opacity(0.035), radius: 8, y: 3)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 11)
+        .frame(minHeight: 70)
+        .contentShape(Rectangle())
     }
 
     private var actionRail: some View {
-        HStack(spacing: 8) {
-            fileAction(Tr("打开"), "doc.text.magnifyingglass", OrbitTheme.jade) {
-                previewFirstFile()
-            }
-            fileAction(Tr("转发"), "paperplane.fill", Color.dyn(0x315E78, 0x78AFC8)) {
-                withAnimation(.spring(response: 0.28, dampingFraction: 0.86)) {
-                    forwardExpanded = true
-                }
-                forwardScrollTick += 1
-            }
-            fileAction(Tr("收藏"), "star.fill", OrbitTheme.gold) {
-                favorite()
-            }
-            Menu {
+        VStack(alignment: .leading, spacing: 6) {
+            sectionHeader(Tr("操作"))
+            VStack(spacing: 0) {
                 Button {
-                    showShare = true
+                    SystemHaptics.selection()
+                    previewFirstFile()
                 } label: {
-                    Label(Tr("系统分享"), systemImage: "square.and.arrow.up")
+                    actionRow(
+                        Tr("打开预览"),
+                        detail: Tr("查看文件内容"),
+                        symbol: "doc.text.magnifyingglass",
+                        tint: ShareSheetTheme.wechatGreen,
+                        busy: false,
+                        disabled: favoriteBusy || sending || inbox.files.isEmpty
+                    )
                 }
+                .buttonStyle(MenuPressStyle())
+
+                sectionDivider(inset: 54)
+
                 Button {
-                    showDrop = true
+                    SystemHaptics.selection()
+                    withAnimation(.easeInOut(duration: 0.24)) {
+                        forwardExpanded = true
+                    }
+                    forwardScrollTick += 1
                 } label: {
-                    Label(Tr("面对面快传"),
-                          systemImage: "dot.radiowaves.left.and.right")
+                    actionRow(
+                        Tr("转发给朋友"),
+                        detail: Tr("发送到会话或联系人"),
+                        symbol: "paperplane",
+                        tint: ShareSheetTheme.wechatGreen,
+                        busy: false,
+                        disabled: favoriteBusy || sending
+                    )
                 }
-            } label: {
-                VStack(spacing: 6) {
-                    Image(systemName: "ellipsis")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(OrbitTheme.secondary)
-                        .frame(width: 38, height: 38)
-                        .background(OrbitTheme.tertiary.opacity(0.10),
-                                    in: RoundedRectangle(cornerRadius: 12,
-                                                         style: .continuous))
-                    Text(Tr("更多"))
-                        .font(pfStyled(size: 10.5, weight: .medium))
-                        .foregroundStyle(OrbitTheme.secondary)
+                .buttonStyle(MenuPressStyle())
+
+                sectionDivider(inset: 54)
+
+                Button {
+                    SystemHaptics.selection()
+                    favorite()
+                } label: {
+                    actionRow(
+                        Tr("收藏"),
+                        detail: Tr("保存到星言收藏"),
+                        symbol: "star",
+                        tint: OrbitTheme.gold,
+                        busy: favoriteBusy,
+                        disabled: favoriteBusy || sending || inbox.files.isEmpty
+                    )
                 }
-                .frame(maxWidth: .infinity)
-                .frame(height: 65)
-                .background(OrbitTheme.raised)
-                .clipShape(RoundedRectangle(cornerRadius: 16,
-                                            style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .stroke(OrbitTheme.divider, lineWidth: 0.7)
+                .buttonStyle(MenuPressStyle())
+
+                sectionDivider(inset: 54)
+
+                Menu {
+                    Button {
+                        showShare = true
+                    } label: {
+                        Label(Tr("系统分享"), systemImage: "square.and.arrow.up")
+                    }
+                    Button {
+                        showDrop = true
+                    } label: {
+                        Label(Tr("面对面快传"),
+                              systemImage: "dot.radiowaves.left.and.right")
+                    }
+                } label: {
+                    actionRow(
+                        Tr("更多"),
+                        detail: Tr("系统分享 · 面对面快传"),
+                        symbol: "ellipsis",
+                        tint: ShareSheetTheme.secondaryInk(scheme),
+                        busy: false,
+                        disabled: favoriteBusy || sending
+                    )
                 }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
+            .background(ShareSheetTheme.card(scheme))
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .stroke(ShareSheetTheme.rule(scheme).opacity(0.62), lineWidth: 0.5)
+            }
+            .disabled(favoriteBusy || sending)
         }
-        .disabled(favoriteBusy || sending)
     }
 
-    private func fileAction(_ title: String, _ symbol: String, _ tint: Color,
-                            action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(spacing: 6) {
-                Image(systemName: symbol)
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(tint)
-                    .frame(width: 38, height: 38)
-                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(tint.opacity(0.13)))
-                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .stroke(tint.opacity(0.18), lineWidth: 0.7))
+    private func actionRow(
+        _ title: String,
+        detail: String,
+        symbol: String,
+        tint: Color,
+        busy: Bool,
+        disabled: Bool
+    ) -> some View {
+        HStack(spacing: 12) {
+            Group {
+                if busy {
+                    ProgressView()
+                        .controlSize(.mini)
+                        .tint(tint)
+                } else {
+                    Image(systemName: symbol)
+                        .font(.system(size: 18.5, weight: .medium))
+                        .foregroundStyle(tint)
+                }
+            }
+            .frame(width: 28, height: 28)
+
+            VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(pfStyled(size: 10.5, weight: .medium))
-                    .foregroundStyle(OrbitTheme.secondary)
+                    .font(pf(16))
+                    .foregroundStyle(ShareSheetTheme.ink(scheme))
+                    .lineLimit(1)
+                Text(detail)
+                    .font(pf(12.5))
+                    .foregroundStyle(ShareSheetTheme.secondaryInk(scheme))
                     .lineLimit(1)
             }
-            .frame(maxWidth: .infinity)
-            .frame(height: 65)
-            .background(OrbitTheme.raised)
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .stroke(OrbitTheme.divider, lineWidth: 0.7)
-            }
+
+            Spacer(minLength: 8)
+
+            Image(systemName: "chevron.right")
+                .font(.system(size: 12.5, weight: .semibold))
+                .foregroundStyle(ShareSheetTheme.secondaryInk(scheme).opacity(0.55))
         }
-        .buttonStyle(.plain)
+        .padding(.horizontal, 14)
+        .frame(minHeight: 58)
+        .contentShape(Rectangle())
+        .opacity(disabled && !busy ? 0.46 : 1)
     }
 
-    private var recipientSection: some View {
-        VStack(alignment: .leading, spacing: 11) {
-            OrbitSectionLabel(text: Tr("转发给朋友"))
-            StarForwardSearch(placeholder: Tr("搜索会话或联系人"), text: $query)
+    @ViewBuilder
+    private var recipientResults: some View {
+        if !chats.isEmpty {
+            sectionHeader(isSearching ? Tr("会话") : Tr("最近聊天"))
+                .padding(.top, 12)
 
-            if !chats.isEmpty {
-                OrbitSectionLabel(text: Tr("最近会话"), count: chats.count)
-                ForEach(Array(chats.prefix(30))) { chat in
-                    Button {
-                        select("c:" + chat.id)
-                    } label: {
-                        StarForwardTargetRow(
-                            name: chat.name,
-                            subtitle: chatSubtitle(chat),
-                            avatar: chat.avatar ?? "",
-                            isGroup: chat.type == "group",
-                            selected: isSelected(chat.id),
-                            countBadge: chatBadge(chat)
+            ForEach(Array(chats.prefix(30).enumerated()), id: \.element.id) { index, chat in
+                Button {
+                    select("c:" + chat.id)
+                } label: {
+                    recipientRow(
+                        name: chat.name,
+                        subtitle: chatSubtitle(chat),
+                        avatar: chat.avatar ?? "",
+                        isGroup: chat.type == "group",
+                        selected: isSelected(chat.id),
+                        badge: chatBadge(chat)
+                    )
+                    .background(
+                        ShareSheetTheme.card(scheme),
+                        in: InboxGroupRowShape(
+                            roundedTop: index == 0,
+                            roundedBottom: index == min(30, chats.count) - 1
                         )
+                    )
+                    .overlay(alignment: .bottom) {
+                        if index < min(30, chats.count) - 1 {
+                            sectionDivider(inset: 74)
+                        }
                     }
-                    .buttonStyle(.plain)
                 }
-            }
-
-            if !contacts.isEmpty {
-                OrbitSectionLabel(text: Tr("联系人"), count: contacts.count)
-                    .padding(.top, chats.isEmpty ? 0 : 4)
-                ForEach(Array(contacts.prefix(80))) { user in
-                    Button {
-                        select("u:" + user.id)
-                    } label: {
-                        StarForwardTargetRow(
-                            name: user.name,
-                            subtitle: contactSubtitle(user),
-                            avatar: user.avatarPath,
-                            isGroup: false,
-                            selected: isSelected(user.id),
-                            countBadge: user.online == true ? Tr("在线") : nil
-                        )
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-
-            if chats.isEmpty && contacts.isEmpty {
-                StarForwardEmpty(text: Tr("没有匹配的会话或联系人"))
+                .buttonStyle(MenuPressStyle())
+                .accessibilityLabel(Text(chat.name))
             }
         }
+
+        if !contacts.isEmpty {
+            sectionHeader(Tr("联系人"))
+                .padding(.top, chats.isEmpty ? 12 : 16)
+
+            ForEach(Array(contacts.prefix(80).enumerated()), id: \.element.id) { index, user in
+                Button {
+                    select("u:" + user.id)
+                } label: {
+                    recipientRow(
+                        name: user.name,
+                        subtitle: contactSubtitle(user),
+                        avatar: user.avatarPath,
+                        isGroup: false,
+                        selected: isSelected(user.id),
+                        badge: user.online == true ? Tr("在线") : nil
+                    )
+                    .background(
+                        ShareSheetTheme.card(scheme),
+                        in: InboxGroupRowShape(
+                            roundedTop: index == 0,
+                            roundedBottom: index == min(80, contacts.count) - 1
+                        )
+                    )
+                    .overlay(alignment: .bottom) {
+                        if index < min(80, contacts.count) - 1 {
+                            sectionDivider(inset: 74)
+                        }
+                    }
+                }
+                .buttonStyle(MenuPressStyle())
+                .accessibilityLabel(Text(user.name))
+            }
+        }
+
+        if chats.isEmpty && contacts.isEmpty {
+            VStack(spacing: 9) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 22, weight: .regular))
+                    .foregroundStyle(ShareSheetTheme.secondaryInk(scheme).opacity(0.72))
+                Text(isSearching
+                     ? Tr("没有匹配的会话或联系人")
+                     : Tr("暂无可转发的会话或联系人"))
+                    .font(pf(14))
+                    .foregroundStyle(ShareSheetTheme.secondaryInk(scheme))
+                    .multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 44)
+            .background(
+                ShareSheetTheme.card(scheme),
+                in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+            )
+            .padding(.top, 12)
+        }
+    }
+
+    private var recipientSearchField: some View {
+        HStack(spacing: 7) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(ShareSheetTheme.secondaryInk(scheme))
+
+            TextField(
+                "",
+                text: $query,
+                prompt: Text(Tr("搜索会话或联系人"))
+                    .foregroundColor(ShareSheetTheme.secondaryInk(scheme))
+            )
+            .font(pf(15))
+            .foregroundStyle(ShareSheetTheme.ink(scheme))
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .submitLabel(.search)
+
+            if !query.isEmpty {
+                Button {
+                    query = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 15))
+                        .foregroundStyle(C.searchIcon2)
+                        .frame(width: 28, height: 36)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(FileInboxBarPressStyle())
+                .accessibilityLabel(Tr("清除"))
+            }
+        }
+        .padding(.leading, 11)
+        .padding(.trailing, query.isEmpty ? 11 : 1)
+        .frame(height: 36)
+        .background(
+            C.searchBg,
+            in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+        )
+    }
+
+    private func recipientRow(
+        name: String,
+        subtitle: String,
+        avatar: String,
+        isGroup: Bool,
+        selected: Bool,
+        badge: String?
+    ) -> some View {
+        HStack(spacing: 12) {
+            Avatar(
+                path: avatar,
+                size: 46,
+                radius: isGroup ? 10 : 23,
+                circle: !isGroup,
+                group: isGroup,
+                fallbackName: name
+            )
+
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text(name)
+                        .font(pf(16))
+                        .foregroundStyle(ShareSheetTheme.ink(scheme))
+                        .lineLimit(1)
+                    if let badge, !badge.isEmpty {
+                        Text(badge)
+                            .font(pf(12))
+                            .foregroundStyle(ShareSheetTheme.secondaryInk(scheme))
+                            .lineLimit(1)
+                    }
+                }
+                Text(subtitle)
+                    .font(pf(12.5))
+                    .foregroundStyle(ShareSheetTheme.secondaryInk(scheme))
+                    .lineLimit(1)
+            }
+
+            Spacer(minLength: 8)
+
+            SelectionCheck(
+                selected: selected,
+                size: 22,
+                tint: ShareSheetTheme.wechatGreen
+            )
+        }
+        .padding(.horizontal, 14)
+        .frame(minHeight: 66)
+        .contentShape(Rectangle())
+    }
+
+    private func sectionHeader(_ title: String, detail: String? = nil) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(title)
+                .font(pf(13))
+                .foregroundStyle(ShareSheetTheme.secondaryInk(scheme))
+            Spacer(minLength: 8)
+            if let detail, !detail.isEmpty {
+                Text(detail)
+                    .font(pf(12.5))
+                    .foregroundStyle(ShareSheetTheme.secondaryInk(scheme))
+                    .lineLimit(1)
+            }
+        }
+        .padding(.horizontal, 4)
+        .frame(minHeight: 24, alignment: .bottom)
+    }
+
+    private func sectionDivider(inset: CGFloat) -> some View {
+        Rectangle()
+            .fill(ShareSheetTheme.rule(scheme))
+            .frame(height: 0.5)
+            .padding(.leading, inset)
     }
 
     private var sendDock: some View {
-        VStack(spacing: 9) {
+        VStack(spacing: 8) {
             if sending || favoriteBusy {
                 VStack(spacing: 5) {
                     HStack(spacing: 7) {
                         ProgressView()
-                            .tint(OrbitTheme.jade)
-                            .scaleEffect(0.72)
+                            .controlSize(.mini)
+                            .tint(ShareSheetTheme.wechatGreen)
                         Text(progress)
-                            .font(pfStyled(size: 11.5, weight: .medium))
-                            .foregroundStyle(OrbitTheme.secondary)
+                            .font(pf(12.5))
+                            .foregroundStyle(ShareSheetTheme.secondaryInk(scheme))
+                            .lineLimit(1)
                         Spacer(minLength: 0)
                         Text("\(Int(min(1, max(0, transferFraction)) * 100))%")
-                            .font(pfStyled(size: 10.5, weight: .semibold, design: .rounded))
-                            .foregroundStyle(OrbitTheme.jade)
+                            .font(pf(12, .medium))
+                            .monospacedDigit()
+                            .foregroundStyle(ShareSheetTheme.secondaryInk(scheme))
                     }
                     FileUploadProgressBar(progress: transferFraction,
-                                          tint: OrbitTheme.jade,
-                                          height: 4)
+                                          tint: ShareSheetTheme.wechatGreen,
+                                          height: 3)
                 }
             }
 
@@ -502,7 +731,7 @@ struct ExternalFileSendView: View {
                         .foregroundStyle(C.red)
                         .padding(.top, 1)
                     Text(operationError)
-                        .font(pfStyled(size: 11.5, weight: .medium))
+                        .font(pf(12.5))
                         .foregroundStyle(C.red)
                         .multilineTextAlignment(.leading)
                     Spacer(minLength: 6)
@@ -511,75 +740,85 @@ struct ExternalFileSendView: View {
                     } label: {
                         Image(systemName: "xmark")
                             .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(OrbitTheme.secondary)
-                            .frame(width: 24, height: 24)
+                            .foregroundStyle(ShareSheetTheme.secondaryInk(scheme))
+                            .frame(width: 26, height: 26)
+                            .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(FileInboxBarPressStyle())
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 8)
                 .background(C.red.opacity(0.08),
-                            in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             }
 
             HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(selectedId.isEmpty ? Tr("选择接收人") : selectedName)
-                        .font(pfStyled(size: 14, weight: .semibold))
-                        .foregroundStyle(OrbitTheme.ink)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(selectedId.isEmpty
+                         ? Tr("选择接收人")
+                         : Tr("发送给") + " " + selectedName)
+                        .font(pf(15.5, .medium))
+                        .foregroundStyle(ShareSheetTheme.ink(scheme))
                         .lineLimit(1)
-                    Text(selectedId.isEmpty ? Tr("文件会保留原格式发送") : fileBytes)
-                        .font(pfStyled(size: 10.5))
-                        .foregroundStyle(OrbitTheme.secondary)
+                    Text(selectedId.isEmpty
+                         ? Tr("从上方选择朋友或会话")
+                         : fileBytes + " · " + Tr("保留原格式"))
+                        .font(pf(12))
+                        .foregroundStyle(ShareSheetTheme.secondaryInk(scheme))
                         .lineLimit(1)
                 }
                 Spacer(minLength: 8)
                 Button {
+                    SystemHaptics.selection()
                     send()
                 } label: {
-                    HStack(spacing: 7) {
+                    HStack(spacing: 6) {
                         if sending {
-                            ProgressView().tint(.white).scaleEffect(0.72)
-                        } else {
-                            Image(systemName: "paperplane.fill")
-                                .font(.system(size: 12.5, weight: .semibold))
+                            ProgressView()
+                                .controlSize(.mini)
+                                .tint(.white)
                         }
-                        Text(sending ? Tr("发送中…") : Tr("发送"))
-                            .font(pfStyled(size: 14.5, weight: .semibold))
+                        Text(sending ? Tr("发送中") : Tr("发送"))
+                            .font(pf(16, .semibold))
                     }
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 19)
-                    .frame(height: 42)
-                    .background(Capsule().fill(
-                        LinearGradient(
-                            colors: selectedId.isEmpty || sending || favoriteBusy
-                                ? [OrbitTheme.tertiary.opacity(0.56), OrbitTheme.tertiary.opacity(0.40)]
-                                : [OrbitTheme.jade, OrbitTheme.jadeDeep],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    ))
+                    .foregroundStyle(canSend || sending
+                                     ? Color.white
+                                     : ShareSheetTheme.secondaryInk(scheme))
+                    .frame(width: 86, height: 40)
+                    .background(
+                        canSend || sending
+                            ? ShareSheetTheme.wechatGreen
+                            : C.controlSurface,
+                        in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    )
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(FileInboxPrimaryPressStyle())
                 .disabled(selectedId.isEmpty || sending || favoriteBusy)
+                .accessibilityLabel(Text(sending ? Tr("发送中") : Tr("发送")))
             }
         }
-        .padding(.horizontal, 13)
-        .padding(.top, 9)
+        .padding(.horizontal, 16)
+        .padding(.top, 10)
         .padding(.bottom, max(8, L.safeBottom * 0.32))
-        .background {
-            ZStack {
-                Rectangle().fill(.ultraThinMaterial)
-                C.floatingSurface.opacity(0.32)
-            }
-        }
+        .background(
+            ShareSheetTheme.chrome(scheme)
+                .ignoresSafeArea(edges: .bottom)
+        )
         .overlay(alignment: .top) {
             Rectangle()
-                .fill(OrbitTheme.divider.opacity(0.72))
+                .fill(ShareSheetTheme.rule(scheme))
                 .frame(height: 0.5)
         }
-        .animation(.easeOut(duration: 0.18), value: sending)
-        .animation(.linear(duration: 0.16), value: transferFraction)
+        .animation(.easeOut(duration: 0.16), value: sending)
+        .animation(.easeOut(duration: 0.16), value: favoriteBusy)
+    }
+
+    private var canSend: Bool {
+        !selectedId.isEmpty && !sending && !favoriteBusy
+    }
+
+    private var isSearching: Bool {
+        !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private var selectedName: String {
@@ -595,8 +834,8 @@ struct ExternalFileSendView: View {
     }
 
     private func select(_ value: String) {
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
-        withAnimation(.spring(response: 0.24, dampingFraction: 0.84)) {
+        SystemHaptics.selection()
+        withAnimation(.easeOut(duration: 0.16)) {
             selectedId = value
         }
     }
@@ -789,5 +1028,49 @@ struct ExternalFileSendView: View {
         try await API.shared.uploadBinaryFile(
             item.local, mime: "application/octet-stream",
             skipTranscode: true, onProgress: onProgress)
+    }
+}
+
+private struct FileInboxBarPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .xPressFeedback(
+                configuration.isPressed,
+                scale: 0.96,
+                opacity: 0.55
+            )
+    }
+}
+
+private struct FileInboxPrimaryPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .xPressFeedback(
+                configuration.isPressed,
+                scale: 0.97,
+                opacity: 0.88
+            )
+    }
+}
+
+private struct InboxGroupRowShape: Shape {
+    let roundedTop: Bool
+    let roundedBottom: Bool
+    var radius: CGFloat = 12
+
+    func path(in rect: CGRect) -> Path {
+        var corners: UIRectCorner = []
+        if roundedTop {
+            corners.formUnion([.topLeft, .topRight])
+        }
+        if roundedBottom {
+            corners.formUnion([.bottomLeft, .bottomRight])
+        }
+        let path = UIBezierPath(
+            roundedRect: rect,
+            byRoundingCorners: corners,
+            cornerRadii: CGSize(width: radius, height: radius)
+        )
+        return Path(path.cgPath)
     }
 }

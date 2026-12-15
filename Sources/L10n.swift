@@ -2069,6 +2069,18 @@ enum L10n {
         "未读消息": "Unread Messages",
         "没有未读消息": "No Unread Messages",
         "所有会话都已读完": "All conversations are caught up",
+        "从上方选择朋友或会话": "Choose a friend or chat above",
+        "从系统分享打开的文件会显示在这里": "Files opened from system sharing will appear here",
+        "保存到星言收藏": "Save to Xingyan Favorites",
+        "保存没有完成，请返回后重试": "Saving did not complete. Go back and try again.",
+        "保留原格式": "Keep original format",
+        "发送中": "Sending",
+        "发送到会话或联系人": "Send to a chat or contact",
+        "发送给": "Send to",
+        "打开预览": "Open preview",
+        "暂无可转发的会话或联系人": "No chats or contacts to share with",
+        "查看文件内容": "View file contents",
+        "系统分享 · 面对面快传": "System Share · Nearby Transfer",
 
     ]
 
