@@ -200,6 +200,11 @@ where Item.ID: Hashable {
         context.coordinator.attachController()
         context.coordinator.attachScroll(collection)
         context.coordinator.apply(items, animated: false)
+        let appearance = dark.map { $0 ? "dark" : "light" } ?? "auto"
+        NativeScrollPrewarmer.schedule(
+            collection,
+            fingerprint: "static:\(items.count):\(appearance)"
+        )
         return controller
     }
 
@@ -229,6 +234,11 @@ where Item.ID: Hashable {
             context.coordinator.attachScroll(collection)
         }
         context.coordinator.apply(items, animated: false)
+        let appearance = dark.map { $0 ? "dark" : "light" } ?? "auto"
+        NativeScrollPrewarmer.schedule(
+            collection,
+            fingerprint: "static:\(items.count):\(appearance)"
+        )
     }
 
     final class Coordinator: NSObject, UICollectionViewDelegateFlowLayout,

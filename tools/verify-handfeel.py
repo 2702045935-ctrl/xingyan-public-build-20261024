@@ -13,6 +13,18 @@ NATIVE_CHAT_LIST = (ROOT / "Sources" / "NativeChatList.swift").read_text(encodin
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
 CHAT_DETAIL = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 NAV_GLASS = (ROOT / "Sources" / "NavGlass.swift").read_text(encoding="utf-8")
+PREWARM = (ROOT / "Sources" / "NativeScrollPrewarm.swift").read_text(
+    encoding="utf-8"
+)
+NATIVE_STATIC = (ROOT / "Sources" / "NativeStaticList.swift").read_text(
+    encoding="utf-8"
+)
+STRESS_CONTACTS = (ROOT / "Sources" / "NativeStressContactList.swift").read_text(
+    encoding="utf-8"
+)
+MOMENT_FEED = (ROOT / "Sources" / "NativeMomentFeed.swift").read_text(
+    encoding="utf-8"
+)
 
 
 def require(condition: bool, message: str) -> None:
@@ -120,6 +132,41 @@ require(
 require(
     "MallSkyBackground(" not in CHATS,
     "weather rendering must stay isolated from the conversation list",
+)
+require(
+    "enum NativeScrollPrewarmer" in PREWARM
+    and "NSMapTable<UIScrollView, State>" in PREWARM
+    and "scrollView.layoutIfNeeded()" in PREWARM
+    and "state.runway?()" in PREWARM
+    and "scrollView.layer.displayIfNeeded()" in PREWARM
+    and "CATransaction.flush()" in PREWARM
+    and "setContentOffset(" not in PREWARM
+    and "scrollView.contentOffset =" not in PREWARM,
+    "scroll warm-up must pre-layout visible cells, prefetch the next native "
+    "runway and flush layers without moving content",
+)
+require(
+    "NativeScrollPrewarmer.schedule(" in NATIVE_CHAT_LIST
+    and "warmAvatarRunway" in NATIVE_CHAT_LIST
+    and "runway:" in NATIVE_CHAT_LIST
+    and "NativeScrollPrewarmer.schedule(" in NATIVE_STATIC
+    and "NativeScrollPrewarmer.schedule(" in STRESS_CONTACTS
+    and "prewarmContactRunway" in STRESS_CONTACTS
+    and "UICollectionViewDataSourcePrefetching" in STRESS_CONTACTS
+    and "scheduleContactsPrewarm(snapshot)" in CONTACTS
+    and "ImageStore.shared.prefetchAvatars(avatarPaths)" in CONTACTS
+    and "NativeScrollPrewarmer.schedule(" in NAV_GLASS
+    and "NativeScrollPrewarmer.schedule(" in MOMENT_FEED
+    and "prewarmFirstDragRunway" in MOMENT_FEED,
+    "chats, contacts, static lists and moments must all warm the first "
+    "scroll frame before the drag starts",
+)
+require(
+    "private var holdToTalkIdleFill: Color" in SEARCH
+    and "Color.dyn(0xFFFFFF, 0x000000)" in SEARCH
+    and ": [holdToTalkIdleFill,\n                                              holdToTalkIdleFill]" in SEARCH,
+    "the search hold-to-talk capsule must use system white in light and "
+    "Apple black in dark mode",
 )
 
 print("handfeel: passed")

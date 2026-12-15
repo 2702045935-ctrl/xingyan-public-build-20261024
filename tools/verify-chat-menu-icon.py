@@ -30,6 +30,8 @@ require(
     and "sendSubviewToBack(glassView)" in NAV_PLUS
     and "bringSubviewToFront(glassView)" not in NAV_PLUS
     and "button.menu = UIMenu(" in NAV_PLUS
+    and "preferredElementSize: .large" in NAV_PLUS
+    and "preferredElementSize: .medium" not in NAV_PLUS
     and "UIImage(systemName: symbol)" in NAV_PLUS
     and "private enum NativeNavMenuGlyph" in NAV_PLUS
     and "path.lineWidth = 1.8" in NAV_PLUS

@@ -592,6 +592,10 @@ struct NativeTopScrollObserver: UIViewRepresentable {
             observation = nil
             self.scroll = scroll
             onScrollViewReady?(scroll)
+            NativeScrollPrewarmer.schedule(
+                scroll,
+                fingerprint: "top-scroll-observer"
+            )
             observation = scroll.observe(\.contentOffset, options: [.new]) {
                 [weak self] scroll, _ in
                 self?.onChange(max(0, scroll.contentOffset.y))

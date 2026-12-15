@@ -615,6 +615,10 @@ struct SearchPage: View {
         Color(hex: 0x25D366)
     }
 
+    private var holdToTalkIdleFill: Color {
+        Color.dyn(0xFFFFFF, 0x000000)
+    }
+
     private var xhsSearchBody: some View {
         NavigationStack {
             VStack(spacing: 0) {
@@ -844,7 +848,8 @@ struct SearchPage: View {
                                         : (voiceHolding
                                            ? [Color(hex: 0x35D58C),
                                               Color(hex: 0x0A8F61)]
-                                           : [xhsField, xhsField.opacity(0.90)]),
+                                           : [holdToTalkIdleFill,
+                                              holdToTalkIdleFill]),
                                     startPoint: .topLeading,
                                     endPoint: .bottomTrailing
                                 )

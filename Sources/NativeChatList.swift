@@ -345,6 +345,9 @@ where Item.ID: Hashable {
             controller.tableView.bottomEdgeEffect.style = .hard
             controller.tableView.bottomEdgeEffect.isHidden = true
         }
+        context.coordinator.scheduleScrollPrewarm(
+            on: controller.tableView
+        )
     }
 
     final class Coordinator: NSObject,
@@ -577,6 +580,7 @@ where Item.ID: Hashable {
                     visibleAnchor: visibleAnchor,
                     offsetAdjustment: offsetAdjustment
                 )
+                self.scheduleScrollPrewarm(on: table)
             }
             UIView.performWithoutAnimation {
                 dataSource.apply(snapshot, animatingDifferences: animated) {
@@ -713,8 +717,37 @@ where Item.ID: Hashable {
                 target.y = keepsTopAnchor ? minimumY : previousOffset.y
                 target.y = min(max(target.y, minimumY), maximumY)
                 table.setContentOffset(target, animated: false)
+                self.scheduleScrollPrewarm(on: table)
             }
             return true
+        }
+
+        func scheduleScrollPrewarm(on table: UITableView) {
+            let first = order.first.map { String(describing: $0) } ?? ""
+            NativeScrollPrewarmer.schedule(
+                table,
+                fingerprint: "chat:\(order.count):\(first):\(dark)",
+                runway: { [weak self, weak table] in
+                    guard let self, let table else { return }
+                    self.warmAvatarRunway(in: table)
+                }
+            )
+        }
+
+        private func warmAvatarRunway(in table: UITableView) {
+            guard !order.isEmpty else { return }
+            let visible = table.indexPathsForVisibleRows ?? []
+            let first = max(0, visible.first?.row ?? 0)
+            let lastVisible = visible.last?.row ?? first
+            let last = min(
+                order.count - 1,
+                max(first, lastVisible) + 14
+            )
+            guard first <= last else { return }
+            let paths = (first...last).map {
+                IndexPath(row: $0, section: 0)
+            }
+            tableView(table, prefetchRowsAt: paths)
         }
 
         @discardableResult

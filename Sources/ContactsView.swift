@@ -383,6 +383,7 @@ private var funcs: [(String, String, Color, String)] {
                 count: ContactStressFixture.count
             )
             initialLoading = false
+            scheduleContactsPrewarm(directory)
             return
         }
         let contacts = app.contacts
@@ -394,7 +395,34 @@ private var funcs: [(String, String, Color, String)] {
             guard !Task.isCancelled else { return }
             directory = snapshot
             initialLoading = false
+            scheduleContactsPrewarm(snapshot)
         }
+    }
+
+    private func scheduleContactsPrewarm(_ snapshot: ContactDirectorySnapshot) {
+        var avatarPaths: [String] = []
+        avatarPaths.reserveCapacity(96)
+        for section in snapshot.sections {
+            for user in section.users {
+                let path = user.avatarPath
+                if !path.isEmpty {
+                    avatarPaths.append(path)
+                }
+                if avatarPaths.count >= 96 { break }
+            }
+            if avatarPaths.count >= 96 { break }
+        }
+        if !avatarPaths.isEmpty {
+            ImageStore.shared.prefetchAvatars(avatarPaths)
+        }
+        guard let scroll = NativeTopScrollRegistry.shared.contacts else {
+            return
+        }
+        let total = snapshot.sections.reduce(0) { $0 + $1.count }
+        NativeScrollPrewarmer.schedule(
+            scroll,
+            fingerprint: "contacts:\(snapshot.sections.count):\(total):\(keyword)"
+        )
     }
 
     private func updateContactsScrollMask(_ y: CGFloat) {

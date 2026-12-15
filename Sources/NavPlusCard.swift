@@ -50,7 +50,8 @@ struct NativeNavMenuButton: UIViewRepresentable {
         button.setGlassBackground(showsGlassBackground)
         button.menu = UIMenu(
             title: "",
-            preferredElementSize: .medium,
+            // 使用系统大号竖向菜单卡；材质、按压与无障碍仍完全交给 UIKit。
+            preferredElementSize: .large,
             children: items.map { item in
                 UIAction(
                     title: item.title,

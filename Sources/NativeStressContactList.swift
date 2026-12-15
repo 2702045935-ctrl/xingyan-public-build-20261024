@@ -70,10 +70,14 @@ struct NativeStressContactList: UIViewRepresentable {
         collection.backgroundColor = .clear
         collection.alwaysBounceVertical = true
         collection.keyboardDismissMode = .interactive
+        collection.delaysContentTouches = false
+        collection.canCancelContentTouches = true
+        collection.isPrefetchingEnabled = true
         collection.contentInsetAdjustmentBehavior = .never
         collection.showsVerticalScrollIndicator = true
         collection.dataSource = context.coordinator
         collection.delegate = context.coordinator
+        collection.prefetchDataSource = context.coordinator
         collection.register(
             NativeStressContactCell.self,
             forCellWithReuseIdentifier: NativeStressContactCell.reuseIdentifier
@@ -85,6 +89,7 @@ struct NativeStressContactList: UIViewRepresentable {
         )
         context.coordinator.attach(collection)
         context.coordinator.captureDataSignature()
+        schedulePrewarm(collection, coordinator: context.coordinator)
         return collection
     }
 
@@ -99,10 +104,25 @@ struct NativeStressContactList: UIViewRepresentable {
         } else {
             collection.collectionViewLayout.invalidateLayout()
         }
+        schedulePrewarm(collection, coordinator: context.coordinator)
+    }
+
+    private func schedulePrewarm(_ collection: UICollectionView,
+                                 coordinator: Coordinator) {
+        let total = sections.reduce(0) { $0 + $1.count }
+        NativeScrollPrewarmer.schedule(
+            collection,
+            fingerprint: "stress-contacts:\(sections.count):\(total)",
+            runway: { [weak collection, weak coordinator] in
+                guard let collection, let coordinator else { return }
+                coordinator.prewarmContactRunway(in: collection)
+            }
+        )
     }
 
     final class Coordinator: NSObject, UICollectionViewDataSource,
-                             UICollectionViewDelegateFlowLayout {
+                             UICollectionViewDelegateFlowLayout,
+                             UICollectionViewDataSourcePrefetching {
         var parent: NativeStressContactList
         private var dataSignature: [String] = []
 
@@ -195,6 +215,70 @@ struct NativeStressContactList: UIViewRepresentable {
                     ? parent.utilityHeight
                     : parent.rowHeight
             )
+        }
+
+        func collectionView(
+            _ collectionView: UICollectionView,
+            prefetchItemsAt indexPaths: [IndexPath]
+        ) {
+            for indexPath in indexPaths where indexPath.section > 0 {
+                guard let user = parent.sections[indexPath.section - 1]
+                    .user(at: indexPath.item),
+                    !user.avatarPath.isEmpty else { continue }
+                ImageStore.shared.prefetchImage(
+                    user.avatarPath,
+                    maxSide: 150
+                )
+            }
+        }
+
+        func prewarmContactRunway(in collection: UICollectionView) {
+            let visible = collection.indexPathsForVisibleItems.sorted()
+            var targets = Set<IndexPath>()
+            if visible.isEmpty {
+                if collection.numberOfSections > 1 {
+                    let count = collection.numberOfItems(inSection: 1)
+                    for item in 0..<min(count, 18) {
+                        targets.insert(IndexPath(item: item, section: 1))
+                    }
+                }
+            } else {
+                for path in visible {
+                    let count = collection.numberOfItems(
+                        inSection: path.section
+                    )
+                    guard count > 0 else { continue }
+                    let end = min(count - 1, path.item + 18)
+                    if path.item <= end {
+                        for item in path.item...end {
+                            targets.insert(
+                                IndexPath(
+                                    item: item,
+                                    section: path.section
+                                )
+                            )
+                        }
+                    }
+                    let next = path.section + 1
+                    if next < collection.numberOfSections {
+                        let nextCount = collection.numberOfItems(
+                            inSection: next
+                        )
+                        for item in 0..<min(nextCount, 4) {
+                            targets.insert(
+                                IndexPath(item: item, section: next)
+                            )
+                        }
+                    }
+                }
+            }
+            targets.subtract(visible)
+            if !targets.isEmpty {
+                collectionView(
+                    collection,
+                    prefetchItemsAt: targets.sorted()
+                )
+            }
         }
 
         func collectionView(

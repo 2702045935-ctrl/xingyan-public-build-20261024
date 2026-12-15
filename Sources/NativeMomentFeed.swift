@@ -191,6 +191,14 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             mineOnly: mineOnly,
             dayKey: dayKey
         )
+        NativeScrollPrewarmer.schedule(
+            table,
+            fingerprint: "moments:\(moments.count):\(revision):\(mineOnly)",
+            runway: { [weak coordinator = context.coordinator,
+                       weak table] in
+                coordinator?.prewarmFirstDragRunway(in: table)
+            }
+        )
         DispatchQueue.main.async {
             context.coordinator.scheduleVideoActivation(
                 in: controller.tableView,
@@ -240,6 +248,13 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             revision: revision,
             mineOnly: mineOnly,
             dayKey: dayKey
+        )
+        NativeScrollPrewarmer.schedule(
+            controller.tableView,
+            fingerprint: "moments:\(moments.count):\(revision):\(mineOnly)",
+            runway: { [weak coordinator, weak table = controller.tableView] in
+                coordinator?.prewarmFirstDragRunway(in: table)
+            }
         )
         DispatchQueue.main.async {
             coordinator.scheduleVideoActivation(
@@ -411,6 +426,36 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                 at: .middle,
                 animated: true
             )
+        }
+
+        func prewarmFirstDragRunway(in table: UITableView?) {
+            guard let table else { return }
+            let visible = table.indexPathsForVisibleRows ?? []
+            guard let firstVisible = visible.first?.row else { return }
+            let count = usingVirtualSource ? virtualRowCount : items.count
+            guard count > 0 else { return }
+            let start = max(0, firstVisible - 1)
+            let lastVisible = visible.last?.row ?? firstVisible
+            let end = min(count - 1, lastVisible + 2)
+            guard start <= end else { return }
+            let width = max(1, table.bounds.width)
+            for row in start...end {
+                let item: NativeMomentFeedItem?
+                if usingVirtualSource {
+                    item = virtualItem(at: row)
+                } else {
+                    item = items.indices.contains(row) ? items[row] : nil
+                }
+                guard let item else { continue }
+                let key = rowHeightKey(item)
+                if rowHeightCache[key] == nil {
+                    rowHeightCache[key] = measuredHeight(
+                        for: item,
+                        width: width
+                    )
+                }
+                NativeMomentRowCell.prefetch(item.moment)
+            }
         }
 
         private func reportVisibleMoment(in table: UITableView) {

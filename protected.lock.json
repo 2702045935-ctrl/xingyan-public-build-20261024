@@ -53,8 +53,8 @@
     },
     {
       "path": "Sources/NativeChatList.swift",
-      "size": 49628,
-      "sha256": "6a441e8189a3432d159c4d17d2ff70b8b86ca7364820ca86a0a7ebde06d751d5"
+      "size": 50939,
+      "sha256": "521671c5ed96ce719e67a05d67b808e728ebb135418cae959874509ef0724457"
     },
     {
       "path": "Sources/NativeChatRowCell.swift",
@@ -98,13 +98,13 @@
     },
     {
       "path": "Sources/NativeStaticList.swift",
-      "size": 37438,
-      "sha256": "d634c58d3e97d2376c12fbdbd95741a66a728a97bb1dd2deb5bbb07d26c1a5a0"
+      "size": 37852,
+      "sha256": "516462013a5a54dd5eb14a86c36d65ad30dafb555416d351ad7bee810a5ddba7"
     },
     {
       "path": "Sources/NativeMomentFeed.swift",
-      "size": 52819,
-      "sha256": "a08133cf1ddfb56f618e8e6ed74c7c880b66d1d4e5e64a2d8d74404325712b30"
+      "size": 54770,
+      "sha256": "2605f1bf5586c006e21ceb56d46a046e748f215d33254f0bb530b31cb7fdb24a"
     },
     {
       "path": "Sources/NativeMomentRowCell.swift",
