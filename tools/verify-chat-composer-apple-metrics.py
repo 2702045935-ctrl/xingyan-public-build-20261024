@@ -87,6 +87,10 @@ plus_button = CHAT[
     CHAT.index("private var composerPlusButton"):
     CHAT.index("private var activeComposer")
 ]
+plus_icon = CHAT[
+    CHAT.index("private var plusIcon"):
+    CHAT.index("private func quickChip")
+]
 require(
     "private struct ComposerStandaloneGlassButtonStyle: ButtonStyle" in CHAT
     and "configuration.isPressed && !reduceMotion ? 0.94 : 1" in CHAT
@@ -106,6 +110,14 @@ require(
     "the Messages-style plus control must stand alone as a 36pt native "
     "glass circle whose whole surface compresses and springs back with a "
     "44pt hit target instead of living inside the input dock",
+)
+require(
+    'Image(systemName: "plus")' in plus_icon
+    and ".symbolRenderingMode(.monochrome)" in plus_icon
+    and "RemoteImage" not in plus_icon
+    and "app.plusButton" not in plus_icon,
+    "the standalone plus glyph must use the native SF Symbol plus instead "
+    "of a configurable remote image or a custom-drawn substitute",
 )
 require(
     "return .systemFont(ofSize: scaled, weight: .regular)" in (

@@ -6791,24 +6791,13 @@ struct ChatDetailView: View {
         return list.isEmpty ? QuickChip.defaults : list
     }
 
-    @ViewBuilder
     private var plusIcon: some View {
-        let cfg = app.plusButton
-        let side = cfg.size > 0 ? CGFloat(cfg.size) : min(24, L.composerIcon)
-        Group {
-            if !cfg.image.isEmpty {
-                RemoteImage(path: cfg.image, mode: .fit, maxSide: 200)
-                    .frame(width: min(20, max(17, side - 2)),
-                           height: min(20, max(17, side - 2)))
-            } else {
-                Image(systemName: "plus")
-                    .font(.system(size: min(20, max(17, side)),
-                                  weight: .medium))
-                    .foregroundStyle(panel == .plus ? C.green : adaptivePlusInk)
-            }
-        }
-        .frame(width: L.composerIconBox, height: L.composerIconBox)
-        .contentShape(Rectangle())
+        Image(systemName: "plus")
+            .font(.system(size: 18.5, weight: .medium))
+            .symbolRenderingMode(.monochrome)
+            .foregroundStyle(panel == .plus ? C.green : adaptivePlusInk)
+            .frame(width: 28, height: 28)
+            .contentShape(Circle())
     }
 
     private func quickChip(_ c: QuickChip) -> some View {
