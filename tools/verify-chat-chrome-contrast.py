@@ -74,6 +74,21 @@ require(
     and "composerUtilityInk.opacity(0.78)" in CHAT,
     "composer controls must use contrast-selected ink on one clear native glass bar",
 )
+header = CHAT.split("private var whatsAppChatHeader: some View", 1)[1].split(
+    "private var chatTopNavigation: AnyView", 1
+)[0]
+require(
+    "return HStack(spacing: 0)" in header
+    and "Spacer(minLength: 6)" in header
+    and "let groupCount = isGroup && liveGroupMemberCount > 0" in header
+    and "Text(title)" in header
+    and 'Text("（\\(groupCount)）")' in header
+    and "ChatHeaderMoreGlyph(ink: adaptiveTopInk)" in header
+    and "ZStack {" not in header
+    and ".frame(maxWidth: 126)" not in header,
+    "the centered identity control must participate in the header HStack, "
+    "keep the member count inline and use horizontal overflow dots",
+)
 require(
     "python3 tools/verify-chat-chrome-contrast.py" in WORKFLOW,
     "chat chrome contrast regression must run in the iOS gate",

@@ -928,6 +928,23 @@ private struct ChatHeaderGlassGroup<Content: View>: View {
     }
 }
 
+private struct ChatHeaderMoreGlyph: View {
+    let ink: Color
+
+    var body: some View {
+        HStack(spacing: 3.5) {
+            ForEach(0..<3, id: \.self) { _ in
+                Circle()
+                    .fill(ink)
+                    .frame(width: 3.4, height: 3.4)
+            }
+        }
+        .frame(width: 44, height: 44)
+        .contentShape(Rectangle())
+        .accessibilityHidden(true)
+    }
+}
+
 private struct QuickIconButtonStyle: ButtonStyle {
     let ink: Color
 
@@ -2129,118 +2146,17 @@ struct ChatDetailView: View {
 
     private var whatsAppChatHeader: some View {
         let title = loadingAllGroupHistory ? Tr("正在同步全部消息…") : navTitle
-        let displayTitle = isGroup && liveGroupMemberCount > 0
-            && !loadingAllGroupHistory
-            ? "\(title)（\(liveGroupMemberCount)）"
-            : title
+        let groupCount = isGroup && liveGroupMemberCount > 0
+            && !loadingAllGroupHistory ? liveGroupMemberCount : 0
+        let displayTitle = groupCount > 0 ? "\(title)（\(groupCount)）" : title
 
-        return ZStack {
-            HStack(spacing: 8) {
-                if let back = navBackAction {
-                    ChatHeaderGlassGroup(lightInk: topBarUsesLightInk) {
-                        HStack(spacing: 0) {
-                            Button(action: back) {
-                                Image(systemName: "chevron.left")
-                                    .font(.system(size: 18.5, weight: .semibold))
-                                    .foregroundStyle(adaptiveTopInk)
-                                    .frame(width: 44, height: 44)
-                                    .contentShape(Rectangle())
-                            }
-                            .buttonStyle(
-                                ChatHeaderButtonStyle(ink: adaptiveTopInk)
-                            )
-                            .accessibilityLabel(Tr("返回"))
-
-                            if let badge = leftUnreadBadge {
-                                Rectangle()
-                                    .fill(adaptiveTopInk.opacity(0.10))
-                                    .frame(width: 0.5, height: 17)
-                                badge
-                                    .padding(.leading, 3)
-                                    .padding(.trailing, 7)
-                            }
-                        }
-                    }
-                } else {
-                    Color.clear.frame(width: 44, height: 44)
-                }
-
-                Spacer(minLength: 0)
-
+        return HStack(spacing: 0) {
+            if let back = navBackAction {
                 ChatHeaderGlassGroup(lightInk: topBarUsesLightInk) {
                     HStack(spacing: 0) {
-                        if !peerIsBlockedByMe {
-                            Button {
-                                startRealCall(video: true)
-                            } label: {
-                                    Image(systemName: "video")
-                                        .font(.system(size: 17.5, weight: .medium))
-                                        .foregroundStyle(adaptiveTopInk.opacity(0.82))
-                                        .frame(width: 44, height: 44)
-                                        .contentShape(Rectangle())
-                            }
-                            .buttonStyle(
-                                ChatHeaderButtonStyle(ink: adaptiveTopInk)
-                            )
-                            .accessibilityLabel(Tr("视频通话"))
-
-                            Rectangle()
-                                .fill(adaptiveTopInk.opacity(0.10))
-                                .frame(width: 0.5, height: 18)
-
-                            Button {
-                                startRealCall(video: false)
-                            } label: {
-                                Image(systemName: "phone")
-                                    .font(.system(size: 17.5, weight: .medium))
-                                    .foregroundStyle(adaptiveTopInk.opacity(0.82))
-                                    .frame(width: 44, height: 44)
-                                    .contentShape(Rectangle())
-                            }
-                            .buttonStyle(
-                                ChatHeaderButtonStyle(ink: adaptiveTopInk)
-                            )
-                            .accessibilityLabel(Tr("语音通话"))
-
-                            Rectangle()
-                                .fill(adaptiveTopInk.opacity(0.10))
-                                .frame(width: 0.5, height: 18)
-                        }
-
-                        Menu {
-                            Button {
-                                if isGroup { showGroupInfo = true } else { showChatInfo = true }
-                            } label: {
-                                Label(Tr("会话信息"), systemImage: "info.circle")
-                            }
-
-                            if isGroup && !groupAnnouncement.isEmpty {
-                                Button {
-                                    announcePage = groupAnnouncementDocument
-                                    showAnnouncePage = true
-                                } label: {
-                                    Label(Tr("群公告"), systemImage: "megaphone")
-                                }
-                            }
-
-                            Button {
-                                showChatFavorites = true
-                            } label: {
-                                Label(Tr("收藏"), systemImage: "bookmark")
-                            }
-
-                            if isStarWorld {
-                                Button {
-                                    withAnimation(.easeInOut(duration: 0.18)) {
-                                        newsMode.toggle()
-                                    }
-                                } label: {
-                                    Label(Tr("世界"), systemImage: "globe.asia.australia")
-                                }
-                            }
-                        } label: {
-                            Image(systemName: "ellipsis")
-                                .font(.system(size: 16.5, weight: .semibold))
+                        Button(action: back) {
+                            Image(systemName: "chevron.left")
+                                .font(.system(size: 18.5, weight: .semibold))
                                 .foregroundStyle(adaptiveTopInk)
                                 .frame(width: 44, height: 44)
                                 .contentShape(Rectangle())
@@ -2248,10 +2164,23 @@ struct ChatDetailView: View {
                         .buttonStyle(
                             ChatHeaderButtonStyle(ink: adaptiveTopInk)
                         )
-                        .accessibilityLabel(Tr("更多"))
+                        .accessibilityLabel(Tr("返回"))
+
+                        if let badge = leftUnreadBadge {
+                            Rectangle()
+                                .fill(adaptiveTopInk.opacity(0.10))
+                                .frame(width: 0.5, height: 17)
+                            badge
+                                .padding(.leading, 3)
+                                .padding(.trailing, 7)
+                        }
                     }
                 }
+            } else {
+                Color.clear.frame(width: 44, height: 44)
             }
+
+            Spacer(minLength: 6)
 
             ChatHeaderGlassGroup(lightInk: topBarUsesLightInk) {
                 Button {
@@ -2260,18 +2189,32 @@ struct ChatDetailView: View {
                     HStack(spacing: 7) {
                         whatsAppChatAvatar
                             .scaleEffect(0.84)
-                            .frame(width: 29, height: 29)
+                            .frame(width: 32, height: 32)
 
                         VStack(alignment: .leading, spacing: 0.5) {
-                            Text(displayTitle)
-                                .font(pf(15.5, .semibold))
-                                .foregroundStyle(adaptiveTopInk)
-                                .lineLimit(1)
-                                .truncationMode(.tail)
+                            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                                Text(title)
+                                    .font(pf(16, .semibold))
+                                    .foregroundStyle(adaptiveTopInk)
+                                    .lineLimit(1)
+                                    .truncationMode(.tail)
+
+                                if groupCount > 0 {
+                                    Text("（\(groupCount)）")
+                                        .font(pf(12.5, .medium))
+                                        .foregroundStyle(
+                                            adaptiveTopInk.opacity(0.66)
+                                        )
+                                        .lineLimit(1)
+                                        .fixedSize(horizontal: true,
+                                                   vertical: false)
+                                }
+                            }
 
                             if isPeerTyping {
                                 chatTypingIndicator
-                                    .transition(.opacity.combined(with: .move(edge: .top)))
+                                    .transition(.opacity
+                                        .combined(with: .move(edge: .top)))
                             } else if !whatsAppChatSubtitle.isEmpty {
                                 HStack(spacing: 3.5) {
                                     if chatOffline {
@@ -2281,13 +2224,17 @@ struct ChatDetailView: View {
                                     }
                                     Text(whatsAppChatSubtitle)
                                         .lineLimit(1)
+                                        .truncationMode(.tail)
                                 }
                                 .font(pf(10.5, .regular))
-                                .foregroundStyle(adaptiveTopInk.opacity(0.72))
+                                .foregroundStyle(
+                                    adaptiveTopInk.opacity(0.72)
+                                )
                             }
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .padding(.horizontal, 7)
+                    .padding(.horizontal, 8)
                     .frame(height: 44)
                     .contentShape(Capsule())
                 }
@@ -2296,7 +2243,91 @@ struct ChatDetailView: View {
                 )
                 .accessibilityLabel(displayTitle)
             }
-            .frame(maxWidth: 126)
+            .frame(maxWidth: 176)
+
+            Spacer(minLength: 6)
+
+            ChatHeaderGlassGroup(lightInk: topBarUsesLightInk) {
+                HStack(spacing: 0) {
+                    if !peerIsBlockedByMe {
+                        Button {
+                            startRealCall(video: true)
+                        } label: {
+                            Image(systemName: "video")
+                                .font(.system(size: 17.5, weight: .medium))
+                                .foregroundStyle(adaptiveTopInk.opacity(0.82))
+                                .frame(width: 44, height: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(
+                            ChatHeaderButtonStyle(ink: adaptiveTopInk)
+                        )
+                        .accessibilityLabel(Tr("视频通话"))
+
+                        Rectangle()
+                            .fill(adaptiveTopInk.opacity(0.10))
+                            .frame(width: 0.5, height: 18)
+
+                        Button {
+                            startRealCall(video: false)
+                        } label: {
+                            Image(systemName: "phone")
+                                .font(.system(size: 17.5, weight: .medium))
+                                .foregroundStyle(adaptiveTopInk.opacity(0.82))
+                                .frame(width: 44, height: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(
+                            ChatHeaderButtonStyle(ink: adaptiveTopInk)
+                        )
+                        .accessibilityLabel(Tr("语音通话"))
+
+                        Rectangle()
+                            .fill(adaptiveTopInk.opacity(0.10))
+                            .frame(width: 0.5, height: 18)
+                    }
+
+                    Menu {
+                        Button {
+                            if isGroup { showGroupInfo = true } else { showChatInfo = true }
+                        } label: {
+                            Label(Tr("会话信息"), systemImage: "info.circle")
+                        }
+
+                        if isGroup && !groupAnnouncement.isEmpty {
+                            Button {
+                                announcePage = groupAnnouncementDocument
+                                showAnnouncePage = true
+                            } label: {
+                                Label(Tr("群公告"), systemImage: "megaphone")
+                            }
+                        }
+
+                        Button {
+                            showChatFavorites = true
+                        } label: {
+                            Label(Tr("收藏"), systemImage: "bookmark")
+                        }
+
+                        if isStarWorld {
+                            Button {
+                                withAnimation(.easeInOut(duration: 0.18)) {
+                                    newsMode.toggle()
+                                }
+                            } label: {
+                                Label(Tr("世界"),
+                                      systemImage: "globe.asia.australia")
+                            }
+                        }
+                    } label: {
+                        ChatHeaderMoreGlyph(ink: adaptiveTopInk)
+                    }
+                    .buttonStyle(
+                        ChatHeaderButtonStyle(ink: adaptiveTopInk)
+                    )
+                    .accessibilityLabel(Tr("更多"))
+                }
+            }
         }
         .shadow(color: adaptiveTopGlyphShadow, radius: 0.9, x: 0, y: 0.35)
         .padding(.horizontal, 16)
@@ -4063,8 +4094,13 @@ struct ChatDetailView: View {
         if sendingFileProgress != nil && !sendingFileName.isEmpty {
             items.append(NativeGroupItem(id: "native-sending-file", kind: .sendingFile))
         }
-        items.append(NativeGroupItem(id: "__bottom", kind: .bottom))
-        items.append(NativeGroupItem(id: "native-spacer", kind: .spacer))
+        let hasOptimisticTail = !outbox.isEmpty
+            || !sendingMedia.isEmpty
+            || (sendingFileProgress != nil && !sendingFileName.isEmpty)
+        if !hasNewer || hasOptimisticTail {
+            items.append(NativeGroupItem(id: "__bottom", kind: .bottom))
+            items.append(NativeGroupItem(id: "native-spacer", kind: .spacer))
+        }
         return items
     }
 

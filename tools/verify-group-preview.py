@@ -55,8 +55,9 @@ require(
     "groupMemberCount" not in NATIVE
     and "groupMemberCount" not in CHATS
     and 'Text("(\\(liveGroupMemberCount))")' not in DETAIL
-    and '"\\(title)（\\(liveGroupMemberCount)）"' in DETAIL
-    and "Text(displayTitle)" in DETAIL,
+    and 'let displayTitle = groupCount > 0 ? "\\(title)（\\(groupCount)）" : title' in DETAIL
+    and 'Text("（\\(groupCount)）")' in DETAIL
+    and ".accessibilityLabel(displayTitle)" in DETAIL,
     "WeChat chat headers keep the member count inline in Chinese parentheses while conversation rows stay plain",
 )
 require(

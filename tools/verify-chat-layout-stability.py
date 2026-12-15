@@ -224,5 +224,16 @@ require(
     "incoming messages may follow the tail only while the user is actually "
     "within 4pt of the bottom; being the latest sender must never steal the anchor",
 )
+require(
+    "let hasOptimisticTail = !outbox.isEmpty\n"
+    "            || !sendingMedia.isEmpty\n"
+    "            || (sendingFileProgress != nil && !sendingFileName.isEmpty)\n"
+    "        if !hasNewer || hasOptimisticTail {\n"
+    "            items.append(NativeGroupItem(id: \"__bottom\", kind: .bottom))\n"
+    "            items.append(NativeGroupItem(id: \"native-spacer\", kind: .spacer))\n"
+    "        }" in CHAT,
+    "a paginated browsing window must not render the composer's blank tail "
+    "spacer between old messages and the next newer page",
+)
 
 print("chat-layout-stability: passed")

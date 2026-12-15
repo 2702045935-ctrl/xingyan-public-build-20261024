@@ -235,7 +235,9 @@ require(
     "file cards must open both remote and inline test documents",
 )
 require(
-    'Image(systemName: "ellipsis")' in CHAT
+    "private struct ChatHeaderMoreGlyph: View" in CHAT
+    and "ChatHeaderMoreGlyph(ink: adaptiveTopInk)" in CHAT
+    and "HStack(spacing: 3.5)" in CHAT
     and ".font(.system(size: 18, weight: .semibold))" in CHAT
     and ".frame(width: 44, height: 44)" in CHAT,
     "the chat overflow control must use restrained dots in a 44pt hit target",
