@@ -326,6 +326,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
         private let bottomEdgeBlur = NativeChatEdgeBlurView(edge: .bottom)
         private var topEdgeBlurHeight: NSLayoutConstraint?
         private var bottomEdgeBlurHeight: NSLayoutConstraint?
+        private var lightEdgeBlurShown = false
 
         init(parent: NativeChatTimeline) {
             self.parent = parent
@@ -451,7 +452,8 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             min(104, max(40, reservedInset + 12))
         }
 
-        private func updateEdgeBlurVisibility(_ scroll: UIScrollView) {
+        private func updateEdgeBlurVisibility(_ scroll: UIScrollView,
+                                              active: Bool? = nil) {
             let topOverlap = max(
                 0,
                 scroll.contentOffset.y + scroll.adjustedContentInset.top
@@ -463,8 +465,58 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                     - scroll.bounds.height
                     - scroll.contentOffset.y
             )
-            topEdgeBlur.alpha = min(1, topOverlap / 18)
-            bottomEdgeBlur.alpha = min(1, bottomOverlap / 18)
+            let topTarget = min(1, topOverlap / 18)
+            let bottomTarget = min(1, bottomOverlap / 18)
+            let moving = active ?? (
+                scroll.isDragging
+                    || scroll.isTracking
+                    || scroll.isDecelerating
+            )
+            // Light chat only shows the translucent scroll-edge material while
+            // the user is moving the conversation. At rest both edges return
+            // to zero so the original canvas/wallpaper stays untouched. Dark
+            // chat keeps its existing behavior.
+            let lightScrollOnly = parent.dark != true
+            if lightScrollOnly {
+                let shouldShow = moving && (topTarget > 0 || bottomTarget > 0)
+                if !shouldShow {
+                    let needsFade = lightEdgeBlurShown
+                        || topEdgeBlur.alpha > 0.001
+                        || bottomEdgeBlur.alpha > 0.001
+                    lightEdgeBlurShown = false
+                    guard needsFade else { return }
+                    UIView.animate(
+                        withDuration: 0.16,
+                        delay: 0,
+                        options: [.beginFromCurrentState,
+                                  .allowUserInteraction]
+                    ) {
+                        self.topEdgeBlur.alpha = 0
+                        self.bottomEdgeBlur.alpha = 0
+                    }
+                    return
+                }
+                let targets = {
+                    self.topEdgeBlur.alpha = topTarget
+                    self.bottomEdgeBlur.alpha = bottomTarget
+                }
+                if !lightEdgeBlurShown {
+                    UIView.animate(
+                        withDuration: 0.12,
+                        delay: 0,
+                        options: [.beginFromCurrentState,
+                                  .allowUserInteraction],
+                        animations: targets
+                    )
+                } else {
+                    targets()
+                }
+                lightEdgeBlurShown = true
+                return
+            }
+            lightEdgeBlurShown = false
+            topEdgeBlur.alpha = topTarget
+            bottomEdgeBlur.alpha = bottomTarget
         }
 
         func scrollToID(_ id: String,
@@ -1017,8 +1069,8 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             scroll.bounces = enabled
         }
 
-        private func updateEdgeFade(_ scroll: UIScrollView, active _: Bool) {
-            updateEdgeBlurVisibility(scroll)
+        private func updateEdgeFade(_ scroll: UIScrollView, active: Bool) {
+            updateEdgeBlurVisibility(scroll, active: active)
             if let collection = scroll as? UICollectionView {
                 updateViewportFeather(collection)
             }

@@ -50,11 +50,27 @@ require(
     and "UIColor.white.withAlphaComponent(0.42).cgColor" in TIMELINE
     and "gradientMask.colors = [strong, soft, clear, clear]" in TIMELINE
     and "gradientMask.colors = [clear, clear, soft, strong]" in TIMELINE
-    and "topEdgeBlur.alpha = min(1, topOverlap / 18)" in TIMELINE
-    and "bottomEdgeBlur.alpha = min(1, bottomOverlap / 18)" in TIMELINE
+    and "let topTarget = min(1, topOverlap / 18)" in TIMELINE
+    and "let bottomTarget = min(1, bottomOverlap / 18)" in TIMELINE
     and "CADisplayLink" not in TIMELINE,
     "chat must mask a separate native ultra-thin blur container so the edge "
     "never paints a solid band, with no continuously-driven animation",
+)
+require(
+    "private var lightEdgeBlurShown = false" in TIMELINE
+    and "let lightScrollOnly = parent.dark != true" in TIMELINE
+    and "let moving = active ?? (" in TIMELINE
+    and "let shouldShow = moving && (topTarget > 0 || bottomTarget > 0)"
+    in TIMELINE
+    and "self.topEdgeBlur.alpha = 0" in TIMELINE
+    and "self.bottomEdgeBlur.alpha = 0" in TIMELINE
+    and "self.topEdgeBlur.alpha = topTarget" in TIMELINE
+    and "self.bottomEdgeBlur.alpha = bottomTarget" in TIMELINE
+    and "updateEdgeBlurVisibility(scroll, active: active)" in TIMELINE
+    and "private func updateEdgeFade(_ scroll: UIScrollView, active: Bool)"
+    in TIMELINE,
+    "light chat must show the same translucent edge material on both sides only "
+    "while the conversation is moving, then reveal the original canvas at rest",
 )
 require(
     "private let edgeFeather = CAGradientLayer()" in TIMELINE

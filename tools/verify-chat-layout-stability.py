@@ -195,8 +195,8 @@ require(
     "finish without affecting ordinary list avatars",
 )
 require(
-    "private func updateEdgeFade(_ scroll: UIScrollView, active _: Bool)" in NATIVE
-    and "updateEdgeBlurVisibility(scroll)" in NATIVE
+    "private func updateEdgeFade(_ scroll: UIScrollView, active: Bool)" in NATIVE
+    and "updateEdgeBlurVisibility(scroll, active: active)" in NATIVE
     and "private func updateViewportFeather(_ collection: UICollectionView)" in NATIVE
     and "edgeFeather.locations = [0, 0.014, 0.07, 0.88, 0.986, 1]" in NATIVE
     and "updateEdgeFade(scrollView, active: active)" in NATIVE
