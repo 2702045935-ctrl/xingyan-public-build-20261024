@@ -2066,6 +2066,9 @@ enum L10n {
         "展开群公告": "Expand group notice",
         "收起群公告": "Collapse group notice",
         "关闭群公告": "Dismiss group notice",
+        "未读消息": "Unread Messages",
+        "没有未读消息": "No Unread Messages",
+        "所有会话都已读完": "All conversations are caught up",
 
     ]
 

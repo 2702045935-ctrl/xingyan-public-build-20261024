@@ -14,6 +14,7 @@ struct MainTabView: View {
     @State private var mountedTabs: Set<Int> = [0]
     @State private var shownCrash = false
     @State private var showAccountSidebar = false
+    @State private var showUnreadAggregate = false
     @State private var lowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
     @State private var thermalState = ProcessInfo.processInfo.thermalState
     @State private var dockVideoPreview: FeedItem?
@@ -122,7 +123,10 @@ struct MainTabView: View {
                              meDot: app.showDot("me", auto: false),
                              avatarPath: tabAvatarPath,
                              surface: C.tabBg,
-                             onVideoPreview: handleVideoDockPreview)
+                             onVideoPreview: handleVideoDockPreview,
+                             onUnreadLongPress: {
+                                 showUnreadAggregate = true
+                             })
                     .frame(height: SolidNativeTabBar.standardHeight + L.safeBottom)
                     .offset(y: L.safeBottom)
                     .ignoresSafeArea(edges: .bottom)
@@ -206,6 +210,10 @@ struct MainTabView: View {
             }
         )) {
             CrashLogView()
+        }
+        .sheet(isPresented: $showUnreadAggregate) {
+            UnreadAggregateSheet()
+                .environmentObject(app)
         }
         .overlay(CallDialogOverlay())
         .overlay(OtherLoginCard().environmentObject(app))

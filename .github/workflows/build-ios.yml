@@ -179,6 +179,7 @@ jobs:
           python3 tools/verify-interaction-kernel.py
           python3 tools/verify-chat-first-frame-stability.py
           python3 tools/verify-floating-chat-pip.py
+          python3 tools/verify-unread-aggregate.py
           python3 tools/verify-first-frame-appearance.py
           python3 tools/verify-chat-message-system-layout.py
           python3 tools/verify-chat-semantic-red.py

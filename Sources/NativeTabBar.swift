@@ -474,9 +474,11 @@ struct SolidNativeTabBar: View {
     let avatarPath: String
     let surface: Color
     var onVideoPreview: ((Bool) -> Void)? = nil
+    var onUnreadLongPress: (() -> Void)? = nil
 
     @State private var videoPreviewHeld = false
     @State private var suppressVideoTap = false
+    @State private var unreadLongPressAt = Date.distantPast
 
     private var titles: [String] {
         [C.tabText0, C.tabText1, C.tabTextVideo, C.tabText2, C.tabText3]
@@ -573,36 +575,66 @@ struct SolidNativeTabBar: View {
             )
             .accessibilityLabel(titles[index])
             .accessibilityAddTraits(selected ? .isSelected : [])
+        } else if index == 0 {
+            Button {
+                if Date().timeIntervalSince(unreadLongPressAt) < 0.9 {
+                    return
+                }
+                SystemHaptics.selection()
+                selection = index
+            } label: {
+                standardTabLabel(index, selected: selected)
+            }
+            .buttonStyle(.plain)
+            .onLongPressGesture(
+                minimumDuration: 0.42,
+                maximumDistance: 30,
+                perform: {
+                    unreadLongPressAt = Date()
+                    SystemHaptics.light()
+                    onUnreadLongPress?()
+                }
+            )
+            .accessibilityLabel(titles[index])
+            .accessibilityAddTraits(selected ? .isSelected : [])
+            .accessibilityAction(named: Text(Tr("未读消息"))) {
+                onUnreadLongPress?()
+            }
         } else {
             Button {
                 SystemHaptics.selection()
                 selection = index
             } label: {
-                VStack(spacing: 2) {
-                    ZStack(alignment: .topTrailing) {
-                        tabGlyph(index, selected: selected)
-
-                        badgeView(index)
-                    }
-                    .frame(width: L.tabIcon + 16, height: L.tabIcon + 2)
-
-                    Text(titles[index])
-                        .font(.system(size: L.tabLabel,
-                                      weight: selected ? .medium : .regular))
-                        .foregroundStyle(selected
-                                         ? NativeTabBarVisual.selectedInk
-                                         : NativeTabBarVisual.normalGlyphInk)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.82)
-                        .frame(height: max(12, L.tabLabel + 2))
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .contentShape(Rectangle())
+                standardTabLabel(index, selected: selected)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(titles[index])
             .accessibilityAddTraits(selected ? .isSelected : [])
         }
+    }
+
+    private func standardTabLabel(_ index: Int,
+                                  selected: Bool) -> some View {
+        VStack(spacing: 2) {
+            ZStack(alignment: .topTrailing) {
+                tabGlyph(index, selected: selected)
+
+                badgeView(index)
+            }
+            .frame(width: L.tabIcon + 16, height: L.tabIcon + 2)
+
+            Text(titles[index])
+                .font(.system(size: L.tabLabel,
+                              weight: selected ? .medium : .regular))
+                .foregroundStyle(selected
+                                 ? NativeTabBarVisual.selectedInk
+                                 : NativeTabBarVisual.normalGlyphInk)
+                .lineLimit(1)
+                .minimumScaleFactor(0.82)
+                .frame(height: max(12, L.tabLabel + 2))
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contentShape(Rectangle())
     }
 
     private func icon(_ index: Int, selected: Bool) -> UIImage {
