@@ -1140,7 +1140,7 @@ private struct ComposerStandaloneGlassButtonStyle: ButtonStyle {
     }
 }
 
-private struct NativeGlassPlusButton: UIViewRepresentable {
+private struct NativeSystemGlassPlusButton: UIViewRepresentable {
     let active: Bool
     let ink: UIColor
     let action: () -> Void
@@ -7414,7 +7414,7 @@ struct ChatDetailView: View {
     @ViewBuilder
     private var composerPlusControl: some View {
         if #available(iOS 26.0, *) {
-            NativeGlassPlusButton(
+            NativeSystemGlassPlusButton(
                 active: panel == .plus,
                 ink: UIColor(panel == .plus ? C.green : composerUtilityInk)
             ) {
