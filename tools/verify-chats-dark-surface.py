@@ -28,8 +28,8 @@ require(
     and ".background(chatsTopFill.ignoresSafeArea())" in CHATS
     and "private var chatsRowFill: Color" in CHATS
     and "Color(uiColor: .secondarySystemGroupedBackground)" in CHATS
-    and "chatsIsDark\n            ? C.chatRowBg" in CHATS
-    and "let rowBg = isDark\n            ? UIColor(C.chatRowBg)\n            : UIColor.secondarySystemGroupedBackground" in CHATS
+    and "chatsIsDark\n            ? Color(hex: 0x191919)" in CHATS
+    and "let rowBg = isDark\n            ? UIColor(hex: 0x191919)\n            : UIColor.secondarySystemGroupedBackground" in CHATS
     and "AppInfo.isIPhoneAir" not in CHATS,
     "dark masks must share the #191919 conversation canvas without glow",
 )
