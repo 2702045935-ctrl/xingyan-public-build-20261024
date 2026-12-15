@@ -179,9 +179,16 @@ require(
 require(
     "private var holdToTalkIdleFill: Color" in SEARCH
     and "Color.dyn(0xFFFFFF, 0x000000)" in SEARCH
-    and ": [holdToTalkIdleFill,\n                                              holdToTalkIdleFill]" in SEARCH,
-    "the search hold-to-talk capsule must use system white in light and "
-    "Apple black in dark mode",
+    and "[holdToTalkIdleFill," in SEARCH
+    and "holdToTalkIdleFill])," in SEARCH
+    and "min(178, max(156, L.width * 0.44))" in SEARCH
+    and "voiceCancel ? 0.966 : (voiceHolding ? 0.975 : 1)" in SEARCH
+    and "GroupInviteVisual.accent" in SEARCH
+    and "Color(hex: 0xE5484D)" in SEARCH
+    and ".interactiveSpring(" in SEARCH,
+    "the search hold-to-talk capsule must stay compact and centered with "
+    "system white/black idle fill, jade listening, restrained red cancel "
+    "and one native spring instead of a squashed multi-layer pill",
 )
 
 print("handfeel: passed")

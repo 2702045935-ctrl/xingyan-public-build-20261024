@@ -17,37 +17,18 @@ struct VideoShareSheet: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ZStack {
-                Text(Tr("分享到"))
-                    .font(pf(17, .semibold))
-                    .foregroundColor(C.label)
-                HStack {
-                    Spacer(minLength: 0)
-                    Button { dismiss() } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(C.subLabel)
-                            .frame(width: 36, height: 36)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Tr("关闭"))
-                }
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 10)
-            .padding(.bottom, 8)
+            VideoShareTopBar(title: "分享到") { dismiss() }
 
             ScrollView(showsIndicators: false) {
-                VStack(spacing: 14) {
+                VStack(spacing: 0) {
                     SharePreviewCard {
-                        HStack(spacing: 11) {
+                        HStack(spacing: 12) {
                             RemoteImage(path: item.cover ?? "",
                                         icon: "play.rectangle.fill",
                                         mode: .fill, maxSide: 360)
-                                .frame(width: 54, height: 54)
+                                .frame(width: 50, height: 50)
                                 .clipShape(RoundedRectangle(
-                                    cornerRadius: 8,
+                                    cornerRadius: 10,
                                     style: .continuous
                                 ))
                             VStack(alignment: .leading, spacing: 4) {
@@ -68,125 +49,76 @@ struct VideoShareSheet: View {
                             Spacer(minLength: 0)
                         }
                     }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 12)
+                    .padding(.bottom, 12)
 
-                    LazyVGrid(
-                        columns: Array(
-                            repeating: GridItem(.flexible(), spacing: 8),
-                            count: 4
-                        ),
-                        spacing: 14
+                    VideoShareSectionHeader(title: "分享")
+                    VideoShareActionRow(
+                        title: "转发给朋友",
+                        symbol: "message.fill",
+                        tint: ShareSheetTheme.accent
                     ) {
-                        ShareActionTile(
-                            title: "转发给朋友",
-                            symbol: "message.fill",
-                            tint: Color(hex: 0x07C160)
-                        ) {
-                            dismiss()
-                            onForward?()
-                        }
-                        ShareActionTile(
-                            title: "分享到生活圈",
-                            symbol: "camera.fill",
-                            tint: Color(hex: 0x07C160)
-                        ) {
-                            dismiss()
-                            onToMoments?()
-                        }
-                        ShareActionTile(
-                            title: item.favorited == true ? "已收藏" : "收藏",
-                            symbol: item.favorited == true
-                                ? "star.fill" : "star",
-                            tint: Color(hex: 0xF2B43A)
-                        ) {
-                            dismiss()
-                            onFavorite?()
-                        }
-                        ShareActionTile(
-                            title: "复制链接",
-                            symbol: "link",
-                            tint: Color(hex: 0x2F80ED)
-                        ) {
-                            UIPasteboard.general.string = link
-                            app.show(Tr("链接已复制，可以去聊天里粘贴"))
-                            dismiss()
-                        }
-                        ShareActionTile(
-                            title: "保存本地",
-                            symbol: "arrow.down.to.line.compact",
-                            tint: Color(hex: 0x8E8E93)
-                        ) {
-                            dismiss()
-                            onSaveLocal?()
-                        }
+                        dismiss()
+                        onForward?()
+                    }
+                    VideoShareActionRow(
+                        title: "分享到生活圈",
+                        symbol: "camera.fill",
+                        tint: ShareSheetTheme.accent
+                    ) {
+                        dismiss()
+                        onToMoments?()
+                    }
+                    VideoShareActionRow(
+                        title: "复制链接",
+                        symbol: "link"
+                    ) {
+                        UIPasteboard.general.string = link
+                        app.show(Tr("链接已复制，可以去聊天里粘贴"))
+                        dismiss()
                     }
 
-                    VStack(spacing: 0) {
-                        textRow("举报", "exclamationmark.bubble") {
-                            dismiss()
-                            app.show(Tr("已提交举报，我们会尽快核实"))
-                        }
-                        HairLine(inset: 16)
-                        textRow("不感兴趣", "hand.thumbsdown") {
-                            dismiss()
-                            onHide?()
-                        }
+                    VideoShareSectionHeader(title: "更多")
+                    VideoShareActionRow(
+                        title: item.favorited == true ? "已收藏" : "收藏",
+                        symbol: item.favorited == true
+                            ? "star.fill" : "star",
+                        completed: item.favorited == true,
+                        showsChevron: item.favorited != true
+                    ) {
+                        dismiss()
+                        onFavorite?()
                     }
-                    .background(
-                        C.cardBg,
-                        in: RoundedRectangle(cornerRadius: 12,
-                                             style: .continuous)
-                    )
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 12,
-                                         style: .continuous)
-                            .stroke(C.hairline, lineWidth: 0.6)
+                    VideoShareActionRow(
+                        title: "保存本地",
+                        symbol: "arrow.down.to.line.compact"
+                    ) {
+                        dismiss()
+                        onSaveLocal?()
+                    }
+                    VideoShareActionRow(
+                        title: "举报",
+                        symbol: "exclamationmark.bubble"
+                    ) {
+                        dismiss()
+                        app.show(Tr("已提交举报，我们会尽快核实"))
+                    }
+                    VideoShareActionRow(
+                        title: "不感兴趣",
+                        symbol: "hand.thumbsdown"
+                    ) {
+                        dismiss()
+                        onHide?()
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 2)
-                .padding(.bottom, 14)
+                .padding(.bottom, max(18, L.safeBottom))
             }
-
-            Button { dismiss() } label: {
-                Text(Tr("取消"))
-                    .font(pf(16, .medium))
-                    .foregroundColor(C.label)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 52)
-                    .background {
-                        RoundedRectangle(cornerRadius: 12,
-                                         style: .continuous)
-                            .fill(C.cardBg)
-                    }
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 12,
-                                         style: .continuous)
-                            .stroke(C.hairline, lineWidth: 0.6)
-                    }
-            }
-            .buttonStyle(.plain)
-            .padding(.horizontal, 12)
-            .padding(.bottom, max(10, L.safeBottom))
         }
         .background(ShareSheetTheme.pageBackdrop(scheme).ignoresSafeArea())
         .presentationDragIndicator(.hidden)
         .presentationDetents([.fraction(0.76), .large])
     }
-
-    private func textRow(_ title: String, _ symbol: String, _ run: @escaping () -> Void) -> some View {
-        Button(action: run) {
-            HStack(spacing: 10) {
-                Image(systemName: symbol).font(.system(size: 16)).foregroundColor(C.subLabel).frame(width: 24)
-                Text(Tr(title)).font(pf(16)).foregroundColor(C.label)
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 16)
-            .frame(height: 52)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-
 }
 
 public struct VideoForwardPicker: View {
@@ -614,6 +546,143 @@ private struct VideoForwardPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .opacity(configuration.isPressed ? 0.58 : 1)
+            .animation(
+                .easeOut(duration: 0.10),
+                value: configuration.isPressed
+            )
+    }
+}
+
+private struct VideoShareTopBar: View {
+    let title: String
+    let onCancel: () -> Void
+
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        ZStack {
+            Text(Tr(title))
+                .font(pf(17, .semibold))
+                .foregroundStyle(ShareSheetTheme.ink(scheme))
+
+            HStack(spacing: 0) {
+                Button(action: onCancel) {
+                    Text(Tr("取消"))
+                        .font(pf(16))
+                        .foregroundStyle(ShareSheetTheme.ink(scheme))
+                        .frame(
+                            minWidth: 62,
+                            minHeight: 44,
+                            alignment: .leading
+                        )
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Tr("取消"))
+
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 16)
+        }
+        .frame(height: 44)
+        .background(ShareSheetTheme.chrome(scheme))
+    }
+}
+
+private struct VideoShareSectionHeader: View {
+    let title: String
+
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Text(Tr(title))
+                .font(pf(13))
+                .foregroundStyle(ShareSheetTheme.secondaryInk(scheme))
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 16)
+        .frame(height: 33)
+        .background(ShareSheetTheme.chrome(scheme))
+    }
+}
+
+private struct VideoShareActionRow: View {
+    let title: String
+    let symbol: String
+    var tint: Color? = nil
+    var completed: Bool = false
+    var showsChevron: Bool = true
+    let action: () -> Void
+
+    @Environment(\.colorScheme) private var scheme
+
+    private var resolvedTint: Color {
+        if completed { return ShareSheetTheme.accent }
+        return tint ?? ShareSheetTheme.secondaryInk(scheme)
+    }
+
+    var body: some View {
+        Button {
+            UISelectionFeedbackGenerator().selectionChanged()
+            action()
+        } label: {
+            HStack(spacing: 12) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .fill(
+                            resolvedTint.opacity(
+                                scheme == .dark ? 0.20 : 0.11
+                            )
+                        )
+                    Image(systemName: symbol)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(resolvedTint)
+                }
+                .frame(width: 32, height: 32)
+
+                Text(Tr(title))
+                    .font(pf(16))
+                    .foregroundStyle(ShareSheetTheme.ink(scheme))
+                    .lineLimit(1)
+
+                Spacer(minLength: 8)
+
+                if completed {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(ShareSheetTheme.accent)
+                        .frame(width: 22, height: 22)
+                } else if showsChevron {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(C.subLabel.opacity(0.68))
+                }
+            }
+            .padding(.horizontal, 16)
+            .frame(minHeight: 58)
+            .background(ShareSheetTheme.canvas(scheme))
+            .overlay(alignment: .bottom) {
+                Rectangle()
+                    .fill(ShareSheetTheme.rule(scheme))
+                    .frame(height: 0.5)
+                    .padding(.leading, 60)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(VideoShareRowPressStyle())
+    }
+}
+
+private struct VideoShareRowPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .overlay {
+                Color.primary
+                    .opacity(configuration.isPressed ? 0.045 : 0)
+                    .allowsHitTesting(false)
+            }
+            .opacity(configuration.isPressed ? 0.86 : 1)
             .animation(
                 .easeOut(duration: 0.10),
                 value: configuration.isPressed

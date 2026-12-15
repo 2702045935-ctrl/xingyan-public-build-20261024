@@ -213,11 +213,11 @@ struct ShareFile: Identifiable {
 }
 
 /// Shared visual language for every outbound share surface in the app.
-/// The hierarchy follows WeChat: compact preview, a single action grid,
-/// then one separated cancel action.
+/// It mirrors 发起群聊: quiet page chrome, grouped sections, flat rows and
+/// one jade primary action.
 enum ShareSheetTheme {
     static let wechatGreen = Color.dyn(0x07C160, 0x2ABE72)
-    static var accent: Color { wechatGreen }
+    static var accent: Color { GroupInviteVisual.accent }
     static var secondaryAccent: Color { Color.dyn(0x576B95, 0x7D90A9) }
 
     static func page(_ scheme: ColorScheme) -> Color {
@@ -231,6 +231,14 @@ enum ShareSheetTheme {
 
     static func card(_ scheme: ColorScheme) -> Color {
         C.cardBg
+    }
+
+    static func chrome(_ scheme: ColorScheme) -> Color {
+        Color.dyn(0xF2F2F7, 0x151517)
+    }
+
+    static func rule(_ scheme: ColorScheme) -> Color {
+        Color.dyn(0xE5E5E5, 0x2C2C2E)
     }
 
     static func ink(_ scheme: ColorScheme) -> Color {
@@ -263,15 +271,155 @@ struct SharePreviewCard<Content: View>: View {
 
     var body: some View {
         content
-            .padding(12)
+            .padding(14)
             .background(
                 C.cardBg,
-                in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                in: RoundedRectangle(cornerRadius: 20, style: .continuous)
             )
             .overlay {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
                     .stroke(C.hairline, lineWidth: 0.6)
             }
+    }
+}
+
+struct ShareTopBar: View {
+    let title: String
+    let onCancel: () -> Void
+
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        ZStack {
+            Text(Tr(title))
+                .font(pf(17, .semibold))
+                .foregroundStyle(ShareSheetTheme.ink(scheme))
+
+            HStack(spacing: 0) {
+                Button(action: onCancel) {
+                    Text(Tr("取消"))
+                        .font(pf(16))
+                        .foregroundStyle(ShareSheetTheme.ink(scheme))
+                        .frame(
+                            minWidth: 62,
+                            minHeight: 44,
+                            alignment: .leading
+                        )
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Tr("取消"))
+
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 16)
+        }
+        .frame(height: 44)
+        .background(ShareSheetTheme.chrome(scheme))
+    }
+}
+
+struct ShareSectionHeader: View {
+    let title: String
+
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Text(Tr(title))
+                .font(pf(13))
+                .foregroundStyle(ShareSheetTheme.secondaryInk(scheme))
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 16)
+        .frame(height: 33)
+        .background(ShareSheetTheme.chrome(scheme))
+    }
+}
+
+struct ShareActionRow: View {
+    let title: String
+    var subtitle: String? = nil
+    let symbol: String
+    var tint: Color? = nil
+    var busy: Bool = false
+    var completed: Bool = false
+    var showsChevron: Bool = true
+    let action: () -> Void
+
+    @Environment(\.colorScheme) private var scheme
+
+    private var resolvedTint: Color {
+        if completed { return GroupInviteVisual.accent }
+        return tint ?? ShareSheetTheme.secondaryInk(scheme)
+    }
+
+    var body: some View {
+        Button {
+            guard !busy else { return }
+            UISelectionFeedbackGenerator().selectionChanged()
+            action()
+        } label: {
+            HStack(spacing: 12) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .fill(
+                            resolvedTint.opacity(
+                                scheme == .dark ? 0.20 : 0.11
+                            )
+                        )
+                    if busy {
+                        ProgressView()
+                            .controlSize(.mini)
+                            .tint(resolvedTint)
+                    } else {
+                        Image(systemName: symbol)
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(resolvedTint)
+                    }
+                }
+                .frame(width: 32, height: 32)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(Tr(title))
+                        .font(pf(16))
+                        .foregroundStyle(C.label)
+                        .lineLimit(1)
+                    if let subtitle, !subtitle.isEmpty {
+                        Text(Tr(subtitle))
+                            .font(pf(12))
+                            .foregroundStyle(C.subLabel)
+                            .lineLimit(1)
+                    }
+                }
+
+                Spacer(minLength: 8)
+
+                if completed {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(GroupInviteVisual.accent)
+                        .frame(width: 22, height: 22)
+                } else if showsChevron {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(C.subLabel.opacity(0.68))
+                }
+            }
+            .padding(.horizontal, 16)
+            .frame(minHeight: 58)
+            .background(C.pageBg)
+            .overlay(alignment: .bottom) {
+                Rectangle()
+                    .fill(ShareSheetTheme.rule(scheme))
+                    .frame(height: 0.5)
+                    .padding(.leading, 60)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MenuPressStyle())
+        .disabled(busy)
+        .accessibilityLabel(Text(Tr(title)))
     }
 }
 
@@ -452,21 +600,24 @@ struct ShareSheet: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            header
+            ShareTopBar(title: "分享到") { dismiss() }
             ScrollView(showsIndicators: false) {
-                VStack(spacing: 16) {
+                VStack(spacing: 0) {
                     preview
-                    actionGrid
+                        .padding(.horizontal, 16)
+                        .padding(.top, 12)
+                        .padding(.bottom, 12)
+                    ShareSectionHeader(title: "分享")
+                    shareRows
+                    ShareSectionHeader(title: "其他")
+                    quickRows
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 2)
-                .padding(.bottom, 14)
+                .padding(.bottom, max(18, L.safeBottom))
             }
-            cancelButton
         }
         .background(ShareSheetTheme.pageBackdrop(scheme).ignoresSafeArea())
         .presentationDragIndicator(.hidden)
-        .presentationDetents([.height(430)])
+        .presentationDetents([.fraction(0.64), .large])
         .sheet(isPresented: $showForward) {
             ForwardPickerView(items: forwardPayload) {
                 dismiss()
@@ -477,31 +628,6 @@ struct ShareSheet: View {
         }
     }
 
-    private var header: some View {
-        ZStack {
-            Text(Tr("分享到"))
-                .font(pf(17, .semibold))
-                .foregroundStyle(ShareSheetTheme.ink(scheme))
-                .frame(maxWidth: .infinity)
-
-            HStack {
-                Spacer(minLength: 0)
-                Button { dismiss() } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(ShareSheetTheme.secondaryInk(scheme))
-                        .frame(width: 36, height: 36)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Tr("关闭"))
-            }
-        }
-        .padding(.horizontal, 18)
-        .padding(.top, 10)
-        .padding(.bottom, 12)
-    }
-
     private var preview: some View {
         SharePreviewCard {
             HStack(spacing: 13) {
@@ -509,8 +635,8 @@ struct ShareSheet: View {
                     Image(uiImage: image)
                         .resizable()
                         .scaledToFill()
-                        .frame(width: 54, height: 54)
-                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .frame(width: 50, height: 50)
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 } else if let remoteImageURL {
                     AsyncImage(url: remoteImageURL) { phase in
                         if let value = phase.image {
@@ -519,11 +645,11 @@ struct ShareSheet: View {
                             previewPlaceholder
                         }
                     }
-                    .frame(width: 54, height: 54)
-                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .frame(width: 50, height: 50)
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 } else {
                     previewPlaceholder
-                        .frame(width: 54, height: 54)
+                        .frame(width: 50, height: 50)
                 }
 
                 VStack(alignment: .leading, spacing: 4) {
@@ -544,7 +670,7 @@ struct ShareSheet: View {
 
     private var previewPlaceholder: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .fill(C.controlSurface)
             Image(systemName: previewSymbol)
                 .font(.system(size: 22, weight: .medium))
@@ -552,86 +678,63 @@ struct ShareSheet: View {
         }
     }
 
-    private var actionGrid: some View {
-        LazyVGrid(
-            columns: Array(
-                repeating: GridItem(.flexible(), spacing: 8),
-                count: 4
-            ),
-            spacing: 14
+    @ViewBuilder
+    private var shareRows: some View {
+        ShareActionRow(
+            title: "发送给朋友",
+            symbol: "message.fill",
+            tint: GroupInviteVisual.accent,
+            busy: preparingForward
         ) {
-            ShareActionTile(
-                title: "发送给朋友",
-                symbol: "message.fill",
-                tint: ShareSheetTheme.wechatGreen,
-                busy: preparingForward
-            ) {
-                prepareForward()
-            }
+            prepareForward()
+        }
 
-            ShareActionTile(
-                title: favorited ? "已收藏" : "收藏",
-                symbol: favorited ? "star.fill" : "star",
-                tint: Color(hex: 0xF2B43A)
-            ) {
-                favoriteContent()
-            }
-
-            if copyText != nil {
-                ShareActionTile(
-                    title: copied ? "已复制" : "复制内容",
-                    symbol: copied ? "checkmark" : "doc.on.doc",
-                    tint: Color(hex: 0x2F80ED)
-                ) {
-                    UIPasteboard.general.string = copyText
-                    withAnimation(.easeOut(duration: 0.16)) { copied = true }
-                    SystemHaptics.success()
-                }
-            }
-
-            if image != nil {
-                ShareActionTile(
-                    title: saved ? "已保存" : "保存图片",
-                    symbol: saved ? "checkmark" : "arrow.down.to.line.compact",
-                    tint: Color(hex: 0x34C759)
-                ) {
-                    guard let image else { return }
-                    UIImageWriteToSavedPhotosAlbum(image, nil, nil, nil)
-                    withAnimation(.easeOut(duration: 0.16)) { saved = true }
-                    SystemHaptics.success()
-                }
-            }
-
-            ShareActionTile(
-                title: "更多",
-                symbol: "ellipsis",
-                tint: Color(hex: 0x8E8E93)
-            ) {
-                presentSystemShare()
-            }
+        ShareActionRow(
+            title: "更多",
+            subtitle: "系统分享",
+            symbol: "square.and.arrow.up"
+        ) {
+            presentSystemShare()
         }
     }
 
-    private var cancelButton: some View {
-        Button { dismiss() } label: {
-            Text(Tr("取消"))
-                .font(pf(16, .medium))
-                .foregroundStyle(C.label)
-                .frame(maxWidth: .infinity)
-                .frame(height: 52)
-                .background {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(C.cardBg)
-                }
-                .overlay {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .stroke(C.hairline, lineWidth: 0.6)
-                }
+    @ViewBuilder
+    private var quickRows: some View {
+        ShareActionRow(
+            title: favorited ? "已收藏" : "收藏",
+            symbol: favorited ? "star.fill" : "star",
+            completed: favorited,
+            showsChevron: !favorited
+        ) {
+            favoriteContent()
         }
-        .buttonStyle(MenuPressStyle())
-        .padding(.horizontal, 12)
-        .padding(.top, 6)
-        .padding(.bottom, max(10, L.safeBottom))
+
+        if copyText != nil {
+            ShareActionRow(
+                title: copied ? "已复制" : "复制内容",
+                symbol: "doc.on.doc",
+                completed: copied,
+                showsChevron: !copied
+            ) {
+                UIPasteboard.general.string = copyText
+                withAnimation(.easeOut(duration: 0.16)) { copied = true }
+                SystemHaptics.success()
+            }
+        }
+
+        if image != nil {
+            ShareActionRow(
+                title: saved ? "已保存" : "保存图片",
+                symbol: "arrow.down.to.line.compact",
+                completed: saved,
+                showsChevron: !saved
+            ) {
+                guard let image else { return }
+                UIImageWriteToSavedPhotosAlbum(image, nil, nil, nil)
+                withAnimation(.easeOut(duration: 0.16)) { saved = true }
+                SystemHaptics.success()
+            }
+        }
     }
 
     private var directForwardItems: [ForwardItem] {

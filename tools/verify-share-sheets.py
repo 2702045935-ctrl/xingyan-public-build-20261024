@@ -33,18 +33,25 @@ require(
     and "struct ShareSheet: View" in SHARE,
     "the shared outbound surface must be the app-owned sheet, not a raw activity controller",
 )
-for token in ("分享到", "SharePreviewCard", "ShareActionTile", "更多", "取消"):
-    require(token in SHARE, f"shared WeChat-style hierarchy is missing {token}")
+for token in ("分享到", "ShareTopBar", "ShareSectionHeader", "ShareActionRow",
+              "SharePreviewCard", "更多", "取消"):
+    require(token in SHARE, f"shared create-group hierarchy is missing {token}")
 require(
-    "private var actionGrid" in SHARE
-    and "ShareActionRow" not in SHARE
-    and "LazyVGrid(" in SHARE
-    and "count: 4" in SHARE
+    "private var shareRows" in SHARE
+    and "private var quickRows" in SHARE
+    and "ShareActionRow(" in SHARE
+    and 'ShareTopBar(title: "分享到")' in SHARE
+    and 'ShareSectionHeader(title: "分享")' in SHARE
+    and 'ShareSectionHeader(title: "其他")' in SHARE
+    and "ShareSheetTheme.chrome" in SHARE
+    and "ShareSheetTheme.rule" in SHARE
+    and "LazyVGrid(" not in SHARE
     and 'title: "发送给朋友"' in SHARE
-    and "ShareSheetTheme.wechatGreen" in SHARE
-    and "Color.dyn(0x07C160, 0x2ABE72)" in SHARE
-    and "Color(hex: 0xFF2442)" not in SHARE,
-    "the primary share sheet must use WeChat's preview and clean four-column action grid",
+    and "GroupInviteVisual.accent" in SHARE
+    and "Color(hex: 0xFF2442)" not in SHARE
+    and "Color(hex: 0xF2B43A)" not in SHARE,
+    "the primary share sheet must use the create-group quiet grouped-row "
+    "hierarchy instead of a saturated icon grid",
 )
 require(
     "struct SystemShareSheet: UIViewControllerRepresentable" in SHARE
@@ -54,20 +61,28 @@ require(
 )
 require(
     "SharePreviewCard" in VIDEO
-    and "ShareActionTile" in VIDEO
-    and "LazyVGrid(" in VIDEO
-    and "count: 4" in VIDEO
+    and "VideoShareTopBar(" in VIDEO
+    and "VideoShareSectionHeader(" in VIDEO
+    and "VideoShareActionRow(" in VIDEO
+    and "private struct VideoShareActionRow: View" in VIDEO
+    and "LazyVGrid(" not in VIDEO
+    and "ShareActionTile(" not in VIDEO
     and 'title: "转发给朋友"' in VIDEO
     and "VideoShareRecipientRail" not in VIDEO,
-    "video sharing must use the same compact preview and action grid",
+    "video external sharing must use the same quiet grouped-row hierarchy "
+    "as the create-group page",
 )
 require(
     "SharePreviewCard" in MALL
-    and "ShareActionTile" in MALL
-    and "LazyVGrid(" in MALL
-    and "ShareSheetTheme.wechatGreen" in MALL
+    and "ShareTopBar(" in MALL
+    and "ShareSectionHeader(" in MALL
+    and "ShareActionRow(" in MALL
+    and "LazyVGrid(" not in MALL[
+        MALL.index("struct DDShareSheet"):
+        MALL.index("struct DDOrderDetailView")
+    ]
     and "SystemShareSheet(items:" in MALL,
-    "mall product sharing must use the shared WeChat-style sheet",
+    "mall product sharing must use the shared create-group row hierarchy",
 )
 require(
     "private var cardTopBar" in CARD
@@ -147,7 +162,7 @@ require(
     and "ShareSheetTheme.pageBackdrop(scheme)" in VIDEO
     and "ShareSheetTheme.pageBackdrop(scheme)" in MALL
     and "presentationDragIndicator(.hidden)" in SHARE
-    and "presentationDetents([.height(430)])" in SHARE
+    and "presentationDetents([.fraction(0.64), .large])" in SHARE
     and "struct ShareGlassPressStyle: ButtonStyle" in SHARE
     and "xPressFeedback(" in SHARE,
     "every share sheet must use the same quiet canvas, press feedback and compact detent",

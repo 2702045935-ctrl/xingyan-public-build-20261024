@@ -22,7 +22,8 @@ require(
     and "width: 7.2, height: 10.2" in SEARCH
     and "Ellipse()" in SEARCH
     and ".scaleEffect(y: active ? 0.76 : 1)" in SEARCH
-    and "SearchVoiceEyes(\n                        active: voiceHolding" in SEARCH,
+    and ".scaleEffect(x: cancel ? 1.05 : 1, y: cancel ? 0.84 : 1)" in SEARCH
+    and "SearchVoiceEyes(\n                    active: voiceHolding" in SEARCH,
     "the hold-to-talk capsule must include a restrained Q eye pair that "
     "squints while listening and changes tone for cancellation",
 )

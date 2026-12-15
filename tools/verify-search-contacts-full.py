@@ -59,18 +59,19 @@ require(
 )
 require(
     "private var searchVoiceDock: some View" in PAGE
-    and "width: min(220, max(192, L.width * 0.56))" in PAGE
+    and "width: min(178, max(156, L.width * 0.44))" in PAGE
     and "height: 44)" in PAGE
-    and "Color.clear\n                    .frame(width: 40, height: 40)"
-    in PAGE
+    and "Circle().fill(xhsField.opacity(0.96))" in PAGE
+    and "HStack(spacing: 0)" in PAGE
     and 'Text(Tr("语音搜索"))' not in PAGE
     and "private var holdToTalkGesture: some Gesture" in PAGE
-    and 'Text(voiceCancel\n                         ? Tr("松开取消")' in PAGE
+    and 'Text(voiceCancel\n                     ? Tr("松开取消")' in PAGE
     and "dictation.start { value in" in PAGE
     and "dictation.stop()" in PAGE
     and "value.translation.height < -54" in PAGE
     and ".safeAreaInset(edge: .bottom, spacing: 0)" in PAGE,
-    "the search keyboard must expose a polished hold-to-talk search control",
+    "the search keyboard must expose one compact centered hold-to-talk capsule "
+    "with a quiet keyboard switch",
 )
 require(
     "@State private var historyExpanded = false" in PAGE

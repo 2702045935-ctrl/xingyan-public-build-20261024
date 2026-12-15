@@ -1079,10 +1079,19 @@ enum ShareBrandAction {
 }
 
 enum ShareSheetTheme {
-    static let accent = Color(hex: 0x07C160)
+    static let accent = Color.dyn(0x24C77F, 0x3AD48C)
     static let secondaryAccent = Color(hex: 0x576B95)
     static func ink(_ scheme: ColorScheme) -> Color { C.label }
     static func secondaryInk(_ scheme: ColorScheme) -> Color { C.subLabel }
+    static func canvas(_ scheme: ColorScheme) -> Color {
+        Color.dyn(0xF2F2F7, 0x191919)
+    }
+    static func chrome(_ scheme: ColorScheme) -> Color {
+        Color.dyn(0xF2F2F7, 0x151517)
+    }
+    static func rule(_ scheme: ColorScheme) -> Color {
+        Color.dyn(0xE5E5E5, 0x2C2C2E)
+    }
     static func pageBackdrop(_ scheme: ColorScheme) -> some View {
         C.pageBg
     }
@@ -1107,12 +1116,12 @@ struct SharePreviewCard<Content: View>: View {
     }
     var body: some View {
         content
-            .padding(12)
+            .padding(14)
             .background(C.cardBg,
-                        in: RoundedRectangle(cornerRadius: 12,
+                        in: RoundedRectangle(cornerRadius: 20,
                                              style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
                     .stroke(C.hairline, lineWidth: 0.6)
             }
     }

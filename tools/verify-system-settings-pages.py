@@ -98,15 +98,16 @@ require(
     "chat wallpaper must use native preview, gallery and crop flow",
 )
 require(
-    "ShareActionRow" not in SHARE
-    and "private var actionGrid" in SHARE
-    and "LazyVGrid(" in SHARE
-    and "ShareActionTile(" in SHARE
+    "ShareTopBar(" in SHARE
+    and "ShareSectionHeader(" in SHARE
+    and "ShareActionRow(" in SHARE
+    and "LazyVGrid(" not in SHARE
     and "ShareSheetTheme" in SHARE
-    and "ShareSheetTheme.wechatGreen" in SHARE
+    and "ShareSheetTheme.chrome" in SHARE
     and "struct SystemShareSheet" in SHARE
     and "UIActivityViewController(activityItems: items" in SHARE,
-    "share must use the quiet WeChat icon grid with the native activity fallback",
+    "share must use the quiet create-group row hierarchy with the native "
+    "activity fallback",
 )
 require(
     "List {" in PROFILE

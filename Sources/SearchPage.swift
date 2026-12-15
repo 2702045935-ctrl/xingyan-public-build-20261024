@@ -60,6 +60,7 @@ private struct SearchVoiceEyes: View {
         }
         .frame(width: 23, height: 15)
         .scaleEffect(y: active ? 0.76 : 1)
+        .scaleEffect(x: cancel ? 1.05 : 1, y: cancel ? 0.84 : 1)
         .animation(.easeInOut(duration: 0.18), value: active)
         .task(id: shouldAnimate) {
             guard shouldAnimate else {
@@ -139,6 +140,7 @@ struct SearchPage: View {
     @ObservedObject private var officialAccounts = OfficialAccountStore.shared
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var onOpenChat: ((Chat) -> Void)? = nil
     var onOpenUser: ((User) -> Void)? = nil
@@ -797,138 +799,108 @@ struct SearchPage: View {
     private var searchVoiceDock: some View {
         ZStack {
             HStack(spacing: 8) {
+                SearchVoiceEyes(
+                    active: voiceHolding,
+                    cancel: voiceCancel,
+                    tint: xhsRed
+                )
+
+                Text(voiceCancel
+                     ? Tr("松开取消")
+                     : (voiceHolding ? Tr("松开搜索") : Tr("按住说话")))
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(
+                        voiceHolding || voiceCancel ? .white : C.label
+                    )
+                    .lineLimit(1)
+            }
+            .frame(width: min(178, max(156, L.width * 0.44)),
+                   height: 44)
+            .background {
+                ZStack {
+                    Capsule(style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: voiceCancel
+                                    ? [Color(hex: 0xE5484D),
+                                       Color(hex: 0xE5484D)]
+                                    : (voiceHolding
+                                       ? [GroupInviteVisual.accent,
+                                          GroupInviteVisual.accent]
+                                       : [holdToTalkIdleFill,
+                                          holdToTalkIdleFill]),
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
+
+                    Capsule(style: .continuous)
+                        .strokeBorder(
+                            voiceHolding || voiceCancel
+                                ? Color.white.opacity(0.20)
+                                : Color.primary.opacity(
+                                    scheme == .dark ? 0.16 : 0.06
+                                ),
+                            lineWidth: 0.6
+                        )
+                }
+                .shadow(
+                    color: Color.black.opacity(
+                        voiceHolding || voiceCancel ? 0.08 : 0.06
+                    ),
+                    radius: voiceHolding || voiceCancel ? 4 : 2,
+                    y: 1.2
+                )
+            }
+            .scaleEffect(
+                voiceCancel ? 0.966 : (voiceHolding ? 0.975 : 1)
+            )
+            .contentShape(Capsule())
+            .gesture(holdToTalkGesture)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel(
+                voiceCancel
+                    ? Tr("松开取消")
+                    : (voiceHolding ? Tr("松开搜索") : Tr("按住说话"))
+            )
+
+            HStack(spacing: 0) {
                 Button {
                     focused = true
                 } label: {
                     Image(systemName: "keyboard")
-                        .font(.system(size: 16, weight: .medium))
-                        .foregroundStyle(C.label.opacity(0.74))
-                        .frame(width: 40, height: 40)
-                        .background {
-                            Circle()
-                                .fill(xhsField.opacity(0.96))
-                                .overlay {
-                                    Circle()
-                                        .stroke(C.hairline.opacity(0.50),
-                                                lineWidth: 0.6)
-                                }
-                        }
-                        .shadow(color: .black.opacity(0.10),
-                                radius: 6, y: 2)
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(C.label.opacity(0.72))
+                        .frame(width: 36, height: 36)
+                        .background(
+                            Circle().fill(xhsField.opacity(0.96))
+                        )
                 }
                 .buttonStyle(.plain)
+                .opacity(voiceHolding || voiceCancel ? 0.38 : 1)
+                .allowsHitTesting(!(voiceHolding || voiceCancel))
                 .accessibilityLabel(Tr("切换文字输入"))
 
                 Spacer(minLength: 0)
-
-                HStack(spacing: 8) {
-                    SearchVoiceEyes(
-                        active: voiceHolding,
-                        cancel: voiceCancel,
-                        tint: xhsRed
-                    )
-
-                    Text(voiceCancel
-                         ? Tr("松开取消")
-                         : (voiceHolding ? Tr("松开搜索") : Tr("按住说话")))
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(voiceHolding ? .white : C.label)
-                        .lineLimit(1)
-                }
-                .frame(width: min(220, max(192, L.width * 0.56)),
-                       height: 44)
-                .background {
-                    ZStack {
-                        Capsule(style: .continuous)
-                            .fill(
-                                LinearGradient(
-                                    colors: voiceCancel
-                                        ? [Color(hex: 0xFF746B),
-                                           Color(hex: 0xD93F43)]
-                                        : (voiceHolding
-                                           ? [Color(hex: 0x35D58C),
-                                              Color(hex: 0x0A8F61)]
-                                           : [holdToTalkIdleFill,
-                                              holdToTalkIdleFill]),
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
-
-                        Capsule(style: .continuous)
-                            .fill(
-                                LinearGradient(
-                                    stops: [
-                                        .init(color: Color.white.opacity(
-                                            voiceHolding || voiceCancel
-                                                ? 0.20 : 0.12
-                                        ), location: 0),
-                                        .init(color: .clear, location: 0.42),
-                                        .init(color: Color.black.opacity(
-                                            voiceHolding || voiceCancel
-                                                ? 0.10 : 0.055
-                                        ), location: 1)
-                                    ],
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                )
-                            )
-
-                        Capsule(style: .continuous)
-                            .stroke(
-                                LinearGradient(
-                                    colors: voiceHolding || voiceCancel
-                                        ? [Color.white.opacity(0.42),
-                                           Color.white.opacity(0.08),
-                                           Color.black.opacity(0.18)]
-                                        : [Color.white.opacity(0.20),
-                                           Color.clear,
-                                           Color.black.opacity(0.10)],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                ),
-                                lineWidth: 0.8
-                            )
-
-                        Capsule(style: .continuous)
-                            .inset(by: 2)
-                            .stroke(
-                                Color.white.opacity(
-                                    voiceHolding || voiceCancel
-                                        ? 0.11 : 0.045
-                                ),
-                                lineWidth: 0.45
-                            )
-                    }
-                    .shadow(
-                        color: Color.black.opacity(
-                            voiceHolding || voiceCancel ? 0.20 : 0.085
-                        ),
-                        radius: voiceHolding || voiceCancel ? 7 : 4,
-                        y: voiceHolding || voiceCancel ? 3 : 2
-                    )
-                }
-                .scaleEffect(
-                    x: voiceHolding || voiceCancel ? 0.988 : 1,
-                    y: voiceHolding || voiceCancel ? 0.94 : 1
-                )
-                .contentShape(Capsule())
-                .gesture(holdToTalkGesture)
-                .accessibilityAddTraits(.isButton)
-                .accessibilityLabel(voiceHolding
-                                    ? Tr("松开搜索")
-                                    : Tr("按住说话"))
-
-                Color.clear
-                    .frame(width: 40, height: 40)
-                    .allowsHitTesting(false)
             }
             .padding(.horizontal, 12)
-            .padding(.vertical, 8)
         }
-        .background(Color.clear)
-        .animation(.easeOut(duration: 0.16), value: voiceHolding)
-        .animation(.easeOut(duration: 0.12), value: voiceCancel)
+        .padding(.vertical, 7)
+        .background(xhsCanvas)
+        .animation(
+            reduceMotion
+                ? nil
+                : .interactiveSpring(
+                    response: 0.26,
+                    dampingFraction: 0.80,
+                    blendDuration: 0.04
+                ),
+            value: voiceHolding
+        )
+        .animation(
+            reduceMotion ? nil : .easeOut(duration: 0.12),
+            value: voiceCancel
+        )
     }
 
     private var holdToTalkGesture: some Gesture {
@@ -938,7 +910,8 @@ struct SearchPage: View {
                     voiceStartQuery = q
                     voiceHolding = true
                     voiceCancel = false
-                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                    UIImpactFeedbackGenerator(style: .medium)
+                        .impactOccurred(intensity: 0.85)
                     dictation.start { value in
                         q = value
                     }
@@ -953,8 +926,12 @@ struct SearchPage: View {
                 dictation.stop()
                 if voiceCancel {
                     q = voiceStartQuery
+                    UIImpactFeedbackGenerator(style: .soft)
+                        .impactOccurred(intensity: 0.6)
                 } else {
                     remember(key)
+                    UIImpactFeedbackGenerator(style: .light)
+                        .impactOccurred(intensity: 0.72)
                 }
                 voiceHolding = false
                 voiceCancel = false

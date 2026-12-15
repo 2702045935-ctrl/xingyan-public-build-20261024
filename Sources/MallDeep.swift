@@ -632,94 +632,58 @@ struct DDShareSheet: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ZStack {
-                Text(Tr("分享到"))
-                    .font(pf(17, .semibold))
-                    .foregroundColor(C.label)
-                HStack {
-                    Spacer(minLength: 0)
-                    Button { dismiss() } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(C.subLabel)
-                            .frame(width: 36, height: 36)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Tr("关闭"))
-                }
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 10)
-            .padding(.bottom, 8)
+            ShareTopBar(title: "分享到") { dismiss() }
 
-            SharePreviewCard {
-                HStack(spacing: 11) {
-                    DDThumb(em: product.em, size: 54, radius: 8,
-                            img: product.img)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(product.title)
-                            .font(pf(15, .semibold))
-                            .foregroundColor(C.label)
-                            .lineLimit(2)
-                        DDPrice(value: product.price, size: 12.5)
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 0) {
+                    SharePreviewCard {
+                        HStack(spacing: 12) {
+                            DDThumb(em: product.em, size: 54, radius: 10,
+                                    img: product.img)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(product.title)
+                                    .font(pf(15, .semibold))
+                                    .foregroundColor(C.label)
+                                    .lineLimit(2)
+                                DDPrice(value: product.price, size: 12.5)
+                            }
+                            Spacer(minLength: 0)
+                        }
                     }
-                    Spacer(minLength: 0)
-                }
-            }
-            .padding(.horizontal, 16)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 12)
+                    .padding(.bottom, 12)
 
-            LazyVGrid(
-                columns: Array(
-                    repeating: GridItem(.flexible(), spacing: 8),
-                    count: 4
-                ),
-                spacing: 14
-            ) {
-                ShareActionTile(title: "转发给朋友",
-                                symbol: "message.fill",
-                                tint: ShareSheetTheme.wechatGreen) {
-                    showForward = true
-                }
-                ShareActionTile(title: "复制链接",
-                                symbol: "doc.on.doc",
-                                tint: Color(hex: 0x2F80ED)) {
-                    copyLink()
-                }
-                ShareActionTile(title: "更多",
-                                symbol: "ellipsis",
-                                tint: Color(hex: 0x8E8E93)) {
-                    showSystemShare = true
-                }
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 12)
+                    ShareSectionHeader(title: "分享")
+                    ShareActionRow(
+                        title: "转发给朋友",
+                        symbol: "message.fill",
+                        tint: GroupInviteVisual.accent
+                    ) {
+                        showForward = true
+                    }
+                    ShareActionRow(
+                        title: "复制链接",
+                        symbol: "link"
+                    ) {
+                        copyLink()
+                    }
 
-            Button { dismiss() } label: {
-                Text(Tr("取消"))
-                    .font(pf(16, .medium))
-                    .foregroundColor(C.label)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 52)
-                    .background {
-                        RoundedRectangle(cornerRadius: 12,
-                                         style: .continuous)
-                            .fill(C.cardBg)
+                    ShareSectionHeader(title: "更多")
+                    ShareActionRow(
+                        title: "更多",
+                        subtitle: "系统分享",
+                        symbol: "square.and.arrow.up"
+                    ) {
+                        showSystemShare = true
                     }
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 12,
-                                         style: .continuous)
-                            .stroke(C.hairline, lineWidth: 0.6)
-                    }
+                }
+                .padding(.bottom, max(18, L.safeBottom))
             }
-            .buttonStyle(MenuPressStyle())
-            .padding(.horizontal, 12)
-            .padding(.top, 8)
-            .padding(.bottom, max(10, L.safeBottom))
         }
         .background(ShareSheetTheme.pageBackdrop(scheme).ignoresSafeArea())
         .presentationDragIndicator(.hidden)
-        .presentationDetents([.height(380)])
+        .presentationDetents([.fraction(0.52), .large])
         .sheet(isPresented: $showForward) {
             ForwardPickerView(items: [ForwardItem(kind: "mall", content: mallCardJSON)]) {
                 dismiss()
