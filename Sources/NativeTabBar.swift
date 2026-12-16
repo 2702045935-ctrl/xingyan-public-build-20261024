@@ -732,7 +732,7 @@ struct NativeTabDockGlassSurface: View {
                 Rectangle()
                     .fill(.ultraThinMaterial)
                 Rectangle()
-                    .fill(surface.opacity(scheme == .dark ? 0.32 : 0.26))
+                    .fill(surface.opacity(scheme == .dark ? 0.16 : 0.08))
             }
         }
     }
@@ -831,7 +831,7 @@ struct SolidNativeTabBar: View {
         }
         .overlay(alignment: .top) {
             Rectangle()
-                .fill(C.hairline.opacity(0.72))
+                .fill(C.hairline.opacity(scheme == .dark ? 0.34 : 0.24))
                 .frame(height: 0.5)
         }
         .onAppear { avatarLoader.prepare(avatarPath) }
@@ -1145,18 +1145,6 @@ struct NativeTabBar: UIViewRepresentable {
         bar.overrideUserInterfaceStyle = scheme == .dark ? .dark : .light
         bar.tintColor = UIColor(NativeTabBarVisual.selectedInk)
 
-        let appearance = UITabBarAppearance()
-        if #available(iOS 26.0, *) {
-            appearance.configureWithDefaultBackground()
-        } else {
-            appearance.configureWithOpaqueBackground()
-            appearance.backgroundEffect = nil
-            let themed = UIConfig.colorIfSet("tabBarColor")
-                ?? UIConfig.colorIfSet("tabBg")
-                ?? C.tabBg
-            appearance.backgroundColor = UIColor(themed)
-            bar.isOpaque = true
-        }
         let normalTitle: [NSAttributedString.Key: Any] = [
             .font: XDesign.uiFont(.tab)
         ]
@@ -1168,6 +1156,33 @@ struct NativeTabBar: UIViewRepresentable {
             .foregroundColor: UIColor(NativeTabBarVisual.selectedInk),
             .font: XDesign.uiFont(.tab)
         ]
+        if let items = bar.items, items.count == 5 {
+            for item in items {
+                item.setTitleTextAttributes(normalTitle, for: .normal)
+                item.setTitleTextAttributes(selectedTitle, for: .selected)
+            }
+            items[4].setTitleTextAttributes(selectedMyTitle, for: .selected)
+        }
+
+        if #available(iOS 26.0, *) {
+            // Keep UIKit's Liquid Glass appearance untouched. Replacing
+            // standardAppearance or scrollEdgeAppearance here turns the
+            // floating glass back into the heavier legacy tab-bar material.
+            bar.isOpaque = false
+            bar.isTranslucent = true
+            bar.selectionIndicatorImage = nil
+            (bar as? CompactDotTabBar)?.clearsNativeBackdrop = false
+            return
+        }
+
+        let appearance = UITabBarAppearance()
+        appearance.configureWithOpaqueBackground()
+        appearance.backgroundEffect = nil
+        let themed = UIConfig.colorIfSet("tabBarColor")
+            ?? UIConfig.colorIfSet("tabBg")
+            ?? C.tabBg
+        appearance.backgroundColor = UIColor(themed)
+        bar.isOpaque = true
         let selectedIcon = UIColor(NativeTabBarVisual.selectedInk)
         for itemAppearance in [
             appearance.stackedLayoutAppearance,
@@ -1184,29 +1199,15 @@ struct NativeTabBar: UIViewRepresentable {
         appearance.inlineLayoutAppearance.selected.badgeBackgroundColor = NativeTabBarVisual.badge
         appearance.compactInlineLayoutAppearance.normal.badgeBackgroundColor = NativeTabBarVisual.badge
         appearance.compactInlineLayoutAppearance.selected.badgeBackgroundColor = NativeTabBarVisual.badge
-        if #unavailable(iOS 26.0) {
-            appearance.shadowColor = UIColor.separator.withAlphaComponent(0.28)
-        }
-        if let items = bar.items, items.count == 5 {
-            items[4].setTitleTextAttributes(normalTitle, for: .normal)
-            items[4].setTitleTextAttributes(selectedMyTitle, for: .selected)
-        }
-        if #unavailable(iOS 26.0), scheme == .dark {
+        appearance.shadowColor = UIColor.separator.withAlphaComponent(0.28)
+        if scheme == .dark {
             appearance.selectionIndicatorImage = UIImage()
             bar.selectionIndicatorImage = UIImage()
         }
         bar.standardAppearance = appearance
         bar.scrollEdgeAppearance = appearance
-        if #available(iOS 26.0, *) {
-            bar.isOpaque = false
-            bar.isTranslucent = true
-            bar.selectionIndicatorImage = nil
-        } else {
-            bar.isTranslucent = false
-        }
-        if #unavailable(iOS 26.0) {
-            bar.backgroundColor = .clear
-        }
+        bar.isTranslucent = false
+        bar.backgroundColor = .clear
         (bar as? CompactDotTabBar)?.clearsNativeBackdrop = false
     }
 

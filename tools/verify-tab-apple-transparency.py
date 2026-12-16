@@ -31,7 +31,7 @@ require(
     and "NativeTabDockGlassSurface(surface: surface)" in SOLID
     and "dockBackground\n                .ignoresSafeArea(edges: .bottom)" in SOLID
     and ".fill(.ultraThinMaterial)" in NATIVE
-    and "surface.opacity(scheme == .dark ? 0.32 : 0.26)" in NATIVE
+    and "surface.opacity(scheme == .dark ? 0.16 : 0.08)" in NATIVE
     and "Color.black.opacity(0.06)" not in NATIVE
     and "if reduceTransparency {\n                surface" in NATIVE
     and "ForEach(titles.indices" in SOLID
@@ -48,8 +48,21 @@ require(
     "the dock must use one shared system material without a second glass slab",
 )
 require(
-    "C.hairline.opacity(0.72)" in SOLID,
+    "C.hairline.opacity(scheme == .dark ? 0.34 : 0.24)" in SOLID,
     "the translucent dock must retain a restrained separator",
+)
+appearance_block = NATIVE[
+    NATIVE.index("private func applyColors"):
+    NATIVE.index("private func refresh")
+]
+require(
+    "if #available(iOS 26.0, *) {\n            // Keep UIKit's Liquid Glass appearance untouched."
+    in appearance_block
+    and appearance_block.index("bar.standardAppearance = appearance")
+    > appearance_block.index("return"),
+    "iOS 26 must leave standardAppearance and scrollEdgeAppearance to UIKit "
+    "so the dock keeps App Store Liquid Glass transparency instead of a "
+    "replaced legacy backdrop",
 )
 require(
     "private enum NativeTabGlyph" in NATIVE

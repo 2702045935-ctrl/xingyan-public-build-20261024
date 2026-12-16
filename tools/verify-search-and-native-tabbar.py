@@ -39,19 +39,21 @@ require(
     "reconfigured table row, so pull-to-refresh cannot flash it",
 )
 require(
-    "if #available(iOS 26.0, *) {\n            appearance.configureWithDefaultBackground()"
+    "if #available(iOS 26.0, *) {\n            // Keep UIKit's Liquid Glass appearance untouched."
     in TAB
     and "appearance.configureWithOpaqueBackground()" in TAB
     and "appearance.backgroundEffect = nil" in TAB
     and "appearance.backgroundColor = UIColor(themed)" in TAB
     and "bar.isOpaque = true" in TAB
     and "bar.isTranslucent = false" in TAB
-    and "if #available(iOS 26.0, *) {\n            bar.isOpaque = false\n            bar.isTranslucent = true\n            bar.selectionIndicatorImage = nil"
-    in TAB
+    and "bar.isOpaque = false" in TAB
+    and "bar.isTranslucent = true" in TAB
+    and "bar.selectionIndicatorImage = nil" in TAB
     and "bar.backgroundColor = .clear" in TAB
     and "FloatingNativeTabBar" not in TAB
     and "static let floatingHeight" not in TAB
-    and "if #unavailable(iOS 26.0), scheme == .dark" in TAB,
+    and "if scheme == .dark {\n            appearance.selectionIndicatorImage = UIImage()"
+    in TAB,
     "iOS 26 and newer must keep the UIKit tab bar's native adaptive Liquid "
     "Glass background and system selection indicator, while earlier fallback "
     "configuration remains explicit",
