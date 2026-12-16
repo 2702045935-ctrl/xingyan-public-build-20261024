@@ -373,7 +373,10 @@ private final class NativeNavMenuViewController: UIViewController,
         }
     }
 
-    func dismiss(animated: Bool = true, completion: (() -> Void)? = nil) {
+    override func dismiss(
+        animated: Bool = true,
+        completion: (() -> Void)? = nil
+    ) {
         guard !isDismissing else { return }
         isDismissing = true
         let finish: () -> Void = { [weak self] in

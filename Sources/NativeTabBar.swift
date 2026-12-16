@@ -405,7 +405,7 @@ private final class CompactDotTabBar: UITabBar, UIGestureRecognizerDelegate {
         }
     }
 
-    func gestureRecognizerShouldBegin(
+    override func gestureRecognizerShouldBegin(
         _ gestureRecognizer: UIGestureRecognizer
     ) -> Bool {
         guard gestureRecognizer === dockPan,
@@ -692,7 +692,7 @@ struct SolidNativeTabBar: View {
 
     private func tabButton(_ index: Int, selected: Bool) -> some View {
         let pressed = pressedTabIndex == index && !reduceMotion
-        Button {
+        return Button {
             SystemHaptics.selection()
             selection = index
         } label: {
