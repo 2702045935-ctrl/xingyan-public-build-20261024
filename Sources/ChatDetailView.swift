@@ -1363,6 +1363,17 @@ private struct MultiSelectionSummary: Equatable {
     var canReport = false
 }
 
+private enum ChatRelationshipComposerState: Equatable {
+    case open
+    case blocked
+    case removed
+    case requested
+    case verification
+    case banned
+
+    var isLocked: Bool { self != .open }
+}
+
 struct ChatDetailView: View {
     @ObservedObject private var lang = LangStore.shared
 
@@ -1554,6 +1565,10 @@ struct ChatDetailView: View {
     @State private var serverPeerRelation: String?
     @State private var peerBanned = false
     @State private var peerBanReason = ""
+    @State private var unblockConfirmationPending = false
+    @State private var unblockConfirmationArmed = false
+    @State private var unblockRequestBusy = false
+    @State private var unblockConfirmationToken = 0
 
     @State private var announcePage = ""
     @State private var showAnnouncePage = false
@@ -3781,6 +3796,19 @@ struct ChatDetailView: View {
         .onChange(of: focused) { value in
             animateComposerFocus(value)
             if !value { pinToBottomSoon() }
+        }
+        .onChange(of: composerInputLocked) { locked in
+            if locked {
+                if focused { focused = false }
+                if panel != .none { panel = .none }
+            }
+            resetUnblockConfirmation()
+        }
+        .onChange(of: peerIsBlockedByMe) { _ in
+            resetUnblockConfirmation()
+        }
+        .onChange(of: peerId) { _ in
+            resetUnblockConfirmation()
         }
         .onChange(of: panel) { _ in pinToBottomSoon() }
 
@@ -7655,16 +7683,13 @@ struct ChatDetailView: View {
         }
     }
 
+    @ViewBuilder
     private var composer: some View {
-        Group {
-            if !isFriendPeer {
-
-                verifyComposer
-            } else if peerBanned {
-                bannedComposer
-            } else if peerIsBlockedByMe {
-                blockedComposer
-            } else if mutedForMe {
+        switch relationshipComposerState {
+        case .blocked, .removed, .requested, .verification, .banned:
+            relationshipLockedComposer(relationshipComposerState)
+        case .open:
+            if mutedForMe {
                 mutedComposer
             } else {
                 activeComposer
@@ -7676,19 +7701,56 @@ struct ChatDetailView: View {
         (chat.memberIds ?? []).first(where: { $0 != myId }) ?? ""
     }
 
+    private var composerInputLocked: Bool {
+        relationshipComposerState.isLocked
+    }
+
+    private var lockedDangerInk: Color {
+        scheme == .dark ? Color(hex: 0xFF6B73) : AppSemanticColor.danger
+    }
+
+    private var lockedWarningInk: Color {
+        scheme == .dark ? Color(hex: 0xE3B464) : Color(hex: 0xB7791F)
+    }
+
+    private var relationshipComposerState: ChatRelationshipComposerState {
+        guard !isGroup, !peerId.isEmpty else { return .open }
+        if peerIsBlockedByMe { return .blocked }
+        if peerBanned { return .banned }
+        if app.isFriendRemoved(peerId)
+            || localRelationshipEnded
+            || serverPeerRelation == "deleted" {
+            return serverPeerRelation == "requested" ? .requested : .removed
+        }
+        if !isFriendPeer { return .verification }
+        return .open
+    }
+
+    @discardableResult
+    private func relationshipAllowsSending() -> Bool {
+        guard !composerInputLocked else {
+            if panel != .none { panel = .none }
+            if showFullComposer { showFullComposer = false }
+            if sendAfterFullComposer { sendAfterFullComposer = false }
+            return false
+        }
+        return true
+    }
+
     private var isFriendPeer: Bool {
         guard !isGroup, !peerId.isEmpty else { return true }
         if (chat.bot ?? "").isEmpty == false || (chat.oaId ?? "").isEmpty == false { return true }
+        if app.isFriendRemoved(peerId) { return false }
+        if serverPeerRelation == "deleted" { return false }
         if localRelationshipEnded { return false }
-        if app.contacts.isEmpty { return true }
         if app.contacts.contains(where: { $0.id == peerId }) { return true }
         if serverPeerRelation == "friend" || serverPeerRelation == "self" { return true }
-        /* 非好友也有服务端限定的陌生人消息额度（默认 5 条）。
-           客户端保留输入框；第 6 条会收到服务端明确提示并引导加好友。 */
-        if peerRelationChecked, serverPeerRelation == "none" { return true }
-        if peerRelationChecked, serverPeerRelation == "requested" { return true }
-        if peerRelationChecked, serverPeerRelation == "incoming" { return true }
-        return !peerRelationChecked
+        /* 关系没核对完之前不能先放输入框，否则删除或拉黑后的首帧会绕过。
+           核对完成后再保留服务端限定的陌生人消息额度（默认 5 条）。 */
+        guard peerRelationChecked else { return false }
+        return serverPeerRelation == "none"
+            || serverPeerRelation == "requested"
+            || serverPeerRelation == "incoming"
     }
 
     private var localRelationshipEnded: Bool {
@@ -7714,118 +7776,314 @@ struct ChatDetailView: View {
             peerRelationChecked = true
             return
         }
-        guard let user = try? await API.shared.user(id: peerId) else {
-            peerRelationChecked = true
+        let requestedPeer = peerId
+        guard let user = try? await API.shared.user(id: requestedPeer) else {
+            if requestedPeer == peerId {
+                peerRelationChecked = true
+            }
             return
         }
+        guard requestedPeer == peerId else { return }
         serverPeerRelation = user.relation
         peerBanned = user.banned == true
         peerBanReason = user.banReason?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        if let meta = try? await API.shared.friendMeta(userId: peerId) {
-            app.applyFriendBlocked(
-                userId: peerId,
-                blocked: meta.block == true
-            )
-        }
-        if user.relation == "friend" {
+        if user.relation == "deleted" {
+            if !app.isFriendRemoved(requestedPeer) {
+                app.applyFriendRemoved(userId: requestedPeer)
+            }
+        } else if user.relation == "friend" {
             app.applyFriendAccepted(user)
         }
-        peerRelationChecked = true
-    }
-
-    private var bannedComposer: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "person.crop.circle.badge.exclamationmark")
-                .font(.system(size: 20, weight: .medium))
-                .foregroundColor(C.red)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(Tr("对方账号已被管理员封禁"))
-                    .font(pf(14.5, .medium))
-                    .foregroundColor(C.label)
-                Text(peerBanReason.isEmpty
-                     ? Tr("暂时无法发送消息")
-                     : Tr("原因：") + peerBanReason)
-                    .font(pf(12.5))
-                    .foregroundColor(C.subLabel)
-            }
-            Spacer(minLength: 0)
+        if !unblockRequestBusy,
+           let meta = try? await API.shared.friendMeta(userId: requestedPeer),
+           requestedPeer == peerId,
+           let blocked = meta.block,
+           blocked || !app.isFriendBlocked(requestedPeer) {
+            app.applyFriendBlocked(
+                userId: requestedPeer,
+                blocked: blocked
+            )
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 13)
-        .background(ChatTheme.composerBg)
-        .overlay(alignment: .top) { HairLine() }
+        if requestedPeer == peerId {
+            peerRelationChecked = true
+        }
     }
 
-    private var blockedComposer: some View {
-        Button {
-            Task {
-                guard await API.shared.setFriendMeta(userId: peerId, block: false) else {
-                    app.show(Tr("没保存上，再试一次"))
-                    return
+    @ViewBuilder
+    private func relationshipLockedComposer(
+        _ state: ChatRelationshipComposerState
+    ) -> some View {
+        switch state {
+        case .blocked:
+            if unblockConfirmationPending {
+                lockedComposerShell(
+                    title: Tr("移出黑名单？"),
+                    detail: Tr("移出后对方可以继续给你发消息。"),
+                    semantic: lockedDangerInk
+                ) {
+                    unblockConfirmationControls(
+                        semantic: lockedDangerInk
+                    )
                 }
-                app.applyFriendBlocked(userId: peerId, blocked: false)
-                await app.loadContacts()
-                await app.loadChats()
-                app.show(Tr("已移出黑名单"), tone: .success)
-            }
-        } label: {
-            HStack(alignment: .top, spacing: 11) {
-                Image(systemName: "hand.raised.fill")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundColor(C.red)
-                    .frame(width: 34, height: 34)
-                    .background(C.red.opacity(0.10), in: Circle())
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 6) {
-                        UnreadDot(size: 7, border: ChatTheme.composerBg)
-                            .accessibilityHidden(true)
-                        Text(Tr("你已将对方加入黑名单"))
-                            .font(pf(14.5, .semibold))
-                            .foregroundColor(C.label)
+            } else {
+                lockedComposerShell(
+                    title: Tr("你已将对方加入黑名单"),
+                    detail: Tr("对方无法给你发消息。移出黑名单后才能继续聊天。"),
+                    semantic: lockedDangerInk
+                ) {
+                    compactLockedAction(
+                        Tr("移出黑名单"),
+                        semantic: lockedDangerInk
+                    ) {
+                        beginUnblockConfirmation()
                     }
-                    Text(Tr("对方无法给你发消息。点按这里可移出黑名单。"))
-                        .font(pf(12.5))
-                        .foregroundColor(C.subLabel)
-                        .multilineTextAlignment(.leading)
                 }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundColor(C.subLabel.opacity(0.55))
-                    .padding(.top, 9)
             }
-            .padding(.horizontal, 18)
-            .padding(.vertical, 12)
-            .contentShape(Rectangle())
-            .background(ChatTheme.composerBg)
-            .overlay(alignment: .top) { HairLine() }
+        case .removed:
+            lockedComposerShell(
+                title: Tr("你们已解除朋友关系"),
+                detail: Tr("输入框已锁定。发送朋友验证申请，对方通过后才能继续聊天。"),
+                semantic: lockedWarningInk
+            ) {
+                compactLockedAction(
+                    Tr("发送验证"),
+                    semantic: lockedWarningInk
+                ) {
+                    showApply = true
+                }
+            }
+        case .requested:
+            lockedComposerShell(
+                title: Tr("已发送朋友验证"),
+                detail: Tr("等待对方通过验证后即可继续聊天。"),
+                semantic: lockedWarningInk
+            ) {
+                EmptyView()
+            }
+        case .verification:
+            lockedComposerShell(
+                title: Tr("你们还不是朋友"),
+                detail: Tr("输入框已锁定。发送朋友验证申请，对方通过后才能继续聊天。"),
+                semantic: lockedWarningInk
+            ) {
+                compactLockedAction(
+                    Tr("发送验证"),
+                    semantic: lockedWarningInk
+                ) {
+                    showApply = true
+                }
+            }
+        case .banned:
+            lockedComposerShell(
+                title: Tr("对方账号已被管理员封禁"),
+                detail: peerBanReason.isEmpty
+                    ? Tr("暂时无法发送消息")
+                    : Tr("原因：") + peerBanReason,
+                semantic: lockedDangerInk
+            ) {
+                EmptyView()
+            }
+        case .open:
+            EmptyView()
         }
-        .buttonStyle(XDesignPressStyle())
-        .accessibilityLabel(Tr("你已将对方加入黑名单，点按移出黑名单"))
     }
 
-    private var verifyComposer: some View {
-        VStack(spacing: 10) {
-            Text(Tr("你们还不是朋友。发送朋友验证申请，对方通过后可以继续聊天。"))
-                .font(pf(13.5))
-                .foregroundColor(C.subLabel)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 24)
-
-            Button { showApply = true } label: {
-                Text(Tr("发送朋友验证申请"))
-                    .font(pf(15, .medium))
-                    .foregroundColor(.white)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 42)
-                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(C.green))
+    private func lockedComposerShell<Accessory: View>(
+        title: String,
+        detail: String,
+        semantic: Color,
+        @ViewBuilder accessory: () -> Accessory
+    ) -> some View {
+        let titleInk = ChatTheme.preset.panelInk
+        let detailInk = ChatTheme.preset.panelSecondaryInk
+        return HStack(alignment: .center, spacing: 8) {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(alignment: .center, spacing: 6) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundStyle(semantic)
+                        .accessibilityHidden(true)
+                    Text(title)
+                        .font(pf(14, .semibold))
+                        .foregroundColor(titleInk)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Text(detail)
+                    .font(pf(12))
+                    .foregroundColor(detailInk)
+                    .lineLimit(3)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .buttonStyle(XDesignPressStyle())
-            .padding(.horizontal, 24)
+            .layoutPriority(1)
+            Spacer(minLength: 4)
+            accessory()
         }
-        .padding(.top, 14)
-        .padding(.bottom, 20)
-        .background(C.cardBg)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .frame(minHeight: 56)
+        .background {
+            ZStack {
+                ChatTheme.composerBg
+                LinearGradient(
+                    colors: [
+                        semantic.opacity(scheme == .dark ? 0.11 : 0.075),
+                        Color.clear
+                    ],
+                    startPoint: .bottom,
+                    endPoint: .top
+                )
+            }
+            .contentShape(Rectangle())
+            .onTapGesture { }
+        }
+        .overlay(alignment: .top) { HairLine() }
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(semantic.opacity(scheme == .dark ? 0.86 : 0.72))
+                .frame(height: 2)
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    private func compactLockedAction(
+        _ title: String,
+        semantic: Color,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(pf(12.5, .semibold))
+                .foregroundColor(semantic)
+                .lineLimit(1)
+                .minimumScaleFactor(0.72)
+                .padding(.horizontal, 10)
+                .frame(height: 32)
+                .background(
+                    semantic.opacity(scheme == .dark ? 0.16 : 0.10),
+                    in: Capsule(style: .continuous)
+                )
+                .overlay {
+                    Capsule(style: .continuous)
+                        .strokeBorder(semantic.opacity(0.26), lineWidth: 0.6)
+                }
+        }
+        .buttonStyle(XDesignPressStyle(scale: 0.96))
+        .accessibilityLabel(title)
+    }
+
+    private func unblockConfirmationControls(
+        semantic: Color
+    ) -> some View {
+        HStack(spacing: 6) {
+            Button {
+                resetUnblockConfirmation()
+            } label: {
+                Text(Tr("取消"))
+                    .font(pf(12.5, .medium))
+                    .foregroundColor(ChatTheme.preset.panelInk)
+                    .lineLimit(1)
+                    .padding(.horizontal, 9)
+                    .frame(height: 32)
+                    .background(
+                        (scheme == .dark
+                         ? Color.white
+                         : Color.black).opacity(0.08),
+                        in: Capsule(style: .continuous)
+                    )
+            }
+            .buttonStyle(XDesignPressStyle(scale: 0.96))
+            .disabled(unblockRequestBusy)
+
+            Button {
+                confirmUnblock()
+            } label: {
+                Group {
+                    if unblockRequestBusy {
+                        ProgressView()
+                            .scaleEffect(0.66)
+                            .frame(width: 24, height: 20)
+                    } else {
+                        Text(Tr("确认移出"))
+                            .font(pf(12.5, .semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.72)
+                    }
+                }
+                .foregroundColor(semantic)
+                .padding(.horizontal, 10)
+                .frame(height: 32)
+                .background(
+                    semantic.opacity(unblockConfirmationArmed ? 0.18 : 0.08),
+                    in: Capsule(style: .continuous)
+                )
+                .overlay {
+                    Capsule(style: .continuous)
+                        .strokeBorder(
+                            semantic.opacity(unblockConfirmationArmed ? 0.36 : 0.15),
+                            lineWidth: 0.6
+                        )
+                }
+            }
+            .buttonStyle(XDesignPressStyle(scale: 0.96))
+            .disabled(!unblockConfirmationArmed || unblockRequestBusy)
+            .opacity(unblockConfirmationArmed || unblockRequestBusy ? 1 : 0.56)
+            .accessibilityLabel(Tr("确认移出黑名单"))
+        }
+    }
+
+    private func beginUnblockConfirmation() {
+        guard !unblockRequestBusy else { return }
+        SystemHaptics.selection()
+        unblockConfirmationPending = true
+        unblockConfirmationArmed = false
+        unblockConfirmationToken &+= 1
+        let token = unblockConfirmationToken
+        let targetPeer = peerId
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 420_000_000)
+            guard !Task.isCancelled,
+                  unblockConfirmationToken == token,
+                  unblockConfirmationPending,
+                  peerId == targetPeer,
+                  app.isFriendBlocked(targetPeer) else { return }
+            unblockConfirmationArmed = true
+        }
+    }
+
+    private func resetUnblockConfirmation() {
+        unblockConfirmationToken &+= 1
+        unblockConfirmationPending = false
+        unblockConfirmationArmed = false
+        unblockRequestBusy = false
+    }
+
+    private func confirmUnblock() {
+        guard unblockConfirmationPending,
+              unblockConfirmationArmed,
+              !unblockRequestBusy else { return }
+        let targetPeer = peerId
+        guard !targetPeer.isEmpty else { return }
+        SystemHaptics.selection()
+        unblockRequestBusy = true
+        Task { @MainActor in
+            let saved = await API.shared.setFriendMeta(
+                userId: targetPeer,
+                block: false
+            )
+            guard targetPeer == peerId else { return }
+            guard saved else {
+                resetUnblockConfirmation()
+                app.show(Tr("没保存上，再试一次"))
+                return
+            }
+            app.applyFriendBlocked(userId: targetPeer, blocked: false)
+            resetUnblockConfirmation()
+            await app.loadContacts()
+            await app.loadChats()
+            app.show(Tr("已移出黑名单"), tone: .success)
+        }
     }
 
     private func sendApply() {
@@ -7839,9 +8097,12 @@ struct ChatDetailView: View {
                     if let user = result.friend ?? app.contact(for: peerId) {
                         app.applyFriendAccepted(user)
                     }
+                    serverPeerRelation = "friend"
                     await app.loadChats()
                     app.show(Tr("你们已经是朋友了"))
                 } else {
+                    serverPeerRelation = "requested"
+                    peerRelationChecked = true
                     app.show(Tr("已发送朋友验证"))
                 }
             } catch {
@@ -8843,6 +9104,7 @@ struct ChatDetailView: View {
     }
 
     private func sendSticker(_ raw: String) {
+        guard relationshipAllowsSending() else { return }
         let value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !value.isEmpty else { return }
         let path = (value.hasPrefix("http") || value.hasPrefix("/"))
@@ -8868,6 +9130,7 @@ struct ChatDetailView: View {
     }
 
     private func sendText() {
+        guard relationshipAllowsSending() else { return }
         var text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         if text.isEmpty { return }
         animateComposerSend()
@@ -9398,6 +9661,7 @@ struct ChatDetailView: View {
 
     private func send(kind: String, content: String, mentions: [String] = [],
                       quote: [String: Any]? = nil) {
+        guard relationshipAllowsSending() else { return }
         guard !chatUnavailable else {
             app.show(Tr("你已经不在这个群里"))
             return
@@ -10035,6 +10299,7 @@ struct ChatDetailView: View {
     }
 
     private func sendDraftImages() {
+        guard relationshipAllowsSending() else { return }
         let images = draftImages
         guard !images.isEmpty else { return }
         animateComposerSend()
@@ -10248,6 +10513,7 @@ struct ChatDetailView: View {
     }
 
     private func sendMedia(_ p: MediaSendSheet.Payload, live: Bool, original: Bool) {
+        guard relationshipAllowsSending() else { return }
         switch p {
         case .image(let img, let nativeCamera):
             enqueueOptimisticImages(
@@ -10348,6 +10614,7 @@ struct ChatDetailView: View {
     }
 
     private func sendImage(_ image: UIImage) {
+        guard relationshipAllowsSending() else { return }
         uploading = true
         sendingPreview = image
         sendingPreviews = [image]
@@ -10434,6 +10701,7 @@ struct ChatDetailView: View {
     }
 
     private func sendPendingVoice() {
+        guard relationshipAllowsSending() else { return }
         guard let url = pendingVoiceURL else { return }
         let seconds = pendingVoiceSeconds
         let waveform = pendingVoiceWaveform
@@ -10516,6 +10784,7 @@ struct ChatDetailView: View {
     }
 
     private func sendVoice(url: URL, seconds: Int, waveform: [CGFloat]) {
+        guard relationshipAllowsSending() else { return }
         Task { @MainActor in
             let effect = VoiceChangerStore.shared.current
             var file = url
@@ -10583,6 +10852,7 @@ struct ChatDetailView: View {
     }
 
     private func sendFiles(_ urls: [URL]) {
+        guard relationshipAllowsSending() else { return }
         guard !urls.isEmpty else { return }
         Task {
             for u in urls {
@@ -10657,6 +10927,7 @@ struct ChatDetailView: View {
     }
 
     private func sendExistingFile(_ f: API.MyFileItem) {
+        guard relationshipAllowsSending() else { return }
         let url = f.url ?? ""
         guard !url.isEmpty else { app.show(Tr("这个文件找不到了")); return }
         let name = f.fileName.replacingOccurrences(of: "\"", with: "")

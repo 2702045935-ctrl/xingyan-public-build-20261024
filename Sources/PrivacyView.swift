@@ -92,6 +92,7 @@ struct FriendBlocklistView: View {
     @State private var loading = true
     @State private var loadFailed = false
     @State private var working: Set<String> = []
+    @State private var pendingUnblock: User?
 
     var body: some View {
         List {
@@ -140,7 +141,7 @@ struct FriendBlocklistView: View {
                         }
                         Spacer(minLength: 8)
                         Button {
-                            unblock(user)
+                            pendingUnblock = user
                         } label: {
                             Text(working.contains(user.id) ? Tr("处理中") : Tr("移出黑名单"))
                                 .font(.subheadline.weight(.medium))
@@ -157,6 +158,25 @@ struct FriendBlocklistView: View {
         .navigationTitle(Tr("通讯录黑名单"))
         .hidesTabBar()
         .task { await load() }
+        .confirmationDialog(
+            Tr("移出黑名单？"),
+            isPresented: Binding(
+                get: { pendingUnblock != nil },
+                set: { if !$0 { pendingUnblock = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button(Tr("移出黑名单")) {
+                guard let user = pendingUnblock else { return }
+                pendingUnblock = nil
+                unblock(user)
+            }
+            Button(Tr("取消"), role: .cancel) {
+                pendingUnblock = nil
+            }
+        } message: {
+            Text(Tr("移出后对方可以继续给你发消息。"))
+        }
     }
 
     private func load() async {

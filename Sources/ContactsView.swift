@@ -1189,6 +1189,7 @@ struct ContactCardView: View {
     @State private var showRemark = false
     @State private var showPerm = false
     @State private var confirmBlock = false
+    @State private var confirmUnblock = false
     @State private var confirmRemove = false
 
     @State private var showStatus = false
@@ -1279,6 +1280,22 @@ struct ContactCardView: View {
                         toggleBlock()
                     },
                     onCancel: { confirmBlock = false }
+                )
+            }
+        }
+        .overlay {
+            if confirmUnblock {
+                PanelConfirmDialog(
+                    title: Tr("移出黑名单？"),
+                    okText: Tr("移出黑名单"),
+                    danger: false,
+                    message: Tr("移出后对方可以继续给你发消息。"),
+                    symbol: "hand.raised.slash.fill",
+                    onOk: {
+                        confirmUnblock = false
+                        toggleBlock()
+                    },
+                    onCancel: { confirmUnblock = false }
                 )
             }
         }
@@ -1527,7 +1544,7 @@ struct ContactCardView: View {
                                 title: Tr("移出黑名单"),
                                 subtitle: Tr("恢复接收消息和查看朋友圈")
                             ) {
-                                closeMore { toggleBlock() }
+                                closeMore { confirmUnblock = true }
                             }
                         } else {
                             PanelRow(
@@ -1939,10 +1956,11 @@ struct ContactCardView: View {
         }
         if let m = await loadFriendMeta() {
             meta = m
-            if m.block != nil {
+            if let blocked = m.block,
+               blocked || !app.isFriendBlocked(user.id) {
                 app.applyFriendBlocked(
                     userId: user.id,
-                    blocked: m.block == true
+                    blocked: blocked
                 )
             }
         }

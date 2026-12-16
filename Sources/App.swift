@@ -3419,6 +3419,12 @@ final class AppState: ObservableObject {
         return relationshipEdges[userId]?.blockState == "blocked"
     }
 
+    func isFriendRemoved(_ userId: String) -> Bool {
+        guard !userId.isEmpty else { return false }
+        ensureRelationshipEdgesLoaded()
+        return relationshipEdges[userId]?.friendState == "deleted"
+    }
+
     private func ensureRelationshipEdgesLoaded() {
         guard let userId = me?.id, !userId.isEmpty else { return }
         guard relationshipStateOwner != userId else { return }

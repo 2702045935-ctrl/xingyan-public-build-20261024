@@ -2277,6 +2277,7 @@ struct DirectChatInfoView: View {
     @State private var showChatTheme = false
     @State private var friendMeta: API.FriendMeta?
     @State private var confirmBlock = false
+    @State private var confirmUnblock = false
     @State private var confirmRemove = false
 
     @State private var sysPage: SysPage? = nil
@@ -2329,10 +2330,11 @@ struct DirectChatInfoView: View {
             if let id = peer?.id {
                 if let loaded = try? await API.shared.friendMeta(userId: id) {
                     friendMeta = loaded
-                    if loaded.block != nil {
+                    if let blocked = loaded.block,
+                       blocked || !app.isFriendBlocked(id) {
                         app.applyFriendBlocked(
                             userId: id,
-                            blocked: loaded.block == true
+                            blocked: blocked
                         )
                     }
                 }
@@ -2351,6 +2353,22 @@ struct DirectChatInfoView: View {
                         setBlocked(true)
                     },
                     onCancel: { confirmBlock = false }
+                )
+            }
+        }
+        .overlay {
+            if confirmUnblock {
+                PanelConfirmDialog(
+                    title: Tr("移出黑名单？"),
+                    okText: Tr("移出黑名单"),
+                    danger: false,
+                    message: Tr("移出后对方可以继续给你发消息。"),
+                    symbol: "hand.raised.slash.fill",
+                    onOk: {
+                        confirmUnblock = false
+                        setBlocked(false)
+                    },
+                    onCancel: { confirmUnblock = false }
                 )
             }
         }
@@ -2754,7 +2772,7 @@ struct DirectChatInfoView: View {
                             title: Tr("移出黑名单"),
                             subtitle: Tr("恢复接收消息和查看朋友圈"),
                             destructive: false
-                        ) { setBlocked(false) }
+                        ) { confirmUnblock = true }
                     } else {
                         safetyActionRow(
                             symbol: "hand.raised.fill",

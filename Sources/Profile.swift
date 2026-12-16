@@ -2019,6 +2019,7 @@ struct FriendPermSheet: View {
     @State private var hideMine = false
     @State private var blocked = false
     @State private var confirmBlock = false
+    @State private var confirmUnblock = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -2044,7 +2045,7 @@ struct FriendPermSheet: View {
                             title: Tr("移出黑名单"),
                             subtitle: Tr("恢复接收消息和查看朋友圈")
                         ) {
-                            setBlocked(false)
+                            confirmUnblock = true
                         }
                     } else {
                         PanelRow(
@@ -2076,14 +2077,15 @@ struct FriendPermSheet: View {
         .onAppear {
             noMoments = meta?.noMoments == true
             hideMine = meta?.hideMyMoments == true
-            if let meta {
-                blocked = meta.block == true
+            let localBlocked = app.isFriendBlocked(user.id)
+            if let meta, let fetchedBlocked = meta.block {
+                blocked = fetchedBlocked || localBlocked
                 app.applyFriendBlocked(
                     userId: user.id,
                     blocked: blocked
                 )
             } else {
-                blocked = app.isFriendBlocked(user.id)
+                blocked = localBlocked
             }
         }
         .overlay {
@@ -2099,6 +2101,22 @@ struct FriendPermSheet: View {
                         setBlocked(true)
                     },
                     onCancel: { confirmBlock = false }
+                )
+            }
+        }
+        .overlay {
+            if confirmUnblock {
+                PanelConfirmDialog(
+                    title: Tr("移出黑名单？"),
+                    okText: Tr("移出黑名单"),
+                    danger: false,
+                    message: Tr("移出后对方可以继续给你发消息。"),
+                    symbol: "hand.raised.slash.fill",
+                    onOk: {
+                        confirmUnblock = false
+                        setBlocked(false)
+                    },
+                    onCancel: { confirmUnblock = false }
                 )
             }
         }
