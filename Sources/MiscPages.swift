@@ -44,6 +44,7 @@ struct FavoritesView: View {
     @State private var forward: [ForwardItem] = []
     @State private var showForward = false
     @State private var favoriteFilePreview: FilePreviewData?
+    @State private var remoteFavoriteFilePreview: RemoteFilePreviewData?
 
     private func favoriteDateGroup(_ item: API.FavoriteItem) -> String {
         guard let date = TimeFmt.date(item.at) else { return Tr("更早") }
@@ -300,6 +301,10 @@ struct FavoritesView: View {
         .fullScreenCover(item: $favoriteFilePreview) { f in
             FilePreviewSheet(name: f.name, local: f.local)
         }
+        .fullScreenCover(item: $remoteFavoriteFilePreview) { f in
+            RemoteFilePreviewSheet(item: f)
+                .environmentObject(app)
+        }
         .overlay {
             if let i = viewerIndex, !viewerPaths.isEmpty {
 
@@ -437,15 +442,12 @@ struct FavoritesView: View {
             favoriteFilePreview = FilePreviewData(name: local.name, local: local.local)
             return
         }
-        Task {
-            do {
-                let file = try await RemoteFileCache.shared.file(path: f.url,
-                                                                 preferredName: name)
-                favoriteFilePreview = FilePreviewData(name: file.name, local: file.local)
-            } catch {
-                app.show(Tr("文件下载失败，检查一下网络"))
-            }
-        }
+        remoteFavoriteFilePreview = RemoteFilePreviewData(
+            name: name,
+            path: f.url,
+            bytes: f.bytes,
+            favoriteFrom: "收藏文件"
+        )
     }
 
     private func load() async {

@@ -297,6 +297,7 @@ jobs:
           python3 tools/verify-nearby-dating-globe.py
           python3 tools/verify-bottle-design.py
           python3 tools/verify-file-transfer-preview.py
+          python3 tools/verify-file-preview-qq.py
           python3 tools/verify-external-file-inbox.py
           python3 tools/verify-local-first-media.py
           python3 tools/verify-chat-info-layout.py
@@ -347,6 +348,7 @@ jobs:
           python3 tools/verify-tab-first-frame.py
           python3 tools/verify-cache-first-pages.py
           python3 tools/verify-account-sidebar.py
+          python3 tools/verify-sidebar-theme-switch.py
           python3 tools/verify-account-semantic-colors.py
           python3 tools/verify-theme-immediacy.py
           python3 tools/verify-chat-theme-page.py

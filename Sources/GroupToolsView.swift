@@ -1402,11 +1402,13 @@ private struct GroupFileRow: Identifiable {
 }
 
 private struct GroupFilesView: View {
+    @EnvironmentObject private var app: AppState
     let chat: Chat
     let onOpenChat: () -> Void
     let canvas: Color
 
     @State private var files: [GroupFileRow] = []
+    @State private var remotePreview: RemoteFilePreviewData?
 
     var body: some View {
         List {
@@ -1480,6 +1482,10 @@ private struct GroupFilesView: View {
         .task {
             loadFiles()
         }
+        .fullScreenCover(item: $remotePreview) { f in
+            RemoteFilePreviewSheet(item: f)
+                .environmentObject(app)
+        }
     }
 
     private func loadFiles() {
@@ -1513,9 +1519,17 @@ private struct GroupFilesView: View {
     }
 
     private func open(_ file: GroupFileRow) {
-        if let url = API.shared.assetURL(file.path) {
-            UIApplication.shared.open(url)
+        guard !file.path.isEmpty else {
+            app.show(Tr("这个文件找不到了"))
+            return
         }
+        remotePreview = RemoteFilePreviewData(
+            name: file.name,
+            path: file.path,
+            bytes: file.bytes,
+            favoriteTitle: "群文件",
+            favoriteFrom: file.sender
+        )
     }
 
     private func fileSymbol(_ name: String) -> String {

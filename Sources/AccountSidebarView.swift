@@ -62,6 +62,160 @@ private struct AccountSidebarShape: Shape {
     }
 }
 
+private struct SidebarThemeSwitch: View {
+    @EnvironmentObject private var app: AppState
+    @Environment(\.colorScheme) private var systemScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var isDark: Bool {
+        if app.appearance == "dark" { return true }
+        if app.appearance == "light" { return false }
+        return systemScheme == .dark
+    }
+
+    var body: some View {
+        Button {
+            UIImpactFeedbackGenerator(style: .light)
+                .impactOccurred(intensity: 0.72)
+            app.setAppearance(isDark ? "light" : "dark")
+        } label: {
+            ZStack {
+                Capsule(style: .continuous)
+                    .fill(trackGradient)
+                Capsule(style: .continuous)
+                    .strokeBorder(
+                        isDark
+                            ? Color.white.opacity(0.14)
+                            : Color.black.opacity(0.10),
+                        lineWidth: 0.6
+                    )
+
+                Circle()
+                    .fill(orbGradient)
+                    .frame(width: 28, height: 28)
+                    .overlay {
+                        Circle()
+                            .fill(
+                                LinearGradient(
+                                    colors: [
+                                        Color.white.opacity(
+                                            isDark ? 0.52 : 0.44
+                                        ),
+                                        Color.clear
+                                    ],
+                                    startPoint: .topLeading,
+                                    endPoint: .center
+                                )
+                            )
+                    }
+                    .overlay {
+                        Circle()
+                            .strokeBorder(
+                                Color.white.opacity(isDark ? 0.50 : 0.34),
+                                lineWidth: 0.7
+                            )
+                    }
+                    .shadow(
+                        color: isDark
+                            ? Color.black.opacity(0.46)
+                            : Color(hex: 0xC88A20).opacity(0.28),
+                        radius: 4,
+                        y: 2
+                    )
+                    .offset(x: isDark ? 16 : -16)
+
+                HStack(spacing: 0) {
+                    Image(systemName: "sun.max.fill")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(
+                            isDark
+                                ? Color.white.opacity(0.26)
+                                : Color(hex: 0x754A12)
+                        )
+                        .frame(width: 28, height: 28)
+                    Spacer(minLength: 0)
+                    Image(systemName: "moon.stars.fill")
+                        .font(.system(size: 13.5, weight: .semibold))
+                        .foregroundStyle(
+                            isDark
+                                ? Color(hex: 0x172033)
+                                : Color(hex: 0x758196).opacity(0.70)
+                        )
+                        .frame(width: 28, height: 28)
+                }
+                .padding(.horizontal, 4)
+            }
+            .frame(width: 68, height: 36)
+            .contentShape(Capsule(style: .continuous))
+        }
+        .buttonStyle(SidebarThemeSwitchPressStyle(reduceMotion: reduceMotion))
+        .animation(
+            reduceMotion
+                ? nil
+                : .interactiveSpring(
+                    response: 0.34,
+                    dampingFraction: 0.82,
+                    blendDuration: 0.08
+                ),
+            value: isDark
+        )
+        .accessibilityLabel(Tr("深浅模式"))
+        .accessibilityValue(isDark ? Tr("深色") : Tr("浅色"))
+        .accessibilityHint(Tr("双击切换外观"))
+    }
+
+    private var trackGradient: LinearGradient {
+        LinearGradient(
+            colors: isDark
+                ? [Color(hex: 0x202638), Color(hex: 0x0D111B)]
+                : [Color(hex: 0xFFF8E9), Color(hex: 0xF1DEB5)],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
+
+    private var orbGradient: RadialGradient {
+        RadialGradient(
+            colors: isDark
+                ? [
+                    Color(hex: 0xF8FBFF),
+                    Color(hex: 0xC8D7EE),
+                    Color(hex: 0x8298BD)
+                ]
+                : [
+                    Color(hex: 0xFFFFF6),
+                    Color(hex: 0xFFDF78),
+                    Color(hex: 0xE09A22)
+                ],
+            center: UnitPoint(x: 0.30, y: 0.24),
+            startRadius: 1,
+            endRadius: 19
+        )
+    }
+}
+
+private struct SidebarThemeSwitchPressStyle: ButtonStyle {
+    let reduceMotion: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(
+                configuration.isPressed && !reduceMotion ? 0.95 : 1
+            )
+            .opacity(configuration.isPressed ? 0.86 : 1)
+            .animation(
+                reduceMotion
+                    ? nil
+                    : .interactiveSpring(
+                        response: 0.20,
+                        dampingFraction: 0.82,
+                        blendDuration: 0.04
+                    ),
+                value: configuration.isPressed
+            )
+    }
+}
+
 struct AccountSidebarOverlay: View {
     @EnvironmentObject private var app: AppState
     @Environment(\.colorScheme) private var scheme
@@ -427,6 +581,8 @@ private struct AccountSidebarPanel: View {
                     .tracking(0.2)
             }
             Spacer(minLength: 8)
+            SidebarThemeSwitch()
+                .padding(.trailing, 1)
             Button(action: onClose) {
                 Image(systemName: "xmark")
                     .font(.system(size: 12.5, weight: .semibold))

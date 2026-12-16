@@ -14,7 +14,7 @@ struct MyFilesPickerView: View {
     @State private var q = ""
 
     @State private var preview: FilePreviewData?
-    @State private var openingId = ""
+    @State private var remotePreview: RemoteFilePreviewData?
 
     private var shown: [API.MyFileItem] {
         let key = q.trimmingCharacters(in: .whitespaces)
@@ -110,6 +110,10 @@ struct MyFilesPickerView: View {
         .fullScreenCover(item: $preview) { f in
             FilePreviewSheet(name: f.name, local: f.local)
         }
+        .fullScreenCover(item: $remotePreview) { f in
+            RemoteFilePreviewSheet(item: f)
+                .environmentObject(app)
+        }
         .task { await load() }
     }
 
@@ -138,15 +142,11 @@ struct MyFilesPickerView: View {
             Spacer(minLength: 6)
 
             Button { openPreview(f) } label: {
-                if openingId == f.id {
-                    ProgressView().scaleEffect(0.72).frame(width: 34, height: 34)
-                } else {
-                    Image(systemName: "eye")
-                        .font(.system(size: 15.5, weight: .medium))
-                        .foregroundColor(C.subLabel)
-                        .frame(width: 34, height: 34)
-                        .contentShape(Rectangle())
-                }
+                Image(systemName: "eye")
+                    .font(.system(size: 15.5, weight: .medium))
+                    .foregroundColor(C.subLabel)
+                    .frame(width: 34, height: 34)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             Image(systemName: "paperplane")
@@ -168,17 +168,13 @@ struct MyFilesPickerView: View {
             preview = FilePreviewData(name: local.name, local: local.local)
             return
         }
-        openingId = f.id
-        Task {
-            defer { openingId = "" }
-            do {
-                let file = try await RemoteFileCache.shared.file(path: p,
-                                                                 preferredName: name)
-                preview = FilePreviewData(name: file.name, local: file.local)
-            } catch {
-                app.show(Tr("文件下载失败，检查一下网络"))
-            }
-        }
+        remotePreview = RemoteFilePreviewData(
+            name: name,
+            path: p,
+            bytes: f.bytes ?? 0,
+            favoriteTitle: f.chatName ?? "",
+            favoriteFrom: f.mine == true ? Tr("我的文件") : Tr("聊天文件")
+        )
     }
 
     static func previewName(_ name: String, path: String) -> String {

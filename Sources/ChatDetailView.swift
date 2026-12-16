@@ -1585,6 +1585,7 @@ struct ChatDetailView: View {
     )
 
     @State private var filePreview: FilePreviewData?
+    @State private var remoteFilePreview: RemoteFilePreviewData?
 
     @State private var shareFile: FilePreviewData?
 
@@ -4626,6 +4627,10 @@ struct ChatDetailView: View {
                              favoriteTitle: f.favoriteTitle,
                              favoriteFrom: f.favoriteFrom,
                              transfer: f.transfer)
+                .environmentObject(app)
+        }
+        .fullScreenCover(item: $remoteFilePreview) { f in
+            RemoteFilePreviewSheet(item: f)
                 .environmentObject(app)
         }
         .sheet(item: $shareFile) { f in
@@ -10853,18 +10858,16 @@ struct ChatDetailView: View {
                                           favoriteFrom: "聊天文件")
             return
         }
-        Task {
-            do {
-                let file = try await RemoteFileCache.shared.file(path: path,
-                                                                 preferredName: name)
-                QuickLookPreviewWarmer.warm(file.local)
-                filePreview = FilePreviewData(name: file.name, local: file.local,
-                                              favoriteTitle: chat.name,
-                                              favoriteFrom: "聊天文件")
-            } catch {
-                app.show(Tr("文件下载失败，检查一下网络"))
-            }
-        }
+        let bytes = (o["bytes"] as? NSNumber)?.intValue
+            ?? (o["byteCount"] as? NSNumber)?.intValue
+            ?? 0
+        remoteFilePreview = RemoteFilePreviewData(
+            name: name,
+            path: path,
+            bytes: bytes,
+            favoriteTitle: chat.name,
+            favoriteFrom: "聊天文件"
+        )
     }
 
     private func prepareFileShare(_ m: Message) {

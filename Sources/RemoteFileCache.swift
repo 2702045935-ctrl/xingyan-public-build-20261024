@@ -119,6 +119,107 @@ actor RemoteFileCache {
         }
     }
 
+    func downloadForPreview(
+        path: String,
+        preferredName: String,
+        onProgress: @escaping (Double, Int64, Int64) -> Void
+    ) async throws -> CachedRemoteFile {
+        let name = Self.safeName(preferredName)
+        if let local = Self.localFile(path: path, preferredName: name) {
+            let size = (try? local.local.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+            onProgress(1, Int64(size), Int64(size))
+            return local
+        }
+        guard let remote = API.shared.assetURL(path) else {
+            throw APIError.message("这个文件找不到了")
+        }
+        let key = Self.key(remote.absoluteString)
+        let directory = try cacheDirectory()
+        if let existing = cachedFile(key: key, in: directory) {
+            let size = (try? existing.local.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+            onProgress(1, Int64(size), Int64(size))
+            return existing
+        }
+        if tasks[key] != nil {
+            let existing = try await file(path: path, preferredName: name)
+            let size = (try? existing.local.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+            onProgress(1, Int64(size), Int64(size))
+            return existing
+        }
+
+        let destination = directory.appendingPathComponent(key + "-" + name)
+        let temporary = directory.appendingPathComponent(
+            ".download-" + key + "-" + UUID().uuidString
+        )
+        do {
+            let operation = RemoteFileDownloadOperation(
+                destination: temporary,
+                onProgress: onProgress
+            )
+            do {
+                try await withTaskCancellationHandler {
+                    try await Self.runDownload(
+                        remote,
+                        operation: operation
+                    )
+                } onCancel: {
+                    operation.cancel()
+                }
+            } catch {
+                guard let fallback = API.shared.primaryAssetURL(remote),
+                      fallback != remote else {
+                    throw error
+                }
+                if Task.isCancelled { throw CancellationError() }
+                try? FileManager.default.removeItem(at: temporary)
+                let retry = RemoteFileDownloadOperation(
+                    destination: temporary,
+                    onProgress: onProgress
+                )
+                try await withTaskCancellationHandler {
+                    try await Self.runDownload(
+                        fallback,
+                        operation: retry
+                    )
+                } onCancel: {
+                    retry.cancel()
+                }
+            }
+
+            let values = try temporary.resourceValues(forKeys: [.fileSizeKey])
+            let size = values.fileSize ?? 0
+            guard size > 0 else { throw APIError.message("文件是空的") }
+            if FileManager.default.fileExists(atPath: destination.path) {
+                try FileManager.default.removeItem(at: destination)
+            }
+            try FileManager.default.moveItem(at: temporary, to: destination)
+            try? (destination as NSURL).setResourceValue(
+                URLFileProtection.complete,
+                forKey: .fileProtectionKey
+            )
+            onProgress(1, Int64(size), Int64(size))
+            return CachedRemoteFile(name: name, local: destination)
+        } catch {
+            try? FileManager.default.removeItem(at: temporary)
+            throw error
+        }
+    }
+
+    private nonisolated static func runDownload(
+        _ url: URL,
+        operation: RemoteFileDownloadOperation
+    ) async throws {
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 120
+        if API.trustedHost(url.host ?? ""), !API.shared.token.isEmpty {
+            request.setValue(
+                "Bearer \(API.shared.token)",
+                forHTTPHeaderField: "Authorization"
+            )
+        }
+        _ = try await operation.start(request)
+    }
+
     func prefetch(path: String, preferredName: String, bytes: Int) {
         guard bytes > 0, bytes <= 30 * 1024 * 1024 else { return }
         guard let remote = API.shared.assetURL(path) else { return }
@@ -231,5 +332,206 @@ extension API {
             try fm.removeItem(at: destination)
         }
         try fm.moveItem(at: downloaded, to: destination)
+    }
+}
+
+/// 可取消的落盘下载器。进度来自 URLSession 原生下载任务，
+/// 文件只写入缓存目录，不把整包内容读进内存。
+private final class RemoteFileDownloadOperation:
+    NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
+    private let destination: URL
+    private let onProgress: (Double, Int64, Int64) -> Void
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<URL, Error>?
+    private var session: URLSession?
+    private var task: URLSessionDownloadTask?
+    private var cancelled = false
+    private var finished = false
+    private var moveError: Error?
+    private var lastReported: Double = -1
+
+    init(
+        destination: URL,
+        onProgress: @escaping (Double, Int64, Int64) -> Void
+    ) {
+        self.destination = destination
+        self.onProgress = onProgress
+    }
+
+    func start(_ request: URLRequest) async throws -> URL {
+        try Task.checkCancellation()
+        return try await withCheckedThrowingContinuation { continuation in
+            lock.lock()
+            if cancelled || finished {
+                lock.unlock()
+                continuation.resume(throwing: CancellationError())
+                return
+            }
+            self.continuation = continuation
+            lock.unlock()
+
+            let config = URLSessionConfiguration.default
+            config.timeoutIntervalForRequest = 120
+            config.timeoutIntervalForResource = 1800
+            config.requestCachePolicy = .reloadIgnoringLocalCacheData
+            config.waitsForConnectivity = true
+            config.httpShouldSetCookies = false
+            config.httpCookieAcceptPolicy = .never
+            config.allowsExpensiveNetworkAccess = true
+            config.allowsConstrainedNetworkAccess = true
+            config.networkServiceType = .responsiveData
+            let session = URLSession(
+                configuration: config,
+                delegate: self,
+                delegateQueue: nil
+            )
+            let task = session.downloadTask(with: request)
+
+            lock.lock()
+            if cancelled || finished {
+                let pending = self.continuation
+                self.continuation = nil
+                self.finished = true
+                lock.unlock()
+                task.cancel()
+                session.invalidateAndCancel()
+                pending?.resume(throwing: CancellationError())
+                return
+            }
+            self.session = session
+            self.task = task
+            lock.unlock()
+            task.resume()
+        }
+    }
+
+    func cancel() {
+        lock.lock()
+        if finished {
+            lock.unlock()
+            return
+        }
+        cancelled = true
+        let activeTask = task
+        let pending = activeTask == nil ? continuation : nil
+        if pending != nil {
+            continuation = nil
+            finished = true
+        }
+        lock.unlock()
+        if let activeTask {
+            activeTask.cancel()
+        } else {
+            pending?.resume(throwing: CancellationError())
+        }
+    }
+
+    func urlSession(
+        _ session: URLSession,
+        downloadTask: URLSessionDownloadTask,
+        didWriteData bytesWritten: Int64,
+        totalBytesWritten: Int64,
+        totalBytesExpectedToWrite: Int64
+    ) {
+        let expected = max(0, totalBytesExpectedToWrite)
+        let fraction = expected > 0
+            ? min(0.995, Double(totalBytesWritten) / Double(expected))
+            : 0
+        lock.lock()
+        let shouldReport = fraction >= 1
+            || lastReported < 0
+            || fraction - lastReported >= 0.008
+        if shouldReport { lastReported = fraction }
+        lock.unlock()
+        if shouldReport {
+            onProgress(fraction, totalBytesWritten, expected)
+        }
+    }
+
+    func urlSession(
+        _ session: URLSession,
+        downloadTask: URLSessionDownloadTask,
+        didFinishDownloadingTo location: URL
+    ) {
+        if let http = downloadTask.response as? HTTPURLResponse,
+           !(200..<300).contains(http.statusCode) {
+            lock.lock()
+            moveError = APIError.message(
+                "文件下载失败（HTTP \(http.statusCode)）"
+            )
+            lock.unlock()
+            return
+        }
+        let fm = FileManager.default
+        do {
+            try fm.createDirectory(
+                at: destination.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            if fm.fileExists(atPath: destination.path) {
+                try fm.removeItem(at: destination)
+            }
+            try fm.moveItem(at: location, to: destination)
+        } catch {
+            lock.lock()
+            moveError = error
+            lock.unlock()
+        }
+    }
+
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        didCompleteWithError error: Error?
+    ) {
+        lock.lock()
+        if finished {
+            lock.unlock()
+            return
+        }
+        finished = true
+        let pending = continuation
+        continuation = nil
+        let moveFailure = moveError
+        self.task = nil
+        self.session = nil
+        lock.unlock()
+
+        session.finishTasksAndInvalidate()
+        if let error {
+            try? FileManager.default.removeItem(at: destination)
+            pending?.resume(throwing: error)
+        } else if let moveFailure {
+            try? FileManager.default.removeItem(at: destination)
+            pending?.resume(throwing: moveFailure)
+        } else {
+            pending?.resume(returning: destination)
+        }
+    }
+
+    func urlSession(
+        _ session: URLSession,
+        didReceive challenge: URLAuthenticationChallenge,
+        completionHandler: @escaping (
+            URLSession.AuthChallengeDisposition,
+            URLCredential?
+        ) -> Void
+    ) {
+        let host = challenge.protectionSpace.host
+        if challenge.protectionSpace.authenticationMethod
+            == NSURLAuthenticationMethodServerTrust,
+           API.trustedHost(host),
+           let trust = challenge.protectionSpace.serverTrust {
+            if ServerTrustPolicy.canAccept(trust, host: host) {
+                completionHandler(
+                    .useCredential,
+                    URLCredential(trust: trust)
+                )
+            } else {
+                completionHandler(.cancelAuthenticationChallenge, nil)
+            }
+        } else {
+            completionHandler(.performDefaultHandling, nil)
+        }
     }
 }

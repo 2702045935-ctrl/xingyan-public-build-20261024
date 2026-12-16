@@ -55,9 +55,10 @@ require(
     and "private func openFavoriteFile(_ item: API.FavoriteItem)" in MISC
     and "private func isFileFavorite(_ item: API.FavoriteItem) -> Bool" in MISC
     and "if isFileFavorite(item) {\n            openFavoriteFile(item)" in MISC
-    and "RemoteFileCache.shared.file(path: f.url" in MISC
+    and "RemoteFilePreviewSheet(item: f)" in MISC
+    and "remoteFavoriteFilePreview = RemoteFilePreviewData(" in MISC
     and "fullScreenCover(item: $favoriteFilePreview)" in MISC,
-    "saved file favorites, including legacy text-kind payloads, must open in Quick Look",
+    "saved file favorites, including legacy text-kind payloads, must enter the QQ-style preview path before Quick Look",
 )
 require(
     "fileIdentityBadge" in BODY
