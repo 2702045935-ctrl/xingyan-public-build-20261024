@@ -21,7 +21,7 @@ require(
         "        NativeTabDockGlassSurface(surface: surface)\n"
         "    }" in DOCK
     and "Rectangle()\n                    .fill(.ultraThinMaterial)" in DOCK
-    and "surface.opacity(scheme == .dark ? 0.50 : 0.36)" in DOCK,
+    and "surface.opacity(scheme == .dark ? 0.32 : 0.26)" in DOCK,
     "the bottom dock must remain the shared native material source",
 )
 require(

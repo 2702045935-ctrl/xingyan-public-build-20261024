@@ -31,13 +31,13 @@ require(
     and "NativeTabDockGlassSurface(surface: surface)" in SOLID
     and "dockBackground\n                .ignoresSafeArea(edges: .bottom)" in SOLID
     and ".fill(.ultraThinMaterial)" in NATIVE
-    and "surface.opacity(scheme == .dark ? 0.50 : 0.36)" in NATIVE
-    and "Color.black.opacity(0.06)" in NATIVE
+    and "surface.opacity(scheme == .dark ? 0.32 : 0.26)" in NATIVE
+    and "Color.black.opacity(0.06)" not in NATIVE
     and "if reduceTransparency {\n                surface" in NATIVE
     and "ForEach(titles.indices" in SOLID
     and "UITabBar" not in SOLID,
-    "the rendered dock must be an ordinary fixed SwiftUI bar with a restrained "
-    "native translucent material",
+    "the rendered legacy dock must be an ordinary fixed SwiftUI bar with a "
+    "lighter native translucent material closer to App Store translucency",
 )
 require(
     "UIBlurEffect(" not in SOLID

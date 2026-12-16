@@ -250,11 +250,13 @@ struct ContactsView: View {
             : Color(uiColor: .secondarySystemGroupedBackground)
     }
     private var contactsSearchFill: Color {
-        usesDarkContacts ? C.searchBg : Color(uiColor: .tertiarySystemFill)
+        usesDarkContacts
+            ? C.chatRowBg
+            : Color(uiColor: .secondarySystemGroupedBackground)
     }
     private var contactsSearchBorder: Color {
         usesDarkContacts
-            ? Color.white.opacity(0.065)
+            ? C.hairline.opacity(0.38)
             : Color.black.opacity(0.045)
     }
     private var contactsAccessibilityScale: CGFloat {
@@ -347,7 +349,7 @@ private var funcs: [(String, String, Color, String)] {
                 AnyView(
                     VStack(spacing: 0) {
                         contactsSearchBar
-                            .padding(.horizontal, 16)
+                            .padding(.horizontal, 12)
                             .padding(.top, 6)
                             .padding(.bottom, 10)
                         funcStrip
@@ -547,7 +549,7 @@ private var funcs: [(String, String, Color, String)] {
                                     .frame(height: contactsHeaderHeight)
 
                                 contactsSearchBar
-                                    .padding(.horizontal, 16)
+                                    .padding(.horizontal, 12)
                                     .padding(.top, 6)
                                     .padding(.bottom, 10)
 
@@ -808,31 +810,22 @@ private var funcs: [(String, String, Color, String)] {
             HStack(spacing: 7) {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 15, weight: .medium))
-                    .foregroundColor(contactsSecondary)
+                    .foregroundColor(Color(uiColor: .systemGray))
                 Text(Tr("搜索联系人"))
-                    .font(contactsFont(16))
+                    .font(contactsFont(15))
                     .foregroundColor(contactsSecondary)
-                Spacer(minLength: 0)
             }
-            .padding(.horizontal, 13)
             .frame(maxWidth: .infinity)
             .frame(height: searchHeight)
             .background {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                Capsule(style: .continuous)
                     .fill(contactsSearchFill)
                     .overlay {
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        Capsule(style: .continuous)
                             .stroke(contactsSearchBorder, lineWidth: 0.5)
                     }
-                    .shadow(
-                        color: usesDarkContacts
-                            ? Color.clear
-                            : Color.black.opacity(0.025),
-                        radius: 1.5,
-                        y: 1
-                    )
             }
-            .contentShape(Rectangle())
+            .contentShape(Capsule(style: .continuous))
         }
         .buttonStyle(ContactSearchPressStyle())
         .accessibilityLabel(Tr("搜索联系人"))

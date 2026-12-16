@@ -1888,14 +1888,14 @@ struct ChatsView: View {
             .frame(maxWidth: .infinity)
             .frame(height: 36)
             .background {
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                Capsule(style: .continuous)
                     .fill(chatsSearchFill)
                     .overlay {
-                        RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        Capsule(style: .continuous)
                             .stroke(chatsSearchBorder, lineWidth: 0.5)
                     }
             }
-            .contentShape(Rectangle())
+            .contentShape(Capsule(style: .continuous))
         }
         .buttonStyle(ChatSearchPressStyle())
         .accessibilityLabel(Tr("搜索"))

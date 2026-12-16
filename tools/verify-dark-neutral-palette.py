@@ -67,7 +67,7 @@ require(
     "struct NativeTabDockGlassSurface: View" in TAB
     and "NativeTabDockGlassSurface(surface: surface)" in TAB
     and ".fill(.ultraThinMaterial)" in TAB
-    and "surface.opacity(scheme == .dark ? 0.50 : 0.36)" in TAB
+    and "surface.opacity(scheme == .dark ? 0.32 : 0.26)" in TAB
     and "TabGlassBackdrop" not in TAB
     and "UIVisualEffectView" not in TAB,
     "the dock must use the shared restrained native material",
@@ -75,12 +75,13 @@ require(
 require(
     "private enum NativeTabBarVisual" in TAB
     and "static var normalInk: Color { Color.dyn(0x74787F, 0x8E8E93) }" in TAB
-    and "static var normalGlyphInk: Color { Color.dyn(0x111111, 0xF2F2F7) }" in TAB
     and "static var selectedInk: Color { AppSemanticColor.highlight }" in TAB
-    and "let normalIcon = UIColor(NativeTabBarVisual.normalGlyphInk)" in TAB
+    and "bar.tintColor = UIColor(NativeTabBarVisual.selectedInk)" in TAB
     and "let selectedIcon = UIColor(NativeTabBarVisual.selectedInk)" in TAB
+    and "itemAppearance.normal.iconColor" not in TAB
+    and "bar.unselectedItemTintColor" not in TAB
     and "private func glyphStyle" not in TAB
-    and ": NativeTabBarVisual.normalGlyphInk)" in TAB
+    and ": NativeTabBarVisual.normalInk)" in TAB
     and "private struct SelectedChatMouths" not in TAB
     and "private struct SelectedWorldOrbitMotion" not in TAB
     and "private struct RaisedVideoDockSurface" not in TAB

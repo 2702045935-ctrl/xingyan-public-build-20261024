@@ -27,6 +27,11 @@ require(
     "conversation search field must use the tighter 12pt side inset",
 )
 require(
+    "Capsule(style: .continuous)" in search_block
+    and "RoundedRectangle(cornerRadius: 9" not in search_block,
+    "conversation search field must use the shared capsule geometry",
+)
+require(
     "if #available(iOS 26.0, *) {\n            appearance.configureWithDefaultBackground()"
     in TAB
     and "appearance.configureWithOpaqueBackground()" in TAB

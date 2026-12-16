@@ -46,16 +46,18 @@ require(
 require(
     "ZStack(alignment: .top)" in VIEW
     and "Color.clear\n                                    .frame(height: contactsHeaderHeight)" in VIEW
-    and "contactsSearchBar\n                                    .padding(.horizontal, 16)" in VIEW
+    and "contactsSearchBar\n                                    .padding(.horizontal, 12)" in VIEW
     and ".safeAreaInset(edge: .top, spacing: 0)" not in VIEW,
     "contacts search must participate in the native list so it scrolls into the mask",
 )
 require(
-    SEARCH_VIEW.count("RoundedRectangle(cornerRadius: 10, style: .continuous)") >= 2
+    SEARCH_VIEW.count("Capsule(style: .continuous)") >= 2
     and ".fill(contactsSearchFill)" in SEARCH_VIEW
     and "contactsSearchBorder" in SEARCH_VIEW
+    and "Spacer(minLength: 0)" not in SEARCH_VIEW
+    and ".shadow(" not in SEARCH_VIEW
     and ".overlay(alignment: .bottom)" not in SEARCH_VIEW,
-    "contacts search must render as a visible rounded field rather than a divider",
+    "contacts search must match the centered conversation search capsule",
 )
 require(
     "nativeQuickIcon(item, size: utilityIconSize)" in VIEW
@@ -119,9 +121,10 @@ require(
     "restrained optical gradient, highlight and fine rim",
 )
 require(
-    "Color(uiColor: .tertiarySystemFill)" in VIEW
-    and "Color.white.opacity(0.065)" in VIEW
-    and "Color.black.opacity(0.045)" in VIEW
+    "usesDarkContacts\n            ? C.chatRowBg\n            : Color(uiColor: .secondarySystemGroupedBackground)"
+    in VIEW
+    and "usesDarkContacts\n            ? C.hairline.opacity(0.38)\n            : Color.black.opacity(0.045)"
+    in VIEW
     and ".tracking(0.35)" in VIEW
     and ".tracking(0.28)" in VIEW
     and "RoundedRectangle(cornerRadius: 14, style: .continuous)" in VIEW

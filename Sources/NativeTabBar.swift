@@ -3,7 +3,6 @@ import UIKit
 
 private enum NativeTabBarVisual {
     static var normalInk: Color { Color.dyn(0x74787F, 0x8E8E93) }
-    static var normalGlyphInk: Color { Color.dyn(0x111111, 0xF2F2F7) }
     static var selectedInk: Color { AppSemanticColor.highlight }
     static let badge = ChatNotificationVisual.ui
 }
@@ -653,11 +652,7 @@ struct NativeTabDockGlassSurface: View {
                 Rectangle()
                     .fill(.ultraThinMaterial)
                 Rectangle()
-                    .fill(surface.opacity(scheme == .dark ? 0.50 : 0.36))
-                if scheme == .dark {
-                    Rectangle()
-                        .fill(Color.black.opacity(0.06))
-                }
+                    .fill(surface.opacity(scheme == .dark ? 0.32 : 0.26))
             }
         }
     }
@@ -905,7 +900,7 @@ struct SolidNativeTabBar: View {
                               weight: selected ? .medium : .regular))
                 .foregroundStyle(selected
                                  ? NativeTabBarVisual.selectedInk
-                                 : NativeTabBarVisual.normalGlyphInk)
+                                 : NativeTabBarVisual.normalInk)
                 .lineLimit(1)
                 .minimumScaleFactor(0.82)
                 .frame(height: max(12, L.tabLabel + 2))
@@ -935,7 +930,7 @@ struct SolidNativeTabBar: View {
             .renderingMode(usesOriginalArtwork ? .original : .template)
             .foregroundStyle(selected
                              ? NativeTabBarVisual.selectedInk
-                             : NativeTabBarVisual.normalGlyphInk)
+                             : NativeTabBarVisual.normalInk)
             .frame(width: L.tabIcon, height: L.tabIcon)
     }
 
@@ -1053,7 +1048,6 @@ struct NativeTabBar: UIViewRepresentable {
     private func applyColors(_ bar: UITabBar) {
         bar.overrideUserInterfaceStyle = scheme == .dark ? .dark : .light
         bar.tintColor = UIColor(NativeTabBarVisual.selectedInk)
-        bar.unselectedItemTintColor = UIColor(NativeTabBarVisual.normalGlyphInk)
 
         let appearance = UITabBarAppearance()
         if #available(iOS 26.0, *) {
@@ -1068,7 +1062,6 @@ struct NativeTabBar: UIViewRepresentable {
             bar.isOpaque = true
         }
         let normalTitle: [NSAttributedString.Key: Any] = [
-            .foregroundColor: UIColor(NativeTabBarVisual.normalGlyphInk),
             .font: XDesign.uiFont(.tab)
         ]
         let selectedTitle: [NSAttributedString.Key: Any] = [
@@ -1079,14 +1072,12 @@ struct NativeTabBar: UIViewRepresentable {
             .foregroundColor: UIColor(NativeTabBarVisual.selectedInk),
             .font: XDesign.uiFont(.tab)
         ]
-        let normalIcon = UIColor(NativeTabBarVisual.normalGlyphInk)
         let selectedIcon = UIColor(NativeTabBarVisual.selectedInk)
         for itemAppearance in [
             appearance.stackedLayoutAppearance,
             appearance.inlineLayoutAppearance,
             appearance.compactInlineLayoutAppearance
         ] {
-            itemAppearance.normal.iconColor = normalIcon
             itemAppearance.normal.titleTextAttributes = normalTitle
             itemAppearance.selected.iconColor = selectedIcon
             itemAppearance.selected.titleTextAttributes = selectedTitle
