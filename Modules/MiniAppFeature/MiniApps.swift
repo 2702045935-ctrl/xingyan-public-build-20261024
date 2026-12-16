@@ -964,7 +964,7 @@ public struct MiniAppRuntimeView: View {
         return preparedPackage
     }
 
-    var body: some View {
+    public var body: some View {
 
         ZStack(alignment: .topTrailing) {
             if let nativePackage {
@@ -2013,8 +2013,8 @@ struct MiniAppWebView: UIViewRepresentable {
     }
 }
 
-private final class DirectOnlySessionDelegate: NSObject,
-                                               URLSessionTaskDelegate {
+final class DirectOnlySessionDelegate: NSObject,
+                                       URLSessionTaskDelegate {
     func urlSession(_ session: URLSession,
                     task: URLSessionTask,
                     willPerformHTTPRedirection response: HTTPURLResponse,
