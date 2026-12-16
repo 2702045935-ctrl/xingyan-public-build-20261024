@@ -364,7 +364,6 @@ jobs:
           python3 tools/verify-moment-time-simple.py
           python3 tools/verify-moment-stress-scroll.py
           python3 tools/verify-moment-media-grid.py
-          python3 tools/verify-liquid-app-icon.py
           python3 tools/verify-moment-own-publish.py
           python3 tools/verify-moment-native-pages.py
           python3 tools/verify-moment-cover-design.py
@@ -602,10 +601,8 @@ jobs:
             "info": { "version": 1, "author": "xcode" }
           }
           JSON
-          bash tools/prepare-liquid-icon.sh .
-          xcrun actool AppIcon.icon Assets.xcassets --compile "$APP" --platform iphoneos \
+          xcrun actool Assets.xcassets --compile "$APP" --platform iphoneos \
             --target-device iphone --minimum-deployment-target 16.0 \
-            --app-icon AppIcon --include-all-app-icons \
             --notices --warnings --errors \
             --enable-on-demand-resources NO --development-region en \
             --output-partial-info-plist /tmp/XingyanAppIconInfo.plist \
