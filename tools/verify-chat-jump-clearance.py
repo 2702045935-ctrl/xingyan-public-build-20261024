@@ -17,6 +17,8 @@ def require(condition: bool, message: str) -> None:
 require(
     "private var chatFloatingComposerClearance: CGFloat" in CHAT
     and "max(72, chatComposerOverlayHeight + 8)" in CHAT
+    and "L.height - max(64, L.safeTop) - 72" in CHAT
+    and "min(180, max(72, chatComposerOverlayHeight + 8))" not in CHAT
     and "private var chatFloatingControlBottomInset: CGFloat" in CHAT
     and "chatComposerOverlayHeight + 12" in CHAT
     and ".padding(.bottom, chatFloatingControlBottomInset)" in CHAT

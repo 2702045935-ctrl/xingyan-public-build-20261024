@@ -145,14 +145,7 @@ struct NativeComposerFrostedMaterial: UIViewRepresentable {
 func nativeSystemGlassEffect(interactive: Bool,
                              dark: Bool,
                              clear: Bool = false,
-                             tint: UIColor? = nil,
-                             liquid: Bool = false) -> UIVisualEffect {
-    if liquid, #available(iOS 26.0, *) {
-        let glass = UIGlassEffect(style: clear ? .clear : .regular)
-        glass.isInteractive = interactive
-        glass.tintColor = tint
-        return glass
-    }
+                             tint: UIColor? = nil) -> UIVisualEffect {
     _ = interactive
     _ = tint
     if clear {
@@ -169,7 +162,6 @@ struct NativeMediaGlassMaterial: UIViewRepresentable {
     var interactive = false
     var clear = false
     var tint: Color? = nil
-    var liquid = false
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -193,8 +185,7 @@ struct NativeMediaGlassMaterial: UIViewRepresentable {
             clear: clear,
             interactive: interactive,
             reduced: reduceTransparency,
-            tint: nextTint,
-            liquid: liquid
+            tint: nextTint
         ) {
             view.effect = effect
             context.coordinator.record(
@@ -202,8 +193,7 @@ struct NativeMediaGlassMaterial: UIViewRepresentable {
                 clear: clear,
                 interactive: interactive,
                 reduced: reduceTransparency,
-                tint: nextTint,
-                liquid: liquid
+                tint: nextTint
             )
         }
         let style: UIUserInterfaceStyle = dark ? .dark : .light
@@ -217,8 +207,7 @@ struct NativeMediaGlassMaterial: UIViewRepresentable {
         return nativeSystemGlassEffect(interactive: interactive,
                                        dark: scheme == .dark,
                                        clear: clear,
-                                       tint: tint.map(UIColor.init),
-                                       liquid: liquid)
+                                       tint: tint.map(UIColor.init))
     }
 
     final class Coordinator {
@@ -227,19 +216,16 @@ struct NativeMediaGlassMaterial: UIViewRepresentable {
         private var interactive: Bool?
         private var reduced: Bool?
         private var tint: UIColor?
-        private var liquid: Bool?
 
         func needsUpdate(dark: Bool,
                          clear: Bool,
                          interactive: Bool,
                          reduced: Bool,
-                         tint: UIColor?,
-                         liquid: Bool) -> Bool {
+                         tint: UIColor?) -> Bool {
             self.dark != dark
                 || self.clear != clear
                 || self.interactive != interactive
                 || self.reduced != reduced
-                || self.liquid != liquid
                 || !sameColor(self.tint, tint)
         }
 
@@ -247,14 +233,12 @@ struct NativeMediaGlassMaterial: UIViewRepresentable {
                     clear: Bool,
                     interactive: Bool,
                     reduced: Bool,
-                    tint: UIColor?,
-                    liquid: Bool) {
+                    tint: UIColor?) {
             self.dark = dark
             self.clear = clear
             self.interactive = interactive
             self.reduced = reduced
             self.tint = tint
-            self.liquid = liquid
         }
 
         private func sameColor(_ lhs: UIColor?, _ rhs: UIColor?) -> Bool {
@@ -278,25 +262,17 @@ struct NativeMediaGlassSurface: View {
     var clear = false
     var tint: Color? = nil
     var veilStrength: Double = 0.26
-    var liquid = false
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
-        materialSurface
+        nativeMaterialSurface
     }
 
-    private var usesLiquidGlass: Bool {
-        if #available(iOS 26.0, *) {
-            return liquid
-        }
-        return false
-    }
-
-    /// Liquid Glass is opt-in only for the composer family. Everything else
-    /// keeps the restrained system material without simulated highlights.
-    private var materialSurface: some View {
+    /// Every system version uses a real UIBlurEffect material with one neutral
+    /// hairline. No simulated highlights, gradients or refraction layers.
+    private var nativeMaterialSurface: some View {
         Group {
             if reduceTransparency {
                 shape.fill(C.controlSurface)
@@ -304,8 +280,7 @@ struct NativeMediaGlassSurface: View {
                 NativeMediaGlassMaterial(
                     interactive: interactive,
                     clear: clear,
-                    tint: usesLiquidGlass ? tint : nil,
-                    liquid: usesLiquidGlass
+                    tint: nil
                 )
                 .clipShape(shape)
             }

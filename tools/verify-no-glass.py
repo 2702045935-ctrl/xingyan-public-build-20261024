@@ -14,7 +14,6 @@ CHAT = SOURCE_FILES["Sources/ChatDetailView.swift"]
 NAV = SOURCE_FILES["Sources/NavGlass.swift"]
 TAB = SOURCE_FILES["Sources/NativeTabBar.swift"]
 ICONS = SOURCE_FILES["Sources/Icons.swift"]
-PANELS = SOURCE_FILES["Sources/Panels.swift"]
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -30,26 +29,14 @@ require(
     "SwiftUI convenience glass must not bypass the native glass kernel",
 )
 require(
-    SOURCES.count("UIGlassEffect(") == 1
-    and "if liquid, #available(iOS 26.0, *)" in NAV
-    and "let glass = UIGlassEffect(style: clear ? .clear : .regular)" in NAV
-    and "glass.isInteractive = interactive" in NAV
-    and "glass.tintColor = tint" in NAV
+    SOURCES.count("UIGlassEffect(") == 0
     and "struct NativeMediaGlassMaterial" in NAV
     and "UIBlurEffect(style: dark" in NAV
     and "var clear = false" in NAV
     and "struct NativeMediaGlassSurface" in NAV
     and "NativeMediaGlassSurface(" in CHAT
     and "NativeMediaGlassSurface(" in MUSIC,
-    "system Liquid Glass may only be created inside the centralized native "
-    "effect kernel, while all non-opted surfaces keep UIBlurEffect",
-)
-require(
-    "struct ChatEmojiPanelMaterial" in PANELS
-    and "liquid: true" in PANELS
-    and SOURCES.count("liquid: true") == 1,
-    "only the composer and its emoji/plus panel family may opt into native "
-    "Liquid Glass",
+    "all frosted surfaces must stay centralized in the native UIBlurEffect material",
 )
 require(
     "struct NativeFrostedHeaderMaterial" in NAV

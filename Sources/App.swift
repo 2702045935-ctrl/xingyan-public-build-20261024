@@ -3832,6 +3832,28 @@ final class AppState: ObservableObject {
                 return "聊天记录"
             }
             let text = message.body.trimmingCharacters(in: .whitespacesAndNewlines)
+            if text.caseInsensitiveCompare("[object Object]") == .orderedSame {
+                return "消息"
+            }
+            if text.first == "{",
+               let data = text.data(using: .utf8),
+               let object = try? JSONSerialization.jsonObject(with: data)
+                as? [String: Any] {
+                if object["records"] != nil || object["snapshot"] != nil {
+                    return "聊天记录"
+                }
+                for key in ["preview", "text", "content", "title", "name", "desc"] {
+                    if let value = object[key] as? String {
+                        let clean = value.trimmingCharacters(
+                            in: .whitespacesAndNewlines
+                        )
+                        if !clean.isEmpty {
+                            return String(clean.prefix(80))
+                        }
+                    }
+                }
+                return "消息"
+            }
             return text.isEmpty ? "消息" : String(text.prefix(80))
         case "image", "images": return "[图片]"
         case "video", "livephoto": return "[视频]"

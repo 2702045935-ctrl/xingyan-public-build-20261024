@@ -67,5 +67,29 @@ require(
     "python3 tools/verify-typing-indicator.py" in WORKFLOW,
     "typing indicator regression must run in the iOS gate",
 )
+require(
+    "left.localizedStandardCompare(right) == .orderedAscending" in CHAT
+    and "return $0.updatedAt > $1.updatedAt" not in CHAT
+    and 'format: Tr("%@ 正在输入…"),' in CHAT
+    and 'format: Tr("%@、%@ 正在输入…"),' in CHAT
+    and '"%@ 正在输入…": "%@ is typing…"' in (
+        ROOT / "Sources" / "L10n.swift"
+    ).read_text(encoding="utf-8")
+    and '"%@、%@ 正在输入…": "%@ and %@ are typing…"' in (
+        ROOT / "Sources" / "L10n.swift"
+    ).read_text(encoding="utf-8"),
+    "typing names must stay in stable order and one/two-person copy must be "
+    "localized in English, Russian and Chinese",
+)
+require(
+    "ChatTypingDots(color: adaptiveTopInk.opacity(0.62))" in CHAT
+    and "0x25D366" not in CHAT
+    and ".font(pf(11, .medium))" in CHAT
+    and ".frame(width: 3.0, height: 3.0)" in CHAT
+    and ".contentTransition(.opacity)" in CHAT
+    and ".frame(maxWidth: 174, alignment: .leading)" in CHAT,
+    "the typing indicator must use restrained adaptive ink, stable optical "
+    "dots and a fixed subtitle rail instead of bright entertainment styling",
+)
 
 print("typing-indicator: passed")

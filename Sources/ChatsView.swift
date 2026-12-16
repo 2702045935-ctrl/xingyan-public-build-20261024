@@ -540,11 +540,11 @@ struct ChatRow: View, Equatable {
             return (fallbackPreview(kind), mentioned)
         }
         guard !value.isEmpty else { return (fallbackPreview(kind), mentioned) }
-        if looksLikeStructuredPayload(value) {
-            return (fallbackPreview(kind), mentioned)
+        let sanitized = sanitizedPreviewText(value, kind: kind)
+        guard Lang.isEnglish || Lang.isRussian else {
+            return (sanitized, mentioned)
         }
-        guard Lang.isEnglish || Lang.isRussian else { return (value, mentioned) }
-        return (localizedGeneratedPreview(value), mentioned)
+        return (localizedGeneratedPreview(sanitized), mentioned)
     }
 
     private func looksLikeStructuredPayload(_ value: String) -> Bool {
@@ -556,6 +556,156 @@ struct ChatRow: View, Equatable {
             )) != nil
         }
         return trimmed == "[object Object]"
+    }
+
+    private static let protocolPreviewKinds: Set<String> = [
+        "chat_record", "chatrecord", "record", "preview",
+        "mall", "miniapp", "mini", "app",
+        "voicecall", "videocall", "livephoto",
+        "shortvideo", "channels", "channel", "feed",
+        "sysnotice", "announce", "location", "card", "music", "note",
+        "voice", "audio", "video", "image", "images", "file", "link",
+        "transfer", "redpacket", "gift", "pat", "system", "sticker"
+    ]
+
+    private func sanitizedPreviewText(
+        _ input: String,
+        kind: String,
+        depth: Int = 0
+    ) -> String {
+        let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, depth < 3 else { return trimmed }
+        if trimmed.first == "\"" && trimmed.last == "\"",
+           let data = trimmed.data(using: .utf8),
+           let decoded = try? JSONDecoder().decode(String.self, from: data),
+           decoded != trimmed {
+            return sanitizedPreviewText(decoded, kind: kind, depth: depth + 1)
+        }
+        if trimmed.caseInsensitiveCompare("[object Object]") == .orderedSame {
+            return fallbackPreview(kind.isEmpty ? "message" : kind)
+        }
+        let lower = trimmed.lowercased()
+        if lower.contains("\"records\"")
+            || lower.contains("\\\"records\\\"")
+            || lower.contains("\"snapshot\"")
+            || lower.contains("\\\"snapshot\\\"") {
+            return fallbackPreview("chat_record")
+        }
+        if let object = previewJSONObject(trimmed) {
+            return previewText(from: object, kind: kind, depth: depth)
+        }
+        if let token = previewCodeToken(trimmed, kind: kind) {
+            return fallbackPreview(token)
+        }
+        if let (head, tail) = splitPreviewPrefix(trimmed) {
+            let cleanTail = sanitizedPreviewText(
+                tail,
+                kind: kind,
+                depth: depth + 1
+            )
+            if cleanTail != tail {
+                return head + ": " + cleanTail
+            }
+        }
+        return trimmed
+    }
+
+    private func previewJSONObject(_ value: String) -> [String: Any]? {
+        guard value.first == "{"
+                || value.first == "["
+                || value.hasPrefix("\"[") else {
+            return nil
+        }
+        guard let data = value.data(using: .utf8),
+              let parsed = try? JSONSerialization.jsonObject(with: data) else {
+            return nil
+        }
+        if let object = parsed as? [String: Any] {
+            return object
+        }
+        if let rows = parsed as? [[String: Any]] {
+            return rows.first
+        }
+        return nil
+    }
+
+    private func previewText(
+        from object: [String: Any],
+        kind: String,
+        depth: Int
+    ) -> String {
+        if object["records"] != nil || object["snapshot"] != nil {
+            return fallbackPreview("chat_record")
+        }
+        if let title = object["title"] as? String {
+            let cleanTitle = title.trimmingCharacters(
+                in: .whitespacesAndNewlines
+            )
+            if cleanTitle == "聊天记录"
+                || cleanTitle.caseInsensitiveCompare("Chat history") == .orderedSame
+                || cleanTitle == "История чата" {
+                return fallbackPreview("chat_record")
+            }
+        }
+        for key in ["preview", "text", "content", "title", "name", "desc", "label"] {
+            guard let raw = object[key] as? String else { continue }
+            let clean = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !clean.isEmpty else { continue }
+            let body = sanitizedPreviewText(clean, kind: kind, depth: depth + 1)
+            if kind.isEmpty || kind == "text" || kind == "system"
+                || kind == "preview" {
+                return body
+            }
+            let label = fallbackPreview(kind)
+            return body == label ? label : label + " " + body
+        }
+        return fallbackPreview(kind.isEmpty ? "message" : kind)
+    }
+
+    private func previewCodeToken(_ value: String, kind: String) -> String? {
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        var token = trimmed
+        if trimmed.first == "[", trimmed.last == "]" {
+            token = String(trimmed.dropFirst().dropLast())
+        } else {
+            let lowerRaw = trimmed.lowercased()
+            guard Self.protocolPreviewKinds.contains(lowerRaw)
+                    || lowerRaw.contains("_") else {
+                return nil
+            }
+        }
+        let lower = token.lowercased()
+        guard !lower.isEmpty,
+              lower.unicodeScalars.allSatisfy({
+                  ($0.value >= 48 && $0.value <= 57)
+                      || ($0.value >= 97 && $0.value <= 122)
+                      || $0.value == 95
+                      || $0.value == 45
+                      || $0.value == 46
+              }) else {
+            return nil
+        }
+        let normalizedKind = kind.lowercased()
+        guard lower == normalizedKind
+                || lower.contains("_")
+                || Self.protocolPreviewKinds.contains(lower) else {
+            return nil
+        }
+        return lower
+    }
+
+    private func splitPreviewPrefix(_ value: String) -> (String, String)? {
+        guard let separator = value.firstIndex(where: {
+            $0 == "：" || $0 == ":"
+        }) else { return nil }
+        let head = String(value[..<separator])
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let tail = String(value[value.index(after: separator)...])
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !head.isEmpty, !tail.isEmpty, head.count <= 24,
+              !head.contains("{"), !head.contains("["),
+              !head.contains("\"") else { return nil }
+        return (head, tail)
     }
 
     private static let generatedPreviewTags: [(zh: String, en: String, ru: String)] = [
@@ -573,7 +723,16 @@ struct ChatRow: View, Equatable {
         ("[红包]", "[Red Packet]", "[Красный конверт]"),
         ("[礼物]", "[Gift]", "[Подарок]"),
         ("[小程序]", "[Mini Program]", "[Мини-программа]"),
+        ("[商品]", "[Product]", "[Товар]"),
+        ("[群公告]", "[Group announcement]", "[Объявление группы]"),
+        ("[通知]", "[Notification]", "[Уведомление]"),
         ("[视频号]", "[Channels]", "[Каналы]"),
+        ("[骰子]", "[Dice]", "[Кубик]"),
+        ("[转盘]", "[Wheel]", "[Колесо]"),
+        ("[运势]", "[Fortune]", "[Гороскоп]"),
+        ("[猜拳]", "[RPS]", "[Камень-ножницы-бумага]"),
+        ("[转账卡]", "[Transfer card]", "[Карта перевода]"),
+        ("[经营账户]", "[Business account]", "[Бизнес-аккаунт]"),
         ("[语音通话]", "[Voice Call]", "[Голосовой вызов]"),
         ("[视频通话]", "[Video Call]", "[Видеовызов]"),
         ("[消息]", "[Message]", "[Сообщение]"),
@@ -711,21 +870,27 @@ struct ChatRow: View, Equatable {
         switch kind {
         case "sticker": return sessionCopy(zh: "[动画表情]", en: "[Animated Sticker]", ru: "[Анимированный стикер]")
         case "image", "images": return sessionCopy(zh: "[图片]", en: "[Photo]", ru: "[Фото]")
-        case "video", "livephoto": return sessionCopy(zh: "[视频]", en: "[Video]", ru: "[Видео]")
+        case "video": return sessionCopy(zh: "[视频]", en: "[Video]", ru: "[Видео]")
+        case "livephoto": return sessionCopy(zh: "[实况]", en: "[Live Photo]", ru: "[Живое фото]")
         case "audio", "voice": return sessionCopy(zh: "[语音]", en: "[Voice]", ru: "[Голос]")
         case "file": return sessionCopy(zh: "[文件]", en: "[File]", ru: "[Файл]")
-        case "link", "oa": return sessionCopy(zh: "[链接]", en: "[Link]", ru: "[Ссылка]")
+        case "link": return sessionCopy(zh: "[链接]", en: "[Link]", ru: "[Ссылка]")
+        case "oa": return sessionCopy(zh: "[文章]", en: "[Article]", ru: "[Статья]")
         case "music": return sessionCopy(zh: "[音乐]", en: "[Music]", ru: "[Музыка]")
         case "location": return sessionCopy(zh: "[位置]", en: "[Location]", ru: "[Место]")
         case "card": return sessionCopy(zh: "[名片]", en: "[Contact]", ru: "[Контакт]")
         case "chat_record": return sessionCopy(zh: "聊天记录", en: "Chat history", ru: "История чата")
+        case "chatrecord", "record", "preview":
+            return sessionCopy(zh: "聊天记录", en: "Chat history", ru: "История чата")
         case "transfer": return sessionCopy(zh: "[转账]", en: "[Transfer]", ru: "[Перевод]")
         case "redpacket": return sessionCopy(zh: "[红包]", en: "[Red Packet]", ru: "[Красный конверт]")
         case "gift": return sessionCopy(zh: "[礼物]", en: "[Gift]", ru: "[Подарок]")
-        case "miniapp", "mini", "app", "mall": return sessionCopy(zh: "[小程序]", en: "[Mini Program]", ru: "[Мини-программа]")
+        case "mall": return sessionCopy(zh: "[商品]", en: "[Product]", ru: "[Товар]")
+        case "miniapp", "mini", "app": return sessionCopy(zh: "[小程序]", en: "[Mini Program]", ru: "[Мини-программа]")
         case "channels", "channel", "feed", "shortvideo": return sessionCopy(zh: "[视频号]", en: "[Channels]", ru: "[Каналы]")
         case "call", "voicecall": return sessionCopy(zh: "[语音通话]", en: "[Voice Call]", ru: "[Голосовой вызов]")
         case "videocall": return sessionCopy(zh: "[视频通话]", en: "[Video Call]", ru: "[Видеовызов]")
+        case "sysnotice": return sessionCopy(zh: "[通知]", en: "[Notification]", ru: "[Уведомление]")
         case "pat": return sessionCopy(zh: "拍了拍", en: "Poked", ru: "Подтолкнул")
         case "system": return sessionCopy(zh: "消息", en: "Message", ru: "Сообщение")
         case "": return idlePreview
@@ -3223,8 +3388,9 @@ struct ChatsView: View {
                 ru: "История чата"
             )
         }
+        let value = sanitizedPreviewText(input, kind: kind)
         if kind == "sticker" {
-            let clean = input.trimmingCharacters(in: .whitespacesAndNewlines)
+            let clean = value.trimmingCharacters(in: .whitespacesAndNewlines)
             if clean.isEmpty || clean == "sticker" || clean == "[动画表情]"
                 || clean.contains("/") || clean.lowercased().hasSuffix(".gif") {
                 return sessionCopy(
@@ -3234,48 +3400,17 @@ struct ChatsView: View {
                 )
             }
         }
-        guard Lang.isEnglish || Lang.isRussian else { return input }
-        let translations: [String: (String, String)] = [
-            "[图片]": ("[Photo]", "[Фото]"),
-            "[视频]": ("[Video]", "[Видео]"),
-            "[语音]": ("[Voice]", "[Голос]"),
-            "[文件]": ("[File]", "[Файл]"),
-            "[链接]": ("[Link]", "[Ссылка]"),
-            "[音乐]": ("[Music]", "[Музыка]"),
-            "[位置]": ("[Location]", "[Место]"),
-            "[名片]": ("[Contact]", "[Контакт]"),
-            "[转账]": ("[Transfer]", "[Перевод]"),
-            "[红包]": ("[Red Packet]", "[Красный конверт]"),
-            "[礼物]": ("[Gift]", "[Подарок]"),
-            "[小程序]": ("[Mini Program]", "[Мини-программа]"),
-            "[视频号]": ("[Channels]", "[Каналы]"),
-            "[语音通话]": ("[Voice Call]", "[Голосовой вызов]"),
-            "[视频通话]": ("[Video Call]", "[Видеовызов]"),
-            "[消息]": ("[Message]", "[Сообщение]"),
-            "[文章]": ("[Article]", "[Статья]"),
-            "[笔记]": ("[Note]", "[Заметка]"),
-            "[聊天记录]": ("[Chat history]", "[История чата]"),
-            "聊天记录": ("Chat history", "История чата"),
-            "[实况]": ("[Live Photo]", "[Живое фото]"),
-            "[消息已撤回]": ("[Message recalled]", "[Сообщение отозвано]")
-        ]
-        if let hit = translations[input] {
-            return sessionCopy(zh: input, en: hit.0, ru: hit.1)
+        if value.isEmpty {
+            return kind.isEmpty
+                ? sessionCopy(
+                    zh: "新的会话",
+                    en: "New conversation",
+                    ru: "Новый чат"
+                )
+                : fallbackPreview(kind)
         }
-        for (source, target) in translations where input.hasPrefix(source + " ") {
-            return sessionCopy(zh: source, en: target.0, ru: target.1)
-                + String(input.dropFirst(source.count))
-        }
-        if input.isEmpty {
-            switch kind {
-            case "image", "images": return sessionCopy(zh: "[图片]", en: "[Photo]", ru: "[Фото]")
-            case "video", "livephoto": return sessionCopy(zh: "[视频]", en: "[Video]", ru: "[Видео]")
-            case "audio", "voice": return sessionCopy(zh: "[语音]", en: "[Voice]", ru: "[Голос]")
-            case "file": return sessionCopy(zh: "[文件]", en: "[File]", ru: "[Файл]")
-            default: return sessionCopy(zh: "新的会话", en: "New conversation", ru: "Новый чат")
-            }
-        }
-        return input
+        guard Lang.isEnglish || Lang.isRussian else { return value }
+        return localizedGeneratedPreview(value)
     }
 
     private func nativeEmptyPreview(_ chat: Chat) -> String {

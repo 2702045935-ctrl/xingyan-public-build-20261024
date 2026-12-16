@@ -118,5 +118,28 @@ require(
     "python3 tools/verify-preview-semantics.py" in WORKFLOW,
     "conversation preview semantics regression must run in the iOS gate",
 )
+require(
+    "private func sanitizedPreviewText(" in CHATS
+    and "private static let protocolPreviewKinds: Set<String>" in CHATS
+    and "private func previewCodeToken(" in CHATS
+    and "private func splitPreviewPrefix(" in CHATS
+    and "let sanitized = sanitizedPreviewText(value, kind: kind)" in CHATS
+    and "let value = sanitizedPreviewText(input, kind: kind)" in CHATS
+    and "caseInsensitiveCompare(\"[object Object]\") == .orderedSame" in CHATS
+    and "case \"mall\": return sessionCopy(zh: \"[商品]\", en: \"[Product]\", ru: \"[Товар]\")"
+    in CHATS,
+    "both conversation rows must sanitize legacy protocol tokens, JSON payloads "
+    "and sender-prefixed code into readable semantic previews",
+)
+require(
+    "case 'mall': {" in SERVER
+    and "case 'channels':" in SERVER
+    and "case 'audio':\n    case 'voice': return '[语音]'" in SERVER
+    and "return '[' + m.kind + ']'" not in SERVER
+    and "return previewTextOf({\n    kind: String(kind || 'text')," in SERVER
+    and "return '消息';" in SERVER,
+    "server preview generation and push previews must share one semantic "
+    "formatter and never expose internal kind enums",
+)
 
 print("preview-semantics: passed")

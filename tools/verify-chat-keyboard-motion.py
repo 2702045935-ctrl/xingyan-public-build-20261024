@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+PANELS = (ROOT / "Sources" / "Panels.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -38,6 +39,16 @@ require(
 require(
     "python3 tools/verify-chat-keyboard-motion.py" in WORKFLOW,
     "keyboard motion regression must run in the iOS gate",
+)
+require(
+    "private func toggleEmojiPanel()" in CHAT
+    and "if panel == .emoji {\n            panel = .none\n            focused = true"
+    in CHAT
+    and CHAT.count("toggleEmojiPanel()") >= 3
+    and "let available = searchFocused" in PANELS
+    and "L.height * 0.46" in PANELS,
+    "closing the emoji panel must restore keyboard focus and its search "
+    "keyboard must clamp panel height inside the visible safe area",
 )
 
 print("chat-keyboard-motion: passed")

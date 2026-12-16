@@ -29,8 +29,7 @@ struct ChatEmojiPanelMaterial: View {
             clear: true,
             tint: scheme == .dark
                 ? Color(hex: 0x111813).opacity(0.18)
-                : Color.white.opacity(0.20),
-            liquid: true
+                : Color.white.opacity(0.20)
         )
     }
 }
@@ -851,9 +850,12 @@ struct EmojiPanel: View {
         )
     }
     private var resolvedHeight: CGFloat {
-        min(max(panelHeight == 0 ? standardHeight : panelHeight,
+        let available = searchFocused
+            ? max(minimumHeight, min(maximumHeight, L.height * 0.46))
+            : maximumHeight
+        return min(max(panelHeight == 0 ? standardHeight : panelHeight,
                 minimumHeight),
-            maximumHeight)
+            available)
     }
     private var isExpanded: Bool {
         resolvedHeight > standardHeight + 18

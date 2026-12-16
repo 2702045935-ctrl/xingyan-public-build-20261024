@@ -23,21 +23,64 @@ require(
     and "case firework" in EFFECT
     and "case confetti" in EFFECT
     and "case hearts" in EFFECT
+    and "case petals" in EFFECT
+    and "case balloons" in EFFECT
+    and "case stars" in EFFECT
+    and "case gift" in EFFECT
+    and "case bubbles" in EFFECT
+    and "case rainbow" in EFFECT
+    and "case snow" in EFFECT
+    and "case music" in EFFECT
+    and "case fire" in EFFECT
     and "static func detect(" in EFFECT
-    and 'compact == "💣" || compact == "[炸弹]"' in EFFECT
+    and 'compact == "💣"' in EFFECT
+    and 'compact == "💥"' in EFFECT
+    and 'compact == "[炸弹]"' in EFFECT
     and 'compact == "❤"' in EFFECT
+    and 'compact == "🌹"' in EFFECT
+    and 'compact == "🎈"' in EFFECT
+    and 'compact == "✨"' in EFFECT
+    and 'compact == "🎁"' in EFFECT
+    and 'compact == "🫧"' in EFFECT
+    and 'compact == "🌈"' in EFFECT
+    and 'compact == "❄"' in EFFECT
+    and 'compact == "🎵"' in EFFECT
+    and 'compact == "🔥"' in EFFECT
     and "components(separatedBy: .whitespacesAndNewlines)" in EFFECT
     and "全屏动效只由单条表情触发" in EFFECT
     and "stickerPath" in EFFECT,
-    "only standalone bomb, firework, celebration and heart messages or matching "
-    "sticker assets may select an effect",
+    "only standalone effect emoji or matching sticker assets may select one of "
+    "the thirteen fullscreen effects",
 )
 require(
     "CAEmitterLayer" in EFFECT
     and "CAEmitterCell" in EFFECT
+    and "CAGradientLayer" in EFFECT
+    and "CAKeyframeAnimation" in EFFECT
     and "emitter.birthRate = 0" in EFFECT
     and "schedule(after: 0.11, token: token)" in EFFECT,
-    "fullscreen effects must use native Core Animation emitters with bounded birth",
+    "fullscreen effects must use native Core Animation emitters and keyframes "
+    "with bounded birth",
+)
+require(
+    "static let petal: CGImage = makePetal()" in EFFECT
+    and "static let balloon: CGImage = makeBalloon()" in EFFECT
+    and "static let star: CGImage = makeStar()" in EFFECT
+    and "static let bubble: CGImage = makeBubble()" in EFFECT
+    and "static let snowflake: CGImage = makeSnowflake()" in EFFECT
+    and "static let musicNote: CGImage = makeMusicNote()" in EFFECT
+    and "private func playPetals(token: UUID)" in EFFECT
+    and "private func playBalloons(token: UUID)" in EFFECT
+    and "private func playStars(token: UUID)" in EFFECT
+    and "private func playGift(token: UUID)" in EFFECT
+    and "private func makeGiftBoxLayer() -> CALayer" in EFFECT
+    and "private func playBubbles(token: UUID)" in EFFECT
+    and "private func playRainbow(token: UUID)" in EFFECT
+    and "private func playSnow(token: UUID)" in EFFECT
+    and "private func playMusic(token: UUID)" in EFFECT
+    and "private func playFire(token: UUID)" in EFFECT,
+    "expanded effects must cover rose petals, balloons, stars, gift burst and "
+    "cheers bubbles, rainbow, snow, music and fire with native vector artwork",
 )
 require(
     "struct StickerEffectOverlay: View" in EFFECT

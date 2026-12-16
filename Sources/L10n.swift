@@ -34,6 +34,8 @@ enum L10n {
         "正在输入": "typing",
         "对方正在输入": "The other person is typing",
         "人正在输入": " people are typing",
+        "%@ 正在输入…": "%@ is typing…",
+        "%@、%@ 正在输入…": "%@ and %@ are typing…",
         "有人": "Someone",
         "最近互动": "Recent activity",
         "先看最近一条赞和评论": "Your latest like and comment",

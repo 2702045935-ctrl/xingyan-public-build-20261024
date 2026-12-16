@@ -9002,7 +9002,8 @@ function previewTextOf(m) {
       const clean = path.basename(name.split('?')[0] || '').trim();
       return clean ? '[文件] ' + previewTextSlice(clean, 30) : '[文件]';
     }
-    case 'audio': return '[语音]';
+    case 'audio':
+    case 'voice': return '[语音]';
     case 'video': return '[视频]';
     case 'livephoto': return '[实况]';
     case 'sticker': return '[动画表情]';
@@ -9024,12 +9025,24 @@ function previewTextOf(m) {
         return '[群公告] ' + previewTextSlice(o.title || o.text || '', 30);
       } catch (err) { return '[群公告]'; }
     }
-    case 'miniapp': {
+    case 'miniapp':
+    case 'mini':
+    case 'app': {
       try {
         const o = JSON.parse(String(m.content || '{}'));
         return '[小程序] ' + previewTextSlice(o.title || o.name || '', 30);
       } catch (err) { return '[小程序]'; }
     }
+    case 'mall': {
+      try {
+        const o = JSON.parse(String(m.content || '{}'));
+        return '[商品] ' + previewTextSlice(o.title || o.name || o.shop || '', 30);
+      } catch (err) { return '[商品]'; }
+    }
+    case 'channels':
+    case 'channel':
+    case 'feed':
+    case 'shortvideo': return '[视频号]';
     case 'chat_record': {
       try {
         const o = JSON.parse(String(m.content || '{}'));
@@ -9046,7 +9059,22 @@ function previewTextOf(m) {
     case 'videocall': return '[视频通话]';
     /* 通话记录（系统消息）：微信在会话列表里直接写「通话时长 00:12」/「已取消」/「对方无应答」，
        以前这里没这一支，最后一条是通话记录时列表里显示的是「[system]」——用户说看不到通话记录就是这个 */
-    case 'system': return previewTextSlice(callRecordTextOf(String(m.content || '')), 40);
+    case 'system': {
+      const raw = String(m.preview || m.content || '').trim();
+      if (!raw) return '';
+      try {
+        const o = JSON.parse(raw);
+        if (o && Array.isArray(o.records)) return '[聊天记录]';
+        if (o && typeof o === 'object') {
+          for (const key of ['preview', 'text', 'title', 'content', 'desc', 'label']) {
+            const value = String(o[key] || '').trim();
+            if (value) return previewTextSlice(value, 40);
+          }
+          return '通知';
+        }
+      } catch (err) { /* 兼容老系统消息的纯文本正文 */ }
+      return previewTextSlice(callRecordTextOf(raw), 40);
+    }
     /* 拍一拍：会话列表里微信显示的就是「拍了拍」 */
     case 'pat': return '拍了拍';
     case 'transfer': return '[转账]' + cardMoney(['amount']);
@@ -9064,7 +9092,13 @@ function previewTextOf(m) {
           + String(o.name || '');
       } catch (err) { return '[名片]'; }
     }
-    default: return '[' + m.kind + ']';
+    default: {
+      const fallback = String(m.preview || '').trim();
+      if (fallback && !/^\[[a-z][a-z0-9_.-]*\]$/i.test(fallback)) {
+        return previewTextSlice(fallback, 40);
+      }
+      return '消息';
+    }
   }
 }
 
@@ -11461,35 +11495,12 @@ function unreadTotalOf(userId) {
 }
 
 function pushPreview(kind, content) {
-  if (kind === 'image') return '[图片]';
-  if (kind === 'images') return '[图片]';
-  if (kind === 'oa') { try { return '[文章] ' + String((JSON.parse(String(content || '{}')) || {}).title || '').slice(0, 30); } catch (e) { return '[文章]'; } }
-  if (kind === 'audio') return '[语音]';
-  if (kind === 'file') return '[文件]';
-  if (kind === 'location') return '[位置]';
-  if (kind === 'transfer') return '[转账]';
-  if (kind === 'announce') {
-    try { return '[群公告] ' + String(content || '').replace(/\s+/g, ' ').slice(0, 30); }
-    catch (e) { return '[群公告]'; }
-  }
-  if (kind === 'music') {
-    try { return '[音乐] ' + String((JSON.parse(String(content || '{}')) || {}).title || '').slice(0, 30); }
-    catch (e) { return '[音乐]'; }
-  }
-  if (kind === 'chat_record') {
-    try {
-      const o = JSON.parse(String(content || '{}'));
-      const count = Array.isArray(o.records) ? o.records.length : 0;
-      return '[聊天记录] ' + String(o.title || '').slice(0, 24)
-        + (count > 0 ? ' · ' + count + '条' : '');
-    } catch (e) { return '[聊天记录]'; }
-  }
-  if (kind === 'redpacket') return '[红包]';
-  if (kind === 'gift') return '[礼物]';
-  if (kind === 'link') {
-    try { return '[' + (JSON.parse(content).title || '链接') + ']'; } catch (e) { return '[链接]'; }
-  }
-  return str(content, 80);
+  return previewTextOf({
+    kind: String(kind || 'text'),
+    content: content == null ? '' : String(content),
+    preview: '',
+    recalled: false
+  });
 }
 
 /**

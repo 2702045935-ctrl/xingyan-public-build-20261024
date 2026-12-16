@@ -55,8 +55,7 @@ require(
 require(
     "glassEffect(" not in NAV
     and NAV.count("UIBlurEffect(") == 4
-    and NAV.count("UIGlassEffect(") == 1
-    and "if liquid, #available(iOS 26.0, *)" in NAV
+    and NAV.count("UIGlassEffect(") == 0
     and "struct NativeComposerFrostedMaterial" in NAV
     and ".systemUltraThinMaterialDark" in NAV
     and "NativeMediaGlassSurface(shape: shape, interactive: interactive)" in NAV,

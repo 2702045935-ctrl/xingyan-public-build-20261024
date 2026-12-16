@@ -21,29 +21,29 @@ private struct ChatTypingDots: View {
             } else {
                 TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { timeline in
                     let t = timeline.date.timeIntervalSinceReferenceDate
-                    HStack(spacing: 3) {
+                    HStack(spacing: 2.6) {
                         ForEach(0..<3, id: \.self) { index in
-                            let phase = (sin(t * 5.2 - Double(index) * 0.82) + 1) / 2
+                            let phase = (sin(t * 4.6 - Double(index) * 0.88) + 1) / 2
                             Circle()
                                 .fill(color)
-                                .frame(width: 3.6, height: 3.6)
-                                .scaleEffect(0.58 + phase * 0.42)
-                                .opacity(0.42 + phase * 0.58)
+                                .frame(width: 3.0, height: 3.0)
+                                .opacity(0.30 + phase * 0.66)
+                                .offset(y: -phase * 0.65)
                         }
                     }
                 }
             }
         }
-        .frame(width: 17, height: 10)
+        .frame(width: 15, height: 10)
         .accessibilityHidden(true)
     }
 
     private func dots(level: Double) -> some View {
-        HStack(spacing: 3) {
+        HStack(spacing: 2.6) {
             ForEach(0..<3, id: \.self) { _ in
                 Circle()
                     .fill(color)
-                    .frame(width: 3.6, height: 3.6)
+                    .frame(width: 3.0, height: 3.0)
                     .opacity(level)
             }
         }
@@ -2630,10 +2630,16 @@ struct ChatDetailView: View {
 
     private var sortedTypingPeers: [TypingPeer] {
         typingPeers.values.sorted {
-            if $0.updatedAt == $1.updatedAt {
-                return $0.userId < $1.userId
+            let left = $0.nickname.trimmingCharacters(
+                in: .whitespacesAndNewlines
+            )
+            let right = $1.nickname.trimmingCharacters(
+                in: .whitespacesAndNewlines
+            )
+            if left != right {
+                return left.localizedStandardCompare(right) == .orderedAscending
             }
-            return $0.updatedAt > $1.updatedAt
+            return $0.userId < $1.userId
         }
     }
 
@@ -2642,13 +2648,20 @@ struct ChatDetailView: View {
         guard !peers.isEmpty else { return "" }
         if peers.count == 1 {
             let name = peers[0].nickname.trimmingCharacters(in: .whitespacesAndNewlines)
-            return (name.isEmpty ? "对方" : name) + "正在输入…"
+            return String(
+                format: Tr("%@ 正在输入…"),
+                name.isEmpty ? Tr("对方") : name
+            )
         }
         if peers.count == 2 {
             let first = peers[0].nickname.trimmingCharacters(in: .whitespacesAndNewlines)
             let second = peers[1].nickname.trimmingCharacters(in: .whitespacesAndNewlines)
             if !first.isEmpty, !second.isEmpty {
-                return first + "、" + second + "正在输入…"
+                return String(
+                    format: Tr("%@、%@ 正在输入…"),
+                    first,
+                    second
+                )
             }
         }
         return "\(peers.count)" + Tr("人正在输入") + "…"
@@ -2659,14 +2672,22 @@ struct ChatDetailView: View {
     }
 
     private var chatTypingIndicator: some View {
-        HStack(spacing: 4) {
-            ChatTypingDots(color: Color(hex: 0x25D366))
+        HStack(spacing: 4.5) {
+            ChatTypingDots(color: adaptiveTopInk.opacity(0.62))
             Text(typingIndicatorText)
-                .font(pf(10.5, .regular))
-                .foregroundStyle(adaptiveTopInk.opacity(0.74))
+                .font(pf(11, .medium))
+                .foregroundStyle(adaptiveTopInk.opacity(0.68))
                 .lineLimit(1)
+                .truncationMode(.tail)
+                .minimumScaleFactor(0.88)
+                .contentTransition(.opacity)
+                .animation(
+                    .easeOut(duration: 0.18),
+                    value: typingIndicatorText
+                )
         }
         .frame(height: 18)
+        .frame(maxWidth: 174, alignment: .leading)
         .accessibilityLabel(typingAccessibilityText)
     }
 
@@ -7640,7 +7661,8 @@ struct ChatDetailView: View {
     }
 
     private var chatFloatingComposerClearance: CGFloat {
-        min(180, max(72, chatComposerOverlayHeight + 8))
+        let ceiling = max(180, L.height - max(64, L.safeTop) - 72)
+        return min(ceiling, max(72, chatComposerOverlayHeight + 8))
     }
 
     private var chatFloatingControlBottomInset: CGFloat {
@@ -7811,6 +7833,17 @@ struct ChatDetailView: View {
         UISelectionFeedbackGenerator().selectionChanged()
         focused = false
         panel = (panel == .plus) ? .none : .plus
+    }
+
+    private func toggleEmojiPanel() {
+        UISelectionFeedbackGenerator().selectionChanged()
+        if panel == .emoji {
+            panel = .none
+            focused = true
+        } else {
+            focused = false
+            panel = .emoji
+        }
     }
 
     @ViewBuilder
@@ -8268,9 +8301,7 @@ struct ChatDetailView: View {
 
                     HStack(spacing: 2) {
                         Button {
-                            UISelectionFeedbackGenerator().selectionChanged()
-                            focused = false
-                            panel = (panel == .emoji) ? .none : .emoji
+                            toggleEmojiPanel()
                         } label: {
                             ComposerQSmileGlyph(
                                 color: panel == .emoji ? C.green : adaptiveEmojiInk
@@ -8294,9 +8325,7 @@ struct ChatDetailView: View {
                     HStack(spacing: 2) {
                         if !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                             Button {
-                                UISelectionFeedbackGenerator().selectionChanged()
-                                focused = false
-                                panel = (panel == .emoji) ? .none : .emoji
+                                toggleEmojiPanel()
                             } label: {
                                 ComposerQSmileGlyph(
                                     color: panel == .emoji ? C.green : adaptiveEmojiInk

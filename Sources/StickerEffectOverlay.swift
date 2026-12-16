@@ -7,6 +7,15 @@ enum StickerFullscreenEffect: String, Equatable {
     case firework
     case confetti
     case hearts
+    case petals
+    case balloons
+    case stars
+    case gift
+    case bubbles
+    case rainbow
+    case snow
+    case music
+    case fire
 
     var duration: TimeInterval {
         switch self {
@@ -14,6 +23,15 @@ enum StickerFullscreenEffect: String, Equatable {
         case .firework: return 2.0
         case .confetti: return 2.0
         case .hearts: return 1.75
+        case .petals: return 2.25
+        case .balloons: return 2.35
+        case .stars: return 1.85
+        case .gift: return 2.35
+        case .bubbles: return 2.25
+        case .rainbow: return 1.95
+        case .snow: return 2.55
+        case .music: return 2.35
+        case .fire: return 2.15
         }
     }
 
@@ -39,6 +57,46 @@ enum StickerFullscreenEffect: String, Equatable {
                 || decoded.contains("庆祝") {
                 return .confetti
             }
+            if lower.contains("petal")
+                || lower.contains("rose")
+                || lower.contains("flower")
+                || lower.contains("花瓣")
+                || decoded.contains("玫瑰") {
+                return .petals
+            }
+            if lower.contains("balloon")
+                || decoded.contains("气球") {
+                return .balloons
+            }
+            if lower.contains("gift")
+                || lower.contains("present")
+                || decoded.contains("礼物") {
+                return .gift
+            }
+            if lower.contains("bubble")
+                || lower.contains("cheers")
+                || decoded.contains("干杯") {
+                return .bubbles
+            }
+            if lower.contains("rainbow")
+                || decoded.contains("彩虹") {
+                return .rainbow
+            }
+            if lower.contains("snow")
+                || lower.contains("flake")
+                || decoded.contains("雪花") {
+                return .snow
+            }
+            if lower.contains("music")
+                || lower.contains("note")
+                || decoded.contains("音符") {
+                return .music
+            }
+            if lower.contains("flame")
+                || lower.contains("fire")
+                || decoded.contains("火焰") {
+                return .fire
+            }
             if lower.contains("heart")
                 || lower.contains("love")
                 || decoded.contains("爱心") {
@@ -52,18 +110,61 @@ enum StickerFullscreenEffect: String, Equatable {
             .replacingOccurrences(of: "\u{FE0F}", with: "")
             .components(separatedBy: .whitespacesAndNewlines)
             .joined()
-        if compact == "💣" || compact == "[炸弹]" {
+        if compact == "💣"
+            || compact == "💥"
+            || compact == "[炸弹]" {
             return .bomb
         }
         if compact == "🎆"
             || compact == "🎇"
+            || compact == "🧨"
             || compact == "[烟花]" {
             return .firework
         }
         if compact == "🎉"
             || compact == "🎊"
+            || compact == "🥳"
             || compact == "[庆祝]" {
             return .confetti
+        }
+        if compact == "🌹" || compact == "[玫瑰]" {
+            return .petals
+        }
+        if compact == "🎈" || compact == "[气球]" {
+            return .balloons
+        }
+        if compact == "✨"
+            || compact == "🌟"
+            || compact == "⭐"
+            || compact == "💫"
+            || compact == "🌠" {
+            return .stars
+        }
+        if compact == "🎁" || compact == "[礼物]" {
+            return .gift
+        }
+        if compact == "🫧"
+            || compact == "🍻"
+            || compact == "🥂" {
+            return .bubbles
+        }
+        if compact == "🌈" || compact == "[彩虹]" {
+            return .rainbow
+        }
+        if compact == "❄"
+            || compact == "☃"
+            || compact == "⛄"
+            || compact == "[雪花]" {
+            return .snow
+        }
+        if compact == "🎵"
+            || compact == "🎶"
+            || compact == "🎼"
+            || compact == "[音符]" {
+            return .music
+        }
+        if compact == "🔥" || compact == "[火焰]" {
+            return .fire
         }
         if compact == "❤"
             || compact == "💖"
@@ -71,6 +172,10 @@ enum StickerFullscreenEffect: String, Equatable {
             || compact == "💓"
             || compact == "💕"
             || compact == "💞"
+            || compact == "💝"
+            || compact == "💋"
+            || compact == "😘"
+            || compact == "🥰"
             || compact == "[爱心]" {
             return .hearts
         }
@@ -142,6 +247,12 @@ private enum StickerParticleArt {
     static let spark: CGImage = makeSpark()
     static let heart: CGImage = makeHeart()
     static let confetti: CGImage = makeConfetti()
+    static let petal: CGImage = makePetal()
+    static let balloon: CGImage = makeBalloon()
+    static let star: CGImage = makeStar()
+    static let bubble: CGImage = makeBubble()
+    static let snowflake: CGImage = makeSnowflake()
+    static let musicNote: CGImage = makeMusicNote()
 
     private static func makeGlow() -> CGImage {
         let side: CGFloat = 40
@@ -260,6 +371,243 @@ private enum StickerParticleArt {
         }
         return image.cgImage ?? UIImage().cgImage!
     }
+
+    private static func makePetal() -> CGImage {
+        let format = UIGraphicsImageRendererFormat.default()
+        format.opaque = false
+        let image = UIGraphicsImageRenderer(
+            size: CGSize(width: 44, height: 62),
+            format: format
+        ).image { context in
+            let path = UIBezierPath()
+            path.move(to: CGPoint(x: 22, y: 58))
+            path.addCurve(
+                to: CGPoint(x: 5, y: 30),
+                controlPoint1: CGPoint(x: 12, y: 50),
+                controlPoint2: CGPoint(x: 3, y: 40)
+            )
+            path.addCurve(
+                to: CGPoint(x: 22, y: 8),
+                controlPoint1: CGPoint(x: 7, y: 16),
+                controlPoint2: CGPoint(x: 16, y: 8)
+            )
+            path.addCurve(
+                to: CGPoint(x: 39, y: 30),
+                controlPoint1: CGPoint(x: 29, y: 8),
+                controlPoint2: CGPoint(x: 38, y: 17)
+            )
+            path.addCurve(
+                to: CGPoint(x: 22, y: 58),
+                controlPoint1: CGPoint(x: 41, y: 41),
+                controlPoint2: CGPoint(x: 32, y: 50)
+            )
+            path.close()
+            UIColor.white.setFill()
+            path.fill()
+            context.cgContext.saveGState()
+            path.addClip()
+            let highlight = UIBezierPath(
+                ovalIn: CGRect(x: 9, y: 17, width: 10, height: 22)
+            )
+            UIColor.white.withAlphaComponent(0.42).setFill()
+            highlight.fill()
+            context.cgContext.restoreGState()
+        }
+        return image.cgImage ?? UIImage().cgImage!
+    }
+
+    private static func makeBalloon() -> CGImage {
+        let format = UIGraphicsImageRendererFormat.default()
+        format.opaque = false
+        let image = UIGraphicsImageRenderer(
+            size: CGSize(width: 48, height: 64),
+            format: format
+        ).image { _ in
+            UIColor.white.setFill()
+            let body = UIBezierPath()
+            body.move(to: CGPoint(x: 24, y: 49))
+            body.addCurve(
+                to: CGPoint(x: 7, y: 23),
+                controlPoint1: CGPoint(x: 12, y: 40),
+                controlPoint2: CGPoint(x: 5, y: 32)
+            )
+            body.addCurve(
+                to: CGPoint(x: 24, y: 5),
+                controlPoint1: CGPoint(x: 6, y: 11),
+                controlPoint2: CGPoint(x: 14, y: 5)
+            )
+            body.addCurve(
+                to: CGPoint(x: 41, y: 23),
+                controlPoint1: CGPoint(x: 34, y: 5),
+                controlPoint2: CGPoint(x: 42, y: 11)
+            )
+            body.addCurve(
+                to: CGPoint(x: 24, y: 49),
+                controlPoint1: CGPoint(x: 43, y: 32),
+                controlPoint2: CGPoint(x: 36, y: 40)
+            )
+            body.close()
+            body.fill()
+            let knot = UIBezierPath()
+            knot.move(to: CGPoint(x: 21, y: 48))
+            knot.addLine(to: CGPoint(x: 27, y: 48))
+            knot.addLine(to: CGPoint(x: 24, y: 55))
+            knot.close()
+            knot.fill()
+            UIColor.white.withAlphaComponent(0.48).setFill()
+            UIBezierPath(
+                ovalIn: CGRect(x: 13, y: 11, width: 7, height: 14)
+            ).fill()
+        }
+        return image.cgImage ?? UIImage().cgImage!
+    }
+
+    private static func makeStar() -> CGImage {
+        let format = UIGraphicsImageRendererFormat.default()
+        format.opaque = false
+        let image = UIGraphicsImageRenderer(
+            size: CGSize(width: 48, height: 48),
+            format: format
+        ).image { _ in
+            let path = UIBezierPath()
+            let center = CGPoint(x: 24, y: 24)
+            let outer: CGFloat = 19
+            let inner: CGFloat = 8.2
+            for index in 0..<10 {
+                let radius = index.isMultiple(of: 2) ? outer : inner
+                let angle = -CGFloat.pi / 2
+                    + CGFloat(index) * CGFloat.pi / 5
+                let point = CGPoint(
+                    x: center.x + cos(angle) * radius,
+                    y: center.y + sin(angle) * radius
+                )
+                if index == 0 {
+                    path.move(to: point)
+                } else {
+                    path.addLine(to: point)
+                }
+            }
+            path.close()
+            path.lineJoinStyle = .round
+            path.lineWidth = 3
+            UIColor.white.setFill()
+            UIColor.white.setStroke()
+            path.fill()
+            path.stroke()
+        }
+        return image.cgImage ?? UIImage().cgImage!
+    }
+
+    private static func makeBubble() -> CGImage {
+        let format = UIGraphicsImageRendererFormat.default()
+        format.opaque = false
+        let image = UIGraphicsImageRenderer(
+            size: CGSize(width: 64, height: 64),
+            format: format
+        ).image { _ in
+            let circle = UIBezierPath(
+                ovalIn: CGRect(x: 5, y: 5, width: 54, height: 54)
+            )
+            UIColor.white.withAlphaComponent(0.10).setFill()
+            circle.fill()
+            UIColor.white.withAlphaComponent(0.88).setStroke()
+            circle.lineWidth = 3
+            circle.stroke()
+            UIColor.white.withAlphaComponent(0.62).setFill()
+            UIBezierPath(
+                ovalIn: CGRect(x: 15, y: 12, width: 18, height: 10)
+            ).fill()
+            UIColor.white.withAlphaComponent(0.35).setFill()
+            UIBezierPath(
+                ovalIn: CGRect(x: 16, y: 43, width: 7, height: 7)
+            ).fill()
+        }
+        return image.cgImage ?? UIImage().cgImage!
+    }
+
+    private static func makeSnowflake() -> CGImage {
+        let format = UIGraphicsImageRendererFormat.default()
+        format.opaque = false
+        let image = UIGraphicsImageRenderer(
+            size: CGSize(width: 64, height: 64),
+            format: format
+        ).image { context in
+            let cg = context.cgContext
+            cg.setStrokeColor(UIColor.white.cgColor)
+            cg.setLineCap(.round)
+            cg.setLineJoin(.round)
+            let center = CGPoint(x: 32, y: 32)
+            for index in 0..<6 {
+                let angle = CGFloat(index) * .pi / 3 - .pi / 2
+                let direction = CGPoint(x: cos(angle), y: sin(angle))
+                let end = CGPoint(
+                    x: center.x + direction.x * 25,
+                    y: center.y + direction.y * 25
+                )
+                cg.setLineWidth(3.2)
+                cg.move(to: center)
+                cg.addLine(to: end)
+                cg.strokePath()
+                let branchBase = CGPoint(
+                    x: center.x + direction.x * 16,
+                    y: center.y + direction.y * 16
+                )
+                for branchAngle in [-0.82, 0.82] {
+                    let a = angle + CGFloat(branchAngle)
+                    let branchEnd = CGPoint(
+                        x: branchBase.x + cos(a) * 7,
+                        y: branchBase.y + sin(a) * 7
+                    )
+                    cg.setLineWidth(2.1)
+                    cg.move(to: branchBase)
+                    cg.addLine(to: branchEnd)
+                    cg.strokePath()
+                }
+            }
+            cg.setFillColor(UIColor.white.withAlphaComponent(0.95).cgColor)
+            cg.fillEllipse(in: CGRect(x: 27.5, y: 27.5, width: 9, height: 9))
+        }
+        return image.cgImage ?? UIImage().cgImage!
+    }
+
+    private static func makeMusicNote() -> CGImage {
+        let format = UIGraphicsImageRendererFormat.default()
+        format.opaque = false
+        let image = UIGraphicsImageRenderer(
+            size: CGSize(width: 48, height: 64),
+            format: format
+        ).image { context in
+            UIColor.white.setFill()
+            let firstHead = UIBezierPath(
+                ovalIn: CGRect(x: 5, y: 46, width: 17, height: 12)
+            )
+            firstHead.apply(
+                CGAffineTransform(translationX: 13.5, y: 52)
+                    .rotated(by: -0.28)
+                    .translatedBy(x: -13.5, y: -52)
+            )
+            firstHead.fill()
+            let secondHead = UIBezierPath(
+                ovalIn: CGRect(x: 29, y: 41, width: 17, height: 12)
+            )
+            secondHead.apply(
+                CGAffineTransform(translationX: 37.5, y: 47)
+                    .rotated(by: -0.28)
+                    .translatedBy(x: -37.5, y: -47)
+            )
+            secondHead.fill()
+            UIBezierPath(rect: CGRect(x: 19, y: 14, width: 3.5, height: 38)).fill()
+            UIBezierPath(rect: CGRect(x: 42, y: 9, width: 3.5, height: 38)).fill()
+            let beam = UIBezierPath()
+            beam.move(to: CGPoint(x: 19, y: 14))
+            beam.addLine(to: CGPoint(x: 45.5, y: 9))
+            beam.addLine(to: CGPoint(x: 45.5, y: 19))
+            beam.addLine(to: CGPoint(x: 19, y: 24))
+            beam.close()
+            beam.fill()
+        }
+        return image.cgImage ?? UIImage().cgImage!
+    }
 }
 
 private final class StickerEffectStageView: UIView {
@@ -321,6 +669,24 @@ private final class StickerEffectStageView: UIView {
             playConfetti(token: token)
         case .hearts:
             playHearts(token: token)
+        case .petals:
+            playPetals(token: token)
+        case .balloons:
+            playBalloons(token: token)
+        case .stars:
+            playStars(token: token)
+        case .gift:
+            playGift(token: token)
+        case .bubbles:
+            playBubbles(token: token)
+        case .rainbow:
+            playRainbow(token: token)
+        case .snow:
+            playSnow(token: token)
+        case .music:
+            playMusic(token: token)
+        case .fire:
+            playFire(token: token)
         }
         schedule(after: effect.duration, token: token) { [weak self] in
             guard let self, self.currentToken == token else { return }
@@ -371,6 +737,15 @@ private final class StickerEffectStageView: UIView {
                             y: CGFloat,
                             width: CGFloat,
                             height: CGFloat) {
+        emitter.frame = bounds
+        emitter.emitterPosition = CGPoint(
+            x: bounds.width * x,
+            y: bounds.height * y
+        )
+        emitter.emitterSize = CGSize(
+            width: bounds.width * width,
+            height: max(1, bounds.height * height)
+        )
         addLayer(emitter)
         emitterLayouts.append(
             EmitterLayout(
@@ -730,5 +1105,717 @@ private final class StickerEffectStageView: UIView {
             emitter.birthRate = 0
         }
         SystemHaptics.selection()
+    }
+
+    private func playPetals(token: UUID) {
+        addVeil(strength: 0.04, duration: 1.8)
+        let colors: [UIColor] = [
+            UIColor(hex: 0xFF5F86),
+            UIColor(hex: 0xFF9CB8),
+            UIColor(hex: 0xFFC5D7),
+            UIColor(hex: 0xF04670),
+            UIColor(hex: 0xFFD7DF)
+        ]
+        let emitter = makeEmitter()
+        emitter.renderMode = .unordered
+        emitter.emitterPosition = CGPoint(x: bounds.midX, y: -18)
+        emitter.emitterSize = CGSize(width: max(1, bounds.width * 0.94), height: 1)
+        emitter.emitterCells = colors.map { color in
+            particleCell(
+                content: StickerParticleArt.petal,
+                color: color,
+                birthRate: 7,
+                lifetime: 2.2,
+                velocity: 145,
+                velocityRange: 55,
+                emissionLongitude: .pi / 2,
+                emissionRange: 0.52,
+                scale: 0.48,
+                scaleRange: 0.25,
+                scaleSpeed: -0.025,
+                alphaSpeed: -0.24,
+                spin: 2.1,
+                spinRange: 3.2,
+                yAcceleration: 78
+            )
+        }
+        addEmitter(
+            emitter,
+            x: 0.5,
+            y: -0.02,
+            width: 0.94,
+            height: 0
+        )
+        schedule(after: 1.15, token: token) {
+            emitter.birthRate = 0
+        }
+        SystemHaptics.soft()
+    }
+
+    private func playBalloons(token: UUID) {
+        addVeil(strength: 0.03, duration: 1.9)
+        let colors: [UIColor] = [
+            UIColor(hex: 0xFF5D8F),
+            UIColor(hex: 0x5AC8FA),
+            UIColor(hex: 0x63E6A8),
+            UIColor(hex: 0xFFD45A),
+            UIColor(hex: 0xB58BFF),
+            UIColor(hex: 0xFF8C68)
+        ]
+        let emitter = makeEmitter()
+        emitter.renderMode = .unordered
+        emitter.emitterPosition = CGPoint(x: bounds.midX, y: bounds.height + 24)
+        emitter.emitterSize = CGSize(width: max(1, bounds.width * 0.78), height: 1)
+        emitter.emitterCells = colors.map { color in
+            particleCell(
+                content: StickerParticleArt.balloon,
+                color: color,
+                birthRate: 4,
+                lifetime: 2.4,
+                velocity: 168,
+                velocityRange: 48,
+                emissionLongitude: -.pi / 2,
+                emissionRange: 0.50,
+                scale: 0.50,
+                scaleRange: 0.22,
+                scaleSpeed: -0.015,
+                alphaSpeed: -0.16,
+                spin: 0.20,
+                spinRange: 0.65,
+                yAcceleration: -18
+            )
+        }
+        addEmitter(
+            emitter,
+            x: 0.5,
+            y: 1.04,
+            width: 0.78,
+            height: 0
+        )
+        schedule(after: 1.15, token: token) {
+            emitter.birthRate = 0
+        }
+        SystemHaptics.selection()
+    }
+
+    private func playStars(token: UUID) {
+        addVeil(strength: 0.10, duration: 1.55)
+        let flash = CAGradientLayer()
+        flash.type = .radial
+        flash.frame = bounds
+        flash.startPoint = CGPoint(x: 0.5, y: 0.5)
+        flash.endPoint = CGPoint(x: 1.0, y: 1.0)
+        flash.colors = [
+            UIColor.white.cgColor,
+            UIColor(hex: 0xFFE88A).cgColor,
+            UIColor(hex: 0x74D9FF).cgColor,
+            UIColor.clear.cgColor
+        ]
+        flash.locations = [0, 0.12, 0.44, 1]
+        flash.opacity = 0
+        let scale = CABasicAnimation(keyPath: "transform.scale")
+        scale.fromValue = 0.12
+        scale.toValue = 1.75
+        scale.duration = 0.72
+        scale.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        let fade = CAKeyframeAnimation(keyPath: "opacity")
+        fade.values = [0, 0.94, 0.48, 0]
+        fade.keyTimes = [0, 0.09, 0.38, 1]
+        fade.duration = 0.74
+        let group = CAAnimationGroup()
+        group.animations = [scale, fade]
+        group.duration = 0.74
+        group.fillMode = .both
+        group.isRemovedOnCompletion = false
+        flash.add(group, forKey: "stars.flash")
+        addLayer(flash)
+
+        let colors: [UIColor] = [
+            UIColor(hex: 0xFFD84D),
+            UIColor(hex: 0xFFF4B8),
+            UIColor(hex: 0x6EE7FF),
+            UIColor(hex: 0xFF8FC7),
+            UIColor(hex: 0xBFA0FF)
+        ]
+        let emitter = makeEmitter()
+        emitter.renderMode = .additive
+        emitter.emitterShape = .point
+        emitter.emitterMode = .outline
+        emitter.emitterPosition = CGPoint(x: bounds.midX, y: bounds.midY)
+        emitter.emitterSize = CGSize(width: 8, height: 8)
+        emitter.emitterCells = colors.map { color in
+            particleCell(
+                content: StickerParticleArt.star,
+                color: color,
+                birthRate: 90,
+                lifetime: 0.96,
+                velocity: 225,
+                velocityRange: 150,
+                emissionLongitude: 0,
+                emissionRange: .pi * 2,
+                scale: 0.36,
+                scaleRange: 0.20,
+                scaleSpeed: -0.16,
+                alphaSpeed: -1.14,
+                spin: 2.4,
+                spinRange: 4.2,
+                yAcceleration: 70
+            )
+        }
+        addEmitter(
+            emitter,
+            x: 0.5,
+            y: 0.5,
+            width: 0,
+            height: 0
+        )
+        schedule(after: 0.16, token: token) {
+            emitter.birthRate = 0
+        }
+        SystemHaptics.light()
+        schedule(after: 0.08, token: token) {
+            SystemHaptics.soft()
+        }
+    }
+
+    private func playGift(token: UUID) {
+        addVeil(strength: 0.12, duration: 1.85)
+        let center = CGPoint(x: bounds.midX, y: bounds.midY - 18)
+        let gift = makeGiftBoxLayer()
+        gift.position = CGPoint(x: center.x, y: -92)
+        gift.opacity = 0
+        addLayer(gift)
+
+        let rise = CAKeyframeAnimation(keyPath: "position.y")
+        rise.values = [-92, center.y + 16, center.y - 7, center.y]
+        rise.keyTimes = [0, 0.56, 0.80, 1]
+        rise.duration = 0.70
+        rise.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        rise.fillMode = .both
+        rise.isRemovedOnCompletion = false
+        gift.add(rise, forKey: "gift.rise")
+
+        let scale = CAKeyframeAnimation(keyPath: "transform.scale")
+        scale.values = [0.72, 1.12, 0.95, 1.02, 1.0]
+        scale.keyTimes = [0, 0.48, 0.68, 0.86, 1]
+        scale.duration = 0.78
+        scale.fillMode = .both
+        scale.isRemovedOnCompletion = false
+        gift.add(scale, forKey: "gift.scale")
+
+        let tilt = CAKeyframeAnimation(keyPath: "transform.rotation.z")
+        tilt.values = [-0.10, 0.05, -0.025, 0]
+        tilt.keyTimes = [0, 0.45, 0.75, 1]
+        tilt.duration = 0.78
+        tilt.fillMode = .both
+        tilt.isRemovedOnCompletion = false
+        gift.add(tilt, forKey: "gift.tilt")
+
+        let fade = CAKeyframeAnimation(keyPath: "opacity")
+        fade.values = [0, 1, 1, 0]
+        fade.keyTimes = [0, 0.12, 0.82, 1]
+        fade.duration = 1.28
+        fade.fillMode = .both
+        fade.isRemovedOnCompletion = false
+        gift.add(fade, forKey: "gift.fade")
+
+        schedule(after: 0.64, token: token) { [weak self] in
+            guard let self else { return }
+            let emitter = self.makeEmitter()
+            emitter.renderMode = .additive
+            emitter.emitterShape = .point
+            emitter.emitterMode = .outline
+            let gold = self.particleCell(
+                content: StickerParticleArt.star,
+                color: UIColor(hex: 0xFFD84D),
+                birthRate: 170,
+                lifetime: 0.90,
+                velocity: 225,
+                velocityRange: 150,
+                emissionLongitude: 0,
+                emissionRange: .pi * 2,
+                scale: 0.30,
+                scaleRange: 0.18,
+                scaleSpeed: -0.16,
+                alphaSpeed: -1.1,
+                spin: 2.5,
+                spinRange: 4,
+                yAcceleration: 120
+            )
+            let spark = self.particleCell(
+                content: StickerParticleArt.spark,
+                color: UIColor(hex: 0xFFF1B0),
+                birthRate: 210,
+                lifetime: 0.78,
+                velocity: 190,
+                velocityRange: 130,
+                emissionLongitude: 0,
+                emissionRange: .pi * 2,
+                scale: 0.34,
+                scaleRange: 0.20,
+                scaleSpeed: -0.24,
+                alphaSpeed: -1.25,
+                spin: 2,
+                spinRange: 4,
+                yAcceleration: 100
+            )
+            let confetti = [
+                UIColor(hex: 0xFF5F86),
+                UIColor(hex: 0x5AC8FA),
+                UIColor(hex: 0x63E6A8)
+            ].map { color in
+                self.particleCell(
+                    content: StickerParticleArt.confetti,
+                    color: color,
+                    birthRate: 48,
+                    lifetime: 1.35,
+                    velocity: 195,
+                    velocityRange: 115,
+                    emissionLongitude: 0,
+                    emissionRange: .pi * 2,
+                    scale: 0.24,
+                    scaleRange: 0.13,
+                    scaleSpeed: -0.02,
+                    alphaSpeed: -0.42,
+                    spin: 4.2,
+                    spinRange: 4.5,
+                    yAcceleration: 260
+                )
+            }
+            emitter.emitterCells = [gold, spark] + confetti
+            self.addEmitter(
+                emitter,
+                x: 0.5,
+                y: center.y / max(1, self.bounds.height),
+                width: 0,
+                height: 0
+            )
+            self.schedule(after: 0.17, token: token) {
+                emitter.birthRate = 0
+            }
+            SystemHaptics.success()
+        }
+        SystemHaptics.light()
+    }
+
+    private func makeGiftBoxLayer() -> CALayer {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+
+        let root = CALayer()
+        root.bounds = CGRect(x: 0, y: 0, width: 124, height: 124)
+        root.shadowColor = UIColor.black.cgColor
+        root.shadowOpacity = 0.22
+        root.shadowRadius = 16
+        root.shadowOffset = CGSize(width: 0, height: 9)
+        root.shadowPath = UIBezierPath(
+            roundedRect: CGRect(x: 15, y: 32, width: 94, height: 80),
+            cornerRadius: 18
+        ).cgPath
+
+        let body = CAGradientLayer()
+        body.frame = CGRect(x: 22, y: 54, width: 80, height: 58)
+        body.cornerRadius = 15
+        body.cornerCurve = .continuous
+        body.colors = [
+            UIColor(hex: 0xFF5577).cgColor,
+            UIColor(hex: 0xE51F4B).cgColor,
+            UIColor(hex: 0xB91038).cgColor
+        ]
+        body.locations = [0, 0.58, 1]
+        body.startPoint = CGPoint(x: 0.2, y: 0)
+        body.endPoint = CGPoint(x: 0.8, y: 1)
+
+        let lid = CAGradientLayer()
+        lid.frame = CGRect(x: 14, y: 42, width: 96, height: 25)
+        lid.cornerRadius = 10
+        lid.cornerCurve = .continuous
+        lid.colors = [
+            UIColor(hex: 0xFF7A92).cgColor,
+            UIColor(hex: 0xF42C55).cgColor
+        ]
+        lid.startPoint = CGPoint(x: 0.5, y: 0)
+        lid.endPoint = CGPoint(x: 0.5, y: 1)
+
+        let verticalRibbon = CALayer()
+        verticalRibbon.frame = CGRect(x: 56, y: 42, width: 12, height: 70)
+        verticalRibbon.backgroundColor = UIColor(hex: 0xFFD966).cgColor
+
+        let horizontalRibbon = CALayer()
+        horizontalRibbon.frame = CGRect(x: 14, y: 51, width: 96, height: 8)
+        horizontalRibbon.backgroundColor = UIColor(hex: 0xFFD966).cgColor
+
+        let leftBow = CAShapeLayer()
+        leftBow.frame = CGRect(x: 34, y: 24, width: 28, height: 18)
+        leftBow.path = UIBezierPath(
+            ovalIn: CGRect(x: 2, y: 2, width: 24, height: 14)
+        ).cgPath
+        leftBow.fillColor = UIColor.clear.cgColor
+        leftBow.strokeColor = UIColor(hex: 0xFFD966).cgColor
+        leftBow.lineWidth = 6
+        leftBow.lineCap = .round
+        leftBow.transform = CATransform3DMakeRotation(-0.34, 0, 0, 1)
+
+        let rightBow = CAShapeLayer()
+        rightBow.frame = CGRect(x: 62, y: 24, width: 28, height: 18)
+        rightBow.path = UIBezierPath(
+            ovalIn: CGRect(x: 2, y: 2, width: 24, height: 14)
+        ).cgPath
+        rightBow.fillColor = UIColor.clear.cgColor
+        rightBow.strokeColor = UIColor(hex: 0xFFD966).cgColor
+        rightBow.lineWidth = 6
+        rightBow.lineCap = .round
+        rightBow.transform = CATransform3DMakeRotation(0.34, 0, 0, 1)
+
+        let knot = CALayer()
+        knot.frame = CGRect(x: 55, y: 25, width: 14, height: 14)
+        knot.cornerRadius = 7
+        knot.backgroundColor = UIColor(hex: 0xFFE58F).cgColor
+
+        root.addSublayer(body)
+        root.addSublayer(lid)
+        root.addSublayer(verticalRibbon)
+        root.addSublayer(horizontalRibbon)
+        root.addSublayer(leftBow)
+        root.addSublayer(rightBow)
+        root.addSublayer(knot)
+        return root
+    }
+
+    private func playBubbles(token: UUID) {
+        addVeil(strength: 0.03, duration: 1.85)
+        let colors: [UIColor] = [
+            UIColor(hex: 0xD9F7FF),
+            UIColor(hex: 0x78DBFF),
+            UIColor(hex: 0x7DFFD0),
+            UIColor(hex: 0x9EAEFF)
+        ]
+        let emitter = makeEmitter()
+        emitter.renderMode = .additive
+        emitter.emitterPosition = CGPoint(x: bounds.midX, y: bounds.height + 20)
+        emitter.emitterSize = CGSize(width: max(1, bounds.width * 0.80), height: 1)
+        emitter.emitterCells = colors.map { color in
+            particleCell(
+                content: StickerParticleArt.bubble,
+                color: color,
+                birthRate: 6,
+                lifetime: 2.3,
+                velocity: 115,
+                velocityRange: 45,
+                emissionLongitude: -.pi / 2,
+                emissionRange: 0.52,
+                scale: 0.52,
+                scaleRange: 0.28,
+                scaleSpeed: 0.03,
+                alphaSpeed: -0.24,
+                spin: 0.35,
+                spinRange: 0.65,
+                yAcceleration: -16
+            )
+        }
+        addEmitter(
+            emitter,
+            x: 0.5,
+            y: 1.04,
+            width: 0.80,
+            height: 0
+        )
+        schedule(after: 1.15, token: token) {
+            emitter.birthRate = 0
+        }
+        SystemHaptics.selection()
+    }
+
+    private func playRainbow(token: UUID) {
+        addVeil(strength: 0.06, duration: 1.75)
+        let radius = min(bounds.width * 0.42, bounds.height * 0.34)
+        let center = CGPoint(
+            x: bounds.midX,
+            y: bounds.height * 0.78
+        )
+        let colors: [UIColor] = [
+            UIColor(hex: 0xFF5B6E),
+            UIColor(hex: 0xFF9F45),
+            UIColor(hex: 0xFFE45C),
+            UIColor(hex: 0x6DE58F),
+            UIColor(hex: 0x4BD9F5),
+            UIColor(hex: 0x5C8DFF),
+            UIColor(hex: 0xB07AFF)
+        ]
+        let rainbow = CALayer()
+        rainbow.frame = bounds
+        rainbow.opacity = 0
+        for (index, color) in colors.enumerated() {
+            let arc = CAShapeLayer()
+            arc.frame = bounds
+            arc.path = UIBezierPath(
+                arcCenter: center,
+                radius: radius + CGFloat(colors.count - 1 - index) * 11,
+                startAngle: .pi,
+                endAngle: .pi * 2,
+                clockwise: true
+            ).cgPath
+            arc.fillColor = UIColor.clear.cgColor
+            arc.strokeColor = color.cgColor
+            arc.lineWidth = 11
+            arc.lineCap = .round
+            arc.opacity = 0.88
+            rainbow.addSublayer(arc)
+        }
+        let scale = CAKeyframeAnimation(keyPath: "transform.scale")
+        scale.values = [0.78, 1.035, 1.0]
+        scale.keyTimes = [0, 0.46, 1]
+        let fade = CAKeyframeAnimation(keyPath: "opacity")
+        fade.values = [0, 1, 0.96, 0]
+        fade.keyTimes = [0, 0.12, 0.72, 1]
+        let group = CAAnimationGroup()
+        group.animations = [scale, fade]
+        group.duration = 1.72
+        group.fillMode = .both
+        group.isRemovedOnCompletion = false
+        rainbow.add(group, forKey: "rainbow.reveal")
+        addLayer(rainbow)
+
+        let sparkColors: [UIColor] = [
+            UIColor(hex: 0xFFE88A),
+            UIColor(hex: 0x7CE8FF),
+            UIColor(hex: 0xFFB3D9)
+        ]
+        let emitter = makeEmitter()
+        emitter.renderMode = .additive
+        emitter.emitterPosition = CGPoint(
+            x: bounds.midX,
+            y: bounds.height * 0.24
+        )
+        emitter.emitterSize = CGSize(
+            width: max(1, bounds.width * 0.84),
+            height: 1
+        )
+        emitter.emitterCells = sparkColors.map { color in
+            particleCell(
+                content: StickerParticleArt.star,
+                color: color,
+                birthRate: 18,
+                lifetime: 1.35,
+                velocity: 62,
+                velocityRange: 44,
+                emissionLongitude: .pi / 2,
+                emissionRange: 0.85,
+                scale: 0.20,
+                scaleRange: 0.14,
+                scaleSpeed: -0.04,
+                alphaSpeed: -0.68,
+                spin: 1.6,
+                spinRange: 3,
+                yAcceleration: 18
+            )
+        }
+        addEmitter(
+            emitter,
+            x: 0.5,
+            y: 0.24,
+            width: 0.84,
+            height: 0
+        )
+        schedule(after: 0.72, token: token) {
+            emitter.birthRate = 0
+        }
+        SystemHaptics.soft()
+    }
+
+    private func playSnow(token: UUID) {
+        addVeil(strength: 0.05, duration: 2.05)
+        let colors: [UIColor] = [
+            UIColor.white,
+            UIColor(hex: 0xCFF7FF),
+            UIColor(hex: 0x9FDFFF),
+            UIColor(hex: 0xBFCBFF)
+        ]
+        let emitter = makeEmitter()
+        emitter.renderMode = .unordered
+        emitter.emitterPosition = CGPoint(x: bounds.midX, y: -18)
+        emitter.emitterSize = CGSize(width: max(1, bounds.width * 0.96), height: 1)
+        emitter.emitterCells = colors.map { color in
+            particleCell(
+                content: StickerParticleArt.snowflake,
+                color: color,
+                birthRate: 5,
+                lifetime: 2.5,
+                velocity: 82,
+                velocityRange: 36,
+                emissionLongitude: .pi / 2,
+                emissionRange: 0.42,
+                scale: 0.46,
+                scaleRange: 0.25,
+                scaleSpeed: -0.015,
+                alphaSpeed: -0.17,
+                spin: 0.72,
+                spinRange: 1.45,
+                yAcceleration: 32
+            )
+        }
+        addEmitter(
+            emitter,
+            x: 0.5,
+            y: -0.03,
+            width: 0.96,
+            height: 0
+        )
+        schedule(after: 1.75, token: token) {
+            emitter.birthRate = 0
+        }
+        SystemHaptics.soft()
+    }
+
+    private func playMusic(token: UUID) {
+        addVeil(strength: 0.07, duration: 1.9)
+        let colors: [UIColor] = [
+            UIColor(hex: 0x71F2FF),
+            UIColor(hex: 0xFF7BC8),
+            UIColor(hex: 0xC59BFF),
+            UIColor(hex: 0xFFD66B),
+            UIColor.white
+        ]
+        let emitter = makeEmitter()
+        emitter.renderMode = .additive
+        emitter.emitterPosition = CGPoint(x: bounds.midX, y: bounds.height + 20)
+        emitter.emitterSize = CGSize(width: max(1, bounds.width * 0.86), height: 1)
+        emitter.emitterCells = colors.map { color in
+            particleCell(
+                content: StickerParticleArt.musicNote,
+                color: color,
+                birthRate: 5,
+                lifetime: 2.25,
+                velocity: 145,
+                velocityRange: 52,
+                emissionLongitude: -.pi / 2,
+                emissionRange: 0.54,
+                scale: 0.48,
+                scaleRange: 0.22,
+                scaleSpeed: -0.035,
+                alphaSpeed: -0.24,
+                spin: 0.24,
+                spinRange: 0.78,
+                yAcceleration: -24
+            )
+        }
+        addEmitter(
+            emitter,
+            x: 0.5,
+            y: 1.04,
+            width: 0.86,
+            height: 0
+        )
+        schedule(after: 1.35, token: token) {
+            emitter.birthRate = 0
+        }
+        SystemHaptics.selection()
+        schedule(after: 0.24, token: token) {
+            SystemHaptics.soft()
+        }
+    }
+
+    private func playFire(token: UUID) {
+        addVeil(strength: 0.08, duration: 1.9)
+        let glow = CAGradientLayer()
+        glow.type = .radial
+        glow.frame = bounds
+        glow.startPoint = CGPoint(x: 0.5, y: 1.02)
+        glow.endPoint = CGPoint(x: 1.0, y: 1.02)
+        glow.colors = [
+            UIColor(hex: 0xFFC24D).withAlphaComponent(0.62).cgColor,
+            UIColor(hex: 0xFF6329).withAlphaComponent(0.30).cgColor,
+            UIColor(hex: 0xD91F1F).withAlphaComponent(0.10).cgColor,
+            UIColor.clear.cgColor
+        ]
+        glow.locations = [0, 0.38, 0.72, 1]
+        glow.opacity = 0
+        let scale = CABasicAnimation(keyPath: "transform.scale")
+        scale.fromValue = 0.78
+        scale.toValue = 1.12
+        scale.duration = 1.85
+        let fade = CAKeyframeAnimation(keyPath: "opacity")
+        fade.values = [0, 0.95, 0.58, 0]
+        fade.keyTimes = [0, 0.12, 0.62, 1]
+        fade.duration = 1.85
+        let group = CAAnimationGroup()
+        group.animations = [scale, fade]
+        group.duration = 1.85
+        group.fillMode = .both
+        group.isRemovedOnCompletion = false
+        glow.add(group, forKey: "fire.glow")
+        addLayer(glow)
+
+        let emitter = makeEmitter()
+        emitter.renderMode = .additive
+        emitter.emitterPosition = CGPoint(x: bounds.midX, y: bounds.height + 18)
+        emitter.emitterSize = CGSize(width: max(1, bounds.width * 0.78), height: 1)
+        let orangeGlow = particleCell(
+            content: StickerParticleArt.glow,
+            color: UIColor(hex: 0xFF7A28),
+            birthRate: 18,
+            lifetime: 1.28,
+            velocity: 125,
+            velocityRange: 58,
+            emissionLongitude: -.pi / 2,
+            emissionRange: 0.55,
+            scale: 0.58,
+            scaleRange: 0.28,
+            scaleSpeed: -0.22,
+            alphaSpeed: -0.78,
+            spin: 0.8,
+            spinRange: 1.8,
+            yAcceleration: -52
+        )
+        let redGlow = particleCell(
+            content: StickerParticleArt.glow,
+            color: UIColor(hex: 0xFF3D35),
+            birthRate: 12,
+            lifetime: 1.08,
+            velocity: 105,
+            velocityRange: 46,
+            emissionLongitude: -.pi / 2,
+            emissionRange: 0.58,
+            scale: 0.48,
+            scaleRange: 0.24,
+            scaleSpeed: -0.24,
+            alphaSpeed: -0.86,
+            spin: 1,
+            spinRange: 2,
+            yAcceleration: -44
+        )
+        let goldSparks = particleCell(
+            content: StickerParticleArt.spark,
+            color: UIColor(hex: 0xFFE36C),
+            birthRate: 28,
+            lifetime: 1.16,
+            velocity: 166,
+            velocityRange: 70,
+            emissionLongitude: -.pi / 2,
+            emissionRange: 0.48,
+            scale: 0.26,
+            scaleRange: 0.16,
+            scaleSpeed: -0.10,
+            alphaSpeed: -0.92,
+            spin: 3,
+            spinRange: 5,
+            yAcceleration: -65
+        )
+        emitter.emitterCells = [orangeGlow, redGlow, goldSparks]
+        addEmitter(
+            emitter,
+            x: 0.5,
+            y: 1.04,
+            width: 0.78,
+            height: 0
+        )
+        schedule(after: 1.16, token: token) {
+            emitter.birthRate = 0
+        }
+        SystemHaptics.light()
+        schedule(after: 0.18, token: token) {
+            SystemHaptics.medium()
+        }
     }
 }
