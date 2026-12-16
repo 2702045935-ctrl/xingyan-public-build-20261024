@@ -4,22 +4,22 @@ import UIKit
 private enum NativeTabBarVisual {
     static var normalInk: Color { Color.dyn(0x74787F, 0x8E8E93) }
     static var normalGlyphInk: Color { Color.dyn(0x111111, 0xF2F2F7) }
-    static var selectedInk: Color { Color.dyn(0x117A58, 0x42C693) }
+    static var selectedInk: Color { AppSemanticColor.highlight }
     static let badge = ChatNotificationVisual.ui
 }
 
 private enum NativeTabGlyph {
     /// Xingyan's native tab language: 25-unit optical grid, one rounded
-    /// 1.55pt stroke family, circular nodes and solid selected silhouettes.
+    /// 1.8pt SF-weight stroke family and solid selected silhouettes.
     private enum Spec {
         static let designSide: CGFloat = 25
-        static let stroke: CGFloat = 1.55
-        static let fineStroke: CGFloat = 1.35
+        static let stroke: CGFloat = 1.8
+        static let fineStroke: CGFloat = 1.55
         static let node: CGFloat = 2.1
-        static let smallNode: CGFloat = 1.7
+        static let smallNode: CGFloat = 1.75
     }
 
-    static let selectedRingStroke = Spec.stroke
+    static let selectedRingStroke: CGFloat = 1.35
 
     static func image(index: Int, selected: Bool) -> UIImage? {
         guard (0...4).contains(index) else { return nil }
@@ -92,50 +92,66 @@ private enum NativeTabGlyph {
     }
 
     private static func contacts(_ context: CGContext, selected: Bool) {
-        let frontHead = UIBezierPath(
-            ovalIn: CGRect(x: 5.2, y: 4.2, width: 7.6, height: 7.6)
-        )
         let backHead = UIBezierPath(
-            ovalIn: CGRect(x: 13.2, y: 5.2, width: 6.4, height: 6.4)
-        )
-        let frontBody = UIBezierPath()
-        frontBody.move(to: CGPoint(x: 2.8, y: 20.4))
-        frontBody.addCurve(
-            to: CGPoint(x: 15.2, y: 20.4),
-            controlPoint1: CGPoint(x: 3.7, y: 13.7),
-            controlPoint2: CGPoint(x: 14.2, y: 13.7)
+            ovalIn: CGRect(x: 14.3, y: 5.0, width: 6.1, height: 6.1)
         )
         let backBody = UIBezierPath()
-        backBody.move(to: CGPoint(x: 13.8, y: 19.3))
+        backBody.move(to: CGPoint(x: 14.9, y: 20.6))
         backBody.addCurve(
-            to: CGPoint(x: 21.2, y: 18.7),
-            controlPoint1: CGPoint(x: 15.2, y: 14.2),
-            controlPoint2: CGPoint(x: 20.7, y: 14.4)
+            to: CGPoint(x: 21.9, y: 20.3),
+            controlPoint1: CGPoint(x: 15.8, y: 16.4),
+            controlPoint2: CGPoint(x: 20.4, y: 15.7)
         )
+
+        let frontHead = UIBezierPath(
+            ovalIn: CGRect(x: 5.0, y: 4.0, width: 8.0, height: 8.0)
+        )
+        let frontBody = UIBezierPath()
+        frontBody.move(to: CGPoint(x: 2.9, y: 21.0))
+        frontBody.addCurve(
+            to: CGPoint(x: 5.8, y: 15.4),
+            controlPoint1: CGPoint(x: 3.2, y: 18.1),
+            controlPoint2: CGPoint(x: 4.2, y: 16.2)
+        )
+        frontBody.addCurve(
+            to: CGPoint(x: 12.2, y: 15.4),
+            controlPoint1: CGPoint(x: 7.2, y: 14.0),
+            controlPoint2: CGPoint(x: 10.8, y: 14.0)
+        )
+        frontBody.addCurve(
+            to: CGPoint(x: 15.1, y: 21.0),
+            controlPoint1: CGPoint(x: 13.8, y: 16.2),
+            controlPoint2: CGPoint(x: 14.8, y: 18.1)
+        )
+        frontBody.close()
+
         if selected {
-            frontHead.fill()
             backHead.fill()
-            frontBody.lineWidth = 4.1
-            frontBody.stroke()
-            backBody.lineWidth = 2.25
+            backBody.lineWidth = 2.75
             backBody.stroke()
+            frontHead.fill()
+            frontBody.fill()
         } else {
-            for path in [frontHead, backHead, frontBody, backBody] {
-                path.lineWidth = Spec.stroke
-                path.stroke()
-            }
+            backHead.lineWidth = Spec.fineStroke
+            backHead.stroke()
+            backBody.lineWidth = Spec.fineStroke
+            backBody.stroke()
+            frontHead.lineWidth = Spec.stroke
+            frontHead.stroke()
+            frontBody.lineWidth = Spec.stroke
+            frontBody.stroke()
         }
     }
 
     private static func video(_ context: CGContext, selected: Bool) {
         let frame = UIBezierPath(
-            roundedRect: CGRect(x: 2.5, y: 4.5, width: 20, height: 16),
-            cornerRadius: 5.1
+            roundedRect: CGRect(x: 2.5, y: 4.4, width: 20, height: 16.2),
+            cornerRadius: 5.2
         )
         let play = UIBezierPath()
-        play.move(to: CGPoint(x: 10.4, y: 9))
-        play.addLine(to: CGPoint(x: 10.4, y: 16))
-        play.addLine(to: CGPoint(x: 16.2, y: 12.5))
+        play.move(to: CGPoint(x: 10.5, y: 9.1))
+        play.addLine(to: CGPoint(x: 10.5, y: 15.9))
+        play.addLine(to: CGPoint(x: 16.1, y: 12.5))
         play.close()
         if selected {
             frame.fill()
@@ -206,10 +222,30 @@ private enum NativeTabGlyph {
                 from: CGPoint(x: 5, y: 4),
                 to: CGPoint(x: 22, y: 20)
             )
-            land.lineWidth = 0.35
-            UIColor.white.withAlphaComponent(0.18).setStroke()
-            land.stroke()
             context.restoreGState()
+            land.lineJoinStyle = .round
+            land.lineCapStyle = .round
+            land.lineWidth = 0.82
+            landColors[1].withAlphaComponent(
+                selected ? 0.94 : 0.88
+            ).setStroke()
+            land.stroke()
+        }
+
+        if let shade = CGGradient(
+            colorsSpace: CGColorSpaceCreateDeviceRGB(),
+            colors: [
+                UIColor.clear.cgColor,
+                UIColor.black.withAlphaComponent(selected ? 0.24 : 0.18).cgColor
+            ] as CFArray,
+            locations: [0, 1]
+        ) {
+            context.drawLinearGradient(
+                shade,
+                start: CGPoint(x: 7.2, y: 7.0),
+                end: CGPoint(x: 22.0, y: 23.0),
+                options: [.drawsBeforeStartLocation, .drawsAfterEndLocation]
+            )
         }
 
         let cloud = UIBezierPath()
@@ -221,7 +257,7 @@ private enum NativeTabGlyph {
         )
         cloud.lineWidth = 1.25
         UIColor.white.withAlphaComponent(
-            selected ? 0.24 : 0.14
+            selected ? 0.20 : 0.12
         ).setStroke()
         cloud.stroke()
 
@@ -234,7 +270,7 @@ private enum NativeTabGlyph {
         )
         cloud2.lineWidth = 0.8
         UIColor.white.withAlphaComponent(
-            selected ? 0.16 : 0.09
+            selected ? 0.13 : 0.07
         ).setStroke()
         cloud2.stroke()
 
@@ -242,7 +278,7 @@ private enum NativeTabGlyph {
             colorsSpace: CGColorSpaceCreateDeviceRGB(),
             colors: [
                 UIColor.white.withAlphaComponent(
-                    selected ? 0.34 : 0.20
+                    selected ? 0.30 : 0.18
                 ).cgColor,
                 UIColor.white.withAlphaComponent(0).cgColor
             ] as CFArray,
@@ -263,14 +299,14 @@ private enum NativeTabGlyph {
         if selected {
             context.setShadow(
                 offset: .zero,
-                blur: 2.8,
-                color: UIColor(hex: 0x55E5C1).withAlphaComponent(0.58).cgColor
+                blur: 1.5,
+                color: UIColor(hex: 0x55E5C1).withAlphaComponent(0.32).cgColor
             )
         }
-        globe.lineWidth = selected ? 1.45 : 1.05
+        globe.lineWidth = selected ? 1.55 : 1.20
         (selected
             ? UIColor(hex: 0x6CEBC8)
-            : UIColor(hex: 0xA6BBC7).withAlphaComponent(0.80)).setStroke()
+            : UIColor(hex: 0xA6BBC7).withAlphaComponent(0.86)).setStroke()
         globe.stroke()
         context.restoreGState()
     }
@@ -310,8 +346,8 @@ private enum NativeTabGlyph {
     private static func profile(_ context: CGContext, selected: Bool) {
         let orbit = UIBezierPath()
         orbit.addArc(
-            withCenter: CGPoint(x: 12, y: 12),
-            radius: 10.2,
+            withCenter: CGPoint(x: 12.5, y: 12.5),
+            radius: 10.15,
             startAngle: 198 * .pi / 180,
             endAngle: 474 * .pi / 180,
             clockwise: true
@@ -319,19 +355,29 @@ private enum NativeTabGlyph {
         orbit.lineWidth = Spec.fineStroke
         orbit.stroke()
         let head = UIBezierPath(
-            ovalIn: CGRect(x: 8.4, y: 4.2, width: 8.2, height: 8.2)
+            ovalIn: CGRect(x: 8.5, y: 4.8, width: 8.0, height: 8.0)
         )
         let body = UIBezierPath()
-        body.move(to: CGPoint(x: 3.6, y: 21.1))
+        body.move(to: CGPoint(x: 4.6, y: 20.9))
         body.addCurve(
-            to: CGPoint(x: 21.4, y: 21.1),
-            controlPoint1: CGPoint(x: 5.1, y: 13.8),
-            controlPoint2: CGPoint(x: 19.9, y: 13.8)
+            to: CGPoint(x: 7.3, y: 15.1),
+            controlPoint1: CGPoint(x: 4.8, y: 18.1),
+            controlPoint2: CGPoint(x: 5.7, y: 16.3)
         )
+        body.addCurve(
+            to: CGPoint(x: 17.7, y: 15.1),
+            controlPoint1: CGPoint(x: 10.2, y: 13.7),
+            controlPoint2: CGPoint(x: 14.8, y: 13.7)
+        )
+        body.addCurve(
+            to: CGPoint(x: 20.4, y: 20.9),
+            controlPoint1: CGPoint(x: 19.3, y: 16.3),
+            controlPoint2: CGPoint(x: 20.2, y: 18.1)
+        )
+        body.close()
         if selected {
             head.fill()
-            body.lineWidth = 4.1
-            body.stroke()
+            body.fill()
         } else {
             head.lineWidth = Spec.stroke
             head.stroke()
@@ -339,8 +385,39 @@ private enum NativeTabGlyph {
             body.stroke()
         }
         UIBezierPath(
-            ovalIn: CGRect(x: 20, y: 4.8, width: 2.7, height: 2.7)
+            ovalIn: CGRect(x: 20.1, y: 4.4, width: 2.8, height: 2.8)
         ).fill()
+    }
+
+    static func circularAvatar(_ image: UIImage, selected: Bool) -> UIImage {
+        let side = L.tabIcon
+        let size = CGSize(width: side, height: side)
+        let format = UIGraphicsImageRendererFormat.default()
+        format.opaque = false
+        format.scale = UIScreen.main.scale
+        return UIGraphicsImageRenderer(size: size, format: format).image { context in
+            let imageRect = CGRect(origin: .zero, size: size)
+            let path = UIBezierPath(ovalIn: imageRect)
+            context.cgContext.saveGState()
+            path.addClip()
+            let scale = max(imageRect.width / max(1, image.size.width),
+                            imageRect.height / max(1, image.size.height))
+            let drawSize = CGSize(width: image.size.width * scale,
+                                  height: image.size.height * scale)
+            image.draw(in: CGRect(x: imageRect.midX - drawSize.width / 2,
+                                  y: imageRect.midY - drawSize.height / 2,
+                                  width: drawSize.width,
+                                  height: drawSize.height))
+            context.cgContext.restoreGState()
+            if selected {
+                let ring = UIBezierPath(
+                    ovalIn: imageRect.insetBy(dx: 0.7, dy: 0.7)
+                )
+                UIColor(NativeTabBarVisual.selectedInk).setStroke()
+                ring.lineWidth = selectedRingStroke
+                ring.stroke()
+            }
+        }
     }
 }
 
@@ -846,7 +923,7 @@ struct SolidNativeTabBar: View {
         }
         if index == 4, !avatarPath.isEmpty,
            let avatar = avatarLoader.image(for: avatarPath) {
-            return Self.circularAvatar(avatar, selected: selected)
+            return NativeTabGlyph.circularAvatar(avatar, selected: selected)
         }
         return NativeTabGlyph.image(index: index, selected: selected) ?? UIImage()
     }
@@ -882,25 +959,6 @@ struct SolidNativeTabBar: View {
         }
     }
 
-    private static func circularAvatar(_ image: UIImage, selected _: Bool) -> UIImage {
-        let side = L.tabIcon
-        let size = CGSize(width: side, height: side)
-        return UIGraphicsImageRenderer(size: size).image { context in
-            let imageRect = CGRect(origin: .zero, size: size)
-            let path = UIBezierPath(ovalIn: imageRect)
-            context.cgContext.saveGState()
-            path.addClip()
-            let scale = max(imageRect.width / max(1, image.size.width),
-                            imageRect.height / max(1, image.size.height))
-            let drawSize = CGSize(width: image.size.width * scale,
-                                  height: image.size.height * scale)
-            image.draw(in: CGRect(x: imageRect.midX - drawSize.width / 2,
-                                  y: imageRect.midY - drawSize.height / 2,
-                                  width: drawSize.width,
-                                  height: drawSize.height))
-            context.cgContext.restoreGState()
-        }
-    }
 }
 
 /// Native UIKit dock. On iOS 26 and newer this keeps UIKit's default
@@ -1143,41 +1201,13 @@ struct NativeTabBar: UIViewRepresentable {
                 return
             }
 
-            let circled = circularAvatar(avatar, selected: selected)
+            let circled = NativeTabGlyph.circularAvatar(
+                avatar,
+                selected: selected
+            )
             items[4].image = circled.withRenderingMode(.alwaysOriginal)
             items[4].selectedImage = circled.withRenderingMode(.alwaysOriginal)
             appliedAvatarKey = key
-        }
-
-        private func circularAvatar(_ image: UIImage, selected: Bool) -> UIImage {
-            let side = L.tabIcon
-            let size = CGSize(width: side, height: side)
-            return UIGraphicsImageRenderer(size: size).image { context in
-                let inset: CGFloat = selected ? 1.4 : 0
-                let imageRect = CGRect(origin: .zero, size: size)
-                    .insetBy(dx: inset, dy: inset)
-                let path = UIBezierPath(ovalIn: imageRect)
-                context.cgContext.saveGState()
-                path.addClip()
-                let scale = max(imageRect.width / max(1, image.size.width),
-                                imageRect.height / max(1, image.size.height))
-                let drawSize = CGSize(width: image.size.width * scale,
-                                      height: image.size.height * scale)
-                image.draw(in: CGRect(x: imageRect.midX - drawSize.width / 2,
-                                      y: imageRect.midY - drawSize.height / 2,
-                                      width: drawSize.width,
-                                      height: drawSize.height))
-                context.cgContext.restoreGState()
-                if selected {
-                    let ring = UIBezierPath(
-                        ovalIn: CGRect(origin: .zero, size: size)
-                            .insetBy(dx: 0.75, dy: 0.75)
-                    )
-                    UIColor(NativeTabBarVisual.selectedInk).setStroke()
-                    ring.lineWidth = NativeTabGlyph.selectedRingStroke
-                    ring.stroke()
-                }
-            }
         }
     }
 }

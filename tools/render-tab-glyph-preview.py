@@ -10,7 +10,7 @@ W, H = 1200, 820
 BG = (11, 11, 13, 255)
 SURFACE = (22, 24, 28, 255)
 NORMAL = (142, 142, 147, 255)
-SELECTED = (66, 198, 147, 255)
+SELECTED = (66, 212, 157, 255)
 WHITE = (242, 243, 245, 255)
 SECONDARY = (156, 156, 161, 255)
 
@@ -31,8 +31,8 @@ def glyph(draw: ImageDraw.ImageDraw, index: int, origin: tuple[int, int],
           cut: tuple[int, int, int, int]) -> None:
     ox, oy = origin
     scale = side / 25
-    width = max(2, round(1.55 * scale))
-    fine = max(1, round(1.35 * scale))
+    width = max(2, round(1.8 * scale))
+    fine = max(1, round(1.55 * scale))
 
     def p(x: float, y: float) -> tuple[float, float]:
         return ox + x * scale, oy + y * scale
@@ -96,7 +96,7 @@ def main() -> None:
     draw.text((70, 50), "XINGYAN  /  STAR-ORBIT TAB GLYPHS",
               font=font(20, True), fill=SELECTED)
     draw.text((70, 92), "原生规格底栏图标预览", font=font(44, True), fill=WHITE)
-    draw.text((72, 150), "25 单位光学网格 · 1.55pt 主体描边 · 1.35pt 内部结构",
+    draw.text((72, 150), "25 单位光学网格 · 1.8pt SF 光学字重 · 1.55pt 内部结构",
               font=font(20), fill=SECONDARY)
 
     names = ["会话（系统原样）", "星友", "流光", "星轨", "星我"]

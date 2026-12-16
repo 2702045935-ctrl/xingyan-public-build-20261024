@@ -77,7 +77,9 @@ require(
 )
 require(
     "Color.dyn(0x74787F, 0x8E8E93)" in TAB
-    and "Color.dyn(0x117A58, 0x42C693)" in TAB,
+    and "static var selectedInk: Color { AppSemanticColor.highlight }" in TAB
+    and "static let jadeHighlight = Color.dyn(0x0A8F6A, 0x42D49D)"
+    in (ROOT / "Sources" / "OrbitTheme.swift").read_text(encoding="utf-8"),
     "tab icons must share the neutral Apple hierarchy and jade accent",
 )
 require(

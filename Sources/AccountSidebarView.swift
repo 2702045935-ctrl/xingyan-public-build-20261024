@@ -26,6 +26,12 @@ enum AccountSidebarMetrics {
     }
 }
 
+private enum AccountSidebarAtmosphere {
+    static let game = Color.dyn(0x228A78, 0x2F9E8C)
+    static let music = Color.dyn(0xB87A2D, 0xBD8233)
+    static let miniApp = Color.dyn(0x3478F6, 0x3F86FF)
+}
+
 private struct AccountSidebarShape: Shape {
     func path(in rect: CGRect) -> Path {
         let radius = min(
@@ -181,16 +187,16 @@ private struct AccountSidebarPanel: View {
     @State private var socialLoaded = false
     @State private var socialRefreshTask: Task<Void, Never>?
 
-    private var primaryInk: Color { Color.dyn(0x17191C, 0xF3F4F4) }
-    private var secondaryInk: Color { Color.dyn(0x737980, 0xA0A6AB) }
-    private var tertiaryInk: Color { Color.dyn(0x969CA2, 0x70777D) }
-    private var rule: Color { Color.dyn(0xE2E2E7, 0x24282B) }
-    private var accent: Color { Color.dyn(0x0F8B65, 0x36CA95) }
-    private var danger: Color { Color.dyn(0xFF3B30, 0xFF453A) }
+    private var primaryInk: Color { AppSemanticColor.primaryText }
+    private var secondaryInk: Color { AppSemanticColor.secondaryText }
+    private var tertiaryInk: Color { AppSemanticColor.tertiaryText }
+    private var rule: Color { AppSemanticColor.divider }
+    private var accent: Color { AppSemanticColor.highlight }
+    private var danger: Color { AppSemanticColor.danger }
     private var panelTint: Color {
         scheme == .dark
             ? Color.black.opacity(0.42)
-            : Color.white.opacity(0.62)
+            : Color(hex: 0xF7F6F1).opacity(0.82)
     }
     private var cardFill: Color {
         scheme == .dark
@@ -444,27 +450,49 @@ private struct AccountSidebarPanel: View {
         .frame(height: 48)
     }
 
+    private func categoryGlyph(_ symbol: String, tint: Color) -> some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(tint)
+
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(scheme == .dark ? 0.16 : 0.22),
+                            Color.clear,
+                            Color.black.opacity(scheme == .dark ? 0.16 : 0.10)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+
+            Image(systemName: symbol)
+                .font(.system(size: 17.5, weight: .semibold))
+                .foregroundStyle(Color.white.opacity(0.98))
+        }
+        .frame(width: 42, height: 42)
+        .overlay {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .stroke(
+                    Color.white.opacity(scheme == .dark ? 0.14 : 0.28),
+                    lineWidth: 0.5
+                )
+        }
+        .accessibilityHidden(true)
+    }
+
     private var playedGamesPanel: some View {
         VStack(alignment: .leading, spacing: 13) {
             Button {
                 route { showGames = true }
             } label: {
                 HStack(spacing: 11) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(
-                                LinearGradient(
-                                    colors: [Color(hex: 0x6C5CE7),
-                                             Color(hex: 0x24B8A6)],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
-                        Image(systemName: "gamecontroller.fill")
-                            .font(.system(size: 17, weight: .semibold))
-                            .foregroundStyle(.white)
-                    }
-                    .frame(width: 42, height: 42)
+                    categoryGlyph(
+                        "gamecontroller.fill",
+                        tint: AccountSidebarAtmosphere.game
+                    )
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text(Tr("常玩"))
@@ -540,7 +568,9 @@ private struct AccountSidebarPanel: View {
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .fill(cardFill)
                 Circle()
-                    .fill(Color(hex: 0x5A45FF).opacity(scheme == .dark ? 0.22 : 0.10))
+                    .fill(AccountSidebarAtmosphere.game.opacity(
+                        scheme == .dark ? 0.15 : 0.075
+                    ))
                     .frame(width: 120, height: 120)
                     .blur(radius: 34)
                     .offset(x: 102, y: -54)
@@ -555,13 +585,9 @@ private struct AccountSidebarPanel: View {
     private func sidebarGameIcon(_ game: MiniApp) -> some View {
         MiniAppArtwork(app: game, preferIcon: true, emojiSize: 18)
         .frame(width: 42, height: 42)
-        .background(
-            LinearGradient(
-                colors: [Color(hex: 0x30396B), Color(hex: 0x12151F)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-        )
+        .background(AccountSidebarAtmosphere.game.opacity(
+            scheme == .dark ? 0.20 : 0.12
+        ))
         .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
     }
 
@@ -572,21 +598,10 @@ private struct AccountSidebarPanel: View {
                 route { showMusic = true }
             } label: {
                 HStack(spacing: 11) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(
-                                LinearGradient(
-                                    colors: [Color(hex: 0xFFB65C),
-                                             Color(hex: 0xD96C4B)],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
-                        Image(systemName: "waveform")
-                            .font(.system(size: 18, weight: .semibold))
-                            .foregroundStyle(.white)
-                    }
-                    .frame(width: 42, height: 42)
+                    categoryGlyph(
+                        "waveform",
+                        tint: AccountSidebarAtmosphere.music
+                    )
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text(Tr("常听"))
@@ -659,7 +674,9 @@ private struct AccountSidebarPanel: View {
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .fill(cardFill)
                 Circle()
-                    .fill(Color(hex: 0xFF9F43).opacity(scheme == .dark ? 0.18 : 0.09))
+                    .fill(AccountSidebarAtmosphere.music.opacity(
+                        scheme == .dark ? 0.13 : 0.07
+                    ))
                     .frame(width: 120, height: 120)
                     .blur(radius: 34)
                     .offset(x: 104, y: -54)
@@ -690,7 +707,7 @@ private struct AccountSidebarPanel: View {
         .overlay {
             if musicPlayer.current?.id == recent.id {
                 RoundedRectangle(cornerRadius: 11, style: .continuous)
-                    .stroke(Color(hex: 0xFFC76B), lineWidth: 1.2)
+                    .stroke(AppSemanticColor.highlight, lineWidth: 1.2)
             }
         }
     }
@@ -712,21 +729,10 @@ private struct AccountSidebarPanel: View {
                 route { showMiniApps = true }
             } label: {
                 HStack(spacing: 11) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(
-                                LinearGradient(
-                                    colors: [Color(hex: 0x2979FF),
-                                             Color(hex: 0x19A7CE)],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
-                        Image(systemName: "square.grid.2x2.fill")
-                            .font(.system(size: 17, weight: .semibold))
-                            .foregroundStyle(.white)
-                    }
-                    .frame(width: 42, height: 42)
+                    categoryGlyph(
+                        "square.grid.2x2.fill",
+                        tint: AccountSidebarAtmosphere.miniApp
+                    )
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text(Tr("最近使用"))
@@ -802,7 +808,9 @@ private struct AccountSidebarPanel: View {
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .fill(cardFill)
                 Circle()
-                    .fill(Color(hex: 0x2D8CFF).opacity(scheme == .dark ? 0.20 : 0.10))
+                    .fill(AccountSidebarAtmosphere.miniApp.opacity(
+                        scheme == .dark ? 0.14 : 0.075
+                    ))
                     .frame(width: 120, height: 120)
                     .blur(radius: 34)
                     .offset(x: 104, y: -54)
@@ -817,13 +825,9 @@ private struct AccountSidebarPanel: View {
     private func sidebarMiniAppIcon(_ mini: MiniApp) -> some View {
         MiniAppArtwork(app: mini, preferIcon: true, emojiSize: 18)
         .frame(width: 42, height: 42)
-        .background(
-            LinearGradient(
-                colors: [Color(hex: 0x264A73), Color(hex: 0x121D2A)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-        )
+        .background(AccountSidebarAtmosphere.miniApp.opacity(
+            scheme == .dark ? 0.18 : 0.10
+        ))
         .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
     }
 

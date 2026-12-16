@@ -11,6 +11,7 @@ enum OrbitTheme {
     static var divider: Color { C.hairline }
     static let jade = Color.dyn(0x24C77F, 0x3AD48C)
     static let jadeDeep = Color.dyn(0x177D55, 0x52E09B)
+    static let jadeHighlight = Color.dyn(0x0A8F6A, 0x42D49D)
     static let jadeSoft = Color.dyn(0xDDF8EB, 0x123A2A)
     static let gold = Color.dyn(0xC18A32, 0xE3B464)
 
@@ -36,6 +37,7 @@ enum OrbitTheme {
 enum AppSemanticColor {
     static var accent: Color { OrbitTheme.jade }
     static var accentDeep: Color { OrbitTheme.jadeDeep }
+    static var highlight: Color { OrbitTheme.jadeHighlight }
     static var accentSoft: Color { OrbitTheme.jadeSoft }
     static var positive: Color { OrbitTheme.jade }
     static var warning: Color { OrbitTheme.gold }

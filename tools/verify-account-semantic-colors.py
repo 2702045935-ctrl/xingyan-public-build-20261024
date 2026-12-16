@@ -24,6 +24,7 @@ require(
     "enum AppSemanticColor" in ORBIT
     and "static var accent: Color { OrbitTheme.jade }" in ORBIT
     and "static var accentDeep: Color { OrbitTheme.jadeDeep }" in ORBIT
+    and "static var highlight: Color { OrbitTheme.jadeHighlight }" in ORBIT
     and "static var accentSoft: Color { OrbitTheme.jadeSoft }" in ORBIT
     and "static var positive: Color { OrbitTheme.jade }" in ORBIT
     and "static var warning: Color { OrbitTheme.gold }" in ORBIT
@@ -54,11 +55,40 @@ require(
 )
 
 require(
-    "Color.dyn(0x0F8B65, 0x36CA95)" in SIDEBAR
-    and "Color.dyn(0xFF3B30, 0xFF453A)" in SIDEBAR
-    and "AppSemanticColor" not in SIDEBAR,
-    "the sidebar must stay on its previous palette because only account "
-    "switching was requested to adopt the shared semantic colors",
+    "private var primaryInk: Color { AppSemanticColor.primaryText }" in SIDEBAR
+    and "private var secondaryInk: Color { AppSemanticColor.secondaryText }"
+    in SIDEBAR
+    and "private var tertiaryInk: Color { AppSemanticColor.tertiaryText }"
+    in SIDEBAR
+    and "private var rule: Color { AppSemanticColor.divider }" in SIDEBAR
+    and "private var accent: Color { AppSemanticColor.highlight }" in SIDEBAR
+    and "private var danger: Color { AppSemanticColor.danger }" in SIDEBAR
+    and all(
+        token not in SIDEBAR
+        for token in (
+            "0x0F8B65",
+            "0x36CA95",
+            "0xFF3B30",
+            "0xFF453A",
+            "0x6C5CE7",
+            "0x24B8A6",
+            "0x5A45FF",
+            "0xFFB65C",
+            "0xD96C4B",
+            "0xFF9F43",
+            "0x2979FF",
+            "0x19A7CE",
+            "0x2D8CFF",
+            "0xFFC76B",
+        )
+    )
+    and "private enum AccountSidebarAtmosphere" in SIDEBAR
+    and "AccountSidebarAtmosphere.game" in SIDEBAR
+    and "AccountSidebarAtmosphere.music" in SIDEBAR
+    and "AccountSidebarAtmosphere.miniApp" in SIDEBAR
+    and "blur(radius: 34)" in SIDEBAR,
+    "the sidebar must share semantic text, divider, accent and danger tokens "
+    "while keeping restrained per-category atmosphere",
 )
 require(
     "if scheme == .dark {\n                Color.black" in SIDEBAR,
