@@ -194,6 +194,9 @@ struct StickerEmojiEffect: Equatable {
         case drop
         case sparkle
         case flip
+        case lunar
+        case solar
+        case slash
     }
 
     let glyph: String
@@ -207,6 +210,9 @@ struct StickerEmojiEffect: Equatable {
         case .drop: return 0.90
         case .sparkle: return 1.00
         case .flip: return 0.96
+        case .lunar: return 1.22
+        case .solar: return 1.12
+        case .slash: return 0.84
         }
     }
 
@@ -236,7 +242,18 @@ struct StickerEmojiEffect: Equatable {
 
         let value = firstScalar.value
         let motion: Motion
-        if (0x1F1E6...0x1F1FF).contains(value) {
+        if (0x1F311...0x1F31D).contains(value) {
+            motion = .lunar
+        } else if value == 0x2600
+                    || value == 0x263C
+                    || value == 0x1F31E
+                    || value == 0x1F506 {
+            motion = .solar
+        } else if value == 0x1F52A
+                    || value == 0x1F5E1
+                    || value == 0x2694 {
+            motion = .slash
+        } else if (0x1F1E6...0x1F1FF).contains(value) {
             motion = .flip
         } else if value == 0x2764
                     || value == 0x2665
@@ -2035,9 +2052,36 @@ private final class StickerEffectStageView: UIView {
         let dx = (origin?.x ?? center.x) - center.x
         let dy = (origin?.y ?? center.y) - center.y
         let accent = emojiAccent(effect.motion)
+        if effect.motion == .solar {
+            addSolarHalo(
+                center: center,
+                accent: accent,
+                duration: effect.duration
+            )
+        }
 
         if !effect.glyph.isEmpty {
-            let side: CGFloat = effect.motion == .flip ? 104 : 96
+            var side: CGFloat = 96
+            var glowOpacity: Float = 0.20
+            var glowRadius: CGFloat = 9
+            switch effect.motion {
+            case .flip:
+                side = 104
+            case .lunar:
+                side = 100
+                glowOpacity = 0.30
+                glowRadius = 13
+            case .solar:
+                side = 104
+                glowOpacity = 0.34
+                glowRadius = 14
+            case .slash:
+                side = 94
+                glowOpacity = 0.16
+                glowRadius = 7
+            default:
+                break
+            }
             let glyphLayer = CALayer()
             glyphLayer.bounds = CGRect(x: 0, y: 0, width: side, height: side)
             glyphLayer.position = center
@@ -2047,8 +2091,8 @@ private final class StickerEffectStageView: UIView {
             ).cgImage
             glyphLayer.contentsGravity = .resizeAspect
             glyphLayer.shadowColor = accent.cgColor
-            glyphLayer.shadowOpacity = 0.20
-            glyphLayer.shadowRadius = 9
+            glyphLayer.shadowOpacity = glowOpacity
+            glyphLayer.shadowRadius = glowRadius
             glyphLayer.shadowOffset = .zero
 
             let motion = emojiMotionAnimation(
@@ -2097,35 +2141,55 @@ private final class StickerEffectStageView: UIView {
             addLayer(glow)
         }
 
-        let ringSize: CGFloat = min(176, max(128, bounds.width * 0.38))
-        let ring = CAShapeLayer()
-        ring.bounds = CGRect(x: 0, y: 0, width: ringSize, height: ringSize)
-        ring.position = center
-        ring.path = UIBezierPath(
-            ovalIn: CGRect(
-                x: 8,
-                y: 8,
-                width: ringSize - 16,
-                height: ringSize - 16
+        if effect.motion == .lunar {
+            addLunarOrbit(
+                center: center,
+                accent: accent,
+                duration: effect.duration
             )
-        ).cgPath
-        ring.fillColor = UIColor.clear.cgColor
-        ring.strokeColor = accent.withAlphaComponent(0.58).cgColor
-        ring.lineWidth = 2.4
-        ring.opacity = 0
-        let ringScale = CAKeyframeAnimation(keyPath: "transform.scale")
-        ringScale.values = [0.46, 1.02, 1.18]
-        ringScale.keyTimes = [0, 0.50, 1]
-        let ringFade = CAKeyframeAnimation(keyPath: "opacity")
-        ringFade.values = [0, 0.70, 0]
-        ringFade.keyTimes = [0, 0.22, 1]
-        let ringGroup = CAAnimationGroup()
-        ringGroup.animations = [ringScale, ringFade]
-        ringGroup.duration = effect.duration * 0.78
-        ringGroup.fillMode = .both
-        ringGroup.isRemovedOnCompletion = false
-        ring.add(ringGroup, forKey: "emoji.ring")
-        addLayer(ring)
+        } else if effect.motion == .solar {
+            addSolarRays(
+                center: center,
+                accent: accent,
+                duration: effect.duration
+            )
+        } else if effect.motion == .slash {
+            addSlashTrail(
+                center: center,
+                accent: accent,
+                duration: effect.duration
+            )
+        } else {
+            let ringSize: CGFloat = min(176, max(128, bounds.width * 0.38))
+            let ring = CAShapeLayer()
+            ring.bounds = CGRect(x: 0, y: 0, width: ringSize, height: ringSize)
+            ring.position = center
+            ring.path = UIBezierPath(
+                ovalIn: CGRect(
+                    x: 8,
+                    y: 8,
+                    width: ringSize - 16,
+                    height: ringSize - 16
+                )
+            ).cgPath
+            ring.fillColor = UIColor.clear.cgColor
+            ring.strokeColor = accent.withAlphaComponent(0.58).cgColor
+            ring.lineWidth = 2.4
+            ring.opacity = 0
+            let ringScale = CAKeyframeAnimation(keyPath: "transform.scale")
+            ringScale.values = [0.46, 1.02, 1.18]
+            ringScale.keyTimes = [0, 0.50, 1]
+            let ringFade = CAKeyframeAnimation(keyPath: "opacity")
+            ringFade.values = [0, 0.70, 0]
+            ringFade.keyTimes = [0, 0.22, 1]
+            let ringGroup = CAAnimationGroup()
+            ringGroup.animations = [ringScale, ringFade]
+            ringGroup.duration = effect.duration * 0.78
+            ringGroup.fillMode = .both
+            ringGroup.isRemovedOnCompletion = false
+            ring.add(ringGroup, forKey: "emoji.ring")
+            addLayer(ring)
+        }
 
         let emitter = CAEmitterLayer()
         emitter.frame = bounds
@@ -2134,23 +2198,68 @@ private final class StickerEffectStageView: UIView {
         emitter.emitterPosition = center
         emitter.emitterSize = CGSize(width: 1, height: 1)
         emitter.birthRate = 1
+        var particleContent = StickerParticleArt.spark
+        var particleBirthRate: Float = 30
+        var particleLifetime: Float = 0.56
+        var particleVelocity: CGFloat = 52
+        var particleVelocityRange: CGFloat = 28
+        var particleLongitude: CGFloat = 0
+        var particleLongitudeRange: CGFloat = .pi * 2
+        var particleScale: CGFloat = 0.17
+        var particleScaleRange: CGFloat = 0.10
+        var particleSpin: CGFloat = 1.4
+        var particleYAcceleration: CGFloat = 8
+        switch effect.motion {
+        case .lunar:
+            particleContent = StickerParticleArt.star
+            particleBirthRate = 24
+            particleLifetime = 0.72
+            particleVelocity = 38
+            particleVelocityRange = 20
+            particleScale = 0.16
+            particleScaleRange = 0.09
+            particleSpin = 0.8
+            particleYAcceleration = -7
+        case .solar:
+            particleBirthRate = 36
+            particleLifetime = 0.50
+            particleVelocity = 68
+            particleVelocityRange = 34
+            particleScale = 0.19
+            particleScaleRange = 0.10
+            particleSpin = 1.8
+            particleYAcceleration = -10
+        case .slash:
+            particleBirthRate = 26
+            particleLifetime = 0.40
+            particleVelocity = 92
+            particleVelocityRange = 36
+            particleLongitude = -0.78
+            particleLongitudeRange = 0.72
+            particleScale = 0.16
+            particleScaleRange = 0.08
+            particleSpin = 2.4
+            particleYAcceleration = 26
+        default:
+            break
+        }
         emitter.emitterCells = [
             particleCell(
-                content: StickerParticleArt.spark,
+                content: particleContent,
                 color: accent,
-                birthRate: 30,
-                lifetime: 0.56,
-                velocity: 52,
-                velocityRange: 28,
-                emissionLongitude: 0,
-                emissionRange: .pi * 2,
-                scale: 0.17,
-                scaleRange: 0.10,
+                birthRate: particleBirthRate,
+                lifetime: particleLifetime,
+                velocity: particleVelocity,
+                velocityRange: particleVelocityRange,
+                emissionLongitude: particleLongitude,
+                emissionRange: particleLongitudeRange,
+                scale: particleScale,
+                scaleRange: particleScaleRange,
                 scaleSpeed: -0.10,
                 alphaSpeed: -1.42,
-                spin: 1.4,
+                spin: particleSpin,
                 spinRange: 2.2,
-                yAcceleration: 8
+                yAcceleration: particleYAcceleration
             )
         ]
         addLayer(emitter)
@@ -2163,6 +2272,199 @@ private final class StickerEffectStageView: UIView {
         }
     }
 
+    private func addSolarHalo(center: CGPoint,
+                              accent: UIColor,
+                              duration: TimeInterval) {
+        let side = min(188, max(138, bounds.width * 0.46))
+        let halo = CAGradientLayer()
+        halo.type = .radial
+        halo.bounds = CGRect(x: 0, y: 0, width: side, height: side)
+        halo.position = center
+        halo.startPoint = CGPoint(x: 0.5, y: 0.5)
+        halo.endPoint = CGPoint(x: 1.0, y: 0.5)
+        halo.colors = [
+            accent.withAlphaComponent(0.54).cgColor,
+            accent.withAlphaComponent(0.18).cgColor,
+            UIColor.clear.cgColor
+        ]
+        halo.locations = [0, 0.58, 1]
+        halo.opacity = 0
+
+        let scale = CAKeyframeAnimation(keyPath: "transform.scale")
+        scale.values = [0.42, 1.0, 1.26]
+        scale.keyTimes = [0, 0.38, 1]
+        let fade = CAKeyframeAnimation(keyPath: "opacity")
+        fade.values = [0, 0.82, 0.44, 0]
+        fade.keyTimes = [0, 0.16, 0.62, 1]
+        let group = CAAnimationGroup()
+        group.animations = [scale, fade]
+        group.duration = duration * 0.90
+        group.fillMode = .both
+        group.isRemovedOnCompletion = false
+        halo.add(group, forKey: "solar.halo")
+        addLayer(halo)
+    }
+
+    private func addLunarOrbit(center: CGPoint,
+                               accent: UIColor,
+                               duration: TimeInterval) {
+        let side = min(188, max(150, bounds.width * 0.42))
+        let orbit = CALayer()
+        orbit.bounds = CGRect(x: 0, y: 0, width: side, height: side)
+        orbit.position = center
+        orbit.transform = CATransform3DMakeScale(1.0, 0.68, 1.0)
+        orbit.opacity = 0
+
+        let orbitPath = UIBezierPath(
+            ovalIn: orbit.bounds.insetBy(dx: 12, dy: 12)
+        )
+        let ring = CAShapeLayer()
+        ring.frame = orbit.bounds
+        ring.path = orbitPath.cgPath
+        ring.fillColor = UIColor.clear.cgColor
+        ring.strokeColor = accent.withAlphaComponent(0.46).cgColor
+        ring.lineWidth = 1.5
+        ring.strokeStart = 0
+        ring.strokeEnd = 0
+        let draw = CAKeyframeAnimation(keyPath: "strokeEnd")
+        draw.values = [0, 0.82, 1, 1]
+        draw.keyTimes = [0, 0.44, 0.66, 1]
+        draw.duration = duration
+        draw.fillMode = .both
+        draw.isRemovedOnCompletion = false
+        ring.add(draw, forKey: "moon.orbit.draw")
+        orbit.addSublayer(ring)
+
+        let satellite = CALayer()
+        let satelliteSide: CGFloat = 8
+        satellite.bounds = CGRect(
+            x: 0,
+            y: 0,
+            width: satelliteSide,
+            height: satelliteSide
+        )
+        satellite.cornerRadius = satelliteSide / 2
+        satellite.backgroundColor = UIColor.white.withAlphaComponent(0.96).cgColor
+        satellite.shadowColor = accent.cgColor
+        satellite.shadowOpacity = 0.92
+        satellite.shadowRadius = 7
+        satellite.shadowOffset = .zero
+        satellite.position = CGPoint(
+            x: orbit.bounds.midX + side / 2 - 12,
+            y: orbit.bounds.midY
+        )
+        let travel = CAKeyframeAnimation(keyPath: "position")
+        travel.path = orbitPath.cgPath
+        travel.calculationMode = .paced
+        travel.duration = duration * 0.90
+        travel.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        travel.fillMode = .both
+        travel.isRemovedOnCompletion = false
+        satellite.add(travel, forKey: "moon.satellite")
+        orbit.addSublayer(satellite)
+
+        let fade = CAKeyframeAnimation(keyPath: "opacity")
+        fade.values = [0, 0.78, 0.62, 0]
+        fade.keyTimes = [0, 0.18, 0.68, 1]
+        fade.duration = duration
+        fade.fillMode = .both
+        fade.isRemovedOnCompletion = false
+        orbit.add(fade, forKey: "moon.orbit.fade")
+        addLayer(orbit)
+    }
+
+    private func addSolarRays(center: CGPoint,
+                              accent: UIColor,
+                              duration: TimeInterval) {
+        let side = min(190, max(146, bounds.width * 0.44))
+        let rays = CAShapeLayer()
+        rays.bounds = CGRect(x: 0, y: 0, width: side, height: side)
+        rays.position = center
+        let middle = CGPoint(x: side / 2, y: side / 2)
+        let path = UIBezierPath()
+        for index in 0..<12 {
+            let angle = CGFloat(index) * .pi / 6 - .pi / 2
+            let inner = side * 0.33
+            let outer = side * (index.isMultiple(of: 2) ? 0.48 : 0.43)
+            path.move(to: CGPoint(
+                x: middle.x + cos(angle) * inner,
+                y: middle.y + sin(angle) * inner
+            ))
+            path.addLine(to: CGPoint(
+                x: middle.x + cos(angle) * outer,
+                y: middle.y + sin(angle) * outer
+            ))
+        }
+        rays.path = path.cgPath
+        rays.fillColor = UIColor.clear.cgColor
+        rays.strokeColor = accent.withAlphaComponent(0.80).cgColor
+        rays.lineWidth = 2.1
+        rays.lineCap = .round
+        rays.opacity = 0
+        rays.shadowColor = accent.cgColor
+        rays.shadowOpacity = 0.64
+        rays.shadowRadius = 6
+        rays.shadowOffset = .zero
+
+        let scale = CAKeyframeAnimation(keyPath: "transform.scale")
+        scale.values = [0.42, 1.06, 1.20]
+        scale.keyTimes = [0, 0.44, 1]
+        let spin = CAKeyframeAnimation(keyPath: "transform.rotation.z")
+        spin.values = [-0.18, 0.24, 0.36]
+        spin.keyTimes = [0, 0.56, 1]
+        let fade = CAKeyframeAnimation(keyPath: "opacity")
+        fade.values = [0, 0.90, 0.62, 0]
+        fade.keyTimes = [0, 0.18, 0.62, 1]
+        let group = CAAnimationGroup()
+        group.animations = [scale, spin, fade]
+        group.duration = duration * 0.88
+        group.fillMode = .both
+        group.isRemovedOnCompletion = false
+        rays.add(group, forKey: "solar.rays")
+        addLayer(rays)
+    }
+
+    private func addSlashTrail(center: CGPoint,
+                               accent: UIColor,
+                               duration: TimeInterval) {
+        let side: CGFloat = 164
+        let trail = CAShapeLayer()
+        trail.bounds = CGRect(x: 0, y: 0, width: side, height: side)
+        trail.position = center
+        let path = UIBezierPath()
+        path.move(to: CGPoint(x: 25, y: 132))
+        path.addQuadCurve(
+            to: CGPoint(x: 138, y: 25),
+            controlPoint: CGPoint(x: 72, y: 57)
+        )
+        trail.path = path.cgPath
+        trail.fillColor = UIColor.clear.cgColor
+        trail.strokeColor = accent.withAlphaComponent(0.95).cgColor
+        trail.lineWidth = 2.8
+        trail.lineCap = .round
+        trail.shadowColor = accent.cgColor
+        trail.shadowOpacity = 0.90
+        trail.shadowRadius = 10
+        trail.shadowOffset = .zero
+        trail.strokeStart = 0
+        trail.strokeEnd = 0
+        trail.opacity = 0
+
+        let draw = CAKeyframeAnimation(keyPath: "strokeEnd")
+        draw.values = [0, 0.86, 1, 1]
+        draw.keyTimes = [0, 0.42, 0.60, 1]
+        let fade = CAKeyframeAnimation(keyPath: "opacity")
+        fade.values = [0, 0.96, 0.80, 0]
+        fade.keyTimes = [0, 0.14, 0.54, 1]
+        let group = CAAnimationGroup()
+        group.animations = [draw, fade]
+        group.duration = duration * 0.84
+        group.fillMode = .both
+        group.isRemovedOnCompletion = false
+        trail.add(group, forKey: "slash.trail")
+        addLayer(trail)
+    }
+
     private func emojiAccent(_ motion: StickerEmojiEffect.Motion) -> UIColor {
         switch motion {
         case .bounce: return UIColor(hex: 0xFFD66B)
@@ -2171,6 +2473,9 @@ private final class StickerEffectStageView: UIView {
         case .drop: return UIColor(hex: 0xFFB35C)
         case .sparkle: return UIColor(hex: 0x7CFFD0)
         case .flip: return UIColor(hex: 0x7AA7FF)
+        case .lunar: return UIColor(hex: 0xAFC8FF)
+        case .solar: return UIColor(hex: 0xFFD15A)
+        case .slash: return UIColor(hex: 0xE6F6FF)
         }
     }
 
@@ -2232,6 +2537,33 @@ private final class StickerEffectStageView: UIView {
                 NSValue(caTransform3D: emojiTransform(scale: 1.0, flip: 0))
             ]
             animation.keyTimes = [0, 0.28, 0.62, 1]
+        case .lunar:
+            animation.values = [
+                NSValue(caTransform3D: emojiTransform(scale: 0.44, x: dx, y: dy + 10, rotation: -0.32)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.08, x: dx * 0.52, y: dy * 0.52 - 6, rotation: 0.14)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.98, x: dx * 0.16, y: dy * 0.16 - 18, rotation: -0.06)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.0, x: dx * 0.05, y: dy * 0.05 - 25, rotation: 0.025)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.96, y: -28, rotation: 0))
+            ]
+            animation.keyTimes = [0, 0.24, 0.52, 0.76, 1]
+        case .solar:
+            animation.values = [
+                NSValue(caTransform3D: emojiTransform(scale: 0.38, x: dx, y: dy, rotation: -0.35)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.14, x: dx * 0.50, y: dy * 0.50 - 6, rotation: 0.10)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.98, x: dx * 0.16, y: dy * 0.16 - 14, rotation: 0.22)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.04, x: dx * 0.05, y: dy * 0.05 - 18, rotation: 0.12)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.0, rotation: 0))
+            ]
+            animation.keyTimes = [0, 0.24, 0.52, 0.74, 1]
+        case .slash:
+            animation.values = [
+                NSValue(caTransform3D: emojiTransform(scale: 0.44, x: dx, y: dy + 6, rotation: -1.15)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.10, x: dx * 0.38, y: dy * 0.38 - 8, rotation: 0.62)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.98, x: dx * 0.12, y: dy * 0.12 - 4, rotation: -0.18)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.03, x: dx * 0.04, y: dy * 0.04, rotation: 0.06)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.0, rotation: 0))
+            ]
+            animation.keyTimes = [0, 0.26, 0.52, 0.76, 1]
         }
         animation.duration = duration
         animation.timingFunctions = [

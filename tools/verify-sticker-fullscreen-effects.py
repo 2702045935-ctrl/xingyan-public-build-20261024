@@ -76,6 +76,15 @@ require(
     and "CIRadialGradient" in ARTWORK
     and "CIBlendWithAlphaMask" in ARTWORK
     and "private static func addDepthShadow(" in ARTWORK
+    and "private struct Finish" in ARTWORK
+    and 'UIFont(name: "AppleColorEmoji"' in ARTWORK
+    and "renderScale = max(CGFloat(3), min(CGFloat(4)" in ARTWORK
+    and "CIMultiplyBlendMode" in ARTWORK
+    and "finish.highlight" in ARTWORK
+    and "finish.shade" in ARTWORK
+    and "format.scale = image.scale" in ARTWORK
+    and "alpha: 0.46" not in ARTWORK
+    and "CISharpenLuminance" not in ARTWORK
     and "XingyanEmojiArtwork.image(for: glyph, size: size)" in EFFECT
     and "if XingyanEmojiArtwork.isClassic(glyph)" in PANELS
     and "XingyanEmojiArtwork.image(" in PANELS
@@ -106,8 +115,14 @@ require(
     and "case drop" in EFFECT
     and "case sparkle" in EFFECT
     and "case flip" in EFFECT
+    and "case lunar" in EFFECT
+    and "case solar" in EFFECT
+    and "case slash" in EFFECT
     and "static func detect(" in EFFECT
     and "compact.count == 1" in EFFECT
+    and "(0x1F311...0x1F31D).contains(value)" in EFFECT
+    and "value == 0x2600" in EFFECT
+    and "value == 0x1F52A" in EFFECT
     and "scalar.properties.isEmojiPresentation" in EFFECT
     and "if stickerPath" in EFFECT
     and "return StickerEmojiEffect(glyph: \"\", motion: .sparkle)" in EFFECT
@@ -116,6 +131,15 @@ require(
     and "UIGraphicsImageRenderer(" in EFFECT
     and "CATransform3DScale(" in EFFECT
     and "emojiMotionAnimation(" in EFFECT
+    and "private func addLunarOrbit(" in EFFECT
+    and "private func addSolarHalo(" in EFFECT
+    and "private func addSolarRays(" in EFFECT
+    and "private func addSlashTrail(" in EFFECT
+    and "halo.type = .radial" in EFFECT
+    and "StickerParticleArt.star" in EFFECT
+    and "particleLongitude = -0.78" in EFFECT
+    and '"moon.satellite"' in EFFECT
+    and '"slash.trail"' in EFFECT
     and "schedule(after: 0.12, token: token)" in EFFECT,
     "every other single emoji and sticker asset must use a bounded native "
     "Core Animation micro-effect with its own rendered glyph, never replaying "
