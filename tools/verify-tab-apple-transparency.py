@@ -55,14 +55,22 @@ appearance_block = NATIVE[
     NATIVE.index("private func applyColors"):
     NATIVE.index("private func refresh")
 ]
+ios26_start = appearance_block.index("if #available(iOS 26.0, *)")
+ios26_block = appearance_block[
+    ios26_start:
+    appearance_block.index("return", ios26_start)
+]
 require(
-    "if #available(iOS 26.0, *) {\n            // Keep UIKit's Liquid Glass appearance untouched."
+    "if #available(iOS 26.0, *) {\n            // Keep the system-drawn Liquid Glass pill"
     in appearance_block
-    and appearance_block.index("bar.standardAppearance = appearance")
-    > appearance_block.index("return"),
-    "iOS 26 must leave standardAppearance and scrollEdgeAppearance to UIKit "
-    "so the dock keeps App Store Liquid Glass transparency instead of a "
-    "replaced legacy backdrop",
+    and "appearance.configureWithTransparentBackground()" in ios26_block
+    and "bar.standardAppearance = appearance" in ios26_block
+    and "bar.scrollEdgeAppearance = appearance" in ios26_block
+    and "bar.backgroundColor = .clear" in ios26_block
+    and "bar.isOpaque = false" in ios26_block
+    and "bar.isTranslucent = true" in ios26_block,
+    "iOS 26 must keep the system-drawn Liquid Glass pill while clearing "
+    "UIKit's full-width bar background so scrolling content shows through",
 )
 require(
     "private enum NativeTabGlyph" in NATIVE
@@ -95,11 +103,17 @@ require(
 )
 require(
     ".frame(height: SolidNativeTabBar.standardHeight + L.safeBottom)" in DOCK
-    and ".offset(y: L.safeBottom)" in DOCK
-    and ".ignoresSafeArea(edges: .bottom)" in DOCK
+    and ".offset(y: L.safeBottom)" not in DOCK
+    and "if rootTabBarVisible {\n                rootTabBar\n                    .zIndex(20)\n            }"
+    in MAIN
+    and ".background(C.pageBg.ignoresSafeArea())\n"
+        "        .ignoresSafeArea(edges: .bottom)\n"
+        "        .overlay(alignment: .top)" in MAIN
+    and ".safeAreaInset(edge: .bottom, spacing: 0)" not in MAIN
     and ".clipShape(Capsule(style: .continuous))" not in DOCK
     and ".padding(.horizontal, 18)" not in DOCK,
-    "the dock must preserve its original full width and height without capsule cropping",
+    "the dock must overlay full-height scrolling content without reserving "
+    "an opaque safe-area strip or cropping the system glass",
 )
 require(
     "python3 tools/verify-tab-apple-transparency.py" in WORKFLOW,

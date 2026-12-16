@@ -72,7 +72,7 @@ require(
     and "let side = L.tabIcon" in tab
     and "static let standardHeight: CGFloat = 49" in tab
     and "NativeTabBar.standardHeight + L.safeBottom" in main
-    and ".offset(y: L.safeBottom)" in main
+    and "rootTabBar\n                    .zIndex(20)" in main
     and ".ignoresSafeArea(edges: .bottom)" in main
     and "context.scaleBy(" in tab
     and "NativeTabDockGlassSurface" in tab

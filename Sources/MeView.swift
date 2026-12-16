@@ -250,7 +250,7 @@ struct MeView: View {
         .scrollContentBackground(.hidden)
         .background(meCanvas.ignoresSafeArea())
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            Color.clear.frame(height: 16)
+            Color.clear.frame(height: L.tabH + L.safeBottom + 12)
         }
         .refreshable {
             if let user = try? await API.shared.me() {

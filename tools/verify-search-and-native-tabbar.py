@@ -39,8 +39,11 @@ require(
     "reconfigured table row, so pull-to-refresh cannot flash it",
 )
 require(
-    "if #available(iOS 26.0, *) {\n            // Keep UIKit's Liquid Glass appearance untouched."
+    "if #available(iOS 26.0, *) {\n            // Keep the system-drawn Liquid Glass pill"
     in TAB
+    and "appearance.configureWithTransparentBackground()" in TAB
+    and "bar.standardAppearance = appearance" in TAB
+    and "bar.scrollEdgeAppearance = appearance" in TAB
     and "appearance.configureWithOpaqueBackground()" in TAB
     and "appearance.backgroundEffect = nil" in TAB
     and "appearance.backgroundColor = UIColor(themed)" in TAB
@@ -71,13 +74,15 @@ require(
         TAB.index("struct NativeTabBar", TAB.index("struct SolidNativeTabBar"))
     ]
     and "FloatingNativeTabBar" not in MAIN
-    and ".offset(y: L.safeBottom)" in MAIN
+    and "if rootTabBarVisible {\n                rootTabBar\n                    .zIndex(20)\n            }"
+    in MAIN
     and ".ignoresSafeArea(edges: .bottom)" in MAIN
     and "surface: C.tabBg" in MAIN
     and "let surface: Color" in TAB
     and "NativeTabDockGlassSurface(surface: surface)" in TAB
     and "dockBackground\n                .ignoresSafeArea(edges: .bottom)" in SOLID,
-    "the root dock must keep the intended glass material on the shared surface",
+    "the root dock must overlay full-height content and keep the intended "
+    "glass material on the shared surface",
 )
 require(
     "private struct SelectedWorldOrbitMotion" not in TAB

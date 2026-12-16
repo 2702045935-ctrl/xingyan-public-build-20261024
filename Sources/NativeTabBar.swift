@@ -445,6 +445,7 @@ private final class CompactDotTabBar: UITabBar, UIGestureRecognizerDelegate {
     var clearsNativeBackdrop = false {
         didSet { updateNativeBackdropVisibility() }
     }
+    var installedTransparentGlassAppearance = false
     var onLayout: (() -> Void)?
     var onSwipeSelect: ((Int) -> Void)?
     var onLongPressBegan: ((Int) -> Void)?
@@ -1165,9 +1166,18 @@ struct NativeTabBar: UIViewRepresentable {
         }
 
         if #available(iOS 26.0, *) {
-            // Keep UIKit's Liquid Glass appearance untouched. Replacing
-            // standardAppearance or scrollEdgeAppearance here turns the
-            // floating glass back into the heavier legacy tab-bar material.
+            // Keep the system-drawn Liquid Glass pill, but clear UIKit's
+            // full-width bar background so content passing underneath is
+            // visible through the glass, like App Store.
+            let compactBar = bar as? CompactDotTabBar
+            if compactBar?.installedTransparentGlassAppearance != true {
+                let appearance = UITabBarAppearance()
+                appearance.configureWithTransparentBackground()
+                bar.standardAppearance = appearance
+                bar.scrollEdgeAppearance = appearance
+                compactBar?.installedTransparentGlassAppearance = true
+            }
+            bar.backgroundColor = .clear
             bar.isOpaque = false
             bar.isTranslucent = true
             bar.selectionIndicatorImage = nil

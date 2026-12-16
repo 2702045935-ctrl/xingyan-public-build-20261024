@@ -105,26 +105,31 @@ struct MainTabView: View {
     }
 
     private var tabRootStack: some View {
-        ZStack {
-            mountedTab(0) { ChatsView() }
-            mountedTab(1) { ContactsView(initialContacts: app.contacts) }
-            mountedTab(2) {
-                VideoTabView(
-                    active: tab == 2,
-                    onExit: { selectTab(lastNonVideoTab) }
-                )
+        ZStack(alignment: .bottom) {
+            ZStack {
+                mountedTab(0) { ChatsView() }
+                mountedTab(1) { ContactsView(initialContacts: app.contacts) }
+                mountedTab(2) {
+                    VideoTabView(
+                        active: tab == 2,
+                        onExit: { selectTab(lastNonVideoTab) }
+                    )
+                }
+                mountedTab(3) { StarWorldSystemView(embedded: true, active: tab == 3) }
+                mountedTab(4) { MeView() }
             }
-            mountedTab(3) { StarWorldSystemView(embedded: true, active: tab == 3) }
-            mountedTab(4) { MeView() }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            // The native dock sits on top of full-height content so system
+            // Liquid Glass samples rows scrolling underneath it, like App Store.
+            if rootTabBarVisible {
+                rootTabBar
+                    .zIndex(20)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(C.pageBg.ignoresSafeArea())
-        .ignoresSafeArea(edges: rootTabBarVisible ? [] : .bottom)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if rootTabBarVisible {
-                rootTabBar
-            }
-        }
+        .ignoresSafeArea(edges: .bottom)
         .overlay(alignment: .top) {
             if rootTabBarVisible {
                 StatusBarTapScrollTop()
@@ -153,8 +158,6 @@ struct MainTabView: View {
                               showUnreadAggregate = true
                           })
             .frame(height: NativeTabBar.standardHeight + L.safeBottom)
-            .offset(y: L.safeBottom)
-            .ignoresSafeArea(edges: .bottom)
             .transition(.move(edge: .bottom))
         } else {
             SolidNativeTabBar(selection: Binding(
@@ -171,8 +174,6 @@ struct MainTabView: View {
                                   showUnreadAggregate = true
                               })
             .frame(height: SolidNativeTabBar.standardHeight + L.safeBottom)
-            .offset(y: L.safeBottom)
-            .ignoresSafeArea(edges: .bottom)
             .transition(.move(edge: .bottom))
         }
     }
