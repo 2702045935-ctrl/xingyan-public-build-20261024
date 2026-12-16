@@ -1037,10 +1037,10 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         }
         let dark = traitCollection.userInterfaceStyle == .dark
         let subtleBubbleBorder: UIColor = model.mine
-            ? UIColor.black.withAlphaComponent(dark ? 0.14 : 0.065)
+            ? UIColor.black.withAlphaComponent(dark ? 0.12 : 0.055)
             : (dark
-                ? UIColor.white.withAlphaComponent(0.065)
-                : UIColor.black.withAlphaComponent(0.075))
+                ? UIColor.white.withAlphaComponent(0.055)
+                : UIColor.black.withAlphaComponent(0.06))
         bubbleLayer.strokeColor = model.style == .pat
             ? resolvedPatBorder.cgColor
             : (model.style == .card
@@ -1083,14 +1083,14 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             let highlight: UIColor
             let shade: UIColor
             if model.mine {
-                highlight = UIColor.white.withAlphaComponent(dark ? 0.15 : 0.19)
-                shade = UIColor.black.withAlphaComponent(dark ? 0.08 : 0.045)
+                highlight = UIColor.white.withAlphaComponent(dark ? 0.10 : 0.13)
+                shade = UIColor.black.withAlphaComponent(dark ? 0.06 : 0.03)
             } else if dark {
-                highlight = UIColor.white.withAlphaComponent(0.055)
-                shade = UIColor.black.withAlphaComponent(0.14)
+                highlight = UIColor.white.withAlphaComponent(0.045)
+                shade = UIColor.black.withAlphaComponent(0.11)
             } else {
-                highlight = UIColor.white.withAlphaComponent(0.28)
-                shade = UIColor.black.withAlphaComponent(0.035)
+                highlight = UIColor.white.withAlphaComponent(0.18)
+                shade = UIColor.black.withAlphaComponent(0.028)
             }
             bubbleSheenLayer.colors = [
                 highlight.cgColor,
