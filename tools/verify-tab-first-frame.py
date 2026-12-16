@@ -27,6 +27,15 @@ require(
     "the b2612071519 native tab bar must use the atomic mount-and-select path",
 )
 require(
+    "if #available(iOS 26.0, *) {\n            NativeTabBar(selection: Binding("
+    in MAIN
+    and "} else {\n            SolidNativeTabBar(selection: Binding(" in MAIN
+    and ".frame(height: NativeTabBar.standardHeight + L.safeBottom)" in MAIN
+    and ".frame(height: SolidNativeTabBar.standardHeight + L.safeBottom)" in MAIN,
+    "iOS 26 and newer must use the previous UIKit UITabBar Liquid Glass dock "
+    "while earlier systems use the custom solid dock with per-button jelly",
+)
+require(
     MAIN.count("selectTab(") >= 5
     and "\n                tab = 0" not in MAIN
     and "if v { tab = 0;" not in MAIN,

@@ -114,23 +114,7 @@ struct MainTabView: View {
         .ignoresSafeArea(edges: rootTabBarVisible ? [] : .bottom)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if rootTabBarVisible {
-                SolidNativeTabBar(selection: Binding(
-                             get: { tab },
-                             set: { selectTab($0) }),
-                             badge: app.showDot("chats", auto: unreadTotal > 0) ? unreadTotal : 0,
-                             contactsDot: app.showDot("contacts", auto: app.friendRequests > 0),
-                             momentsDot: app.showDot("discover", auto: app.momentsUnread > 0),
-                             meDot: app.showDot("me", auto: false),
-                             avatarPath: tabAvatarPath,
-                             surface: C.tabBg,
-                             onVideoPreview: handleVideoDockPreview,
-                             onUnreadLongPress: {
-                                 showUnreadAggregate = true
-                             })
-                    .frame(height: SolidNativeTabBar.standardHeight + L.safeBottom)
-                    .offset(y: L.safeBottom)
-                    .ignoresSafeArea(edges: .bottom)
-                    .transition(.move(edge: .bottom))
+                rootTabBar
             }
         }
         .overlay(alignment: .top) {
@@ -143,6 +127,42 @@ struct MainTabView: View {
         .offset(x: showAccountSidebar
                 ? AccountSidebarMetrics.contentPush(for: L.width)
                 : 0)
+    }
+
+    @ViewBuilder
+    private var rootTabBar: some View {
+        if #available(iOS 26.0, *) {
+            NativeTabBar(selection: Binding(
+                          get: { tab },
+                          set: { selectTab($0) }),
+                          badge: app.showDot("chats", auto: unreadTotal > 0) ? unreadTotal : 0,
+                          contactsDot: app.showDot("contacts", auto: app.friendRequests > 0),
+                          momentsDot: app.showDot("discover", auto: app.momentsUnread > 0),
+                          meDot: app.showDot("me", auto: false),
+                          avatarPath: tabAvatarPath)
+            .frame(height: NativeTabBar.standardHeight + L.safeBottom)
+            .offset(y: L.safeBottom)
+            .ignoresSafeArea(edges: .bottom)
+            .transition(.move(edge: .bottom))
+        } else {
+            SolidNativeTabBar(selection: Binding(
+                              get: { tab },
+                              set: { selectTab($0) }),
+                              badge: app.showDot("chats", auto: unreadTotal > 0) ? unreadTotal : 0,
+                              contactsDot: app.showDot("contacts", auto: app.friendRequests > 0),
+                              momentsDot: app.showDot("discover", auto: app.momentsUnread > 0),
+                              meDot: app.showDot("me", auto: false),
+                              avatarPath: tabAvatarPath,
+                              surface: C.tabBg,
+                              onVideoPreview: handleVideoDockPreview,
+                              onUnreadLongPress: {
+                                  showUnreadAggregate = true
+                              })
+            .frame(height: SolidNativeTabBar.standardHeight + L.safeBottom)
+            .offset(y: L.safeBottom)
+            .ignoresSafeArea(edges: .bottom)
+            .transition(.move(edge: .bottom))
+        }
     }
 
     private var baseShell: some View {
