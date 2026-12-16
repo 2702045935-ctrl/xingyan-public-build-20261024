@@ -1741,6 +1741,13 @@ struct ChatDetailView: View {
             messages.removeFirst(messages.count - maxMessageWindow)
             hasOlder = true
         }
+        if !hasNewer, let seq = message.seq, seq > 0 {
+            if newerHistoryCursor == 0 || seq == newerHistoryCursor + 1 {
+                newerHistoryCursor = seq
+            } else if seq > newerHistoryCursor + 1 {
+                hasNewer = true
+            }
+        }
         rebuildIndex()
     }
 
@@ -2437,6 +2444,9 @@ struct ChatDetailView: View {
     @State private var loadingOlder = false
     @State private var hasNewer = false
     @State private var loadingNewer = false
+    /* 旧→新补页必须沿活动窗口尾部的连续游标逐页推进。
+       实时新消息可以先落在窗尾，但不能把尚未补回的中间页跳过。 */
+    @State private var newerHistoryCursor = 0
 
     @State private var loadingAllGroupHistory = false
     @State private var holdScroll = false
@@ -4356,6 +4366,8 @@ struct ChatDetailView: View {
             multiBusy = false
             showMultiForwardChoice = false
             hasOlder = false
+            hasNewer = false
+            newerHistoryCursor = 0
             hiddenMessageIds.removeAll()
             UserDefaults.standard.removeObject(forKey: deletedMessageKey)
             rebuildIndex()
@@ -4732,6 +4744,7 @@ struct ChatDetailView: View {
                     animated: shouldAnimateAutomaticBottomScroll
                 )
             },
+            hasNewer: hasNewer,
             initiallyPinnedToBottom: true,
             desiredPageSize: chatHistoryPageSize,
             prefetchRows: 40,
@@ -5901,7 +5914,7 @@ struct ChatDetailView: View {
     }
 
     private func autoLoadNewer() {
-        guard hasNewer, !loadingNewer, !loading, newestHistorySeq > 0 else {
+        guard hasNewer, !loadingNewer, !loading, newerHistoryCursor > 0 else {
             nativeMessageController.finishNewerPageRequest()
             return
         }
@@ -10662,6 +10675,9 @@ struct ChatDetailView: View {
             messages = rows
             hasOlder = older.hasMore
             hasNewer = newer.hasMore
+            newerHistoryCursor = newer.hasMore
+                ? (newer.messages.lazy.compactMap(\.seq).max() ?? 0)
+                : newestHistorySeq
             rebuildIndex()
             await Task.yield()
 
@@ -10777,6 +10793,8 @@ struct ChatDetailView: View {
             if !rows.isEmpty {
                 messages = Array(rows.suffix(activeInitialMessageWindow))
                 hasOlder = rows.count > messages.count
+                hasNewer = false
+                newerHistoryCursor = newestHistorySeq
                 prefetchRecentFiles()
             }
         } else if initial, messages.isEmpty {
@@ -10794,6 +10812,8 @@ struct ChatDetailView: View {
                 if !rows.isEmpty {
                     messages = Array(rows.suffix(activeInitialMessageWindow))
                     hasOlder = local.hasMore || rows.count > messages.count
+                    hasNewer = false
+                    newerHistoryCursor = newestHistorySeq
                     prefetchRecentFiles()
                 }
             }
@@ -10806,13 +10826,19 @@ struct ChatDetailView: View {
         do {
 
             let cachedLastSeq = messages.compactMap { $0.seq }.max() ?? 0
+            let incrementalSince = !initial && cachedLastSeq > 0
+            let pageCursor = incrementalSince
+                && hasNewer
+                && newerHistoryCursor > 0
+                ? newerHistoryCursor
+                : cachedLastSeq
             let result: (chat: Chat?, messages: [Message], hasMore: Bool)
             if initial {
                 result = try await initialMessageBatch()
-            } else if cachedLastSeq > 0 {
+            } else if incrementalSince {
                 result = try await API.shared.messagesSince(
                     chatId: chat.id,
-                    since: cachedLastSeq,
+                    since: pageCursor,
                     limit: chatHistoryPageSize
                 )
             } else {
@@ -10846,15 +10872,32 @@ struct ChatDetailView: View {
                     }
                 }
                 messages = nextMessages
-                if initial {
-                    hasOlder = result.hasMore
-                        || nextMessages.count > result.messages.count
-                        || (nextMessages.first?.seq ?? 0) < (result.messages.first?.seq ?? 0)
-                }
-
                 if let last = result.messages.last, let sq = last.seq {
                     Realtime.shared.ackDelivery(chatId: chat.id, seq: sq)
                 }
+            }
+            if initial {
+                hasOlder = result.hasMore
+                    || nextMessages.count > result.messages.count
+                    || (nextMessages.first?.seq ?? 0) < (result.messages.first?.seq ?? 0)
+                hasNewer = false
+                newerHistoryCursor = result.messages.lazy.compactMap(\.seq).max()
+                    ?? newestHistorySeq
+            } else if incrementalSince {
+                let rawMax = result.messages.lazy.compactMap(\.seq).max()
+                    ?? pageCursor
+                hasNewer = result.hasMore
+                newerHistoryCursor = result.hasMore
+                    ? rawMax
+                    : max(rawMax, newestHistorySeq)
+            } else {
+                hasNewer = false
+                newerHistoryCursor = max(
+                    result.messages.lazy.compactMap(\.seq).max() ?? 0,
+                    newestHistorySeq
+                )
+                hasOlder = result.hasMore
+                    || nextMessages.count > result.messages.count
             }
         } catch {
             ChatScrollDiag.shared.note("聊天记录加载失败，静默重试")
@@ -11121,6 +11164,7 @@ struct ChatDetailView: View {
                 : merged
             if overflow > 0 {
                 hasNewer = true
+                newerHistoryCursor = bounded.lazy.compactMap(\.seq).max() ?? 0
             }
             /* 插入旧页和裁掉尾部窗口必须合成同一次快照。
                分两次 apply 会在后段触发第二次全列表 diff，形成顿挫。 */
@@ -11148,10 +11192,11 @@ struct ChatDetailView: View {
     }
 
     private func loadNewer() async {
-        guard hasNewer, !loadingNewer, newestHistorySeq > 0 else {
+        guard hasNewer, !loadingNewer, newerHistoryCursor > 0 else {
             nativeMessageController.finishNewerPageRequest()
             return
         }
+        let cursor = newerHistoryCursor
         loadingNewer = true
         var consumedNewerCount = 0
         defer {
@@ -11163,7 +11208,7 @@ struct ChatDetailView: View {
         do {
             let roam = try await API.shared.roamMessages(
                 chatId: chat.id,
-                anchorSeq: newestHistorySeq,
+                anchorSeq: cursor,
                 direction: "newer",
                 limit: chatHistoryPageSize
             )
@@ -11172,10 +11217,17 @@ struct ChatDetailView: View {
                 messages: roam.messages,
                 hasMore: roam.hasMore
             )
-            let newer = visibleMessages(page.messages)
             let more = page.hasMore
+            let rawMax = page.messages.lazy.compactMap(\.seq).max() ?? cursor
+            let newer = visibleMessages(page.messages)
             hasNewer = more
-            guard !newer.isEmpty else { return }
+            newerHistoryCursor = more ? rawMax : max(rawMax, newestHistorySeq)
+            guard !newer.isEmpty else {
+                // A whole page can be locally hidden. Release the latch as a
+                // consumed page so the next page still advances if needed.
+                consumedNewerCount = page.messages.isEmpty ? 0 : 1
+                return
+            }
             consumedNewerCount = newer.count
             LocalStore.saveChat(chat.id, newer)
 
@@ -11191,6 +11243,12 @@ struct ChatDetailView: View {
             transaction.disablesAnimations = true
             withTransaction(transaction) {
                 messages = bounded
+            }
+            if !more {
+                newerHistoryCursor = max(
+                    rawMax,
+                    bounded.lazy.compactMap(\.seq).max() ?? 0
+                )
             }
             rebuildIndex()
         } catch {

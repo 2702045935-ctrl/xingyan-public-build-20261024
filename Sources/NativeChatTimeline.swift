@@ -137,6 +137,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
     let onApproachingStart: (() -> Void)?
     let onApproachingEnd: (() -> Void)?
     let onSizeChange: (() -> Void)?
+    let hasNewer: Bool
     let initiallyPinnedToBottom: Bool
     let desiredPageSize: Int
     let prefetchRows: Int
@@ -158,6 +159,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
          onApproachingStart: (() -> Void)? = nil,
          onApproachingEnd: (() -> Void)? = nil,
          onSizeChange: (() -> Void)? = nil,
+         hasNewer: Bool = false,
          initiallyPinnedToBottom: Bool = false,
          desiredPageSize: Int = 120,
          prefetchRows: Int = 40,
@@ -178,6 +180,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
         self.onApproachingStart = onApproachingStart
         self.onApproachingEnd = onApproachingEnd
         self.onSizeChange = onSizeChange
+        self.hasNewer = hasNewer
         self.initiallyPinnedToBottom = initiallyPinnedToBottom
         self.desiredPageSize = max(1, desiredPageSize)
         self.prefetchRows = max(1, prefetchRows)
@@ -309,6 +312,8 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
         private var newerInFlight = false
         private var olderAwaitingApply = false
         private var olderRunwayPending = false
+        private var newerAwaitingApply = false
+        private var newerRunwayPending = false
         private let edgeFeather = CAGradientLayer()
         private let bottomEdgeBlur = NativeChatBottomEdgeBlurView()
         private var bottomEdgeBlurHeight: NSLayoutConstraint?
@@ -563,9 +568,26 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
 
         func finishNewerPage(consumed: Int) {
             newerInFlight = false
-            if consumed > 0 {
-                collection?.collectionViewLayout.invalidateLayout()
+            guard consumed > 0 else {
+                newerAwaitingApply = false
+                newerRunwayPending = false
+                return
             }
+            if newerAwaitingApply {
+                newerRunwayPending = true
+            } else {
+                DispatchQueue.main.async { [weak self] in
+                    self?.requestNewerIfNearEnd()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                [weak self] in
+                guard let self, self.newerAwaitingApply else { return }
+                self.newerAwaitingApply = false
+                self.newerRunwayPending = false
+                self.requestNewerIfNearEnd()
+            }
+            collection?.collectionViewLayout.invalidateLayout()
         }
 
         func invalidateSize(for externalID: String) {
@@ -685,7 +707,6 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             rowSizes.retainOnly(nextIDs)
             pending = nil
             olderInFlight = false
-            newerInFlight = false
 
             let previousOffset = collection.contentOffset
             func anchor() -> (Item.ID, CGFloat)? {
@@ -704,6 +725,13 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                     DispatchQueue.main.async { [weak self] in
                         self?.requestOlderIfNearStart()
                     }
+                }
+            }
+            let continueNewerRunway = !isPrepend && newerRunwayPending
+            if !isPrepend {
+                newerAwaitingApply = false
+                if newerRunwayPending {
+                    newerRunwayPending = false
                 }
             }
             applyGeneration += 1
@@ -761,10 +789,13 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                 if let tail = self.pendingTailID,
                    self.order.contains(where: {
                        String(describing: $0) == tail
-                   }) {
+                    }) {
                     self.pendingTailID = nil
                     self.setBottom(collection, animated: false)
                     collection.layoutIfNeeded()
+                    if continueNewerRunway {
+                        self.requestNewerIfNearEnd()
+                    }
                     if let id = self.order.first(where: {
                         String(describing: $0) == tail
                     }), let path = dataSource.indexPath(for: id),
@@ -784,6 +815,9 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                                 y: attrs.frame.minY - anchor.1),
                         animated: false
                     )
+                    if continueNewerRunway {
+                        self.requestNewerIfNearEnd()
+                    }
                     ChatScrollHandle.shared.clearPendingPrepend()
                     return
                 }
@@ -809,6 +843,9 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                             y: min(max(previousOffset.y, minY), maxY)),
                     animated: false
                 )
+                if continueNewerRunway {
+                    self.requestNewerIfNearEnd()
+                }
             }
         }
 
@@ -887,6 +924,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                 updateEdgeFade(scrollView, active: active)
             }
             if active { requestOlderIfNearStart() }
+            if active { requestNewerIfNearEnd() }
         }
 
         func collectionView(
@@ -954,9 +992,30 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             }
         }
 
+        private func requestNewerIfNearEnd() {
+            guard parent.hasNewer,
+                  !newerInFlight, !newerAwaitingApply,
+                  !newerRunwayPending,
+                  let collection else { return }
+            let paths = collection.indexPathsForVisibleItems
+            let triggerRows = max(
+                parent.prefetchRows,
+                parent.desiredPageSize
+            )
+            guard paths.map(\.item).max()
+                .map({ $0 >= max(0, order.count - triggerRows) }) == true
+            else {
+                return
+            }
+            requestNewer()
+        }
+
         private func requestNewer() {
-            guard !newerInFlight else { return }
+            guard parent.hasNewer,
+                  !newerInFlight, !newerAwaitingApply,
+                  !newerRunwayPending else { return }
             newerInFlight = true
+            newerAwaitingApply = true
             DispatchQueue.main.async { [weak self] in
                 self?.parent.onApproachingEnd?()
             }
