@@ -1381,6 +1381,9 @@ struct ChatDetailView: View {
         let hidden = Set(
             UserDefaults.standard.stringArray(forKey: "chris.deleted." + chat.id) ?? []
         )
+        let recalled = Set(
+            UserDefaults.standard.stringArray(forKey: "chris.recalled." + chat.id) ?? []
+        )
         func normalizedSeed(_ source: [Message]) -> [Message] {
             let sorted = source.sorted { a, b in
                 let ca = a.createdAt ?? "", cb = b.createdAt ?? ""
@@ -1390,6 +1393,12 @@ struct ChatDetailView: View {
                 return a.id < b.id
             }
             return Array(sorted.filter { !hidden.contains($0.id) }.suffix(200))
+                .map { row in
+                    guard recalled.contains(row.id) else { return row }
+                    var next = row
+                    next.recalled = true
+                    return next
+                }
         }
         let suppliedSeed = normalizedSeed(initialMessages)
         var seed = suppliedSeed
@@ -1403,6 +1412,7 @@ struct ChatDetailView: View {
         _loading = State(initialValue: seed.isEmpty)
         _initialCacheReady = State(initialValue: !seed.isEmpty)
         _hiddenMessageIds = State(initialValue: hidden)
+        _recalledMessageIds = State(initialValue: recalled)
         _outbox = State(initialValue: Self.sanitizedOutbox(
             LocalPersistence.loadOutbox(chat.id)
         ).messages)
@@ -1855,6 +1865,28 @@ struct ChatDetailView: View {
     }
 
     private func actions(for m: Message) -> [MsgAction] {
+        if m.isRecalled {
+            var recalledActions: [MsgAction] = []
+            if m.senderId == myId, !m.body.isEmpty {
+                recalledActions.append(MsgAction(
+                    key: "reedit",
+                    label: "重新编辑",
+                    icon: "square.and.pencil"
+                ))
+            }
+            recalledActions.append(MsgAction(
+                key: "multi",
+                label: "多选",
+                icon: "checkmark.circle"
+            ))
+            recalledActions.append(MsgAction(
+                key: "del",
+                label: "删除",
+                icon: "trash",
+                danger: true
+            ))
+            return recalledActions
+        }
         var list: [MsgAction] = [
             MsgAction(key: "copy", label: "复制", icon: "doc.on.doc"),
             MsgAction(key: "forward", label: "转发", icon: "arrowshape.turn.up.right")
@@ -1870,19 +1902,10 @@ struct ChatDetailView: View {
         if m.kindName == "audio", !m.isRecalled {
             list.insert(MsgAction(key: "asr", label: "转文字", icon: "text.bubble"), at: 0)
         }
-        if !m.isRecalled {
-            list.append(MsgAction(key: "fav", label: "收藏", icon: "star"))
-            list.append(MsgAction(key: "quote", label: "引用", icon: "text.quote"))
-        }
+        list.append(MsgAction(key: "fav", label: "收藏", icon: "star"))
+        list.append(MsgAction(key: "quote", label: "引用", icon: "text.quote"))
         if canRecall(m) {
             list.append(MsgAction(key: "recall", label: "撤回", icon: "arrow.uturn.backward", danger: true))
-        }
-        if m.senderId == myId, m.isRecalled, !m.body.isEmpty {
-            list.insert(
-                MsgAction(key: "reedit", label: "重新编辑",
-                          icon: "square.and.pencil"),
-                at: 0
-            )
         }
         list.append(MsgAction(key: "multi", label: "多选", icon: "checkmark.circle"))
         list.append(MsgAction(key: "del", label: "删除", icon: "trash", danger: true))
@@ -2128,6 +2151,7 @@ struct ChatDetailView: View {
     ) -> MultiSelectionSummary {
         var summary = MultiSelectionSummary()
         for message in picked {
+            guard !message.isRecalled else { continue }
             if forwardItem(for: message) != nil {
                 summary.forwardableCount += 1
             }
@@ -2146,7 +2170,7 @@ struct ChatDetailView: View {
 
     private func handleMultiForwardButton() {
         guard !multiBusy, !forwardBuilding else { return }
-        let picked = multiSelectedMessages()
+        let picked = multiSelectedMessages().filter { !$0.isRecalled }
         guard !picked.isEmpty else { return }
         if picked.count == 1 || multiSummary.forwardableCount <= 1 {
             forwardSelectedMessages(individually: true)
@@ -2157,7 +2181,7 @@ struct ChatDetailView: View {
 
     private func forwardSelectedMessages(individually: Bool) {
         guard !forwardBuilding, !multiBusy else { return }
-        let picked = multiSelectedMessages()
+        let picked = multiSelectedMessages().filter { !$0.isRecalled }
         guard !picked.isEmpty else { return }
         if individually {
             let items = picked.compactMap { forwardItem(for: $0) }
@@ -2174,8 +2198,9 @@ struct ChatDetailView: View {
     }
 
     private func forwardSelectedMerged(_ picked: [Message]) {
-        guard !forwardBuilding, !picked.isEmpty else { return }
-        let records = picked.map { message in
+        let visible = picked.filter { !$0.isRecalled }
+        guard !forwardBuilding, !visible.isEmpty else { return }
+        let records = visible.map { message in
             let normalized = ChatRecordSnapshot.normalizedRecord(
                 kind: message.kindName,
                 content: message.body
@@ -2232,7 +2257,7 @@ struct ChatDetailView: View {
 
     private func multiFavorite() {
         guard !multiBusy else { return }
-        let picked = multiSelectedMessages()
+        let picked = multiSelectedMessages().filter { !$0.isRecalled }
         guard !picked.isEmpty else { return }
         multiBusy = true
         Task { @MainActor in
@@ -2251,7 +2276,7 @@ struct ChatDetailView: View {
 
     private func multiCopy() {
         guard !multiBusy else { return }
-        let picked = multiSelectedMessages()
+        let picked = multiSelectedMessages().filter { !$0.isRecalled }
         guard !picked.isEmpty else { return }
         let text = picked.map { multiCopyText($0) }
             .filter { !$0.isEmpty }
@@ -2266,6 +2291,7 @@ struct ChatDetailView: View {
     private func multiReport() {
         guard !multiBusy else { return }
         let picked = multiSelectedMessages().filter {
+            guard !$0.isRecalled else { return false }
             guard let sender = $0.senderId, !sender.isEmpty else { return false }
             return sender != myId
         }
@@ -2293,7 +2319,7 @@ struct ChatDetailView: View {
 
     private func multiSaveMedia() {
         guard !multiBusy else { return }
-        let picked = multiSelectedMessages()
+        let picked = multiSelectedMessages().filter { !$0.isRecalled }
         var imagePaths: [String] = []
         var videoPaths: [String] = []
         for message in picked {
@@ -4462,6 +4488,9 @@ struct ChatDetailView: View {
             newerHistoryCursor = 0
             hiddenMessageIds.removeAll()
             recalledMessageIds.removeAll()
+            UserDefaults.standard.removeObject(
+                forKey: "chris.recalled." + chat.id
+            )
             UserDefaults.standard.removeObject(forKey: deletedMessageKey)
             rebuildIndex()
             DispatchQueue.main.async {
@@ -10784,7 +10813,8 @@ struct ChatDetailView: View {
     }
 
     private func recall(_ message: Message) {
-        let draft = message.kindName == "text" ? message.body : ""
+        let draft = message.senderId == myId && message.kindName == "text"
+            ? message.body : ""
         Task {
             if let error = await API.shared.recall(chatId: chat.id, messageId: message.id) {
                 app.show(error)
@@ -10803,21 +10833,17 @@ struct ChatDetailView: View {
     }
 
     private func canRecall(_ message: Message) -> Bool {
-        guard message.senderId == myId, !message.isRecalled else {
-            return false
-        }
-        let configured = Int(
-            UIConfig.num("chatRecallMinutes", 2).rounded()
-        )
-        guard configured != 0, let sent = TimeFmt.date(message.createdAt) else {
-            return false
-        }
-        let minutes = max(1, configured)
-        return Date().timeIntervalSince(sent) <= Double(minutes * 60)
+        !message.isRecalled && !message.id.isEmpty
     }
 
     private func markMessageRecalledLocally(_ messageId: String) {
-        recalledMessageIds.insert(messageId)
+        let inserted = recalledMessageIds.insert(messageId).inserted
+        if inserted {
+            UserDefaults.standard.set(
+                Array(recalledMessageIds.suffix(3000)),
+                forKey: "chris.recalled." + chat.id
+            )
+        }
         guard let index = messages.firstIndex(where: { $0.id == messageId }),
               messages[index].isRecalled != true else { return }
         messages[index].recalled = true

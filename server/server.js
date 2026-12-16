@@ -482,7 +482,6 @@ function userSessionTtlMs() {
   return days * 24 * 60 * 60 * 1000;
 }
 const MAX_BODY = 28 * 1024 * 1024;
-const RECALL_WINDOW_MS = 2 * 60 * 1000;
 let writeSeq = 0;                 // writeJson 用的临时文件序号
 const MAX_CACHE = 8000;          // 一个会话最多在内存里留多少条，完整历史在消息存储里
 const MESSAGE_STORAGE_V2 = !['0', 'false', 'off', 'no'].includes(
@@ -15763,18 +15762,8 @@ function recallMessage(user, chatId, messageId, options) {
   }
   if (!msg) return { error: '消息不存在' };
   if (msg.recalled === true) return { message: msg, alreadyRecalled: true };
-  if (!adminForce) {
-    if (msg.senderId !== user.id) return { error: '只能撤回自己的消息' };
-    const recallMinutes = Number(readIm().recallMinutes);
-    if (recallMinutes === 0) return { error: '管理员关闭了消息撤回' };
-    const windowMs = recallMinutes > 0
-      ? recallMinutes * 60 * 1000
-      : RECALL_WINDOW_MS;
-    const createdAt = new Date(msg.createdAt).getTime();
-    if (!Number.isFinite(createdAt) || Date.now() - createdAt > windowMs) {
-      return { error: '超过 ' + recallMinutes + ' 分钟，不能撤回' };
-    }
-  }
+  /* 产品规则：当前会话成员可以撤回任意一条未撤回消息，
+     不再限制发送者、消息类型或 2 分钟时间窗。 */
   msg.recalled = true;
   if (store && typeof store.syncMessages === 'function') {
     store.syncMessages(chat.id, [msg]);
@@ -29073,7 +29062,28 @@ async function handleApi(req, res, pathname, query) {
 
   if (parts[0] === 'messages' && parts[2] === 'recall' && method === 'POST') {
     const body = await readBody(req);
-    const result = recallMessage(user, body.chatId, parts[1]);
+    const chatId = str(body.chatId, 80);
+    const messageId = str(parts[1], 100);
+    if (!chatId || !messageId) {
+      return fail(res, 422, '撤回参数不完整');
+    }
+    const ownerTarget = chatOwnerTarget(chatId);
+    if (!ownerTarget) return fail(res, 503, '会话归属暂时不可用');
+    if (!isLocalClusterTarget(ownerTarget)) {
+      const relayed = await postShardJson(
+        ownerTarget,
+        '/__shard/message-recall',
+        { chatId, messageId, userId: user.id },
+        5000
+      );
+      const payload = relayed.payload || {};
+      if (!payload.ok) {
+        return fail(res, relayed.status || 502,
+          payload.error || '撤回链路暂时不可用');
+      }
+      return ok(res, payload.data || {});
+    }
+    const result = recallMessage(user, chatId, messageId);
     if (result.error) return fail(res, 422, result.error);
     ok(res, { message: result.message });
     return;
@@ -31532,6 +31542,29 @@ async function handleHttpRequest(req, res) {
         eventId: uid('sh-pin')
       });
       return ok(res, { pinned: chat.pinnedFor.includes(userId), forced: hasBot });
+    }
+    if (parsed.pathname === '/__shard/message-recall') {
+      if (req.method !== 'POST') return fail(res, 405, 'Method Not Allowed');
+      const supplied = String(req.headers['x-shard-relay'] || '');
+      const expected = String(db.secret || '');
+      const a = Buffer.from(supplied);
+      const b = Buffer.from(expected);
+      if (!expected || a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+        return fail(res, 403, '禁止访问');
+      }
+      const body = await readBody(req);
+      const chatId = str(body.chatId, 80);
+      const messageId = str(body.messageId, 100);
+      const userId = str(body.userId, 80);
+      if (!chatId || !messageId || !userId
+          || !isLocalClusterTarget(chatOwnerTarget(chatId))) {
+        return fail(res, 422, '撤回消息不属于当前分片');
+      }
+      refreshChatAccessStateFromDisk(false);
+      const actor = findUser(userId) || { id: userId };
+      const result = recallMessage(actor, chatId, messageId);
+      if (result.error) return fail(res, 422, result.error);
+      return ok(res, { message: result.message });
     }
     if (parsed.pathname === '/__shard/call-session') {
       if (req.method !== 'POST') return fail(res, 405, 'Method Not Allowed');

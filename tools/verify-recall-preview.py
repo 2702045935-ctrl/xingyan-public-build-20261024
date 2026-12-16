@@ -47,7 +47,10 @@ require(
     "function recallMessage(user, chatId, messageId, options)" in SERVER
     and "const adminForce = !!(options && options.adminForce);" in SERVER
     and "(!adminForce && !chat.memberIds.includes(user.id))" in SERVER
-    and "if (!adminForce) {" in SERVER
+    and "/* 产品规则：当前会话成员可以撤回任意一条未撤回消息，" in SERVER
+    and "只能撤回自己的消息" not in SERVER
+    and "管理员关闭了消息撤回" not in SERVER
+    and "const RECALL_WINDOW_MS" not in SERVER
     and "byAdmin: adminForce" in SERVER
     and "recallMessage(admin, chatId, parts[2], {\n      adminForce: true"
     in SERVER
@@ -59,12 +62,29 @@ require(
     "single-message state transition instead of rewriting a truncated chat",
 )
 require(
+    "const ownerTarget = chatOwnerTarget(chatId)" in SERVER
+    and "postShardJson(\n        ownerTarget,\n        '/__shard/message-recall'"
+    in SERVER
+    and "parsed.pathname === '/__shard/message-recall'" in SERVER
+    and "!isLocalClusterTarget(chatOwnerTarget(chatId))" in SERVER
+    and "const result = recallMessage(actor, chatId, messageId)" in SERVER,
+    "public recall must route by chatId to the message owner shard and the "
+    "owner must execute the same durable recall transition",
+)
+require(
     "@State private var recalledMessageIds: Set<String> = []" in CHAT
+    and '"chris.recalled." + chat.id' in CHAT
+    and "Array(recalledMessageIds.suffix(3000))" in CHAT
     and "guard recalledMessageIds.contains(row.id) else { return row }"
     in CHAT
     and "if recalledMessageIds.contains(message.id)" in CHAT
     and "recalledMessageIds.insert(messageId)" in CHAT
     and "recalledMessageIds.removeAll()" in CHAT
+    and "private func canRecall(_ message: Message) -> Bool {\n"
+        "        !message.isRecalled && !message.id.isEmpty\n    }" in CHAT
+    and "if m.isRecalled {\n            var recalledActions: [MsgAction] = []"
+    in CHAT
+    and "let visible = picked.filter { !$0.isRecalled }" in CHAT
     and "if (msg.type === 'recall') {" in WEB_APP
     and "applyRecallState(msg.chatId, msg.messageId);" in WEB_APP
     and "function applyRecallState(chatId, messageId)" in WEB_APP
