@@ -147,7 +147,12 @@ require(
     "before the async library refresh completes",
 )
 require(
-    MAIN_TAB.count("MusicPlayingView(onExit: { musicSheet.close() })") >= 2,
+    MAIN_TAB.count("MusicPlayingView(onExit: { closeMusicOverlay() })") >= 2
+    and "private func closeMusicOverlay()" in MAIN_TAB
+    and "name: .chrisExitMusicRoute" in MAIN_TAB
+    and "for: .chrisExitMusicRoute" in (
+        ROOT / "Sources" / "StarWorldSystemView.swift"
+    ).read_text(encoding="utf-8"),
     "overlay players must close through an explicit exit action",
 )
 require(

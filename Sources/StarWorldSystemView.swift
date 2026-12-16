@@ -374,6 +374,7 @@ struct StarWorldSystemView: View {
     @ObservedObject private var mall = DDStore.shared
     @State private var scanPresented = false
     @State private var navigationPath = NavigationPath()
+    @State private var musicRouteActive = false
     @State private var remotePreview: [StarWorldRoute: String] = [:]
     @State private var previewText: [StarWorldRoute: String] = [:]
     @State private var bottleTotal = 0
@@ -474,6 +475,15 @@ struct StarWorldSystemView: View {
             ) { _ in
                 navigationPath = NavigationPath()
                 navigationPath.append(StarWorldRoute.moments)
+            }
+            .onReceive(
+                NotificationCenter.default.publisher(
+                    for: .chrisExitMusicRoute
+                )
+            ) { _ in
+                guard musicRouteActive else { return }
+                musicRouteActive = false
+                navigationPath = NavigationPath()
             }
         }
         .tint(OrbitTheme.jadeDeep)
@@ -966,7 +976,10 @@ struct StarWorldSystemView: View {
         case .channels: ChannelsView()
         case .live: LiveListView()
         case .games: GamesPageView()
-        case .music: ListenView()
+        case .music:
+            ListenView()
+                .onAppear { musicRouteActive = true }
+                .onDisappear { musicRouteActive = false }
         case .look: LookView()
         case .shop: MallAuthGate { MallNativeView(app: app) }
         case .nearby: NearbyPageView()

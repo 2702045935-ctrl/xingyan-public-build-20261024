@@ -40,8 +40,9 @@ require(
 require(
     "XingyanIdentityCompactCard(" in CHAT
     and "XingyanIdentityCompactCard(" in SHARE
-    and "XingyanIdentityVisual.top" in PROFILE
-    and "XingyanIdentityGlyph(size: 23)" in PROFILE,
+    and "private var cardSurface" in PROFILE
+    and "private var header" in PROFILE
+    and "XingyanIdentityVisual.chipFill" in PROFILE,
     "chat, sharing and profile identity surfaces must use the same system",
 )
 require(
@@ -69,39 +70,34 @@ require(
     and "profileLikes" in PROFILE,
     "identity cards must expose real persisted like and follow actions",
 )
-contact_body = PROFILE[
-    PROFILE.index("private var contactBackdrop"):
-    PROFILE.index("private var relationLabel")
-]
 profile_body = PROFILE[
     PROFILE.index("var body: some View"):
     PROFILE.index("private var contactBackdrop")
 ]
-
-
-def hidden_from_self(term: str) -> bool:
-    index = profile_body.index(term)
-    return "if !isSelf {" in profile_body[max(0, index - 100):index]
 require(
-    "private var pageBg: Color { isSelf ? C.pageBg : OrbitTheme.canvas }" in PROFILE
-    and "if isSelf {\n                pageBg" in contact_body,
-    "the personal card must use the plain system page canvas",
-)
-require(
-    contact_body.index("if isSelf {") < contact_body.index("XingyanIdentityVisual.top")
-    and ".fill(cardBg)" in contact_body
-    and hidden_from_self("ContactOrbitMotif"),
-    "the personal card must hide the ornamental orbit and use a plain surface",
-)
-require(
-    hidden_from_self("friendInfoCard")
-    and hidden_from_self("buttons"),
-    "the personal card must hide contact-management and generic action rows",
+    "private var pageBg: Color { C.pageBg }" in PROFILE
+    and "private var cardBg: Color { C.cardBg }" in PROFILE
+    and "private var avatarSize: CGFloat { 76 }" in PROFILE
+    and "private var cardRadius: CGFloat { 24 }" in PROFILE
+    and "private var contactBackdrop: some View {\n        pageBg.ignoresSafeArea()\n    }"
+    in PROFILE
+    and "RoundedRectangle(cornerRadius: cardRadius, style: .continuous)\n            .fill(cardBg)"
+    in PROFILE
+    and "ContactOrbitMotif" not in profile_body
+    and "friendInfoCard" not in profile_body
+    and '"XINGYAN · CONTACT SIGNAL"' not in PROFILE,
+    "self and contact cards must share one quiet solid surface and hide "
+    "ornamental orbit, signal bar and contact-management promo block",
 )
 require(
     "NavBar(title: Tr(isSelf ? \"个人名片\" : \"星言身份\")" in PROFILE
-    and "if !isSelf {\n                HStack(spacing: 7) {" in PROFILE,
-    "the personal card must use its own quiet title hierarchy",
+    and "private var header: some View {\n        VStack(spacing: 0) {" in PROFILE
+    and "Text(name)\n                .nicknameStyle(.identity)\n                .font(pf(nameSize, .semibold))"
+    in PROFILE
+    and "private var momentsRow: some View" in PROFILE
+    and "private var buttons: some View" in PROFILE,
+    "the simple identity card must keep a centered hero, polished name "
+    "hierarchy, a single moments row and calm primary actions",
 )
 require(
     "var isFollowing: Bool?" in (ROOT / "Sources" / "API.swift").read_text(

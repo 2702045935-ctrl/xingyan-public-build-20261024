@@ -36,6 +36,7 @@ extension Notification.Name {
     static let chrisChatUnavailable = Notification.Name("chris.chatUnavailable")
     static let chrisChatAvailable = Notification.Name("chris.chatAvailable")
     static let chrisSwitchMainTab = Notification.Name("chris.switchMainTab")
+    static let chrisExitMusicRoute = Notification.Name("chris.exitMusicRoute")
 }
 
 extension View {

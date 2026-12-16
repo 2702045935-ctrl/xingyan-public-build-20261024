@@ -332,7 +332,7 @@ struct MainTabView: View {
         scanShell
             .overlay {
                 if musicSheet.open && !musicDock.active {
-                    MusicPlayingView(onExit: { musicSheet.close() })
+                    MusicPlayingView(onExit: { closeMusicOverlay() })
                         .transition(.move(edge: .bottom))
                         .zIndex(60)
                 }
@@ -378,7 +378,7 @@ struct MainTabView: View {
                 .overlay(MiniPlayerBall())
                 .overlay {
                     if musicSheet.open {
-                        MusicPlayingView(onExit: { musicSheet.close() })
+                        MusicPlayingView(onExit: { closeMusicOverlay() })
                             .transition(.move(edge: .bottom))
                             .zIndex(60)
                     }
@@ -513,6 +513,14 @@ struct MainTabView: View {
             return
         }
         handleHomeShortcut(action)
+    }
+
+    private func closeMusicOverlay() {
+        musicSheet.close()
+        NotificationCenter.default.post(
+            name: .chrisExitMusicRoute,
+            object: nil
+        )
     }
 
     private func handleHomeShortcut(_ action: HomeShortcutAction) {

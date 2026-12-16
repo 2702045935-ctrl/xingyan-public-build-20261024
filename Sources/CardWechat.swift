@@ -54,103 +54,58 @@ struct ContactCardWechat: View {
     @State private var socialActionBusy = false
 
     private var green: Color { OrbitTheme.jade }
-    private var pageBg: Color { isSelf ? C.pageBg : OrbitTheme.canvas }
-    private var cardBg: Color {
-        isSelf
-            ? C.cardBg
-            : (scheme == .dark ? Color(hex: 0x101713) : Color(hex: 0xF8FBF8))
-    }
-    private var ink: Color {
-        isSelf
-            ? C.label
-            : (scheme == .dark ? Color(hex: 0xF1F7F3) : Color(hex: 0x15201A))
-    }
-    private var gray: Color {
-        isSelf
-            ? C.subLabel
-            : (scheme == .dark ? Color(hex: 0x91A197) : Color(hex: 0x68766D))
-    }
-    private var hair: Color {
-        isSelf
-            ? C.hairline
-            : (scheme == .dark ? Color(white: 1, opacity: 0.09) : Color.black.opacity(0.075))
-    }
-    private var avatarSize: CGFloat { UIConfig.num("cardWechatAvatar", 64) }
-    private var nameSize: CGFloat { UIConfig.num("cardWechatNameSize", 20) }
-    private var thumbSize: CGFloat { UIConfig.num("cardWechatThumb", 40) }
-    private var rowH: CGFloat { UIConfig.num("cardWechatRowH", 54) }
-    private var btnH: CGFloat { UIConfig.num("cardWechatBtnH", 46) }
-    private var radius: CGFloat { UIConfig.num("cardWechatRadius", 8) }
-    private var cardRadius: CGFloat {
-        isSelf ? 20 : max(24, min(32, radius + 18))
-    }
-    private var avatarRadius: CGFloat { max(16, min(24, radius + 10)) }
+    private var pageBg: Color { C.pageBg }
+    private var cardBg: Color { C.cardBg }
+    private var ink: Color { C.label }
+    private var gray: Color { C.subLabel }
+    private var hair: Color { C.hairline }
+    private var avatarSize: CGFloat { 76 }
+    private var nameSize: CGFloat { 24 }
+    private var thumbSize: CGFloat { 38 }
+    private var rowH: CGFloat { 56 }
+    private var btnH: CGFloat { 46 }
+    private var radius: CGFloat { 14 }
+    private var cardRadius: CGFloat { 24 }
+    private var avatarRadius: CGFloat { avatarSize / 2 }
 
     var body: some View {
         VStack(spacing: 0) {
             nav
             ScrollView {
-                VStack(spacing: isSelf ? 0 : 14) {
+                VStack(spacing: 0) {
                     VStack(spacing: 0) {
-                        ZStack(alignment: .topTrailing) {
-                            cardSurface
-                            if !isSelf {
-                                ContactOrbitMotif(accent: green, ink: gray)
-                                    .frame(width: 205, height: 155)
-                                    .offset(x: 22, y: -12)
-                                    .allowsHitTesting(false)
-                            }
-                            VStack(spacing: 0) {
-                                header
-                                if !isSelf {
-                                    premiumDivider
-                                    friendInfoCard
-                                }
-                                premiumDivider
-                                momentsRow
-                                if !isSelf {
-                                    premiumDivider
-                                    buttons
-                                }
-                            }
-                        }
-
+                        header
+                        premiumDivider
+                        momentsRow
                         if !isSelf {
-                            HStack(spacing: 7) {
-                                Image(systemName: "point.3.connected.trianglepath.dotted")
-                                Text("XINGYAN · CONTACT SIGNAL")
-                                    .tracking(1.3)
-                                Spacer(minLength: 4)
-                                Text(relationLabel)
-                            }
-                            .font(pfStyled(size: 9.5, weight: .semibold))
-                            .foregroundColor(gray)
-                            .padding(.horizontal, 18)
-                            .frame(height: 38)
-                            .background(
-                                scheme == .dark
-                                    ? Color(hex: 0x0B110D)
-                                    : Color(hex: 0xEDF5EF)
-                            )
+                            premiumDivider
+                            buttons
                         }
                     }
-                    .clipShape(RoundedRectangle(cornerRadius: cardRadius, style: .continuous))
+                    .background(cardSurface)
+                    .clipShape(RoundedRectangle(
+                        cornerRadius: cardRadius,
+                        style: .continuous
+                    ))
                     .overlay {
-                        RoundedRectangle(cornerRadius: cardRadius, style: .continuous)
-                            .stroke(hair, lineWidth: 0.8)
+                        RoundedRectangle(
+                            cornerRadius: cardRadius,
+                            style: .continuous
+                        )
+                        .stroke(hair, lineWidth: 0.6)
                     }
                     .shadow(
-                        color: isSelf
-                            ? .clear
-                            : Color.black.opacity(scheme == .dark ? 0.34 : 0.10),
-                        radius: isSelf ? 0 : 22,
-                        y: isSelf ? 0 : 12
+                        color: Color.black.opacity(
+                            scheme == .dark ? 0.22 : 0.06
+                        ),
+                        radius: 16,
+                        y: 6
                     )
 
                     Spacer(minLength: 28)
                 }
-                .padding(.horizontal, isSelf ? 16 : 12)
-                .padding(.top, isSelf ? 16 : 10)
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
                 .opacity(appeared ? 1 : 0)
                 .offset(y: appeared ? 0 : 6)
             }
@@ -176,59 +131,12 @@ struct ContactCardWechat: View {
     }
 
     private var contactBackdrop: some View {
-        Group {
-            if isSelf {
-                pageBg
-            } else {
-                ZStack {
-                    OrbitTheme.canvas
-                    RadialGradient(
-                        colors: [green.opacity(scheme == .dark ? 0.09 : 0.12), .clear],
-                        center: .topTrailing,
-                        startRadius: 0,
-                        endRadius: 330
-                    )
-                }
-            }
-        }
-        .ignoresSafeArea()
+        pageBg.ignoresSafeArea()
     }
 
     private var cardSurface: some View {
-        Group {
-            if isSelf {
-                RoundedRectangle(cornerRadius: cardRadius, style: .continuous)
-                    .fill(cardBg)
-            } else {
-                ZStack {
-                    RoundedRectangle(cornerRadius: cardRadius, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [
-                                    XingyanIdentityVisual.top,
-                                    XingyanIdentityVisual.bottom
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                    RoundedRectangle(cornerRadius: cardRadius, style: .continuous)
-                        .fill(
-                            RadialGradient(
-                                colors: [
-                                    XingyanIdentityVisual.accent.opacity(
-                                        scheme == .dark ? 0.13 : 0.09
-                                    ),
-                                    .clear
-                                ],
-                                center: .topTrailing,
-                                startRadius: 0,
-                                endRadius: 250
-                            )
-                        )
-                }
-            }
-        }
+        RoundedRectangle(cornerRadius: cardRadius, style: .continuous)
+            .fill(cardBg)
     }
 
     private var relationLabel: String {
@@ -259,14 +167,14 @@ struct ContactCardWechat: View {
     }
 
     private func socialMetric(_ value: Int?, title: String) -> some View {
-        VStack(spacing: 2) {
+        VStack(spacing: 3) {
             Text(shortMetric(value))
-                .font(pf(16, .bold))
+                .font(pf(17, .semibold))
                 .foregroundColor(ink)
                 .monospacedDigit()
                 .lineLimit(1)
             Text(title)
-                .font(pf(10.5, .medium))
+                .font(pf(11.5, .regular))
                 .foregroundColor(gray)
                 .lineLimit(1)
         }
@@ -403,6 +311,154 @@ struct ContactCardWechat: View {
     }
 
     private var header: some View {
+        VStack(spacing: 0) {
+            Group {
+                if isEyes {
+                    JarvisEyesAvatar(size: avatarSize)
+                        .frame(width: avatarSize, height: avatarSize)
+                        .clipShape(Circle())
+                } else {
+                    Avatar(
+                        path: avatarPath,
+                        size: avatarSize,
+                        radius: avatarRadius,
+                        circle: true
+                    )
+                }
+            }
+            .frame(width: avatarSize, height: avatarSize)
+            .clipShape(Circle())
+            .overlay {
+                Circle().stroke(hair, lineWidth: 0.8)
+            }
+            .contentShape(Circle())
+            .onTapGesture { onAvatar() }
+            .padding(.bottom, 14)
+
+            if !isSelf {
+                Text(isBot ? Tr("星言助手") : relationLabel)
+                    .font(pf(11, .semibold))
+                    .tracking(0.35)
+                    .foregroundColor(gray)
+                    .padding(.bottom, 5)
+            }
+
+            Text(name)
+                .nicknameStyle(.identity)
+                .font(pf(nameSize, .semibold))
+                .foregroundColor(ink)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.78)
+
+            Text(cleanUsername)
+                .font(pfStyled(
+                    size: 12.5,
+                    weight: .medium,
+                    design: .monospaced
+                ))
+                .tracking(0.25)
+                .foregroundColor(gray)
+                .lineLimit(1)
+                .minimumScaleFactor(0.72)
+                .padding(.top, 5)
+                .copyOnLongPress(cleanUsername) { _ in
+                    UISelectionFeedbackGenerator().selectionChanged()
+                }
+
+            let location = {
+                var seen = Set<String>()
+                return [region, networkProvince]
+                    .map {
+                        $0.trimmingCharacters(
+                            in: .whitespacesAndNewlines
+                        )
+                    }
+                    .filter {
+                        !$0.isEmpty && $0 != Tr("未知")
+                            && seen.insert($0).inserted
+                    }
+                    .joined(separator: " · ")
+            }()
+            if !location.isEmpty {
+                Text(location)
+                    .font(pf(12.5, .medium))
+                    .foregroundColor(gray)
+                    .lineLimit(1)
+                    .padding(.top, 7)
+            }
+
+            if !bioLine.isEmpty {
+                Text(bioLine)
+                    .font(pf(14))
+                    .foregroundColor(ink.opacity(0.82))
+                    .multilineTextAlignment(.center)
+                    .lineSpacing(3)
+                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 13)
+                    .padding(.horizontal, 2)
+            }
+
+            if !isSelf, !isBot {
+                HStack(spacing: 10) {
+                    identitySocialButton(
+                        title: likedByMe
+                            ? (profileLikeCount > 0
+                                ? shortMetric(profileLikeCount)
+                                : Tr("已点赞"))
+                            : Tr("点赞"),
+                        symbol: likedByMe ? "heart.fill" : "heart",
+                        active: likedByMe,
+                        activeTint: Color(hex: 0xFF4868)
+                    ) {
+                        toggleProfileLike()
+                    }
+                    identitySocialButton(
+                        title: followingUser ? Tr("已关注") : Tr("关注"),
+                        symbol: followingUser
+                            ? "checkmark" : "person.badge.plus",
+                        active: followingUser,
+                        activeTint: CheckmarkVisual.blue
+                    ) {
+                        toggleProfileFollow()
+                    }
+                }
+                .disabled(socialActionBusy)
+                .padding(.top, 16)
+            }
+
+            HStack(spacing: 0) {
+                socialMetric(
+                    socialLoaded ? (social?.following ?? 0) : nil,
+                    title: Tr("关注")
+                )
+                Rectangle()
+                    .fill(hair)
+                    .frame(width: 0.5, height: 24)
+                socialMetric(
+                    socialLoaded ? (social?.followers ?? 0) : nil,
+                    title: Tr("粉丝")
+                )
+                Rectangle()
+                    .fill(hair)
+                    .frame(width: 0.5, height: 24)
+                socialMetric(
+                    socialLoaded
+                        ? (social?.likes ?? profileLikeCount)
+                        : nil,
+                    title: Tr("获赞")
+                )
+            }
+            .padding(.top, 16)
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 24)
+        .padding(.bottom, 2)
+        .frame(maxWidth: .infinity)
+    }
+
+    private var legacyHeader: some View {
         VStack(alignment: .leading, spacing: 17) {
             if !isSelf {
                 HStack(spacing: 7) {
@@ -628,6 +684,53 @@ struct ContactCardWechat: View {
 
     private var momentsRow: some View {
         Button { onMoments() } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "photo.on.rectangle")
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundColor(gray)
+                    .frame(width: 24)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(Tr("朋友圈"))
+                        .font(pf(16.5, .medium))
+                        .foregroundColor(ink)
+                    if !momentsHint.isEmpty {
+                        Text(Tr(momentsHint))
+                            .font(pf(11.5))
+                            .foregroundColor(gray)
+                            .lineLimit(1)
+                    }
+                }
+
+                Spacer(minLength: 8)
+
+                if !thumbs.isEmpty {
+                    HStack(spacing: 5) {
+                        ForEach(thumbs.prefix(3).indices, id: \.self) { i in
+                            RemoteImage(path: thumbs[i])
+                                .frame(
+                                    width: thumbSize,
+                                    height: thumbSize
+                                )
+                                .clipShape(RoundedRectangle(
+                                    cornerRadius: 9,
+                                    style: .continuous
+                                ))
+                        }
+                    }
+                }
+
+                Chevron(size: 9, line: 1.6)
+            }
+            .padding(.horizontal, 20)
+            .frame(minHeight: 60)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var legacyMomentsRow: some View {
+        Button { onMoments() } label: {
             HStack(spacing: 10) {
                 ZStack {
                     Circle().fill(green.opacity(scheme == .dark ? 0.14 : 0.10))
@@ -665,6 +768,53 @@ struct ContactCardWechat: View {
     }
 
     private var buttons: some View {
+        HStack(spacing: 10) {
+            Button { onMessage() } label: {
+                HStack(spacing: 7) {
+                    Image(systemName: "bubble.left.fill")
+                        .font(.system(size: 14, weight: .semibold))
+                    Text(Tr("发消息"))
+                        .font(pf(15.5, .semibold))
+                }
+                .foregroundColor(.white)
+                .frame(maxWidth: .infinity)
+                .frame(height: btnH)
+                .background(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(green)
+                )
+            }
+            .buttonStyle(.plain)
+
+            Button { secondTap() } label: {
+                HStack(spacing: 7) {
+                    Image(systemName: secondIcon)
+                        .font(.system(size: 14, weight: .semibold))
+                    Text(secondTitle)
+                        .font(pf(14.5, .semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.76)
+                }
+                .foregroundColor(secondEnabled ? ink : gray)
+                .frame(maxWidth: .infinity)
+                .frame(height: btnH)
+                .background(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(XingyanIdentityVisual.chipFill)
+                )
+                .overlay {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .stroke(hair, lineWidth: 0.6)
+                }
+            }
+            .buttonStyle(.plain)
+            .disabled(!secondEnabled)
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 16)
+    }
+
+    private var legacyButtons: some View {
         HStack(spacing: 10) {
             Button { onMessage() } label: {
                 HStack(spacing: 7) {
@@ -718,7 +868,7 @@ struct ContactCardWechat: View {
         Rectangle()
             .fill(hair)
             .frame(height: 0.5)
-            .padding(.horizontal, 18)
+            .padding(.horizontal, 20)
     }
 
     private var secondTitle: String {
