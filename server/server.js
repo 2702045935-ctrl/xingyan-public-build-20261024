@@ -31117,6 +31117,8 @@ async function handleHttpRequest(req, res) {
       || parsed.pathname === '/__shard/friend-cache'
       || parsed.pathname === '/__shard/friend-removal'
       || parsed.pathname === '/__shard/friend-upsert'
+      || parsed.pathname === '/__shard/relationship-query'
+      || parsed.pathname === '/__shard/relationship-replicate'
       || parsed.pathname === '/__shard/moment-replicate'
       || parsed.pathname === '/__shard/user-export') {
     if (req.method !== 'POST') return fail(res, 405, 'Method Not Allowed');
