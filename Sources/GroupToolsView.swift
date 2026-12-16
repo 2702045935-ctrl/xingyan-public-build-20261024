@@ -1606,7 +1606,7 @@ private struct GroupAlbumView: View {
             }
 
             Section {
-                SwiftUI.PhotosPicker(
+                PhotosUI.PhotosPicker(
                     selection: $pickerItems,
                     maxSelectionCount: 9,
                     matching: .images

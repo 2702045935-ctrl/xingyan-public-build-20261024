@@ -60,5 +60,11 @@ require(
     "group tools must use one guarded state machine, persist only after a "
     "successful send, and process group wire events idempotently",
 )
+require(
+    "PhotosUI.PhotosPicker(" in TOOLS
+    and "SwiftUI.PhotosPicker(" not in TOOLS,
+    "the group album must use the PhotosUI picker rather than the app's "
+    "custom PhotosPicker wrapper",
+)
 
 print("group-info-immersive: passed")
