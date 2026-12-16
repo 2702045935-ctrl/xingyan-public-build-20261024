@@ -1059,7 +1059,9 @@ struct NativeTabBar: UIViewRepresentable {
         } else {
             bar.isTranslucent = false
         }
-        bar.backgroundColor = .clear
+        if #unavailable(iOS 26.0) {
+            bar.backgroundColor = .clear
+        }
         (bar as? CompactDotTabBar)?.clearsNativeBackdrop = false
     }
 
