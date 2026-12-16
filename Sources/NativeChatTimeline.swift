@@ -64,6 +64,7 @@ final class NativeChatTimelineController {
     fileprivate var invalidateSizeHandler: ((String) -> Void)?
     fileprivate var selectionHandler: ((String, Bool) -> Void)?
     fileprivate var selectionModeHandler: ((Bool) -> Void)?
+    fileprivate var reactionHandler: ((String, String) -> Void)?
     fileprivate var frameInWindowHandler: ((String) -> CGRect?)?
 
     @discardableResult
@@ -102,6 +103,10 @@ final class NativeChatTimelineController {
         selectionModeHandler?(enabled)
     }
 
+    func updateReaction(id: String, reaction: String) {
+        reactionHandler?(id, reaction)
+    }
+
     func frameInWindow(for id: String) -> CGRect? {
         frameInWindowHandler?(id)
     }
@@ -116,6 +121,7 @@ final class NativeChatTimelineController {
         invalidateSize: @escaping (String) -> Void,
         updateSelection: @escaping (String, Bool) -> Void,
         selectionMode: @escaping (Bool) -> Void,
+        updateReaction: @escaping (String, String) -> Void,
         frameInWindow: @escaping (String) -> CGRect?
     ) {
         scrollToIDHandler = scrollToID
@@ -126,6 +132,7 @@ final class NativeChatTimelineController {
         invalidateSizeHandler = invalidateSize
         selectionHandler = updateSelection
         selectionModeHandler = selectionMode
+        reactionHandler = updateReaction
         frameInWindowHandler = frameInWindow
     }
 }
@@ -399,6 +406,9 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                 selectionMode: { [weak self] enabled in
                     self?.reflectSelectionMode(enabled)
                 },
+                updateReaction: { [weak self] id, reaction in
+                    self?.reflectReaction(id: id, reaction: reaction)
+                },
                 frameInWindow: { [weak self] id in
                     self?.frameInWindow(for: id)
                 }
@@ -575,6 +585,15 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                 collection.dragDelegate = nil
             }
             collection.layoutIfNeeded()
+        }
+
+        private func reflectReaction(id: String, reaction: String) {
+            guard let collection else { return }
+            for cell in collection.visibleCells.compactMap({
+                $0 as? NativeChatBubbleCell
+            }) where cell.selectionID == id {
+                cell.updateReaction(reaction)
+            }
         }
 
         func collectionView(

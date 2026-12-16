@@ -1413,6 +1413,14 @@ struct ChatDetailView: View {
         _initialCacheReady = State(initialValue: !seed.isEmpty)
         _hiddenMessageIds = State(initialValue: hidden)
         _recalledMessageIds = State(initialValue: recalled)
+        if let data = UserDefaults.standard.data(
+            forKey: "chris.reactions." + chat.id
+        ), let decoded = try? JSONDecoder().decode(
+            [String: String].self,
+            from: data
+        ) {
+            _messageReactions = State(initialValue: decoded)
+        }
         _outbox = State(initialValue: Self.sanitizedOutbox(
             LocalPersistence.loadOutbox(chat.id)
         ).messages)
@@ -1443,6 +1451,7 @@ struct ChatDetailView: View {
 
     @State private var hiddenMessageIds: Set<String> = []
     @State private var recalledMessageIds: Set<String> = []
+    @State private var messageReactions: [String: String] = [:]
 
     @State private var persistTask: Task<Void, Never>?
     @State private var draftSaveTask: Task<Void, Never>?
@@ -1888,6 +1897,11 @@ struct ChatDetailView: View {
             return recalledActions
         }
         var list: [MsgAction] = [
+            MsgAction(
+                key: "react",
+                label: messageReactions[m.id] == nil ? "回应" : "取消回应",
+                icon: "heart.fill"
+            ),
             MsgAction(key: "copy", label: "复制", icon: "doc.on.doc"),
             MsgAction(key: "forward", label: "转发", icon: "arrowshape.turn.up.right")
         ]
@@ -1954,6 +1968,8 @@ struct ChatDetailView: View {
             }
         case "quote":
             quote = m
+        case "react":
+            toggleReaction(m)
         case "recall":
             recall(m)
         case "reedit":
@@ -4488,8 +4504,12 @@ struct ChatDetailView: View {
             newerHistoryCursor = 0
             hiddenMessageIds.removeAll()
             recalledMessageIds.removeAll()
+            messageReactions.removeAll()
             UserDefaults.standard.removeObject(
                 forKey: "chris.recalled." + chat.id
+            )
+            UserDefaults.standard.removeObject(
+                forKey: "chris.reactions." + chat.id
             )
             UserDefaults.standard.removeObject(forKey: deletedMessageKey)
             rebuildIndex()
@@ -5051,6 +5071,7 @@ struct ChatDetailView: View {
                 "message",
                 String(describing: message),
                 asrCache[message.id] ?? "",
+                "reaction:\(messageReactions[message.id] ?? "")",
                 selectMode ? "selection-mode" : "",
                 senderNameFor(message),
                 senderAvatarFor(message),
@@ -5146,6 +5167,16 @@ struct ChatDetailView: View {
             },
             onOpenQuote: { [self] quote in
                 quoteInspect = quoteInspectItem(for: quote)
+            },
+            onSwipeReply: { [self] id in
+                if let message = messages.first(where: { $0.id == id }) {
+                    quote = message
+                }
+            },
+            onDoubleTap: { [self] id in
+                if let message = messages.first(where: { $0.id == id }) {
+                    toggleReaction(message)
+                }
             }
         )
         return cell
@@ -5343,6 +5374,8 @@ struct ChatDetailView: View {
         )
         model.selected = selected.contains(message.id)
         model.selectionMode = selectMode
+        model.canReply = !message.isRecalled
+        model.reaction = messageReactions[message.id] ?? ""
         model.deliveryText = mine
             ? deliveryState(for: message).accessibilityText
             : ""
@@ -10834,6 +10867,28 @@ struct ChatDetailView: View {
 
     private func canRecall(_ message: Message) -> Bool {
         !message.isRecalled && !message.id.isEmpty
+    }
+
+    private func toggleReaction(_ message: Message) {
+        guard !message.isRecalled, !message.id.isEmpty else { return }
+        var next = messageReactions
+        if next[message.id] == "❤️" {
+            next.removeValue(forKey: message.id)
+        } else {
+            next[message.id] = "❤️"
+        }
+        messageReactions = next
+        if let data = try? JSONEncoder().encode(next) {
+            UserDefaults.standard.set(
+                data,
+                forKey: "chris.reactions." + chat.id
+            )
+        }
+        nativeMessageController.updateReaction(
+            id: message.id,
+            reaction: next[message.id] ?? ""
+        )
+        SystemHaptics.light()
     }
 
     private func markMessageRecalledLocally(_ messageId: String) {

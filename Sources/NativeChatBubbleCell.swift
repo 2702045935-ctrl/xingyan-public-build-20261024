@@ -47,6 +47,8 @@ struct NativeChatBubbleModel {
     var progress: Double?
     var selected = false
     var selectionMode = false
+    var canReply = false
+    var reaction = ""
     var deliveryText = ""
     var failed = false
     var failureText = ""
@@ -96,6 +98,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private let galleryViews = (0..<4).map { _ in UIImageView() }
     private let selectionView = UIImageView()
     private let selectionHitView = UIView()
+    private let replyHint = UIImageView()
+    private let reactionPill = UIView()
+    private let reactionLabel = UILabel()
     private let iconView = UIImageView()
     private let cardFooter = UIView()
     private let cardFooterSeparator = UIView()
@@ -131,6 +136,26 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private var onAvatarDoubleTap: ((String) -> Void)?
     private var onOpenURL: ((URL) -> Void)?
     private var onOpenQuote: ((NativeChatQuoteModel) -> Void)?
+    private var onSwipeReply: ((String) -> Void)?
+    private var onDoubleTap: ((String) -> Void)?
+    private lazy var swipeReply: UISwipeGestureRecognizer = {
+        let gesture = UISwipeGestureRecognizer(
+            target: self,
+            action: #selector(handleSwipeReply)
+        )
+        gesture.direction = .right
+        gesture.cancelsTouchesInView = true
+        return gesture
+    }()
+    private lazy var doubleTap: UITapGestureRecognizer = {
+        let gesture = UITapGestureRecognizer(
+            target: self,
+            action: #selector(handleDoubleTap)
+        )
+        gesture.numberOfTapsRequired = 2
+        gesture.cancelsTouchesInView = true
+        return gesture
+    }()
 
     override var isHighlighted: Bool {
         get { false }
@@ -224,6 +249,22 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         selectionHitView.backgroundColor = .clear
         selectionHitView.isHidden = true
         selectionHitView.isUserInteractionEnabled = false
+        replyHint.image = UIImage(systemName: "arrowshape.turn.up.left.fill")
+        replyHint.tintColor = UIColor(ChatTheme.link)
+        replyHint.contentMode = .scaleAspectFit
+        replyHint.alpha = 0
+        replyHint.isUserInteractionEnabled = false
+        reactionPill.isHidden = true
+        reactionPill.isUserInteractionEnabled = false
+        reactionPill.backgroundColor = UIColor.secondarySystemGroupedBackground
+        reactionPill.layer.cornerRadius = 11
+        reactionPill.layer.cornerCurve = .continuous
+        reactionPill.layer.borderWidth = 0.6
+        reactionPill.layer.borderColor = UIColor.separator.withAlphaComponent(0.28).cgColor
+        reactionLabel.font = .systemFont(ofSize: 13)
+        reactionLabel.textAlignment = .center
+        reactionLabel.text = "❤️"
+        reactionPill.addSubview(reactionLabel)
 
         mediaShade.isUserInteractionEnabled = false
         mediaShade.clipsToBounds = true
@@ -368,9 +409,11 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         contentView.addSubview(nameLabel)
         contentView.addSubview(systemLabel)
         contentView.addSubview(selectionView)
+        contentView.addSubview(replyHint)
         contentView.addSubview(bubbleView)
         contentView.addSubview(asrLabel)
         contentView.addSubview(statusLabel)
+        contentView.addSubview(reactionPill)
         contentView.addSubview(selectionHitView)
         galleryDeckBacks.forEach { bubbleView.addSubview($0) }
         bubbleView.addSubview(imageView)
@@ -397,6 +440,11 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
 
         let tap = UITapGestureRecognizer(target: self, action: #selector(handleTap))
         bubbleView.addGestureRecognizer(tap)
+        doubleTap.isEnabled = false
+        bubbleView.addGestureRecognizer(doubleTap)
+        tap.require(toFail: doubleTap)
+        swipeReply.isEnabled = false
+        bubbleView.addGestureRecognizer(swipeReply)
         let quoteTap = UITapGestureRecognizer(
             target: self,
             action: #selector(handleQuoteTap)
@@ -457,6 +505,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         contentView.alpha = 1
         bubbleView.transform = .identity
         bubbleView.alpha = 1
+        replyHint.alpha = 0
+        reactionPill.isHidden = true
         bubbleView.layer.removeAllAnimations()
         model = nil
         imageToken = UUID()
@@ -473,6 +523,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         onAvatarDoubleTap = nil
         onOpenURL = nil
         onOpenQuote = nil
+        onSwipeReply = nil
+        onDoubleTap = nil
         avatarView.invalidate()
     }
 
@@ -530,7 +582,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         onAvatarTap: @escaping (String) -> Void,
         onAvatarDoubleTap: @escaping (String) -> Void,
         onOpenURL: @escaping (URL) -> Void,
-        onOpenQuote: @escaping (NativeChatQuoteModel) -> Void
+        onOpenQuote: @escaping (NativeChatQuoteModel) -> Void,
+        onSwipeReply: @escaping (String) -> Void,
+        onDoubleTap: @escaping (String) -> Void
     ) {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -544,6 +598,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         self.onAvatarDoubleTap = onAvatarDoubleTap
         self.onOpenURL = onOpenURL
         self.onOpenQuote = onOpenQuote
+        self.onSwipeReply = onSwipeReply
+        self.onDoubleTap = onDoubleTap
         overrideUserInterfaceStyle = dark ? .dark : .light
         contentView.overrideUserInterfaceStyle = dark ? .dark : .light
         iconView.layer.shadowOpacity = 0
@@ -659,6 +715,19 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         selectionHitView.isHidden = !model.selectionMode
         selectionHitView.isUserInteractionEnabled = model.selectionMode
         selectionHitView.accessibilityElementsHidden = !model.selectionMode
+        swipeReply.isEnabled = model.canReply && !model.selectionMode
+        doubleTap.isEnabled = model.canReply && !model.selectionMode
+            && model.style == .text
+        bubbleView.transform = .identity
+        replyHint.alpha = 0
+        reactionPill.isHidden = model.reaction.isEmpty
+        reactionLabel.text = model.reaction
+        reactionPill.layer.borderColor = UIColor.separator
+            .resolvedColor(with: UITraitCollection(
+                userInterfaceStyle: dark ? .dark : .light
+            ))
+            .withAlphaComponent(0.28)
+            .cgColor
         statusLabel.text = model.failed
             ? (model.failureText.isEmpty ? Tr("发送失败 · 长按重试") : model.failureText)
             : model.deliveryText
@@ -1016,6 +1085,28 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         bubbleView.frame = layout.bubbleFrame
         selectionView.frame = layout.selectionFrame
         selectionHitView.frame = contentView.bounds
+        let hintSide: CGFloat = 22
+        replyHint.frame = CGRect(
+            x: model.mine
+                ? max(8, layout.bubbleFrame.minX - hintSide - 8)
+                : layout.bubbleFrame.minX + 6,
+            y: layout.bubbleFrame.midY - hintSide / 2,
+            width: hintSide,
+            height: hintSide
+        )
+        if !model.reaction.isEmpty {
+            let pillSize = CGSize(width: 34, height: 22)
+            reactionPill.frame = CGRect(
+                x: model.mine
+                    ? layout.bubbleFrame.maxX - pillSize.width
+                    : layout.bubbleFrame.minX + 8,
+                y: min(contentView.bounds.maxY - pillSize.height - 1,
+                       layout.bubbleFrame.maxY - 8),
+                width: pillSize.width,
+                height: pillSize.height
+            )
+            reactionLabel.frame = reactionPill.bounds
+        }
         statusLabel.frame = layout.statusFrame
         asrLabel.frame = layout.asrFrame
 
@@ -2539,6 +2630,27 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         CATransaction.commit()
     }
 
+    func updateReaction(_ reaction: String) {
+        let wasEmpty = (model?.reaction ?? "").isEmpty
+        model?.reaction = reaction
+        reactionLabel.text = reaction
+        reactionPill.isHidden = reaction.isEmpty
+        guard !reaction.isEmpty else { return }
+        setNeedsLayout()
+        if wasEmpty, !UIAccessibility.isReduceMotionEnabled {
+            reactionPill.transform = CGAffineTransform(scaleX: 0.72, y: 0.72)
+            UIView.animate(
+                withDuration: 0.28,
+                delay: 0,
+                usingSpringWithDamping: 0.62,
+                initialSpringVelocity: 0.5,
+                options: [.allowUserInteraction, .beginFromCurrentState]
+            ) {
+                self.reactionPill.transform = .identity
+            }
+        }
+    }
+
     func setSelectionMode(_ enabled: Bool) {
         model?.selectionMode = enabled
         if !enabled {
@@ -2562,6 +2674,53 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 selectionView.image = nil
             }
             CATransaction.commit()
+        }
+        swipeReply.isEnabled = !enabled && model?.canReply == true
+        doubleTap.isEnabled = !enabled && model?.canReply == true
+            && model?.style == .text
+    }
+
+    @objc private func handleDoubleTap() {
+        guard model?.selectionMode != true, let id = model?.id else { return }
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        onDoubleTap?(id)
+    }
+
+    @objc private func handleSwipeReply() {
+        guard model?.selectionMode != true,
+              model?.canReply == true,
+              let id = model?.id else { return }
+        UISelectionFeedbackGenerator().selectionChanged()
+        let shift: CGFloat = model?.mine == true ? 14 : 32
+        bubbleView.layer.removeAllAnimations()
+        bubbleView.transform = .identity
+        replyHint.alpha = 0
+        UIView.animate(
+            withDuration: 0.16,
+            delay: 0,
+            options: [.allowUserInteraction, .beginFromCurrentState, .curveEaseOut]
+        ) {
+            self.bubbleView.transform = CGAffineTransform(
+                translationX: shift,
+                y: 0
+            )
+            self.replyHint.alpha = 1
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { [weak self] in
+            guard let self,
+                  self.model?.id == id,
+                  self.model?.canReply == true else { return }
+            self.onSwipeReply?(id)
+            UIView.animate(
+                withDuration: 0.32,
+                delay: 0,
+                usingSpringWithDamping: 0.68,
+                initialSpringVelocity: 0.4,
+                options: [.allowUserInteraction, .beginFromCurrentState]
+            ) {
+                self.bubbleView.transform = .identity
+                self.replyHint.alpha = 0
+            }
         }
     }
 

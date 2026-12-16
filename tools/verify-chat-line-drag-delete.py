@@ -134,5 +134,24 @@ require(
     "python3 tools/verify-chat-line-drag-delete.py" in WORKFLOW,
     "the LINE drag-delete regression must be part of the iOS build gate",
 )
+require(
+    "UISwipeGestureRecognizer(" in CELL
+    and "private func handleSwipeReply()" in CELL
+    and "gesture.numberOfTapsRequired = 2" in CELL
+    and "private func handleDoubleTap()" in CELL
+    and "func updateReaction(_ reaction: String)" in CELL
+    and "reactionPill" in CELL
+    and "@State private var messageReactions: [String: String] = [:]" in CHAT
+    and "private func toggleReaction(_ message: Message)" in CHAT
+    and '"chris.reactions." + chat.id' in CHAT
+    and 'case "react":\n            toggleReaction(m)' in CHAT
+    and "onSwipeReply: { [self] id in" in CHAT
+    and "onDoubleTap: { [self] id in" in CHAT
+    and "func updateReaction(id: String, reaction: String)" in TIMELINE
+    and "reflectReaction(id: id, reaction: reaction)" in TIMELINE,
+    "LINE parity interactions must include native right-swipe quote reply, "
+    "double-tap heart reaction and persisted reaction state without touching "
+    "the message history kernel",
+)
 
 print("chat-line-drag-delete: passed")
