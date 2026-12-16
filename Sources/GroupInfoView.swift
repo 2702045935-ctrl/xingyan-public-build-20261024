@@ -164,6 +164,7 @@ struct GroupInfoView: View {
     @State private var showSearch = false
     @State private var showAllMembers = false
     @State private var showComplaint = false
+    @State private var activeGroupTool: GroupToolKind?
 
     @State private var showGroupTheme = false
     @State private var showQR = false
@@ -247,6 +248,15 @@ struct GroupInfoView: View {
         return "群主"
     }
 
+    private var groupToolUserName: String {
+        let name = (app.me?.name ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        if !name.isEmpty { return name }
+        let username = (app.me?.username ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return username.isEmpty ? Tr("我") : username
+    }
+
     private var createdText: String {
         guard createdAt.count >= 10 else { return "" }
         let y = createdAt.prefix(4)
@@ -321,6 +331,23 @@ struct GroupInfoView: View {
                 .environmentObject(app)
         }
         .navigationDestination(isPresented: $showQR) { GroupQRView(chat: liveChat) }
+        .navigationDestination(isPresented: Binding(
+            get: { activeGroupTool != nil },
+            set: { if !$0 { activeGroupTool = nil } }
+        )) {
+            if let tool = activeGroupTool {
+                GroupToolScreen(
+                    chat: liveChat,
+                    tool: tool,
+                    isOwner: isOwner,
+                    memberCount: max(memberCount, members.count),
+                    userId: app.me?.id ?? "",
+                    userName: groupToolUserName,
+                    onOpenChat: { dismiss() }
+                )
+                .environmentObject(app)
+            }
+        }
         .navigationDestination(isPresented: $showAdd) {
             GroupAddMembersView(chat: chat, existing: members.map { $0.id }) { names in
                 app.show(names.isEmpty
@@ -884,8 +911,11 @@ struct GroupInfoView: View {
                 id: "switches",
                 signature: "\(pinned)-\(muteAll)-\(muted)-\(isOwner)"
             ),
-            NativeStaticItem(id: "tools-title", signature: Tr("聊天工具") + Lang.code),
-            NativeStaticItem(id: "tools", signature: "\(chat.id)-\(Lang.code)"),
+            NativeStaticItem(id: "tools-title", signature: Tr("群工具") + Lang.code),
+            NativeStaticItem(
+                id: "tools",
+                signature: "\(chat.id)-\(isOwner)-\(memberCount)-\(Lang.code)"
+            ),
             NativeStaticItem(id: "actions-title", signature: Tr("操作")),
             NativeStaticItem(id: "danger", signature: "\(isOwner)")
         ]
@@ -909,7 +939,7 @@ struct GroupInfoView: View {
         case "switches":
             switchCard.padding(.horizontal, 14)
         case "tools-title":
-            ChatInfoSectionTitle(text: Tr("聊天工具"))
+            ChatInfoSectionTitle(text: Tr("群工具"))
                 .padding(.horizontal, 14)
         case "tools":
             groupToolCard.padding(.horizontal, 14)
@@ -1341,32 +1371,83 @@ struct GroupInfoView: View {
     }
 
     private var groupToolCard: some View {
-        GroupCard {
-            ChatInfoTextRow(title: Tr("查找聊天记录"), symbol: "magnifyingglass",
-                            symbolTint: AppSemanticColor.accent) { showSearch = true }
-            ChatInfoDivider(inset: 58)
-            ChatInfoTextRow(title: Tr("聊天主题"), symbol: "paintpalette.fill",
-                            symbolTint: AppSemanticColor.accent) { showGroupTheme = true }
-            ChatInfoDivider(inset: 58)
-            ChatInfoTextRow(title: Tr("群语音通话"),
-                            symbol: "phone.fill",
-                            symbolTint: AppSemanticColor.accent) {
-                CallCenter.shared.startGroupCall(chatId: chat.id, title: liveChat.name)
-                dismiss()
+        VStack(spacing: 12) {
+            groupToolsGrid
+            GroupCard {
+                ChatInfoTextRow(title: Tr("查找聊天记录"), symbol: "magnifyingglass",
+                                symbolTint: AppSemanticColor.accent) { showSearch = true }
+                ChatInfoDivider(inset: 58)
+                ChatInfoTextRow(title: Tr("聊天主题"), symbol: "paintpalette.fill",
+                                symbolTint: AppSemanticColor.accent) { showGroupTheme = true }
+                ChatInfoDivider(inset: 58)
+                ChatInfoTextRow(title: Tr("群语音通话"),
+                                symbol: "phone.fill",
+                                symbolTint: AppSemanticColor.accent) {
+                    CallCenter.shared.startGroupCall(chatId: chat.id, title: liveChat.name)
+                    dismiss()
+                }
+                ChatInfoDivider(inset: 58)
+                ChatInfoTextRow(title: Tr("群视频通话"),
+                                symbol: "video.fill",
+                                symbolTint: AppSemanticColor.accent) {
+                    CallCenter.shared.startGroupCall(chatId: chat.id, title: liveChat.name, video: true)
+                    dismiss()
+                }
+                ChatInfoDivider(inset: 58)
+                ChatInfoTextRow(title: Tr("投诉群聊"),
+                                symbol: "exclamationmark.shield.fill",
+                                symbolTint: AppSemanticColor.danger) {
+                    showComplaint = true
+                }
             }
-            ChatInfoDivider(inset: 58)
-            ChatInfoTextRow(title: Tr("群视频通话"),
-                            symbol: "video.fill",
-                            symbolTint: AppSemanticColor.accent) {
-                CallCenter.shared.startGroupCall(chatId: chat.id, title: liveChat.name, video: true)
-                dismiss()
+        }
+    }
+
+    private var groupToolsGrid: some View {
+        LazyVGrid(
+            columns: Array(
+                repeating: GridItem(.flexible(minimum: 0), spacing: 8),
+                count: 4
+            ),
+            spacing: 14
+        ) {
+            ForEach(GroupToolKind.allCases) { tool in
+                Button {
+                    UISelectionFeedbackGenerator().selectionChanged()
+                    activeGroupTool = tool
+                } label: {
+                    VStack(spacing: 7) {
+                        ZStack {
+                            RoundedRectangle(
+                                cornerRadius: 13,
+                                style: .continuous
+                            )
+                            .fill(tool.tint.opacity(0.12))
+                            Image(systemName: tool.symbol)
+                                .font(.system(size: 20, weight: .semibold))
+                                .foregroundStyle(tool.tint)
+                        }
+                        .frame(width: 50, height: 50)
+
+                        Text(tool.title)
+                            .font(pf(11.5, .medium))
+                            .foregroundStyle(C.label)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.78)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(MenuPressStyle())
+                .accessibilityLabel(tool.title)
             }
-            ChatInfoDivider(inset: 58)
-            ChatInfoTextRow(title: Tr("投诉群聊"),
-                            symbol: "exclamationmark.shield.fill",
-                            symbolTint: AppSemanticColor.danger) {
-                showComplaint = true
-            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 16)
+        .background(C.cardBg)
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .stroke(C.hairline.opacity(0.72), lineWidth: 0.6)
         }
     }
 

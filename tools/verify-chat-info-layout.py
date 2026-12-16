@@ -18,7 +18,7 @@ def require(condition: bool, message: str) -> None:
 require(
     "NativeStaticItem(id: \"chat-settings-title\"" in INFO
     and "NativeStaticItem(id: \"tools-title\"" in INFO
-    and "ChatInfoSectionTitle(text: Tr(\"聊天工具\"))" in INFO,
+    and "ChatInfoSectionTitle(text: Tr(\"群工具\"))" in INFO,
     "chat info must use stable native section grouping",
 )
 require(

@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 GROUP = (ROOT / "Sources" / "GroupInfoView.swift").read_text(encoding="utf-8")
+TOOLS = (ROOT / "Sources" / "GroupToolsView.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -35,6 +36,29 @@ require(
 require(
     "python3 tools/verify-group-info-immersive.py" in WORKFLOW,
     "the immersive group information regression must run in the iOS gate",
+)
+require(
+    "private var groupToolsGrid" in GROUP
+    and "ForEach(GroupToolKind.allCases)" in GROUP
+    and "activeGroupTool = tool" in GROUP
+    and "GroupToolScreen(" in GROUP
+    and "enum GroupToolKind: String, CaseIterable" in TOOLS,
+    "group info must expose the complete native group-tool grid and route "
+    "every tool through the shared screen",
+)
+require(
+    TOOLS.count("case ") >= 8
+    and "case loading" in TOOLS
+    and "case ready" in TOOLS
+    and "case submitting(String)" in TOOLS
+    and "case failed(String)" in TOOLS
+    and "guard case .ready = phase else" in TOOLS
+    and "try await API.shared.send" in TOOLS
+    and "try persist(next)" in TOOLS
+    and "state = next" in TOOLS
+    and "processedEvents" in TOOLS,
+    "group tools must use one guarded state machine, persist only after a "
+    "successful send, and process group wire events idempotently",
 )
 
 print("group-info-immersive: passed")
