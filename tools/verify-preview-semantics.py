@@ -119,12 +119,12 @@ require(
     "conversation preview semantics regression must run in the iOS gate",
 )
 require(
-    "private func sanitizedPreviewText(" in CHATS
+    "fileprivate func sanitizedPreviewText(" in CHATS
     and "private static let protocolPreviewKinds: Set<String>" in CHATS
-    and "private func previewCodeToken(" in CHATS
-    and "private func splitPreviewPrefix(" in CHATS
+    and "fileprivate func previewCodeToken(" in CHATS
+    and "fileprivate func splitPreviewPrefix(" in CHATS
     and "let sanitized = sanitizedPreviewText(value, kind: kind)" in CHATS
-    and "let value = sanitizedPreviewText(input, kind: kind)" in CHATS
+    and "let value = row.sanitizedPreviewText(input, kind: kind)" in CHATS
     and "caseInsensitiveCompare(\"[object Object]\") == .orderedSame" in CHATS
     and "case \"mall\": return sessionCopy(zh: \"[商品]\", en: \"[Product]\", ru: \"[Товар]\")"
     in CHATS,

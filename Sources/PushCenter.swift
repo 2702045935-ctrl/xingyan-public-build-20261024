@@ -136,9 +136,10 @@ final class HomeShortcutCenter {
         UIApplication.shared.shortcutItems = HomeShortcutAction.allCases.map {
             UIApplicationShortcutItem(
                 type: $0.type,
-                title: $0.title,
-                subtitle: $0.subtitle,
-                icon: $0.icon
+                localizedTitle: $0.title,
+                localizedSubtitle: $0.subtitle,
+                icon: $0.icon,
+                userInfo: nil
             )
         }
     }

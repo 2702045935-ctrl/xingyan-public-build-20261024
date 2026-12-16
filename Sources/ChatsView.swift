@@ -508,7 +508,7 @@ struct ChatRow: View, Equatable {
         )).foregroundColor(ChatListVisual.previewAccentInk) + body
     }
 
-    private func sessionCopy(zh: String, en: String, ru: String) -> String {
+    fileprivate func sessionCopy(zh: String, en: String, ru: String) -> String {
         if Lang.isRussian { return ru }
         if Lang.isEnglish { return en }
         return zh
@@ -568,7 +568,7 @@ struct ChatRow: View, Equatable {
         "transfer", "redpacket", "gift", "pat", "system", "sticker"
     ]
 
-    private func sanitizedPreviewText(
+    fileprivate func sanitizedPreviewText(
         _ input: String,
         kind: String,
         depth: Int = 0
@@ -610,7 +610,7 @@ struct ChatRow: View, Equatable {
         return trimmed
     }
 
-    private func previewJSONObject(_ value: String) -> [String: Any]? {
+    fileprivate func previewJSONObject(_ value: String) -> [String: Any]? {
         guard value.first == "{"
                 || value.first == "["
                 || value.hasPrefix("\"[") else {
@@ -629,7 +629,7 @@ struct ChatRow: View, Equatable {
         return nil
     }
 
-    private func previewText(
+    fileprivate func previewText(
         from object: [String: Any],
         kind: String,
         depth: Int
@@ -662,7 +662,7 @@ struct ChatRow: View, Equatable {
         return fallbackPreview(kind.isEmpty ? "message" : kind)
     }
 
-    private func previewCodeToken(_ value: String, kind: String) -> String? {
+    fileprivate func previewCodeToken(_ value: String, kind: String) -> String? {
         let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
         var token = trimmed
         if trimmed.first == "[", trimmed.last == "]" {
@@ -694,7 +694,7 @@ struct ChatRow: View, Equatable {
         return lower
     }
 
-    private func splitPreviewPrefix(_ value: String) -> (String, String)? {
+    fileprivate func splitPreviewPrefix(_ value: String) -> (String, String)? {
         guard let separator = value.firstIndex(where: {
             $0 == "：" || $0 == ":"
         }) else { return nil }
@@ -762,7 +762,7 @@ struct ChatRow: View, Equatable {
         "对方无应答": ("对方无应答", "No answer", "Нет ответа")
     ]
 
-    private func localizedGeneratedPreview(_ value: String) -> String {
+    fileprivate func localizedGeneratedPreview(_ value: String) -> String {
         for draftPrefix in ["草稿：", "草稿:"] where value.hasPrefix(draftPrefix) {
             let content = String(value.dropFirst(draftPrefix.count))
             return sessionCopy(zh: "[草稿] ", en: "[Draft] ", ru: "[Черновик] ") + content
@@ -866,7 +866,7 @@ struct ChatRow: View, Equatable {
     ]
 
     /// 旧服务端或实时推送偶尔只带 kind 不带 preview，列表仍按微信占位。
-    private func fallbackPreview(_ kind: String) -> String {
+    fileprivate func fallbackPreview(_ kind: String) -> String {
         switch kind {
         case "sticker": return sessionCopy(zh: "[动画表情]", en: "[Animated Sticker]", ru: "[Анимированный стикер]")
         case "image", "images": return sessionCopy(zh: "[图片]", en: "[Photo]", ru: "[Фото]")
@@ -3246,7 +3246,9 @@ struct ChatsView: View {
                                       ru: "\(count) подключений Xingyan")
             }
         }
-        preview = normalizedConversationLine(nativeLocalizedPreview(preview, kind: kind))
+        preview = normalizedConversationLine(
+            nativeLocalizedPreview(preview, kind: kind, chat: chat)
+        )
         if preview.isEmpty {
             preview = nativeEmptyPreview(chat)
         }
@@ -3379,21 +3381,26 @@ struct ChatsView: View {
         return "♪ " + body + (artist.isEmpty ? "" : " · " + artist)
     }
 
-    private func nativeLocalizedPreview(_ input: String, kind: String) -> String {
+    private func nativeLocalizedPreview(
+        _ input: String,
+        kind: String,
+        chat: Chat
+    ) -> String {
+        let row = ChatRow(chat: chat, app: app)
         if kind == "chat_record"
             || ChatRecordSnapshot.compatible(kind: kind, content: input) != nil {
-            return sessionCopy(
+            return row.sessionCopy(
                 zh: "聊天记录",
                 en: "Chat history",
                 ru: "История чата"
             )
         }
-        let value = sanitizedPreviewText(input, kind: kind)
+        let value = row.sanitizedPreviewText(input, kind: kind)
         if kind == "sticker" {
             let clean = value.trimmingCharacters(in: .whitespacesAndNewlines)
             if clean.isEmpty || clean == "sticker" || clean == "[动画表情]"
                 || clean.contains("/") || clean.lowercased().hasSuffix(".gif") {
-                return sessionCopy(
+                return row.sessionCopy(
                     zh: "[动画表情]",
                     en: "[Animated Sticker]",
                     ru: "[Анимированный стикер]"
@@ -3402,15 +3409,15 @@ struct ChatsView: View {
         }
         if value.isEmpty {
             return kind.isEmpty
-                ? sessionCopy(
+                ? row.sessionCopy(
                     zh: "新的会话",
                     en: "New conversation",
                     ru: "Новый чат"
                 )
-                : fallbackPreview(kind)
+                : row.fallbackPreview(kind)
         }
         guard Lang.isEnglish || Lang.isRussian else { return value }
-        return localizedGeneratedPreview(value)
+        return row.localizedGeneratedPreview(value)
     }
 
     private func nativeEmptyPreview(_ chat: Chat) -> String {
