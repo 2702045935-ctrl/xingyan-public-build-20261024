@@ -6,6 +6,9 @@ ROOT = Path(__file__).resolve().parents[1]
 THEMES = (ROOT / "Sources" / "ChatThemes.swift").read_text(encoding="utf-8")
 CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+NATIVE_BUBBLE = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(
+    encoding="utf-8"
+)
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -31,9 +34,12 @@ require(
     and "case .whatsapp: return Color.dyn(0x151515, 0x151515)" in THEMES
     and "static var mineInk: Color { preset.mineInk }" in CHAT
     and "mine ? ChatTheme.mineInk : ChatTheme.ink" in CHAT
-    and "? UIColor(ChatTheme.mineInk)" in (
-        ROOT / "Sources" / "NativeChatBubbleCell.swift"
-    ).read_text(encoding="utf-8"),
+    and "? UIColor(ChatTheme.mineInk)" in NATIVE_BUBBLE
+    and "private let bubbleSheenLayer = CAGradientLayer()" in NATIVE_BUBBLE
+    and "bubbleSheenMask.path = path.cgPath" in NATIVE_BUBBLE
+    and "subtleBubbleBorder" in NATIVE_BUBBLE
+    and "bubbleLayer.lineWidth" in NATIVE_BUBBLE
+    and "UIBezierPath(\n            roundedRect: bubbleView.bounds," in NATIVE_BUBBLE,
     "highlighter yellow sent bubbles must use readable black text in native and SwiftUI rows",
 )
 require(

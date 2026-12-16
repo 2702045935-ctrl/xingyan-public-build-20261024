@@ -76,6 +76,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private let nameLabel = UILabel()
     private let bubbleView = UIView()
     private let bubbleLayer = CAShapeLayer()
+    private let bubbleSheenLayer = CAGradientLayer()
+    private let bubbleSheenMask = CAShapeLayer()
     private let quoteContainer = UIView()
     private let quoteAccent = UIView()
     private let quoteGlyph = UIImageView()
@@ -161,7 +163,15 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         nameLabel.numberOfLines = 0
         nameLabel.lineBreakMode = .byCharWrapping
 
+        bubbleSheenLayer.type = .axial
+        bubbleSheenLayer.startPoint = CGPoint(x: 0.5, y: 0)
+        bubbleSheenLayer.endPoint = CGPoint(x: 0.5, y: 1)
+        bubbleSheenLayer.locations = [0, 0.44, 0.72, 1]
+        bubbleSheenMask.fillColor = UIColor.black.cgColor
+        bubbleSheenLayer.mask = bubbleSheenMask
+        bubbleSheenLayer.isHidden = true
         bubbleView.layer.addSublayer(bubbleLayer)
+        bubbleView.layer.addSublayer(bubbleSheenLayer)
         bubbleView.clipsToBounds = false
         quoteContainer.clipsToBounds = true
         quoteContainer.layer.cornerRadius = 10
@@ -504,6 +514,10 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             quoteTextLabel.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(
                 for: .systemFont(ofSize: 12.5, weight: .regular)
             )
+            setNeedsLayout()
+        }
+        if previousTraitCollection?.userInterfaceStyle
+            != traitCollection.userInterfaceStyle {
             setNeedsLayout()
         }
     }
@@ -1021,17 +1035,31 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 model.mine ? ChatTheme.bubbleMine : ChatTheme.bubbleOther
             ).cgColor
         }
+        let dark = traitCollection.userInterfaceStyle == .dark
+        let subtleBubbleBorder: UIColor = model.mine
+            ? UIColor.black.withAlphaComponent(dark ? 0.14 : 0.065)
+            : (dark
+                ? UIColor.white.withAlphaComponent(0.065)
+                : UIColor.black.withAlphaComponent(0.075))
         bubbleLayer.strokeColor = model.style == .pat
             ? resolvedPatBorder.cgColor
             : (model.style == .card
                 ? UIColor(ChatMessageSurface.cardBorder)
                     .withAlphaComponent(0.82).cgColor
-                : UIColor.clear.cgColor)
+                : ((model.style == .text
+                    || model.style == .audio
+                    || model.style == .file)
+                    ? subtleBubbleBorder.cgColor
+                    : UIColor.clear.cgColor))
         bubbleLayer.lineWidth = model.style == .pat
             ? 0.55
             : (model.style == .card
                 ? (model.chatRecord ? 0.7 : 0.55)
-                : 0)
+                : ((model.style == .text
+                    || model.style == .audio
+                    || model.style == .file)
+                    ? 0.5
+                    : 0))
         let radius: CGFloat = model.style == .audio || model.style == .pat
             ? bubbleView.bounds.height / 2
             : (model.style == .card
@@ -1042,6 +1070,35 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             cornerRadius: min(radius, bubbleView.bounds.height / 2)
         )
         bubbleLayer.path = path.cgPath
+
+        let usesSurfacePolish = model.style == .text
+            || model.style == .audio
+            || model.style == .file
+            || model.style == .card
+        bubbleSheenLayer.isHidden = !usesSurfacePolish
+        if usesSurfacePolish {
+            bubbleSheenLayer.frame = bubbleView.bounds
+            bubbleSheenMask.frame = bubbleView.bounds
+            bubbleSheenMask.path = path.cgPath
+            let highlight: UIColor
+            let shade: UIColor
+            if model.mine {
+                highlight = UIColor.white.withAlphaComponent(dark ? 0.15 : 0.19)
+                shade = UIColor.black.withAlphaComponent(dark ? 0.08 : 0.045)
+            } else if dark {
+                highlight = UIColor.white.withAlphaComponent(0.055)
+                shade = UIColor.black.withAlphaComponent(0.14)
+            } else {
+                highlight = UIColor.white.withAlphaComponent(0.28)
+                shade = UIColor.black.withAlphaComponent(0.035)
+            }
+            bubbleSheenLayer.colors = [
+                highlight.cgColor,
+                UIColor.clear.cgColor,
+                UIColor.clear.cgColor,
+                shade.cgColor
+            ]
+        }
 
         let inset: CGFloat = 12
         let inner = bubbleView.bounds.insetBy(dx: inset, dy: 10)
