@@ -2408,6 +2408,9 @@ struct ChatDetailView: View {
     @ObservedObject private var recentPhotos = RecentPhotoStore.shared
     @ObservedObject private var realtime = Realtime.shared
     @State private var lastRealtimeEventTick = 0
+    @State private var stickerEffectPlayback: StickerEffectPlayback?
+    @State private var stickerEffectSeenIDs: Set<String> = []
+    @State private var stickerEffectSeenOrder: [String] = []
     @ObservedObject private var recorder = VoiceRecorder.shared
 
     @State private var pressStart: Date?
@@ -4485,6 +4488,15 @@ struct ChatDetailView: View {
 
     var body: some View {
         AnyView(chatDetailCovers)
+        .overlay {
+            if let playback = stickerEffectPlayback {
+                StickerEffectOverlay(playback: playback) { finished in
+                    guard stickerEffectPlayback?.id == finished else { return }
+                    stickerEffectPlayback = nil
+                }
+                .allowsHitTesting(false)
+            }
+        }
         .task(id: chat.id) {
             HitchWatch.shared.start("聊天页")
             app.markChatReadLocally(chat.id)
@@ -5963,6 +5975,7 @@ struct ChatDetailView: View {
 
         if ev.type == "message", ev.chatId == chat.id, let message = ev.message {
             upsertVisibleMessage(message)
+            playIncomingStickerEffectIfNeeded(message)
             if message.kindName == "announce" {
                 receiveLiveAnnouncement(message)
             }
@@ -9188,7 +9201,51 @@ struct ChatDetailView: View {
 
         SystemHaptics.soft()
         MessageSendSound.play()
+        if kind == "text" || kind == "sticker" {
+            playStickerFullscreenEffect(
+                raw: content,
+                stickerPath: kind == "sticker"
+            )
+        }
         Task { await flushOutbox() }
+    }
+
+    private func playStickerFullscreenEffect(
+        raw: String,
+        stickerPath: Bool
+    ) {
+        guard !reduceMotion,
+              let effect = StickerFullscreenEffect.detect(
+                  in: raw,
+                  stickerPath: stickerPath
+              ) else { return }
+        stickerEffectPlayback = StickerEffectPlayback(effect: effect)
+    }
+
+    private func playIncomingStickerEffectIfNeeded(_ message: Message) {
+        guard !reduceMotion,
+              !message.isRecalled,
+              message.senderId != myId,
+              message.kindName == "text" || message.kindName == "sticker",
+              let effect = StickerFullscreenEffect.detect(
+                  in: message.body,
+                  stickerPath: message.kindName == "sticker"
+              ) else { return }
+
+        let key = message.id.isEmpty
+            ? "\(message.senderId ?? "")-\(message.seq ?? 0)-\(message.body)"
+            : message.id
+        guard stickerEffectSeenIDs.insert(key).inserted else { return }
+        stickerEffectSeenOrder.append(key)
+        if stickerEffectSeenOrder.count > 256 {
+            let overflow = stickerEffectSeenOrder.count - 256
+            let expired = stickerEffectSeenOrder.prefix(overflow)
+            stickerEffectSeenOrder.removeFirst(overflow)
+            for old in expired {
+                stickerEffectSeenIDs.remove(old)
+            }
+        }
+        stickerEffectPlayback = StickerEffectPlayback(effect: effect)
     }
 
     @MainActor
