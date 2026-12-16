@@ -12,6 +12,15 @@ WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
 PREPARER = (ROOT / "tools" / "prepare-liquid-icon.sh").read_text(encoding="utf-8")
+PACKAGE = (ROOT / "tools" / "build-liquid-icon-package.py").read_text(
+    encoding="utf-8"
+)
+ASSETS = (ROOT / "tools" / "build-liquid-icon-assets.py").read_text(
+    encoding="utf-8"
+)
+GENERATOR = (ROOT / "tools" / "generate-star-orbit-icon.py").read_text(
+    encoding="utf-8"
+)
 INFO = (ROOT / "Info.plist").read_text(encoding="utf-8")
 
 
@@ -42,6 +51,18 @@ require(
     and "tools/build-liquid-icon-assets.py" not in PREPARER
     and (ROOT / "tools" / "build-liquid-icon-assets.py").is_file(),
     "raster generation stays reproducible without adding build-machine dependencies",
+)
+require(
+    'p3("#58E0B2")' in PACKAGE
+    and 'p3("#1677D9")' in PACKAGE
+    and 'p3("#168C83")' in PACKAGE
+    and 'p3("#0E337D")' in PACKAGE
+    and 'compose("#58E0B2", "#1677D9", "#FFD96A", 96)' in ASSETS
+    and 'compose("#168C83", "#0E337D", "#E8B44C", 64)' in ASSETS
+    and "(4, 92, 111, 255)" in GENERATOR
+    and "(255, 213, 105, 232)" in GENERATOR,
+    "the liquid icon must keep the sunny aqua-to-sky palette, warm sunlight "
+    "accents and deep-teal eye detail",
 )
 for name in (
     "app-icon-liquid-orbit-1024.png",
@@ -90,7 +111,8 @@ with tempfile.TemporaryDirectory() as temp:
     require(
         group.get("lighting") == "individual"
         and group.get("specular") is True
-        and group.get("shadow", {}).get("kind") == "layer-color",
+        and group.get("shadow", {}).get("kind") == "layer-color"
+        and group.get("shadow", {}).get("opacity") == 0.36,
         "system specular lighting and depth shadow must stay enabled",
     )
     require(

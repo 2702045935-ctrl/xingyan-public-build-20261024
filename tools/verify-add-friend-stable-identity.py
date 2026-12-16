@@ -34,6 +34,19 @@ require(
     "a committed friend request must dismiss immediately and refresh chats in the background",
 )
 require(
+    "List {" in sheet
+    and ".listStyle(.insetGrouped)" in sheet
+    and "AppSemanticColor.highlight" in sheet
+    and ".tint(AppSemanticColor.highlight)" in sheet
+    and "TextField(\"\", text: $note, axis: .vertical)" in sheet
+    and ".lineLimit(3...6)" in sheet
+    and "Color.accentColor" not in sheet
+    and "C.green" not in sheet
+    and "C.orange" not in sheet,
+    "the friend request sheet must use the native grouped hierarchy and "
+    "explicit jade action color without inheriting orange accents",
+)
+require(
     "private var addFriendHero: some View" in PROFILE
     and "private var recentSearchSection: some View" in PROFILE
     and "friend.recentSearches" in PROFILE

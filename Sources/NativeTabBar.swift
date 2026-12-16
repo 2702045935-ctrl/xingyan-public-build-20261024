@@ -4,7 +4,7 @@ import UIKit
 private enum NativeTabBarVisual {
     static var normalInk: Color { Color.dyn(0x74787F, 0x8E8E93) }
     static var selectedInk: Color { AppSemanticColor.highlight }
-    static let badge = ChatNotificationVisual.ui
+    static let badge = UIColor.systemRed
 }
 
 private enum NativeTabGlyph {
@@ -496,7 +496,7 @@ private final class CompactDotTabBar: UITabBar, UIGestureRecognizerDelegate {
         _ gestureRecognizer: UIGestureRecognizer,
         shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
     ) -> Bool {
-        gestureRecognizer === dockPan || other === dockPan
+        true
     }
 
     @objc private func handleDockPan(_ gesture: UIPanGestureRecognizer) {
@@ -938,19 +938,21 @@ struct SolidNativeTabBar: View {
     private func badgeView(_ index: Int) -> some View {
         if index == 0, badge > 0 {
             Text(UnreadBadgeText.value(badge))
-                .font(.system(size: 9, weight: .bold, design: .rounded))
+                .font(.system(size: 11.5, weight: .semibold))
                 .foregroundStyle(.white)
-                .padding(.horizontal, 4)
-                .frame(minWidth: 15, minHeight: 15)
+                .monospacedDigit()
+                .tracking(UnreadBadgeText.isOverflow(badge) ? -0.7 : 0)
+                .padding(.horizontal, badge > 9 ? 5 : 0)
+                .frame(minWidth: 18, minHeight: 18)
                 .background(Capsule().fill(Color(uiColor: NativeTabBarVisual.badge)))
-                .offset(x: 7, y: -4)
+                .offset(x: 7, y: -5)
         } else if (index == 1 && contactsDot)
                     || (index == 3 && momentsDot)
                     || (index == 4 && meDot) {
             Circle()
                 .fill(Color(uiColor: NativeTabBarVisual.badge))
-                .frame(width: 7, height: 7)
-                .offset(x: 3, y: -1)
+                .frame(width: 8, height: 8)
+                .offset(x: 4, y: -1)
         }
     }
 

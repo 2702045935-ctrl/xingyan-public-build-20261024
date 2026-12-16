@@ -1694,66 +1694,166 @@ struct FriendApplySheet: View {
 
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
 
     @State private var note = ""
     @State private var sending = false
+    @FocusState private var noteFocused: Bool
 
     private var trimmed: String { note.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var canSend: Bool { !sending && !trimmed.isEmpty }
+    private var canvas: Color {
+        scheme == .dark ? Color(hex: 0x151517) : C.luminousCanvas
+    }
 
     var body: some View {
         VStack(spacing: 0) {
-            NavBar(title: Tr("发送添加朋友申请"), back: { dismiss() }) {
+            NavBar(
+                title: Tr("发送添加朋友申请"),
+                back: { dismiss() },
+                backColor: AppSemanticColor.highlight,
+                rightGlass: false
+            ) {
                 Button { send() } label: {
                     Text(sending ? Tr("发送中…") : Tr("发送"))
-                        .font(pf(17))
-                        .foregroundColor(trimmed.isEmpty ? C.subLabel : C.green)
-                        .frame(height: L.navH)
-                        .padding(.trailing, 16)
+                        .font(systemTextFont(17, .semibold, relativeTo: .body))
+                        .foregroundStyle(
+                            canSend
+                                ? AppSemanticColor.highlight
+                                : C.subLabel.opacity(0.62)
+                        )
+                        .frame(minWidth: 48, minHeight: 44, alignment: .trailing)
+                        .padding(.trailing, 8)
+                        .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .disabled(sending || trimmed.isEmpty)
+                .buttonStyle(XDesignPressStyle(scale: 0.94))
+                .disabled(!canSend)
+                .accessibilityLabel(
+                    sending ? Tr("发送中…") : Tr("发送")
+                )
             }
 
-            VStack(spacing: 0) {
-                HStack(spacing: L.ctGap) {
-                    Avatar(path: user.avatarPath, size: 52, radius: 7)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(user.name).nicknameStyle(.contact).foregroundColor(C.label)
-                        if let un = user.username, !un.isEmpty {
-                            Text(Tr("星言号") + "：" + un).font(pf(13)).foregroundColor(C.subLabel)
+            List {
+                Section {
+                    HStack(spacing: 14) {
+                        Avatar(
+                            path: user.avatarPath,
+                            size: 56,
+                            radius: 28
+                        )
+                        .overlay {
+                            Circle().stroke(
+                                scheme == .dark
+                                    ? Color.white.opacity(0.10)
+                                    : Color.black.opacity(0.06),
+                                lineWidth: 0.5
+                            )
                         }
-                    }
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, 16)
-                .frame(height: 76)
-                .background(C.cardBg)
 
-                HStack(spacing: 12) {
-                    Text(Tr("验证消息")).font(pf(15)).foregroundColor(C.subLabel)
-                    TextField(Tr("填写朋友验证申请"), text: $note)
-                        .font(pf(16))
-                        .foregroundColor(C.label)
-                    if !note.isEmpty {
-                        Button { note = "" } label: {
-                            Image(systemName: "xmark.circle.fill")
-                                .font(.system(size: 15)).foregroundColor(C.searchIcon)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(user.name)
+                                .nicknameStyle(.identity)
+                                .foregroundStyle(C.label)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.82)
+                            if let username = user.username,
+                               !username.isEmpty {
+                                Text(Tr("星言号") + "：" + username)
+                                    .font(systemTextFont(
+                                        13,
+                                        .medium,
+                                        relativeTo: .footnote
+                                    ))
+                                    .foregroundStyle(C.subLabel)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.82)
+                            }
                         }
-                        .buttonStyle(.plain)
+
+                        Spacer(minLength: 0)
                     }
+                    .padding(.vertical, 5)
+                    .listRowSeparator(.hidden)
                 }
-                .padding(.horizontal, 16)
-                .frame(height: 52)
-                .background(C.cardBg)
-                .padding(.top, 12)
+
+                Section {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(Tr("验证消息"))
+                                .font(systemTextFont(
+                                    13,
+                                    .medium,
+                                    relativeTo: .footnote
+                                ))
+                                .foregroundStyle(C.subLabel)
+                            Spacer(minLength: 8)
+                            Text("\(note.count)/100")
+                                .font(systemTextFont(
+                                    12,
+                                    .regular,
+                                    relativeTo: .caption1
+                                ))
+                                .foregroundStyle(C.subLabel.opacity(0.78))
+                                .monospacedDigit()
+                        }
+
+                        ZStack(alignment: .topLeading) {
+                            if note.isEmpty {
+                                Text(Tr("填写朋友验证申请"))
+                                    .font(systemTextFont(
+                                        16,
+                                        .regular,
+                                        relativeTo: .body
+                                    ))
+                                    .foregroundStyle(C.subLabel.opacity(0.72))
+                                    .padding(.top, 8)
+                                    .padding(.leading, 5)
+                                    .allowsHitTesting(false)
+                            }
+
+                            TextField("", text: $note, axis: .vertical)
+                                .font(systemTextFont(
+                                    16,
+                                    .regular,
+                                    relativeTo: .body
+                                ))
+                                .foregroundStyle(C.label)
+                                .tint(AppSemanticColor.highlight)
+                                .textFieldStyle(.plain)
+                                .focused($noteFocused)
+                                .lineLimit(3...6)
+                                .submitLabel(.done)
+                        }
+                        .frame(minHeight: 84, alignment: .topLeading)
+                    }
+                    .padding(.vertical, 7)
+                } footer: {
+                    Text(Tr("对方通过验证后，你们就能聊天了。"))
+                        .font(systemTextFont(
+                            13,
+                            .regular,
+                            relativeTo: .footnote
+                        ))
+                        .foregroundStyle(C.subLabel)
+                }
             }
-            Spacer()
+            .listStyle(.insetGrouped)
+            .environment(\.defaultMinListRowHeight, XDesign.Hit.minimum)
+            .scrollContentBackground(.hidden)
+            .background(canvas.ignoresSafeArea())
+            .scrollDismissesKeyboard(.interactively)
         }
-        .background(C.pageBg.ignoresSafeArea(edges: .bottom))
-        .background(C.pageBg.ignoresSafeArea(edges: .top))
+        .background(canvas.ignoresSafeArea())
+        .tint(AppSemanticColor.highlight)
         .onAppear {
             if note.isEmpty { note = defaultNote() }
         }
+        .onChange(of: note) { value in
+            if value.count > 100 {
+                note = String(value.prefix(100))
+            }
+        }
+        .interactiveDismissDisabled(sending)
     }
 
     private func defaultNote() -> String {
@@ -1764,6 +1864,8 @@ struct FriendApplySheet: View {
     }
 
     private func send() {
+        guard canSend else { return }
+        SystemHaptics.selection()
         sending = true
         Task {
             do {

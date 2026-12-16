@@ -1414,6 +1414,8 @@ enum L10n {
         "我正在使用星言，点这里下载后可以通过星言号找到我：": "I'm using Xingyan. Download it here and find me by Xingyan ID:",
         "验证消息": "Verification message",
         "发送添加朋友申请": "Send friend request",
+        "填写朋友验证申请": "Add a verification message",
+        "朋友验证申请已发送": "Friend request sent",
         "发送中…": "Sending…",
         "上传中": "Uploading",
         "服务器处理中…": "Processing on server…",

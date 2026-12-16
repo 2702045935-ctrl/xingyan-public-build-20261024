@@ -28,6 +28,8 @@ require(
     and "dockPress" in TAB
     and "onLongPressBegan" in TAB
     and "dockLongPressBegan" in TAB
+    and "shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer\n"
+        "    ) -> Bool {\n        true\n    }" in TAB
     and "handleDockLongPressBegan" in TAB
     and "if index == 0" in TAB
     and "SystemHaptics.light()" in TAB
