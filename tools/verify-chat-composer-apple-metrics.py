@@ -124,7 +124,7 @@ require(
     and "private struct NativeSystemGlassPlusButton: UIViewRepresentable" in CHAT
     and "UIButton.Configuration.glass()" in CHAT
     and "configuration.cornerStyle = .capsule" in CHAT
-    and "NativeSystemGlassPlusButton(\n                active: panel == .plus"
+    and "NativeSystemGlassPlusButton(\n                active: showPlusDrawer"
     in CHAT
     and "if #available(iOS 26.0, *)" in CHAT,
     "the standalone plus glyph must use the native SF Symbol plus instead "

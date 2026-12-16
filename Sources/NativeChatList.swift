@@ -520,9 +520,6 @@ where Item.ID: Hashable {
             var snapshot = NSDiffableDataSourceSnapshot<Int, Item.ID>()
             snapshot.appendSections([0])
             snapshot.appendItems(nextOrder, toSection: 0)
-            if !reload.isEmpty {
-                snapshot.reloadItems(reload)
-            }
             order = nextOrder
             appliedItemCount = nextOrder.count
             endRequestInFlight = false
@@ -534,6 +531,7 @@ where Item.ID: Hashable {
                 table.layoutIfNeeded()
                 self.revealInitialTableIfNeeded(table)
                 self.prefetchEndRunwayIfNeeded(table)
+                self.refreshVisibleRows(ids: Set(reload))
                 self.restoreViewport(
                     previousOffset: previousOffset,
                     keepsTopAnchor: keepsTopAnchor,
@@ -544,7 +542,7 @@ where Item.ID: Hashable {
             }
             UIView.performWithoutAnimation {
                 dataSource.apply(snapshot, animatingDifferences: animated) {
-                    applyCompletion()
+                    if animated { applyCompletion() }
                 }
                 if !animated {
                     table.layoutIfNeeded()
@@ -589,7 +587,6 @@ where Item.ID: Hashable {
 
         private func refreshVisibleRows(ids: Set<Item.ID>) {
             guard !ids.isEmpty, let table, let dataSource else { return }
-            let previousOffset = table.contentOffset
             UIView.performWithoutAnimation {
                 for indexPath in table.indexPathsForVisibleRows ?? [] {
                     guard let id = dataSource.itemIdentifier(for: indexPath),
@@ -601,7 +598,6 @@ where Item.ID: Hashable {
                     if let nativeCell = cell as? NativeChatRowCell,
                        let configuration = nativeRow?(entry) {
                         nativeCell.configure(configuration)
-                        nativeCell.layoutIfNeeded()
                     } else {
                         cell.contentConfiguration = UIHostingConfiguration {
                             row(entry)
@@ -611,10 +607,6 @@ where Item.ID: Hashable {
                         .margins(.all, 0)
                         .background(.clear)
                     }
-                }
-                table.layoutIfNeeded()
-                if table.contentOffset != previousOffset {
-                    table.setContentOffset(previousOffset, animated: false)
                 }
             }
         }
@@ -1158,7 +1150,6 @@ where Item.ID: Hashable {
 
         fileprivate func refreshVisibleRowsAfterThemeChange() {
             guard let table, let dataSource else { return }
-            let previousOffset = table.contentOffset
             UIView.performWithoutAnimation {
                 for indexPath in table.indexPathsForVisibleRows ?? [] {
                     guard let id = dataSource.itemIdentifier(for: indexPath),
@@ -1171,7 +1162,6 @@ where Item.ID: Hashable {
                         // Reconfigure in place. Submitting a UITableView reload
                         // here can race the snapshot/prefetch transaction.
                         nativeCell.configure(configuration)
-                        nativeCell.layoutIfNeeded()
                     } else {
                         cell.backgroundColor = .clear
                         cell.contentView.backgroundColor = .clear
@@ -1183,10 +1173,6 @@ where Item.ID: Hashable {
                         .margins(.all, 0)
                         .background(.clear)
                     }
-                }
-                table.layoutIfNeeded()
-                if table.contentOffset != previousOffset {
-                    table.setContentOffset(previousOffset, animated: false)
                 }
             }
         }

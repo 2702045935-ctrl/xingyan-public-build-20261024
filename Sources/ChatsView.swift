@@ -530,16 +530,30 @@ struct ChatRow: View, Equatable {
         if kind == "pat" || value.contains("一束星光") {
             return (patPreviewText(value), mentioned)
         }
-        if kind == "chat_record"
+        if ["chat_record", "chatrecord", "record", "preview"].contains(kind)
             || ChatRecordSnapshot.compatible(kind: kind, content: value) != nil {
-            return (fallbackPreview("chat_record"), mentioned)
+            return (
+                MessagePreviewCatalog.conversationPreview(
+                    kind: kind,
+                    content: value
+                ),
+                mentioned
+            )
+        }
+        if value.isEmpty || looksLikeStructuredPayload(value) {
+            return (
+                MessagePreviewCatalog.preview(
+                    kind: kind,
+                    content: value
+                ),
+                mentioned
+            )
         }
         if kind == "sticker",
            value.isEmpty || value == "sticker" || value == "[动画表情]"
             || value.contains("/") || value.lowercased().hasSuffix(".gif") {
             return (fallbackPreview(kind), mentioned)
         }
-        guard !value.isEmpty else { return (fallbackPreview(kind), mentioned) }
         let sanitized = sanitizedPreviewText(value, kind: kind)
         guard Lang.isEnglish || Lang.isRussian else {
             return (sanitized, mentioned)
@@ -711,6 +725,7 @@ struct ChatRow: View, Equatable {
     private static let generatedPreviewTags: [(zh: String, en: String, ru: String)] = [
         ("[图片]", "[Photo]", "[Фото]"),
         ("[动画表情]", "[Animated Sticker]", "[Анимированный стикер]"),
+        ("[表情]", "[Sticker]", "[Стикер]"),
         ("[视频]", "[Video]", "[Видео]"),
         ("[语音]", "[Voice]", "[Голос]"),
         ("[文件]", "[File]", "[Файл]"),
@@ -725,6 +740,8 @@ struct ChatRow: View, Equatable {
         ("[小程序]", "[Mini Program]", "[Мини-программа]"),
         ("[商品]", "[Product]", "[Товар]"),
         ("[群公告]", "[Group announcement]", "[Объявление группы]"),
+        ("[聊天记录]", "[Chat history]", "[История чата]"),
+        ("[屏幕共享]", "[Screen sharing]", "[Демонстрация экрана]"),
         ("[通知]", "[Notification]", "[Уведомление]"),
         ("[视频号]", "[Channels]", "[Каналы]"),
         ("[骰子]", "[Dice]", "[Кубик]"),
@@ -867,35 +884,11 @@ struct ChatRow: View, Equatable {
 
     /// 旧服务端或实时推送偶尔只带 kind 不带 preview，列表仍按微信占位。
     fileprivate func fallbackPreview(_ kind: String) -> String {
-        switch kind {
-        case "sticker": return sessionCopy(zh: "[动画表情]", en: "[Animated Sticker]", ru: "[Анимированный стикер]")
-        case "image", "images": return sessionCopy(zh: "[图片]", en: "[Photo]", ru: "[Фото]")
-        case "video": return sessionCopy(zh: "[视频]", en: "[Video]", ru: "[Видео]")
-        case "livephoto": return sessionCopy(zh: "[实况]", en: "[Live Photo]", ru: "[Живое фото]")
-        case "audio", "voice": return sessionCopy(zh: "[语音]", en: "[Voice]", ru: "[Голос]")
-        case "file": return sessionCopy(zh: "[文件]", en: "[File]", ru: "[Файл]")
-        case "link": return sessionCopy(zh: "[链接]", en: "[Link]", ru: "[Ссылка]")
-        case "oa": return sessionCopy(zh: "[文章]", en: "[Article]", ru: "[Статья]")
-        case "music": return sessionCopy(zh: "[音乐]", en: "[Music]", ru: "[Музыка]")
-        case "location": return sessionCopy(zh: "[位置]", en: "[Location]", ru: "[Место]")
-        case "card": return sessionCopy(zh: "[名片]", en: "[Contact]", ru: "[Контакт]")
-        case "chat_record": return sessionCopy(zh: "聊天记录", en: "Chat history", ru: "История чата")
-        case "chatrecord", "record", "preview":
-            return sessionCopy(zh: "聊天记录", en: "Chat history", ru: "История чата")
-        case "transfer": return sessionCopy(zh: "[转账]", en: "[Transfer]", ru: "[Перевод]")
-        case "redpacket": return sessionCopy(zh: "[红包]", en: "[Red Packet]", ru: "[Красный конверт]")
-        case "gift": return sessionCopy(zh: "[礼物]", en: "[Gift]", ru: "[Подарок]")
-        case "mall": return sessionCopy(zh: "[商品]", en: "[Product]", ru: "[Товар]")
-        case "miniapp", "mini", "app": return sessionCopy(zh: "[小程序]", en: "[Mini Program]", ru: "[Мини-программа]")
-        case "channels", "channel", "feed", "shortvideo": return sessionCopy(zh: "[视频号]", en: "[Channels]", ru: "[Каналы]")
-        case "call", "voicecall": return sessionCopy(zh: "[语音通话]", en: "[Voice Call]", ru: "[Голосовой вызов]")
-        case "videocall": return sessionCopy(zh: "[视频通话]", en: "[Video Call]", ru: "[Видеовызов]")
-        case "sysnotice": return sessionCopy(zh: "[通知]", en: "[Notification]", ru: "[Уведомление]")
-        case "pat": return sessionCopy(zh: "拍了拍", en: "Poked", ru: "Подтолкнул")
-        case "system": return sessionCopy(zh: "消息", en: "Message", ru: "Сообщение")
-        case "": return idlePreview
-        default: return sessionCopy(zh: "[消息]", en: "[Message]", ru: "[Сообщение]")
-        }
+        if kind.isEmpty { return idlePreview }
+        return MessagePreviewCatalog.conversationPreview(
+            kind: kind,
+            content: ""
+        )
     }
 
     private func patPreviewText(_ raw: String) -> String {
@@ -3387,23 +3380,35 @@ struct ChatsView: View {
         chat: Chat
     ) -> String {
         let row = ChatRow(chat: chat, app: app)
-        if kind == "chat_record"
-            || ChatRecordSnapshot.compatible(kind: kind, content: input) != nil {
-            return row.sessionCopy(
-                zh: "聊天记录",
-                en: "Chat history",
-                ru: "История чата"
+        let raw = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        if raw.isEmpty && kind.isEmpty {
+            return row.fallbackPreview(kind)
+        }
+        if ["chat_record", "chatrecord", "record", "preview"].contains(kind)
+            || ChatRecordSnapshot.compatible(
+                kind: kind,
+                content: input
+            ) != nil {
+            return MessagePreviewCatalog.conversationPreview(
+                kind: kind,
+                content: input
             )
+        }
+        if raw.isEmpty || raw.hasPrefix("{") {
+            let catalog = MessagePreviewCatalog.preview(
+                kind: kind,
+                content: input
+            )
+            if !catalog.isEmpty { return catalog }
         }
         let value = row.sanitizedPreviewText(input, kind: kind)
         if kind == "sticker" {
             let clean = value.trimmingCharacters(in: .whitespacesAndNewlines)
             if clean.isEmpty || clean == "sticker" || clean == "[动画表情]"
                 || clean.contains("/") || clean.lowercased().hasSuffix(".gif") {
-                return row.sessionCopy(
-                    zh: "[动画表情]",
-                    en: "[Animated Sticker]",
-                    ru: "[Анимированный стикер]"
+                return MessagePreviewCatalog.preview(
+                    kind: "sticker",
+                    content: ""
                 )
             }
         }

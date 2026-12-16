@@ -23,7 +23,10 @@ require(
     and "NativeTopGlassMask" not in CHAT
     and "NativeScrollEdgeElementBridge" not in CHAT
     and "NativeBottomGlassMask" not in CHAT
-    and "NativePlusPanel(items:" in CHAT
+    and "PlusDrawerSheet(" in CHAT
+    and "struct PlusDrawerSheet: View" in (
+        ROOT / "Sources" / "NativePlusPanel.swift"
+    ).read_text(encoding="utf-8")
     and "ChatEmojiPanelMaterial(shape: AnyShape(shape))" in CHAT
     and "ChatPanelNativeGlassMaterial()" in CHAT,
     "chat must not apply a full page or material edge mask",

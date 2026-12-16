@@ -19,6 +19,25 @@ struct InAppGroupNotification: Identifiable, Equatable {
     var isAnnouncement: Bool { kindName == "announce" }
 }
 
+extension InAppGroupNotification {
+    func replacingGroupName(_ name: String) -> InAppGroupNotification {
+        InAppGroupNotification(
+            chatId: chatId,
+            messageId: messageId,
+            groupName: name,
+            avatar: avatar,
+            memberIds: memberIds,
+            senderId: senderId,
+            senderAvatar: senderAvatar,
+            senderName: senderName,
+            preview: preview,
+            kindName: kindName,
+            count: count,
+            receivedAt: receivedAt
+        )
+    }
+}
+
 struct InAppGroupNotificationHost: View {
     @EnvironmentObject private var app: AppState
     @Environment(\.colorScheme) private var scheme

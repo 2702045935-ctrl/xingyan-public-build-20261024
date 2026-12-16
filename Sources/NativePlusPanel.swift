@@ -31,6 +31,70 @@ struct NativePlusPanel: UIViewRepresentable {
     }
 }
 
+/// Native pull-up drawer for the chat "+" panel. It shares the aggregate
+/// sheet's detents and drag affordance while retaining the existing
+/// `ChatPlusPanelMaterial` glass surface.
+struct PlusDrawerSheet: View {
+    let items: [PlusItem]
+    @ObservedObject var store: RecentPhotoStore
+    let onTap: (PlusItem) -> Void
+    let onLongPress: (PlusItem) -> Bool
+    let onPickPhoto: (UIImage) -> Void
+    let onOpenLibrary: () -> Void
+
+    var body: some View {
+        GeometryReader { proxy in
+            let plusHeight = NativePlusPanel.requiredHeight(for: items)
+            VStack(spacing: 0) {
+                NativePlusPanel(
+                    items: items,
+                    onTap: onTap,
+                    onLongPress: onLongPress
+                )
+                .frame(height: plusHeight)
+
+                ChatPhotoAlbumGrid(
+                    store: store,
+                    onPick: onPickPhoto,
+                    onOpenLibrary: onOpenLibrary
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .padding(.top, 18)
+            .frame(
+                width: proxy.size.width,
+                height: proxy.size.height,
+                alignment: .top
+            )
+            .background {
+                ChatPlusPanelMaterial()
+                    .ignoresSafeArea(edges: .bottom)
+            }
+        }
+        .modifier(PlusDrawerPresentationModifier())
+    }
+}
+
+private struct PlusDrawerPresentationModifier: ViewModifier {
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 16.4, *) {
+            content
+                .presentationDetents([.fraction(0.52), .large])
+                .presentationDragIndicator(.visible)
+                .presentationBackground(Color.clear)
+                .presentationBackgroundInteraction(
+                    .enabled(upThrough: .fraction(0.52))
+                )
+                .presentationCornerRadius(XDesign.Radius.sheet + 2)
+        } else {
+            content
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        }
+    }
+}
+
 final class NativePlusPanelView: UIView, UICollectionViewDataSource, UICollectionViewDelegate {
     private let collectionView: UICollectionView
     private let dots = UIStackView()

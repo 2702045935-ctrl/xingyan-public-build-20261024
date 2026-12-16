@@ -42,8 +42,10 @@ require(
     "structured card",
 )
 require(
-    'if kind == "chat_record"\n            || ChatRecordSnapshot.compatible(' in CHATS
-    and 'return (fallbackPreview("chat_record"), mentioned)' in CHATS,
+    '["chat_record", "chatrecord", "record", "preview"].contains(kind)' in CHATS
+    and "ChatRecordSnapshot.compatible(kind: kind, content: value) != nil" in CHATS
+    and "return (\n                MessagePreviewCatalog.conversationPreview(" in CHATS
+    and "ChatRecordSnapshot.compatible(\n                kind: kind,\n                content: input\n            ) != nil" in CHATS,
     "conversation previews must never expose serialized chat-record JSON",
 )
 require(

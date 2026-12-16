@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+PANELS = (ROOT / "Sources" / "Panels.swift").read_text(encoding="utf-8")
 NATIVE_LIST = (ROOT / "Sources" / "NativeStaticList.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
@@ -21,7 +22,9 @@ require(
     and "ChatFrostedEdgeMask(edge: .bottom" not in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" in CHAT
     and "private struct ChatHeaderGlassGroup" in CHAT
-    and "showsEdge: true,\n                    clear: true" in CHAT
+    and "var prominent = false" in CHAT
+    and "showsEdge: true,\n                    clear: !prominent" in CHAT
+    and "lightInk: topBarUsesLightInk,\n                    prominent: true" in CHAT
     and "tint: lightInk\n                        ? Color(hex: 0x111813).opacity(0.09)" in CHAT
     and "ChatTopGlassBackdrop" not in CHAT
     and "ChatImmersiveEdgeMask" not in CHAT
@@ -74,7 +77,8 @@ require(
     "Self.prefersLightInk(for: backgroundBottomLuminance)" in CHAT
     and "? Color.white.opacity(0.88)\n            : Color(hex: 0x343A3E)" in CHAT
     and "NativeMediaGlassSurface(" in CHAT
-    and "clear: true" in CHAT
+    and "struct ChatEmojiPanelMaterial" in PANELS
+    and "clear: true" in PANELS
     and "composerUtilityInk.opacity(0.78)" in CHAT,
     "composer controls must use contrast-selected ink on one clear native glass bar",
 )

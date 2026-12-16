@@ -763,13 +763,36 @@ struct GroupInfoView: View {
             inlineField = nil
             return
         }
+        guard !syncState.isPending("name") else { return }
+        let token = syncState.beginOperation("name")
+        guard let operation = app.beginGroupNameChange(
+            chatId: chat.id,
+            name: n
+        ) else {
+            syncState.finishOperation("name", token: token)
+            return
+        }
+        /* 先原子提交到本地会话状态，再异步确认服务端；旧分片回包由
+           GroupNameSyncState 挡住，不会把新群名盖回旧值。 */
+        showRename = false
+        inlineField = nil
+        nameDraft = n
         Task {
-            if let err = await API.shared.updateChatInfo(chatId: chat.id, name: n, announce: announce) {
+            let err = await API.shared.updateChatInfo(
+                chatId: chat.id,
+                name: n,
+                announce: announce
+            )
+            app.finishGroupNameChange(
+                operation,
+                serverName: err == nil ? n : nil
+            )
+            if syncState.isPending("name", token: token) {
+                syncState.finishOperation("name", token: token)
+            }
+            if let err {
                 app.show(err)
             } else {
-                showRename = false
-                inlineField = nil
-                await app.loadChats()
                 app.show(Tr("群名称已修改"))
             }
         }

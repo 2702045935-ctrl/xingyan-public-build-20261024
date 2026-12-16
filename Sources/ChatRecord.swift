@@ -163,89 +163,12 @@ struct ChatRecordSnapshot: Codable, Hashable, Identifiable {
     }
 
     static func preview(for record: ChatRecordEntry) -> String {
-        switch record.kind.lowercased() {
-        case "text":
-            return plainPreview(record.content, limit: 42)
-        case "link":
-            let title = objectText(
-                record.content,
-                keys: ["title", "name", "sub", "url"]
-            )
-            return title.isEmpty ? Tr("[链接]") : Tr("[链接] ") + title
-        case "image", "images":
-            return Tr("[图片]")
-        case "video":
-            return Tr("[视频]")
-        case "livephoto":
-            return Tr("[实况]")
-        case "audio":
-            return Tr("[语音]")
-        case "file":
-            return Tr("[文件]")
-        case "location":
-            return Tr("[位置]")
-        case "card":
-            let name = objectText(
-                record.content,
-                keys: ["name", "nickname", "username"]
-            )
-            if GroupInviteCardInfo(json: record.content) != nil {
-                return name.isEmpty ? Tr("[群邀请]") : Tr("[群邀请] ") + name
-            }
-            return name.isEmpty ? Tr("[名片]") : Tr("[名片] ") + name
-        case "music":
-            let title = objectText(
-                record.content,
-                keys: ["title", "name", "artist"]
-            )
-            return title.isEmpty ? Tr("[音乐]") : Tr("[音乐] ") + title
-        case "miniapp", "mini", "app":
-            let title = objectText(
-                record.content,
-                keys: ["title", "name", "desc"]
-            )
-            return title.isEmpty ? Tr("[小程序]") : Tr("[小程序] ") + title
-        case "mall":
-            let title = objectText(
-                record.content,
-                keys: ["title", "name", "shop"]
-            )
-            return title.isEmpty ? Tr("[商品]") : Tr("[商品] ") + title
-        case "announce":
-            let title = objectText(
-                record.content,
-                keys: ["title", "text"]
-            )
-            return title.isEmpty ? Tr("[群公告]") : Tr("[群公告] ") + title
-        case "oa":
-            let title = objectText(
-                record.content,
-                keys: ["title", "name", "text"]
-            )
-            return title.isEmpty ? Tr("[文章]") : Tr("[文章] ") + title
-        case "sysnotice":
-            let title = objectText(
-                record.content,
-                keys: ["title", "text"]
-            )
-            return title.isEmpty ? Tr("通知") : title
-        case "note":
-            let first = record.content
-                .split(separator: "\n", omittingEmptySubsequences: false)
-                .first.map(String.init) ?? ""
-            let clean = first.trimmingCharacters(
-                in: .whitespacesAndNewlines
-            )
-            return clean.isEmpty ? Tr("[笔记]")
-                : Tr("[笔记] ") + String(clean.prefix(30))
-        case "chat_record":
-            if let nested = ChatRecordSnapshot(json: record.content) {
-                return Tr("[聊天记录] ") + nested.title
-            }
-            return Tr("[聊天记录]")
-        default:
-            return "[" + kindLabel(record.kind) + "]"
-        }
+        MessagePreviewCatalog.preview(
+            kind: record.kind,
+            content: record.content,
+            fallback: record.content,
+            limit: 42
+        )
     }
 
     static func kindLabel(_ kind: String) -> String {

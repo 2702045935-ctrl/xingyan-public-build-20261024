@@ -1816,9 +1816,10 @@ struct MentionPanel: View {
                 }
                 .scrollDismissesKeyboard(.interactively)
             }
-            .frame(height: L.v(250, 72, 300))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(Color.clear)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .onAppear { rebuildIndex() }
         .onChange(of: members) { _ in rebuildIndex() }
         .onChange(of: query) { value in
@@ -1902,6 +1903,62 @@ struct MentionPanel: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(XDesignPressStyle())
+    }
+}
+
+/// `@` mentions use the same native pull-up drawer behavior as the unread
+/// aggregate sheet, while keeping the mention panel's existing glass material.
+struct MentionDrawerSheet: View {
+    let members: [User]
+    @Binding var query: String
+    let canAtAll: Bool
+    let loading: Bool
+    let hasMore: Bool
+    let title: (User) -> String
+    let onQueryChange: (String) -> Void
+    let onLoadMore: () -> Void
+    let onPick: (User) -> Void
+    let onPickAll: () -> Void
+
+    var body: some View {
+        MentionPanel(
+            members: members,
+            query: $query,
+            canAtAll: canAtAll,
+            loading: loading,
+            hasMore: hasMore,
+            title: title,
+            onQueryChange: onQueryChange,
+            onLoadMore: onLoadMore,
+            onPick: onPick,
+            onPickAll: onPickAll
+        )
+        .padding(.top, 16)
+        .background {
+            ChatPanelNativeGlassMaterial()
+                .ignoresSafeArea(edges: .bottom)
+        }
+        .modifier(MentionDrawerPresentationModifier())
+    }
+}
+
+private struct MentionDrawerPresentationModifier: ViewModifier {
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 16.4, *) {
+            content
+                .presentationDetents([.fraction(0.52), .large])
+                .presentationDragIndicator(.visible)
+                .presentationBackground(Color.clear)
+                .presentationBackgroundInteraction(
+                    .enabled(upThrough: .fraction(0.52))
+                )
+                .presentationCornerRadius(XDesign.Radius.sheet + 2)
+        } else {
+            content
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        }
     }
 }
 

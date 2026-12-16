@@ -875,54 +875,15 @@ struct ChatSearchView: View {
 
     private func preview(_ m: FoundMessage) -> String {
         let c = m.content ?? ""
-        switch (m.kind ?? "text") {
-        case "text":     return ClassicEmojiSet.expand(c)
-        case "image", "images": return Tr("[图片]")
-        case "video", "livephoto": return Tr("[视频]")
-        case "voice", "audio": return Tr("[语音]")
-        case "location": return Tr("[位置]")
-        case "file":
-            if let d = c.data(using: .utf8),
-               let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
-               let n = o["name"] as? String, !n.isEmpty {
-                return Tr("[文件] ") + n
-            }
-            return Tr("[文件]")
-        case "redpacket": return Tr("[红包]")
-        case "transfer":  return Tr("[转账]")
-        case "gift":      return Tr("[礼物]")
-        case "call":      return Tr("[通话]")
-        case "card":
-            if GroupInviteCardInfo(json: c) != nil {
-                if let data = c.data(using: .utf8),
-                   let object = try? JSONSerialization.jsonObject(with: data)
-                    as? [String: Any],
-                   let name = object["name"] as? String,
-                   !name.trimmingCharacters(in: .whitespaces).isEmpty {
-                    return Tr("[群邀请] ") + name
-                }
-                return Tr("[群邀请]")
-            }
-            return Tr("[名片]")
-        case "sticker", "emoji": return Tr("[表情]")
-        case "link", "oa":
-            if let d = c.data(using: .utf8),
-               let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
-               let title = o["title"] as? String, !title.isEmpty {
-                return Tr("[链接] ") + title
-            }
-            return Tr("[链接]")
-        case "music":
-            if let d = c.data(using: .utf8),
-               let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
-               let title = o["title"] as? String, !title.isEmpty {
-                return Tr("[音乐] ") + title
-            }
-            return Tr("[音乐]")
-        case "miniapp", "mini", "mall": return Tr("[小程序]")
-        case "channels", "channel", "feed": return Tr("[视频号]")
-        default:          return c.isEmpty ? Tr("[消息]") : ClassicEmojiSet.expand(c)
+        let kind = (m.kind ?? "text").lowercased()
+        if kind == "text" {
+            return ClassicEmojiSet.expand(c)
         }
+        return MessagePreviewCatalog.preview(
+            kind: kind,
+            content: c,
+            fallback: c
+        )
     }
 
     private func highlighted(_ text: String) -> Text {

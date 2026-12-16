@@ -490,21 +490,11 @@ struct PendingMsg: Identifiable, Hashable {
     var at = Date()
 
     var preview: String {
-        switch kind {
-        case "text": return content
-        case "image", "images": return "[图片]"
-        case "audio": return "[语音]"
-        case "file": return "[文件]"
-        case "video", "livephoto": return "[视频]"
-        case "location": return "[位置]"
-        case "transfer": return "[转账]"
-        case "redpacket": return "[红包]"
-        case "gift": return "[礼物]"
-        case "link": return "[链接]"
-        case "sticker": return "[动画表情]"
-        case "note": return "[笔记]"
-        default: return "[" + kind + "]"
-        }
+        MessagePreviewCatalog.preview(
+            kind: kind,
+            content: content,
+            hasQuote: quoteJSON != nil
+        )
     }
 }
 
@@ -895,7 +885,14 @@ struct BubbleFill: View {
     }
 }
 
-enum PanelKind { case none, emoji, plus, gift, mention }
+enum PanelKind { case none, emoji, gift }
+
+private enum PendingPlusDrawerAction {
+    case item(PlusItem)
+    case longPress(PlusItem)
+    case pickPhoto(UIImage)
+    case openLibrary
+}
 
 private struct TypingPeer {
     let userId: String
@@ -905,10 +902,14 @@ private struct TypingPeer {
 
 private struct ChatHeaderGlassGroup<Content: View>: View {
     let lightInk: Bool
+    var prominent = false
     private let content: Content
 
-    init(lightInk: Bool, @ViewBuilder content: () -> Content) {
+    init(lightInk: Bool,
+         prominent: Bool = false,
+         @ViewBuilder content: () -> Content) {
         self.lightInk = lightInk
+        self.prominent = prominent
         self.content = content()
     }
 
@@ -920,11 +921,11 @@ private struct ChatHeaderGlassGroup<Content: View>: View {
                     shape: AnyShape(capsule),
                     interactive: false,
                     showsEdge: true,
-                    clear: true,
+                    clear: !prominent,
                     tint: lightInk
                         ? Color(hex: 0x111813).opacity(0.09)
                         : Color.white.opacity(0.13),
-                    veilStrength: 0.06
+                    veilStrength: prominent ? 0.14 : 0.06
                 )
             }
             .environment(\.colorScheme, lightInk ? .dark : .light)
@@ -1473,8 +1474,8 @@ struct ChatDetailView: View {
     @State private var panel: PanelKind = .none
     @State private var emojiPanelExpanded = false
     @State private var plusItems: [PlusItem] = []
-    @State private var plusPanelHeight: CGFloat = 0
-    @State private var plusOpenRevealTask: Task<Void, Never>?
+    @State private var showPlusDrawer = false
+    @State private var pendingPlusDrawerAction: PendingPlusDrawerAction?
 
     @State private var showPickCard = false
     @State private var gifts: [Gift] = []
@@ -1964,7 +1965,7 @@ struct ChatDetailView: View {
                 let fav = favoritePayload(m)
                 let ok = await API.shared.addFavorite(kind: fav.kind,
                                                       content: fav.content,
-                                                      title: chat.name,
+                                                      title: liveChat.name,
                                                       from: displayName(m))
                 if ok { app.show(Tr("已收藏")) }
             }
@@ -2103,21 +2104,13 @@ struct ChatDetailView: View {
         switch message.kindName {
         case "text", "link":
             return message.body.trimmingCharacters(in: .whitespacesAndNewlines)
-        case "image", "images", "sticker":
-            return "[" + Tr("图片") + "]"
-        case "video", "livephoto":
-            return "[" + Tr("视频") + "]"
-        case "audio":
-            return "[" + Tr("语音") + "]"
-        case "file":
-            let name = Self.firstJSONString(message.body, key: "name") ?? ""
-            return "[" + Tr("文件") + "]" + (name.isEmpty ? "" : " " + name)
-        case "chat_record":
-            return "[" + Tr("聊天记录") + "]"
-        case "mall", "card", "music", "miniapp":
-            return "[" + Tr("卡片") + "]"
         default:
-            return nativeReadableText(message.body, fallback: "")
+            return MessagePreviewCatalog.preview(
+                kind: message.kindName,
+                content: message.body,
+                amount: message.moneyCardAmount,
+                hasQuote: message.quote != nil
+            )
         }
     }
 
@@ -2283,7 +2276,7 @@ struct ChatDetailView: View {
             for m in picked {
                 let fav = favoritePayload(m)
                 if await API.shared.addFavorite(kind: fav.kind,
-                                                content: fav.content, title: chat.name, from: displayName(m)) { n += 1 }
+                                                content: fav.content, title: liveChat.name, from: displayName(m)) { n += 1 }
             }
             multiBusy = false
             if n > 0 { SystemHaptics.success() } else { SystemHaptics.warning() }
@@ -2574,6 +2567,7 @@ struct ChatDetailView: View {
     @State private var mentionMembers: [User] = []
     @State private var mentionHomeMembers: [User] = []
     @State private var mentionQuery = ""
+    @State private var showMentionDrawer = false
     @State private var mentionMembersLoading = false
     @State private var mentionMembersHasMore = false
     @State private var mentionMemberCursor = 0
@@ -2820,7 +2814,10 @@ struct ChatDetailView: View {
 
         return ChatHeaderNavigationLayout(spacing: 8, centerMaxWidth: 220) {
             if let back = navBackAction {
-                ChatHeaderGlassGroup(lightInk: topBarUsesLightInk) {
+                ChatHeaderGlassGroup(
+                    lightInk: topBarUsesLightInk,
+                    prominent: true
+                ) {
                     HStack(spacing: 0) {
                         Button(action: back) {
                             Image(systemName: "chevron.left")
@@ -3153,7 +3150,7 @@ struct ChatDetailView: View {
         if isGroup {
             if CallCenter.shared.phase != .idle { app.show(Tr("正在通话中")); return }
             CallCenter.shared.resetIfStale()
-            CallCenter.shared.startGroupCall(chatId: chat.id, title: chat.name ?? "", video: video)
+            CallCenter.shared.startGroupCall(chatId: chat.id, title: liveChat.name, video: video)
             return
         }
         guard let peer = peerUserId else { app.show(Tr("找不到对方账号，先刷新一下会话")); return }
@@ -3162,7 +3159,7 @@ struct ChatDetailView: View {
         CallCenter.shared.resetIfStale()
         if CallCenter.shared.phase != .idle { app.show(Tr("正在通话中")); return }
 
-        let peerName = app.contact(for: peer)?.name ?? chat.name
+        let peerName = app.contact(for: peer)?.name ?? liveChat.name
         CallCenter.shared.start(peerId: peer, name: peerName, avatar: chat.avatar ?? "", video: video)
     }
 
@@ -4124,10 +4121,6 @@ struct ChatDetailView: View {
         }
         .onChange(of: panel) { next in
             if next != .emoji { emojiPanelExpanded = false }
-            if next != .plus {
-                plusOpenRevealTask?.cancel()
-                plusOpenRevealTask = nil
-            }
         }
 
         .overlay {
@@ -4573,7 +4566,7 @@ struct ChatDetailView: View {
             GroupAnnounceView(
                 text: $announcePage,
                 announcements: groupAnnouncementHistory,
-                groupName: isGroup ? chat.name : ""
+                groupName: isGroup ? liveChat.name : ""
             )
         }
         .sheet(isPresented: $showChatFavorites) {
@@ -4658,6 +4651,55 @@ struct ChatDetailView: View {
                                   DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { showFile = true }
                               })
                 .environmentObject(app)
+        }
+        .sheet(
+            isPresented: $showMentionDrawer,
+            onDismiss: {
+                mentionQuery = ""
+                scheduleMentionSearch("")
+            }
+        ) {
+            MentionDrawerSheet(
+                members: mentionMembers,
+                query: $mentionQuery,
+                canAtAll: chat.ownerId == myId,
+                loading: mentionMembersLoading,
+                hasMore: mentionMembersHasMore,
+                title: { mentionName($0) },
+                onQueryChange: { scheduleMentionSearch($0) },
+                onLoadMore: { loadMoreMentionMembers() },
+                onPick: { pickMention($0) },
+                onPickAll: { pickMentionAll() }
+            )
+        }
+        .sheet(
+            isPresented: $showPlusDrawer,
+            onDismiss: { runPendingPlusDrawerAction() }
+        ) {
+            PlusDrawerSheet(
+                items: plusItems,
+                store: recentPhotos,
+                onTap: { item in
+                    pendingPlusDrawerAction = .item(item)
+                    showPlusDrawer = false
+                },
+                onLongPress: { item in
+                    guard (item.action ?? "").lowercased() == "camera" else {
+                        return false
+                    }
+                    pendingPlusDrawerAction = .longPress(item)
+                    showPlusDrawer = false
+                    return true
+                },
+                onPickPhoto: { image in
+                    pendingPlusDrawerAction = .pickPhoto(image)
+                    showPlusDrawer = false
+                },
+                onOpenLibrary: {
+                    pendingPlusDrawerAction = .openLibrary
+                    showPlusDrawer = false
+                }
+            )
         }
     }
 
@@ -5168,7 +5210,7 @@ struct ChatDetailView: View {
                                 ? URL(fileURLWithPath: path).lastPathComponent
                                 : media.fileName,
                             local: URL(fileURLWithPath: path),
-                            favoriteTitle: chat.name,
+                            favoriteTitle: liveChat.name,
                             favoriteFrom: "聊天文件"
                         )
                     }
@@ -6603,7 +6645,7 @@ struct ChatDetailView: View {
                     filePreview = FilePreviewData(
                         name: media.fileName.isEmpty ? local.lastPathComponent : media.fileName,
                         local: local,
-                        favoriteTitle: chat.name,
+                        favoriteTitle: liveChat.name,
                         favoriteFrom: "聊天文件"
                     )
                 }
@@ -7251,8 +7293,8 @@ struct ChatDetailView: View {
 
     private func redialName(_ message: Message) -> String {
         let peer = redialPeerId(message)
-        if peer.isEmpty { return chat.name }
-        return app.contact(for: peer)?.name ?? chat.name
+        if peer.isEmpty { return liveChat.name }
+        return app.contact(for: peer)?.name ?? liveChat.name
     }
 
     private var redialTitle: String {
@@ -7269,7 +7311,7 @@ struct ChatDetailView: View {
         CallCenter.shared.resetIfStale()
         if CallCenter.shared.phase != .idle { app.show(Tr("正在通话中")); return }
         CallCenter.shared.start(peerId: peer,
-                                name: app.contact(for: peer)?.name ?? chat.name,
+                                name: app.contact(for: peer)?.name ?? liveChat.name,
                                 avatar: app.contact(for: peer)?.avatarPath ?? (chat.avatar ?? ""),
                                 video: video)
     }
@@ -7461,7 +7503,7 @@ struct ChatDetailView: View {
         Image(systemName: "plus")
             .font(.system(size: 18.5, weight: .medium))
             .symbolRenderingMode(.monochrome)
-            .foregroundStyle(panel == .plus ? C.green : adaptivePlusInk)
+            .foregroundStyle(showPlusDrawer ? C.green : adaptivePlusInk)
             .frame(width: 28, height: 28)
             .contentShape(Circle())
     }
@@ -8023,36 +8065,37 @@ struct ChatDetailView: View {
 
     private func toggleComposerPlus() {
         UISelectionFeedbackGenerator().selectionChanged()
-        plusOpenRevealTask?.cancel()
-        plusOpenRevealTask = nil
-        focused = false
-        guard panel != .plus else {
-            panel = .none
+        if showPlusDrawer {
+            pendingPlusDrawerAction = nil
+            showPlusDrawer = false
             return
         }
-        let minimum = plusMinimumHeight
-        let target = plusStandardHeight
-        plusPanelHeight = minimum
-        panel = .plus
-        plusOpenRevealTask = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 40_000_000)
-            guard !Task.isCancelled,
-                  panel == .plus,
-                  abs(plusPanelHeight - minimum) < 0.5 else {
-                return
+        pendingPlusDrawerAction = nil
+        panel = .none
+        if focused {
+            focused = false
+            DispatchQueue.main.async {
+                showPlusDrawer = true
             }
-            withAnimation(
-                reduceMotion
-                    ? nil
-                    : .interactiveSpring(
-                        response: 0.34,
-                        dampingFraction: 0.88,
-                        blendDuration: 0.10
-                    )
-            ) {
-                plusPanelHeight = target
+        } else {
+            showPlusDrawer = true
+        }
+    }
+
+    private func runPendingPlusDrawerAction() {
+        guard let action = pendingPlusDrawerAction else { return }
+        pendingPlusDrawerAction = nil
+        switch action {
+        case .item(let item):
+            handlePlus(item)
+        case .longPress(let item):
+            if !handlePlusLong(item) {
+                handlePlus(item)
             }
-            plusOpenRevealTask = nil
+        case .pickPhoto(let image):
+            stageDraftImages([image])
+        case .openLibrary:
+            showPhoto = true
         }
     }
 
@@ -8071,8 +8114,8 @@ struct ChatDetailView: View {
     private var composerPlusControl: some View {
         if #available(iOS 26.0, *) {
             NativeSystemGlassPlusButton(
-                active: panel == .plus,
-                ink: UIColor(panel == .plus ? C.green : composerUtilityInk)
+                active: showPlusDrawer,
+                ink: UIColor(showPlusDrawer ? C.green : composerUtilityInk)
             ) {
                 toggleComposerPlus()
             }
@@ -8668,9 +8711,7 @@ struct ChatDetailView: View {
             panelView
                 .background {
                     Group {
-                        if panel == .plus {
-                            ChatPlusPanelMaterial()
-                        } else if panel != .none {
+                        if panel != .none {
                             ChatPanelNativeGlassMaterial()
                         } else {
                             Color.clear
@@ -8683,14 +8724,6 @@ struct ChatDetailView: View {
 
     @ViewBuilder
     private var panelView: some View {
-        let plusBase = plusBaseHeight
-        let plusMinimum = plusMinimumHeight
-        let plusMaximum = plusMaximumHeight
-        let plusStandard = plusStandardHeight
-        let plusResolved = min(
-            plusMaximum,
-            max(plusMinimum, plusPanelHeight == 0 ? plusStandard : plusPanelHeight)
-        )
         ZStack(alignment: .top) {
             switch panel {
         case .emoji:
@@ -8708,50 +8741,6 @@ struct ChatDetailView: View {
                        onCaptureSticker: { panel = .none; showCaptureSticker = true },
                        mine: myStickers,
                        onExpandedChange: { emojiPanelExpanded = $0 })
-        case .plus:
-            let drawerHeight = max(0, plusResolved - plusMinimum)
-            let drawerMaximum = max(0, plusMaximum - plusMinimum)
-            VStack(spacing: 0) {
-                NativePanelResizeHandle(
-                    height: $plusPanelHeight,
-                    minimumHeight: plusMinimum,
-                    standardHeight: plusStandard,
-                    maximumHeight: plusMaximum,
-                    accessibilityTitle: Tr("调整加号面板高度")
-                )
-                .frame(height: 18)
-                ChatPhotoDrawer(
-                    store: recentPhotos,
-                    height: drawerHeight,
-                    maximumHeight: drawerMaximum,
-                    onPick: { image in
-                        stageDraftImages([image])
-                        panel = .none
-                    },
-                    onOpenLibrary: {
-                        panel = .none
-                        showPhoto = true
-                    })
-                    .frame(height: drawerHeight)
-                    .accessibilityHidden(drawerHeight < 1)
-                NativePlusPanel(items: plusItems,
-                                onTap: { item in handlePlus(item) },
-                                onLongPress: { item in handlePlusLong(item) })
-                    .frame(height: max(1, plusBase))
-            }
-            .frame(height: plusResolved)
-            .accessibilityHidden(panel != .plus)
-        case .mention:
-            MentionPanel(members: mentionMembers,
-                         query: $mentionQuery,
-                         canAtAll: chat.ownerId == myId,
-                         loading: mentionMembersLoading,
-                         hasMore: mentionMembersHasMore,
-                         title: { mentionName($0) },
-                         onQueryChange: { scheduleMentionSearch($0) },
-                         onLoadMore: { loadMoreMentionMembers() },
-                         onPick: { pickMention($0) },
-                         onPickAll: { pickMentionAll() })
         case .gift:
             GiftPanel(gifts: gifts) { gift in
                 let payload = "{\"id\":\"\(gift.id)\",\"name\":\"\(gift.name ?? "礼物")\",\"icon\":\"\(gift.icon ?? "🎁")\",\"price\":\(Int(gift.price ?? 0))}"
@@ -8762,28 +8751,6 @@ struct ChatDetailView: View {
             EmptyView()
             }
         }
-    }
-
-    private var plusBaseHeight: CGFloat {
-        NativePlusPanel.requiredHeight(for: plusItems)
-    }
-
-    private var plusMinimumHeight: CGFloat {
-        plusBaseHeight + 18
-    }
-
-    private var plusMaximumHeight: CGFloat {
-        max(
-            plusMinimumHeight,
-            min(L.height * 0.58, L.height - L.safeTop - 112)
-        )
-    }
-
-    private var plusStandardHeight: CGFloat {
-        min(
-            plusMaximumHeight,
-            plusMinimumHeight + ChatRecentPhotoStrip.drawerHeight
-        )
     }
 
     private func handlePlus(_ item: PlusItem) {
@@ -8798,9 +8765,9 @@ struct ChatDetailView: View {
             panel = .none
             if isGroup {
                 CallCenter.shared.requestGroupScreenShare(chatId: chat.id,
-                                                          title: chat.name ?? "")
+                                                          title: liveChat.name)
             } else if let peer = peerUserId {
-                let peerName = app.contact(for: peer)?.name ?? chat.name
+                let peerName = app.contact(for: peer)?.name ?? liveChat.name
                 CallCenter.shared.requestScreenShare(peerId: peer,
                                                      name: peerName,
                                                      avatar: chat.avatar ?? "")
@@ -9028,49 +8995,24 @@ struct ChatDetailView: View {
         var d: [String: Any] = ["id": q.id, "who": who, "kind": q.kindName]
         let thumb = quotePreviewThumb(q)
         if !thumb.isEmpty { d["thumb"] = thumb }
-        switch q.kindName {
-        case "text":
-            d["text"] = String(q.body.prefix(90))
-        case "image":
-            d["text"] = Tr("[图片]")
-        case "images":
-            d["text"] = Tr("[图片]")
-        case "audio":
-            d["text"] = Tr("[语音]")
-        case "video":
-            d["text"] = Tr("[视频]")
-        case "livephoto":
-            d["text"] = Tr("[实况]")
-        case "file":
-            d["text"] = nativeReadableText(q.body, fallback: Tr("[文件]"))
-        case "link":
-            d["text"] = nativeReadableText(q.body, fallback: Tr("[链接]"))
-        case "location":
-            d["text"] = nativeReadableText(q.body, fallback: Tr("[位置]"))
-        default:
-            let readable = nativeReadableText(q.body, fallback: "")
-            d["text"] = readable.isEmpty
-                ? "[" + q.kindName + "]"
-                : readable
-        }
+        d["text"] = MessagePreviewCatalog.preview(
+            kind: q.kindName,
+            content: q.body,
+            amount: q.moneyCardAmount,
+            hasQuote: q.quote != nil,
+            limit: 90
+        )
         return d
     }
 
     private func quoteComposerSummary(_ q: Message) -> String {
-        switch q.kindName {
-        case "text", "link":
-            return String(q.body.prefix(40))
-        case "image", "images":
-            return Tr("[图片]")
-        case "video":
-            return Tr("[视频]")
-        case "livephoto":
-            return Tr("[实况]")
-        case "audio":
-            return Tr("[语音]")
-        default:
-            return "[" + q.kindName + "]"
-        }
+        MessagePreviewCatalog.preview(
+            kind: q.kindName,
+            content: q.body,
+            amount: q.moneyCardAmount,
+            hasQuote: q.quote != nil,
+            limit: 40
+        )
     }
 
     private func quotePreviewThumb(_ q: Message) -> String {
@@ -9113,13 +9055,23 @@ struct ChatDetailView: View {
     }
 
     private func openMentionPicker() {
+        guard !showMentionDrawer else { return }
         mentionQuery = ""
-        panel = .mention
-        focused = false
+        panel = .none
         seedMentionMembersFromLocalGroup()
-        guard !mentionMembersLoaded else { return }
-        Task {
-            await loadMentionMembersPage(reset: true, query: "")
+        scheduleMentionSearch("")
+        if focused {
+            focused = false
+            DispatchQueue.main.async {
+                showMentionDrawer = true
+            }
+        } else {
+            showMentionDrawer = true
+        }
+        if !mentionMembersLoaded {
+            Task {
+                await loadMentionMembersPage(reset: true, query: "")
+            }
         }
     }
 
@@ -9247,7 +9199,15 @@ struct ChatDetailView: View {
         input += "@" + name + " "
         mentionQuery = ""
         panel = .none
-        focused = true
+        let wasDrawer = showMentionDrawer
+        showMentionDrawer = false
+        if wasDrawer {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) {
+                focused = true
+            }
+        } else {
+            focused = true
+        }
     }
 
     private func openImage(_ path: String) {
@@ -10854,7 +10814,7 @@ struct ChatDetailView: View {
         let name = MyFilesPickerView.previewName(raw, path: path)
         if let local = RemoteFileCache.localFile(path: path, preferredName: name) {
             filePreview = FilePreviewData(name: local.name, local: local.local,
-                                          favoriteTitle: chat.name,
+                                          favoriteTitle: liveChat.name,
                                           favoriteFrom: "聊天文件")
             return
         }
@@ -10865,7 +10825,7 @@ struct ChatDetailView: View {
             name: name,
             path: path,
             bytes: bytes,
-            favoriteTitle: chat.name,
+            favoriteTitle: liveChat.name,
             favoriteFrom: "聊天文件"
         )
     }

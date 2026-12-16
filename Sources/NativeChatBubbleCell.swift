@@ -74,6 +74,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private static let mapCache = NSCache<NSString, UIImage>()
 
     private let timeLabel = UILabel()
+    private let timeMaterialView = UIVisualEffectView(effect: nil)
     private let avatarView = NativeChatAvatarView()
     private let nameLabel = UILabel()
     private let bubbleView = UIView()
@@ -183,6 +184,11 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         timeLabel.minimumScaleFactor = 0.82
         timeLabel.layer.cornerCurve = .continuous
         timeLabel.clipsToBounds = true
+        timeLabel.backgroundColor = .clear
+        timeMaterialView.isUserInteractionEnabled = false
+        timeMaterialView.clipsToBounds = true
+        timeMaterialView.layer.cornerCurve = .continuous
+        timeMaterialView.layer.borderWidth = 0.5
 
         nameLabel.font = .systemFont(ofSize: 12, weight: .medium)
         nameLabel.numberOfLines = 0
@@ -404,6 +410,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         asrLabel.clipsToBounds = true
         asrLabel.isHidden = true
 
+        contentView.addSubview(timeMaterialView)
         contentView.addSubview(timeLabel)
         contentView.addSubview(avatarView)
         contentView.addSubview(nameLabel)
@@ -570,6 +577,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         }
         if previousTraitCollection?.userInterfaceStyle
             != traitCollection.userInterfaceStyle {
+            applyTimeMaterial(
+                dark: traitCollection.userInterfaceStyle == .dark
+            )
             setNeedsLayout()
         }
     }
@@ -607,10 +617,10 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
 
         timeLabel.text = model.timeText
         timeLabel.isHidden = model.timeText.isEmpty
+        timeMaterialView.isHidden = timeLabel.isHidden
         timeLabel.textColor = .secondaryLabel
-        timeLabel.backgroundColor = dark
-            ? UIColor.white.withAlphaComponent(0.07)
-            : UIColor.black.withAlphaComponent(0.045)
+        timeLabel.backgroundColor = .clear
+        applyTimeMaterial(dark: dark)
 
         nameLabel.text = model.showsSenderName ? model.senderName : ""
         nameLabel.isHidden = model.senderName.isEmpty || !model.showsSenderName
@@ -1070,6 +1080,24 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         setNeedsLayout()
     }
 
+    private func applyTimeMaterial(dark: Bool) {
+        let reduced = UIAccessibility.isReduceTransparencyEnabled
+        timeMaterialView.overrideUserInterfaceStyle = dark ? .dark : .light
+        timeMaterialView.effect = reduced
+            ? nil
+            : UIBlurEffect(style: dark
+                ? .systemUltraThinMaterialDark
+                : .systemUltraThinMaterialLight)
+        timeMaterialView.backgroundColor = reduced
+            ? UIColor(C.controlSurface)
+            : .clear
+        timeMaterialView.layer.borderColor = (
+            dark
+                ? UIColor.white.withAlphaComponent(0.10)
+                : UIColor.black.withAlphaComponent(0.07)
+        ).cgColor
+    }
+
     override func layoutSubviews() {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -1079,6 +1107,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         let layout = Self.layout(model, width: bounds.width)
         timeLabel.frame = layout.timeFrame
         timeLabel.layer.cornerRadius = timeLabel.bounds.height / 2
+        timeMaterialView.frame = layout.timeFrame
+        timeMaterialView.layer.cornerRadius = timeMaterialView.bounds.height / 2
         avatarView.frame = layout.avatarFrame
         nameLabel.frame = layout.nameFrame
         systemLabel.frame = layout.systemFrame

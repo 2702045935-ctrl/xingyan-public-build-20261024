@@ -70,13 +70,45 @@ require(
     "deleted or hidden conversations must not expire back into the list after three seconds",
 )
 require(
-    "private var chatListOrderMessageID" in APP
+    "private var chatListOrderMessageKey" in APP
     and "private var chatListOrderActivity" in APP
     and "private func stableChatListActivity" in APP
-    and "messageID == previousMessageID" in APP
+    and "private func chatOrderMessageKey(_ row: Chat)" in APP
+    and "if key == chatListOrderMessageKey[row.id]" in APP
+    and "private func pruneChatOrderCache(keeping ids: Set<String>)" in APP
     and "let pa = previousPosition[$0.id] ?? Int.max" in APP
     and "if pa != pb { return pa < pb }" in APP,
-    "unchanged conversations must keep their activity key and prior tie order",
+    "unchanged conversations must keep one semantic message key and prior tie order",
+)
+require(
+    "let ra = $0.botRank" not in ORDER
+    and "let rb = $1.botRank" not in ORDER
+    and "let ta = activity[$0.id] ?? .distantPast" in ORDER
+    and "if ta != tb { return ta > tb }" in ORDER,
+    "normal conversation order must depend only on stable activity, never transient rank fields",
+)
+BADGE = APP.split("func refreshDotCounts()", 1)[1].split(
+    "func rememberLastUser()", 1
+)[0]
+require(
+    "preserveCurrentOrder: true" in BADGE
+    and "let needsOrdering = updated.contains" in BADGE
+    and "needsOrdering ? orderedChatsForList(updated) : updated" in BADGE
+    and "let combined = recent" not in BADGE
+    and "orderedChatsForList(combined)" not in BADGE,
+    "the periodic badge poll must update rows in place and never sort a recent-chat subset",
+)
+MERGE = APP.split("private func mergeServerChats(", 1)[1].split(
+    "private func orderedChatsForList", 1
+)[0]
+require(
+    "preserveCurrentOrder: Bool = false" in MERGE
+    and "if !preserveCurrentOrder {" in MERGE
+    and "if preserveCurrentOrder {" in MERGE
+    and "let updated = chats.map { nextById[$0.id] ?? $0 }" in MERGE
+    and "return applyLocalRemarksToChats(additions + updated)" in MERGE
+    and "pruneChatOrderCache(keeping: Set(canonical.map(\\.id)))" in MERGE,
+    "subset merges must preserve the existing visible order and only full snapshots may prune order cache",
 )
 require(
     "private func visibleOrderAnchor(" in NATIVE
@@ -84,6 +116,17 @@ require(
     and "let indexPath = dataSource.indexPath(for: visibleAnchor.id)" in NATIVE
     and "target.y = table.rectForRow(at: indexPath).minY" in NATIVE,
     "list reorders must anchor the visible conversation instead of an offscreen prefix",
+)
+REFRESH = NATIVE.split("private func refreshVisibleRows(ids:", 1)[1].split(
+    "private func visibleOrderAnchor", 1
+)[0]
+require(
+    "refreshVisibleRows(ids: Set(reload))" in NATIVE
+    and "snapshot.reloadItems(reload)" not in NATIVE
+    and "if animated { applyCompletion() }" in NATIVE
+    and "layoutIfNeeded" not in REFRESH
+    and "setContentOffset" not in REFRESH,
+    "content-only row updates must reconfigure in place without forced table layout or offset writes",
 )
 require(
     "private func presentNativeChatDeleteConfirmation(" in NATIVE

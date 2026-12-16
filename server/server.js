@@ -9006,6 +9006,9 @@ function previewTextOf(m) {
     case 'video': return '[视频]';
     case 'livephoto': return '[实况]';
     case 'sticker': return '[动画表情]';
+    case 'emoji': return '[表情]';
+    case 'recall': return '[消息已撤回]';
+    case 'screenshare': return '[屏幕共享]';
     case 'dice': return '[骰子]';
     case 'wheel': return '[转盘]';
     case 'fortune': return '[运势]';
@@ -9046,12 +9049,21 @@ function previewTextOf(m) {
       try {
         const o = JSON.parse(String(m.content || '{}'));
         const count = Array.isArray(o.records) ? o.records.length : 0;
-        return '[聊天记录] ' + previewTextSlice(o.title || '', 24)
+        const title = previewTextSlice(o.title || '', 24);
+        return '[聊天记录]' + (title ? ' ' + title : '')
           + (count > 0 ? ' · ' + count + '条' : '');
       } catch (err) { return '[聊天记录]'; }
     }
     case 'link': {
-      try { const o = JSON.parse(String(m.content || '{}')); return '[' + String(o.title || '链接') + ']'; } catch (err) { return '[链接]'; }
+      try {
+        const o = JSON.parse(String(m.content || '{}'));
+        const title = previewTextSlice(o.title || o.name || '', 30);
+        return title ? '[链接] ' + title : '[链接]';
+      } catch (err) { return '[链接]'; }
+    }
+    case 'quote': {
+      const body = previewTextSlice(m.content || '', 36);
+      return body ? '[引用] ' + body : '[引用]';
     }
     case 'voicecall':
     case 'call': return '[语音通话]';
@@ -9087,8 +9099,9 @@ function previewTextOf(m) {
       try {
         const o = JSON.parse(String(m.content || '{}'));
         const groupInvite = o.cardType === 'group_invite';
-        return (groupInvite ? '[群邀请] ' : '[名片] ')
-          + String(o.name || '');
+        const name = String(o.name || o.nickname || '').trim();
+        return (groupInvite ? '[群邀请]' : '[名片]')
+          + (name ? ' ' + previewTextSlice(name, 30) : '');
       } catch (err) { return '[名片]'; }
     }
     default: {

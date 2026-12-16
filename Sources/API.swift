@@ -221,13 +221,18 @@ struct LastMessage: Codable, Hashable {
             kind: kind ?? "",
             content: raw
         ) != nil {
-            return "聊天记录"
+            return Tr("[聊天记录]")
         }
         guard let data = raw.data(using: .utf8),
               (try? JSONSerialization.jsonObject(with: data)) != nil else {
             return raw
         }
-        return "[消息]"
+        let formatted = MessagePreviewCatalog.preview(
+            kind: kind ?? "",
+            content: raw,
+            fallback: Tr("[消息]")
+        )
+        return formatted.isEmpty ? Tr("[消息]") : formatted
     }
 }
 

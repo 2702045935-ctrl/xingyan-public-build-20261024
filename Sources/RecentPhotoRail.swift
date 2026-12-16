@@ -283,7 +283,7 @@ struct ChatPhotoDrawer: View {
     }
 }
 
-private struct ChatPhotoAlbumGrid: View {
+struct ChatPhotoAlbumGrid: View {
     @ObservedObject var store: RecentPhotoStore
     let onPick: (UIImage) -> Void
     let onOpenLibrary: () -> Void
@@ -388,6 +388,7 @@ private struct ChatPhotoAlbumGrid: View {
             .padding(.bottom, 12)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .task { await store.loadIfNeeded(requestAccess: true) }
     }
 
     private var gridPlaceholder: some View {

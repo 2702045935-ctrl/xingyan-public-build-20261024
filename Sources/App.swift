@@ -71,7 +71,8 @@ final class AppState: ObservableObject {
     private var chatHydrationEpoch = -1
     private var chatHydrationDeadlineTask: Task<Void, Never>?
     private let pinnedConversationState = PinnedConversationState()
-    private var chatListOrderMessageID: [String: String] = [:]
+    private let groupNameState = GroupNameSyncState()
+    private var chatListOrderMessageKey: [String: String] = [:]
     private var chatListOrderActivity: [String: Date] = [:]
 
     init() {
@@ -644,7 +645,8 @@ final class AppState: ObservableObject {
         chatHydrationPhase = .idle
         chatHydrationOwner = ""
         chatHydrationEpoch = -1
-        chatListOrderMessageID.removeAll()
+        groupNameState.reset()
+        chatListOrderMessageKey.removeAll()
         chatListOrderActivity.removeAll()
         refreshTask?.cancel()
         refreshTask = nil
@@ -1601,7 +1603,17 @@ final class AppState: ObservableObject {
                 d.recentChats.map { ($0.id, $0) },
                 uniquingKeysWith: { _, latest in latest }
             )
-            let recent = mergeServerChats(d.recentChats).map { row -> Chat in
+            let orderBefore = Dictionary(
+                chats.map { ($0.id, $0) },
+                uniquingKeysWith: { _, latest in latest }
+            )
+            /* 红点接口只带最近 20 条会话，绝不能用它重排整张列表。先在
+               当前位置原地合并内容；只有末条消息、置顶或会话类型真的变化时，
+               才把完整列表交给唯一排序函数重排。 */
+            let updated = mergeServerChats(
+                d.recentChats,
+                preserveCurrentOrder: true
+            ).map { row -> Chat in
                 guard let server = serverRows[row.id],
                       let localMessageId = row.lastMessage?.id,
                       !localMessageId.isEmpty,
@@ -1616,13 +1628,13 @@ final class AppState: ObservableObject {
                 out.muted = server.muted
                 return out
             }
-            let recentIds = Set(d.recentChats.map(\.id))
-            var combined = recent
-            var known = Set(recent.map(\.id))
-            for row in chats where !recentIds.contains(row.id) && known.insert(row.id).inserted {
-                combined.append(row)
+            let needsOrdering = updated.contains { row in
+                guard let old = orderBefore[row.id] else { return true }
+                return chatOrderMessageKey(row) != chatOrderMessageKey(old)
+                    || (row.pinned ?? false) != (old.pinned ?? false)
+                    || row.stableOfficialIdentity != old.stableOfficialIdentity
             }
-            let merged = applyLocalRemarksToChats(orderedChatsForList(combined))
+            let merged = needsOrdering ? orderedChatsForList(updated) : updated
             if !AppState.sameChats(chats, merged) {
                 chats = merged
             }
@@ -1877,7 +1889,12 @@ final class AppState: ObservableObject {
                     if let latestChat,
                        let index = chats.firstIndex(where: { $0.id == latestChat.id }) {
                         let previousRow = chats[index]
-                        chats[index] = mergeServerChat(latestChat, local: previousRow)
+                        chats[index] = applyingLocalGroupName(
+                            to: mergeServerChat(
+                                latestChat,
+                                local: previousRow
+                            )
+                        )
                         reconcileIncomingNotification(
                             previous: previousRow,
                             current: chats[index],
@@ -2082,7 +2099,10 @@ final class AppState: ObservableObject {
         }
     }
 
-    private func mergeServerChats(_ fresh: [Chat]) -> [Chat] {
+    private func mergeServerChats(
+        _ fresh: [Chat],
+        preserveCurrentOrder: Bool = false
+    ) -> [Chat] {
         let now = Date()
         for chat in fresh where locallyHiddenChats.contains(chat.id)
             && hiddenChatHasNewerActivity(chat) {
@@ -2107,7 +2127,9 @@ final class AppState: ObservableObject {
                 optimisticAt[server.id] = nil
             }
             guard let local = optimisticChats[server.id] ?? current[server.id] else {
-                return applyAnnouncementOverlay(server, local: nil)
+                return applyingLocalGroupName(
+                    to: applyAnnouncementOverlay(server, local: nil)
+                )
             }
             var out = mergeServerChat(server, local: local)
             /* 阅读请求发出后，其他分片可能还会短暂返回同一条消息的未读快照。
@@ -2147,27 +2169,42 @@ final class AppState: ObservableObject {
                 optimisticAt[server.id] = nil
                 out = applyAnnouncementOverlay(server, local: local)
             }
-            return out
+            return applyingLocalGroupName(to: out)
         }
 
-        let freshIds = Set(visibleFresh.map(\.id))
-        var staleOptimisticIds: [String] = []
-        for (id, local) in optimisticChats where !freshIds.contains(id) {
-            if isDismissedGroup(local) {
+        if !preserveCurrentOrder {
+            let freshIds = Set(visibleFresh.map(\.id))
+            var staleOptimisticIds: [String] = []
+            for (id, local) in optimisticChats where !freshIds.contains(id) {
+                if isDismissedGroup(local) {
+                    optimisticChats[id] = nil
+                    optimisticAt[id] = nil
+                    continue
+                }
+                if let stamp = optimisticAt[id],
+                   now.timeIntervalSince(stamp) < 86_400 {
+                    if local.unreadCount > 0 { merged.insert(local, at: 0) }
+                } else {
+                    staleOptimisticIds.append(id)
+                }
+            }
+            for id in staleOptimisticIds {
                 optimisticChats[id] = nil
                 optimisticAt[id] = nil
-                continue
-            }
-            if let stamp = optimisticAt[id], now.timeIntervalSince(stamp) < 86_400 {
-                if local.unreadCount > 0 { merged.insert(local, at: 0) }
-            } else {
-                staleOptimisticIds.append(id)
             }
         }
-        for id in staleOptimisticIds {
-            optimisticChats[id] = nil
-            optimisticAt[id] = nil
+
+        let nextById = Dictionary(
+            merged.map { ($0.id, $0) },
+            uniquingKeysWith: { _, latest in latest }
+        )
+        if preserveCurrentOrder {
+            let currentIds = Set(chats.map(\.id))
+            let additions = merged.filter { !currentIds.contains($0.id) }
+            let updated = chats.map { nextById[$0.id] ?? $0 }
+            return applyLocalRemarksToChats(additions + updated)
         }
+
         var byId: [String: Chat] = [:]
         for row in merged { byId[row.id] = row }
         var ordered: [Chat] = []
@@ -2180,10 +2217,12 @@ final class AppState: ObservableObject {
         for row in merged where seen.insert(row.id).inserted {
             ordered.append(row)
         }
-        return applyLocalRemarksToChats(orderedChatsForList(
+        let canonical = orderedChatsForList(
             ordered.isEmpty ? merged : ordered,
             serverBacked: true
-        ))
+        )
+        pruneChatOrderCache(keeping: Set(canonical.map(\.id)))
+        return applyLocalRemarksToChats(canonical)
     }
 
     /// 微信式会话排序：置顶区保持原顺序，普通会话按最新消息时间从新到旧。
@@ -2218,9 +2257,6 @@ final class AppState: ObservableObject {
         let normalPersonal = normalRows
             .filter { !$0.isOfficialConversation }
             .sorted {
-                let ra = $0.botRank ?? 9
-                let rb = $1.botRank ?? 9
-                if ra != rb { return ra < rb }
                 let ta = activity[$0.id] ?? .distantPast
                 let tb = activity[$1.id] ?? .distantPast
                 if ta != tb { return ta > tb }
@@ -2256,30 +2292,44 @@ final class AppState: ObservableObject {
     /// moving an otherwise unchanged row. Equal activity keeps the order the
     /// user already sees instead of falling back to a random identifier sort.
     private func stableChatListActivity(_ rows: [Chat]) -> [String: Date] {
-        let validIDs = Set(rows.map(\.id))
         var resolved: [String: Date] = [:]
         resolved.reserveCapacity(rows.count)
         for row in rows {
-            let messageID = row.lastMessage?.id ?? ""
-            let previousMessageID = chatListOrderMessageID[row.id] ?? ""
-            if !messageID.isEmpty,
-               messageID == previousMessageID,
+            let key = chatOrderMessageKey(row)
+            if key == chatListOrderMessageKey[row.id],
                let previousDate = chatListOrderActivity[row.id] {
                 resolved[row.id] = previousDate
             } else {
                 let date = row.listActivityDate
                 resolved[row.id] = date
-                chatListOrderMessageID[row.id] = messageID
+                chatListOrderMessageKey[row.id] = key
                 chatListOrderActivity[row.id] = date
             }
         }
-        chatListOrderMessageID = chatListOrderMessageID.filter {
-            validIDs.contains($0.key)
+        return resolved
+    }
+
+    /// Stable semantic identity for the row's latest message. The server may
+    /// omit ids on legacy rows, so sequence or creation time is the fallback.
+    private func chatOrderMessageKey(_ row: Chat) -> String {
+        guard let message = row.lastMessage else { return "none" }
+        let id = (message.id ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        if !id.isEmpty { return "id:" + id }
+        if let seq = message.seq, seq > 0 { return "seq:\(seq)" }
+        let created = (message.createdAt ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        if !created.isEmpty { return "at:" + created }
+        return "none"
+    }
+
+    private func pruneChatOrderCache(keeping ids: Set<String>) {
+        chatListOrderMessageKey = chatListOrderMessageKey.filter {
+            ids.contains($0.key)
         }
         chatListOrderActivity = chatListOrderActivity.filter {
-            validIDs.contains($0.key)
+            ids.contains($0.key)
         }
-        return resolved
     }
 
     private func preservingCurrentChatOrder(_ rows: [Chat]) -> [Chat] {
@@ -2993,6 +3043,87 @@ final class AppState: ObservableObject {
             persistCurrentChatList()
         }
         return finalPinned
+    }
+
+    @discardableResult
+    func beginGroupNameChange(
+        chatId: String,
+        name: String
+    ) -> GroupNameOperation? {
+        let next = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !next.isEmpty,
+              let index = chats.firstIndex(where: { $0.id == chatId }) else {
+            return nil
+        }
+        groupNameState.bind(userId: me?.id ?? "")
+        guard let operation = groupNameState.begin(
+            chatId: chatId,
+            previousName: chats[index].name,
+            desiredName: next
+        ) else { return nil }
+
+        var updated = chats
+        updated[index].title = operation.desiredName
+        chats = updated
+        if var cached = optimisticChats[chatId] {
+            cached.title = operation.desiredName
+            optimisticChats[chatId] = cached
+        }
+        updateActiveGroupNotificationName(
+            chatId: chatId,
+            name: operation.desiredName
+        )
+        persistCurrentChatList()
+        return operation
+    }
+
+    @discardableResult
+    func finishGroupNameChange(
+        _ operation: GroupNameOperation,
+        serverName: String?
+    ) -> GroupNameSettlement? {
+        guard let settlement = groupNameState.settle(
+            operation,
+            serverName: serverName
+        ) else { return nil }
+        if let index = chats.firstIndex(where: {
+            $0.id == operation.chatId
+        }) {
+            var updated = chats
+            updated[index].title = settlement.name
+            chats = updated
+        }
+        if var cached = optimisticChats[operation.chatId] {
+            cached.title = settlement.name
+            optimisticChats[operation.chatId] = cached
+        }
+        updateActiveGroupNotificationName(
+            chatId: operation.chatId,
+            name: settlement.name
+        )
+        persistCurrentChatList()
+        return settlement
+    }
+
+    private func applyingLocalGroupName(to chat: Chat) -> Chat {
+        groupNameState.bind(userId: me?.id ?? "")
+        guard let name = groupNameState.protectedName(
+            chatId: chat.id,
+            serverName: chat.title ?? ""
+        ), (chat.title ?? "") != name else { return chat }
+        var out = chat
+        out.title = name
+        return out
+    }
+
+    private func updateActiveGroupNotificationName(
+        chatId: String,
+        name: String
+    ) {
+        guard let note = inAppGroupNotification,
+              note.chatId == chatId,
+              note.groupName != name else { return }
+        inAppGroupNotification = note.replacingGroupName(name)
     }
 
     private func persistCurrentChatList() {
@@ -3724,8 +3855,12 @@ final class AppState: ObservableObject {
         var row: Chat
         if let incomingChat {
             row = previous.map {
-                mergeServerChat(incomingChat, local: $0)
-            } ?? applyAnnouncementOverlay(incomingChat, local: nil)
+                applyingLocalGroupName(
+                    to: mergeServerChat(incomingChat, local: $0)
+                )
+            } ?? applyingLocalGroupName(
+                to: applyAnnouncementOverlay(incomingChat, local: nil)
+            )
             row.unread = ChatUnreadKernel.realtimeUnread(
                 current: previous?.unreadCount ?? 0,
                 incoming: incomingChat.unreadCount,
@@ -3813,119 +3948,12 @@ final class AppState: ObservableObject {
     }
 
     private static func localMessagePreview(_ message: Message) -> String {
-        func object(_ body: String) -> [String: Any] {
-            guard let data = body.data(using: .utf8),
-                  let value = try? JSONSerialization.jsonObject(with: data),
-                  let dictionary = value as? [String: Any] else { return [:] }
-            return dictionary
-        }
-        func title(_ body: String, keys: [String]) -> String {
-            let values = object(body)
-            for key in keys {
-                guard let raw = values[key] as? String else { continue }
-                let clean = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !clean.isEmpty { return String(clean.prefix(30)) }
-            }
-            return ""
-        }
-        switch message.kindName {
-        case "text", "":
-            if let snapshot = ChatRecordSnapshot.compatible(
-                kind: message.kindName,
-                content: message.body
-            ) {
-                return "聊天记录"
-            }
-            let text = message.body.trimmingCharacters(in: .whitespacesAndNewlines)
-            if text.caseInsensitiveCompare("[object Object]") == .orderedSame {
-                return "消息"
-            }
-            if text.first == "{",
-               let data = text.data(using: .utf8),
-               let object = try? JSONSerialization.jsonObject(with: data)
-                as? [String: Any] {
-                if object["records"] != nil || object["snapshot"] != nil {
-                    return "聊天记录"
-                }
-                for key in ["preview", "text", "content", "title", "name", "desc"] {
-                    if let value = object[key] as? String {
-                        let clean = value.trimmingCharacters(
-                            in: .whitespacesAndNewlines
-                        )
-                        if !clean.isEmpty {
-                            return String(clean.prefix(80))
-                        }
-                    }
-                }
-                return "消息"
-            }
-            return text.isEmpty ? "消息" : String(text.prefix(80))
-        case "image", "images": return "[图片]"
-        case "video", "livephoto": return "[视频]"
-        case "audio", "voice": return "[语音]"
-        case "file": return "[文件]"
-        case "link":
-            let name = title(message.body, keys: ["title", "name"])
-            return name.isEmpty ? "[链接]" : "[链接] " + name
-        case "oa":
-            let name = title(message.body, keys: ["title", "name"])
-            return name.isEmpty ? "[文章]" : "[文章] " + name
-        case "music":
-            let name = title(message.body, keys: ["title", "name"])
-            return name.isEmpty ? "[音乐]" : "[音乐] " + name
-        case "location": return "[位置]"
-        case "card":
-            let name = title(message.body, keys: ["name", "nickname"])
-            if GroupInviteCardInfo(json: message.body) != nil {
-                return name.isEmpty ? "[群邀请]" : "[群邀请] " + name
-            }
-            return name.isEmpty ? "[名片]" : "[名片] " + name
-        case "transfer":
-            return message.moneyCardAmount.map { "[转账] ¥" + moneyFmt($0) } ?? "[转账]"
-        case "redpacket":
-            return message.moneyCardAmount.map { "[红包] ¥" + moneyFmt($0) } ?? "[红包]"
-        case "gift": return "[礼物]"
-        case "miniapp", "mini", "app":
-            let name = title(message.body, keys: ["title", "name"])
-            return name.isEmpty ? "[小程序]" : "[小程序] " + name
-        case "mall":
-            let name = title(message.body, keys: ["title", "name"])
-            return name.isEmpty ? "[商品]" : "[商品] " + name
-        case "channels", "channel", "feed", "shortvideo": return "[视频号]"
-        case "call", "voicecall": return "[语音通话]"
-        case "videocall": return "[视频通话]"
-        case "pat": return "拍了拍"
-        case "note":
-            let first = message.body.split(separator: "\n").first.map(String.init) ?? ""
-            let clean = first.trimmingCharacters(in: .whitespacesAndNewlines)
-            return clean.isEmpty ? "[笔记]" : "[笔记] " + String(clean.prefix(30))
-        case "announce":
-            let name = title(message.body, keys: ["title", "text"])
-            return name.isEmpty ? "[群公告]" : "[群公告] " + name
-        case "sysnotice":
-            let name = title(message.body, keys: ["title", "text"])
-            return name.isEmpty ? "通知" : name
-        case "sticker": return "[动画表情]"
-        case "dice": return "[骰子]"
-        case "wheel": return "[转盘]"
-        case "fortune": return "[运势]"
-        case "rps": return "[猜拳]"
-        case "balance": return "[转账卡]"
-        case "company": return "[经营账户]"
-        case "chat_record":
-            if let snapshot = ChatRecordSnapshot.compatible(
-                kind: message.kindName,
-                content: message.body
-            ) {
-                return "聊天记录"
-            }
-            return "聊天记录"
-        case "system":
-            let body = message.body.trimmingCharacters(in: .whitespacesAndNewlines)
-            return body.hasPrefix("{") || body.hasPrefix("[") || body.isEmpty
-                ? "消息" : body
-        default: return "[消息]"
-        }
+        MessagePreviewCatalog.conversationPreview(
+            kind: message.kindName,
+            content: message.body,
+            amount: message.moneyCardAmount,
+            hasQuote: message.quote != nil
+        )
     }
 
     /// 清空聊天记录后立即丢掉列表预览、预取缓存和本机底稿。

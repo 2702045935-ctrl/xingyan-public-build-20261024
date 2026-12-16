@@ -117,8 +117,8 @@ require(
     and "func recordChatAnnouncementLocally(chatId: String," in APP
     and "private func applyAnnouncementOverlay(_ server: Chat," in APP
     and "out = applyAnnouncementOverlay(server, local: local)" in APP
-    and "return applyAnnouncementOverlay(server, local: nil)" in APP
-    and "?? applyAnnouncementOverlay(incomingChat, local: nil)" in APP
+    and "applyAnnouncementOverlay(server, local: nil)" in APP
+    and "applyAnnouncementOverlay(incomingChat, local: nil)" in APP
     and "if (x.announce ?? \"\") != (y.announce ?? \"\") { return false }"
     in APP
     and "if (x.announces ?? []) != (y.announces ?? []) { return false }"

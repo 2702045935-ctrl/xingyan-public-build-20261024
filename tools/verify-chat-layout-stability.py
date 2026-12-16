@@ -154,9 +154,19 @@ require(
     and "let sourceThumb: String" in CHAT
     and "let inlineSummary = normalizedQuoteSummary(" in CHAT
     and "quoteSourceSummary(source, kind: kind)" in CHAT
-    and 'd["text"] = nativeReadableText(q.body' in CHAT
+    and 'd["text"] = MessagePreviewCatalog.preview(' in CHAT
     and "quoteInspect = quoteInspectItem(" in CHAT,
     "quoted messages must render and open as native quote cards",
+)
+require(
+    "private let timeMaterialView = UIVisualEffectView(effect: nil)" in BUBBLE
+    and "systemUltraThinMaterialDark" in BUBBLE
+    and "systemUltraThinMaterialLight" in BUBBLE
+    and "timeLabel.backgroundColor = .clear" in BUBBLE
+    and "timeMaterialView.frame = layout.timeFrame" in BUBBLE
+    and "timeMaterialView.layer.cornerRadius = timeMaterialView.bounds.height / 2"
+    in BUBBLE,
+    "chat time separators must use the same frosted material as the composer",
 )
 require(
     "galleryDeckBacks[1].frame" in BUBBLE

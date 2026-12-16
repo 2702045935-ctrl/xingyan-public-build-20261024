@@ -21,32 +21,36 @@ require(
     "plus panel must use the shared native system glass surface",
 )
 require(
-    "if panel == .plus" in CHAT
-    and "ChatPlusPanelMaterial()" in CHAT
-    and "@State private var plusPanelHeight: CGFloat = 0" in CHAT
-    and "@State private var plusOpenRevealTask: Task<Void, Never>?" in CHAT
-    and "NativePanelResizeHandle(" in CHAT
-    and "accessibilityTitle: Tr(\"调整加号面板高度\")" in CHAT
-    and ".frame(height: 18)" in CHAT
-    and "let drawerHeight = max(0, plusResolved - plusMinimum)" in CHAT
-    and "ChatPhotoDrawer(" in CHAT
-    and "maximumHeight: drawerMaximum" in CHAT
-    and "plusResolved - 18 - drawerHeight" not in CHAT
-    and "ChatRecentPhotoStrip.drawerHeight" in CHAT
-    and "Task.sleep(nanoseconds: 40_000_000)" in CHAT
-    and ".accessibilityHidden(drawerHeight < 1)" in CHAT,
-    "conversation plus panel must resize with an animated pull-out album drawer",
+    "@State private var showPlusDrawer = false" in CHAT
+    and "PlusDrawerSheet(" in CHAT
+    and "isPresented: $showPlusDrawer" in CHAT
+    and "pendingPlusDrawerAction = .pickPhoto(image)" in CHAT
+    and "pendingPlusDrawerAction = .openLibrary" in CHAT
+    and "panel == .plus" not in CHAT
+    and "plusPanelHeight" not in CHAT
+    and "ChatPhotoDrawer(" not in CHAT,
+    "conversation plus content must present through one native sheet drawer",
 )
 require(
-    "struct ChatPhotoDrawer: View" in RECENT
-    and "private struct ChatPhotoAlbumGrid: View" in RECENT
+    "struct PlusDrawerSheet: View" in NATIVE_PLUS
+    and "@ObservedObject var store: RecentPhotoStore" in NATIVE_PLUS
+    and "ChatPlusPanelMaterial()" in NATIVE_PLUS
+    and "ChatPhotoAlbumGrid(" in NATIVE_PLUS
+    and "struct PlusDrawerPresentationModifier" in NATIVE_PLUS
+    and ".presentationDetents([.fraction(0.52), .large])" in NATIVE_PLUS
+    and ".presentationDragIndicator(.visible)" in NATIVE_PLUS
+    and ".presentationBackground(Color.clear)" in NATIVE_PLUS
+    and ".presentationBackgroundInteraction(" in NATIVE_PLUS
+    and "NativePlusPanel(" in NATIVE_PLUS,
+    "the plus drawer must use native pull-up detents while preserving its original material",
+)
+require(
+    "struct ChatPhotoAlbumGrid: View" in RECENT
     and "LazyVGrid(columns: columns, spacing: spacing)" in RECENT
-    and ".frame(height: max(120, maximumHeight), alignment: .top)" in RECENT
-    and ".allowsHitTesting(reveal < 0.35)" in RECENT
-    and ".allowsHitTesting(reveal > 0.65)" in RECENT
     and "RecentAssetThumbnail(" in RECENT
-    and "onOpenLibrary: onOpenLibrary" in RECENT,
-    "the plus drawer must reveal a bounded, cached three-column album grid",
+    and "onOpenLibrary: onOpenLibrary" in RECENT
+    and ".task { await store.loadIfNeeded(requestAccess: true) }" in RECENT,
+    "the native drawer must reveal one bounded, cached three-column album grid",
 )
 require(
     "struct NativePanelResizeHandle: UIViewRepresentable" in PANELS
@@ -87,7 +91,6 @@ require(
     and "let firstPage = max(0, Int(floor(rect.minX / width)))" in NATIVE_PLUS
     and "UISelectionFeedbackGenerator()" in NATIVE_PLUS
     and "UIViewPropertyAnimator.runningPropertyAnimator(" in NATIVE_PLUS
-    and "NativePlusPanel(items: plusItems" in CHAT
     and "topInset + CGFloat(row) * (rowHeight + rowGap)" in NATIVE_PLUS
     and "struct PlusPanel: View" not in PANELS,
     "plus panel must keep one neutral capsule grid that recenters while resized",
@@ -101,9 +104,8 @@ require(
     and "private static var localPlusItems: [PlusItem]" in CHAT
     and "private func refreshPlusPanelConfig() async" in CHAT
     and '.task(id: "plus-panel-\\(chat.id)")' in CHAT
-    and "if panel == .plus && plusItems.isEmpty" not in CHAT
-    and "NativePlusPanel(items: plusItems" in CHAT
-    and ".accessibilityHidden(panel != .plus)" in CHAT,
+    and "PlusDrawerSheet(\n                items: plusItems" in CHAT
+    and "NativePlusPanel(\n                    items: items," in NATIVE_PLUS,
     "the plus panel must be prebuilt from local defaults and refreshed in the background",
 )
 require(

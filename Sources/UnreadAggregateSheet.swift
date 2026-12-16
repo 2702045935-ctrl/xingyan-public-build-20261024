@@ -299,6 +299,14 @@ struct UnreadAggregateSheet: View {
             break
         }
 
+        let kind = chat.lastMessage?.kind ?? ""
+        if value.isEmpty || value.hasPrefix("{")
+            || ["chat_record", "chatrecord", "record", "preview"].contains(kind) {
+            value = MessagePreviewCatalog.conversationPreview(
+                kind: kind,
+                content: value
+            )
+        }
         if value.isEmpty {
             value = Tr("未读消息")
         }

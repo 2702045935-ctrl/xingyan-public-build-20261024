@@ -23,7 +23,7 @@ require(
     and "private struct ChatHeaderGlassGroup" in DETAIL
     and "NativeMediaGlassSurface(" in DETAIL
     and "showsEdge: true" in DETAIL
-    and "clear: true" in DETAIL
+    and "clear: !prominent" in DETAIL
     and "ChatTopGlassBackdrop" not in DETAIL
     and "ChatImmersiveEdgeMask" not in DETAIL,
     "chat chrome must use the shared floating native clear glass controls",

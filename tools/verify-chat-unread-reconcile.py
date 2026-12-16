@@ -17,10 +17,12 @@ require("var recentChats: [Chat]?" in API
         and "var unreadTotal: Int?" in API
         and "unreadTotal: Int?, recentChats: [Chat])?" in API,
         "badge polling must decode recent chat snapshots")
-require("let recent = mergeServerChats(d.recentChats)" in APP
-        and "let recentIds = Set(d.recentChats.map(\\.id))" in APP
-        and "combined.append(row)" in APP,
-        "foreground badge polling must reconcile partial recent snapshots without dropping chats")
+require("mergeServerChats(\n                d.recentChats,\n                preserveCurrentOrder: true" in APP
+        and "let needsOrdering = updated.contains" in APP
+        and "needsOrdering ? orderedChatsForList(updated) : updated" in APP
+        and "let combined = recent" not in APP,
+        "foreground badge polling must merge partial recent snapshots in place "
+        "without reordering or dropping chats")
 require(
     "let serverRows = Dictionary(" in APP
     and "d.recentChats.map { ($0.id, $0) }" in APP

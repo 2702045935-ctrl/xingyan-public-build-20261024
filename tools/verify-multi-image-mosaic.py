@@ -44,7 +44,9 @@ require(
     and "height: max(1, bounds.height - 12)" in BUBBLE
     and '"photo.on.rectangle"' in BUBBLE
     and "galleryCountIcon" in BUBBLE
-    and "UIBlurEffect" not in BUBBLE,
+    and BUBBLE.count("UIBlurEffect(") == 1
+    and "systemUltraThinMaterialDark" in BUBBLE
+    and "timeMaterialView" in BUBBLE,
     "native multi-image messages must use two lightweight card backs and a photo count badge",
 )
 require(

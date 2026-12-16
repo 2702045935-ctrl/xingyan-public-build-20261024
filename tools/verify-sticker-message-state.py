@@ -10,6 +10,9 @@ API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
 SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
 MEDIA = (ROOT / "Sources" / "ChatMediaBubbles.swift").read_text(encoding="utf-8")
 APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
+CATALOG = (ROOT / "Sources" / "MessagePreviewCatalog.swift").read_text(
+    encoding="utf-8"
+)
 
 
 def require(condition: bool, message: str) -> None:
@@ -20,7 +23,8 @@ def require(condition: bool, message: str) -> None:
 require(
     "private func sendSticker(_ raw: String)" in CHAT
     and 'send(kind: "sticker", content: path)' in CHAT
-    and 'case "sticker": return "[动画表情]"' in CHAT
+    and 'case "sticker":\n            return withQuote(label("[动画表情]"), enabled: hasQuote)'
+    in CATALOG
     and 'case "sticker":\n            model.style = .media' in CHAT
     and "model.sticker = true" in CHAT
     and "StickerBubble(path: message.body)" in CHAT
@@ -54,7 +58,10 @@ require(
     and "preview == \"[动画表情]\"" in APP
     and "if kind == \"sticker\",\n           value.isEmpty || value == \"sticker\""
     in CHATS
-    and 'en: "[Animated Sticker]"' in CHATS,
+    and '"[Animated Sticker]"' in CHATS
+    and '"[动画表情]": "[Animated Sticker]"' in (
+        ROOT / "Sources" / "L10nEnglishSupplement.swift"
+    ).read_text(encoding="utf-8"),
     "sticker previews must retain their asset path through optimistic "
     "and server-confirmed summaries without falling back to raw payload text",
 )

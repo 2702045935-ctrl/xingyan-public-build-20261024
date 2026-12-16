@@ -79,7 +79,7 @@ require(
 )
 require(
     "NativeMediaGlassSurface(" in CHAT
-    and "clear: true" in CHAT
+    and "clear: !prominent" in CHAT
     and "private struct ChatHeaderGlassGroup" in CHAT
     and "showsEdge: true" in CHAT,
     "chat chrome must use native material without duplicate glass controls",
