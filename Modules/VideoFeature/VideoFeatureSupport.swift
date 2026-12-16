@@ -416,6 +416,7 @@ enum C {
     static var green: Color { Color(hex: 0x24C77F) }
     static var pageBg: Color { Color(uiColor: .systemGroupedBackground) }
     static var navBg: Color { Color(uiColor: .systemBackground) }
+    static var chrome: Color { Color.dyn(0xF7F7FA, 0x151517) }
     static var cardBg: Color { Color(uiColor: .secondarySystemGroupedBackground) }
     static var chatRowBg: Color { Color(uiColor: .systemBackground) }
     static var floatingSurface: Color { Color(uiColor: .tertiarySystemBackground) }
