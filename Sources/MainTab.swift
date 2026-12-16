@@ -828,6 +828,10 @@ struct TabBarTouchLayer: UIViewRepresentable {
     var onLongPressChanged: (CGFloat) -> Void
     var onLongPressEnded: (CGFloat) -> Void
 
+    var onPressBegan: (CGFloat) -> Void = { _ in }
+    var onPressMoved: (CGFloat) -> Void = { _ in }
+    var onPressEnded: (CGFloat) -> Void = { _ in }
+
     var onSlide: (CGFloat) -> Void
 
     var onSlideEnded: (CGFloat) -> Void
@@ -838,6 +842,9 @@ struct TabBarTouchLayer: UIViewRepresentable {
         var onBegan: (CGFloat) -> Void = { _ in }
         var onChanged: (CGFloat) -> Void = { _ in }
         var onEnded: (CGFloat) -> Void = { _ in }
+        var onPressBegan: (CGFloat) -> Void = { _ in }
+        var onPressMoved: (CGFloat) -> Void = { _ in }
+        var onPressEnded: (CGFloat) -> Void = { _ in }
         var onSlide: (CGFloat) -> Void = { _ in }
         var onSlideEnded: (CGFloat) -> Void = { _ in }
 
@@ -889,12 +896,24 @@ struct TabBarTouchLayer: UIViewRepresentable {
             }
         }
 
+        @objc func handleQuickPress(_ g: UILongPressGestureRecognizer) {
+            guard let v = g.view else { return }
+            let x = g.location(in: v).x
+            switch g.state {
+            case .began:
+                onPressBegan(x)
+            case .changed:
+                onPressMoved(x)
+            case .ended, .cancelled, .failed:
+                onPressEnded(x)
+            default:
+                break
+            }
+        }
+
         func gestureRecognizer(_ g: UIGestureRecognizer,
                                shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
-            let pair = [g, other]
-            let panAndPress = pair.contains { $0 is UIPanGestureRecognizer }
-                && pair.contains { $0 is UILongPressGestureRecognizer }
-            return panAndPress
+            true
         }
     }
 
@@ -908,6 +927,18 @@ struct TabBarTouchLayer: UIViewRepresentable {
         let tap = UITapGestureRecognizer(target: context.coordinator,
                                          action: #selector(Coord.handleTap(_:)))
         v.addGestureRecognizer(tap)
+
+        let quickPress = UILongPressGestureRecognizer(
+            target: context.coordinator,
+            action: #selector(Coord.handleQuickPress(_:))
+        )
+        quickPress.minimumPressDuration = 0
+        quickPress.allowableMovement = 10000
+        quickPress.cancelsTouchesInView = false
+        quickPress.delaysTouchesBegan = false
+        quickPress.delaysTouchesEnded = false
+        quickPress.delegate = context.coordinator
+        v.addGestureRecognizer(quickPress)
 
         let press = UILongPressGestureRecognizer(target: context.coordinator,
                                                  action: #selector(Coord.handlePress(_:)))
@@ -932,6 +963,9 @@ struct TabBarTouchLayer: UIViewRepresentable {
         context.coordinator.onBegan = onLongPressBegan
         context.coordinator.onChanged = onLongPressChanged
         context.coordinator.onEnded = onLongPressEnded
+        context.coordinator.onPressBegan = onPressBegan
+        context.coordinator.onPressMoved = onPressMoved
+        context.coordinator.onPressEnded = onPressEnded
         context.coordinator.onSlide = onSlide
         context.coordinator.onSlideEnded = onSlideEnded
     }

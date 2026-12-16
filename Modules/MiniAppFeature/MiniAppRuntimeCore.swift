@@ -142,8 +142,14 @@ actor MiniAppPackageStore {
                     remoteDir: remoteDir
                 )
             }
+            var touched = current
+            touched.info.lastAccess = Date()
+            writeMetadata(
+                touched.info,
+                appDirectory: appDirectory(app.id)
+            )
             return MiniAppPreparedPackage(
-                info: current.info,
+                info: touched.info,
                 rootURL: current.rootURL,
                 remoteDir: remoteDir,
                 cacheHit: true,

@@ -466,6 +466,7 @@ struct SolidNativeTabBar: View {
     @StateObject private var avatarLoader = TabAvatarLoader.shared
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let badge: Int
     let contactsDot: Bool
@@ -480,6 +481,7 @@ struct SolidNativeTabBar: View {
     @State private var longPressIndex: Int?
     @State private var lastLongPressAt = Date.distantPast
     @State private var slideTarget: Int?
+    @State private var pressedTabIndex: Int?
 
     private var titles: [String] {
         [C.tabText0, C.tabText1, C.tabTextVideo, C.tabText2, C.tabText3]
@@ -519,6 +521,15 @@ struct SolidNativeTabBar: View {
                         onLongPressEnded: { _ in
                             handleDockLongPressEnded()
                         },
+                        onPressBegan: { x in
+                            beginDockPress(x, width: proxy.size.width)
+                        },
+                        onPressMoved: { x in
+                            moveDockPress(x, width: proxy.size.width)
+                        },
+                        onPressEnded: { _ in
+                            endDockPress()
+                        },
                         onSlide: { x in
                             handleDockSlide(
                                 x,
@@ -550,11 +561,19 @@ struct SolidNativeTabBar: View {
     }
 
     private func tabButton(_ index: Int, selected: Bool) -> some View {
+        let pressed = pressedTabIndex == index && !reduceMotion
         Button {
             SystemHaptics.selection()
             selection = index
         } label: {
             standardTabLabel(index, selected: selected)
+                .scaleEffect(
+                    x: pressed ? 0.91 : 1,
+                    y: pressed ? 0.84 : 1,
+                    anchor: .bottom
+                )
+                .offset(y: pressed ? 1.5 : 0)
+                .opacity(pressed ? 0.78 : 1)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(titles[index])
@@ -579,6 +598,7 @@ struct SolidNativeTabBar: View {
         let index = dockIndex(at: x, width: width)
         SystemHaptics.selection()
         selection = index
+        endDockPress()
     }
 
     private func handleDockLongPressBegan(_ x: CGFloat, width: CGFloat) {
@@ -601,20 +621,66 @@ struct SolidNativeTabBar: View {
             onVideoPreview?(false)
         }
         longPressIndex = nil
+        endDockPress()
     }
 
     private func handleDockSlide(_ x: CGFloat, width: CGFloat) {
         guard longPressIndex == nil else { return }
-        slideTarget = dockIndex(at: x, width: width)
+        let target = dockIndex(at: x, width: width)
+        guard slideTarget != target else { return }
+        slideTarget = target
+        setDockPress(target)
     }
 
     private func finishDockSlide(_ x: CGFloat, width: CGFloat) {
         guard longPressIndex == nil else { return }
         let target = dockIndex(at: x, width: width)
         slideTarget = nil
-        guard target != selection else { return }
+        guard target != selection else {
+            endDockPress()
+            return
+        }
         SystemHaptics.selection()
         selection = target
+        endDockPress()
+    }
+
+    private func beginDockPress(_ x: CGFloat, width: CGFloat) {
+        setDockPress(dockIndex(at: x, width: width))
+    }
+
+    private func moveDockPress(_ x: CGFloat, width: CGFloat) {
+        guard longPressIndex == nil else { return }
+        let target = dockIndex(at: x, width: width)
+        guard pressedTabIndex != target else { return }
+        setDockPress(target)
+    }
+
+    private func setDockPress(_ index: Int) {
+        guard !reduceMotion else {
+            pressedTabIndex = index
+            return
+        }
+        withAnimation(.easeOut(duration: 0.065)) {
+            pressedTabIndex = index
+        }
+    }
+
+    private func endDockPress() {
+        guard pressedTabIndex != nil else { return }
+        if reduceMotion {
+            pressedTabIndex = nil
+        } else {
+            withAnimation(
+                .interactiveSpring(
+                    response: 0.42,
+                    dampingFraction: 0.47,
+                    blendDuration: 0.02
+                )
+            ) {
+                pressedTabIndex = nil
+            }
+        }
     }
 
     private func standardTabLabel(_ index: Int,
