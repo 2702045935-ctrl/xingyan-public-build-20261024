@@ -22,8 +22,8 @@ struct ContactSection: Identifiable {
 }
 
 enum ContactVisual {
-    static var accent: Color { Color.dyn(0x0F8B65, 0x36CA95) }
-    static var indexFill: Color { Color.dyn(0x0F8B65, 0x1FAE79) }
+    static var accent: Color { AppSemanticColor.highlight }
+    static var indexFill: Color { AppSemanticColor.highlight }
     static var star: Color { Color.dyn(0xF2B43B, 0xFFD60A) }
 }
 
@@ -324,7 +324,7 @@ private var funcs: [(String, String, Color, String)] {
     private var stressContactUtilityHeight: CGFloat {
         let utilityRows = CGFloat(ctFuncs.count)
         let utilityDividers = CGFloat(max(0, ctFuncs.count - 1)) * 0.5
-        return 6 + searchHeight + 10
+        return 8 + searchHeight + 12
             + utilityRows * utilityRowHeight
             + utilityDividers
             + 4 + 8
@@ -350,8 +350,8 @@ private var funcs: [(String, String, Color, String)] {
                     VStack(spacing: 0) {
                         contactsSearchBar
                             .padding(.horizontal, 12)
-                            .padding(.top, 6)
-                            .padding(.bottom, 10)
+                            .padding(.top, 8)
+                            .padding(.bottom, 12)
                         funcStrip
                         Color.clear.frame(height: 8)
                     }
@@ -518,7 +518,7 @@ private var funcs: [(String, String, Color, String)] {
                                 active: navScrolled > 0,
                                 base: contactsCanvas,
                                 baseFrosted: usesDarkContacts,
-                                matchesBaseSurface: true
+                                matchesBaseSurface: false
                             )
                             if #available(iOS 26.0, *) {
                                 NativeScrollEdgeElementBridge(
@@ -550,8 +550,8 @@ private var funcs: [(String, String, Color, String)] {
 
                                 contactsSearchBar
                                     .padding(.horizontal, 12)
-                                    .padding(.top, 6)
-                                    .padding(.bottom, 10)
+                                    .padding(.top, 8)
+                                    .padding(.bottom, 12)
 
                                 if keyword.isEmpty {
 
@@ -927,10 +927,10 @@ private var funcs: [(String, String, Color, String)] {
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .background {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .fill(contactsRowFill)
                 .overlay {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
                         .stroke(contactsRule.opacity(0.55), lineWidth: 0.5)
                 }
         }
@@ -1059,51 +1059,17 @@ private var funcs: [(String, String, Color, String)] {
         let radius = size * 0.24
         return ZStack {
             RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            fill.opacity(0.92),
-                            fill,
-                            fill.opacity(0.82)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-
-            RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .fill(
-                    RadialGradient(
-                        colors: [
-                            Color.white.opacity(0.30),
-                            Color.white.opacity(0.04),
-                            .clear
-                        ],
-                        center: .topLeading,
-                        startRadius: 0,
-                        endRadius: size * 0.88
-                    )
-                )
+                .fill(fill)
 
             Image(systemName: symbol)
                 .font(.system(size: size * 0.46, weight: .semibold))
                 .symbolRenderingMode(.monochrome)
                 .foregroundStyle(.white.opacity(0.98))
-                .shadow(color: .black.opacity(0.10), radius: 1, y: 0.5)
 
             RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.18), lineWidth: 0.7)
-                .overlay {
-                    RoundedRectangle(cornerRadius: radius, style: .continuous)
-                        .strokeBorder(
-                            Color.black.opacity(0.055),
-                            lineWidth: 0.5
-                        )
-                }
+                .strokeBorder(Color.white.opacity(0.14), lineWidth: 0.5)
         }
         .frame(width: size, height: size)
-        .shadow(color: fill.opacity(0.24), radius: 4, y: 2)
-        .shadow(color: .black.opacity(0.10), radius: 2, y: 1)
         .accessibilityHidden(true)
     }
 
@@ -1140,7 +1106,7 @@ private var funcs: [(String, String, Color, String)] {
             }
         }
         .padding(.leading, 16)
-        .padding(.trailing, 16)
+        .padding(.trailing, 28)
         .frame(height: contactRowHeight)
         .background(contactsRowFill)
         .overlay(alignment: .bottom) {

@@ -8,6 +8,10 @@ SEARCH_VIEW = VIEW[
     VIEW.index("private var contactsSearchBar"):
     VIEW.index("private var funcStrip")
 ]
+QUICK_VIEW = VIEW[
+    VIEW.index("private func nativeQuickIcon"):
+    VIEW.index("private func contactRow")
+]
 INDEX = (ROOT / "Sources" / "ContactIndex.swift").read_text(encoding="utf-8")
 NATIVE = (ROOT / "Sources" / "NativeStressContactList.swift").read_text(
     encoding="utf-8"
@@ -113,12 +117,14 @@ require(
     and "0xFFB340" not in VIEW
     and "let gradient: LinearGradient" not in VIEW
     and "let fill: Color" in VIEW
-    and "Color.white.opacity(0.30)" in VIEW
-    and "Color.white.opacity(0.18)" in VIEW
-    and "weight: .semibold" in VIEW
-    and ".shadow(color: fill.opacity(0.24), radius: 4, y: 2)" in VIEW,
-    "contact utility icons must use bright Apple semantic colors with a "
-    "restrained optical gradient, highlight and fine rim",
+    and ".fill(fill)" in QUICK_VIEW
+    and "Color.white.opacity(0.14)" in QUICK_VIEW
+    and "weight: .semibold" in QUICK_VIEW
+    and "LinearGradient(" not in QUICK_VIEW
+    and "RadialGradient(" not in QUICK_VIEW
+    and ".shadow(" not in QUICK_VIEW,
+    "contact utility icons must use bright Apple semantic colors on one "
+    "flat rounded tile without simulated gradients or glow",
 )
 require(
     "usesDarkContacts\n            ? C.chatRowBg\n            : Color(uiColor: .secondarySystemGroupedBackground)"
@@ -127,15 +133,15 @@ require(
     in VIEW
     and ".tracking(0.35)" in VIEW
     and ".tracking(0.28)" in VIEW
-    and "RoundedRectangle(cornerRadius: 14, style: .continuous)" in VIEW
+    and "RoundedRectangle(cornerRadius: 18, style: .continuous)" in VIEW
     and ".minimumScaleFactor(0.94)" in VIEW
     and ".frame(width: 14, height: 14)" in VIEW,
     "contacts must use a refined native surface hierarchy and resilient name rhythm",
 )
 require(
     "enum ContactVisual" in VIEW
-    and "static var accent: Color { Color.dyn(0x0F8B65, 0x36CA95) }" in VIEW
-    and "static var indexFill: Color { Color.dyn(0x0F8B65, 0x1FAE79) }" in VIEW
+    and "static var accent: Color { AppSemanticColor.highlight }" in VIEW
+    and "static var indexFill: Color { AppSemanticColor.highlight }" in VIEW
     and "accent: .systemBlue" in INDEX
     and "indexInk: .systemBlue" in INDEX
     and "ContactVisual.star" in VIEW,
