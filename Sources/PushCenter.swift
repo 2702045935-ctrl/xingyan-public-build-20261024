@@ -89,7 +89,7 @@ final class HomeShortcutCenter {
 
     func handle(type: String) {
         guard let action = HomeShortcutAction(type: type) else { return }
-        DispatchQueue.main.async { [weak self] in
+        let apply = { [weak self] in
             guard let self else { return }
             self.pendingAction = action
             NotificationCenter.default.post(
@@ -97,6 +97,11 @@ final class HomeShortcutCenter {
                 object: nil,
                 userInfo: ["action": action.rawValue]
             )
+        }
+        if Thread.isMainThread {
+            apply()
+        } else {
+            DispatchQueue.main.async(execute: apply)
         }
     }
 

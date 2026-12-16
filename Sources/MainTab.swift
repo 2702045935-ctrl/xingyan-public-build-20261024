@@ -481,11 +481,13 @@ struct MainTabView: View {
                 guard let code = note.userInfo?["code"] as? String, !code.isEmpty else { return }
                 app.pairApproveCode = code
             }
-            .onReceive(NotificationCenter.default.publisher(for: .chrisHomeShortcut)) { note in
-                guard let raw = note.userInfo?["action"] as? String,
-                      let action = HomeShortcutAction(rawValue: raw),
-                      HomeShortcutCenter.shared.claim(action) else { return }
-                handleHomeShortcut(action)
+            .onReceive(NotificationCenter.default.publisher(for: .chrisHomeShortcut)) { _ in
+                consumeHomeShortcutIfActive()
+            }
+            .onChange(of: scenePhase) { phase in
+                if phase == .active {
+                    consumeHomeShortcutIfActive()
+                }
             }
             .task {
                 while !Task.isCancelled {
@@ -501,10 +503,16 @@ struct MainTabView: View {
             .onAppear {
                 CrashCatcher.note("启动", "7 主界面出现")
                 HomeShortcutCenter.refreshShortcuts()
-                if let pending = HomeShortcutCenter.shared.consumePending() {
-                    handleHomeShortcut(pending)
-                }
+                consumeHomeShortcutIfActive()
             }
+    }
+
+    private func consumeHomeShortcutIfActive() {
+        guard scenePhase == .active,
+              let action = HomeShortcutCenter.shared.consumePending() else {
+            return
+        }
+        handleHomeShortcut(action)
     }
 
     private func handleHomeShortcut(_ action: HomeShortcutAction) {

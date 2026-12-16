@@ -1239,7 +1239,7 @@ struct ChatsView: View {
     }
     private var chatsSearchFill: Color {
         chatsIsDark
-            ? C.chatRowBg
+            ? C.searchBg
             : Color(uiColor: .secondarySystemGroupedBackground)
     }
     private var chatsSearchBorder: Color {

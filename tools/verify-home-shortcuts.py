@@ -35,6 +35,7 @@ require(
     and "launchOptions?[.shortcutItem]" in PUSH
     and "HomeShortcutCenter.refreshShortcuts()" in PUSH
     and "HomeShortcutCenter.shared.handle(type:" in PUSH
+    and "if Thread.isMainThread" in PUSH
     and 'return homeShortcutCopy("未读消息", "Unread", "Непрочитанные")' in PUSH
     and 'return homeShortcutCopy("扫一扫", "Scan", "Скан")' in PUSH
     and 'return homeShortcutCopy("发动态", "Post", "Опубликовать")' in PUSH
@@ -54,7 +55,10 @@ require(
 )
 require(
     "NotificationCenter.default.publisher(for: .chrisHomeShortcut)" in MAIN
-    and "HomeShortcutCenter.shared.claim(action)" in MAIN
+    and "private func consumeHomeShortcutIfActive()" in MAIN
+    and ".onChange(of: scenePhase)" in MAIN
+    and "scenePhase == .active" in MAIN
+    and "consumeHomeShortcutIfActive()" in MAIN
     and "HomeShortcutCenter.shared.consumePending()" in MAIN
     and "private func handleHomeShortcut(" in MAIN
     and ".onChange(of: lang.code)" in MAIN

@@ -251,7 +251,7 @@ struct ContactsView: View {
     }
     private var contactsSearchFill: Color {
         usesDarkContacts
-            ? C.chatRowBg
+            ? C.searchBg
             : Color(uiColor: .secondarySystemGroupedBackground)
     }
     private var contactsSearchBorder: Color {

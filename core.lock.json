@@ -63,8 +63,8 @@
     },
     {
       "path": "Sources/PushCenter.swift",
-      "size": 15312,
-      "sha256": "d54baa360753a62d0ffd7ac50ac82728c623adc126caeb072d952362148f9a58"
+      "size": 15432,
+      "sha256": "7b69745b2a47710b873c836c548cf420d893397b0d81de05fe8f32d9eb5221b1"
     },
     {
       "path": "Sources/GroupInfoView.swift",
