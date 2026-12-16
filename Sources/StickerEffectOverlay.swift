@@ -2371,7 +2371,7 @@ private final class StickerEffectStageView: UIView {
             mask.frame = half.bounds
             mask.path = UIBezierPath(
                 rect: CGRect(
-                    x: isLeft ? 0 : side / 2,
+                    x: isLeft ? CGFloat(0) : side / 2,
                     y: 0,
                     width: side / 2,
                     height: side
