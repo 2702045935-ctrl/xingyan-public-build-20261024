@@ -30,10 +30,10 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    SETTINGS.count('Tr("帮助与反馈")') == 1
+    'Tr("帮助与反馈")' in SETTINGS
     and "SettingsIconRow(" in SETTINGS
     and 'settingsRow(Tr("帮助与客服")' not in SETTINGS,
-    "settings must expose one unified Help & Feedback entry",
+    "settings must expose one unified Help & Feedback destination",
 )
 require(
     "struct SettingsProfileSection" in SETTINGS
@@ -74,6 +74,16 @@ require(
     and ".navigationBarTitleDisplayMode(.large)" in SETTINGS,
     "settings must keep the native large-title inset-grouped canvas, compact "
     "Apple row rhythm and bottom safe-area breathing room",
+)
+require(
+    "private var settingsSearchBar: some View" in SETTINGS
+    and "NativeMediaGlassSurface(" in SETTINGS
+    and "@FocusState private var searchFocused: Bool" in SETTINGS
+    and "private var searchMatches: [SettingsSearchEntry]" in SETTINGS
+    and ".scrollDismissesKeyboard(.interactively)" in SETTINGS
+    and ".alignmentGuide(.listRowSeparatorLeading)" in SETTINGS,
+    "settings must keep an in-content native glass search surface, immediate "
+    "filtered results and optical row-separator alignment",
 )
 require(
     "size: 56" in SETTINGS

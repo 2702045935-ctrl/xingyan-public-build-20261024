@@ -915,6 +915,7 @@ enum L10n {
         "移出群聊": "Remove from group",
         "禁言": "Mute",
         "搜索": "Search",
+        "搜索设置": "Search settings",
         "登录中…": "Signing in…",
         "同意并继续": "Agree and continue",
         "请稍候…": "Please wait…",
