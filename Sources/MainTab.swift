@@ -358,7 +358,14 @@ struct MainTabView: View {
                 item: $app.openMiniApp,
                 onDismiss: { app.miniAppDidClose() }
             ) { game in
-                GameWebPage(game: game).environmentObject(app)
+                Group {
+                    if game.isGame {
+                        GameWebPage(game: game)
+                            .environmentObject(app)
+                    } else {
+                        MiniAppRuntimeHostView(app: game)
+                    }
+                }
                     .overlay(MiniPlayerBall())
                     .overlay {
                         FloatingChatPiP(isEnabled: app.floatingChat != nil)

@@ -11,6 +11,7 @@ MINI = "\n".join(
 HOST = (ROOT / "Sources" / "MiniAppFeatureHost.swift").read_text(
     encoding="utf-8"
 )
+TAB = (ROOT / "Sources" / "MainTab.swift").read_text(encoding="utf-8")
 RUNTIME = (ROOT / "Sources" / "GameRuntime.swift").read_text(encoding="utf-8")
 SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
 DOC = (ROOT / "docs" / "ON_DEMAND_MODULES.md").read_text(encoding="utf-8")
@@ -35,6 +36,10 @@ require(
     and "@EnvironmentObject" not in MINI
     and "XingyanMiniAppFeature.MiniAppCatalogView" in HOST
     and "final class MiniAppFeatureHostAdapter" in HOST
+    and "struct MiniAppRuntimeHostView" in HOST
+    and "XingyanMiniAppFeature.MiniAppRuntimeView(app: app)" in HOST
+    and "if game.isGame" in TAB
+    and "MiniAppRuntimeHostView(app: game)" in TAB
     and "module-name XingyanMiniAppFeature" in WORKFLOW
     and "Modules/MiniAppFeature/*.swift" in WORKFLOW
     and "-lXingyanMiniAppFeature" in WORKFLOW,
@@ -90,6 +95,7 @@ require(
     and "JSContext()" in MINI
     and "struct MiniNativeNode" in MINI
     and "struct MiniNativeRuntimeView" in MINI
+    and "public struct MiniAppRuntimeView" in MINI
     and "struct MiniNativeNodeView" in MINI
     and "struct MiniNativeStyleModifier" in MINI
     and "window.App = function" in MINI

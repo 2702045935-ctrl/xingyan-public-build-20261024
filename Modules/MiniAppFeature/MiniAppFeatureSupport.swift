@@ -194,6 +194,8 @@ private final class MiniAppImageStore {
             withIntermediateDirectories: true
         )
         memory.countLimit = 160
+        memory.totalCostLimit = 64 * 1024 * 1024
+        trimDiskCache(limit: 512)
     }
 
     func get(_ key: String) -> UIImage? {
@@ -201,7 +203,15 @@ private final class MiniAppImageStore {
     }
 
     func put(_ key: String, _ image: UIImage) {
-        memory.setObject(image, forKey: key as NSString)
+        let pixels = max(
+            1,
+            Int(image.size.width * image.scale * image.size.height * image.scale)
+        )
+        memory.setObject(
+            image,
+            forKey: key as NSString,
+            cost: pixels * 4
+        )
     }
 
     func trimMemory() {
@@ -223,6 +233,27 @@ private final class MiniAppImageStore {
 
     private func fileURL(_ key: String) -> URL {
         directory.appendingPathComponent(MiniAppImageCacheKey.stablePath(key))
+    }
+
+    private func trimDiskCache(limit: Int) {
+        guard let files = try? FileManager.default.contentsOfDirectory(
+            at: directory,
+            includingPropertiesForKeys: [.contentModificationDateKey]
+        ), files.count > limit else {
+            return
+        }
+        let ordered = files.sorted {
+            let left = (try? $0.resourceValues(
+                forKeys: [.contentModificationDateKey]
+            ).contentModificationDate) ?? .distantPast
+            let right = (try? $1.resourceValues(
+                forKeys: [.contentModificationDateKey]
+            ).contentModificationDate) ?? .distantPast
+            return left > right
+        }
+        ordered.dropFirst(limit).forEach {
+            try? FileManager.default.removeItem(at: $0)
+        }
     }
 }
 
@@ -453,12 +484,13 @@ enum GameRuntimeConfiguration {
 
     static func configure(
         _ webView: WKWebView,
-        background: UIColor = UIColor(red: 0.043,
-                                      green: 0.055,
-                                      blue: 0.090,
-                                      alpha: 1)
+        background: UIColor = UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(red: 0.043, green: 0.055, blue: 0.090, alpha: 1)
+                : UIColor.systemBackground
+        }
     ) {
-        webView.isOpaque = true
+        webView.isOpaque = false
         webView.backgroundColor = background
         webView.underPageBackgroundColor = background
         webView.allowsLinkPreview = false
@@ -466,16 +498,17 @@ enum GameRuntimeConfiguration {
         webView.isMultipleTouchEnabled = true
 
         let scroll = webView.scrollView
-        scroll.backgroundColor = background
+        scroll.backgroundColor = .clear
         scroll.contentInsetAdjustmentBehavior = .never
-        scroll.bounces = false
-        scroll.alwaysBounceVertical = false
+        scroll.bounces = true
+        scroll.alwaysBounceVertical = true
         scroll.alwaysBounceHorizontal = false
-        scroll.isScrollEnabled = false
-        scroll.showsVerticalScrollIndicator = false
+        scroll.isScrollEnabled = true
+        scroll.showsVerticalScrollIndicator = true
         scroll.showsHorizontalScrollIndicator = false
+        scroll.scrollsToTop = true
         scroll.delaysContentTouches = false
-        scroll.canCancelContentTouches = false
+        scroll.canCancelContentTouches = true
     }
 }
 
@@ -483,41 +516,18 @@ enum GameRuntimeJavaScript {
     static let performance = """
     (() => {
       'use strict';
-      if (window.__chrisGameRuntime) return;
-      window.__chrisGameRuntime = true;
-      const capDpr = 2;
-      const nativeDpr = Number(window.devicePixelRatio) || 1;
-      if (nativeDpr > capDpr) {
-        try {
-          Object.defineProperty(window, 'devicePixelRatio', {
-            configurable: true,
-            get: () => capDpr
-          });
-        } catch (e) {}
-      }
-      const nativeGetContext = HTMLCanvasElement.prototype.getContext;
-      HTMLCanvasElement.prototype.getContext = function(type, options) {
-        const kind = String(type || '').toLowerCase();
-        options = Object.assign({}, options || {});
-        if (kind === '2d' && options.desynchronized === undefined) {
-          options.desynchronized = true;
-        }
-        if ((kind === 'webgl' || kind === 'webgl2' ||
-             kind === 'experimental-webgl') && options.desynchronized === undefined) {
-          options.desynchronized = true;
-        }
-        return nativeGetContext.call(this, type, options);
-      };
+      if (window.__xingyanMiniAppRuntime) return;
+      window.__xingyanMiniAppRuntime = true;
       const installStyle = () => {
         if (!document.documentElement ||
-            document.getElementById('__chris_runtime_style')) return;
+            document.getElementById('__xingyan_miniapp_style')) return;
         const style = document.createElement('style');
-        style.id = '__chris_runtime_style';
+        style.id = '__xingyan_miniapp_style';
         style.textContent =
-          'html,body{overscroll-behavior:none;touch-action:none;' +
-          '-webkit-user-select:none;user-select:none;' +
-          '-webkit-tap-highlight-color:transparent;background:#0b0e17;' +
-          'overflow:hidden}canvas{display:block;touch-action:none}';
+          'html{-webkit-text-size-adjust:100%;}' +
+          'body{margin:0;-webkit-tap-highlight-color:transparent;}' +
+          'img,video,canvas{max-width:100%;}' +
+          '*{-webkit-touch-callout:none;}';
         (document.head || document.documentElement).appendChild(style);
       };
       installStyle();

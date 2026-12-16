@@ -133,7 +133,8 @@ actor MiniAppPackageStore {
         // Platforms should never block a warm launch on a manifest round-trip.
         // The validated local build opens immediately; updates install
         // atomically in the background and take effect on the next launch.
-        if let current, !force {
+        if let current, !force,
+           current.info.remoteDir == remoteDir.absoluteString {
             Task {
                 await self.refreshInBackground(
                     app: app,

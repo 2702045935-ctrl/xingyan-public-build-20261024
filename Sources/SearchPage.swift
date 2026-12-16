@@ -322,7 +322,7 @@ struct SearchPage: View {
             ("people", "联系人", "person.crop.circle"),
             ("groups", "群聊", "person.2"),
             ("official", "公众号", "megaphone"),
-            ("moments", "朋友圈", "photo.on.rectangle.angled"),
+            ("moments", "生活圈", "photo.on.rectangle.angled"),
             ("videos", "视频号", "play.rectangle")
         ]
     }
@@ -1353,7 +1353,7 @@ struct SearchPage: View {
 
     private var xhsResultsContent: some View {
         ScrollView(showsIndicators: false) {
-            LazyVStack(alignment: .leading, spacing: 18) {
+            LazyVStack(alignment: .leading, spacing: 8) {
                 if !contactsOnly {
                     xhsScopeRow
                 }
@@ -1442,7 +1442,7 @@ struct SearchPage: View {
                 }
 
                 if !remoteMessages.isEmpty {
-                    xhsResultSection(Tr("消息命中"), count: remoteMessages.count) {
+                    xhsResultSection(Tr("聊天记录"), count: remoteMessages.count) {
                         VStack(spacing: 0) {
                             ForEach(remoteMessages) { hit in
                                 xhsMessageCard(hit)
@@ -1452,7 +1452,7 @@ struct SearchPage: View {
                 }
 
                 if !allMomentHits.isEmpty {
-                    xhsResultSection(Tr("朋友圈"), count: allMomentHits.count) {
+                    xhsResultSection(Tr("生活圈"), count: allMomentHits.count) {
                         ForEach(allMomentHits) { post in
                             xhsMomentCard(post)
                         }
@@ -1493,7 +1493,7 @@ struct SearchPage: View {
                     .padding(.top, 70)
                 }
             }
-            .padding(.vertical, 12)
+            .padding(.top, 8)
             .padding(.bottom, 34)
         }
         .scrollDismissesKeyboard(.interactively)
@@ -1679,27 +1679,36 @@ struct SearchPage: View {
 
     private var xhsScopeRow: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+            HStack(spacing: 22) {
                 ForEach(scopes, id: \.0) { item in
                     let selected = effectiveScope == item.0
                     Button {
                         scope = item.0
                     } label: {
-                        HStack(spacing: 5) {
-                            Image(systemName: item.2)
-                                .font(.system(size: 11, weight: .medium))
+                        VStack(spacing: 5) {
                             Text(Tr(item.1))
-                                .font(pfStyled(size: 12.5, weight: .medium))
+                                .font(pfStyled(
+                                    size: 14.5,
+                                    weight: selected ? .semibold : .regular
+                                ))
+                                .foregroundStyle(selected ? xhsRed : C.label)
+                            Capsule(style: .continuous)
+                                .fill(selected ? xhsRed : Color.clear)
+                                .frame(width: 18, height: 2.5)
                         }
-                        .foregroundStyle(selected ? Color.white : C.subLabel)
-                        .padding(.horizontal, 12)
-                        .frame(height: 32)
-                        .background(selected ? xhsRed : xhsCard, in: Capsule())
+                        .frame(height: 38, alignment: .bottom)
+                        .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(MenuPressStyle())
                 }
             }
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 1)
+        }
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(C.hairline.opacity(0.55))
+                .frame(height: 0.5)
         }
     }
 

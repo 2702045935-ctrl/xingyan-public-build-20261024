@@ -1,5 +1,6 @@
 // XingyanMiniAppFeature owns the lightweight catalog, share contract and
 // on-demand WKWebView runtime. The host app talks to it through one adapter.
+import Foundation
 import SwiftUI
 import WebKit
 import UIKit
@@ -932,7 +933,7 @@ private struct MiniAppCategoryListView: View {
     }
 }
 
-struct MiniAppRuntimeView: View {
+public struct MiniAppRuntimeView: View {
     let app: MiniApp
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
@@ -953,6 +954,10 @@ struct MiniAppRuntimeView: View {
     @StateObject private var box = WebBox()
 
     @State private var capsuleMenu = false
+
+    public init(app: MiniApp) {
+        self.app = app
+    }
 
     private var nativePackage: MiniAppPreparedPackage? {
         guard preparedPackage?.info.runtime == "native" else { return nil }
@@ -987,9 +992,6 @@ struct MiniAppRuntimeView: View {
                                rankJs: chrisRankJs(game: app.id),
                                box: box,
                                onMessage: handle,
-                               onScore: { g, s in Task { await API.shared.gameScore(g, s) } },
-                               onRank: { g, done in Task { done(await API.shared.gameRankJSONWithAvatars(g)) } },
-                               onCloud: { g, done in Task { done(await API.shared.gameRankJSONWithAvatars(g)) } },
                                onReady: {
                                    recordLaunch(
                                        runtime: "web",
@@ -997,7 +999,10 @@ struct MiniAppRuntimeView: View {
                                        offline: preparedPackage?.offlineFallback ?? false,
                                        bytes: preparedPackage?.info.bytes ?? 0
                                    )
-                               })
+                               },
+                               onScore: { g, s in Task { await API.shared.gameScore(g, s) } },
+                               onRank: { g, done in Task { done(await API.shared.gameRankJSONWithAvatars(g)) } },
+                               onCloud: { g, done in Task { done(await API.shared.gameRankJSONWithAvatars(g)) } })
             } else if let remoteURL {
                 MiniAppWebView(index: nil,
                                remoteURL: remoteURL,
@@ -1008,9 +1013,6 @@ struct MiniAppRuntimeView: View {
                                rankJs: chrisRankJs(game: app.id),
                                box: box,
                                onMessage: handle,
-                               onScore: { g, s in Task { await API.shared.gameScore(g, s) } },
-                               onRank: { g, done in Task { done(await API.shared.gameRankJSONWithAvatars(g)) } },
-                               onCloud: { g, done in Task { done(await API.shared.gameRankJSONWithAvatars(g)) } },
                                onReady: {
                                    recordLaunch(
                                        runtime: "web-remote",
@@ -1018,7 +1020,10 @@ struct MiniAppRuntimeView: View {
                                        offline: false,
                                        bytes: 0
                                    )
-                               })
+                               },
+                               onScore: { g, s in Task { await API.shared.gameScore(g, s) } },
+                               onRank: { g, done in Task { done(await API.shared.gameRankJSONWithAvatars(g)) } },
+                               onCloud: { g, done in Task { done(await API.shared.gameRankJSONWithAvatars(g)) } })
             } else if loading {
                 VStack(spacing: 10) {
                     ProgressView(value: max(0.03, preparingProgress))

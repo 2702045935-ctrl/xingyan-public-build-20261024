@@ -126,25 +126,39 @@ struct SearchAllView: View {
             .background(C.chatsTopBg.ignoresSafeArea(edges: .top))
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
+                HStack(spacing: 22) {
                     ForEach(scopes, id: \.0) { s in
                         Button {
                             scope = s.0
                             runSearch()
                         } label: {
-                            Text(Tr(s.1))
-                                .font(pf(13))
-                                .foregroundColor(scope == s.0 ? .white : C.label)
-                                .padding(.horizontal, 12)
-                                .frame(height: 28)
-                                .background(Capsule().fill(scope == s.0 ? C.green : C.cardBg))
+                            VStack(spacing: 5) {
+                                Text(Tr(s.1))
+                                    .font(pf(
+                                        14.5,
+                                        scope == s.0 ? .semibold : .regular
+                                    ))
+                                    .foregroundColor(
+                                        scope == s.0 ? C.green : C.label
+                                    )
+                                Capsule(style: .continuous)
+                                    .fill(scope == s.0 ? C.green : Color.clear)
+                                    .frame(width: 18, height: 2.5)
+                            }
+                            .frame(height: 38, alignment: .bottom)
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(SearchScopePressStyle())
                     }
                 }
-                .padding(.horizontal, 12)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 1)
             }
-            .padding(.vertical, 8)
+            .overlay(alignment: .bottom) {
+                Rectangle()
+                    .fill(C.hairline.opacity(0.55))
+                    .frame(height: 0.5)
+            }
 
             ScrollView {
                 VStack(spacing: 0) {

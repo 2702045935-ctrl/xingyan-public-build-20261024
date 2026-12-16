@@ -28,6 +28,14 @@ struct MiniAppsView: View {
     }
 }
 
+struct MiniAppRuntimeHostView: View {
+    let app: MiniApp
+
+    var body: some View {
+        XingyanMiniAppFeature.MiniAppRuntimeView(app: app)
+    }
+}
+
 func miniAppFileList(baseDir: URL) async -> [String] {
     await XingyanMiniAppFeature.miniAppFileList(baseDir: baseDir)
 }
