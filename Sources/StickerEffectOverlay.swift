@@ -375,6 +375,7 @@ private struct StickerEffectStageRepresentable: UIViewRepresentable {
 
 private enum StickerParticleArt {
     static let glow: CGImage = makeGlow()
+    static let flame: CGImage = makeFlame()
     static let spark: CGImage = makeSpark()
     static let heart: CGImage = makeHeart()
     static let confetti: CGImage = makeConfetti()
@@ -413,6 +414,73 @@ private enum StickerParticleArt {
                     options: []
                 )
             }
+        }
+        return image.cgImage ?? UIImage().cgImage!
+    }
+
+    private static func makeFlame() -> CGImage {
+        let size = CGSize(width: 46, height: 72)
+        let format = UIGraphicsImageRendererFormat.default()
+        format.opaque = false
+        let image = UIGraphicsImageRenderer(
+            size: size,
+            format: format
+        ).image { context in
+            let path = UIBezierPath()
+            path.move(to: CGPoint(x: 23, y: 69))
+            path.addCurve(
+                to: CGPoint(x: 6, y: 45),
+                controlPoint1: CGPoint(x: 15, y: 65),
+                controlPoint2: CGPoint(x: 7, y: 56)
+            )
+            path.addCurve(
+                to: CGPoint(x: 18, y: 25),
+                controlPoint1: CGPoint(x: 6, y: 36),
+                controlPoint2: CGPoint(x: 14, y: 31)
+            )
+            path.addCurve(
+                to: CGPoint(x: 25, y: 4),
+                controlPoint1: CGPoint(x: 20, y: 17),
+                controlPoint2: CGPoint(x: 24, y: 11)
+            )
+            path.addCurve(
+                to: CGPoint(x: 39, y: 35),
+                controlPoint1: CGPoint(x: 33, y: 10),
+                controlPoint2: CGPoint(x: 38, y: 22)
+            )
+            path.addCurve(
+                to: CGPoint(x: 35, y: 55),
+                controlPoint1: CGPoint(x: 40, y: 44),
+                controlPoint2: CGPoint(x: 39, y: 49)
+            )
+            path.addCurve(
+                to: CGPoint(x: 23, y: 69),
+                controlPoint1: CGPoint(x: 33, y: 63),
+                controlPoint2: CGPoint(x: 28, y: 68)
+            )
+            path.close()
+
+            context.cgContext.saveGState()
+            context.cgContext.addPath(path.cgPath)
+            context.cgContext.clip()
+            let colors = [
+                UIColor.white.withAlphaComponent(0.34).cgColor,
+                UIColor.white.withAlphaComponent(0.94).cgColor,
+                UIColor.white.withAlphaComponent(0.82).cgColor
+            ] as CFArray
+            if let gradient = CGGradient(
+                colorsSpace: CGColorSpaceCreateDeviceRGB(),
+                colors: colors,
+                locations: [0, 0.46, 1]
+            ) {
+                context.cgContext.drawLinearGradient(
+                    gradient,
+                    start: CGPoint(x: 23, y: 4),
+                    end: CGPoint(x: 23, y: 69),
+                    options: []
+                )
+            }
+            context.cgContext.restoreGState()
         }
         return image.cgImage ?? UIImage().cgImage!
     }
@@ -1943,52 +2011,110 @@ private final class StickerEffectStageView: UIView {
     }
 
     private func playFire(token: UUID) {
-        addVeil(strength: 0.08, duration: 1.9)
+        addVeil(strength: 0.12, duration: 2.0)
+        let heat = CAGradientLayer()
+        heat.frame = bounds
+        heat.startPoint = CGPoint(x: 0.5, y: 1.08)
+        heat.endPoint = CGPoint(x: 0.5, y: -0.08)
+        heat.colors = [
+            UIColor(hex: 0xFF7A28).withAlphaComponent(0.36).cgColor,
+            UIColor(hex: 0xFF3B24).withAlphaComponent(0.25).cgColor,
+            UIColor(hex: 0xB71217).withAlphaComponent(0.12).cgColor
+        ]
+        heat.locations = [0, 0.54, 1]
+        heat.opacity = 0
+        let heatFade = CAKeyframeAnimation(keyPath: "opacity")
+        heatFade.values = [0, 0.94, 0.72, 0]
+        heatFade.keyTimes = [0, 0.10, 0.66, 1]
+        heatFade.duration = 2.0
+        heatFade.fillMode = .both
+        heatFade.isRemovedOnCompletion = false
+        heat.add(heatFade, forKey: "fire.heat")
+        addLayer(heat)
+
         let glow = CAGradientLayer()
         glow.type = .radial
         glow.frame = bounds
-        glow.startPoint = CGPoint(x: 0.5, y: 1.02)
-        glow.endPoint = CGPoint(x: 1.0, y: 1.02)
+        glow.startPoint = CGPoint(x: 0.5, y: 0.72)
+        glow.endPoint = CGPoint(x: 1.0, y: 0.72)
         glow.colors = [
-            UIColor(hex: 0xFFC24D).withAlphaComponent(0.62).cgColor,
-            UIColor(hex: 0xFF6329).withAlphaComponent(0.30).cgColor,
-            UIColor(hex: 0xD91F1F).withAlphaComponent(0.10).cgColor,
+            UIColor(hex: 0xFFD05A).withAlphaComponent(0.66).cgColor,
+            UIColor(hex: 0xFF6329).withAlphaComponent(0.36).cgColor,
+            UIColor(hex: 0xD91F1F).withAlphaComponent(0.16).cgColor,
             UIColor.clear.cgColor
         ]
         glow.locations = [0, 0.38, 0.72, 1]
         glow.opacity = 0
         let scale = CABasicAnimation(keyPath: "transform.scale")
-        scale.fromValue = 0.78
-        scale.toValue = 1.12
-        scale.duration = 1.85
+        scale.fromValue = 0.66
+        scale.toValue = 1.28
+        scale.duration = 1.95
         let fade = CAKeyframeAnimation(keyPath: "opacity")
-        fade.values = [0, 0.95, 0.58, 0]
-        fade.keyTimes = [0, 0.12, 0.62, 1]
-        fade.duration = 1.85
+        fade.values = [0, 0.92, 0.62, 0]
+        fade.keyTimes = [0, 0.10, 0.64, 1]
+        fade.duration = 1.95
         let group = CAAnimationGroup()
         group.animations = [scale, fade]
-        group.duration = 1.85
+        group.duration = 1.95
         group.fillMode = .both
         group.isRemovedOnCompletion = false
         glow.add(group, forKey: "fire.glow")
         addLayer(glow)
 
-        let emitter = makeEmitter()
+        let emitter = CAEmitterLayer()
+        emitter.frame = bounds
         emitter.renderMode = .additive
-        emitter.emitterPosition = CGPoint(x: bounds.midX, y: bounds.height + 18)
-        emitter.emitterSize = CGSize(width: max(1, bounds.width * 0.78), height: 1)
+        emitter.emitterShape = .line
+        emitter.emitterMode = .outline
+        emitter.emitterPosition = CGPoint(x: bounds.midX, y: bounds.height + 20)
+        emitter.emitterSize = CGSize(width: max(1, bounds.width * 1.04), height: 1)
+        emitter.birthRate = 1
+        let orangeFlame = particleCell(
+            content: StickerParticleArt.flame,
+            color: UIColor(hex: 0xFF6A1A),
+            birthRate: 24,
+            lifetime: 1.12,
+            velocity: 220,
+            velocityRange: 96,
+            emissionLongitude: -.pi / 2,
+            emissionRange: 0.60,
+            scale: 0.72,
+            scaleRange: 0.42,
+            scaleSpeed: -0.34,
+            alphaSpeed: -1.05,
+            spin: 0.45,
+            spinRange: 1.4,
+            yAcceleration: -46
+        )
+        let goldFlame = particleCell(
+            content: StickerParticleArt.flame,
+            color: UIColor(hex: 0xFFD36A),
+            birthRate: 16,
+            lifetime: 0.88,
+            velocity: 168,
+            velocityRange: 78,
+            emissionLongitude: -.pi / 2,
+            emissionRange: 0.56,
+            scale: 0.48,
+            scaleRange: 0.28,
+            scaleSpeed: -0.25,
+            alphaSpeed: -1.24,
+            spin: -0.35,
+            spinRange: 1.1,
+            yAcceleration: -38
+        )
         let orangeGlow = particleCell(
             content: StickerParticleArt.glow,
             color: UIColor(hex: 0xFF7A28),
-            birthRate: 18,
-            lifetime: 1.28,
-            velocity: 125,
-            velocityRange: 58,
+            birthRate: 20,
+            lifetime: 1.35,
+            velocity: 150,
+            velocityRange: 70,
             emissionLongitude: -.pi / 2,
-            emissionRange: 0.55,
-            scale: 0.58,
-            scaleRange: 0.28,
-            scaleSpeed: -0.22,
+            emissionRange: 0.62,
+            scale: 0.68,
+            scaleRange: 0.32,
+            scaleSpeed: -0.26,
             alphaSpeed: -0.78,
             spin: 0.8,
             spinRange: 1.8,
@@ -1997,15 +2123,15 @@ private final class StickerEffectStageView: UIView {
         let redGlow = particleCell(
             content: StickerParticleArt.glow,
             color: UIColor(hex: 0xFF3D35),
-            birthRate: 12,
-            lifetime: 1.08,
-            velocity: 105,
-            velocityRange: 46,
+            birthRate: 14,
+            lifetime: 1.18,
+            velocity: 132,
+            velocityRange: 58,
             emissionLongitude: -.pi / 2,
-            emissionRange: 0.58,
-            scale: 0.48,
-            scaleRange: 0.24,
-            scaleSpeed: -0.24,
+            emissionRange: 0.66,
+            scale: 0.56,
+            scaleRange: 0.28,
+            scaleSpeed: -0.28,
             alphaSpeed: -0.86,
             spin: 1,
             spinRange: 2,
@@ -2014,12 +2140,12 @@ private final class StickerEffectStageView: UIView {
         let goldSparks = particleCell(
             content: StickerParticleArt.spark,
             color: UIColor(hex: 0xFFE36C),
-            birthRate: 28,
-            lifetime: 1.16,
-            velocity: 166,
-            velocityRange: 70,
+            birthRate: 32,
+            lifetime: 1.25,
+            velocity: 210,
+            velocityRange: 85,
             emissionLongitude: -.pi / 2,
-            emissionRange: 0.48,
+            emissionRange: 0.56,
             scale: 0.26,
             scaleRange: 0.16,
             scaleSpeed: -0.10,
@@ -2028,20 +2154,135 @@ private final class StickerEffectStageView: UIView {
             spinRange: 5,
             yAcceleration: -65
         )
-        emitter.emitterCells = [orangeGlow, redGlow, goldSparks]
-        addEmitter(
-            emitter,
-            x: 0.5,
-            y: 1.04,
-            width: 0.78,
-            height: 0
-        )
-        schedule(after: 1.16, token: token) {
+        emitter.emitterCells = [
+            orangeFlame,
+            goldFlame,
+            orangeGlow,
+            redGlow,
+            goldSparks
+        ]
+        addLayer(emitter)
+        schedule(after: 1.25, token: token) {
             emitter.birthRate = 0
         }
+
+        let embers = CAEmitterLayer()
+        embers.frame = bounds
+        embers.renderMode = .additive
+        embers.emitterShape = .rectangle
+        embers.emitterPosition = CGPoint(
+            x: bounds.midX,
+            y: bounds.height * 0.54
+        )
+        embers.emitterSize = CGSize(
+            width: max(1, bounds.width * 1.08),
+            height: max(1, bounds.height * 0.96)
+        )
+        embers.birthRate = 1
+        embers.emitterCells = [
+            particleCell(
+                content: StickerParticleArt.spark,
+                color: UIColor(hex: 0xFFB24A),
+                birthRate: 24,
+                lifetime: 1.15,
+                velocity: 74,
+                velocityRange: 46,
+                emissionLongitude: -.pi / 2,
+                emissionRange: 1.15,
+                scale: 0.20,
+                scaleRange: 0.14,
+                scaleSpeed: -0.08,
+                alphaSpeed: -0.82,
+                spin: 2.8,
+                spinRange: 4,
+                yAcceleration: -30
+            )
+        ]
+        addLayer(embers)
+        schedule(after: 1.22, token: token) {
+            embers.birthRate = 0
+        }
+
+        addSideFire(isLeft: true, token: token)
+        addSideFire(isLeft: false, token: token)
         SystemHaptics.light()
         schedule(after: 0.18, token: token) {
             SystemHaptics.medium()
+        }
+    }
+
+    private func addSideFire(isLeft: Bool, token: UUID) {
+        let emitter = CAEmitterLayer()
+        emitter.frame = bounds
+        emitter.renderMode = .additive
+        emitter.emitterShape = .line
+        emitter.emitterMode = .outline
+        emitter.birthRate = 1
+        emitter.emitterPosition = CGPoint(
+            x: isLeft ? CGFloat(-18) : bounds.width + 18,
+            y: bounds.height * 0.76
+        )
+        emitter.emitterSize = CGSize(
+            width: 1,
+            height: max(1, bounds.height * 0.94)
+        )
+        let lean: CGFloat = isLeft ? 0.48 : -0.48
+        let longitude: CGFloat = -.pi / 2 + lean
+        let sideFlame = particleCell(
+            content: StickerParticleArt.flame,
+            color: UIColor(hex: 0xFF4A1B),
+            birthRate: 22,
+            lifetime: 1.05,
+            velocity: 206,
+            velocityRange: 90,
+            emissionLongitude: longitude,
+            emissionRange: 0.50,
+            scale: 0.62,
+            scaleRange: 0.34,
+            scaleSpeed: -0.28,
+            alphaSpeed: -1.05,
+            spin: isLeft ? 0.5 : -0.5,
+            spinRange: 1.4,
+            yAcceleration: -42
+        )
+        let sideGold = particleCell(
+            content: StickerParticleArt.flame,
+            color: UIColor(hex: 0xFFE07A),
+            birthRate: 12,
+            lifetime: 0.78,
+            velocity: 158,
+            velocityRange: 72,
+            emissionLongitude: longitude,
+            emissionRange: 0.46,
+            scale: 0.42,
+            scaleRange: 0.24,
+            scaleSpeed: -0.20,
+            alphaSpeed: -1.25,
+            spin: isLeft ? -0.35 : 0.35,
+            spinRange: 1,
+            yAcceleration: -34
+        )
+        let sideSparks = particleCell(
+            content: StickerParticleArt.spark,
+            color: UIColor(hex: 0xFFD98A),
+            birthRate: 20,
+            lifetime: 0.86,
+            velocity: 235,
+            velocityRange: 95,
+            emissionLongitude: longitude,
+            emissionRange: 0.36,
+            scale: 0.18,
+            scaleRange: 0.11,
+            scaleSpeed: -0.08,
+            alphaSpeed: -1.05,
+            spin: 2.4,
+            spinRange: 4,
+            yAcceleration: -52
+        )
+        emitter.emitterCells = [sideFlame, sideGold, sideSparks]
+        addLayer(emitter)
+        schedule(after: 1.12, token: token) {
+            emitter.birthRate = 0
         }
     }
 

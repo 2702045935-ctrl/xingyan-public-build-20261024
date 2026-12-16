@@ -175,6 +175,29 @@ require(
     "expanded effects must cover rose petals, balloons, stars, gift burst and "
     "cheers bubbles, rainbow, snow, music and fire with native vector artwork",
 )
+fire_block = EFFECT[
+    EFFECT.index("private func playFire(token: UUID)"):
+    EFFECT.index("private func addSideFire(isLeft: Bool, token: UUID)")
+]
+require(
+    "static let flame: CGImage = makeFlame()" in EFFECT
+    and "private static func makeFlame()" in EFFECT
+    and "heat.frame = bounds" in fire_block
+    and '"fire.heat"' in fire_block
+    and "emitter.emitterSize = CGSize(width: max(1, bounds.width * 1.04), height: 1)"
+    in fire_block
+    and "StickerParticleArt.flame" in fire_block
+    and "embers.emitterShape = .rectangle" in fire_block
+    and "width: max(1, bounds.width * 1.08)" in fire_block
+    and "height: max(1, bounds.height * 0.96)" in fire_block
+    and "addSideFire(isLeft: true, token: token)" in fire_block
+    and "addSideFire(isLeft: false, token: token)" in fire_block
+    and "private func addSideFire(isLeft: Bool, token: UUID)" in EFFECT
+    and "emitter.emitterPosition = CGPoint(\n            x: isLeft ? CGFloat(-18) : bounds.width + 18"
+    in EFFECT,
+    "fire must burn across the entire screen with a full heat layer, full-width "
+    "and side flame tongues and rectangle-distributed rising embers",
+)
 require(
     "struct StickerEffectOverlay: View" in EFFECT
     and ".ignoresSafeArea()" in EFFECT
