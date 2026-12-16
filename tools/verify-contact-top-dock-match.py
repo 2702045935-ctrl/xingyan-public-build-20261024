@@ -29,8 +29,10 @@ require(
     and "active: navScrolled > 0" in CONTACTS
     and "base: contactsCanvas" in CONTACTS
     and "baseFrosted: usesDarkContacts" in CONTACTS
+    and "matchesBaseSurface: true" in CONTACTS
     and "NativeTabDockGlassSurface(surface: contactsTopFill)" not in CONTACTS,
-    "the contacts top mask must retain its independent native glass hierarchy",
+    "the contacts top mask must retain the December 15 same-base hierarchy "
+    "without flattening the title/search layer",
 )
 require(
     "python3 tools/verify-contact-top-dock-match.py" in WORKFLOW,

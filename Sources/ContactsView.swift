@@ -324,7 +324,7 @@ private var funcs: [(String, String, Color, String)] {
     private var stressContactUtilityHeight: CGFloat {
         let utilityRows = CGFloat(ctFuncs.count)
         let utilityDividers = CGFloat(max(0, ctFuncs.count - 1)) * 0.5
-        return 8 + searchHeight + 12
+        return 6 + searchHeight + 10
             + utilityRows * utilityRowHeight
             + utilityDividers
             + 4 + 8
@@ -350,8 +350,8 @@ private var funcs: [(String, String, Color, String)] {
                     VStack(spacing: 0) {
                         contactsSearchBar
                             .padding(.horizontal, 12)
-                            .padding(.top, 8)
-                            .padding(.bottom, 12)
+                            .padding(.top, 6)
+                            .padding(.bottom, 10)
                         funcStrip
                         Color.clear.frame(height: 8)
                     }
@@ -518,7 +518,7 @@ private var funcs: [(String, String, Color, String)] {
                                 active: navScrolled > 0,
                                 base: contactsCanvas,
                                 baseFrosted: usesDarkContacts,
-                                matchesBaseSurface: false
+                                matchesBaseSurface: true
                             )
                             if #available(iOS 26.0, *) {
                                 NativeScrollEdgeElementBridge(
@@ -550,8 +550,8 @@ private var funcs: [(String, String, Color, String)] {
 
                                 contactsSearchBar
                                     .padding(.horizontal, 12)
-                                    .padding(.top, 8)
-                                    .padding(.bottom, 12)
+                                    .padding(.top, 6)
+                                    .padding(.bottom, 10)
 
                                 if keyword.isEmpty {
 
