@@ -60,6 +60,11 @@ require(
     and ".presentationDragIndicator(.visible)" in SHEET
     and ".presentationBackgroundInteraction(\n                    .enabled(upThrough: .fraction(0.52))" in SHEET
     and "UnreadBadgeText.value(chat.unreadCount)" in SHEET
+    and "Color(uiColor: .systemRed)" in SHEET
+    and "frame(minWidth: 18, minHeight: 18)" in SHEET
+    and "group: isGroup" in SHEET
+    and "XDesignPressStyle(scale: 0.94)" in SHEET
+    and ".xPressFeedback(" in SHEET
     and "app.openChatViaList(selected)" in SHEET
     and "ChatUnreadKernel" not in SHEET
     and "markChatRead" not in SHEET,

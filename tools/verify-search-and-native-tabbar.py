@@ -32,6 +32,13 @@ require(
     "conversation search field must use the shared capsule geometry",
 )
 require(
+    "Rectangle()" not in search_block
+    and ".opacity(chatTopScrolled > 0 ? 0 : 1)" in CHATS
+    and "value: chatTopScrolled" in CHATS,
+    "the search divider must live in fixed chrome instead of inside the "
+    "reconfigured table row, so pull-to-refresh cannot flash it",
+)
+require(
     "if #available(iOS 26.0, *) {\n            appearance.configureWithDefaultBackground()"
     in TAB
     and "appearance.configureWithOpaqueBackground()" in TAB

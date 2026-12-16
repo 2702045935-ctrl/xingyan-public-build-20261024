@@ -26,11 +26,12 @@ struct UnreadAggregateSheet: View {
     var body: some View {
         let rows = unreadRows
         let total = rows.reduce(0) { $0 + max(0, $1.unreadCount) }
+        let totalText = total > 99 ? "99+" : "\(total)"
         return ZStack {
             sheetBackground.ignoresSafeArea()
 
             VStack(spacing: 0) {
-                aggregateHeader(rows: rows, total: total)
+                aggregateHeader(rows: rows, totalText: totalText)
 
                 if rows.isEmpty {
                     emptyState
@@ -82,7 +83,7 @@ struct UnreadAggregateSheet: View {
     }
 
     private func aggregateHeader(rows: [Chat],
-                                 total: Int) -> some View {
+                                 totalText: String) -> some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(Tr("未读消息"))
@@ -95,7 +96,7 @@ struct UnreadAggregateSheet: View {
                 } else {
                     Text(
                         "\(rows.count) \(Tr("个会话")) · "
-                        + "\(UnreadBadgeText.value(total)) \(Tr("条未读"))"
+                        + "\(totalText) \(Tr("条未读"))"
                     )
                     .font(.system(size: 13.5, weight: .medium))
                     .foregroundStyle(C.subLabel)
@@ -124,7 +125,9 @@ struct UnreadAggregateSheet: View {
                         )
                     }
             }
-            .buttonStyle(.plain)
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
+            .buttonStyle(XDesignPressStyle(scale: 0.94))
             .accessibilityLabel(Tr("关闭"))
         }
         .padding(.horizontal, 20)
@@ -138,7 +141,7 @@ struct UnreadAggregateSheet: View {
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 42, weight: .semibold))
                 .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(Color(uiColor: .systemGreen))
+                .foregroundStyle(AppSemanticColor.highlight)
             Text(Tr("没有未读消息"))
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(C.label)
@@ -153,22 +156,20 @@ struct UnreadAggregateSheet: View {
 
     private func aggregateRow(_ chat: Chat,
                               showsDivider: Bool) -> some View {
+        let isGroup = chat.type == "group"
+            || (chat.memberCount ?? 0) > 2
         let preview = (chat.lastMessage?.preview ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         return VStack(spacing: 0) {
             HStack(spacing: 12) {
                 Avatar(
                     path: chat.avatar ?? "",
-                    size: 46,
-                    radius: 23,
-                    circle: true
+                    size: 48,
+                    radius: 24,
+                    circle: true,
+                    group: isGroup,
+                    fallbackName: chat.name
                 )
-                .overlay {
-                    Circle().stroke(
-                        Color.primary.opacity(scheme == .dark ? 0.12 : 0.07),
-                        lineWidth: 0.6
-                    )
-                }
 
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 5) {
@@ -197,22 +198,20 @@ struct UnreadAggregateSheet: View {
                         .fixedSize(horizontal: true, vertical: false)
 
                     Text(UnreadBadgeText.value(chat.unreadCount))
-                        .font(.system(size: 11, weight: .bold, design: .rounded))
+                        .font(.system(size: 11.5, weight: .semibold))
                         .foregroundStyle(.white)
                         .monospacedDigit()
-                        .padding(.horizontal, chat.unreadCount > 9 ? 6 : 0)
-                        .frame(minWidth: 22, minHeight: 22)
+                        .tracking(
+                            UnreadBadgeText.isOverflow(chat.unreadCount)
+                                ? -0.7 : 0
+                        )
+                        .padding(.horizontal, chat.unreadCount > 9 ? 5 : 0)
+                        .frame(minWidth: 18, minHeight: 18)
                         .background(
                             Capsule().fill(
-                                Color(uiColor: ChatNotificationVisual.ui)
+                                Color(uiColor: .systemRed)
                             )
                         )
-                        .overlay {
-                            Capsule().stroke(
-                                Color.white.opacity(scheme == .dark ? 0.18 : 0.28),
-                                lineWidth: 0.6
-                            )
-                        }
                 }
             }
             .padding(.horizontal, 14)
@@ -223,7 +222,7 @@ struct UnreadAggregateSheet: View {
                 Rectangle()
                     .fill(separator)
                     .frame(height: 0.5)
-                    .padding(.leading, 72)
+                    .padding(.leading, 74)
             }
         }
         .contentShape(Rectangle())
@@ -265,9 +264,10 @@ private struct UnreadAggregateRowButtonStyle: ButtonStyle {
                     ? Color.primary.opacity(0.055)
                     : Color.clear
             )
-            .animation(
-                .easeOut(duration: 0.10),
-                value: configuration.isPressed
+            .xPressFeedback(
+                configuration.isPressed,
+                scale: 0.994,
+                opacity: 0.94
             )
     }
 }

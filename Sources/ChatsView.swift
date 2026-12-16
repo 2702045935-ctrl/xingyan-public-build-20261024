@@ -1904,13 +1904,6 @@ struct ChatsView: View {
         .frame(maxWidth: .infinity)
         .frame(height: chatsSearchH)
         .offset(y: -6)
-        .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(chatsRule.opacity(chatsIsDark ? 0.72 : 0.50))
-                .frame(height: 0.5)
-                .padding(.horizontal, 12)
-                .allowsHitTesting(false)
-        }
     }
 
     private var chatsHeaderBackdrop: some View {
@@ -3453,6 +3446,22 @@ struct ChatsView: View {
                     Color.clear
                         .frame(height: L.safeTop + chatsHeaderH + chatsSearchH)
                         .allowsHitTesting(false)
+                        .overlay(alignment: .bottom) {
+                            Rectangle()
+                                .fill(
+                                    chatsRule.opacity(
+                                        chatsIsDark ? 0.72 : 0.50
+                                    )
+                                )
+                                .frame(height: 0.5)
+                                .padding(.horizontal, 12)
+                                .opacity(chatTopScrolled > 0 ? 0 : 1)
+                                .animation(
+                                    .easeOut(duration: 0.12),
+                                    value: chatTopScrolled
+                                )
+                                .allowsHitTesting(false)
+                        }
                     if chatFilterVisible {
                         chatFilterBar(unreadCounts: snapshot.unreadCounts)
                             .frame(maxWidth: chatsContentMaxWidth)
