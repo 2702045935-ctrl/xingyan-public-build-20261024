@@ -360,8 +360,7 @@ struct MainTabView: View {
             ) { game in
                 Group {
                     if game.isGame {
-                        GameWebPage(game: game)
-                            .environmentObject(app)
+                        GameWebPage(game: game).environmentObject(app)
                     } else {
                         MiniAppRuntimeHostView(app: game)
                     }
