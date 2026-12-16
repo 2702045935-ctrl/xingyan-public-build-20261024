@@ -193,6 +193,19 @@ xcrun --sdk iphoneos swiftc \
   -swift-version 5 \
   -parse-as-library \
   -O \
+  -emit-module \
+  -emit-library -static \
+  -module-name XingyanMiniAppFeature \
+  -emit-module-path /tmp/XingyanModules/XingyanMiniAppFeature.swiftmodule \
+  -o /tmp/XingyanModules/libXingyanMiniAppFeature.a \
+  Modules/MiniAppFeature/*.swift \
+  -framework SwiftUI -framework UIKit -framework Foundation -framework WebKit
+xcrun --sdk iphoneos swiftc \
+  -sdk "$SDK" \
+  -target arm64-apple-ios16.0 \
+  -swift-version 5 \
+  -parse-as-library \
+  -O \
   -whole-module-optimization \
   -F "$SDK/System/Library/Frameworks" \
   -F WebRTCKit/WebRTC.xcframework/ios-arm64 \
@@ -206,6 +219,7 @@ xcrun --sdk iphoneos swiftc \
   -lXingyanMusicFeature \
   -lXingyanStreamingCore \
   -lXingyanVideoFeature \
+  -lXingyanMiniAppFeature \
   -lXingyanNearbyCore \
   -framework SwiftUI -framework UIKit -framework Foundation \
   -framework LocalAuthentication -framework AVFoundation \

@@ -5,7 +5,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 RUNTIME = (ROOT / "Sources" / "GameRuntime.swift").read_text(encoding="utf-8")
 GAMES = (ROOT / "Sources" / "GamesPageView.swift").read_text(encoding="utf-8")
-MINIAPPS = (ROOT / "Sources" / "MiniApps.swift").read_text(encoding="utf-8")
+MINIAPPS = "\n".join(
+    path.read_text(encoding="utf-8")
+    for path in sorted((ROOT / "Modules" / "MiniAppFeature").glob("*.swift"))
+)
 WORLD = (ROOT / "Sources" / "StarWorldSystemView.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"

@@ -3,10 +3,20 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-MINI = (ROOT / "Sources" / "MiniApps.swift").read_text(encoding="utf-8")
+MINI_DIR = ROOT / "Modules" / "MiniAppFeature"
+MINI = "\n".join(
+    path.read_text(encoding="utf-8")
+    for path in sorted(MINI_DIR.glob("*.swift"))
+)
+HOST = (ROOT / "Sources" / "MiniAppFeatureHost.swift").read_text(
+    encoding="utf-8"
+)
 RUNTIME = (ROOT / "Sources" / "GameRuntime.swift").read_text(encoding="utf-8")
 SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
 DOC = (ROOT / "docs" / "ON_DEMAND_MODULES.md").read_text(encoding="utf-8")
+WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
+    encoding="utf-8"
+)
 
 
 def require(condition: bool, message: str) -> None:
@@ -14,6 +24,23 @@ def require(condition: bool, message: str) -> None:
         raise SystemExit("mini-app architecture verification failed: " + message)
 
 
+require(
+    (MINI_DIR / "MiniApps.swift").is_file()
+    and (MINI_DIR / "MiniAppFeatureSupport.swift").is_file()
+    and not (ROOT / "Sources" / "MiniApps.swift").exists()
+    and "public protocol MiniAppFeatureHost" in MINI
+    and "public enum MiniAppFeature" in MINI
+    and "public struct MiniAppCatalogView" in MINI
+    and "AppState" not in MINI
+    and "@EnvironmentObject" not in MINI
+    and "XingyanMiniAppFeature.MiniAppCatalogView" in HOST
+    and "final class MiniAppFeatureHostAdapter" in HOST
+    and "module-name XingyanMiniAppFeature" in WORKFLOW
+    and "Modules/MiniAppFeature/*.swift" in WORKFLOW
+    and "-lXingyanMiniAppFeature" in WORKFLOW,
+    "mini apps must compile as XingyanMiniAppFeature with one explicit host "
+    "adapter instead of living inside Sources",
+)
 require(
     "miniAppWxBridge(base: API.shared.base)" in MINI
     and "func miniAppWxBridge(base: String)" in MINI

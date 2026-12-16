@@ -2324,12 +2324,17 @@ final class API {
         if url.isFileURL {
             return try Data(contentsOf: url)
         }
-        var targets: [URL] = []
+        var targets: [URL] = [url]
         if let gateway = uploadGatewayURL(for: url) {
-            targets.append(gateway)
+            if !targets.contains(gateway) { targets.append(gateway) }
         }
-        if !targets.contains(url) {
-            targets.append(url)
+        for mediaOrigin in mediaUploadOriginURLs(for: url)
+        where !targets.contains(mediaOrigin) {
+            targets.append(mediaOrigin)
+        }
+        if let rawGateway = uploadGatewayRawURL(for: url),
+           !targets.contains(rawGateway) {
+            targets.append(rawGateway)
         }
         var lastError: Error?
         for target in targets {
@@ -2368,11 +2373,50 @@ final class API {
     }
 
     private func uploadGatewayURL(for url: URL) -> URL? {
-        guard url.path.hasPrefix("/uploads/") else { return nil }
+        guard let range = url.path.range(of: "/uploads/") else { return nil }
+        let relative = String(url.path[range.lowerBound...])
         var components = URLComponents(string: API.publicIngressBase)
         let source = URLComponents(url: url, resolvingAgainstBaseURL: false)
-        components?.path = API.publicIngressPath + url.path
+        components?.path = API.publicIngressPath + relative
         components?.query = source?.query
+        components?.fragment = nil
+        return components?.url
+    }
+
+    /// Uploads can land on either direct media origin while chat messages keep
+    /// a canonical `/uploads/<name>` reference. Try both media origins so the
+    /// receiving device does not depend on the chat gateway owning the file.
+    private func mediaUploadOriginURLs(for url: URL) -> [URL] {
+        guard let range = url.path.range(of: "/uploads/") else { return [] }
+        let relative = String(url.path[range.lowerBound...])
+        let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.query
+        var out: [URL] = []
+        for base in API.directUploadBases {
+            guard var components = URLComponents(string: base) else { continue }
+            components.path = relative
+            components.query = query
+            components.fragment = nil
+            if let candidate = components.url,
+               !out.contains(candidate) {
+                out.append(candidate)
+            }
+            if let query, !query.isEmpty {
+                components.query = nil
+                if let raw = components.url,
+                   !out.contains(raw) {
+                    out.append(raw)
+                }
+            }
+        }
+        return out
+    }
+
+    private func uploadGatewayRawURL(for url: URL) -> URL? {
+        guard let range = url.path.range(of: "/uploads/") else { return nil }
+        let relative = String(url.path[range.lowerBound...])
+        var components = URLComponents(string: API.publicIngressBase)
+        components?.path = API.publicIngressPath + relative
+        components?.query = nil
         components?.fragment = nil
         return components?.url
     }

@@ -933,9 +933,12 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                             cancelPrefetchingForItemsAt indexPaths: [IndexPath]) {}
 
         private func requestOlderIfNearStart() {
-            guard let collection,
-                  collection.indexPathsForVisibleItems.map(\.item).min()
-                    .map({ $0 <= parent.prefetchRows }) == true else {
+            guard !olderInFlight, !olderAwaitingApply,
+                  !olderRunwayPending,
+                  let collection else { return }
+            let paths = collection.indexPathsForVisibleItems
+            guard paths.map(\.item).min()
+                .map({ $0 <= parent.prefetchRows }) == true else {
                 return
             }
             requestOlder()
@@ -966,12 +969,12 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
         }
 
         private func publishVisibleRange(_ collection: UICollectionView) {
+            let paths = collection.indexPathsForVisibleItems
             guard parent.onVisibleRange != nil,
                   let dataSource,
-                  !collection.indexPathsForVisibleItems.isEmpty else {
+                  !paths.isEmpty else {
                 return
             }
-            let paths = collection.indexPathsForVisibleItems
             guard let firstPath = paths.min(
                     by: { $0.item < $1.item }
                   ),

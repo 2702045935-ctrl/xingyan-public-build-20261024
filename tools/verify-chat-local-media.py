@@ -51,15 +51,20 @@ require(
 require(
     "private func uploadGatewayURL(for url: URL) -> URL?" in API
     and "if let gateway = uploadGatewayURL(for: url)" in API
-    and "if !targets.contains(url)" in API
+    and "var targets: [URL] = [url]" in API
+    and "for mediaOrigin in mediaUploadOriginURLs(for: url)" in API
+    and "private func mediaUploadOriginURLs(for url: URL) -> [URL]" in API
+    and "for base in API.directUploadBases" in API
+    and "private func uploadGatewayRawURL(for url: URL) -> URL?" in API
+    and 'range(of: "/uploads/")' in API
     and "!(200...299).contains(http.statusCode)" in API
     and "var videoPreviewPath = \"\"" in BUBBLE
     and "private func loadVideoFrame(_ path: String)" in BUBBLE
     and "MediaTool.firstFrame(url)" in BUBBLE
     and 'let cacheKey = "video-frame:" + path' in BUBBLE,
-    "received uploads must try the authenticated gateway before the media "
-    "origin, and outgoing videos must extract a local first frame instead "
-    "of rendering an empty media placeholder",
+    "received uploads must try the chat gateway and every direct media "
+    "origin with authenticated raw fallback, and outgoing videos must "
+    "extract a local first frame instead of rendering an empty placeholder",
 )
 require(
     "python3 tools/verify-chat-local-media.py" in WORKFLOW,

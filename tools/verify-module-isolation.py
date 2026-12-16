@@ -99,6 +99,31 @@ require(
     "video feed, playback pool, preload and sharing UI must compile behind "
     "VideoFeatureHost without app singleton dependencies",
 )
+MINI_APP_FEATURE = ROOT / "Modules" / "MiniAppFeature"
+MINI_APP_TEXT = "\n".join(
+    path.read_text(encoding="utf-8")
+    for path in MINI_APP_FEATURE.glob("*.swift")
+)
+MINI_APP_HOST = (ROOT / "Sources" / "MiniAppFeatureHost.swift").read_text(
+    encoding="utf-8"
+)
+require(
+    "public protocol MiniAppFeatureHost" in MINI_APP_TEXT
+    and "public enum MiniAppFeature" in MINI_APP_TEXT
+    and "public struct MiniAppCatalogView" in MINI_APP_TEXT
+    and "public func miniAppFileList" in MINI_APP_TEXT
+    and "final class DirectOnlySessionDelegate" in MINI_APP_TEXT
+    and "AppState" not in MINI_APP_TEXT
+    and "@EnvironmentObject" not in MINI_APP_TEXT
+    and "import XingyanMiniAppFeature" in MINI_APP_HOST
+    and "final class MiniAppFeatureHostAdapter" in MINI_APP_HOST
+    and "XingyanMiniAppFeature.MiniAppCatalogView" in MINI_APP_HOST
+    and "MiniAppFeature.attach(MiniAppFeatureHostAdapter.shared)" in (
+        ROOT / "Sources" / "App.swift"
+    ).read_text(encoding="utf-8"),
+    "mini-app catalog, sharing and web runtime must compile behind "
+    "MiniAppFeatureHost without AppState dependencies",
+)
 
 require(
     "import XingyanPerformanceCore" in SOURCES["core"]
@@ -145,6 +170,12 @@ for build in (MAC, WORKFLOW):
         and "Modules/VideoFeature/*.swift" in build
         and "-lXingyanVideoFeature" in build,
         "the complete video feature must be separately compiled and linked",
+    )
+    require(
+        "module-name XingyanMiniAppFeature" in build
+        and "Modules/MiniAppFeature/*.swift" in build
+        and "-lXingyanMiniAppFeature" in build,
+        "the complete mini-app feature must be separately compiled and linked",
     )
     require(
         "module-name XingyanStreamingCore" in build

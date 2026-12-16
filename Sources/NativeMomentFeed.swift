@@ -151,11 +151,13 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         let depthBlurView = NativeMomentViewportBlurView()
         depthBlurView.alpha = 0
         depthBlurView.layer.mask = context.coordinator.depthBlurMask
+        depthBlurView.layer.zPosition = 10_000
         table.addSubview(depthBlurView)
 
         let bottomBlurView = NativeMomentViewportBlurView()
         bottomBlurView.alpha = 0
         bottomBlurView.layer.mask = context.coordinator.bottomBlurMask
+        bottomBlurView.layer.zPosition = 10_001
         table.addSubview(bottomBlurView)
 
         let headerContainer = UIView()
@@ -1116,13 +1118,18 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                 + max(0, pull)
             let alpha = min(0.86, max(0, (expansion - 8) / 96))
             let top = headerHeight + pull - 2
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            defer { CATransaction.commit() }
             depthBlurView.frame = CGRect(
                 x: 0,
                 y: top,
                 width: max(1, table.bounds.width),
                 height: 64
             )
-            depthBlurMask.frame = depthBlurView.bounds
+            if depthBlurMask.frame != depthBlurView.bounds {
+                depthBlurMask.frame = depthBlurView.bounds
+            }
             depthBlurView.alpha = alpha
             depthBlurView.isHidden = alpha < 0.01
             table.bringSubviewToFront(depthBlurView)
@@ -1131,6 +1138,9 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         private func layoutBottomBlur(in table: UITableView) {
             guard let bottomBlurView else { return }
             let height = min(104, max(68, table.bounds.height * 0.13))
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            defer { CATransaction.commit() }
             bottomBlurView.frame = CGRect(
                 x: table.contentOffset.x,
                 y: table.contentOffset.y
@@ -1138,8 +1148,9 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                 width: max(1, table.bounds.width),
                 height: height
             )
-            bottomBlurMask.frame = bottomBlurView.bounds
-            table.bringSubviewToFront(bottomBlurView)
+            if bottomBlurMask.frame != bottomBlurView.bounds {
+                bottomBlurMask.frame = bottomBlurView.bounds
+            }
         }
 
         private func setBottomBlurVisible(_ visible: Bool) {

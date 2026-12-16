@@ -177,6 +177,24 @@ require(
     "heights without triggering history paging",
 )
 require(
+    "private var lastRefreshProgress: CGFloat = 0" in NATIVE_CHAT_LIST
+    and "if abs(refreshProgress - lastRefreshProgress) >= 0.01" in NATIVE_CHAT_LIST
+    and "let paths = collection.indexPathsForVisibleItems" in CHAT_TIMELINE
+    and "guard !olderInFlight, !olderAwaitingApply," in CHAT_TIMELINE
+    and "!olderRunwayPending,\n                  let collection else { return }"
+    in CHAT_TIMELINE,
+    "list scroll callbacks must avoid redundant refresh-layer updates, "
+    "visible-path reads and pending-page checks while a drag is active",
+)
+require(
+    "bottomBlurView.layer.zPosition = 10_001" in MOMENT_FEED
+    and "table.bringSubviewToFront(bottomBlurView)" not in MOMENT_FEED
+    and "CATransaction.setDisableActions(true)" in MOMENT_FEED
+    and "if bottomBlurMask.frame != bottomBlurView.bounds" in MOMENT_FEED,
+    "moments viewport blur must stay above reused rows through z-order and "
+    "disable implicit layer actions instead of reordering subviews each frame",
+)
+require(
     "private var holdToTalkIdleFill: Color" in SEARCH
     and "Color.dyn(0xFFFFFF, 0x000000)" in SEARCH
     and "[holdToTalkIdleFill," in SEARCH

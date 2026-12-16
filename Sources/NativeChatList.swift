@@ -376,6 +376,7 @@ where Item.ID: Hashable {
         private var applyGeneration = 0
         private var endRequestInFlight = false
         private var startRequestInFlight = false
+        private var lastRefreshProgress: CGFloat = 0
         private var appliedItemCount = 0
         private var hasCompletedInitialApply = false
         private var heightCache: [Item.ID: CGFloat] = [:]
@@ -914,9 +915,14 @@ where Item.ID: Hashable {
                 0,
                 -(y + scrollView.adjustedContentInset.top)
             )
-            (scrollView as? UITableView).flatMap {
-                $0.refreshControl as? ChatRefreshControl
-            }?.update(progress: pullDistance / 72)
+            let refreshProgress = min(1, pullDistance / 72)
+            if abs(refreshProgress - lastRefreshProgress) >= 0.01
+                || (refreshProgress == 0 && lastRefreshProgress != 0) {
+                lastRefreshProgress = refreshProgress
+                (scrollView as? UITableView).flatMap {
+                    $0.refreshControl as? ChatRefreshControl
+                }?.update(progress: refreshProgress)
+            }
             let topState: CGFloat = y > 8 ? 1 : 0
             if topState != lastReportedTopState {
                 lastReportedTopState = topState

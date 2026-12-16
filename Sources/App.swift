@@ -4245,6 +4245,7 @@ struct CHRISApp: App {
         AppMetrics.shared.start()
         MusicFeature.attach(MusicFeatureHostAdapter.shared)
         VideoFeature.attach(VideoFeatureHostAdapter.shared)
+        MiniAppFeature.attach(MiniAppFeatureHostAdapter.shared)
 
         CrashCatcher.note("启动", "1 App init")
 
@@ -4265,6 +4266,7 @@ struct CHRISApp: App {
                     .onAppear {
                         VideoFeatureHostAdapter.shared.bind(app)
                         MusicFeatureHostAdapter.shared.bind(app)
+                        MiniAppFeatureHostAdapter.shared.bind(app)
                         MusicFeature.updateSession(
                             userID: app.me?.id ?? "",
                             isAdmin: app.me?.ops == true,
@@ -4274,6 +4276,7 @@ struct CHRISApp: App {
                     .onChange(of: app.me?.id) { _ in
                         VideoFeatureHostAdapter.shared.bind(app)
                         MusicFeatureHostAdapter.shared.bind(app)
+                        MiniAppFeatureHostAdapter.shared.bind(app)
                         MusicFeature.updateSession(
                             userID: app.me?.id ?? "",
                             isAdmin: app.me?.ops == true,

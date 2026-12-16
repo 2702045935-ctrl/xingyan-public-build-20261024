@@ -1,52 +1,92 @@
+// XingyanMiniAppFeature owns the lightweight catalog, share contract and
+// on-demand WKWebView runtime. The host app talks to it through one adapter.
 import SwiftUI
 import WebKit
 import UIKit
 
-struct MiniApp: Codable, Identifiable, Hashable {
-    var id: String
-    var name: String
-    var desc: String?
-    var icon: String?
-    var kind: String?
-    var url: String
-    var color: String?
+public struct MiniApp: Codable, Identifiable, Hashable {
+    public var id: String
+    public var name: String
+    public var desc: String?
+    public var icon: String?
+    public var kind: String?
+    public var url: String
+    public var color: String?
 
-    var cover: String?
+    public var cover: String?
 
-    var group: String?
+    public var group: String?
 
-    var action: String?
+    public var action: String?
 
-    var category: String? = nil
+    public var category: String? = nil
 
-    var capabilities: [String]? = nil
-    var provider: String? = nil
-    var featured: Bool? = nil
+    public var capabilities: [String]? = nil
+    public var provider: String? = nil
+    public var featured: Bool? = nil
 
-    var isGame: Bool { (kind ?? "") == "game" }
-    var iconText: String { (icon?.isEmpty == false) ? icon! : (isGame ? "🕹️" : "🧩") }
-    var actionText: String { (action?.isEmpty == false) ? action! : "立即玩" }
-    var groupText: String { (group?.isEmpty == false) ? group! : "推荐小游戏" }
+    public init(id: String,
+                name: String,
+                desc: String? = nil,
+                icon: String? = nil,
+                kind: String? = nil,
+                url: String,
+                color: String? = nil,
+                cover: String? = nil,
+                group: String? = nil,
+                action: String? = nil,
+                category: String? = nil,
+                capabilities: [String]? = nil,
+                provider: String? = nil,
+                featured: Bool? = nil) {
+        self.id = id
+        self.name = name
+        self.desc = desc
+        self.icon = icon
+        self.kind = kind
+        self.url = url
+        self.color = color
+        self.cover = cover
+        self.group = group
+        self.action = action
+        self.category = category
+        self.capabilities = capabilities
+        self.provider = provider
+        self.featured = featured
+    }
+
+    public var isGame: Bool { (kind ?? "") == "game" }
+    public var iconText: String { (icon?.isEmpty == false) ? icon! : (isGame ? "🕹️" : "🧩") }
+    public var actionText: String { (action?.isEmpty == false) ? action! : "立即玩" }
+    public var groupText: String { (group?.isEmpty == false) ? group! : "推荐小游戏" }
 }
 
-enum MiniAppRecentStore {
-    static let key = "mini.recent"
+public enum MiniAppRecentStore {
+    public static let key = "mini.recent"
 
-    static var ids: [String] {
+    public static var ids: [String] {
         UserDefaults.standard.stringArray(forKey: key) ?? []
     }
 
-    static func record(_ id: String) {
+    public static func record(_ id: String) {
         var next = ids.filter { $0 != id }
         next.insert(id, at: 0)
         UserDefaults.standard.set(Array(next.prefix(8)), forKey: key)
     }
 }
 
-struct MiniAppArtwork: View {
+public struct MiniAppArtwork: View {
     let app: MiniApp
     var preferIcon = false
     var emojiSize: CGFloat = 22
+
+    public init(app: MiniApp,
+                preferIcon: Bool = false,
+                emojiSize: CGFloat = 22) {
+        self.app = app
+        self.preferIcon = preferIcon
+        self.emojiSize = emojiSize
+    }
 
     private var iconReference: String? {
         let raw = (app.icon ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -69,7 +109,7 @@ struct MiniAppArtwork: View {
         preferIcon ? (iconReference ?? coverReference) : (coverReference ?? iconReference)
     }
 
-    var body: some View {
+    public var body: some View {
         if let reference {
             RemoteImage(path: reference, mode: .fill, maxSide: 1200)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -142,23 +182,23 @@ struct MiniAppCapabilityCategory: Identifiable {
     ]
 }
 
-struct MiniAppShare: Decodable {
-    var id: String
-    var name: String
-    var desc: String?
-    var icon: String?
-    var kind: String?
-    var url: String
-    var cover: String?
-    var action: String?
+public struct MiniAppShare: Decodable {
+    public var id: String
+    public var name: String
+    public var desc: String?
+    public var icon: String?
+    public var kind: String?
+    public var url: String
+    public var cover: String?
+    public var action: String?
 
-    var asApp: MiniApp {
+    public var asApp: MiniApp {
         MiniApp(id: id, name: name, desc: desc, icon: icon, kind: kind, url: url,
                 color: nil, cover: cover, group: nil, action: action)
     }
-    var isGame: Bool { (kind ?? "") == "game" }
+    public var isGame: Bool { (kind ?? "") == "game" }
 
-    init?(json: String) {
+    public init?(json: String) {
         guard let d = json.data(using: .utf8),
               let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] else { return nil }
         let name = (o["name"] as? String) ?? ""
@@ -175,13 +215,23 @@ struct MiniAppShare: Decodable {
     }
 }
 
-struct MiniAppCardBubble: View {
+public struct MiniAppCardBubble: View {
     let info: MiniAppShare
     var mine: Bool = false
     var showTail: Bool = false
     var onOpen: () -> Void
 
-    var body: some View {
+    public init(info: MiniAppShare,
+                mine: Bool = false,
+                showTail: Bool = false,
+                onOpen: @escaping () -> Void) {
+        self.info = info
+        self.mine = mine
+        self.showTail = showTail
+        self.onOpen = onOpen
+    }
+
+    public var body: some View {
         WeChatMessageCard(mine: mine, showTail: showTail) {
             HStack(spacing: 10) {
                 ZStack {
@@ -236,8 +286,7 @@ struct MiniAppCardBubble: View {
     }
 }
 
-struct MiniAppsView: View {
-    @EnvironmentObject var app: AppState
+public struct MiniAppCatalogView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var items: [MiniApp] = []
     @State private var loading = true
@@ -247,6 +296,10 @@ struct MiniAppsView: View {
     @State private var recentIds: [String] = []
 
     var modal: Bool = false
+
+    public init(modal: Bool = false) {
+        self.modal = modal
+    }
 
     private let favKey = "mini.favorites"
     private let recentKey = MiniAppRecentStore.key
@@ -282,7 +335,7 @@ struct MiniAppsView: View {
         recentIds.compactMap { id in items.first { $0.id == id } }
     }
 
-    var body: some View {
+    public var body: some View {
         List {
             if loading {
                 Section {
@@ -494,7 +547,7 @@ struct MiniAppsView: View {
     private func runApp(_ it: MiniApp) {
         MiniAppRecentStore.record(it.id)
         recentIds = MiniAppRecentStore.ids
-        app.launchMiniApp(it)
+        MiniAppFeature.open(it)
     }
 
     private func toggleFavorite(_ it: MiniApp) {
@@ -611,7 +664,6 @@ private struct MiniAppCategoryListView: View {
 
 struct MiniAppRuntimeView: View {
     let app: MiniApp
-    @EnvironmentObject var appState: AppState
     @Environment(\.dismiss) private var dismiss
 
     @State private var title = ""
@@ -690,11 +742,11 @@ struct MiniAppRuntimeView: View {
         .task { await prepare() }
         .onAppear {
             GameRuntimeWarmup.warm()
-            StatusBarStyle.shared.set(light: true)
+            MiniAppFeature.setLightStatusBar(true)
         }
         .onDisappear {
             box.shutdown()
-            StatusBarStyle.shared.set(light: false)
+            MiniAppFeature.setLightStatusBar(false)
         }
         .confirmationDialog(title.isEmpty ? app.name : title, isPresented: $capsuleMenu, titleVisibility: .visible) {
             Button(Tr("好友排名")) { box.web?.evaluateJavaScript("window.chrisRank && chrisRank.show()") }
@@ -747,14 +799,14 @@ struct MiniAppRuntimeView: View {
         case "title":
             title = (dict["title"] as? String) ?? ""
         case "toast":
-            appState.show((dict["title"] as? String) ?? "")
+            MiniAppFeature.showToast((dict["title"] as? String) ?? "")
         case "vibrate":
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
         case "clipboard":
             UIPasteboard.general.string = (dict["text"] as? String) ?? ""
-            appState.show(Tr("已复制"))
+            MiniAppFeature.showToast(Tr("已复制"))
         case "share":
-            appState.show(Tr("已分享"))
+            MiniAppFeature.showToast(Tr("已分享"))
         case "exit":
             dismiss()
         default:
@@ -1002,7 +1054,7 @@ private final class DirectOnlySessionDelegate: NSObject,
     }
 }
 
-func miniAppFileList(baseDir: URL) async -> [String] {
+public func miniAppFileList(baseDir: URL) async -> [String] {
     let fallback = ["index.html", "js/adapter.js", "js/engine.js", "js/sound.js", "js/main.js"]
     guard let data = try? await API.shared.assetData(baseDir.appendingPathComponent("files.json")),
           let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],

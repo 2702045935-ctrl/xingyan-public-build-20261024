@@ -17,7 +17,7 @@ MUSIC_SOURCE = (ROOT / "Sources" / "MusicShare.swift").read_text(
 MALL_SOURCE = (ROOT / "Sources" / "MallShareCard.swift").read_text(
     encoding="utf-8"
 )
-MINI_SOURCE = (ROOT / "Sources" / "MiniApps.swift").read_text(
+MINI_SOURCE = (ROOT / "Modules" / "MiniAppFeature" / "MiniApps.swift").read_text(
     encoding="utf-8"
 )
 TEXT_ROW = (ROOT / "Sources" / "NativeChatTextRowCell.swift").read_text(

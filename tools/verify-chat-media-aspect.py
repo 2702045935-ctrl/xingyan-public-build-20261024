@@ -63,6 +63,15 @@ require(
     "to the sharp decode",
 )
 require(
+    "let cachedData = await Task.detached(priority: .userInitiated)" in BUBBLE
+    and "if image == nil,\n               let url = API.shared.assetURL(path),"
+    in BUBBLE
+    and "if image == nil,\n                   let url = API.shared.assetURL(path),"
+    in BUBBLE,
+    "a corrupt or incomplete local media cache must fall through to the "
+    "multi-origin remote image fetch instead of leaving an empty bubble",
+)
+require(
     "python3 tools/verify-chat-media-aspect.py" in WORKFLOW,
     "chat media aspect regression must run in the iOS gate",
 )
