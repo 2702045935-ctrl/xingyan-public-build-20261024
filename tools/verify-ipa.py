@@ -44,13 +44,8 @@ def main() -> None:
             raise SystemExit("missing entries: " + ", ".join(missing))
 
         info = plistlib.loads(archive.read(APP + "Info.plist"))
-        icons = info.get("CFBundleIcons") or {}
-        primary = icons.get("CFBundlePrimaryIcon") or {}
-        icon_files = primary.get("CFBundleIconFiles") or []
-        if "AppIcon60x60" not in icon_files:
-            raise SystemExit("Info.plist does not select the November 15 PNG app icon")
-        if info.get("CFBundleIconName"):
-            raise SystemExit("Info.plist must not use the later liquid icon catalog")
+        if info.get("CFBundleIconName") != "AppIcon":
+            raise SystemExit("Info.plist does not select the AppIcon asset catalog")
         binary = archive.read(APP + "CHRIS")
         for value in (
             "Xiaoxing",
