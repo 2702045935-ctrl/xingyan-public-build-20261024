@@ -409,23 +409,15 @@ private final class NativePlusTileView: UIControl {
         super.init(frame: .zero)
         backgroundColor = .clear
 
-        let tileHeight = XDesign.Layout.plusTile
         box.isUserInteractionEnabled = false
         box.backgroundColor = .clear
-        box.layer.cornerRadius = XDesign.Radius.card
         box.layer.cornerCurve = .continuous
         box.layer.insertSublayer(fillGradient, at: 0)
-        fillGradient.startPoint = CGPoint(x: 0.16, y: 0.04)
-        fillGradient.endPoint = CGPoint(x: 0.86, y: 1)
+        fillGradient.startPoint = CGPoint(x: 0.5, y: 0)
+        fillGradient.endPoint = CGPoint(x: 0.5, y: 1)
         addSubview(box)
 
-        let base = NativePlusTileView.color(for: item.action)
-        fillGradient.colors = [
-            NativePlusTileView.adjusted(base, brightness: 0.12).cgColor,
-            NativePlusTileView.adjusted(base, brightness: -0.08).cgColor
-        ]
         icon.contentMode = .scaleAspectFit
-        icon.tintColor = .white
         icon.preferredSymbolConfiguration = UIImage.SymbolConfiguration(
             pointSize: L.v(24, 7.2, 27),
             weight: .semibold
@@ -444,6 +436,7 @@ private final class NativePlusTileView: UIControl {
         label.isUserInteractionEnabled = false
         addSubview(label)
 
+        applyNeutralSurface()
         alpha = item.enabled == false ? 0.45 : 1
         isAccessibilityElement = true
         accessibilityLabel = label.text
@@ -461,22 +454,32 @@ private final class NativePlusTileView: UIControl {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let tileHeight = XDesign.Layout.plusTile
         let tileGap = XDesign.Space.xs
-        box.frame = CGRect(
-            x: (bounds.width - tileHeight) / 2,
-            y: 6,
-            width: tileHeight,
-            height: tileHeight
+        let capsuleHeight: CGFloat = 40
+        let capsuleWidth = min(
+            max(54, capsuleHeight + 16),
+            max(54, bounds.width - 8)
         )
+        box.frame = CGRect(
+            x: (bounds.width - capsuleWidth) / 2,
+            y: 5,
+            width: capsuleWidth,
+            height: capsuleHeight
+        )
+        box.layer.cornerRadius = capsuleHeight / 2
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         fillGradient.frame = box.bounds
         fillGradient.cornerRadius = box.layer.cornerRadius
         fillGradient.cornerCurve = box.layer.cornerCurve
         CATransaction.commit()
-        icon.frame = box.frame.insetBy(dx: tileHeight * 0.18,
-                                       dy: tileHeight * 0.18)
+        let iconSide: CGFloat = 23
+        icon.frame = CGRect(
+            x: box.frame.midX - iconSide / 2,
+            y: box.frame.midY - iconSide / 2,
+            width: iconSide,
+            height: iconSide
+        )
         label.frame = CGRect(
             x: 2,
             y: box.frame.maxY + tileGap,
@@ -550,45 +553,34 @@ private final class NativePlusTileView: UIControl {
         }
     }
 
-    private static func color(for action: String?) -> UIColor {
-        switch (action ?? "").lowercased() {
-        case "photo", "camera": return UIColor(C.green)
-        case "video", "videocall": return UIColor(hex: 0xFF8A73)
-        case "voice", "voicecall": return UIColor(hex: 0x64B5F6)
-        case "location", "liveshare": return UIColor(LocationVisual.accent)
-        case "redpacket": return UIColor(hex: 0xF4634A)
-        case "gift": return UIColor(hex: 0xFFC85C)
-        case "starlight": return UIColor(hex: 0x9F7AFF)
-        case "transfer": return UIColor(hex: 0xFFC24B)
-        case "file": return UIColor(hex: 0x8A93FF)
-        case "card": return UIColor(hex: 0xA0A4AE)
-        case "favorite", "star": return UIColor(hex: 0xFFD34B)
-        case "coupon": return UIColor(hex: 0xFF9F6B)
-        case "music": return UIColor(hex: 0xB98CFF)
-        case "screen": return UIColor(hex: 0x7FA6E8)
-        case "chain", "link": return UIColor(hex: 0x74C0FC)
-        case "vote": return UIColor(hex: 0x6FD3A8)
-        default: return UIColor(hex: 0xA8ACB6)
+    override func traitCollectionDidChange(
+        _ previousTraitCollection: UITraitCollection?
+    ) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        guard traitCollection.userInterfaceStyle
+            != previousTraitCollection?.userInterfaceStyle else {
+            return
         }
+        applyNeutralSurface()
     }
 
-    private static func adjusted(_ color: UIColor,
-                                 brightness delta: CGFloat) -> UIColor {
-        var hue: CGFloat = 0
-        var saturation: CGFloat = 0
-        var brightness: CGFloat = 0
-        var alpha: CGFloat = 0
-        guard color.getHue(&hue,
-                           saturation: &saturation,
-                           brightness: &brightness,
-                           alpha: &alpha) else {
-            return color
-        }
-        return UIColor(
-            hue: hue,
-            saturation: max(0, min(1, saturation - abs(delta) * 0.06)),
-            brightness: max(0, min(1, brightness + delta)),
-            alpha: alpha
-        )
+    private func applyNeutralSurface() {
+        let isDark = traitCollection.userInterfaceStyle == .dark
+        let top = isDark
+            ? UIColor(white: 0.30, alpha: 0.96)
+            : UIColor(white: 0.97, alpha: 0.98)
+        let bottom = isDark
+            ? UIColor(white: 0.21, alpha: 0.96)
+            : UIColor(white: 0.86, alpha: 0.98)
+        fillGradient.colors = [top.cgColor, bottom.cgColor]
+        box.layer.borderWidth = 0.5
+        box.layer.borderColor = (
+            isDark
+                ? UIColor.white.withAlphaComponent(0.10)
+                : UIColor.black.withAlphaComponent(0.06)
+        ).cgColor
+        icon.tintColor = isDark
+            ? UIColor.white.withAlphaComponent(0.88)
+            : UIColor(white: 0.18, alpha: 0.88)
     }
 }

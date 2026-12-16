@@ -29,15 +29,28 @@ require(
 )
 require(
     "box.backgroundColor = .clear" in NATIVE
-    and "icon.tintColor = .white" in NATIVE
-    and "fillGradient.startPoint = CGPoint(x: 0.16, y: 0.04)" in NATIVE
-    and "NativePlusTileView.adjusted(base, brightness: 0.12)" in NATIVE
+    and "box.layer.cornerCurve = .continuous" in NATIVE
+    and "fillGradient.startPoint = CGPoint(x: 0.5, y: 0)" in NATIVE
+    and "fillGradient.endPoint = CGPoint(x: 0.5, y: 1)" in NATIVE
+    and "fillGradient.colors = [top.cgColor, bottom.cgColor]" in NATIVE
+    and "box.layer.cornerRadius = capsuleHeight / 2" in NATIVE
+    and "UIColor(white: 0.30, alpha: 0.96)" in NATIVE
+    and "UIColor(white: 0.86, alpha: 0.98)" in NATIVE
+    and "icon.tintColor = isDark" in NATIVE
     and "label.textColor = .secondaryLabel" in NATIVE
     and "UIViewPropertyAnimator.runningPropertyAnimator(" in NATIVE
     and "self.box.transform = .identity" in NATIVE
     and "self.box.alpha = self.isHighlighted ? 0.72 : 1" in NATIVE
     and "self.transform = self.isHighlighted" not in NATIVE,
-    "plus tiles must use one quiet Apple-style system surface with tinted symbols",
+    "plus tiles must use one quiet capsule-shaped system gray surface",
+)
+require(
+    "NativePlusTileView.color(for:" not in NATIVE
+    and "LocationVisual.accent" not in NATIVE
+    and "0xFF8A73" not in NATIVE
+    and "0x9F7AFF" not in NATIVE
+    and "0xFFD34B" not in NATIVE,
+    "plus tiles must not assign feature-specific rainbow colors",
 )
 require(
     ".shadow(" not in NATIVE

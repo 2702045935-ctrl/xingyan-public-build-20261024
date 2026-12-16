@@ -3487,8 +3487,14 @@ final class API {
                                                    as: FeedPublishPayload.self)
         return p.id ?? ""
     }
-    func feedDelete(_ id: String) async {
-        _ = try? await request("DELETE", "/api/feed/\(id)")
+    @discardableResult
+    func feedDelete(_ id: String) async -> Bool {
+        do {
+            _ = try await request("DELETE", "/api/feed/\(id)")
+            return true
+        } catch {
+            return false
+        }
     }
 
     func feedTrim(_ url: String, top: Double, bottom: Double, left: Double, right: Double) async throws -> String {

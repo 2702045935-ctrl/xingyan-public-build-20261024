@@ -78,7 +78,7 @@ require(
     and "NativeTabDockGlassSurface" in tab
     and "XDesign.Layout.plusTile" in plus
     and "XDesign.Space.md" in plus
-    and "XDesign.Radius.card" in plus
+    and "box.layer.cornerRadius = capsuleHeight / 2" in plus
     and "XDesign.Motion.press" in plus,
     "tab and plus-panel shells must consume the shared tokens",
 )

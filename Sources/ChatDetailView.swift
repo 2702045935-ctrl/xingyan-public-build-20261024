@@ -1474,6 +1474,7 @@ struct ChatDetailView: View {
     @State private var emojiPanelExpanded = false
     @State private var plusItems: [PlusItem] = []
     @State private var plusPanelHeight: CGFloat = 0
+    @State private var plusOpenRevealTask: Task<Void, Never>?
 
     @State private var showPickCard = false
     @State private var gifts: [Gift] = []
@@ -4122,6 +4123,10 @@ struct ChatDetailView: View {
         }
         .onChange(of: panel) { next in
             if next != .emoji { emojiPanelExpanded = false }
+            if next != .plus {
+                plusOpenRevealTask?.cancel()
+                plusOpenRevealTask = nil
+            }
         }
 
         .overlay {
@@ -8013,8 +8018,37 @@ struct ChatDetailView: View {
 
     private func toggleComposerPlus() {
         UISelectionFeedbackGenerator().selectionChanged()
+        plusOpenRevealTask?.cancel()
+        plusOpenRevealTask = nil
         focused = false
-        panel = (panel == .plus) ? .none : .plus
+        guard panel != .plus else {
+            panel = .none
+            return
+        }
+        let minimum = plusMinimumHeight
+        let target = plusStandardHeight
+        plusPanelHeight = minimum
+        panel = .plus
+        plusOpenRevealTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 40_000_000)
+            guard !Task.isCancelled,
+                  panel == .plus,
+                  abs(plusPanelHeight - minimum) < 0.5 else {
+                return
+            }
+            withAnimation(
+                reduceMotion
+                    ? nil
+                    : .interactiveSpring(
+                        response: 0.34,
+                        dampingFraction: 0.88,
+                        blendDuration: 0.10
+                    )
+            ) {
+                plusPanelHeight = target
+            }
+            plusOpenRevealTask = nil
+        }
     }
 
     private func toggleEmojiPanel() {
@@ -8644,15 +8678,10 @@ struct ChatDetailView: View {
 
     @ViewBuilder
     private var panelView: some View {
-        let plusMinimum = NativePlusPanel.requiredHeight(for: plusItems) + 18
-        let plusMaximum = max(
-            plusMinimum,
-            min(L.height * 0.58, L.height - L.safeTop - 112)
-        )
-        let plusStandard = min(
-            plusMaximum,
-            plusMinimum + ChatRecentPhotoStrip.drawerHeight
-        )
+        let plusBase = plusBaseHeight
+        let plusMinimum = plusMinimumHeight
+        let plusMaximum = plusMaximumHeight
+        let plusStandard = plusStandardHeight
         let plusResolved = min(
             plusMaximum,
             max(plusMinimum, plusPanelHeight == 0 ? plusStandard : plusPanelHeight)
@@ -8675,16 +8704,8 @@ struct ChatDetailView: View {
                        mine: myStickers,
                        onExpandedChange: { emojiPanelExpanded = $0 })
         case .plus:
-            let drawerProgress = min(
-                1,
-                max(
-                    0,
-                    (plusResolved - plusMinimum)
-                        / ChatRecentPhotoStrip.drawerHeight
-                )
-            )
-            let drawerHeight = ChatRecentPhotoStrip.drawerHeight
-                * drawerProgress
+            let drawerHeight = max(0, plusResolved - plusMinimum)
+            let drawerMaximum = max(0, plusMaximum - plusMinimum)
             VStack(spacing: 0) {
                 NativePanelResizeHandle(
                     height: $plusPanelHeight,
@@ -8693,8 +8714,11 @@ struct ChatDetailView: View {
                     maximumHeight: plusMaximum,
                     accessibilityTitle: Tr("调整加号面板高度")
                 )
-                ChatRecentPhotoStrip(
+                .frame(height: 18)
+                ChatPhotoDrawer(
                     store: recentPhotos,
+                    height: drawerHeight,
+                    maximumHeight: drawerMaximum,
                     onPick: { image in
                         stageDraftImages([image])
                         panel = .none
@@ -8704,15 +8728,11 @@ struct ChatDetailView: View {
                         showPhoto = true
                     })
                     .frame(height: drawerHeight)
-                    .opacity(Double(drawerProgress))
-                    .offset(y: (1 - drawerProgress) * 8)
-                    .clipped()
-                    .allowsHitTesting(drawerProgress > 0.92)
-                    .accessibilityHidden(drawerProgress < 0.92)
+                    .accessibilityHidden(drawerHeight < 1)
                 NativePlusPanel(items: plusItems,
                                 onTap: { item in handlePlus(item) },
                                 onLongPress: { item in handlePlusLong(item) })
-                    .frame(height: max(1, plusResolved - 18 - drawerHeight))
+                    .frame(height: max(1, plusBase))
             }
             .frame(height: plusResolved)
             .accessibilityHidden(panel != .plus)
@@ -8737,6 +8757,28 @@ struct ChatDetailView: View {
             EmptyView()
             }
         }
+    }
+
+    private var plusBaseHeight: CGFloat {
+        NativePlusPanel.requiredHeight(for: plusItems)
+    }
+
+    private var plusMinimumHeight: CGFloat {
+        plusBaseHeight + 18
+    }
+
+    private var plusMaximumHeight: CGFloat {
+        max(
+            plusMinimumHeight,
+            min(L.height * 0.58, L.height - L.safeTop - 112)
+        )
+    }
+
+    private var plusStandardHeight: CGFloat {
+        min(
+            plusMaximumHeight,
+            plusMinimumHeight + ChatRecentPhotoStrip.drawerHeight
+        )
     }
 
     private func handlePlus(_ item: PlusItem) {

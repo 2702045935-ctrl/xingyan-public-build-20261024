@@ -1887,6 +1887,10 @@ struct WorksView: View {
     @State private var social: API.FeedSocialStats?
     @State private var showPublisher = false
     @State private var showProfileEdit = false
+    @State private var selectedWorkIds: Set<String> = []
+    @State private var isManagingWorks = false
+    @State private var deletingWorks = false
+    @State private var showDeleteConfirmation = false
     @Namespace private var worksTabsNS
     @Environment(\.colorScheme) private var scheme
 
@@ -1930,6 +1934,11 @@ struct WorksView: View {
         }
     }
 
+    private var manageableWorks: [FeedItem] {
+        guard tab != 1 else { return [] }
+        return visibleWorks.filter { canDeleteWork($0) }
+    }
+
     private var totalLikes: Int {
         works.reduce(0) { $0 + max(0, $1.likes ?? 0) }
     }
@@ -1954,12 +1963,24 @@ struct WorksView: View {
                         LazyVGrid(columns: cols, spacing: Metrics.gridSpacing) {
                             ForEach(visibleWorks) { work in
                                 Button {
-                                    playing = work
+                                    if isManagingWorks && canDeleteWork(work) {
+                                        toggleWorkSelection(work)
+                                    } else if !deletingWorks {
+                                        playing = work
+                                    }
                                 } label: {
-                                    tile(work)
+                                    workTile(work)
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(XDesignPressStyle(
+                                    scale: isManagingWorks ? 0.97 : 0.985
+                                ))
                                 .accessibilityLabel(workAccessibilityLabel(work))
+                                .accessibilityValue(
+                                    workAccessibilitySelection(work)
+                                )
+                                .accessibilityAddTraits(
+                                    isWorkSelected(work) ? .isSelected : []
+                                )
                             }
                         }
                         .padding(.horizontal, Metrics.gridInset)
@@ -1971,19 +1992,7 @@ struct WorksView: View {
             .background(worksCanvas.ignoresSafeArea())
             .refreshable { await reload() }
 
-            Button {
-                dismiss()
-            } label: {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 44, height: 44)
-                    .shadow(color: .black.opacity(0.30), radius: 3, y: 1)
-            }
-            .buttonStyle(.plain)
-            .padding(.leading, 12)
-            .padding(.top, L.safeTop + 8)
-            .accessibilityLabel(Tr("返回"))
+            topControls
         }
         .background(worksCanvas.ignoresSafeArea(edges: .top))
         .ignoresSafeArea(edges: .top)
@@ -2023,7 +2032,144 @@ struct WorksView: View {
                 if let image = images.first { changeCover(image) }
             }
         }
+        .confirmationDialog(
+            Tr("删除所选作品？"),
+            isPresented: $showDeleteConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button(Tr("删除作品"), role: .destructive) {
+                showDeleteConfirmation = false
+                deleteSelectedWorks()
+            }
+            Button(Tr("取消"), role: .cancel) {
+                showDeleteConfirmation = false
+            }
+        } message: {
+            Text(Tr("删除后无法恢复。"))
+        }
         .task { await reload() }
+    }
+
+    @ViewBuilder
+    private var topControls: some View {
+        HStack(spacing: 8) {
+            if isManagingWorks {
+                Button {
+                    finishManagingWorks()
+                } label: {
+                    Text(Tr("取消"))
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 15)
+                        .frame(height: 44)
+                        .background {
+                            NativeMediaGlassSurface(
+                                shape: AnyShape(Capsule(style: .continuous)),
+                                interactive: true
+                            )
+                        }
+                }
+                .buttonStyle(XDesignPressStyle(scale: 0.94))
+                .disabled(deletingWorks)
+                .accessibilityLabel(Tr("退出管理作品"))
+
+                Spacer(minLength: 0)
+
+                Button {
+                    showDeleteConfirmation = true
+                } label: {
+                    HStack(spacing: 5) {
+                        if deletingWorks {
+                            ProgressView()
+                                .controlSize(.mini)
+                                .tint(.white)
+                        } else {
+                            Image(systemName: "trash")
+                                .font(.system(size: 12.5, weight: .semibold))
+                        }
+                        Text(deleteActionTitle)
+                            .font(.system(size: 14, weight: .semibold))
+                            .monospacedDigit()
+                            .lineLimit(1)
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 14)
+                    .frame(minWidth: 84, minHeight: 44)
+                    .background {
+                        ZStack {
+                            if !selectedWorkIds.isEmpty {
+                                Capsule(style: .continuous)
+                                    .fill(C.red.opacity(0.88))
+                            }
+                            NativeMediaGlassSurface(
+                                shape: AnyShape(Capsule(style: .continuous)),
+                                interactive: true
+                            )
+                        }
+                    }
+                }
+                .buttonStyle(XDesignPressStyle(scale: 0.94))
+                .disabled(selectedWorkIds.isEmpty || deletingWorks)
+                .accessibilityLabel(
+                    selectedWorkIds.isEmpty
+                        ? Tr("删除作品")
+                        : deleteActionTitle
+                )
+            } else {
+                Button {
+                    dismiss()
+                } label: {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 44, height: 44)
+                        .background {
+                            NativeMediaGlassSurface(
+                                shape: AnyShape(Circle()),
+                                interactive: true
+                            )
+                        }
+                }
+                .buttonStyle(XDesignPressStyle(scale: 0.92))
+                .accessibilityLabel(Tr("返回"))
+
+                Spacer(minLength: 0)
+
+                Menu {
+                    Button {
+                        showCoverPicker = true
+                    } label: {
+                        Label(Tr("更换背景"), systemImage: "photo")
+                    }
+                    .disabled(coverBusy)
+
+                    if tab != 1 {
+                        Divider()
+                        Button {
+                            beginManagingWorks()
+                        } label: {
+                            Label(Tr("管理作品"), systemImage: "checkmark.circle")
+                        }
+                        .disabled(manageableWorks.isEmpty)
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 44, height: 44)
+                        .background {
+                            NativeMediaGlassSurface(
+                                shape: AnyShape(Circle()),
+                                interactive: true
+                            )
+                        }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Tr("作品操作"))
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.top, L.safeTop + 8)
     }
 
     private var profileHeader: some View {
@@ -2047,7 +2193,7 @@ struct WorksView: View {
                                 )
                             }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(XDesignPressStyle(scale: 0.95))
 
                     Button { showPublisher = true } label: {
                         Image(systemName: "plus")
@@ -2062,7 +2208,7 @@ struct WorksView: View {
                                 Circle().stroke(worksCanvas, lineWidth: 2)
                             }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(XDesignPressStyle(scale: 0.88))
                     .offset(x: 2, y: 2)
                     .accessibilityLabel(Tr("发布作品"))
                 }
@@ -2110,7 +2256,7 @@ struct WorksView: View {
                             )
                     }
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(XDesignPressStyle(scale: 0.96))
                 .padding(.top, 8)
                 .layoutPriority(2)
                 .accessibilityLabel(Tr("编辑主页"))
@@ -2150,12 +2296,12 @@ struct WorksView: View {
                 .padding(.horizontal, Metrics.horizontalInset)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(XDesignPressStyle(scale: 0.98))
         .padding(.top, 10)
     }
 
     private var coverBanner: some View {
-        ZStack(alignment: .topTrailing) {
+        ZStack(alignment: .bottomLeading) {
             LinearGradient(
                 colors: [Color(hex: 0x202329), Color(hex: 0x0D0E10)],
                 startPoint: .topLeading,
@@ -2209,32 +2355,14 @@ struct WorksView: View {
                     )
             }
 
-            Button {
-                showCoverPicker = true
-            } label: {
-                HStack(spacing: 5) {
-                    if coverBusy {
-                        ProgressView().tint(.white).scaleEffect(0.72)
-                    } else {
-                        Image(systemName: "photo")
-                            .font(.system(size: 12, weight: .semibold))
-                    }
-                    Text(Tr("更换背景"))
-                        .font(pf(11.5, .semibold))
-                }
-                .foregroundColor(.white)
-                .padding(.horizontal, 11)
-                .frame(height: 32)
-                .background(.ultraThinMaterial, in: Capsule())
-                .overlay {
-                    Capsule().fill(Color.black.opacity(0.18))
-                }
-                .overlay(Capsule().stroke(Color.white.opacity(0.22), lineWidth: 0.6))
+            if coverBusy {
+                ProgressView()
+                    .tint(.white)
+                    .scaleEffect(1.05)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color.black.opacity(0.18))
+                    .accessibilityLabel(Tr("正在更换背景"))
             }
-            .buttonStyle(.plain)
-            .disabled(coverBusy)
-            .padding(.top, 12)
-            .padding(.trailing, 12)
         }
         .frame(height: Metrics.coverHeight)
         .clipped()
@@ -2321,6 +2449,10 @@ struct WorksView: View {
             ForEach(Array(entries.enumerated()), id: \.offset) { i, entry in
                 Button {
                     guard tab != i else { return }
+                    if isManagingWorks {
+                        selectedWorkIds.removeAll()
+                        isManagingWorks = false
+                    }
                     UISelectionFeedbackGenerator().selectionChanged()
                     withAnimation(.easeOut(duration: 0.16)) {
                         tab = i
@@ -2365,7 +2497,7 @@ struct WorksView: View {
                     }
                     .background(worksCanvas)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(XDesignPressStyle(scale: 0.98))
                 .accessibilityAddTraits(tab == i ? .isSelected : [])
             }
         }
@@ -2494,6 +2626,15 @@ struct WorksView: View {
         if works.isEmpty, !firstError.isEmpty {
             loadError = firstError
         }
+        let selectableIds = Set(
+            visibleWorks
+                .filter { canDeleteWork($0) }
+                .map(\.id)
+        )
+        selectedWorkIds.formIntersection(selectableIds)
+        if isManagingWorks && selectableIds.isEmpty {
+            finishManagingWorks(animated: false)
+        }
         loading = false
     }
 
@@ -2525,6 +2666,44 @@ struct WorksView: View {
         return title + "，" + Tr("\(work.likes ?? 0) 赞")
     }
 
+    private func workAccessibilitySelection(_ work: FeedItem) -> String {
+        guard isManagingWorks, canDeleteWork(work) else { return "" }
+        return selectedWorkIds.contains(work.id) ? Tr("已选择") : Tr("未选择")
+    }
+
+    private func isWorkSelected(_ work: FeedItem) -> Bool {
+        isManagingWorks
+            && canDeleteWork(work)
+            && selectedWorkIds.contains(work.id)
+    }
+
+    private func workTile(_ work: FeedItem) -> some View {
+        ZStack(alignment: .topTrailing) {
+            tile(work)
+            if isManagingWorks && canDeleteWork(work) {
+                workSelectionBadge(isSelected: selectedWorkIds.contains(work.id))
+                    .padding(8)
+            }
+        }
+    }
+
+    private func workSelectionBadge(isSelected: Bool) -> some View {
+        ZStack {
+            Circle()
+                .fill(isSelected ? C.bubbleMine : Color.black.opacity(0.22))
+            Circle()
+                .stroke(Color.white.opacity(0.96), lineWidth: 1.5)
+            if isSelected {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(Color.black)
+            }
+        }
+        .frame(width: 24, height: 24)
+        .shadow(color: Color.black.opacity(0.22), radius: 2.5, y: 1)
+        .accessibilityHidden(true)
+    }
+
     private func tile(_ w: FeedItem) -> some View {
         ZStack(alignment: .topTrailing) {
             ZStack(alignment: .bottomLeading) {
@@ -2554,6 +2733,11 @@ struct WorksView: View {
                     .frame(width: 22, height: 22)
                     .background(.black.opacity(0.42), in: Circle())
                     .padding(6)
+                    .frame(
+                        maxWidth: .infinity,
+                        maxHeight: .infinity,
+                        alignment: .topLeading
+                    )
             }
         }
         .aspectRatio(Metrics.tileAspectRatio, contentMode: .fit)
@@ -2570,6 +2754,90 @@ struct WorksView: View {
                 style: .continuous
             )
         )
+    }
+
+    private func canDeleteWork(_ work: FeedItem) -> Bool {
+        guard tab != 1 else { return false }
+        let myId = app.me?.id ?? ""
+        return work.mine == true
+            || (!myId.isEmpty && work.author?.id == myId)
+    }
+
+    private var deleteActionTitle: String {
+        let count = selectedWorkIds.count
+        guard count > 0 else { return Tr("删除作品") }
+        return String(format: Tr("删除 %d"), count)
+    }
+
+    private func beginManagingWorks() {
+        guard tab != 1, !manageableWorks.isEmpty else { return }
+        SystemHaptics.soft()
+        selectedWorkIds.removeAll()
+        withAnimation(.easeOut(duration: 0.16)) {
+            isManagingWorks = true
+        }
+    }
+
+    private func finishManagingWorks(animated: Bool = true) {
+        guard !deletingWorks else { return }
+        if animated {
+            withAnimation(.easeOut(duration: 0.16)) {
+                selectedWorkIds.removeAll()
+                isManagingWorks = false
+            }
+        } else {
+            selectedWorkIds.removeAll()
+            isManagingWorks = false
+        }
+    }
+
+    private func toggleWorkSelection(_ work: FeedItem) {
+        guard !deletingWorks, canDeleteWork(work) else { return }
+        if selectedWorkIds.contains(work.id) {
+            selectedWorkIds.remove(work.id)
+        } else {
+            selectedWorkIds.insert(work.id)
+        }
+        SystemHaptics.selection()
+    }
+
+    private func deleteSelectedWorks() {
+        guard !deletingWorks else { return }
+        let targets = visibleWorks.filter {
+            selectedWorkIds.contains($0.id) && canDeleteWork($0)
+        }
+        guard !targets.isEmpty else { return }
+        deletingWorks = true
+        Task { @MainActor in
+            var removedIds = Set<String>()
+            var failedIds = Set<String>()
+            for work in targets {
+                if await API.shared.feedDelete(work.id) {
+                    removedIds.insert(work.id)
+                } else {
+                    failedIds.insert(work.id)
+                }
+            }
+            if !removedIds.isEmpty {
+                withAnimation(.easeOut(duration: 0.18)) {
+                    works.removeAll { removedIds.contains($0.id) }
+                    likedWorks.removeAll { removedIds.contains($0.id) }
+                }
+            }
+            selectedWorkIds = failedIds
+            deletingWorks = false
+            if failedIds.isEmpty {
+                finishManagingWorks(animated: false)
+                SystemHaptics.success()
+                app.show(Tr("作品已删除"))
+            } else {
+                SystemHaptics.error()
+                app.show(Tr("作品删除失败，请重试"))
+            }
+            social = try? await API.shared.feedSocial(
+                userId: app.me?.id ?? ""
+            )
+        }
     }
 }
 

@@ -56,12 +56,13 @@ require(
     "native chat cells must render and open group invite cards",
 )
 require(
-    'case "location", "liveshare": return UIColor(LocationVisual.accent)' in PLUS
-    and "LocationVisual.accent.opacity(0.42)" in LOCATION
+    "LocationVisual.accent.opacity(0.42)" in LOCATION
     and "colors: [LocationVisual.accent," in LOCATION
     and "UIColor(LocationVisual.accent).setFill()" in MAP
-    and "v.tintColor = UIColor(LocationVisual.accent)" in MAP,
-    "send-location entry, markers and buttons must share one jade palette",
+    and "v.tintColor = UIColor(LocationVisual.accent)" in MAP
+    and "NativePlusTileView.color(for:" not in PLUS
+    and "LocationVisual.accent" not in PLUS,
+    "location markers and buttons keep the jade palette while the plus panel stays neutral",
 )
 require(
     "function cardFallbackLabel(content)" in SERVER

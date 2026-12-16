@@ -234,6 +234,170 @@ struct ChatRecentPhotoStrip: View {
     }
 }
 
+/// 加号面板里的原生抽出式相册抽屉：短拉显示最近照片，
+/// 继续上拉展开为三列相册网格，内容尺寸固定，只裁切显示区域。
+struct ChatPhotoDrawer: View {
+    @ObservedObject var store: RecentPhotoStore
+    let height: CGFloat
+    let maximumHeight: CGFloat
+    let onPick: (UIImage) -> Void
+    let onOpenLibrary: () -> Void
+
+    private var gridReveal: CGFloat {
+        let start = ChatRecentPhotoStrip.drawerHeight + 4
+        guard maximumHeight > start + 24 else { return 0 }
+        let distance = max(48, maximumHeight - start)
+        return min(1, max(0, (height - start) / distance))
+    }
+
+    var body: some View {
+        let reveal = gridReveal
+        ZStack(alignment: .top) {
+            if reveal < 0.99 {
+                ChatRecentPhotoStrip(
+                    store: store,
+                    onPick: onPick,
+                    onOpenLibrary: onOpenLibrary
+                )
+                .frame(height: ChatRecentPhotoStrip.drawerHeight)
+                .opacity(Double(max(0, 1 - reveal)))
+                .offset(y: -reveal * 6)
+                .allowsHitTesting(reveal < 0.35)
+            }
+
+            if reveal > 0.01 {
+                ChatPhotoAlbumGrid(
+                    store: store,
+                    onPick: onPick,
+                    onOpenLibrary: onOpenLibrary
+                )
+                .frame(height: max(120, maximumHeight), alignment: .top)
+                .opacity(Double(reveal))
+                .offset(y: (1 - reveal) * 10)
+                .allowsHitTesting(reveal > 0.65)
+            }
+        }
+        .frame(height: max(0, height), alignment: .top)
+        .clipped()
+        .accessibilityHidden(height < 1)
+    }
+}
+
+private struct ChatPhotoAlbumGrid: View {
+    @ObservedObject var store: RecentPhotoStore
+    let onPick: (UIImage) -> Void
+    let onOpenLibrary: () -> Void
+
+    @State private var loadingId = ""
+    private let spacing: CGFloat = 2
+    private let cornerRadius: CGFloat = 8
+    private let columns = Array(
+        repeating: GridItem(.flexible(), spacing: 2, alignment: .top),
+        count: 3
+    )
+
+    private var tileSide: CGFloat {
+        let usable = max(240, L.width - 16 - spacing * 2)
+        return usable / 3
+    }
+
+    var body: some View {
+        ScrollView(.vertical, showsIndicators: false) {
+            LazyVGrid(columns: columns, spacing: spacing) {
+                Button(action: onOpenLibrary) {
+                    ZStack {
+                        RoundedRectangle(
+                            cornerRadius: cornerRadius,
+                            style: .continuous
+                        )
+                        .fill(Color.primary.opacity(0.065))
+                        VStack(spacing: 4) {
+                            Image(systemName: "photo.stack")
+                                .font(.system(size: 20, weight: .medium))
+                            Text(Tr("相册"))
+                                .font(.system(size: 10.5, weight: .medium))
+                        }
+                        .foregroundStyle(Color.primary.opacity(0.72))
+                    }
+                    .aspectRatio(1, contentMode: .fit)
+                    .contentShape(
+                        RoundedRectangle(
+                            cornerRadius: cornerRadius,
+                            style: .continuous
+                        )
+                    )
+                }
+                .buttonStyle(XDesignPressStyle(scale: 0.97))
+                .accessibilityLabel(Tr("打开相册"))
+
+                if store.isLoading && store.assets.isEmpty {
+                    ForEach(0..<11, id: \.self) { _ in
+                        gridPlaceholder
+                    }
+                } else if store.assets.isEmpty {
+                    ForEach(0..<5, id: \.self) { _ in
+                        gridPlaceholder
+                    }
+                } else {
+                    ForEach(store.assets, id: \.localIdentifier) { asset in
+                        Button {
+                            guard loadingId.isEmpty else { return }
+                            loadingId = asset.localIdentifier
+                            Task {
+                                let image = await store.preview(for: asset)
+                                loadingId = ""
+                                if let image { onPick(image) }
+                            }
+                        } label: {
+                            ZStack {
+                                RecentAssetThumbnail(
+                                    asset: asset,
+                                    store: store,
+                                    side: tileSide
+                                )
+                                if loadingId == asset.localIdentifier {
+                                    RoundedRectangle(
+                                        cornerRadius: cornerRadius,
+                                        style: .continuous
+                                    )
+                                    .fill(Color.black.opacity(0.34))
+                                    ProgressView().tint(.white)
+                                }
+                            }
+                            .aspectRatio(1, contentMode: .fit)
+                            .clipShape(
+                                RoundedRectangle(
+                                    cornerRadius: cornerRadius,
+                                    style: .continuous
+                                )
+                            )
+                            .contentShape(
+                                RoundedRectangle(
+                                    cornerRadius: cornerRadius,
+                                    style: .continuous
+                                )
+                            )
+                        }
+                        .buttonStyle(XDesignPressStyle(scale: 0.97))
+                        .accessibilityLabel(Tr("照片"))
+                    }
+                }
+            }
+            .padding(.horizontal, 8)
+            .padding(.top, 2)
+            .padding(.bottom, 12)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+
+    private var gridPlaceholder: some View {
+        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+            .fill(Color.primary.opacity(0.08))
+            .aspectRatio(1, contentMode: .fit)
+            .accessibilityHidden(true)
+    }
+}
+
 private struct RecentAssetThumbnail: View {
     let asset: PHAsset
     @ObservedObject var store: RecentPhotoStore
