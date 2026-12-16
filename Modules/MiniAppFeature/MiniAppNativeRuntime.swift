@@ -1494,45 +1494,36 @@ private struct MiniNativeStyleModifier: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        content
-            .padding(insets)
-            .frame(width: style?.width, height: style?.height)
-            .frame(
-                maxWidth: style?.flex == 1 ? .infinity : style?.maxWidth,
-                minHeight: style?.minHeight,
-                alignment: align
-            )
-            .foregroundStyle(foreground ?? Color.primary)
-            .background {
-                if let background {
-                    RoundedRectangle(
-                        cornerRadius: corner,
-                        style: .continuous
-                    ).fill(background)
-                }
-            }
-            .clipShape(
-                RoundedRectangle(
-                    cornerRadius: corner,
-                    style: .continuous
-                )
-            )
-            .overlay {
-                if let border, (style?.borderWidth ?? 0) > 0 {
-                    RoundedRectangle(
-                        cornerRadius: corner,
-                        style: .continuous
-                    ).stroke(border, lineWidth: style?.borderWidth ?? 1)
-                }
-            }
-            .opacity(style?.opacity ?? 1)
-            .shadow(
-                color: style?.shadow == true
-                    ? Color.black.opacity(0.16)
-                    : Color.clear,
-                radius: style?.shadow == true ? 12 : 0,
-                y: style?.shadow == true ? 5 : 0
-            )
+        let shape = RoundedRectangle(cornerRadius: corner, style: .continuous)
+        let fill = background ?? Color.clear
+        let ink = foreground ?? Color.primary
+        let edge = border ?? Color.clear
+        let edgeWidth = (style?.borderWidth ?? 0) > 0
+            ? (style?.borderWidth ?? 1)
+            : 0
+        let maxWidth: CGFloat? = style?.flex == 1
+            ? .infinity
+            : style?.maxWidth
+        let hasShadow = style?.shadow == true
+        let padded = content.padding(insets)
+        let fixed = padded.frame(width: style?.width, height: style?.height)
+        let flexible = fixed.frame(
+            maxWidth: maxWidth,
+            minHeight: style?.minHeight,
+            alignment: align
+        )
+        let tinted = flexible.foregroundStyle(ink)
+        let filled = tinted.background(fill, in: shape)
+        let clipped = filled.clipShape(shape)
+        let bordered = clipped.overlay {
+            shape.stroke(edge, lineWidth: edgeWidth)
+        }
+        let faded = bordered.opacity(style?.opacity ?? 1)
+        return faded.shadow(
+            color: hasShadow ? Color.black.opacity(0.16) : Color.clear,
+            radius: hasShadow ? 12 : 0,
+            y: hasShadow ? 5 : 0
+        )
     }
 }
 
