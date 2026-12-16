@@ -26,7 +26,7 @@ require("struct NativeTopGlassMask" in NAV
         and "UIScrollEdgeElementContainerInteraction" in NAV
         and "table.topEdgeEffect.style = .hard" in NATIVE_LIST
         and "NativeFrostedHeaderMaterial()" in NAV
-        and NAV.count("UIGlassEffect(") == 1
+        and NAV.count("UIGlassEffect(") == 0
         and "glassEffect(" not in NAV,
         "shared top mask must use native materials while media controls keep one system glass component")
 require("NativeGlassControlMaterial" in NAV

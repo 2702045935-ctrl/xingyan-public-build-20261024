@@ -13,6 +13,7 @@ MUSIC = SOURCE_FILES["Modules/MusicFeature/MusicShare.swift"]
 CHAT = SOURCE_FILES["Sources/ChatDetailView.swift"]
 NAV = SOURCE_FILES["Sources/NavGlass.swift"]
 TAB = SOURCE_FILES["Sources/NativeTabBar.swift"]
+ICONS = SOURCE_FILES["Sources/Icons.swift"]
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -28,14 +29,14 @@ require(
     "SwiftUI convenience glass must not bypass the native glass kernel",
 )
 require(
-    SOURCES.count("UIGlassEffect(") == 1
+    SOURCES.count("UIGlassEffect(") == 0
     and "struct NativeMediaGlassMaterial" in NAV
-    and "UIGlassEffect(style: clear ? .clear : .regular)" in NAV
+    and "UIBlurEffect(style: dark" in NAV
     and "var clear = false" in NAV
     and "struct NativeMediaGlassSurface" in NAV
     and "NativeMediaGlassSurface(" in CHAT
     and "NativeMediaGlassSurface(" in MUSIC,
-    "all interactive glass must stay centralized in the native system surface",
+    "all frosted surfaces must stay centralized in the native UIBlurEffect material",
 )
 require(
     "struct NativeFrostedHeaderMaterial" in NAV
@@ -47,6 +48,17 @@ require(
     and "private struct ChatHeaderGlassGroup" in CHAT,
     "chat chrome must use floating native controls while scroll pages retain "
     "the shared native frost",
+)
+require(
+    "struct GlassBackground<S: Shape>: View" in ICONS
+    and "NativeMediaGlassSurface(" in ICONS
+    and "AnyShape(shape)" in ICONS
+    and "private var fallbackGlass" not in ICONS
+    and "private var suppressedDarkGlass" not in ICONS
+    and "private var reducedTransparencySurface" not in ICONS
+    and "AngularGradient(" not in ICONS,
+    "legacy glass call sites must delegate to the one native material kernel "
+    "instead of stacking simulated gradients and highlights",
 )
 require(
     "overrideUserInterfaceStyle = scheme == .dark ? .dark : .light"

@@ -20,120 +20,42 @@ struct GlassBackground<S: Shape>: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
-    private var darkEdgeSuppressed: Bool {
-        false
-    }
-
-    private var resolvedTint: Color? {
-        if let t = tint { return t }
-        guard scheme == .dark else { return nil }
-        let a = UIConfig.num("glassDarkTintAlpha", 0.5)
-        guard a > 0 else { return nil }
-
-        return UIConfig.color("glassDarkTint", 0x0A0A0C, 0x0A0A0C).opacity(a)
-    }
-
-    private var iridescent: AngularGradient {
-        let raw = (edgeAlpha ?? UIConfig.num("glassEdgeAlpha", 0.75)) * 0.85
-        let a = darkEdgeSuppressed ? 0 : raw
-        return AngularGradient(
-            colors: [
-                Color(red: 0.32, green: 0.86, blue: 1.00).opacity(a),
-                Color(red: 0.72, green: 0.58, blue: 1.00).opacity(a * 0.9),
-                Color(red: 1.00, green: 0.58, blue: 0.78).opacity(a * 0.85),
-                Color(red: 1.00, green: 0.86, blue: 0.48).opacity(a * 0.9),
-                Color(red: 0.55, green: 1.00, blue: 0.72).opacity(a * 0.85),
-                Color(red: 0.32, green: 0.86, blue: 1.00).opacity(a)
-            ],
-            center: .center,
-            angle: .degrees(seed * 360))
+    private var edgeVisible: Bool {
+        !darkEdgeOff && (edgeAlpha ?? 1) > 0
     }
 
     var body: some View {
-        ZStack {
-            shape.fill(C.floatingSurface)
-            if scheme == .dark {
-                shape.fill(Color(hex: 0x080A0C)
-                    .opacity(reduceTransparency ? 0.82 : 0.24))
+        Group {
+            if reduceTransparency {
+                shape.fill(C.controlSurface)
+                    .overlay {
+                        if edgeVisible {
+                            shape.stroke(
+                                C.hairline.opacity(0.55),
+                                lineWidth: 0.5
+                            )
+                        }
+                    }
+            } else {
+                NativeMediaGlassSurface(
+                    shape: AnyShape(shape),
+                    interactive: false,
+                    showsEdge: edgeVisible,
+                    clear: false,
+                    tint: tint,
+                    veilStrength: scheme == .dark ? 0.14 : 0
+                )
             }
-            if let tint {
-                shape.fill(tint.opacity(scheme == .dark ? 0.14 : 0.10))
-            }
-            shape.stroke(C.hairline.opacity(0.78), lineWidth: 0.5)
         }
-        .clipShape(shape)
         .opacity(max(0.62, min(1, opacity)))
-        .shadow(color: shadow ? Color.black.opacity(scheme == .dark ? 0.22 : 0.08) : .clear,
-                radius: shadow ? 7 : 0, y: shadow ? 3 : 0)
+        .shadow(
+            color: shadow
+                ? Color.black.opacity(scheme == .dark ? 0.22 : 0.08)
+                : .clear,
+            radius: shadow ? 7 : 0,
+            y: shadow ? 3 : 0
+        )
         .allowsHitTesting(false)
-    }
-
-    private var reducedTransparencySurface: some View {
-        ZStack {
-            shape.fill(UIConfig.fixedDark("glassReducedSurface", 0xF7F7FA, 0x1C1C1E))
-            if let tint {
-                shape.fill(tint.opacity(scheme == .dark ? 0.42 : 0.34))
-            }
-            shape.stroke(C.hairline.opacity(scheme == .dark ? 0.72 : 0.55),
-                         lineWidth: 0.7)
-        }
-        .clipShape(shape)
-        .opacity(opacity)
-        .shadow(color: shadow ? Color.black.opacity(scheme == .dark ? 0.32 : 0.10) : .clear,
-                radius: shadow ? 8 : 0, y: shadow ? 4 : 0)
-        .allowsHitTesting(false)
-    }
-
-    private var suppressedDarkGlass: some View {
-        ZStack {
-            shape.fill(resolvedTint ?? Color(hex: 0x0A0A0C).opacity(0.44))
-            shape.fill(Color.black.opacity(0.16))
-        }
-        .clipShape(shape)
-        .opacity(max(0.62, min(1, opacity)))
-        .shadow(color: shadow ? Color.black.opacity(0.38) : .clear,
-                radius: shadow ? 10 : 0, y: shadow ? 5 : 0)
-        .allowsHitTesting(false)
-    }
-
-    private var fallbackGlass: some View {
-        let layers = max(1, min(3, Int(UIConfig.num("glassLayers", 2))))
-        let edge = darkEdgeSuppressed
-            ? 0
-            : (edgeAlpha ?? UIConfig.num("glassEdgeAlpha", 0.75))
-        return ZStack {
-
-            ZStack {
-                ForEach(0..<layers, id: \.self) { _ in
-                    shape.fill(C.floatingSurface)
-                }
-            }
-            .opacity(opacity)
-
-            if let t = resolvedTint { shape.fill(t) }
-
-            shape.fill(LinearGradient(colors: [Color.white.opacity(edge * 0.32), Color.clear],
-                                      startPoint: .top,
-                                      endPoint: UnitPoint(x: 0.5, y: 0.55)))
-                .opacity(opacity)
-
-            shape.stroke(LinearGradient(colors: [Color.white.opacity(edge),
-                                                 Color.white.opacity(edge * 0.18)],
-                                        startPoint: .topLeading, endPoint: .bottomTrailing),
-                         lineWidth: 0.9)
-
-            shape.stroke(LinearGradient(colors: [Color.clear,
-                                                 Color.black.opacity(scheme == .dark ? 0.28 : 0.07)],
-                                        startPoint: .center, endPoint: .bottom),
-                         lineWidth: 0.7)
-
-            if UIConfig.num("glassIridescent", 1) > 0 {
-                shape.stroke(iridescent, lineWidth: 1.2)
-            }
-        }
-
-        .shadow(color: shadow ? Color.black.opacity(scheme == .dark ? 0.42 : 0.16) : .clear,
-                radius: shadow ? 10 : 0, y: shadow ? 5 : 0)
     }
 }
 

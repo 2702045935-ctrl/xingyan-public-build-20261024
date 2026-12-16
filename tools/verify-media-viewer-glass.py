@@ -28,28 +28,26 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "struct NativeMediaGlassMaterial" in NAV
-    and "UIGlassEffect(style: clear ? .clear : .regular)" in NAV
+    and "UIBlurEffect(style: dark" in NAV
     and "struct NativeMediaGlassSurface: View" in NAV
     and "var shape: AnyShape = AnyShape(Capsule(style: .continuous))" in NAV
     and "glassEffect(" not in NAV
     and "struct NativeMediaGlassCircleBackground" in NAV,
-    "viewer controls must share one native system glass component",
+    "viewer controls must share one native system frosted component",
 )
 legacy_material = NAV[
     NAV.index("private var nativeMaterialSurface"):
-    NAV.index("private var liquidGlassSurface")
+    NAV.index("struct NativeMediaGlassCircleBackground")
 ]
 require(
-    "if #available(iOS 26.0, *) {\n            liquidGlassSurface\n"
-    "        } else {\n            nativeMaterialSurface\n        }" in NAV
+    "var body: some View {\n        nativeMaterialSurface\n    }" in NAV
     and "NativeMediaGlassMaterial(" in legacy_material
     and "UIBlurEffect(style:" in NAV
-    and "if #available(iOS 26.0, *) {\n        let glass = UIGlassEffect" in NAV
+    and "UIGlassEffect(" not in NAV
     and "LinearGradient(" not in legacy_material
     and "Color(hex: 0x080A0C)" not in legacy_material,
-    "iOS 26 must use native Liquid Glass while earlier systems use a real "
-    "UIBlurEffect material with a neutral hairline and no simulated glass "
-    "highlight or veil",
+    "every iOS version must use a real UIBlurEffect frosted material with one "
+    "neutral hairline and no simulated glass highlight or veil",
 )
 require(
     CORE.count("NativeMediaGlassSurface()") >= 2
@@ -116,13 +114,10 @@ require(
 require(
     "GlassBackground(" not in COMPOSER
     and COMPOSER.count("NativeMediaGlassSurface(") >= 4
-    and COMPOSER.count("if #available(iOS 26.0, *)") >= 3
-    and "LinearGradient(" in COMPOSER[
-        COMPOSER.index("if #available(iOS 26.0, *)", COMPOSER.index("private var editor")):
-        COMPOSER.index("private var footer")
-    ],
-    "full-screen composer controls must use native system glass and reserve "
-    "simulated specular gradients for iOS 26",
+    and "LinearGradient(" not in COMPOSER
+    and "UIGlassEffect(" not in COMPOSER,
+    "full-screen composer controls must use native frosted material without "
+    "simulated specular gradients",
 )
 require(
     "GlassBackground(" not in PANELS
@@ -130,11 +125,11 @@ require(
     "emoji and attachment panels must use native system glass",
 )
 require(
-    "if #available(iOS 26.0, *) {\n                    RoundedRectangle(cornerRadius: 24"
-    in NOTIFY
-    and "NativeMediaGlassSurface(" in NOTIFY,
-    "the floating group notification must use system material below iOS 26 "
-    "without drawing a simulated glass highlight",
+    "NativeMediaGlassSurface(" in NOTIFY
+    and "if #available(iOS 26.0, *)" not in NOTIFY
+    and "veilStrength: scheme == .dark ? 0.27 : 0.18" in NOTIFY,
+    "the floating group notification must use native frosted material on every "
+    "iOS version without a simulated glass highlight",
 )
 require(
     "python3 tools/verify-media-viewer-glass.py" in WORKFLOW,

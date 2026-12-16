@@ -146,12 +146,8 @@ func nativeSystemGlassEffect(interactive: Bool,
                              dark: Bool,
                              clear: Bool = false,
                              tint: UIColor? = nil) -> UIVisualEffect {
-    if #available(iOS 26.0, *) {
-        let glass = UIGlassEffect(style: clear ? .clear : .regular)
-        glass.isInteractive = interactive
-        glass.tintColor = tint
-        return glass
-    }
+    _ = interactive
+    _ = tint
     if clear {
         return UIBlurEffect(style: dark
                             ? .systemUltraThinMaterialDark
@@ -270,21 +266,12 @@ struct NativeMediaGlassSurface: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
-    private var veilOpacity: Double {
-        max(0, min(1, veilStrength))
-    }
-
     var body: some View {
-        if #available(iOS 26.0, *) {
-            liquidGlassSurface
-        } else {
-            nativeMaterialSurface
-        }
+        nativeMaterialSurface
     }
 
-    /// iOS 26 uses the system Liquid Glass effect with its own refraction and
-    /// specular behavior. Older systems receive a real UIBlurEffect material
-    /// with one neutral hairline instead of simulated glass highlights.
+    /// Every system version uses a real UIBlurEffect material with one neutral
+    /// hairline. No simulated highlights, gradients or refraction layers.
     private var nativeMaterialSurface: some View {
         Group {
             if reduceTransparency {
@@ -305,71 +292,6 @@ struct NativeMediaGlassSurface: View {
                         ? Color.white.opacity(0.10)
                         : Color.black.opacity(0.07),
                     lineWidth: 0.5
-                )
-            }
-        }
-        .allowsHitTesting(false)
-    }
-
-    private var liquidGlassSurface: some View {
-        Group {
-            if reduceTransparency {
-                shape.fill(C.controlSurface)
-            } else {
-                NativeMediaGlassMaterial(
-                    interactive: interactive,
-                    clear: clear,
-                    tint: tint
-                )
-                    .clipShape(shape)
-            }
-        }
-        .overlay {
-            // All native glass surfaces share the same smoky-black dark base.
-            // Keep it as a translucent veil so wallpaper and content still
-            // travel through the material instead of turning it into a slab.
-            if scheme == .dark {
-                shape.fill(
-                    Color(hex: 0x080A0C)
-                        .opacity(reduceTransparency ? 0.82 : veilOpacity)
-                )
-                .allowsHitTesting(false)
-            }
-        }
-        .overlay {
-            if showsEdge {
-                shape.stroke(
-                    LinearGradient(
-                        stops: [
-                            .init(
-                                color: Color.white.opacity(
-                                    clear
-                                        ? (scheme == .dark ? 0.34 : 0.82)
-                                        : 0.16
-                                ),
-                                location: 0
-                            ),
-                            .init(
-                                color: Color.white.opacity(
-                                    clear
-                                        ? (scheme == .dark ? 0.08 : 0.26)
-                                        : 0.08
-                                ),
-                                location: 0.58
-                            ),
-                            .init(
-                                color: Color.black.opacity(
-                                    clear
-                                        ? (scheme == .dark ? 0.20 : 0.07)
-                                        : 0.035
-                                ),
-                                location: 1
-                            )
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: clear ? 0.8 : 0.6
                 )
             }
         }

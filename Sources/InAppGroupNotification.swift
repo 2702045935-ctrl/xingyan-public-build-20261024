@@ -163,24 +163,6 @@ struct InAppGroupNotificationHost: View {
                     veilStrength: scheme == .dark ? 0.27 : 0.18
                 )
             }
-            .overlay(alignment: .top) {
-                if #available(iOS 26.0, *) {
-                    RoundedRectangle(cornerRadius: 24, style: .continuous)
-                        .stroke(
-                            LinearGradient(
-                                colors: [
-                                    Color.white.opacity(scheme == .dark ? 0.18 : 0.68),
-                                    Color.white.opacity(0.015)
-                                ],
-                                startPoint: .top,
-                                endPoint: .center
-                            ),
-                            lineWidth: 0.65
-                        )
-                        .padding(0.35)
-                        .allowsHitTesting(false)
-                }
-            }
             .shadow(
                 color: Color.black.opacity(scheme == .dark ? 0.36 : 0.16),
                 radius: 24,
