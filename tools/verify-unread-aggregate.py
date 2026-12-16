@@ -25,6 +25,9 @@ require(
     "var onUnreadLongPress: (() -> Void)? = nil" in TAB
     and "TabBarTouchLayer(" in TAB
     and "minimumPressDuration: 0.42" in TAB
+    and "dockPress" in TAB
+    and "onLongPressBegan" in TAB
+    and "dockLongPressBegan" in TAB
     and "handleDockLongPressBegan" in TAB
     and "if index == 0" in TAB
     and "SystemHaptics.light()" in TAB
@@ -34,12 +37,13 @@ require(
     and "TabBarTouchLayer(" in (
         ROOT / "Sources" / "MainTab.swift"
     ).read_text(encoding="utf-8"),
-    "the first dock item must use the native touch layer for long press and "
-    "horizontal slide without changing its visual hierarchy",
+    "the first dock item must keep long press on both the iOS 26 native tab "
+    "bar and the pre-iOS 26 fallback without changing its visual hierarchy",
 )
 require(
     "@State private var showUnreadAggregate = false" in MAIN
-    and "onUnreadLongPress: {\n                                 showUnreadAggregate = true" in MAIN
+    and MAIN.count("onUnreadLongPress: {") == 2
+    and MAIN.count("showUnreadAggregate = true") >= 2
     and ".sheet(isPresented: $showUnreadAggregate)" in MAIN
     and "UnreadAggregateSheet()" in MAIN
     and ".environmentObject(app)" in MAIN,

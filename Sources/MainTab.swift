@@ -60,6 +60,13 @@ struct MainTabView: View {
         return current.isEmpty ? app.lastAvatar : current
     }
 
+    private var rootTabBarHeight: CGFloat {
+        if #available(iOS 26.0, *) {
+            return NativeTabBar.standardHeight
+        }
+        return SolidNativeTabBar.standardHeight
+    }
+
     private var rootTabBarVisible: Bool {
         !app.tabBarHidden
             && app.openChat == nil
@@ -139,7 +146,11 @@ struct MainTabView: View {
                           contactsDot: app.showDot("contacts", auto: app.friendRequests > 0),
                           momentsDot: app.showDot("discover", auto: app.momentsUnread > 0),
                           meDot: app.showDot("me", auto: false),
-                          avatarPath: tabAvatarPath)
+                          avatarPath: tabAvatarPath,
+                          onVideoPreview: handleVideoDockPreview,
+                          onUnreadLongPress: {
+                              showUnreadAggregate = true
+                          })
             .frame(height: NativeTabBar.standardHeight + L.safeBottom)
             .offset(y: L.safeBottom)
             .ignoresSafeArea(edges: .bottom)
@@ -191,7 +202,7 @@ struct MainTabView: View {
             if dockVideoPreviewVisible {
                 DockVideoPeekCard(item: dockVideoPreview)
                     .padding(.bottom,
-                             SolidNativeTabBar.standardHeight
+                             rootTabBarHeight
                                 + L.safeBottom + 12)
                     .transition(
                         .asymmetric(

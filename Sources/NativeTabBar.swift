@@ -344,9 +344,51 @@ private enum NativeTabGlyph {
     }
 }
 
-private final class CompactDotTabBar: UITabBar {
+private final class CompactDotTabBar: UITabBar, UIGestureRecognizerDelegate {
     var clearsNativeBackdrop = false {
         didSet { updateNativeBackdropVisibility() }
+    }
+    var onSwipeSelect: ((Int) -> Void)?
+    var onLongPressBegan: ((Int) -> Void)?
+    var onLongPressEnded: ((Int) -> Void)?
+
+    private var pressedDockIndex: Int?
+
+    private lazy var dockPan: UIPanGestureRecognizer = {
+        let gesture = UIPanGestureRecognizer(
+            target: self,
+            action: #selector(handleDockPan(_:))
+        )
+        gesture.cancelsTouchesInView = true
+        gesture.delegate = self
+        return gesture
+    }()
+
+    private lazy var dockPress: UILongPressGestureRecognizer = {
+        let gesture = UILongPressGestureRecognizer(
+            target: self,
+            action: #selector(handleDockPress(_:))
+        )
+        gesture.minimumPressDuration = 0.42
+        gesture.allowableMovement = 28
+        gesture.cancelsTouchesInView = true
+        gesture.delegate = self
+        return gesture
+    }()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        installDockGestures()
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        installDockGestures()
+    }
+
+    private func installDockGestures() {
+        addGestureRecognizer(dockPan)
+        addGestureRecognizer(dockPress)
     }
 
     override func layoutSubviews() {
@@ -360,6 +402,94 @@ private final class CompactDotTabBar: UITabBar {
             let typeName = String(describing: type(of: child))
             guard typeName.contains("BarBackground") else { continue }
             child.isHidden = clearsNativeBackdrop
+        }
+    }
+
+    func gestureRecognizerShouldBegin(
+        _ gestureRecognizer: UIGestureRecognizer
+    ) -> Bool {
+        guard gestureRecognizer === dockPan,
+              let pan = gestureRecognizer as? UIPanGestureRecognizer
+        else { return true }
+        let translation = pan.translation(in: self)
+        return abs(translation.x) >= 8
+            && abs(translation.x) > abs(translation.y) * 1.25
+    }
+
+    func gestureRecognizer(
+        _ gestureRecognizer: UIGestureRecognizer,
+        shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
+    ) -> Bool {
+        gestureRecognizer === dockPan || other === dockPan
+    }
+
+    @objc private func handleDockPan(_ gesture: UIPanGestureRecognizer) {
+        switch gesture.state {
+        case .ended:
+            let index = dockIndex(atX: gesture.location(in: self).x)
+            onSwipeSelect?(index)
+        case .cancelled, .failed:
+            break
+        default:
+            break
+        }
+    }
+
+    @objc private func handleDockPress(
+        _ gesture: UILongPressGestureRecognizer
+    ) {
+        switch gesture.state {
+        case .began:
+            let index = dockIndex(atX: gesture.location(in: self).x)
+            pressedDockIndex = index
+            if index == 0 || index == 2 {
+                onLongPressBegan?(index)
+            }
+        case .ended, .cancelled, .failed:
+            guard let index = pressedDockIndex else { return }
+            pressedDockIndex = nil
+            onLongPressEnded?(index)
+        default:
+            break
+        }
+    }
+
+    private func dockIndex(atX x: CGFloat) -> Int {
+        var buttons: [UIView] = []
+        collectTabButtons(in: self, into: &buttons)
+        let ordered = buttons
+            .filter { !$0.isHidden }
+            .map { ($0, $0.convert($0.bounds, to: self)) }
+            .sorted { $0.1.midX < $1.1.midX }
+        if ordered.count == 5 {
+            if let exact = ordered.firstIndex(where: {
+                $0.1.insetBy(dx: -8, dy: 0).contains(
+                    CGPoint(x: x, y: bounds.midY)
+                )
+            }) {
+                return exact
+            }
+            if let nearest = ordered.enumerated().min(by: {
+                abs($0.element.1.midX - x) < abs($1.element.1.midX - x)
+            }) {
+                return nearest.offset
+            }
+        }
+        let width = max(1, bounds.width)
+        let normalized = min(max(0.001, x / width), 0.999)
+        return min(4, max(0, Int(normalized * 5)))
+    }
+
+    private func collectTabButtons(
+        in view: UIView,
+        into result: inout [UIView]
+    ) {
+        for child in view.subviews {
+            if String(describing: type(of: child)).contains("TabBarButton") {
+                result.append(child)
+            } else {
+                collectTabButtons(in: child, into: &result)
+            }
         }
     }
 }
@@ -456,9 +586,9 @@ struct NativeTabDockGlassSurface: View {
     }
 }
 
-/// Fixed, ordinary bottom dock. iOS 26 always adds a Liquid Glass layer to
-/// UITabBar, even when its tab-bar appearance is configured as opaque, so the
-/// product dock is drawn as a regular SwiftUI control instead.
+/// Pre-iOS 26 dock. Newer systems use the native UIKit tab bar and its
+/// Liquid Glass material; earlier systems receive this restrained translucent
+/// fallback with the same Xingyan glyphs and per-button feedback.
 struct SolidNativeTabBar: View {
     static let standardHeight: CGFloat = 49
 
@@ -773,8 +903,9 @@ struct SolidNativeTabBar: View {
     }
 }
 
-/// Legacy UIKit dock retained only as a source-compatible fallback. MainTab
-/// renders SolidNativeTabBar so iOS 26 cannot inject its Liquid Glass layer.
+/// Native UIKit dock. On iOS 26 and newer this keeps UIKit's default
+/// App Store-style Liquid Glass background and system selection treatment;
+/// earlier systems are routed to SolidNativeTabBar by MainTab.
 struct NativeTabBar: UIViewRepresentable {
     static let standardHeight: CGFloat = 49
 
@@ -786,9 +917,15 @@ struct NativeTabBar: UIViewRepresentable {
     let momentsDot: Bool
     let meDot: Bool
     let avatarPath: String
+    var onVideoPreview: ((Bool) -> Void)? = nil
+    var onUnreadLongPress: (() -> Void)? = nil
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(selection: $selection)
+        Coordinator(
+            selection: $selection,
+            onVideoPreview: onVideoPreview,
+            onUnreadLongPress: onUnreadLongPress
+        )
     }
 
     func makeUIView(context: Context) -> UITabBar {
@@ -814,6 +951,15 @@ struct NativeTabBar: UIViewRepresentable {
                          image: NativeTabGlyph.image(index: 4, selected: false),
                          selectedImage: NativeTabGlyph.image(index: 4, selected: true))
         ]
+        bar.onSwipeSelect = { [weak coordinator = context.coordinator] index in
+            coordinator?.selectFromDock(index)
+        }
+        bar.onLongPressBegan = { [weak coordinator = context.coordinator] index in
+            coordinator?.dockLongPressBegan(index)
+        }
+        bar.onLongPressEnded = { [weak coordinator = context.coordinator] index in
+            coordinator?.dockLongPressEnded(index)
+        }
         applyColors(bar)
         refresh(bar)
         return bar
@@ -821,6 +967,9 @@ struct NativeTabBar: UIViewRepresentable {
 
     func updateUIView(_ bar: UITabBar, context: Context) {
         context.coordinator.selection = $selection
+        context.coordinator.currentSelection = selection
+        context.coordinator.onVideoPreview = onVideoPreview
+        context.coordinator.onUnreadLongPress = onUnreadLongPress
         applyColors(bar)
         let titles = [C.tabText0, C.tabText1, C.tabTextVideo, C.tabText2, C.tabText3]
         if let items = bar.items, items.count == titles.count {
@@ -849,13 +998,17 @@ struct NativeTabBar: UIViewRepresentable {
         bar.unselectedItemTintColor = UIColor(NativeTabBarVisual.normalGlyphInk)
 
         let appearance = UITabBarAppearance()
-        appearance.configureWithOpaqueBackground()
-        appearance.backgroundEffect = nil
-        let themed = UIConfig.colorIfSet("tabBarColor")
-            ?? UIConfig.colorIfSet("tabBg")
-            ?? C.tabBg
-        appearance.backgroundColor = UIColor(themed)
-        bar.isOpaque = true
+        if #available(iOS 26.0, *) {
+            appearance.configureWithDefaultBackground()
+        } else {
+            appearance.configureWithOpaqueBackground()
+            appearance.backgroundEffect = nil
+            let themed = UIConfig.colorIfSet("tabBarColor")
+                ?? UIConfig.colorIfSet("tabBg")
+                ?? C.tabBg
+            appearance.backgroundColor = UIColor(themed)
+            bar.isOpaque = true
+        }
         let normalTitle: [NSAttributedString.Key: Any] = [
             .foregroundColor: UIColor(NativeTabBarVisual.normalGlyphInk),
             .font: XDesign.uiFont(.tab)
@@ -886,26 +1039,26 @@ struct NativeTabBar: UIViewRepresentable {
         appearance.inlineLayoutAppearance.selected.badgeBackgroundColor = NativeTabBarVisual.badge
         appearance.compactInlineLayoutAppearance.normal.badgeBackgroundColor = NativeTabBarVisual.badge
         appearance.compactInlineLayoutAppearance.selected.badgeBackgroundColor = NativeTabBarVisual.badge
-        appearance.shadowColor = UIColor.separator.withAlphaComponent(0.28)
+        if #unavailable(iOS 26.0) {
+            appearance.shadowColor = UIColor.separator.withAlphaComponent(0.28)
+        }
         if let items = bar.items, items.count == 5 {
             items[4].setTitleTextAttributes(normalTitle, for: .normal)
             items[4].setTitleTextAttributes(selectedMyTitle, for: .selected)
         }
-        if scheme == .dark {
+        if #unavailable(iOS 26.0), scheme == .dark {
             appearance.selectionIndicatorImage = UIImage()
             bar.selectionIndicatorImage = UIImage()
         }
-        if #available(iOS 26.0, *) {
-            if #unavailable(iOS 27.0) {
-                let offset = UIOffset(horizontal: 0, vertical: 8)
-                appearance.stackedLayoutAppearance.selected.titlePositionAdjustment = offset
-                appearance.inlineLayoutAppearance.selected.titlePositionAdjustment = offset
-                appearance.compactInlineLayoutAppearance.selected.titlePositionAdjustment = offset
-            }
-        }
         bar.standardAppearance = appearance
         bar.scrollEdgeAppearance = appearance
-        bar.isTranslucent = false
+        if #available(iOS 26.0, *) {
+            bar.isOpaque = false
+            bar.isTranslucent = true
+            bar.selectionIndicatorImage = nil
+        } else {
+            bar.isTranslucent = false
+        }
         bar.backgroundColor = .clear
         (bar as? CompactDotTabBar)?.clearsNativeBackdrop = false
     }
@@ -922,18 +1075,54 @@ struct NativeTabBar: UIViewRepresentable {
 
     final class Coordinator: NSObject, UITabBarDelegate {
         var selection: Binding<Int>
+        var currentSelection: Int
+        var onVideoPreview: ((Bool) -> Void)?
+        var onUnreadLongPress: (() -> Void)?
         private var appliedAvatarKey = ""
         private let systemMyImage = NativeTabGlyph.image(index: 4, selected: false)
         private let systemMySelected = NativeTabGlyph.image(index: 4, selected: true)
 
-        init(selection: Binding<Int>) {
+        init(
+            selection: Binding<Int>,
+            onVideoPreview: ((Bool) -> Void)?,
+            onUnreadLongPress: (() -> Void)?
+        ) {
             self.selection = selection
+            self.currentSelection = selection.wrappedValue
+            self.onVideoPreview = onVideoPreview
+            self.onUnreadLongPress = onUnreadLongPress
         }
 
         func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {
             guard let index = tabBar.items?.firstIndex(where: { $0 === item }) else { return }
             SystemHaptics.selection()
+            currentSelection = index
             selection.wrappedValue = index
+        }
+
+        func selectFromDock(_ index: Int) {
+            guard (0..<5).contains(index), index != currentSelection else {
+                return
+            }
+            SystemHaptics.selection()
+            currentSelection = index
+            selection.wrappedValue = index
+        }
+
+        func dockLongPressBegan(_ index: Int) {
+            if index == 0 {
+                SystemHaptics.light()
+                onUnreadLongPress?()
+            } else if index == 2 {
+                SystemHaptics.selection()
+                onVideoPreview?(true)
+            }
+        }
+
+        func dockLongPressEnded(_ index: Int) {
+            if index == 2 {
+                onVideoPreview?(false)
+            }
         }
 
         fileprivate func applyAvatar(in bar: UITabBar, loader: TabAvatarLoader,

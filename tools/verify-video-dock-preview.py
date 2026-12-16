@@ -28,20 +28,23 @@ require(
     "and release its player when hidden",
 )
 require(
-    "onVideoPreview: ((Bool) -> Void)? = nil" in TAB
+    TAB.count("onVideoPreview: ((Bool) -> Void)? = nil") >= 2
     and "TabBarTouchLayer(" in TAB
     and "minimumPressDuration: 0.42" in TAB
+    and "dockPress" in TAB
+    and "onLongPressBegan" in TAB
+    and "dockLongPressBegan" in TAB
     and "handleDockLongPressBegan" in TAB
     and "handleDockLongPressEnded" in TAB
-    and "onVideoPreview?(true)" in TAB
-    and "onVideoPreview?(false)" in TAB
+    and TAB.count("onVideoPreview?(true)") >= 2
+    and TAB.count("onVideoPreview?(false)") >= 2
     and "selection = index" in TAB
     and "return NativeTabGlyph.image(index: index, selected: selected)" in TAB,
-    "the regular video glyph must remain unchanged while long press "
+    "the video glyph must stay native on both dock runtimes while long press "
     "shows and hides the preview",
 )
 require(
-    "onVideoPreview: handleVideoDockPreview" in MAIN
+    MAIN.count("onVideoPreview: handleVideoDockPreview") >= 2
     and "dockVideoPreviewVisible = true" in MAIN
     and "dockVideoPreviewVisible = false" in MAIN
     and "API.shared.feed(tab: \"recommend\")" in MAIN,
