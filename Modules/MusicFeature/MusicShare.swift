@@ -5663,12 +5663,12 @@ public struct MusicPlayingView: View {
 
     private func closeMe() {
         PushCenter.setMusicLandscape(false)
+        MusicSheet.shared.close()
         if let onExit {
             onExit()
         } else {
             dismiss()
         }
-        MusicSheet.shared.close()
     }
 
     private var liked: Bool {

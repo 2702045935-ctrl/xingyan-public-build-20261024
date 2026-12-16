@@ -671,9 +671,9 @@ private struct DeliveryFailureCopy {
                             "Message sent, but rejected by the recipient",
                             "Сообщение отправлено, но получатель его отклонил"),
                 detail: copy(
-                    "此联系人已屏蔽你。",
-                    "This contact has blocked you.",
-                    "Этот контакт заблокировал вас."
+                    "对方已将你加入黑名单。",
+                    "They added you to their blocklist.",
+                    "Контакт добавил вас в черный список."
                 ),
                 symbol: "hand.raised.fill",
                 tint: .red,
@@ -681,20 +681,21 @@ private struct DeliveryFailureCopy {
                 actionTitle: copy("查看朋友资料", "View profile", "Профиль")
             )
         }
-        if reason.contains("你已经把对方拉黑")
+        if reason.contains("已将对方加入黑名单")
+            || reason.contains("你已经把对方拉黑")
             || reason.contains("将对方拉黑")
             || reason.contains("屏蔽此联系人") {
             return DeliveryFailureCopy(
                 title: copy("无法发送消息", "Can't send messages", "Не удалось отправить сообщение"),
                 detail: copy(
-                    "你已屏蔽此联系人。解除屏蔽后可继续聊天。",
-                    "You blocked this contact. Unblock them to continue chatting.",
-                    "Вы заблокировали этот контакт. Разблокируйте его, чтобы продолжить."
+                    "你已将对方加入黑名单。移出黑名单后可继续聊天。",
+                    "You added them to your blocklist. Remove them to continue chatting.",
+                    "Вы добавили контакт в черный список. Удалите его, чтобы продолжить."
                 ),
                 symbol: "hand.raised.slash.fill",
                 tint: .red,
                 action: .details,
-                actionTitle: copy("解除屏蔽", "Unblock", "Разблокировать")
+                actionTitle: copy("移出黑名单", "Unblock", "Разблокировать")
             )
         }
         if reason.contains("禁言") {
@@ -1438,6 +1439,8 @@ struct ChatDetailView: View {
     @State private var inputBoxHeight: CGFloat = 39
     @State private var composerFocusScale: CGFloat = 1
     @State private var composerFocusBounceTask: Task<Void, Never>?
+    @State private var composerSendScale: CGFloat = 1
+    @State private var composerSendBounceTask: Task<Void, Never>?
     @State private var voiceHoldScale: CGFloat = 1
     @State private var dismissDragActive = false
     @State private var loading = true
@@ -1527,7 +1530,6 @@ struct ChatDetailView: View {
     @State private var serverPeerRelation: String?
     @State private var peerBanned = false
     @State private var peerBanReason = ""
-    @State private var peerBlockedByMe = false
 
     @State private var announcePage = ""
     @State private var showAnnouncePage = false
@@ -2512,7 +2514,7 @@ struct ChatDetailView: View {
     }
 
     private var peerIsBlockedByMe: Bool {
-        peerBlockedByMe || app.isFriendBlocked(peerId)
+        !peerId.isEmpty && app.isFriendBlocked(peerId)
     }
 
     private var usesShortConversationSurface: Bool {
@@ -4573,9 +4575,6 @@ struct ChatDetailView: View {
             dismissedAnnouncementSignature = UserDefaults.standard.string(
                 forKey: groupAnnouncementDismissKey
             ) ?? ""
-            if !isGroup, !peerId.isEmpty {
-                peerBlockedByMe = app.isFriendBlocked(peerId)
-            }
             Realtime.shared.setChatDetailEventHandler(chatId: chat.id) { event in
                 handleRealtimeEvent(event)
             }
@@ -7442,13 +7441,10 @@ struct ChatDetailView: View {
         peerBanned = user.banned == true
         peerBanReason = user.banReason?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if let meta = try? await API.shared.friendMeta(userId: peerId) {
-            peerBlockedByMe = meta.block == true
             app.applyFriendBlocked(
                 userId: peerId,
                 blocked: meta.block == true
             )
-        } else {
-            peerBlockedByMe = app.isFriendBlocked(peerId)
         }
         if user.relation == "friend" {
             app.applyFriendAccepted(user)
@@ -7486,11 +7482,10 @@ struct ChatDetailView: View {
                     app.show(Tr("没保存上，再试一次"))
                     return
                 }
-                peerBlockedByMe = false
                 app.applyFriendBlocked(userId: peerId, blocked: false)
                 await app.loadContacts()
                 await app.loadChats()
-                app.show(Tr("已解除屏蔽"))
+                app.show(Tr("已移出黑名单"), tone: .success)
             }
         } label: {
             HStack(alignment: .top, spacing: 11) {
@@ -7503,11 +7498,11 @@ struct ChatDetailView: View {
                     HStack(spacing: 6) {
                         UnreadDot(size: 7, border: ChatTheme.composerBg)
                             .accessibilityHidden(true)
-                        Text(Tr("你已屏蔽此联系人"))
+                        Text(Tr("你已将对方加入黑名单"))
                             .font(pf(14.5, .semibold))
                             .foregroundColor(C.label)
                     }
-                    Text(Tr("此联系人无法给你打电话或发送消息。点按以解除屏蔽。"))
+                    Text(Tr("对方无法给你发消息。点按这里可移出黑名单。"))
                         .font(pf(12.5))
                         .foregroundColor(C.subLabel)
                         .multilineTextAlignment(.leading)
@@ -7525,7 +7520,7 @@ struct ChatDetailView: View {
             .overlay(alignment: .top) { HairLine() }
         }
         .buttonStyle(XDesignPressStyle())
-        .accessibilityLabel(Tr("你已屏蔽此联系人。点按解除屏蔽"))
+        .accessibilityLabel(Tr("你已将对方加入黑名单，点按移出黑名单"))
     }
 
     private var verifyComposer: some View {
@@ -7727,16 +7722,16 @@ struct ChatDetailView: View {
             return
         }
         composerFocusBounceTask = Task { @MainActor in
-            withAnimation(.easeOut(duration: 0.06)) {
-                composerFocusScale = focused ? 0.955 : 0.982
+            withAnimation(.easeOut(duration: 0.045)) {
+                composerFocusScale = focused ? 0.920 : 0.966
             }
-            try? await Task.sleep(nanoseconds: 75_000_000)
+            try? await Task.sleep(nanoseconds: 45_000_000)
             guard !Task.isCancelled else { return }
             withAnimation(
                 .interactiveSpring(
-                    response: focused ? 0.40 : 0.30,
-                    dampingFraction: focused ? 0.50 : 0.76,
-                    blendDuration: 0.04
+                    response: focused ? 0.46 : 0.36,
+                    dampingFraction: focused ? 0.28 : 0.42,
+                    blendDuration: 0.02
                 )
             ) {
                 composerFocusScale = 1
@@ -7751,14 +7746,38 @@ struct ChatDetailView: View {
         }
         withAnimation(
             pressed
-                ? .easeOut(duration: 0.075)
+                ? .easeOut(duration: 0.065)
                 : .interactiveSpring(
-                    response: 0.36,
-                    dampingFraction: 0.50,
-                    blendDuration: 0.04
+                    response: 0.46,
+                    dampingFraction: 0.28,
+                    blendDuration: 0.015
                 )
         ) {
-            voiceHoldScale = pressed ? 0.962 : 1
+            voiceHoldScale = pressed ? 0.920 : 1
+        }
+    }
+
+    private func animateComposerSend() {
+        composerSendBounceTask?.cancel()
+        guard !reduceMotion else {
+            composerSendScale = 1
+            return
+        }
+        composerSendBounceTask = Task { @MainActor in
+            withAnimation(.easeOut(duration: 0.045)) {
+                composerSendScale = 0.915
+            }
+            try? await Task.sleep(nanoseconds: 45_000_000)
+            guard !Task.isCancelled else { return }
+            withAnimation(
+                .interactiveSpring(
+                    response: 0.50,
+                    dampingFraction: 0.26,
+                    blendDuration: 0.015
+                )
+            ) {
+                composerSendScale = 1
+            }
         }
     }
 
@@ -8333,7 +8352,7 @@ struct ChatDetailView: View {
                 }
                 .clipShape(composerDockShape)
                 .scaleEffect(
-                    composerFocusScale * voiceHoldScale,
+                    composerFocusScale * composerSendScale * voiceHoldScale,
                     anchor: .bottom
                 )
             }
@@ -8600,6 +8619,7 @@ struct ChatDetailView: View {
     private func sendText() {
         var text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         if text.isEmpty { return }
+        animateComposerSend()
 
         if isStarWorld, newsMode { withAnimation(.easeInOut(duration: 0.18)) { newsMode = false } }
 
@@ -9663,6 +9683,7 @@ struct ChatDetailView: View {
     private func sendDraftImages() {
         let images = draftImages
         guard !images.isEmpty else { return }
+        animateComposerSend()
         withAnimation(.spring(response: 0.24, dampingFraction: 0.86)) {
             draftImages.removeAll()
         }

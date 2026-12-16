@@ -21,8 +21,8 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "self.diskRead(stable)\n"
-    "                    ?? LocalStore.read(stable)" in CORE
+    "let cachedData = self.diskRead(stable) ?? LocalStore.read(stable)"
+    in CORE
     and "ImageStore.shared.diskRead(stableRequestedKey)\n"
     "                ?? LocalStore.read(stableRequestedKey)" in CORE,
     "image display must prefer the private local media store before network",
@@ -32,14 +32,16 @@ require(
     and "prefetchRecentChatMedia()" in CHAT
     and "ImageStore.shared.prefetchImage(path, maxSide: 720)" in CHAT
     and "private var prefetchInFlight = Set<String>()" in CORE
-    and "queue.maxConcurrentOperationCount = 2" in CORE
-    and "prefetchQueue.addOperation" in CORE
+    and "private var imageTasks: [String: Task<UIImage?, Never>] = [:]" in CORE
+    and "imageTasks[stable] = task" in CORE
+    and "prefetchInFlight.count < 6" in CORE
     and "let recent = Array(messages.suffix(80))\n"
         "        Task.detached(priority: .utility)" in CHAT
     and "maxSide: stickerLook ? 360 : 640" in CHAT
     and "RemoteImage(path: paths[0], maxSide: 700)" in CHAT
     and "RemoteImage(path: path, maxSide: 520)" in CHAT,
-    "recent chat thumbnails must be background-parsed and prefetched with bounded concurrency",
+    "recent chat thumbnails must share one bounded network-aware loader so "
+    "prefetch and visible bubbles never download or decode twice",
 )
 require(
     "if let local = LocalStore.localURL(path)" in MEDIA

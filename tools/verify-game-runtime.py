@@ -97,8 +97,10 @@ require(
     "GameRuntimeConfiguration.make()" in MINIAPPS
     and "GameRuntimeConfiguration.configure(v)" in MINIAPPS
     and "GameRuntimeWarmup.warm()" in MINIAPPS
-    and "GameRuntimeAssets.download(" in MINIAPPS,
-    "mini apps must use the same warm runtime and asset pipeline",
+    and "MiniAppPackageStore.shared.prepare" in MINIAPPS
+    and "MiniNativeRuntimeView" in MINIAPPS,
+    "mini apps must keep the warm WebKit compatibility path while native "
+    "manifests use the versioned package store and native runtime",
 )
 require(
     not (ROOT / "Sources" / "StarWorld3D.swift").exists()

@@ -199,7 +199,8 @@ xcrun --sdk iphoneos swiftc \
   -emit-module-path /tmp/XingyanModules/XingyanMiniAppFeature.swiftmodule \
   -o /tmp/XingyanModules/libXingyanMiniAppFeature.a \
   Modules/MiniAppFeature/*.swift \
-  -framework SwiftUI -framework UIKit -framework Foundation -framework WebKit
+  -framework SwiftUI -framework UIKit -framework Foundation -framework WebKit \
+  -framework CryptoKit -framework JavaScriptCore
 xcrun --sdk iphoneos swiftc \
   -sdk "$SDK" \
   -target arm64-apple-ios16.0 \
@@ -233,7 +234,7 @@ xcrun --sdk iphoneos swiftc \
   -framework CoreVideo -framework VideoToolbox -framework MetalKit -framework Metal \
   -framework Accelerate -framework SystemConfiguration -framework ReplayKit \
   -framework CoreGraphics -framework QuartzCore -framework OpenGLES \
-  -framework Security -framework CryptoKit \
+  -framework Security -framework CryptoKit -framework JavaScriptCore \
   -Xlinker -dead_strip \
   -lz -lsqlite3 -lc++ \
   -Xlinker -rpath -Xlinker @executable_path/Frameworks 2>&1 | tee /tmp/mac-build.log

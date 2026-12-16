@@ -650,7 +650,7 @@ struct StarWorldSystemView: View {
     private func worldGridLink(_ item: StarWorldRoute) -> some View {
         if item == .music {
             NavigationLink {
-                ListenView(onLeave: { dismiss() })
+                ListenView()
                     .environmentObject(app)
             } label: {
                 worldGridTile(item)
@@ -957,7 +957,7 @@ struct StarWorldSystemView: View {
         case .channels: ChannelsView()
         case .live: LiveListView()
         case .games: GamesPageView()
-        case .music: ListenView(onLeave: { dismiss() })
+        case .music: ListenView()
         case .look: LookView()
         case .shop: MallAuthGate { MallNativeView(app: app) }
         case .nearby: NearbyPageView()

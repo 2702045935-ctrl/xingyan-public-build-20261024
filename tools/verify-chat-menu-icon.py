@@ -22,23 +22,34 @@ require(
 )
 require(
     "struct NativeNavMenuButton: UIViewRepresentable" in NAV_PLUS
-    and "button.showsMenuAsPrimaryAction = true" in NAV_PLUS
     and "final class NativeNavMenuControl: UIButton" in NAV_PLUS
+    and "private final class NativeNavMenuViewController" in NAV_PLUS
+    and "private final class NativeNavMenuRowButton: UIButton" in NAV_PLUS
+    and "button.showsMenuAsPrimaryAction" not in NAV_PLUS
+    and "UIMenu(" not in NAV_PLUS
     and "nativeSystemGlassEffect(" in NAV_PLUS
     and "interactive: true" in NAV_PLUS
     and "glassView.layer.cornerRadius" in NAV_PLUS
     and "sendSubviewToBack(glassView)" in NAV_PLUS
     and "bringSubviewToFront(glassView)" not in NAV_PLUS
-    and "button.menu = UIMenu(" in NAV_PLUS
-    and "preferredElementSize: .small" in NAV_PLUS
-    and "preferredElementSize: .large" not in NAV_PLUS
-    and "preferredElementSize: .medium" not in NAV_PLUS
+    and "rowHeight = max(\n            44," in NAV_PLUS
+    and "cardWidth = min(" in NAV_PLUS
+    and "anchor.maxX" in NAV_PLUS
+    and "weak var sourceView: UIView?" in NAV_PLUS
+    and "view.safeAreaInsets" in NAV_PLUS
+    and "view.accessibilityViewIsModal = true" in NAV_PLUS
+    and "override func accessibilityPerformEscape() -> Bool" in NAV_PLUS
+    and "UIAccessibility.isReduceMotionEnabled" in NAV_PLUS
+    and "UIAccessibility.isReduceTransparencyEnabled" in NAV_PLUS
+    and ".overFullScreen" in NAV_PLUS
     and "UIImage(systemName: symbol)" in NAV_PLUS
     and "private enum NativeNavMenuGlyph" in NAV_PLUS
     and "path.lineWidth = 1.8" in NAV_PLUS
     and "CGAffineTransform(scaleX: 0.96, y: 0.96)" in NAV_PLUS
-    and "UIAction(" in NAV_PLUS,
-    "the three-line menu must be implemented with a native UIButton and UIMenu",
+    and "addSubview(iconView)" in NAV_PLUS
+    and "addSubview(titleTextLabel)" in NAV_PLUS,
+    "the conversation and contacts actions must use a compact vertical card "
+    "with native glass, 44pt rows, safe-area placement and accessibility",
 )
 require(
     "static let iconInk = Color.dyn(0x3C3C43, 0xAEAEB2)" in VIEW

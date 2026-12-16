@@ -887,6 +887,40 @@ class MessageReliabilityStore {
         return message;
     }
 
+    messageById(chatId, messageId) {
+        const chat = String(chatId || '');
+        const id = String(messageId || '');
+        if (!chat || !id) return null;
+        const hot = this.db.prepare(`
+            SELECT * FROM reliable_messages
+            WHERE chat_id = ? AND message_id = ?
+        `).get(chat, id);
+        if (hot) return decodeMessagePayload(hot);
+        const overlays = this.archivedOverlays(chat);
+        const overlay = overlays.get(id);
+        if (overlay && Number(overlay.deleted) === 1) return null;
+        const segments = this.db.prepare(`
+            SELECT * FROM archived_message_segments
+            WHERE chat_id = ?
+            ORDER BY last_seq DESC
+            LIMIT 64
+        `).all(chat);
+        for (const segment of segments) {
+            let entries;
+            try {
+                entries = decodeMessageSegment(segment.blob, segment.codec);
+            } catch (_) {
+                continue;
+            }
+            for (const entry of entries) {
+                if (!entry || !entry.message
+                    || String(entry.message.id || '') !== id) continue;
+                return this.applyArchivedOverlay(entry.message, overlays);
+            }
+        }
+        return null;
+    }
+
     messagesFromSegments(chatId, direction, boundary, floor, cap) {
         const before = direction === 'older';
         const rows = before

@@ -6268,6 +6268,15 @@ function messageStorageV2Active(chatId) {
     && shardAuthorityRuntime.appliesTo(String(chatId || '')));
 }
 
+function messageReliabilityStoreFor(chatId) {
+  const authority = shardAuthorityRuntime;
+  if (authority && authority.appliesTo(String(chatId || ''))
+      && authority.store && authority.store.messages) {
+    return authority.store.messages;
+  }
+  return messageReliability;
+}
+
 /* ============================================================
    上传文件（图片/语音/视频/文件）落盘加密
    格式：文件头 4 字节 "LUC1" + 16 字节 IV，后面是 AES-256-CTR 的密文。
@@ -9507,6 +9516,7 @@ function broadcastMoment(authorId, payload) {
   const relayBatch = new Map();
   const textCache = new Map();
   momentAudience(authorId).forEach((id) => {
+    if (id !== authorId && momentHiddenFromViewer(authorId, id)) return;
     if (payload.type === 'moment' && payload.action === 'new'
         && !momentVisibleTo(payload.moment, id)) return;
     if (payload.type === 'moment' && payload.action === 'new') {
@@ -11837,20 +11847,98 @@ function relationshipBlocked(ownerId, peerId) {
   return relationshipEdge(ownerId, peerId).blockState === 'blocked';
 }
 
-async function relationshipBlockedAcrossShards(ownerId, peerId) {
-  if (!ownerId || !peerId) return false;
-  if (relationshipBlocked(ownerId, peerId)) return true;
+async function relationshipStateAcrossShards(ownerId, peerId) {
+  if (!ownerId || !peerId) {
+    return { blocked: false, deleted: false, available: true };
+  }
+  const local = relationshipEdge(ownerId, peerId);
+  if (local.blockState === 'blocked' || local.friendState === 'deleted') {
+    return {
+      blocked: local.blockState === 'blocked',
+      deleted: local.friendState === 'deleted',
+      available: true
+    };
+  }
   const owner = routeOwnerTarget('user', ownerId);
-  if (!owner || isLocalClusterTarget(owner)) return false;
-  const result = await postShardJson(owner, '/__shard/relationship-query', {
-    planHash: chatRoutePlan && chatRoutePlan.hash,
-    fileSha256: chatRoutePlan && chatRoutePlan.fileHash,
-    ownerId,
-    peerId
-  }, 1800);
-  return !!(result.payload && result.payload.ok
-    && result.payload.data
-    && result.payload.data.blocked === true);
+  if (!owner || isLocalClusterTarget(owner)) {
+    return { blocked: false, deleted: false, available: true };
+  }
+  try {
+    const result = await postShardJson(owner, '/__shard/relationship-query', {
+      planHash: chatRoutePlan && chatRoutePlan.hash,
+      fileSha256: chatRoutePlan && chatRoutePlan.fileHash,
+      ownerId,
+      peerId
+    }, 1800);
+    const data = result.payload && result.payload.ok
+      ? result.payload.data : null;
+    if (!data || typeof data.blocked !== 'boolean') {
+      return { blocked: false, deleted: false, available: false };
+    }
+    return {
+      blocked: data.blocked === true,
+      deleted: data.deleted === true
+        || !!(data.edge && data.edge.friendState === 'deleted'),
+      available: true
+    };
+  } catch (_) {
+    return { blocked: false, deleted: false, available: false };
+  }
+}
+
+async function relationshipBlockedAcrossShards(ownerId, peerId) {
+  const state = await relationshipStateAcrossShards(ownerId, peerId);
+  return state.available && state.blocked;
+}
+
+/* Strict write-path guard. Missing remote evidence fails closed for direct
+   messages, calls and pokes instead of silently treating it as "not blocked". */
+async function relationshipGuardAcrossShards(aId, bId) {
+  if (!aId || !bId || aId === bId) {
+    return {
+      allowed: true,
+      available: true,
+      blockedByOwner: false,
+      blockedByPeer: false,
+      deleted: false
+    };
+  }
+  const mine = await relationshipStateAcrossShards(aId, bId);
+  if (!mine.available) {
+    return {
+      allowed: false,
+      available: false,
+      blockedByOwner: false,
+      blockedByPeer: false,
+      deleted: false
+    };
+  }
+  if (mine.blocked) {
+    return {
+      allowed: false,
+      available: true,
+      blockedByOwner: true,
+      blockedByPeer: false,
+      deleted: mine.deleted
+    };
+  }
+  const theirs = await relationshipStateAcrossShards(bId, aId);
+  if (!theirs.available) {
+    return {
+      allowed: false,
+      available: false,
+      blockedByOwner: false,
+      blockedByPeer: false,
+      deleted: false
+    };
+  }
+  return {
+    allowed: !theirs.blocked && !mine.deleted && !theirs.deleted,
+    available: true,
+    blockedByOwner: false,
+    blockedByPeer: theirs.blocked,
+    deleted: mine.deleted || theirs.deleted
+  };
 }
 
 let relationshipReplicationTimer = null;
@@ -12037,6 +12125,24 @@ function momentsHiddenFrom(ownerId, viewerId) {
   const m = metaOf(ownerId, viewerId);
   return relationshipBlocked(ownerId, viewerId)
     || m.block === true || m.hideMyMoments === true;
+}
+
+function momentHiddenFromViewer(authorId, viewerId) {
+  if (!authorId || !viewerId || authorId === viewerId) return false;
+  const viewerMeta = metaOf(viewerId, authorId);
+  return viewerMeta.block === true || viewerMeta.noMoments === true
+    || momentsHiddenFrom(authorId, viewerId);
+}
+
+async function momentPermissionAllowedAcrossShards(moment, viewerId) {
+  if (!moment || !momentVisibleTo(moment, viewerId)) return false;
+  if (moment.authorId === viewerId) return true;
+  if (momentHiddenFromViewer(moment.authorId, viewerId)) return false;
+  const guard = await relationshipGuardAcrossShards(
+    viewerId,
+    moment.authorId
+  );
+  return guard.available && guard.allowed;
 }
 
 /* ------------------------------------------------------------ 语音通话 */
@@ -12637,35 +12743,37 @@ function handleClientMessage(user, socket, raw) {
     if (!chat || !chat.memberIds.includes(user.id)) return;
     const target = findUser(str(msg.targetId, 40));
     if (!target || !chat.memberIds.includes(target.id)) return;
-    /* 拍得太快就挡掉（微信也会提示"拍了拍太频繁"） */
-    const t0 = Date.now();
-    if (t0 - Number(user.lastPatAt || 0) < 1500) {
-      sendTo(user.id, { type: 'toast', text: '拍一拍太频繁了，歇一下' });
+    const finishPat = () => {
+      /* 拍得太快就挡掉（微信也会提示"拍了拍太频繁"） */
+      const t0 = Date.now();
+      if (t0 - Number(user.lastPatAt || 0) < 1500) {
+        sendTo(user.id, { type: 'toast', text: '拍一拍太频繁了，歇一下' });
+        return;
+      }
+      user.lastPatAt = t0;
+      saveUsers();
+      sendPatMessage(user, chat, target);
+    };
+    const peerId = chat.type === 'direct' && !chat.bot && !chat.oaId
+      ? chat.memberIds.find((id) => id !== user.id) : '';
+    if (!peerId) {
+      finishPat();
       return;
     }
-    user.lastPatAt = t0;
-    saveUsers();
-    chat.seq = nextMessageSeq(chat);
-    const message = {
-      id: uid('m'), chatId: chat.id, seq: chat.seq, senderId: user.id,
-      kind: 'pat',
-      content: JSON.stringify({
-        from: user.id, to: target.id,
-        fn: displayNameFor(user.id, user) || user.nickname || user.username,
-        tn: displayNameFor(user.id, target) || target.nickname || target.username,
-        /* 被拍的人设的「拍一拍」后缀（微信：我 → 个人资料 → 拍一拍 → 朋友拍了拍我的＿＿）。
-           客户端按"我是谁"选说法；老客户端不认这个字段，会自然退回「X 拍了拍 Y」。 */
-        tt: str(target.patText, 12)
-      }),
-      createdAt: now(), recalled: false
-    };
-    appendChatMessage(chat, message);
-    saveChats();
-    chat.memberIds.forEach((id) => {
-      sendTo(id, { type: 'message', message, chat: chatSummary(chat, id), clientId: null });
+    const friendError = directFriendMessageError(user, chat.id);
+    if (friendError) {
+      sendTo(user.id, { type: 'toast', text: friendError });
+      return;
+    }
+    enqueueSocketRelationshipTask(socket, async () => {
+      const guard = await relationshipGuardAcrossShards(user.id, peerId);
+      const blocked = relationshipGuardMessage(guard);
+      if (blocked) {
+        sendTo(user.id, { type: 'toast', text: blocked });
+        return;
+      }
+      finishPat();
     });
-    /* 再单独推一条轻量事件：接收方可以立刻震一下 */
-    sendToChat(chat, { type: 'pat', chatId: chat.id, userId: user.id, targetId: target.id }, user.id);
     return;
   }
   if (msg.type === 'read') {
@@ -12695,6 +12803,16 @@ function handleClientMessage(user, socket, raw) {
     const friendError = directFriendMessageError(user, msg.chatId);
     if (friendError) {
       sendTo(user.id, { type: 'error', clientId: msg.clientId, error: friendError });
+      return;
+    }
+    const chat = db.chats.find((c) => c.id === msg.chatId);
+    const peerId = chat && chat.type === 'direct' && !chat.bot && !chat.oaId
+      ? chat.memberIds.find((id) => id !== user.id) : '';
+    if (peerId) {
+      enqueueSocketRelationshipTask(
+        socket,
+        () => deliverSocketSendGuarded(user, msg, peerId)
+      );
       return;
     }
     const result = deliverMessage(user, msg.chatId, msg.kind, msg.content, msg.clientId, msg.mentions,
@@ -12777,6 +12895,37 @@ function handleClientMessage(user, socket, raw) {
       const target = findUser(str(msg.toUserId, 40));
       if (!target) return callSend(user.id, { type: 'call-error', callId, error: '用户不存在' });
       if (target.id === user.id) return callSend(user.id, { type: 'call-error', callId, error: '不能给自己打电话' });
+      if (msg.__relationshipChecked !== true) {
+        void (async () => {
+          const guard = await relationshipGuardAcrossShards(user.id, target.id);
+          if (!guard.allowed) {
+            callTrace('invite-blocked ' + user.id + ' -> ' + target.id);
+            callSend(user.id, {
+              type: 'call-error',
+              callId,
+              error: guard.available ? '暂时无法呼叫对方'
+                : '关系状态校验暂时不可用，请稍后重试'
+            });
+            return;
+          }
+          handleClientMessage(
+            user,
+            socket,
+            JSON.stringify(Object.assign({}, msg, {
+              __relationshipChecked: true
+            }))
+          );
+        })().catch((error) => {
+          callTrace('invite-guard-error '
+            + String(error && error.message || error));
+          callSend(user.id, {
+            type: 'call-error',
+            callId,
+            error: '关系状态校验暂时不可用，请稍后重试'
+          });
+        });
+        return;
+      }
       if (chatBlockedBetween(user.id, target.id)) {
         callTrace('invite-blocked ' + user.id + ' -> ' + target.id);
         return callSend(user.id, { type: 'call-error', callId, error: '暂时无法呼叫对方' });
@@ -12998,6 +13147,23 @@ function handleClientMessage(user, socket, raw) {
       if (!ch || !ch.memberIds.includes(user.id)) return;
       const target = findUser(str(msg.toUserId, 40));
       if (!target || !ch.memberIds.includes(target.id)) return;
+      if (msg.__relationshipChecked !== true) {
+        void (async () => {
+          const guard = await relationshipGuardAcrossShards(user.id, target.id);
+          if (!guard.allowed) {
+            callTrace('群通话邀请被黑名单阻断 ' + user.id + ' -> ' + target.id);
+            return;
+          }
+          handleClientMessage(
+            user,
+            socket,
+            JSON.stringify(Object.assign({}, msg, {
+              __relationshipChecked: true
+            }))
+          );
+        })().catch(() => {});
+        return;
+      }
       if (chatBlockedBetween(user.id, target.id)) {
         callTrace('群通话邀请被黑名单阻断 ' + user.id + ' -> ' + target.id);
         return;
@@ -13449,6 +13615,98 @@ function directFriendMessageError(user, chatId) {
   return '陌生人消息最多发送 ' + limit + ' 条，请先发送朋友验证申请';
 }
 
+function relationshipGuardMessage(guard) {
+  if (!guard || !guard.available) {
+    return '关系状态校验暂时不可用，请稍后重试';
+  }
+  if (guard.blockedByOwner) {
+    return '你已将对方加入黑名单，请先移出黑名单';
+  }
+  if (guard.blockedByPeer) {
+    return '消息已发出，但被对方拒收了';
+  }
+  if (guard.deleted) {
+    return '你们已解除好友关系，请先添加对方为朋友并等待验证通过';
+  }
+  return '';
+}
+
+function enqueueSocketRelationshipTask(socket, task) {
+  if (!socket) return;
+  const run = () => Promise.resolve().then(task).catch((error) => {
+    callTrace('relationship-task-error '
+      + String(error && error.message || error));
+  });
+  const previous = socket.__relationshipTask || Promise.resolve();
+  const next = previous.then(run, run);
+  socket.__relationshipTask = next;
+  next.finally(() => {
+    if (socket.__relationshipTask === next) {
+      socket.__relationshipTask = null;
+    }
+  });
+}
+
+async function deliverSocketSendGuarded(user, msg, peerId) {
+  const guard = await relationshipGuardAcrossShards(user.id, peerId);
+  const blocked = relationshipGuardMessage(guard);
+  if (blocked) {
+    sendTo(user.id, {
+      type: 'error',
+      clientId: msg.clientId,
+      error: blocked
+    });
+    return;
+  }
+  const result = deliverMessage(
+    user,
+    msg.chatId,
+    msg.kind,
+    msg.content,
+    msg.clientId,
+    msg.mentions,
+    { imgW: msg.imgW, imgH: msg.imgH, quote: msg.quote }
+  );
+  if (result.error) {
+    sendTo(user.id, {
+      type: 'error',
+      clientId: msg.clientId,
+      error: result.error
+    });
+  }
+}
+
+function sendPatMessage(user, chat, target) {
+  chat.seq = nextMessageSeq(chat);
+  const message = {
+    id: uid('m'), chatId: chat.id, seq: chat.seq, senderId: user.id,
+    kind: 'pat',
+    content: JSON.stringify({
+      from: user.id, to: target.id,
+      fn: displayNameFor(user.id, user) || user.nickname || user.username,
+      tn: displayNameFor(user.id, target) || target.nickname || target.username,
+      tt: str(target.patText, 12)
+    }),
+    createdAt: now(), recalled: false
+  };
+  appendChatMessage(chat, message);
+  saveChats();
+  chat.memberIds.forEach((id) => {
+    sendTo(id, {
+      type: 'message',
+      message,
+      chat: chatSummary(chat, id),
+      clientId: null
+    });
+  });
+  sendToChat(chat, {
+    type: 'pat',
+    chatId: chat.id,
+    userId: user.id,
+    targetId: target.id
+  }, user.id);
+}
+
 function deliverMessage(user, chatId, kind, content, clientId, mentionHint, mediaExtra) {
   if (user.banned) return { error: '账号已被管理员禁用，无法发送消息' };
   refreshChatAccessStateFromDisk(false);
@@ -13466,7 +13724,7 @@ function deliverMessage(user, chatId, kind, content, clientId, mentionHint, medi
       return {
         error: blockedByUser(peerId, user.id)
           ? '消息已发出，但被对方拒收了'
-          : '你已屏蔽此联系人，无法发送消息'
+          : '你已将对方加入黑名单，请先移出黑名单'
       };
     }
   }
@@ -14875,8 +15133,15 @@ async function housekeeperCommand(user, text, chat, bot) {
       return '有几个同名的，你要发给哪一个？\n' + hits.slice(0, 5).map((u, i) => (i + 1) + '. ' + (u.nickname || u.username)).join('\n');
     }
     const target = hits[0];
+    const sendGuard = await relationshipGuardAcrossShards(
+      user.id,
+      target.id
+    );
+    const sendBlocked = relationshipGuardMessage(sendGuard);
+    if (sendBlocked) return sendBlocked;
     const chat = openChatWith(user, target);
-    deliverMessage(user, chat.id, 'text', m[2].trim(), null);
+    const sent = deliverMessage(user, chat.id, 'text', m[2].trim(), null);
+    if (sent && sent.error) return sent.error;
     return '已经帮你发给「' + (target.nickname || target.username) + '」：' + m[2].trim();
   }
   /* ---------- 朋友圈：写草稿 / 直接发 / 带刚才发的图 ---------- */
@@ -15011,6 +15276,10 @@ async function housekeeperCommand(user, text, chat, bot) {
     if (!target) return '没找到「' + kw + '」这个人。把微信号发我（比如「加好友 wzy245441549」）。';
     if (target.id === user.id) return '这是你自己呀～';
     const who = target.nickname || target.username;
+    const addGuard = await relationshipGuardAcrossShards(user.id, target.id);
+    if (!addGuard.available) return '关系状态校验暂时不可用，请稍后重试';
+    if (addGuard.blockedByOwner) return '请先将「' + who + '」移出黑名单';
+    if (addGuard.blockedByPeer) return '暂时无法添加「' + who + '」';
     if (friendIds(user.id).includes(target.id)) return '你和「' + who + '」已经是好友了，直接聊就行。';
     const f = friendshipBetween(user.id, target.id);
     if (f) {
@@ -15132,6 +15401,7 @@ async function housekeeperCommand(user, text, chat, bot) {
       .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))[0];
     if (!mm) return '「' + who + '」最近没发朋友圈。';
     if (!momentAudience(mm.authorId).includes(user.id)) return '看不到「' + who + '」的朋友圈（对方设了权限）。';
+    if (!await momentPermissionAllowedAcrossShards(mm, user.id)) return '看不到「' + who + '」的朋友圈（对方设了权限）。';
     if (!mm.likes) mm.likes = [];
     if (!mm.likes.some((l) => l.userId === user.id)) mm.likes.push({ userId: user.id, at: now() });
     saveMoments();
@@ -15148,6 +15418,7 @@ async function housekeeperCommand(user, text, chat, bot) {
       .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))[0];
     if (!mm) return '「' + who + '」最近没发朋友圈。';
     if (!momentAudience(mm.authorId).includes(user.id)) return '看不到「' + who + '」的朋友圈（对方设了权限）。';
+    if (!await momentPermissionAllowedAcrossShards(mm, user.id)) return '看不到「' + who + '」的朋友圈（对方设了权限）。';
     if (!mm.comments) mm.comments = [];
     mm.comments.push({ id: uid('cm'), userId: user.id, content: m[2].trim(), replyTo: null, at: now(), likes: [] });
     saveMoments();
@@ -15179,6 +15450,12 @@ async function housekeeperCommand(user, text, chat, bot) {
     const hits = findContacts(user, name).filter((u) => !u.bot);
     if (!hits.length) return '没找到「' + name + '」这个人。';
     const who = hits[0].nickname || hits[0].username;
+    const transferGuard = await relationshipGuardAcrossShards(
+      user.id,
+      hits[0].id
+    );
+    const transferBlocked = relationshipGuardMessage(transferGuard);
+    if (transferBlocked) return transferBlocked;
     aiTodo.set(user.id, { kind: 'transfer', toId: hits[0].id, name: who, amount: amt });
     return '确认给「' + who + '」转 ' + money(amt) + ' 吗？\n确认就回「确认转账' +
       (hasPayPassword(user) ? ' 支付密码' : '') + '」，不想转就说「算了」。';
@@ -15194,6 +15471,15 @@ async function housekeeperCommand(user, text, chat, bot) {
     if (hasPayPassword(user) && !verifyPayPassword(user, pwd)) return '支付密码不对，再试一次。';
     const target = findUser(todo.toId);
     if (!target) { aiTodo.delete(user.id); return '这个人找不到了，重新说一次吧。'; }
+    const confirmGuard = await relationshipGuardAcrossShards(
+      user.id,
+      target.id
+    );
+    const confirmBlocked = relationshipGuardMessage(confirmGuard);
+    if (confirmBlocked) {
+      aiTodo.delete(user.id);
+      return confirmBlocked;
+    }
     const bal = Number(user.balance) || 0;
     if (bal < todo.amount) {
       aiTodo.delete(user.id);
@@ -15450,17 +15736,43 @@ function scheduleAutoReply(owner, chat, fromUser, text) {
 function recallMessage(user, chatId, messageId) {
   const chat = db.chats.find((c) => c.id === chatId);
   if (!chat || !chat.memberIds.includes(user.id)) return { error: '会话不存在' };
-  const messages = loadMessages(chat.id);
-  const msg = messages.find((m) => m.id === messageId);
+  const store = messageReliabilityStoreFor(chat.id);
+  let msg = store && typeof store.messageById === 'function'
+    ? store.messageById(chat.id, messageId) : null;
+  if (!msg && hasLegacyMessageFile(chat.id)) {
+    msg = readLegacyMessageFile(chat.id)
+      .find((m) => m && String(m.id || '') === String(messageId || ''));
+  }
+  if (!msg) {
+    msg = loadMessages(chat.id)
+      .find((m) => m && String(m.id || '') === String(messageId || ''));
+  }
   if (!msg) return { error: '消息不存在' };
   if (msg.senderId !== user.id) return { error: '只能撤回自己的消息' };
+  if (msg.recalled === true) return { message: msg, alreadyRecalled: true };
   const windowMs = readIm().recallMinutes > 0 ? readIm().recallMinutes * 60 * 1000 : RECALL_WINDOW_MS;
   if (readIm().recallMinutes === 0) return { error: '管理员关闭了消息撤回' };
   if (Date.now() - new Date(msg.createdAt).getTime() > windowMs) {
     return { error: '超过 ' + readIm().recallMinutes + ' 分钟，不能撤回' };
   }
   msg.recalled = true;
-  saveMessagesFile(chat.id, messages);
+  if (store && typeof store.syncMessages === 'function') {
+    store.syncMessages(chat.id, [msg]);
+  }
+  if (hasLegacyMessageFile(chat.id)) {
+    const legacy = readLegacyMessageFile(chat.id);
+    const target = legacy.find((row) =>
+      row && String(row.id || '') === String(msg.id || ''));
+    if (target) {
+      target.recalled = true;
+      const body = legacy.map((row) => sealMessage(chat.id, row)).join('\n');
+      fs.writeFileSync(
+        messagesFile(chat.id),
+        body ? body + '\n' : '',
+        'utf8'
+      );
+    }
+  }
   messageCache.delete(chat.id);
   invalidateMentionIndex(chat.id);
   if (messageReliability) {
@@ -15982,16 +16294,72 @@ const DEFAULT_MINIAPPS = [
   { id: 'm04', name: '贪吃蛇', desc: '滑动操控，越吃越长', icon: '🐍', kind: 'game', url: '/games/04-snake/index.html', enabled: true }
 ];
 function readMiniApps() {
-  const cfg = readJson(path.join(DATA_DIR, 'miniapps.json'), null);
-  if (!cfg || !Array.isArray(cfg.items)) return { items: DEFAULT_MINIAPPS.slice() };
-  return cfg;
+  const file = path.join(DATA_DIR, 'miniapps.json');
+  try {
+    const st = fs.statSync(file, { bigint: true });
+    const fingerprint = String(st.size) + ':' + String(st.mtimeNs);
+    if (miniAppsDiskCache.value && miniAppsDiskCache.fingerprint === fingerprint) {
+      return miniAppsDiskCache.value;
+    }
+    const cfg = readJson(file, null);
+    if (cfg && Array.isArray(cfg.items)) {
+      miniAppsDiskCache.fingerprint = fingerprint;
+      miniAppsDiskCache.value = cfg;
+      return cfg;
+    }
+  } catch (e) { }
+  const fallback = { items: DEFAULT_MINIAPPS.slice() };
+  miniAppsDiskCache.fingerprint = '';
+  miniAppsDiskCache.value = fallback;
+  return fallback;
 }
+const MINIAPPS_LIMIT = 20000;
+const miniAppsDiskCache = { fingerprint: '', value: null };
 function saveMiniApps(cfg) {
-  writeJson(path.join(DATA_DIR, 'miniapps.json'), { items: (cfg.items || []).slice(0, 200) });
+  writeJson(path.join(DATA_DIR, 'miniapps.json'), {
+    items: (cfg.items || []).slice(0, MINIAPPS_LIMIT)
+  });
+  miniAppsDiskCache.fingerprint = '';
+  miniAppsDiskCache.value = null;
+}
+function miniAppStringArray(value, maxItems, maxLen) {
+  if (!Array.isArray(value)) return [];
+  const out = [];
+  value.slice(0, maxItems).forEach((entry) => {
+    const item = String(entry || '').replace(/\s+/g, ' ').trim().slice(0, maxLen);
+    if (item && !out.includes(item)) out.push(item);
+  });
+  return out;
+}
+function miniAppCategoryOf(x) {
+  const explicit = String(x.category || '').trim().toLowerCase();
+  if (explicit) return explicit.slice(0, 32);
+  if (String(x.kind || 'mini') === 'game') return 'games';
+  const raw = [
+    x.name || '', x.desc || '', x.group || '',
+    ...(Array.isArray(x.capabilities) ? x.capabilities : [])
+  ].join(' ').toLowerCase();
+  const rules = [
+    ['retail', ['商城', '购物', '电商', '零售', '拼团', '二手']],
+    ['food', ['餐饮', '外卖', '点餐', '订座', '团购']],
+    ['life', ['家政', '维修', '搬家', '缴费', '生活服务']],
+    ['travel', ['旅行', '酒店', '机票', '火车', '打车', '民宿']],
+    ['education', ['教育', '课程', '学习', '考试', '校园']],
+    ['finance', ['银行', '保险', '基金', '支付', '理财']],
+    ['gov', ['政务', '社保', '公积金', '税务']],
+    ['medical', ['医院', '挂号', '问诊', '药品']],
+    ['tickets', ['电影', '演出', '票务', '展览']],
+    ['tools', ['工具', '扫描', '翻译', '识别', '记账']]
+  ];
+  for (const [id, words] of rules) {
+    if (words.some((word) => raw.includes(word))) return id;
+  }
+  return 'tools';
 }
 /** 给 App 的列表：字段都补全，url 必须是 /… 或 http(s) */
 function miniAppList(onlyKind) {
-  return (readMiniApps().items || []).filter((x) => x && x.enabled !== false)
+  return (readMiniApps().items || []).slice(0, MINIAPPS_LIMIT)
+    .filter((x) => x && x.enabled !== false)
     .filter((x) => !onlyKind || String(x.kind || 'mini') === onlyKind)
     .map((x) => ({
       id: String(x.id || ''),
@@ -16003,8 +16371,54 @@ function miniAppList(onlyKind) {
       color: String(x.color || ''),
       cover: String(x.cover || ''),
       group: String(x.group || '').slice(0, 16),
-      action: String(x.action || '立即玩').slice(0, 6)
+      action: String(x.action || '立即玩').slice(0, 6),
+      category: miniAppCategoryOf(x),
+      capabilities: miniAppStringArray(x.capabilities, 32, 40),
+      provider: String(x.provider || '').slice(0, 60),
+      featured: !!x.featured,
+      version: String(x.version || '1.0.0').slice(0, 48),
+      permissions: miniAppStringArray(x.permissions, 32, 48),
+      runtime: String(x.runtime || '').slice(0, 16)
     })).filter((x) => x.url);
+}
+function miniAppCatalogPage(query) {
+  const onlyKind = String(query.get('kind') || '');
+  const q = String(query.get('q') || '').trim().toLowerCase().slice(0, 80);
+  const category = String(query.get('category') || '').trim().toLowerCase().slice(0, 32);
+  const page = Math.max(1, Math.min(100000,
+    Number(query.get('page')) || 1));
+  const pageSize = Math.max(1, Math.min(100,
+    Number(query.get('limit') || query.get('pageSize')) || 60));
+  const all = miniAppList(onlyKind || null);
+  const searched = q
+    ? all.filter((x) => [
+        x.name, x.desc, x.group, x.provider, x.category,
+        ...(x.capabilities || [])
+      ].join(' ').toLowerCase().includes(q))
+    : all;
+  const categoryCounts = {};
+  searched.forEach((x) => {
+    const key = x.category || 'tools';
+    categoryCounts[key] = (categoryCounts[key] || 0) + 1;
+  });
+  const filtered = category
+    ? searched.filter((x) => (x.category || 'tools') === category)
+    : searched;
+  const ordered = filtered
+    .map((x, index) => ({ x, index }))
+    .sort((a, b) => (Number(!!b.x.featured) - Number(!!a.x.featured))
+      || (a.index - b.index))
+    .map((entry) => entry.x);
+  const start = (page - 1) * pageSize;
+  const items = ordered.slice(start, start + pageSize);
+  return {
+    items,
+    total: ordered.length,
+    page,
+    pageSize,
+    hasMore: start + items.length < ordered.length,
+    categoryCounts
+  };
 }
 
 /* ---------------------------------------------------------- 小游戏分数（好友排名用）
@@ -20988,6 +21402,14 @@ async function handleApi(req, res, pathname, query) {
     }
     const target = findUser(targetId) || rememberRemoteUser(nearbyRow.user);
     if (!target) return fail(res, 404, '这个人已经不在附近了');
+    const greetingGuard = await relationshipGuardAcrossShards(
+      user.id,
+      target.id
+    );
+    const greetingError = relationshipGuardMessage(greetingGuard);
+    if (greetingError) {
+      return fail(res, greetingGuard.available ? 403 : 503, greetingError);
+    }
     const text = str(body.text, 60) || '你好呀，我是在附近的人里看到你的';
     let chat = directChatBetween(user.id, target.id);
     if (!chat) chat = await openChatForFriendshipAnywhere(user.id, target.id, user, target);
@@ -22098,6 +22520,7 @@ async function handleApi(req, res, pathname, query) {
     }
     let user = db.users.find((row) => row.appleSub === apple.sub) || null;
     let created = false;
+    let addedLocally = false;
     if (!user) {
       const suppliedName = str(body.fullName, 60)
         .replace(/\s+/g, ' ')
@@ -22116,12 +22539,17 @@ async function handleApi(req, res, pathname, query) {
             phone: '',
             gender: '',
             password: crypto.randomBytes(32).toString('base64url'),
-            requestKey
+            requestKey,
+            appleSub: apple.sub,
+            appleEmail: apple.email || ''
           }
         );
         user = registered.user;
         created = registered.replayed !== true;
-        if (!findUser(user.id)) db.users.push(user);
+        if (!findUser(user.id)) {
+          db.users.push(user);
+          addedLocally = true;
+        }
       } catch (error) {
         console.log('[Apple 登录] 注册失败：'
           + String(error && error.message || error));
@@ -22131,7 +22559,7 @@ async function handleApi(req, res, pathname, query) {
     if (!user) return fail(res, 503, 'Apple 账号创建失败');
     if (user.banned) return fail(res, 403, banMsg(user));
     if (user.frozen) return fail(res, 403, frozenMsg(user));
-    let changed = false;
+    let changed = addedLocally;
     if (user.appleSub !== apple.sub) {
       user.appleSub = apple.sub;
       changed = true;
@@ -22812,6 +23240,12 @@ async function handleApi(req, res, pathname, query) {
   /* 小程序 / 小游戏（App「发现 → 小程序」那一页 + 游戏页都用它）：
      ?kind=game 只要小游戏 */
   if (parts[0] === 'miniapps' && method === 'GET') {
+    const paged = ['page', 'limit', 'pageSize', 'q', 'category']
+      .some((key) => query.has(key));
+    if (paged) {
+      ok(res, miniAppCatalogPage(query));
+      return;
+    }
     const onlyKind = String(query.get('kind') || '');
     ok(res, { items: miniAppList(onlyKind || null) });
     return;
@@ -23711,6 +24145,16 @@ async function handleApi(req, res, pathname, query) {
     if (amountCents > 20000000) return fail(res, 422, '单笔最多 200000');
     const peerId = chat.memberIds.find((id) => id !== user.id) || '';
     if (!peerId) return fail(res, 422, '收款人不存在');
+    if (!chat.bot && !chat.oaId) {
+      const intentGuard = await relationshipGuardAcrossShards(
+        user.id,
+        peerId
+      );
+      const intentError = relationshipGuardMessage(intentGuard);
+      if (intentError) {
+        return fail(res, intentGuard.available ? 403 : 503, intentError);
+      }
+    }
     const limit = user.transferLimit === undefined ? 20000 : Number(user.transferLimit) || 0;
     if (limit > 0 && amountCents > Math.round(limit * 100)) {
       return fail(res, 422, '超过单笔转账限额 ¥' + limit.toFixed(2));
@@ -24185,6 +24629,14 @@ async function handleApi(req, res, pathname, query) {
       if (body.amount !== undefined && moneyRound(body.amount) !== amount) {
         return fail(res, 409, '支付金额与已授权意图不一致');
       }
+      const enforceGuard = await relationshipGuardAcrossShards(
+        user.id,
+        peerId
+      );
+      const enforceError = relationshipGuardMessage(enforceGuard);
+      if (enforceError) {
+        return fail(res, enforceGuard.available ? 403 : 503, enforceError);
+      }
       try {
         const captured = paymentDatabase.captureTransfer({
           intentId: intent.id,
@@ -24260,6 +24712,17 @@ async function handleApi(req, res, pathname, query) {
 
     const peerId = chat.type === 'direct' ? chat.memberIds.filter((id) => id !== user.id)[0] : '';
     const peer = peerId ? findUser(peerId) : null;
+    if (peerId && chat.type === 'direct' && !chat.bot && !chat.oaId) {
+      const transferGuard = await relationshipGuardAcrossShards(
+        user.id,
+        peerId
+      );
+      const transferError = relationshipGuardMessage(transferGuard);
+      if (transferError) {
+        idemAbort(idem.key);
+        return fail(res, transferGuard.available ? 403 : 503, transferError);
+      }
+    }
     const aml = amlGateOrReject(res, req, user, {
       channel: 'transfer',
       direction: 'out',
@@ -24598,6 +25061,14 @@ async function handleApi(req, res, pathname, query) {
     const rpPeerId = chat.type === 'direct'
       ? (chat.memberIds.filter((id) => id !== user.id)[0] || '') : ('group:' + chat.id);
     const rpPeer = chat.type === 'direct' ? findUser(rpPeerId) : null;
+    if (rpPeerId && chat.type === 'direct' && !chat.bot && !chat.oaId) {
+      const rpGuard = await relationshipGuardAcrossShards(user.id, rpPeerId);
+      const rpError = relationshipGuardMessage(rpGuard);
+      if (rpError) {
+        idemAbort(idem.key);
+        return fail(res, rpGuard.available ? 403 : 503, rpError);
+      }
+    }
     const aml = amlGateOrReject(res, req, user, {
       channel: chat.type === 'group' ? 'redpacket_group' : 'redpacket',
       direction: 'out',
@@ -26360,10 +26831,17 @@ async function handleApi(req, res, pathname, query) {
       : await lookupRemoteUserById(str(body.userId, 40));
     if (!target) return fail(res, 404, '用户不存在');
     if (target.id === user.id) return fail(res, 422, '不能添加自己');
-    if (blockedByUser(user.id, target.id)) {
-      return fail(res, 409, '请先解除对此联系人的屏蔽');
+    const requestGuard = await relationshipGuardAcrossShards(
+      user.id,
+      target.id
+    );
+    if (!requestGuard.available) {
+      return fail(res, 503, '关系状态校验暂时不可用，请稍后重试');
     }
-    if (blockedByUser(target.id, user.id)) {
+    if (requestGuard.blockedByOwner) {
+      return fail(res, 409, '请先将对方移出黑名单');
+    }
+    if (requestGuard.blockedByPeer) {
       return fail(res, 403, '暂时无法添加该用户');
     }
     /* 风控：被临时限制的账号先挡住；加得太快记一笔（营销号/养号特征） */
@@ -26949,6 +27427,18 @@ async function handleApi(req, res, pathname, query) {
     const target = findUser(str(body.userId, 40));
     if (!target) return fail(res, 404, '用户不存在');
     // 自己给自己发消息也允许（名片里的「发消息」按钮）
+    if (target.id !== user.id) {
+      const openGuard = await relationshipGuardAcrossShards(
+        user.id,
+        target.id
+      );
+      if (!openGuard.available) {
+        return fail(res, 503, '关系状态校验暂时不可用，请稍后重试');
+      }
+      if (openGuard.deleted) {
+        return fail(res, 403, '你们已解除好友关系，请先重新添加对方');
+      }
+    }
     const im = readIm();
     const strangerLimit = Math.max(0, Math.min(1000, Number(im.strangerMessageLimit) || 0));
     if (target.id !== user.id && !friendIds(user.id).includes(target.id)
@@ -27144,6 +27634,21 @@ async function handleApi(req, res, pathname, query) {
     }
     if (!chat.memberIds.includes(user.id)) {
       return fail(res, 403, '你不在这个会话里');
+    }
+    if (chat.type === 'direct' && !chat.bot && !chat.oaId) {
+      const peerId = chat.memberIds.find((id) => id !== user.id);
+      if (peerId) {
+        const showGuard = await relationshipGuardAcrossShards(
+          user.id,
+          peerId
+        );
+        if (!showGuard.available) {
+          return fail(res, 503, '关系状态校验暂时不可用，请稍后重试');
+        }
+        if (showGuard.deleted) {
+          return fail(res, 403, '你们已解除好友关系，请先重新添加对方');
+        }
+      }
     }
     const wasHidden = (chat.hiddenFor || []).includes(user.id);
     if (wasHidden) {
@@ -27721,11 +28226,13 @@ async function handleApi(req, res, pathname, query) {
         && !blockGuardChat.bot && !blockGuardChat.oaId) {
       const blockGuardPeer = blockGuardChat.memberIds.find((id) => id !== user.id);
       if (blockGuardPeer) {
-        if (await relationshipBlockedAcrossShards(user.id, blockGuardPeer)) {
-          return fail(res, 403, '你已屏蔽此联系人，无法发送消息');
-        }
-        if (await relationshipBlockedAcrossShards(blockGuardPeer, user.id)) {
-          return fail(res, 403, '消息已发出，但被对方拒收了');
+        const guard = await relationshipGuardAcrossShards(
+          user.id,
+          blockGuardPeer
+        );
+        const relationError = relationshipGuardMessage(guard);
+        if (relationError) {
+          return fail(res, guard.available ? 403 : 503, relationError);
         }
       }
     }
@@ -28794,6 +29301,9 @@ async function handleApi(req, res, pathname, query) {
     if (!momentAudience(moment.authorId).includes(user.id)) {
       return fail(res, 403, '看不到这条动态');
     }
+    if (!await momentPermissionAllowedAcrossShards(moment, user.id)) {
+      return fail(res, 403, '看不到这条动态');
+    }
     ok(res, { moment: visibleMoment(moment, user.id) });
     return;
   }
@@ -28822,15 +29332,8 @@ async function handleApi(req, res, pathname, query) {
     /* 朋友权限（微信「设置备注和标签 → 朋友权限」那一栏）：
        · 我设了「不看他（她）的朋友圈」→ 他的动态不在我的列表里
        · 他设了「不让他（她）看我」或者拉黑了我 → 我也看不到 */
-    const friendMetaByOwner = readFriendMeta().byOwner || {};
-    const mineMeta = friendMetaByOwner[user.id] || {};
-    const hiddenForMe = (authorId) => {
-      const mine = mineMeta[authorId] || {};
-      if (mine.block === true || mine.noMoments === true) return true;
-      const authorMeta = friendMetaByOwner[authorId] || {};
-      const theirs = authorMeta[user.id] || {};
-      return theirs.block === true || theirs.hideMyMoments === true;
-    };
+    const hiddenForMe = (authorId) =>
+      momentHiddenFromViewer(authorId, user.id);
     list = list.filter((m) => !hiddenForMe(m.authorId));
     const feedProfilePermissionMs = Date.now() - feedProfileStartedAt;
     /* 朋友圈可见范围（微信那套）：作者设了「最近三天 / 最近半年」，
@@ -29097,6 +29600,7 @@ async function handleApi(req, res, pathname, query) {
     const m = db.moments.find((x) => x.id === parts[1]);
     if (!m) return fail(res, 404, '动态不存在');
     if (!momentAudience(m.authorId).includes(user.id)) return fail(res, 403, '看不到这条动态');
+    if (!await momentPermissionAllowedAcrossShards(m, user.id)) return fail(res, 403, '看不到这条动态');
     if (!m.likes) m.likes = [];
     const idx = m.likes.findIndex((l) => l.userId === user.id);
     const liked = idx === -1;
@@ -29206,6 +29710,7 @@ async function handleApi(req, res, pathname, query) {
     const m = db.moments.find((x) => x.id === parts[1]);
     if (!m) return fail(res, 404, '动态不存在');
     if (!momentAudience(m.authorId).includes(user.id)) return fail(res, 403, '看不到这条动态');
+    if (!await momentPermissionAllowedAcrossShards(m, user.id)) return fail(res, 403, '看不到这条动态');
     const cBlocked = riskBlocked(user);
     if (cBlocked) return fail(res, 429, '账号功能被临时限制，还有 ' + cBlocked + ' 分钟（如有疑问请联系管理员）');
     const comment = (m.comments || []).find((c) => c.id === parts[3]);
@@ -29246,6 +29751,7 @@ async function handleApi(req, res, pathname, query) {
     const m = db.moments.find((x) => x.id === parts[1]);
     if (!m) return fail(res, 404, '动态不存在');
     if (!momentAudience(m.authorId).includes(user.id)) return fail(res, 403, '看不到这条动态');
+    if (!await momentPermissionAllowedAcrossShards(m, user.id)) return fail(res, 403, '看不到这条动态');
     /* 风控：被临时限制的账号先挡住 */
     const cmBlocked = riskBlocked(user);
     if (cmBlocked) return fail(res, 429, '账号功能被临时限制，还有 ' + cmBlocked + ' 分钟（如有疑问请联系管理员）');
@@ -29253,6 +29759,10 @@ async function handleApi(req, res, pathname, query) {
     const content = str(body.content, 300);
     if (!content) return fail(res, 422, '评论不能为空');
     const replyTo = str(body.replyTo, 40) || null;
+    if (replyTo) {
+      const replyGuard = await relationshipGuardAcrossShards(user.id, replyTo);
+      if (!replyGuard.allowed) return fail(res, 403, '暂时无法回复这条评论');
+    }
     if (!m.comments) m.comments = [];
     m.comments.push({ id: uid('cm'), userId: user.id, content, replyTo, at: now(), likes: [] });
     saveMoments();
@@ -30664,6 +31174,7 @@ async function handleHttpRequest(req, res) {
         );
         return ok(res, {
           blocked: edge.blockState === 'blocked',
+          deleted: edge.friendState === 'deleted',
           edge
         });
       }
@@ -36191,8 +36702,16 @@ async function handleOps(req, res, parts, query) {
       cover: /^(\/|https?:\/\/)/.test(str(mb.cover, 400).trim()) ? str(mb.cover, 400).trim() : '',
       group: str(mb.group, 16).replace(/\s+/g, ' ').trim(),
       action: str(mb.action, 6).replace(/\s+/g, ' ').trim() || '立即玩',
+      category: str(mb.category, 32).trim().toLowerCase(),
+      capabilities: miniAppStringArray(mb.capabilities, 32, 40),
+      provider: str(mb.provider, 60).trim(),
+      featured: !!mb.featured,
+      version: str(mb.version, 48).trim() || '1.0.0',
+      permissions: miniAppStringArray(mb.permissions, 32, 48),
+      runtime: str(mb.runtime, 16).trim().toLowerCase(),
       enabled: true
     };
+    item.category = miniAppCategoryOf(item);
     cfg.items.push(item);
     saveMiniApps(cfg);
     audit(req, admin, 'miniapp.add', '小程序', name + ' → ' + url);
@@ -36219,6 +36738,20 @@ async function handleOps(req, res, parts, query) {
     }
     if (mb.group !== undefined) it.group = str(mb.group, 16).replace(/\s+/g, ' ').trim();
     if (mb.action !== undefined) it.action = str(mb.action, 6).replace(/\s+/g, ' ').trim() || '立即玩';
+    if (mb.category !== undefined) it.category = str(mb.category, 32).trim().toLowerCase();
+    if (mb.capabilities !== undefined) {
+      it.capabilities = miniAppStringArray(mb.capabilities, 32, 40);
+    }
+    if (mb.provider !== undefined) it.provider = str(mb.provider, 60).trim();
+    if (mb.featured !== undefined) it.featured = !!mb.featured;
+    if (mb.version !== undefined) it.version = str(mb.version, 48).trim() || '1.0.0';
+    if (mb.permissions !== undefined) {
+      it.permissions = miniAppStringArray(mb.permissions, 32, 48);
+    }
+    if (mb.runtime !== undefined) {
+      it.runtime = str(mb.runtime, 16).trim().toLowerCase();
+    }
+    it.category = miniAppCategoryOf(it);
     saveMiniApps(cfg);
     audit(req, admin, 'miniapp.update', '小程序', it.name + ' → ' + it.url);
     ok(res, { item: it });
@@ -36254,7 +36787,7 @@ async function handleOps(req, res, parts, query) {
     if (!Array.isArray(mb.ids)) return fail(res, 422, '排序数据格式不对');
     const cfg = readMiniApps();
     const pos = {};
-    mb.ids.slice(0, 500).forEach((id, index) => {
+    mb.ids.slice(0, MINIAPPS_LIMIT).forEach((id, index) => {
       const key = String(id || '');
       if (key && pos[key] === undefined) pos[key] = index;
     });

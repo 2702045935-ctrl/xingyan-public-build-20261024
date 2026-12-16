@@ -1230,6 +1230,7 @@ struct ContactCardView: View {
     @State private var showRemark = false
     @State private var showPerm = false
     @State private var confirmBlock = false
+    @State private var confirmRemove = false
 
     @State private var showStatus = false
 
@@ -1270,6 +1271,9 @@ struct ContactCardView: View {
         return u.name
     }
     private var isBot: Bool { u.bot == true }
+    private var isBlocked: Bool {
+        app.isFriendBlocked(u.id)
+    }
     private var networkProvinceText: String {
         let v = (u.ipProvince ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         return v.isEmpty ? Tr("未知") : v
@@ -1306,16 +1310,32 @@ struct ContactCardView: View {
         .overlay {
             if confirmBlock {
                 PanelConfirmDialog(
-                    title: Tr("屏蔽联系人？"),
-                    okText: Tr("屏蔽联系人"),
+                    title: Tr("加入黑名单？"),
+                    okText: Tr("加入黑名单"),
                     danger: true,
-                    message: Tr("被屏蔽的联系人将无法给你打电话或发送消息。聊天记录会保留。"),
+                    message: Tr("对方将无法给你发消息，也看不到你的朋友圈。聊天记录会保留。"),
                     symbol: "hand.raised.fill",
                     onOk: {
                         confirmBlock = false
                         toggleBlock()
                     },
                     onCancel: { confirmBlock = false }
+                )
+            }
+        }
+        .overlay {
+            if confirmRemove {
+                PanelConfirmDialog(
+                    title: Tr("删除好友？"),
+                    okText: Tr("删除好友"),
+                    danger: true,
+                    message: Tr("删除后将解除好友关系并移除本机会话，之后需要重新添加。"),
+                    symbol: "person.badge.minus",
+                    onOk: {
+                        confirmRemove = false
+                        removeFriend()
+                    },
+                    onCancel: { confirmRemove = false }
                 )
             }
         }
@@ -1499,7 +1519,7 @@ struct ContactCardView: View {
                 .onTapGesture { showMore = false }
                 .transition(.opacity)
 
-            VStack(spacing: 10) {
+            VStack(spacing: 8) {
 
                 Text(displayName)
                     .font(pf(12.5, .medium))
@@ -1517,11 +1537,9 @@ struct ContactCardView: View {
                         PanelRow(symbol: "phone.fill", colors: PanelTint.blue,
                                  title: Tr("语音通话")) { closeMore { startAICall() } }
                     } else {
-
                         PanelRow(symbol: "tag.fill", colors: PanelTint.green,
                                  title: Tr("设置备注和标签")) { closeMore { showRemark = true } }
                         PanelDivider()
-
                         PanelRow(symbol: "square.and.arrow.up", colors: PanelTint.blue,
                                  title: Tr("推荐给朋友")) { closeMore { showShare = true } }
                         PanelDivider()
@@ -1538,32 +1556,39 @@ struct ContactCardView: View {
                                  title: Tr("投诉")) {
                             closeMore { app.show(Tr("已收到你的投诉，我们会尽快处理")) }
                         }
-                        PanelDivider()
-                        if meta?.block == true {
+                    }
+                }
+
+                if !isBot {
+                    PanelCard(solid: true) {
+                        if isBlocked {
                             PanelRow(
                                 symbol: "hand.raised.slash.fill",
                                 colors: PanelTint.blue,
-                                title: Tr("解除屏蔽"),
-                                subtitle: Tr("解除后，此联系人可以再次给你打电话和发送消息。")
+                                title: Tr("移出黑名单"),
+                                subtitle: Tr("恢复接收消息和查看朋友圈")
                             ) {
                                 closeMore { toggleBlock() }
                             }
                         } else {
-                            PanelDangerRow(
+                            PanelRow(
                                 symbol: "hand.raised.fill",
-                                title: Tr("屏蔽联系人"),
-                                subtitle: Tr("屏蔽后，此联系人将无法给你打电话或发送消息。")
+                                colors: PanelTint.gray,
+                                title: Tr("加入黑名单"),
+                                subtitle: Tr("阻止对方发消息并隐藏你的朋友圈")
                             ) {
                                 closeMore { confirmBlock = true }
                             }
                         }
-                        PanelDivider()
+                    }
+
+                    PanelCard(solid: true) {
                         PanelDangerRow(
                             symbol: "person.badge.minus",
-                            title: Tr("删除联系人"),
-                            subtitle: Tr("从通讯录删除此联系人，并清理本机聊天入口。")
+                            title: Tr("删除好友"),
+                            subtitle: Tr("解除好友关系并从通讯录移除")
                         ) {
-                            closeMore { removeFriend() }
+                            closeMore { confirmRemove = true }
                         }
                     }
                 }
@@ -1908,7 +1933,7 @@ struct ContactCardView: View {
     }
 
     private var permText: String {
-        if meta?.block == true { return Tr("已屏蔽") }
+        if isBlocked { return Tr("已加入黑名单") }
         if meta?.noMoments == true { return Tr("不看他的朋友圈") }
         if meta?.hideMyMoments == true { return Tr("不让他看我的朋友圈") }
         return Tr("聊天、朋友圈")
@@ -1955,6 +1980,12 @@ struct ContactCardView: View {
         }
         if let m = await loadFriendMeta() {
             meta = m
+            if m.block != nil {
+                app.applyFriendBlocked(
+                    userId: user.id,
+                    blocked: m.block == true
+                )
+            }
         }
         if let list = try? await API.shared.moments(
             limit: 6,
@@ -2021,16 +2052,27 @@ struct ContactCardView: View {
     }
 
     private func toggleBlock() {
-        let next = !(meta?.block == true)
+        let previousBlocked = isBlocked
+        let next = !previousBlocked
         let previous = meta
         var optimistic = meta ?? API.FriendMeta()
         optimistic.block = next
         meta = optimistic
+        app.applyFriendBlocked(userId: u.id, blocked: next)
         Task {
             if await API.shared.setFriendMeta(userId: u.id, block: next) {
-                app.show(next ? Tr("已屏蔽") : Tr("已解除屏蔽"))
+                await app.loadContacts()
+                await app.loadChats()
+                app.show(
+                    next ? Tr("已加入黑名单") : Tr("已移出黑名单"),
+                    tone: next ? .warning : .success
+                )
             } else {
                 meta = previous
+                app.applyFriendBlocked(
+                    userId: u.id,
+                    blocked: previousBlocked
+                )
                 app.show(Tr("没保存上，再试一次"))
             }
         }
@@ -2047,6 +2089,7 @@ struct ContactCardView: View {
         Task {
             if let err = await API.shared.removeFriend(userId: userId) {
                 app.show(Tr("删除失败，已恢复：") + err)
+                app.applyFriendAccepted(u)
                 for chatId in removedChatIds { app.revealChatLocally(chatId) }
                 await app.loadContacts()
                 await app.loadChats()
@@ -2056,6 +2099,7 @@ struct ContactCardView: View {
             for chatId in removedChatIds { app.forgetChatHistory(chatId, notify: false) }
             await app.loadContacts()
             await app.loadChats()
+            app.show(Tr("已删除好友"), tone: .destructive)
         }
     }
 }

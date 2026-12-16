@@ -6,6 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MEDIA = (ROOT / "Sources" / "ChatMediaBubbles.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 BUBBLE = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(encoding="utf-8")
+CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(encoding="utf-8")
 
 
@@ -63,13 +64,17 @@ require(
     "to the sharp decode",
 )
 require(
-    "let cachedData = await Task.detached(priority: .userInitiated)" in BUBBLE
-    and "if image == nil,\n               let url = API.shared.assetURL(path),"
-    in BUBBLE
-    and "if image == nil,\n                   let url = API.shared.assetURL(path),"
-    in BUBBLE,
-    "a corrupt or incomplete local media cache must fall through to the "
-    "multi-origin remote image fetch instead of leaving an empty bubble",
+    "func loadImage(_ path: String, maxSide: CGFloat = 720) async -> UIImage?"
+    in CORE
+    and "let cachedData = self.diskRead(stable) ?? LocalStore.read(stable)"
+    in CORE
+    and "let url = API.shared.assetURL(path)," in CORE
+    and "imageTasks[stable] = task" in CORE
+    and "imageTasks.removeValue(forKey: stable)" in CORE
+    and BUBBLE.count("ImageStore.shared.loadImage(") >= 2,
+    "received and gallery photos must share one deduplicated memory/disk/"
+    "remote loader so prefetch and visible cells paint the first completed "
+    "decode instead of competing or leaving an empty bubble",
 )
 require(
     "python3 tools/verify-chat-media-aspect.py" in WORKFLOW,

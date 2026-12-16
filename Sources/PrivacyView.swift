@@ -42,7 +42,7 @@ struct PrivacyView: View {
                     FriendBlocklistView()
                 } label: {
                     HStack {
-                        Text(Tr("已屏蔽的联系人"))
+                        Text(Tr("通讯录黑名单"))
                             .foregroundStyle(.primary)
                         Spacer()
                     }
@@ -90,6 +90,7 @@ struct FriendBlocklistView: View {
     @EnvironmentObject private var app: AppState
     @State private var users: [User] = []
     @State private var loading = true
+    @State private var loadFailed = false
     @State private var working: Set<String> = []
 
     var body: some View {
@@ -97,12 +98,25 @@ struct FriendBlocklistView: View {
             if loading {
                 ProgressView()
                     .frame(maxWidth: .infinity, minHeight: 120)
+            } else if loadFailed {
+                VStack(spacing: 12) {
+                    Image(systemName: "exclamationmark.arrow.triangle.2.circlepath")
+                        .font(.system(size: 28, weight: .light))
+                        .foregroundStyle(.secondary)
+                    Text(Tr("打不开"))
+                        .foregroundStyle(.secondary)
+                    Button(Tr("重试")) {
+                        Task { await load() }
+                    }
+                    .buttonStyle(.bordered)
+                }
+                .frame(maxWidth: .infinity, minHeight: 160)
             } else if users.isEmpty {
                 VStack(spacing: 8) {
                     Image(systemName: "hand.raised.slash")
                         .font(.system(size: 30, weight: .light))
                         .foregroundStyle(.secondary)
-                    Text(Tr("没有已屏蔽的联系人"))
+                    Text(Tr("黑名单是空的"))
                         .foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, minHeight: 160)
@@ -128,7 +142,7 @@ struct FriendBlocklistView: View {
                         Button {
                             unblock(user)
                         } label: {
-                            Text(working.contains(user.id) ? Tr("处理中") : Tr("解除屏蔽"))
+                            Text(working.contains(user.id) ? Tr("处理中") : Tr("移出黑名单"))
                                 .font(.subheadline.weight(.medium))
                                 .foregroundStyle(Color(uiColor: .systemBlue))
                         }
@@ -140,14 +154,19 @@ struct FriendBlocklistView: View {
             }
         }
         .listStyle(.insetGrouped)
-        .navigationTitle(Tr("已屏蔽的联系人"))
+        .navigationTitle(Tr("通讯录黑名单"))
         .hidesTabBar()
         .task { await load() }
     }
 
     private func load() async {
         loading = true
-        users = (try? await API.shared.blockedUsers()) ?? []
+        loadFailed = false
+        do {
+            users = try await API.shared.blockedUsers()
+        } catch {
+            loadFailed = true
+        }
         loading = false
     }
 
@@ -160,6 +179,7 @@ struct FriendBlocklistView: View {
                 users.removeAll { $0.id == user.id }
                 await app.loadContacts()
                 await app.loadChats()
+                app.show(Tr("已移出黑名单"), tone: .success)
             } else {
                 app.show(Tr("没保存上，再试一次"))
             }

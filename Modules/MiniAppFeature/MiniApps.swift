@@ -24,6 +24,9 @@ public struct MiniApp: Codable, Identifiable, Hashable {
     public var capabilities: [String]? = nil
     public var provider: String? = nil
     public var featured: Bool? = nil
+    public var version: String? = nil
+    public var permissions: [String]? = nil
+    public var runtime: String? = nil
 
     public init(id: String,
                 name: String,
@@ -38,7 +41,10 @@ public struct MiniApp: Codable, Identifiable, Hashable {
                 category: String? = nil,
                 capabilities: [String]? = nil,
                 provider: String? = nil,
-                featured: Bool? = nil) {
+                featured: Bool? = nil,
+                version: String? = nil,
+                permissions: [String]? = nil,
+                runtime: String? = nil) {
         self.id = id
         self.name = name
         self.desc = desc
@@ -53,16 +59,47 @@ public struct MiniApp: Codable, Identifiable, Hashable {
         self.capabilities = capabilities
         self.provider = provider
         self.featured = featured
+        self.version = version
+        self.permissions = permissions
+        self.runtime = runtime
     }
 
     public var isGame: Bool { (kind ?? "") == "game" }
     public var iconText: String { (icon?.isEmpty == false) ? icon! : (isGame ? "🕹️" : "🧩") }
     public var actionText: String { (action?.isEmpty == false) ? action! : "立即玩" }
     public var groupText: String { (group?.isEmpty == false) ? group! : "推荐小游戏" }
+    public var preferredRuntime: String {
+        let raw = (runtime ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return raw.lowercased() == "native" ? "native" : "web"
+    }
+}
+
+public struct MiniAppCatalogPage: Codable {
+    public var items: [MiniApp]
+    public var total: Int
+    public var page: Int
+    public var pageSize: Int
+    public var hasMore: Bool
+    public var categoryCounts: [String: Int]?
+
+    public init(items: [MiniApp] = [],
+                total: Int = 0,
+                page: Int = 1,
+                pageSize: Int = 60,
+                hasMore: Bool = false,
+                categoryCounts: [String: Int]? = nil) {
+        self.items = items
+        self.total = total
+        self.page = page
+        self.pageSize = pageSize
+        self.hasMore = hasMore
+        self.categoryCounts = categoryCounts
+    }
 }
 
 public enum MiniAppRecentStore {
     public static let key = "mini.recent"
+    private static let itemsKey = "mini.recent.items"
 
     public static var ids: [String] {
         UserDefaults.standard.stringArray(forKey: key) ?? []
@@ -72,6 +109,25 @@ public enum MiniAppRecentStore {
         var next = ids.filter { $0 != id }
         next.insert(id, at: 0)
         UserDefaults.standard.set(Array(next.prefix(8)), forKey: key)
+    }
+
+    public static func record(_ app: MiniApp) {
+        record(app.id)
+        var current = items
+        current.removeAll { $0.id == app.id }
+        current.insert(app, at: 0)
+        if let data = try? JSONEncoder().encode(Array(current.prefix(8))) {
+            UserDefaults.standard.set(data, forKey: itemsKey)
+        }
+    }
+
+    public static var items: [MiniApp] {
+        guard let data = UserDefaults.standard.data(forKey: itemsKey),
+              let list = try? JSONDecoder().decode([MiniApp].self, from: data) else {
+            return []
+        }
+        let allowed = Set(ids)
+        return list.filter { allowed.contains($0.id) }
     }
 }
 
@@ -220,6 +276,7 @@ public struct MiniAppCardBubble: View {
     var mine: Bool = false
     var showTail: Bool = false
     var onOpen: () -> Void
+    @Environment(\.colorScheme) private var colorScheme
 
     public init(info: MiniAppShare,
                 mine: Bool = false,
@@ -232,57 +289,155 @@ public struct MiniAppCardBubble: View {
     }
 
     public var body: some View {
-        WeChatMessageCard(mine: mine, showTail: showTail) {
-            HStack(spacing: 10) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(C.fieldBg)
-                    Text(info.icon?.isEmpty == false ? info.icon! : (info.isGame ? "🕹️" : "🧩"))
-                        .font(pfStyled(size: 25))
-                    if let cv = info.cover, !cv.isEmpty {
-                        RemoteImage(path: cv)
-                            .frame(width: 54, height: 54)
-                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        Button(action: onOpen) {
+            VStack(spacing: 0) {
+                HStack(alignment: .top, spacing: 12) {
+                    MiniAppArtwork(
+                        app: info.asApp,
+                        preferIcon: false,
+                        emojiSize: 24
+                    )
+                    .frame(width: 50, height: 50)
+                    .background(Color(uiColor: .tertiarySystemFill))
+                    .clipShape(
+                        RoundedRectangle(cornerRadius: 13, style: .continuous)
+                    )
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 13, style: .continuous)
+                            .stroke(
+                                Color.primary.opacity(0.07),
+                                lineWidth: 0.6
+                            )
                     }
-                }
-                .frame(width: 54, height: 54)
 
-                VStack(alignment: .leading, spacing: 5) {
-                    HStack(spacing: 6) {
-                        Text(info.name)
-                            .font(pfStyled(size: 16, weight: .semibold))
-                            .foregroundColor(C.label)
-                            .lineLimit(2)
-                            .layoutPriority(1)
-                        Text(info.isGame ? Tr("小游戏") : Tr("小程序"))
-                            .font(pfStyled(size: 9.5, weight: .semibold))
-                            .foregroundColor(C.green)
-                            .padding(.horizontal, 6)
-                            .frame(height: 18)
-                            .background(C.green.opacity(0.09),
-                                        in: Capsule(style: .continuous))
-                            .fixedSize()
-                    }
-                    Text(info.desc?.isEmpty == false ? info.desc! : Tr("点开就能玩"))
+                    VStack(alignment: .leading, spacing: 5) {
+                        HStack(alignment: .firstTextBaseline, spacing: 7) {
+                            Text(info.name)
+                                .font(pfStyled(size: 16, weight: .semibold))
+                                .foregroundStyle(Color.primary)
+                                .lineLimit(2)
+                                .layoutPriority(1)
+                            Text(info.isGame ? Tr("小游戏") : Tr("小程序"))
+                                .font(pfStyled(size: 9.5, weight: .semibold))
+                                .foregroundStyle(Color.secondary)
+                                .padding(.horizontal, 6)
+                                .frame(height: 18)
+                                .background(
+                                    Color.primary.opacity(0.055),
+                                    in: Capsule(style: .continuous)
+                                )
+                                .fixedSize()
+                        }
+                        Text(
+                            info.desc?.isEmpty == false
+                                ? info.desc!
+                                : (info.isGame ? Tr("点开就能玩") : Tr("点开即可使用"))
+                        )
                         .font(pfStyled(size: 12.5))
-                        .foregroundColor(C.subLabel)
+                        .foregroundStyle(Color.secondary)
                         .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    Spacer(minLength: 0)
+
+                    ZStack {
+                        Circle()
+                            .fill(Color.primary.opacity(0.045))
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(Color.secondary.opacity(0.8))
+                    }
+                    .frame(width: 26, height: 26)
+                    .padding(.top, 1)
                 }
-                Spacer(minLength: 0)
+
+                Rectangle()
+                    .fill(Color.primary.opacity(0.065))
+                    .frame(height: 0.5)
+                    .padding(.vertical, 11)
+
+                HStack(spacing: 7) {
+                    Image(
+                        systemName: info.isGame
+                            ? "gamecontroller.fill"
+                            : "square.grid.2x2.fill"
+                    )
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Color.secondary)
+                    .frame(width: 22, height: 22)
+                    .background(
+                        Color.primary.opacity(0.05),
+                        in: RoundedRectangle(
+                            cornerRadius: 6,
+                            style: .continuous
+                        )
+                    )
+
+                    Text(info.isGame ? Tr("小游戏") : Tr("小程序"))
+                        .font(pfStyled(size: 11.5, weight: .medium))
+                        .foregroundStyle(Color.secondary)
+
+                    Spacer(minLength: 6)
+
+                    Text(Tr("打开"))
+                        .font(pfStyled(size: 11.5, weight: .semibold))
+                        .foregroundStyle(Color.accentColor)
+                    Image(systemName: "arrow.up.right")
+                        .font(.system(size: 9.5, weight: .bold))
+                        .foregroundStyle(Color.accentColor.opacity(0.86))
+                }
             }
-
-            Rectangle()
-                .fill(Color.primary.opacity(0.065))
-                .frame(height: 0.5)
-                .padding(.vertical, 10)
-
-            WeChatMessageCardFooter(
-                symbol: info.isGame ? "gamecontroller.fill" : "square.grid.2x2.fill",
-                title: info.isGame ? Tr("小游戏") : Tr("小程序"),
-                trailing: Tr("打开")
+            .padding(14)
+            .frame(width: cardWidth, alignment: .leading)
+            .background {
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(Color(uiColor: .secondarySystemGroupedBackground))
+                    .overlay {
+                        RoundedRectangle(
+                            cornerRadius: 20,
+                            style: .continuous
+                        )
+                        .stroke(Color.primary.opacity(0.075), lineWidth: 0.6)
+                    }
+            }
+            .shadow(
+                color: Color.black.opacity(colorScheme == .dark ? 0.24 : 0.075),
+                radius: 14,
+                y: 6
             )
         }
-        .onTapGesture { onOpen() }
+        .buttonStyle(MiniAppAppleCardPressStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(
+            "\(info.name), \(info.isGame ? Tr("小游戏") : Tr("小程序")), \(Tr("打开"))"
+        )
+    }
+
+    private var cardWidth: CGFloat {
+        min(296, max(234, UIScreen.main.bounds.width * 0.74))
+    }
+}
+
+private struct MiniAppAppleCardPressStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(
+                configuration.isPressed && !reduceMotion ? 0.986 : 1
+            )
+            .opacity(configuration.isPressed ? 0.90 : 1)
+            .animation(
+                configuration.isPressed
+                    ? .easeOut(duration: 0.08)
+                    : .interactiveSpring(
+                        response: 0.28,
+                        dampingFraction: 0.82,
+                        blendDuration: 0.03
+                    ),
+                value: configuration.isPressed
+            )
     }
 }
 
@@ -290,10 +445,17 @@ public struct MiniAppCatalogView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var items: [MiniApp] = []
     @State private var loading = true
+    @State private var loadingMore = false
     @State private var search = ""
     @State private var category = ""
     @State private var favoriteIds: Set<String> = []
-    @State private var recentIds: [String] = []
+    @State private var favoriteItems: [MiniApp] = []
+    @State private var recentItems: [MiniApp] = []
+    @State private var totalCount = 0
+    @State private var nextPage = 2
+    @State private var hasMore = false
+    @State private var categoryCounts: [String: Int] = [:]
+    @State private var requestGeneration = 0
 
     var modal: Bool = false
 
@@ -302,38 +464,8 @@ public struct MiniAppCatalogView: View {
     }
 
     private let favKey = "mini.favorites"
-    private let recentKey = MiniAppRecentStore.key
-
-    private var filtered: [MiniApp] {
-        let q = search.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        var rows = items
-        if !q.isEmpty {
-            rows = rows.filter {
-                ($0.name + " " + ($0.desc ?? "") + " " + categoryTitle(for: $0)
-                 + " " + (($0.capabilities ?? []).joined(separator: " "))).lowercased().contains(q)
-            }
-        } else if !category.isEmpty {
-            rows = rows.filter { categoryId(for: $0) == category }
-        }
-        return rows.sorted {
-            let f0 = $0.featured == true ? 1 : 0
-            let f1 = $1.featured == true ? 1 : 0
-            if f0 != f1 { return f0 > f1 }
-            return $0.name.localizedCompare($1.name) == .orderedAscending
-        }
-    }
-
-    private var favorites: [MiniApp] {
-        let all = items.filter { favoriteIds.contains($0.id) }
-        let order = items.map(\.id)
-        return all.sorted {
-            (order.firstIndex(of: $0.id) ?? 0) < (order.firstIndex(of: $1.id) ?? 0)
-        }
-    }
-
-    private var recent: [MiniApp] {
-        recentIds.compactMap { id in items.first { $0.id == id } }
-    }
+    private let favItemsKey = "mini.favorites.items"
+    private let pageSize = 60
 
     public var body: some View {
         List {
@@ -347,28 +479,38 @@ public struct MiniAppCatalogView: View {
                     .frame(maxWidth: .infinity, minHeight: 72)
                 }
             } else {
-                if search.isEmpty && category.isEmpty && !recent.isEmpty {
+                if search.isEmpty && category.isEmpty && !recentItems.isEmpty {
                     Section(header: Text(Tr("最近使用"))) {
-                        ForEach(recent) { item in
+                        ForEach(recentItems) { item in
                             appRow(item)
                         }
                     }
                 }
 
-                if search.isEmpty && category.isEmpty && !favorites.isEmpty {
+                if search.isEmpty && category.isEmpty && !favoriteItems.isEmpty {
                     Section(header: Text(Tr("我的收藏"))) {
-                        ForEach(favorites) { item in
+                        ForEach(favoriteItems) { item in
                             appRow(item)
                         }
                     }
                 }
 
-                Section(header: Text(categoryTitle)) {
-                    if filtered.isEmpty {
+                Section(header: catalogSectionHeader) {
+                    if items.isEmpty {
                         emptyServiceRow
                     } else {
-                        ForEach(filtered) { item in
+                        ForEach(items) { item in
                             appRow(item)
+                                .onAppear { loadMoreIfNeeded(item) }
+                        }
+                        if loadingMore {
+                            HStack(spacing: 8) {
+                                ProgressView()
+                                Text(Tr("正在加载更多…"))
+                                    .font(pfStyled(size: 13))
+                                    .foregroundStyle(.secondary)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 44)
                         }
                     }
                 }
@@ -376,7 +518,11 @@ public struct MiniAppCatalogView: View {
                 if search.isEmpty && category.isEmpty {
                     Section {
                         NavigationLink {
-                            MiniAppCategoryListView(items: items, selection: $category)
+                            MiniAppCategoryListView(
+                                counts: categoryCounts,
+                                total: totalCount,
+                                selection: $category
+                            )
                         } label: {
                             Label(Tr("浏览全部服务类目"), systemImage: "square.grid.2x2")
                         }
@@ -387,6 +533,7 @@ public struct MiniAppCatalogView: View {
             }
         }
         .listStyle(.insetGrouped)
+        .refreshable { await reloadCatalog() }
         .navigationTitle(Tr("小程序"))
         .navigationBarTitleDisplayMode(.large)
         .searchable(
@@ -412,11 +559,27 @@ public struct MiniAppCatalogView: View {
             }
         }
         .hidesTabBar()
-        .task {
-            items = await API.shared.miniApps()
-            favoriteIds = Set(UserDefaults.standard.stringArray(forKey: favKey) ?? [])
-            recentIds = UserDefaults.standard.stringArray(forKey: recentKey) ?? []
-            loading = false
+        .task(id: "\(category)|\(search)") {
+            loadPinned()
+            MiniAppRuntimeWarmup.warm()
+            if !search.isEmpty {
+                try? await Task.sleep(nanoseconds: 220_000_000)
+                guard !Task.isCancelled else { return }
+            }
+            await reloadCatalog()
+        }
+    }
+
+    private var catalogSectionHeader: some View {
+        HStack {
+            Text(categoryTitle)
+            Spacer(minLength: 8)
+            if !loading && totalCount > 0 {
+                Text("\(totalCount) \(Tr("项"))")
+                    .font(pfStyled(size: 12))
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
         }
     }
 
@@ -545,23 +708,129 @@ public struct MiniAppCatalogView: View {
     }
 
     private func runApp(_ it: MiniApp) {
-        MiniAppRecentStore.record(it.id)
-        recentIds = MiniAppRecentStore.ids
+        MiniAppRecentStore.record(it)
+        recentItems = MiniAppRecentStore.items
         MiniAppFeature.open(it)
     }
 
     private func toggleFavorite(_ it: MiniApp) {
-        if favoriteIds.contains(it.id) { favoriteIds.remove(it.id) }
-        else { favoriteIds.insert(it.id) }
-        UserDefaults.standard.set(Array(favoriteIds), forKey: favKey)
+        if let index = favoriteItems.firstIndex(where: { $0.id == it.id }) {
+            favoriteItems.remove(at: index)
+            favoriteIds.remove(it.id)
+        } else {
+            favoriteItems.insert(it, at: 0)
+            favoriteIds.insert(it.id)
+        }
+        persistFavorites()
     }
 
-    private func categoryId(for app: MiniApp) -> String {
-        miniAppCategoryId(for: app)
+    private func persistFavorites() {
+        let snapshotIds = favoriteItems.map(\.id)
+        let snapshotSet = Set(snapshotIds)
+        let orderedIds = snapshotIds
+            + favoriteIds.subtracting(snapshotSet).sorted()
+        UserDefaults.standard.set(
+            Array(orderedIds.prefix(50)),
+            forKey: favKey
+        )
+        if let data = try? JSONEncoder().encode(favoriteItems) {
+            UserDefaults.standard.set(data, forKey: favItemsKey)
+        }
+    }
+
+    private func loadPinned() {
+        let ids = UserDefaults.standard.stringArray(forKey: favKey) ?? []
+        favoriteIds = Set(ids)
+        if let data = UserDefaults.standard.data(forKey: favItemsKey),
+           let cached = try? JSONDecoder().decode([MiniApp].self, from: data) {
+            let allowed = Set(ids)
+            favoriteItems = cached.filter { allowed.contains($0.id) }
+        } else {
+            favoriteItems = []
+        }
+        recentItems = MiniAppRecentStore.items
+    }
+
+    private func reloadCatalog() async {
+        requestGeneration += 1
+        let generation = requestGeneration
+        if items.isEmpty { loading = true }
+        loadingMore = false
+        let page = await API.shared.miniAppsPage(
+            kind: "",
+            category: category,
+            query: search,
+            page: 1,
+            pageSize: pageSize
+        )
+        guard generation == requestGeneration else { return }
+        items = page.items
+        totalCount = page.total
+        categoryCounts = page.categoryCounts
+            ?? Dictionary(grouping: page.items, by: miniAppCategoryId)
+                .mapValues { $0.count }
+        hasMore = page.hasMore
+        nextPage = 2
+        loading = false
+        hydrateFavoriteSnapshots(from: page.items)
+    }
+
+    private func loadMoreIfNeeded(_ visible: MiniApp) {
+        guard visible.id == items.last?.id,
+              hasMore,
+              !loadingMore,
+              !loading else { return }
+        loadingMore = true
+        let generation = requestGeneration
+        let page = nextPage
+        Task { await loadNextPage(page, generation: generation) }
+    }
+
+    private func loadNextPage(_ page: Int, generation: Int) async {
+        let next = await API.shared.miniAppsPage(
+            kind: "",
+            category: category,
+            query: search,
+            page: page,
+            pageSize: pageSize
+        )
+        guard generation == requestGeneration else { return }
+        let existing = Set(items.map(\.id))
+        items.append(contentsOf: next.items.filter {
+            !existing.contains($0.id)
+        })
+        totalCount = next.total
+        hasMore = next.hasMore
+        nextPage = page + 1
+        loadingMore = false
+        hydrateFavoriteSnapshots(from: next.items)
+    }
+
+    private func hydrateFavoriteSnapshots(from rows: [MiniApp]) {
+        guard !favoriteIds.isEmpty else { return }
+        var changed = false
+        let byId = Dictionary(
+            rows.map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        for row in rows where favoriteIds.contains(row.id) {
+            if let index = favoriteItems.firstIndex(where: { $0.id == row.id }) {
+                if favoriteItems[index] != row {
+                    favoriteItems[index] = row
+                    changed = true
+                }
+            } else if let fresh = byId[row.id] {
+                favoriteItems.append(fresh)
+                changed = true
+            }
+        }
+        if changed { persistFavorites() }
     }
 
     private func categoryTitle(for app: MiniApp) -> String {
-        MiniAppCapabilityCategory.all.first { $0.id == categoryId(for: app) }?.title ?? "工具效率"
+        MiniAppCapabilityCategory.all.first {
+            $0.id == miniAppCategoryId(for: app)
+        }?.title ?? "工具效率"
     }
 }
 
@@ -580,7 +849,8 @@ private func miniAppCategoryId(for app: MiniApp) -> String {
 
 private struct MiniAppCategoryListView: View {
     @Environment(\.dismiss) private var dismiss
-    let items: [MiniApp]
+    let counts: [String: Int]
+    let total: Int
     @Binding var selection: String
 
     var body: some View {
@@ -591,7 +861,7 @@ private struct MiniAppCategoryListView: View {
                     subtitle: Tr("显示所有已接入的小程序与游戏"),
                     symbol: "square.grid.2x2",
                     tint: .blue,
-                    count: items.count,
+                    count: total,
                     id: ""
                 )
             }
@@ -603,7 +873,7 @@ private struct MiniAppCategoryListView: View {
                         subtitle: Tr(category.subtitle),
                         symbol: category.symbol,
                         tint: category.tint,
-                        count: items.filter { miniAppCategoryId(for: $0) == category.id }.count,
+                        count: counts[category.id] ?? 0,
                         id: category.id
                     )
                 }
@@ -665,33 +935,100 @@ private struct MiniAppCategoryListView: View {
 struct MiniAppRuntimeView: View {
     let app: MiniApp
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.colorScheme) private var colorScheme
 
     @State private var title = ""
     @State private var localIndex: URL?
     @State private var localDir: URL?
+    @State private var remoteURL: URL?
+    @State private var preparedPackage: MiniAppPreparedPackage?
     @State private var loading = true
+    @State private var preparingProgress = 0.0
     @State private var errorText = ""
+    @State private var offlineFallback = false
+    @State private var launchStartedAt = Date()
+    @State private var didRecordLaunch = false
 
     @StateObject private var box = WebBox()
 
     @State private var capsuleMenu = false
 
+    private var nativePackage: MiniAppPreparedPackage? {
+        guard preparedPackage?.info.runtime == "native" else { return nil }
+        return preparedPackage
+    }
+
     var body: some View {
 
         ZStack(alignment: .topTrailing) {
-            if let localIndex {
-                MiniAppWebView(index: localIndex, dir: localDir, gameID: app.id,
+            if let nativePackage {
+                MiniNativeRuntimeView(
+                    app: app,
+                    package: nativePackage,
+                    onTitle: { title = $0 },
+                    onExit: { dismiss() },
+                    onReady: {
+                        recordLaunch(
+                            runtime: "native",
+                            cacheHit: nativePackage.cacheHit,
+                            offline: nativePackage.offlineFallback,
+                            bytes: nativePackage.info.bytes
+                        )
+                    }
+                )
+            } else if let localIndex {
+                MiniAppWebView(index: localIndex,
+                               remoteURL: nil,
+                               dir: localDir,
+                               package: preparedPackage,
+                               gameID: app.id,
                                injectBridge: !app.isGame,
                                rankJs: chrisRankJs(game: app.id),
                                box: box,
                                onMessage: handle,
                                onScore: { g, s in Task { await API.shared.gameScore(g, s) } },
                                onRank: { g, done in Task { done(await API.shared.gameRankJSONWithAvatars(g)) } },
-                               onCloud: { g, done in Task { done(await API.shared.gameRankJSONWithAvatars(g)) } })
+                               onCloud: { g, done in Task { done(await API.shared.gameRankJSONWithAvatars(g)) } },
+                               onReady: {
+                                   recordLaunch(
+                                       runtime: "web",
+                                       cacheHit: preparedPackage?.cacheHit ?? false,
+                                       offline: preparedPackage?.offlineFallback ?? false,
+                                       bytes: preparedPackage?.info.bytes ?? 0
+                                   )
+                               })
+            } else if let remoteURL {
+                MiniAppWebView(index: nil,
+                               remoteURL: remoteURL,
+                               dir: nil,
+                               package: nil,
+                               gameID: app.id,
+                               injectBridge: !app.isGame,
+                               rankJs: chrisRankJs(game: app.id),
+                               box: box,
+                               onMessage: handle,
+                               onScore: { g, s in Task { await API.shared.gameScore(g, s) } },
+                               onRank: { g, done in Task { done(await API.shared.gameRankJSONWithAvatars(g)) } },
+                               onCloud: { g, done in Task { done(await API.shared.gameRankJSONWithAvatars(g)) } },
+                               onReady: {
+                                   recordLaunch(
+                                       runtime: "web-remote",
+                                       cacheHit: false,
+                                       offline: false,
+                                       bytes: 0
+                                   )
+                               })
             } else if loading {
                 VStack(spacing: 10) {
-                    ProgressView().tint(.white)
-                    Text(Tr("正在准备…")).font(pf(13.5)).foregroundColor(.white.opacity(0.7))
+                    ProgressView(value: max(0.03, preparingProgress))
+                        .progressViewStyle(.linear)
+                        .tint(.white)
+                        .frame(width: 140)
+                    Text("\(Tr("正在准备")) \(Int(max(0.03, preparingProgress) * 100))%")
+                        .font(pf(13.5))
+                        .foregroundColor(.white.opacity(0.7))
+                        .monospacedDigit()
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -709,6 +1046,41 @@ struct MiniAppRuntimeView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
 
+            if (localIndex != nil || remoteURL != nil), !box.loadError.isEmpty {
+                VStack(spacing: 12) {
+                    Text(box.loadError)
+                        .font(pf(14))
+                        .foregroundColor(.white.opacity(0.86))
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 30)
+                    HStack(spacing: 10) {
+                        Button(Tr("重新加载")) { box.reload() }
+                            .font(pf(15, .medium))
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 18)
+                            .frame(height: 40)
+                            .background(Capsule().fill(C.green))
+                        Button(Tr("检查更新")) {
+                            Task { await prepare(force: true) }
+                        }
+                        .font(pf(14, .medium))
+                        .foregroundColor(.white.opacity(0.86))
+                        .padding(.horizontal, 16)
+                        .frame(height: 40)
+                        .background(Capsule().fill(Color.white.opacity(0.12)))
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(18)
+                .background(
+                    RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .fill(Color.black.opacity(0.72))
+                )
+                .padding(.horizontal, 24)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .transition(.opacity)
+            }
+
             GameWindowCapsule(
                 onMenu: { capsuleMenu = true },
                 onClose: { dismiss() }
@@ -716,7 +1088,7 @@ struct MiniAppRuntimeView: View {
             .padding(.top, 8)
             .padding(.trailing, 10)
 
-            if localIndex != nil {
+            if app.isGame && (localIndex != nil || remoteURL != nil) {
                 VStack {
                     Spacer(minLength: 0)
                     HStack {
@@ -739,58 +1111,114 @@ struct MiniAppRuntimeView: View {
         }
         .background(Color(hex: 0x0B0E17).ignoresSafeArea())
         .statusBarHidden(false)
-        .task { await prepare() }
+        .task {
+            launchStartedAt = Date()
+            await prepare()
+        }
         .onAppear {
-            GameRuntimeWarmup.warm()
-            MiniAppFeature.setLightStatusBar(true)
+            Task { @MainActor in
+                if app.isGame {
+                    GameRuntimeWarmup.warm()
+                } else {
+                    MiniAppRuntimeWarmup.warm()
+                }
+            }
+            updateStatusBarStyle()
         }
         .onDisappear {
             box.shutdown()
+            Task { @MainActor in
+                MiniAppRuntimeWarmup.cool()
+            }
             MiniAppFeature.setLightStatusBar(false)
         }
+        .onChange(of: scenePhase) { phase in
+            box.lifecycle(show: phase == .active)
+        }
+        .onChange(of: preparedPackage?.info.runtime) { _ in
+            updateStatusBarStyle()
+        }
+        .onChange(of: colorScheme) { _ in
+            updateStatusBarStyle()
+        }
+        .onReceive(
+            NotificationCenter.default.publisher(
+                for: UIApplication.didReceiveMemoryWarningNotification
+            )
+        ) { _ in
+            box.purgeMemory()
+        }
         .confirmationDialog(title.isEmpty ? app.name : title, isPresented: $capsuleMenu, titleVisibility: .visible) {
-            Button(Tr("好友排名")) { box.web?.evaluateJavaScript("window.chrisRank && chrisRank.show()") }
-            Button(Tr("重新进入")) { Task { await prepare(force: true) } }
+            if app.isGame {
+                Button(Tr("好友排名")) {
+                    box.web?.evaluateJavaScript(
+                        "window.chrisRank && chrisRank.show()"
+                    )
+                }
+            }
+            if remoteURL != nil {
+                Button(Tr("重新加载")) { box.reload() }
+            } else {
+                Button(Tr("检查更新")) { Task { await prepare(force: true) } }
+            }
             Button(Tr("关闭"), role: .destructive) { dismiss() }
             Button(Tr("取消"), role: .cancel) { }
         }
     }
 
-    private var files: [String] {
-        ["index.html", "js/adapter.js", "js/engine.js", "js/sound.js", "js/main.js"]
+    private var directRemoteURL: URL? {
+        let raw = app.url.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let url = URL(string: raw),
+              url.scheme?.lowercased() == "https" else {
+            return nil
+        }
+        let path = url.path.lowercased()
+        if path.contains("/miniapps/") || path.contains("/games/") {
+            return nil
+        }
+        return url
     }
 
     private func prepare(force: Bool = false) async {
         loading = true
         errorText = ""
-        guard let remote = API.shared.assetURL(app.url) else {
+        preparingProgress = 0.03
+        offlineFallback = false
+        if let directRemoteURL {
+            localIndex = nil
+            localDir = nil
+            preparedPackage = nil
+            remoteURL = directRemoteURL
             loading = false
-            errorText = Tr("这个入口地址不对（后台「小程序」里看看）")
             return
         }
-        let remoteDir = remote.deletingLastPathComponent()
-        let fm = FileManager.default
-        guard let caches = fm.urls(for: .cachesDirectory, in: .userDomainMask).first else {
-            loading = false
-            return
-        }
-        let root = caches.appendingPathComponent("miniapps/\(app.id)", isDirectory: true)
+        remoteURL = nil
         do {
-            try fm.createDirectory(at: root, withIntermediateDirectories: true)
-
-            let list = await miniAppFileList(baseDir: remoteDir)
-            try await GameRuntimeAssets.download(
-                list,
-                from: remoteDir,
-                to: root,
+            let package = try await MiniAppPackageStore.shared.prepare(
+                app: app,
                 force: force
-            )
-            localDir = root
-            localIndex = root.appendingPathComponent("index.html")
+            ) { value in
+                Task { @MainActor in
+                    self.setPreparingProgress(value)
+                }
+            }
+            preparedPackage = package
+            offlineFallback = package.offlineFallback
+            if package.info.runtime == "native" {
+                localIndex = nil
+                localDir = package.rootURL
+            } else {
+                localDir = package.rootURL
+                localIndex = package.entryURL
+            }
         } catch {
             errorText = Tr("下载失败：") + error.localizedDescription
         }
         loading = false
+    }
+
+    private func setPreparingProgress(_ value: Double) {
+        preparingProgress = max(preparingProgress, value)
     }
 
     private func handle(_ dict: [String: Any]) {
@@ -800,6 +1228,8 @@ struct MiniAppRuntimeView: View {
             title = (dict["title"] as? String) ?? ""
         case "toast":
             MiniAppFeature.showToast((dict["title"] as? String) ?? "")
+        case "loading":
+            break
         case "vibrate":
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
         case "clipboard":
@@ -813,17 +1243,55 @@ struct MiniAppRuntimeView: View {
             break
         }
     }
+
+    private func updateStatusBarStyle() {
+        let lightContent = nativePackage != nil
+            ? colorScheme == .dark
+            : true
+        MiniAppFeature.setLightStatusBar(lightContent)
+    }
+
+    private func recordLaunch(runtime: String,
+                              cacheHit: Bool,
+                              offline: Bool,
+                              bytes: Int) {
+        guard !didRecordLaunch else { return }
+        didRecordLaunch = true
+        let elapsed = Int(
+            max(0, Date().timeIntervalSince(launchStartedAt) * 1000)
+        )
+        let version = preparedPackage?.info.version
+            ?? app.version
+            ?? "remote"
+        MiniAppRuntimeMetrics.record(
+            MiniAppLaunchRecord(
+                appID: app.id,
+                version: version,
+                runtime: runtime,
+                startedAt: launchStartedAt,
+                firstFrameMS: elapsed,
+                cacheHit: cacheHit,
+                offlineFallback: offline,
+                bytes: bytes,
+                retries: box.retryCount,
+                degraded: offline || box.retryCount > 0
+            )
+        )
+    }
 }
 
 struct MiniAppWebView: UIViewRepresentable {
-    let index: URL
+    let index: URL?
+    let remoteURL: URL?
     let dir: URL?
+    let package: MiniAppPreparedPackage?
     let gameID: String
     let injectBridge: Bool
 
     let rankJs: String
     let box: WebBox
     let onMessage: ([String: Any]) -> Void
+    let onReady: () -> Void
 
     var onScore: ((String, Int) -> Void)? = nil
     var onRank: ((String, @escaping (String) -> Void) -> Void)? = nil
@@ -831,6 +1299,9 @@ struct MiniAppWebView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let cfg = GameRuntimeConfiguration.make()
+        if injectBridge {
+            cfg.websiteDataStore = .nonPersistent()
+        }
         if !rankJs.isEmpty {
             cfg.userContentController.addUserScript(
                 WKUserScript(source: rankJs, injectionTime: .atDocumentStart, forMainFrameOnly: true))
@@ -844,21 +1315,76 @@ struct MiniAppWebView: UIViewRepresentable {
         if injectBridge {
             cfg.userContentController.add(context.coordinator, name: "wx")
             cfg.userContentController.add(context.coordinator, name: "wxRequest")
+            cfg.userContentController.add(context.coordinator, name: "wxRuntime")
+            let safe = UIApplication.shared.connectedScenes
+                .compactMap { $0 as? UIWindowScene }
+                .first?.keyWindow?.safeAreaInsets
+                ?? UIEdgeInsets.zero
+            let storage = MiniAppStorage.load(gameID)
+            let storageJSON = (try? JSONSerialization.data(
+                withJSONObject: storage
+            )).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
             let js = miniAppWxBridge(base: API.shared.base)
+                .replacingOccurrences(
+                    of: "__XINGYAN_APP_ID__",
+                    with: Self.jsLiteral(gameID)
+                )
+                .replacingOccurrences(
+                    of: "__XINGYAN_STORAGE_SEED__",
+                    with: storageJSON
+                )
+                .replacingOccurrences(
+                    of: "__XINGYAN_SAFE_TOP__",
+                    with: String(Int(max(0, safe.top)))
+                )
+                .replacingOccurrences(
+                    of: "__XINGYAN_SAFE_BOTTOM__",
+                    with: String(Int(max(0, safe.bottom)))
+                )
             cfg.userContentController.addUserScript(
                 WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
         let v = WKWebView(frame: .zero, configuration: cfg)
         GameRuntimeConfiguration.configure(v)
-        v.loadFileURL(index, allowingReadAccessTo: dir ?? index.deletingLastPathComponent())
+        v.navigationDelegate = context.coordinator
+        v.uiDelegate = context.coordinator
+        context.coordinator.localRoot = dir
+        context.coordinator.remoteURL = remoteURL
+        context.coordinator.remoteHost = remoteURL?.host?.lowercased()
+        context.coordinator.package = package
+        context.coordinator.appID = gameID
+        context.coordinator.box = box
+        context.coordinator.onReady = onReady
         context.coordinator.web = v
         context.coordinator.controller = cfg.userContentController
         context.coordinator.rank.web = v
         box.web = v
+        box.loadError = ""
+        box.progress = 0.12
+        context.coordinator.progressObservation = v.observe(
+            \.estimatedProgress,
+            options: [.new]
+        ) { [weak coordinator = context.coordinator] web, _ in
+            let progress = max(0.12, web.estimatedProgress)
+            DispatchQueue.main.async {
+                coordinator?.box?.progress = progress
+            }
+        }
+        if let index {
+            v.loadFileURL(
+                index,
+                allowingReadAccessTo: dir ?? index.deletingLastPathComponent()
+            )
+        } else if let remoteURL {
+            v.load(URLRequest(url: remoteURL))
+        }
         return v
     }
 
-    func updateUIView(_ v: WKWebView, context: Context) { }
+    func updateUIView(_ v: WKWebView, context: Context) {
+        context.coordinator.onReady = onReady
+        context.coordinator.onMessage = onMessage
+    }
 
     static func dismantleUIView(_ webView: WKWebView,
                                 coordinator: Coord) {
@@ -871,12 +1397,34 @@ struct MiniAppWebView: UIViewRepresentable {
 
     func makeCoordinator() -> Coord { Coord(onMessage: onMessage) }
 
-    final class Coord: NSObject, WKScriptMessageHandler {
-        let onMessage: ([String: Any]) -> Void
+    private static func jsLiteral(_ value: String) -> String {
+        guard let data = try? JSONSerialization.data(
+            withJSONObject: [value]
+        ), let array = String(data: data, encoding: .utf8) else {
+            return "\"\""
+        }
+        return String(array.dropFirst().dropLast())
+    }
+
+    final class Coord: NSObject,
+                        WKScriptMessageHandler,
+                        WKNavigationDelegate,
+                        WKUIDelegate {
+        var onMessage: ([String: Any]) -> Void
+        var onReady: (() -> Void)?
 
         let rank = RankBridge()
         weak var web: WKWebView?
         weak var controller: WKUserContentController?
+        weak var box: WebBox?
+        var appID = ""
+        var localRoot: URL?
+        var remoteURL: URL?
+        var remoteHost: String?
+        var package: MiniAppPreparedPackage?
+        private var didReportReady = false
+        private var terminationRecoveries = 0
+        var progressObservation: NSKeyValueObservation?
         private static let requestSession: URLSession = {
             let configuration = URLSessionConfiguration.ephemeral
             configuration.httpShouldSetCookies = false
@@ -891,19 +1439,253 @@ struct MiniAppWebView: UIViewRepresentable {
         init(onMessage: @escaping ([String: Any]) -> Void) { self.onMessage = onMessage }
 
         func shutdown() {
+            progressObservation?.invalidate()
+            progressObservation = nil
             controller?.removeAllScriptMessageHandlers()
             controller?.removeAllUserScripts()
             controller = nil
+            web?.navigationDelegate = nil
+            web?.uiDelegate = nil
             web = nil
+            if Thread.isMainThread {
+                UIApplication.shared.isIdleTimerDisabled = false
+            }
         }
 
         func userContentController(_ uc: WKUserContentController, didReceive message: WKScriptMessage) {
+            if message.name == "wxRuntime" {
+                handleRuntime(message.body)
+                return
+            }
             if message.name == "wxRequest" {
                 handleRequest(message.body)
                 return
             }
             if let d = message.body as? [String: Any] { onMessage(d) }
             else if let s = message.body as? String { onMessage(["fn": s]) }
+        }
+
+        private func handleRuntime(_ body: Any) {
+            guard let request = body as? [String: Any],
+                  let id = request["id"] as? String,
+                  let action = request["action"] as? String else {
+                return
+            }
+            let payload = request["payload"] as? [String: Any] ?? [:]
+            switch action {
+            case "loadSubpackage":
+                guard let name = payload["name"] as? String,
+                      let package else {
+                    finishRuntime(id: id, payload: [
+                        "ok": false,
+                        "errMsg": "loadSubpackage:fail"
+                    ])
+                    return
+                }
+                Task { [weak self] in
+                    do {
+                        let root = try await MiniAppPackageStore.shared
+                            .prepareSubpackage(name, package: package)
+                        await MainActor.run {
+                            self?.finishRuntime(id: id, payload: [
+                                "ok": true,
+                                "root": root.absoluteString
+                            ])
+                        }
+                    } catch {
+                        await MainActor.run {
+                            self?.finishRuntime(id: id, payload: [
+                                "ok": false,
+                                "errMsg": error.localizedDescription
+                            ])
+                        }
+                    }
+                }
+            case "setClipboardData":
+                let text = payload["data"] as? String ?? ""
+                UIPasteboard.general.string = text
+                MiniAppFeature.showToast(Tr("已复制"))
+                finishRuntime(id: id, payload: ["ok": true])
+            case "getClipboardData":
+                finishRuntime(id: id, payload: [
+                    "ok": true,
+                    "data": UIPasteboard.general.string ?? ""
+                ])
+            case "makePhoneCall":
+                let raw = payload["phoneNumber"] as? String ?? ""
+                let clean = raw.filter { $0.isNumber || $0 == "+" }
+                guard !clean.isEmpty,
+                      let url = URL(string: "tel://" + clean) else {
+                    finishRuntime(id: id, payload: [
+                        "ok": false,
+                        "errMsg": "makePhoneCall:fail"
+                    ])
+                    return
+                }
+                UIApplication.shared.open(url, options: [:]) { [weak self] done in
+                    DispatchQueue.main.async {
+                        self?.finishRuntime(
+                            id: id,
+                            payload: ["ok": done]
+                        )
+                    }
+                }
+            case "showModal":
+                presentModal(id: id, payload: payload)
+            case "share":
+                presentShare(id: id, payload: payload)
+            case "vibrateLong":
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                finishRuntime(id: id, payload: ["ok": true])
+            case "setKeepScreenOn":
+                let on = (payload["keepScreenOn"] as? Bool) ?? false
+                UIApplication.shared.isIdleTimerDisabled = on
+                finishRuntime(id: id, payload: ["ok": true])
+            case "storageSet":
+                let key = payload["key"] as? String ?? ""
+                let value = payload["value"] as? String ?? ""
+                let ok = !key.isEmpty && MiniAppStorage.set(
+                    appID,
+                    key: key,
+                    json: value
+                )
+                finishRuntime(id: id, payload: [
+                    "ok": ok,
+                    "errMsg": ok
+                        ? "setStorage:ok"
+                        : "setStorage:fail"
+                ])
+            case "storageRemove":
+                let key = payload["key"] as? String ?? ""
+                if !key.isEmpty {
+                    _ = MiniAppStorage.remove(appID, key: key)
+                }
+                finishRuntime(id: id, payload: ["ok": true])
+            case "storageClear":
+                MiniAppStorage.clear(appID)
+                finishRuntime(id: id, payload: ["ok": true])
+            default:
+                finishRuntime(id: id, payload: [
+                    "ok": false,
+                    "errMsg": "\(action):fail"
+                ])
+            }
+        }
+
+        private func presentModal(id: String, payload: [String: Any]) {
+            guard let top = topViewController() else {
+                finishRuntime(id: id, payload: [
+                    "ok": false,
+                    "errMsg": "showModal:fail"
+                ])
+                return
+            }
+            let alert = UIAlertController(
+                title: payload["title"] as? String ?? "",
+                message: payload["content"] as? String ?? "",
+                preferredStyle: .alert
+            )
+            let showCancel = (payload["showCancel"] as? Bool) ?? true
+            if showCancel {
+                alert.addAction(UIAlertAction(
+                    title: payload["cancelText"] as? String ?? Tr("取消"),
+                    style: .cancel
+                ) { [weak self] _ in
+                    self?.finishRuntime(id: id, payload: [
+                        "ok": true,
+                        "confirm": false,
+                        "cancel": true
+                    ])
+                })
+            }
+            alert.addAction(UIAlertAction(
+                title: payload["confirmText"] as? String ?? Tr("确定"),
+                style: .default
+            ) { [weak self] _ in
+                self?.finishRuntime(id: id, payload: [
+                    "ok": true,
+                    "confirm": true,
+                    "cancel": false
+                ])
+            })
+            top.present(alert, animated: true)
+        }
+
+        private func presentShare(id: String, payload: [String: Any]) {
+            let title = payload["title"] as? String ?? ""
+            let path = payload["path"] as? String ?? ""
+            let remoteBase = package?.remoteDir
+            let url: URL?
+            if path.hasPrefix("http://") || path.hasPrefix("https://") {
+                url = URL(string: path)
+            } else if !path.isEmpty, let remoteBase {
+                url = URL(string: path, relativeTo: remoteBase)?.absoluteURL
+            } else {
+                url = remoteBase ?? remoteURL ?? API.shared.assetURL(
+                    package?.info.entry ?? ""
+                )
+            }
+            guard let top = topViewController() else {
+                finishRuntime(id: id, payload: [
+                    "ok": false,
+                    "errMsg": "share:fail"
+                ])
+                return
+            }
+            var items: [Any] = []
+            if !title.isEmpty { items.append(title) }
+            if let url { items.append(url) }
+            guard !items.isEmpty else {
+                finishRuntime(id: id, payload: [
+                    "ok": false,
+                    "errMsg": "share:fail"
+                ])
+                return
+            }
+            let activity = UIActivityViewController(
+                activityItems: items,
+                applicationActivities: nil
+            )
+            if let popover = activity.popoverPresentationController {
+                popover.sourceView = top.view
+                popover.sourceRect = CGRect(
+                    x: top.view.bounds.midX,
+                    y: top.view.bounds.maxY - 1,
+                    width: 1,
+                    height: 1
+                )
+            }
+            top.present(activity, animated: true)
+            finishRuntime(id: id, payload: ["ok": true])
+        }
+
+        private func topViewController() -> UIViewController? {
+            var top = web?.window?.rootViewController
+            while let presented = top?.presentedViewController {
+                top = presented
+            }
+            return top
+        }
+
+        private func finishRuntime(id: String, payload: [String: Any]) {
+            guard let data = try? JSONSerialization.data(
+                withJSONObject: payload
+            ), let json = String(data: data, encoding: .utf8),
+                let idData = try? JSONSerialization.data(
+                    withJSONObject: [id]
+                ), let idArray = String(data: idData, encoding: .utf8) else {
+                return
+            }
+            let literal = String(idArray.dropFirst().dropLast())
+            let script =
+                "window.__xingyanRuntimeResolve && window.__xingyanRuntimeResolve(\(literal), \(json));"
+            if Thread.isMainThread {
+                web?.evaluateJavaScript(script)
+            } else {
+                DispatchQueue.main.async { [weak self] in
+                    self?.web?.evaluateJavaScript(script)
+                }
+            }
         }
 
         private func handleRequest(_ body: Any) {
@@ -1018,6 +1800,189 @@ struct MiniAppWebView: UIViewRepresentable {
             )
         }
 
+        func webView(
+            _ webView: WKWebView,
+            decidePolicyFor navigationAction: WKNavigationAction,
+            decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+        ) {
+            guard let url = navigationAction.request.url else {
+                decisionHandler(.cancel)
+                return
+            }
+            if navigationAction.targetFrame?.isMainFrame == false {
+                decisionHandler(.allow)
+                return
+            }
+            if allowedNavigation(url) {
+                decisionHandler(.allow)
+            } else {
+                let scheme = url.scheme?.lowercased() ?? ""
+                if scheme == "tel" || scheme == "mailto" {
+                    UIApplication.shared.open(url)
+                } else if navigationAction.navigationType == .linkActivated {
+                    MiniAppFeature.showToast(Tr("仅支持小程序内部页面"))
+                }
+                decisionHandler(.cancel)
+            }
+        }
+
+        func webView(
+            _ webView: WKWebView,
+            createWebViewWith configuration: WKWebViewConfiguration,
+            for navigationAction: WKNavigationAction,
+            windowFeatures: WKWindowFeatures
+        ) -> WKWebView? {
+            if let url = navigationAction.request.url, allowedNavigation(url) {
+                webView.load(navigationAction.request)
+            } else if let url = navigationAction.request.url,
+                      ["tel", "mailto"].contains(url.scheme?.lowercased() ?? "") {
+                UIApplication.shared.open(url)
+            }
+            return nil
+        }
+
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            box?.markLoaded()
+            if !didReportReady {
+                didReportReady = true
+                onReady?()
+            }
+        }
+
+        func webView(
+            _ webView: WKWebView,
+            didFailProvisionalNavigation navigation: WKNavigation!,
+            withError error: Error
+        ) {
+            let ns = error as NSError
+            if ns.domain == NSURLErrorDomain
+                && ns.code == NSURLErrorCancelled {
+                return
+            }
+            box?.report(error)
+        }
+
+        func webView(
+            _ webView: WKWebView,
+            didFail navigation: WKNavigation!,
+            withError error: Error
+        ) {
+            let ns = error as NSError
+            if ns.domain == NSURLErrorDomain
+                && ns.code == NSURLErrorCancelled {
+                return
+            }
+            box?.report(error)
+        }
+
+        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+            if terminationRecoveries < 2 {
+                terminationRecoveries += 1
+                box?.reportProcessTerminated()
+                webView.reload()
+            } else {
+                box?.loadError = Tr("小程序页面进程异常退出，请重新进入")
+            }
+        }
+
+        func webView(
+            _ webView: WKWebView,
+            runJavaScriptAlertPanelWithMessage message: String,
+            initiatedByFrame frame: WKFrameInfo,
+            completionHandler: @escaping () -> Void
+        ) {
+            guard let top = topViewController() else {
+                completionHandler()
+                return
+            }
+            let alert = UIAlertController(title: nil,
+                                          message: message,
+                                          preferredStyle: .alert)
+            alert.addAction(UIAlertAction(
+                title: Tr("好"),
+                style: .default
+            ) { _ in completionHandler() })
+            top.present(alert, animated: true)
+        }
+
+        func webView(
+            _ webView: WKWebView,
+            runJavaScriptConfirmPanelWithMessage message: String,
+            initiatedByFrame frame: WKFrameInfo,
+            completionHandler: @escaping (Bool) -> Void
+        ) {
+            guard let top = topViewController() else {
+                completionHandler(false)
+                return
+            }
+            let alert = UIAlertController(title: nil,
+                                          message: message,
+                                          preferredStyle: .alert)
+            alert.addAction(UIAlertAction(
+                title: Tr("取消"),
+                style: .cancel
+            ) { _ in completionHandler(false) })
+            alert.addAction(UIAlertAction(
+                title: Tr("确定"),
+                style: .default
+            ) { _ in completionHandler(true) })
+            top.present(alert, animated: true)
+        }
+
+        func webView(
+            _ webView: WKWebView,
+            runJavaScriptTextInputPanelWithPrompt prompt: String,
+            defaultText: String?,
+            initiatedByFrame frame: WKFrameInfo,
+            completionHandler: @escaping (String?) -> Void
+        ) {
+            guard let top = topViewController() else {
+                completionHandler(nil)
+                return
+            }
+            let alert = UIAlertController(title: prompt,
+                                          message: nil,
+                                          preferredStyle: .alert)
+            alert.addTextField { field in
+                field.text = defaultText
+            }
+            alert.addAction(UIAlertAction(
+                title: Tr("取消"),
+                style: .cancel
+            ) { _ in completionHandler(nil) })
+            alert.addAction(UIAlertAction(
+                title: Tr("确定"),
+                style: .default
+            ) { _ in completionHandler(alert.textFields?.first?.text) })
+            top.present(alert, animated: true)
+        }
+
+        private func allowedNavigation(_ url: URL) -> Bool {
+            let scheme = url.scheme?.lowercased() ?? ""
+            if scheme == "about" || scheme == "data" || scheme == "blob" {
+                return true
+            }
+            if scheme == "file" {
+                guard let root = localRoot?.standardizedFileURL.path else {
+                    return false
+                }
+                let path = url.standardizedFileURL.path
+                return path == root || path.hasPrefix(root + "/")
+            }
+            if scheme == "https" || scheme == "http" {
+                let host = url.host?.lowercased() ?? ""
+                if let remoteHost, !remoteHost.isEmpty, host == remoteHost {
+                    return true
+                }
+                if let base = URL(string: API.shared.base),
+                   host == base.host?.lowercased(),
+                   scheme == base.scheme?.lowercased() {
+                    return true
+                }
+            }
+            return false
+        }
+
         private func allowedAPIURL(_ raw: String) -> URL? {
             let value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !value.isEmpty, !value.hasPrefix("//"),
@@ -1057,9 +2022,19 @@ private final class DirectOnlySessionDelegate: NSObject,
 public func miniAppFileList(baseDir: URL) async -> [String] {
     let fallback = ["index.html", "js/adapter.js", "js/engine.js", "js/sound.js", "js/main.js"]
     guard let data = try? await API.shared.assetData(baseDir.appendingPathComponent("files.json")),
-          let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-          let arr = obj["files"] as? [String], !arr.isEmpty else { return fallback }
-    return arr
+          let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+        return fallback
+    }
+    if let arr = obj["files"] as? [String], !arr.isEmpty {
+        return arr
+    }
+    if let rows = obj["files"] as? [[String: Any]] {
+        let paths = rows.compactMap {
+            ($0["path"] as? String) ?? ($0["name"] as? String)
+        }.filter { !$0.isEmpty }
+        if !paths.isEmpty { return paths }
+    }
+    return fallback
 }
 
 func miniAppWxBridge(base: String) -> String {
@@ -1067,9 +2042,57 @@ func miniAppWxBridge(base: String) -> String {
     return """
     (function () {
       if (window.wx && window.wx.__chris) return;
-      var BASE = "\(b)", REQUEST_SEQ = 0, REQUESTS = {};
+      var APP_ID = __XINGYAN_APP_ID__;
+      var STORAGE = __XINGYAN_STORAGE_SEED__ || {};
+      var SAFE_TOP = __XINGYAN_SAFE_TOP__ || 0;
+      var SAFE_BOTTOM = __XINGYAN_SAFE_BOTTOM__ || 0;
+      var BASE = "\(b)", REQUEST_SEQ = 0, REQUESTS = {}, RUNTIME_SEQ = 0, RUNTIMES = {};
+      var APP_SHOW_LISTENERS = [], APP_HIDE_LISTENERS = [];
       function post(o) { try { window.webkit.messageHandlers.wx.postMessage(o); } catch (e) { } }
       function abs(u) { return /^https?:/i.test(u) ? u : (BASE + (u.charAt(0) === '/' ? u : '/' + u)); }
+      function local(u) {
+        try { return new URL(String(u || ''), window.location.href).href; }
+        catch (e) { return String(u || ''); }
+      }
+      function parse(v, fallback) {
+        try { return JSON.parse(v); } catch (e) { return fallback; }
+      }
+      function runtimeCall(action, payload, options, method) {
+        var id = 'x' + (++RUNTIME_SEQ);
+        RUNTIMES[id] = { options: options || {}, method: method || action };
+        try {
+          window.webkit.messageHandlers.wxRuntime.postMessage({
+            id: id,
+            action: action,
+            payload: payload || {}
+          });
+        } catch (e) {
+          delete RUNTIMES[id];
+          if (options && options.fail) options.fail({ errMsg: String(e) });
+          if (options && options.complete) options.complete({ errMsg: String(e) });
+        }
+        return id;
+      }
+      window.__xingyanRuntimeResolve = function (id, result) {
+        var item = RUNTIMES[id];
+        if (!item) return;
+        delete RUNTIMES[id];
+        var response = result || {};
+        if (!response.errMsg) {
+          response.errMsg = item.method + (response.ok === false ? ':fail' : ':ok');
+        }
+        var o = item.options || {};
+        if (response.ok !== false) {
+          if (o.success) o.success(response);
+        } else if (o.fail) {
+          o.fail(response);
+        }
+        if (o.complete) o.complete(response);
+      };
+      window.__xingyanAppLifecycle = function (kind) {
+        var list = kind === 'hide' ? APP_HIDE_LISTENERS : APP_SHOW_LISTENERS;
+        list.forEach(function (cb) { try { cb({}); } catch (e) { } });
+      };
       window.__chrisRequestResolve = function (id, text) {
         var item = REQUESTS[id];
         if (!item) return;
@@ -1097,16 +2120,46 @@ func miniAppWxBridge(base: String) -> String {
         hideLoading: function () { },
         showModal: function (o) {
           o = o || {};
-          var ok = window.confirm(((o.title || '') + '\\n' + (o.content || '')).trim());
-          if (ok && o.success) o.success({ confirm: true, cancel: false });
-          else if (!ok && o.fail) o.fail({ confirm: false, cancel: true });
+          runtimeCall('showModal', {
+            title: String(o.title || ''),
+            content: String(o.content || ''),
+            showCancel: o.showCancel !== false,
+            confirmText: String(o.confirmText || '确定'),
+            cancelText: String(o.cancelText || '取消')
+          }, o, 'showModal');
         },
         vibrateShort: function () { post({ fn: 'vibrate' }); },
-        vibrateLong: function () { post({ fn: 'vibrate' }); },
-        setStorageSync: function (k, v) { try { localStorage.setItem('wx_' + k, JSON.stringify(v)); } catch (e) { } },
-        getStorageSync: function (k) { try { var s = localStorage.getItem('wx_' + k); return s == null ? '' : JSON.parse(s); } catch (e) { return ''; } },
-        removeStorageSync: function (k) { try { localStorage.removeItem('wx_' + k); } catch (e) { } },
-        clearStorageSync: function () { try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('wx_') === 0) localStorage.removeItem(k); }); } catch (e) { } },
+        vibrateLong: function (o) { runtimeCall('vibrateLong', {}, o, 'vibrateLong'); },
+        setStorageSync: function (k, v) {
+          var key = String(k || '');
+          var raw = JSON.stringify(v);
+          if (raw === undefined) raw = 'null';
+          var next = Object.assign({}, STORAGE);
+          next[key] = raw;
+          var size = 0;
+          Object.keys(next).forEach(function (name) {
+            size += (name.length + String(next[name] || '').length) * 2;
+          });
+          if (size > 10 * 1024 * 1024) {
+            throw new Error('setStorageSync:fail storage limit exceeded');
+          }
+          STORAGE = next;
+          runtimeCall('storageSet', { key: key, value: raw }, null, 'setStorage');
+        },
+        getStorageSync: function (k) {
+          var key = String(k || '');
+          if (!Object.prototype.hasOwnProperty.call(STORAGE, key)) return '';
+          return parse(STORAGE[key], '');
+        },
+        removeStorageSync: function (k) {
+          var key = String(k || '');
+          delete STORAGE[key];
+          runtimeCall('storageRemove', { key: key }, null, 'removeStorage');
+        },
+        clearStorageSync: function () {
+          STORAGE = {};
+          runtimeCall('storageClear', {}, null, 'clearStorage');
+        },
         setStorage: function (o) {
           try { api.setStorageSync(o && o.key, o && o.data); if (o && o.success) o.success({ errMsg: 'setStorage:ok' }); }
           catch (e) { if (o && o.fail) o.fail({ errMsg: String(e) }); }
@@ -1124,15 +2177,15 @@ func miniAppWxBridge(base: String) -> String {
           catch (e) { if (o && o.fail) o.fail({ errMsg: String(e) }); }
         },
         getStorageInfoSync: function () {
-          var keys = [], size = 0;
-          try {
-            Object.keys(localStorage).forEach(function (k) {
-              if (k.indexOf('wx_') !== 0) return;
-              keys.push(k.slice(3));
-              size += String(localStorage.getItem(k) || '').length;
-            });
-          } catch (e) { }
-          return { keys: keys, currentSize: Math.ceil(size / 1024), limitSize: 10240 };
+          var keys = Object.keys(STORAGE), size = 0;
+          keys.forEach(function (k) {
+            size += (k.length + String(STORAGE[k] || '').length) * 2;
+          });
+          return {
+            keys: keys,
+            currentSize: Math.ceil(size / 1024),
+            limitSize: 10240
+          };
         },
         request: function (o) {
           o = o || {};
@@ -1155,9 +2208,16 @@ func miniAppWxBridge(base: String) -> String {
         getSystemInfoSync: function () {
           return { platform: 'ios', brand: 'Apple', model: 'iPhone', system: 'iOS',
                    windowWidth: window.innerWidth, windowHeight: window.innerHeight,
-                   pixelRatio: window.devicePixelRatio || 2, statusBarHeight: 0,
-                   screenWidth: window.innerWidth, screenHeight: window.innerHeight,
-                   safeArea: { top: 0, bottom: 0, left: 0, right: 0 } };
+                   pixelRatio: window.devicePixelRatio || 2,
+                   statusBarHeight: SAFE_TOP,
+                   screenWidth: (window.screen && screen.width) || window.innerWidth,
+                   screenHeight: (window.screen && screen.height) || window.innerHeight,
+                   safeArea: {
+                     top: SAFE_TOP,
+                     bottom: Math.max(0, window.innerHeight - SAFE_BOTTOM),
+                     left: 0,
+                     right: window.innerWidth
+                   } };
         },
         getSystemInfo: function (o) {
           setTimeout(function () { if (o && o.success) o.success(api.getSystemInfoSync()); }, 0);
@@ -1174,14 +2234,20 @@ func miniAppWxBridge(base: String) -> String {
           return { SDKVersion: '3.0.0', language: 'zh_CN', version: '1.0.0' };
         },
         getNetworkType: function (o) {
-          var type = navigator.onLine ? 'wifi' : 'none';
+          var online = typeof navigator === 'undefined'
+            ? true
+            : navigator.onLine !== false;
+          var type = online ? 'wifi' : 'none';
           setTimeout(function () { if (o && o.success) o.success({ networkType: type }); }, 0);
         },
         onNetworkStatusChange: function (cb) {
           if (typeof cb !== 'function') return;
           api.__networkListeners = api.__networkListeners || [];
           api.__networkListeners.push(cb);
-          cb({ isConnected: navigator.onLine, networkType: navigator.onLine ? 'wifi' : 'none' });
+          var online = typeof navigator === 'undefined'
+            ? true
+            : navigator.onLine !== false;
+          cb({ isConnected: online, networkType: online ? 'wifi' : 'none' });
         },
         offNetworkStatusChange: function (cb) {
           api.__networkListeners = (api.__networkListeners || []).filter(function (x) { return x !== cb; });
@@ -1189,45 +2255,101 @@ func miniAppWxBridge(base: String) -> String {
         canIUse: function (name) { return !!(name && api[name]); },
         nextTick: function (cb) { setTimeout(cb || function () { }, 0); },
         getMenuButtonBoundingClientRect: function () {
-          return { top: 6, bottom: 38, left: window.innerWidth - 60, right: window.innerWidth - 10,
+          return { top: SAFE_TOP + 6, bottom: SAFE_TOP + 38,
+                   left: window.innerWidth - 60, right: window.innerWidth - 10,
                    width: 50, height: 32 };
         },
         pageScrollTo: function (o) {
           window.scrollTo({ top: (o && o.scrollTop) || 0, behavior: 'smooth' });
         },
         setClipboardData: function (o) {
-          post({ fn: 'clipboard', text: String((o && o.data) || '') });
-          if (o && o.success) o.success({ errMsg: 'setClipboardData:ok' });
+          o = o || {};
+          runtimeCall('setClipboardData', {
+            data: String(o.data || '')
+          }, o, 'setClipboardData');
+        },
+        getClipboardData: function (o) {
+          runtimeCall('getClipboardData', {}, o || {}, 'getClipboardData');
         },
         getAccountInfoSync: function () {
-          return { miniProgram: { appId: 'chris-miniapp', envVersion: 'release' } };
+          return { miniProgram: { appId: APP_ID, envVersion: 'release' } };
         },
         reportAnalytics: function () { },
-        getLaunchOptionsSync: function () { return { scene: 1001, query: {}, path: '' }; },
+        getLaunchOptionsSync: function () {
+          var query = {};
+          try {
+            new URLSearchParams(window.location.search).forEach(function (v, k) {
+              query[k] = v;
+            });
+          } catch (e) { }
+          return { scene: 1001, query: query, path: window.location.pathname };
+        },
         getEnterOptionsSync: function () { return api.getLaunchOptionsSync(); },
         showShareMenu: function () { }, hideShareMenu: function () { },
-        onShareAppMessage: function () { }, onShow: function () { }, onHide: function () { },
+        onShareAppMessage: function () { },
+        onShow: function (cb) {
+          if (typeof cb === 'function') APP_SHOW_LISTENERS.push(cb);
+        },
+        onHide: function (cb) {
+          if (typeof cb === 'function') APP_HIDE_LISTENERS.push(cb);
+        },
         onError: function () { }, onUnhandledRejection: function () { },
-        shareAppMessage: function () { post({ fn: 'share' }); },
+        onAppShow: function (cb) {
+          if (typeof cb === 'function') APP_SHOW_LISTENERS.push(cb);
+        },
+        onAppHide: function (cb) {
+          if (typeof cb === 'function') APP_HIDE_LISTENERS.push(cb);
+        },
+        offAppShow: function (cb) {
+          APP_SHOW_LISTENERS = APP_SHOW_LISTENERS.filter(function (x) { return x !== cb; });
+        },
+        offAppHide: function (cb) {
+          APP_HIDE_LISTENERS = APP_HIDE_LISTENERS.filter(function (x) { return x !== cb; });
+        },
+        shareAppMessage: function (o) {
+          o = o || {};
+          runtimeCall('share', {
+            title: String(o.title || ''),
+            path: String(o.path || '')
+          }, o, 'shareAppMessage');
+        },
+        loadSubpackage: function (o) {
+          o = o || {};
+          runtimeCall('loadSubpackage', {
+            name: String(o.name || '')
+          }, o, 'loadSubpackage');
+        },
+        makePhoneCall: function (o) {
+          o = o || {};
+          runtimeCall('makePhoneCall', {
+            phoneNumber: String(o.phoneNumber || '')
+          }, o, 'makePhoneCall');
+        },
+        setKeepScreenOn: function (o) {
+          o = o || {};
+          runtimeCall('setKeepScreenOn', {
+            keepScreenOn: !!o.keepScreenOn
+          }, o, 'setKeepScreenOn');
+        },
         exitMiniProgram: function () { post({ fn: 'exit' }); },
         navigateTo: function (o) {
           if (!o || !o.url) return;
-          window.location.href = abs(o.url);
+          window.location.href = local(o.url);
           if (o.success) o.success({ errMsg: 'navigateTo:ok' });
         },
         redirectTo: function (o) {
           if (!o || !o.url) return;
-          window.location.replace(abs(o.url));
+          window.location.replace(local(o.url));
           if (o.success) o.success({ errMsg: 'redirectTo:ok' });
         },
         reLaunch: function (o) {
           if (!o || !o.url) return;
-          window.location.replace(abs(o.url));
+          window.location.replace(local(o.url));
           if (o.success) o.success({ errMsg: 'reLaunch:ok' });
         },
         switchTab: function (o) {
           if (!o || !o.url) return;
-          window.location.href = abs(o.url);
+          window.location.href = local(o.url);
           if (o.success) o.success({ errMsg: 'switchTab:ok' });
         },
         navigateBack: function (o) {

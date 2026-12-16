@@ -3,6 +3,7 @@ import UIKit
 import XingyanMiniAppFeature
 
 typealias MiniApp = XingyanMiniAppFeature.MiniApp
+typealias MiniAppCatalogPage = XingyanMiniAppFeature.MiniAppCatalogPage
 typealias MiniAppShare = XingyanMiniAppFeature.MiniAppShare
 typealias MiniAppRecentStore = XingyanMiniAppFeature.MiniAppRecentStore
 typealias MiniAppArtwork = XingyanMiniAppFeature.MiniAppArtwork
@@ -49,6 +50,20 @@ final class MiniAppFeatureHostAdapter: XingyanMiniAppFeature.MiniAppFeatureHost 
 
     func miniApps(kind: String) async -> [MiniApp] {
         await API.shared.miniApps(kind: kind)
+    }
+
+    func miniAppsPage(kind: String,
+                      category: String,
+                      query: String,
+                      page: Int,
+                      pageSize: Int) async -> MiniAppCatalogPage {
+        await API.shared.miniAppsPage(
+            kind: kind,
+            category: category,
+            query: query,
+            page: page,
+            pageSize: pageSize
+        )
     }
 
     func assetURL(_ path: String) -> URL? {

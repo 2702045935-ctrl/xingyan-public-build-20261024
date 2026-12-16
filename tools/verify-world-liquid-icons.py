@@ -79,7 +79,8 @@ require(
 )
 require(
     "if item == .music {" in WORLD
-    and "ListenView(onLeave: { dismiss() })" in WORLD
+    and "case .music: ListenView()" in WORLD
+    and "ListenView(onLeave: { dismiss() })" not in WORLD
     and "if sendMode {\n            libraryBody" in MUSIC
     and "} else {\n            playerOnlyBody" in MUSIC
     and "sendMode || player.current == nil" not in MUSIC,

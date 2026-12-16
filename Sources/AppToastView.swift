@@ -41,6 +41,16 @@ struct AppToastNotice: Identifiable, Equatable {
 
     private static func inferTone(_ raw: String) -> AppToastTone {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.contains("已删除好友")
+            || text.contains("删除好友") {
+            return .destructive
+        }
+        if text.contains("已加入黑名单")
+            || text.contains("加入黑名单")
+            || text.contains("拉黑")
+            || text.contains("已被对方拒收") {
+            return .warning
+        }
         let warningHints = [
             "失败", "错误", "无法", "不能", "没保存", "未保存", "请重试",
             "暂未保存", "failed", "error", "couldn't", "unable", "try again",

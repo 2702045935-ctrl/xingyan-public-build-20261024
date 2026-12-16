@@ -5,6 +5,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
 APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
+CONTACTS = (ROOT / "Sources" / "ContactsView.swift").read_text(encoding="utf-8")
+GROUP = (ROOT / "Sources" / "GroupInfoView.swift").read_text(encoding="utf-8")
 PROFILE = (ROOT / "Sources" / "Profile.swift").read_text(encoding="utf-8")
 PRIVACY = (ROOT / "Sources" / "PrivacyView.swift").read_text(encoding="utf-8")
 SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
@@ -25,7 +27,7 @@ require(
     'let state = sentTo.contains(u.id) ? "requested" : (u.addState ?? rel)' in PROFILE
     and 'state == "blocked"' in PROFILE
     and 'state == "blocked_by_peer" || state == "banned"' in PROFILE
-    and 'disabledResultChip(Tr("已屏蔽"))' in PROFILE
+    and 'disabledResultChip(Tr("已加入黑名单"))' in PROFILE
     and 'disabledResultChip(Tr("暂时无法添加"))' in PROFILE,
     "blocked and unavailable accounts must not show an add-friend action",
 )
@@ -63,7 +65,7 @@ require(
     and "private var peerIsBlockedByMe: Bool" in (
         ROOT / "Sources" / "ChatDetailView.swift"
     ).read_text(encoding="utf-8")
-    and "peerBlockedByMe || app.isFriendBlocked(peerId)" in (
+    and "!peerId.isEmpty && app.isFriendBlocked(peerId)" in (
         ROOT / "Sources" / "ChatDetailView.swift"
     ).read_text(encoding="utf-8")
     and "if !peerIsBlockedByMe" in (
@@ -83,6 +85,20 @@ require(
     and "requestId: groupCreateRequestId" in PROFILE
     and "requestId: String = UUID().uuidString" in API,
     "friend requests, accept and group creation must be idempotent operations",
+)
+require(
+    "async function relationshipGuardAcrossShards" in SERVER
+    and "if (!guard || !guard.available)" in SERVER
+    and "if (guard.blockedByOwner)" in SERVER
+    and "if (guard.blockedByPeer)" in SERVER
+    and "deleted: edge.friendState === 'deleted'" in SERVER
+    and "app.isFriendBlocked(u.id)" in CONTACTS
+    and "app.isFriendBlocked(peer.id)" in GROUP
+    and "peerBlockedByMe" not in (
+        ROOT / "Sources" / "ChatDetailView.swift"
+    ).read_text(encoding="utf-8"),
+    "all host surfaces must share one authoritative block decision and the "
+    "server must fail closed across shards",
 )
 
 print("friend-block-semantics: passed")

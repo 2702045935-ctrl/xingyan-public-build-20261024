@@ -24,7 +24,6 @@ struct HarmonyLoginView: View {
 
     @State private var showPhone = false
     @State private var showPassword = false
-    @State private var showPair = false
     @State private var showRegister = false
     @State private var showReset = false
     @State private var showUnban = false
@@ -126,9 +125,6 @@ struct HarmonyLoginView: View {
                 }
             }
                 .environmentObject(app)
-        }
-        .sheet(isPresented: $showPair) {
-            PairSheet()
         }
         .sheet(isPresented: $showPassword) {
             AccountLoginSheet(mode: .password)
@@ -770,7 +766,7 @@ struct HarmonyLoginView: View {
     }
 
     private func loginWithWechat() {
-        showPair = true
+        message = Tr("微信登录暂未开通，请使用手机号、账号密码或通过 Apple 登录")
     }
 
     private func startAppleLogin() {

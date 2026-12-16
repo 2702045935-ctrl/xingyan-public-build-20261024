@@ -79,11 +79,14 @@ require(
     "payments, verification and failure states keep their feedback",
 )
 require(
-    "confirmDelete" not in CONTACTS
-    and "closeMore { removeFriend() }" in CONTACTS
-    and 'app.show(Tr("已删除联系人"))' not in CONTACTS
+    "@State private var confirmRemove = false" in CONTACTS
+    and 'title: Tr("删除好友？")' in CONTACTS
+    and "closeMore { confirmRemove = true }" in CONTACTS
+    and 'Tr("已删除好友")' in CONTACTS
+    and "tone: .destructive" in CONTACTS
     and 'Tr("删除失败，已恢复：")' in CONTACTS,
-    "contact deletion must commit directly while preserving failure feedback",
+    "friend deletion must require one destructive confirmation, then show "
+    "one success or recovery notice",
 )
 require(
     "pendingDeleteMoment" not in COVER
@@ -95,9 +98,10 @@ require(
 )
 require(
     "pendingRemoveFriend" not in PROFILE
-    and 'app.show(Tr("已删除联系人"))' not in PROFILE
+    and 'Tr("已删除好友")' not in PROFILE
     and "confirmClearFriends = true" in PROFILE,
-    "friend removal must stay quiet while bulk friend clearing keeps its safeguard",
+    "bulk friend clearing must keep its confirmation without adding a second "
+    "removal vocabulary",
 )
 
 require(

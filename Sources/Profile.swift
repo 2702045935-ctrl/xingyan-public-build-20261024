@@ -1393,7 +1393,7 @@ struct AddFriendView: View {
         } else if state == "blocked" {
             HStack(spacing: 5) {
                 UnreadDot(size: 7, border: C.cardBg)
-                disabledResultChip(Tr("已屏蔽"))
+                disabledResultChip(Tr("已加入黑名单"))
             }
         } else if state == "blocked_by_peer" || state == "banned" {
             disabledResultChip(Tr("暂时无法添加"))
@@ -1939,16 +1939,17 @@ struct FriendPermSheet: View {
                         PanelRow(
                             symbol: "hand.raised.slash.fill",
                             colors: PanelTint.blue,
-                            title: Tr("解除屏蔽"),
-                            subtitle: Tr("解除后，此联系人可以再次给你打电话和发送消息。")
+                            title: Tr("移出黑名单"),
+                            subtitle: Tr("恢复接收消息和查看朋友圈")
                         ) {
                             setBlocked(false)
                         }
                     } else {
-                        PanelDangerRow(
+                        PanelRow(
                             symbol: "hand.raised.fill",
-                            title: Tr("屏蔽联系人"),
-                            subtitle: Tr("不再接收对方消息，对方也无法查看你的朋友圈")
+                            colors: PanelTint.gray,
+                            title: Tr("加入黑名单"),
+                            subtitle: Tr("阻止对方发消息并隐藏你的朋友圈")
                         ) {
                             confirmBlock = true
                         }
@@ -1957,7 +1958,7 @@ struct FriendPermSheet: View {
             }
             .padding(.horizontal, 16)
 
-            Text(Tr("屏蔽后，此联系人将无法给你打电话或发送消息。"))
+            Text(Tr("对方将无法给你发消息，也看不到你的朋友圈。聊天记录会保留。"))
                 .font(pf(12.5))
                 .foregroundColor(C.subLabel)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -1986,10 +1987,10 @@ struct FriendPermSheet: View {
         .overlay {
             if confirmBlock {
                 PanelConfirmDialog(
-                    title: Tr("屏蔽联系人？"),
-                    okText: Tr("屏蔽联系人"),
+                    title: Tr("加入黑名单？"),
+                    okText: Tr("加入黑名单"),
                     danger: true,
-                    message: Tr("被屏蔽的联系人将无法给你打电话或发送消息。聊天记录会保留。"),
+                    message: Tr("对方将无法给你发消息，也看不到你的朋友圈。聊天记录会保留。"),
                     symbol: "hand.raised.fill",
                     onOk: {
                         confirmBlock = false
@@ -2018,10 +2019,10 @@ struct FriendPermSheet: View {
         .frame(height: 52)
     }
 
-    private func save() {
+    private func save(previousBlocked: Bool? = nil) {
         let oldNoMoments = noMoments
         let oldHideMine = hideMine
-        let oldBlocked = blocked
+        let oldBlocked = previousBlocked ?? blocked
         Task {
             let saved = await API.shared.setFriendMeta(userId: user.id, block: blocked,
                                                        noMoments: noMoments, hideMyMoments: hideMine)
@@ -2029,6 +2030,10 @@ struct FriendPermSheet: View {
                 noMoments = oldNoMoments
                 hideMine = oldHideMine
                 blocked = oldBlocked
+                app.applyFriendBlocked(
+                    userId: user.id,
+                    blocked: oldBlocked
+                )
                 app.show(Tr("没保存上，再试一次"))
                 return
             }
@@ -2040,7 +2045,10 @@ struct FriendPermSheet: View {
             }
             await onSaved()
             if blocked != oldBlocked {
-                app.show(blocked ? Tr("已屏蔽") : Tr("已解除屏蔽"))
+                app.show(
+                    blocked ? Tr("已加入黑名单") : Tr("已移出黑名单"),
+                    tone: blocked ? .warning : .success
+                )
             } else {
                 app.show(Tr("朋友权限已保存"))
             }
@@ -2049,8 +2057,10 @@ struct FriendPermSheet: View {
 
     private func setBlocked(_ value: Bool) {
         guard blocked != value else { return }
+        let previous = blocked
         blocked = value
-        save()
+        app.applyFriendBlocked(userId: user.id, blocked: value)
+        save(previousBlocked: previous)
     }
 }
 

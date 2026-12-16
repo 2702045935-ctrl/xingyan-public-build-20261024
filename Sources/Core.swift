@@ -1277,13 +1277,7 @@ final class ImageStore {
     private let lock = NSLock()
     private var memoryObserver: NSObjectProtocol?
     private var prefetchInFlight = Set<String>()
-    private let prefetchQueue: OperationQueue = {
-        let queue = OperationQueue()
-        queue.name = "com.chris.chatnative.image-prefetch"
-        queue.qualityOfService = .utility
-        queue.maxConcurrentOperationCount = 2
-        return queue
-    }()
+    private var imageTasks: [String: Task<UIImage?, Never>] = [:]
 
     private init() {
         let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
@@ -1438,37 +1432,83 @@ final class ImageStore {
         }
     }
 
+    /// One shared loader for preheated rows, incoming bubbles and gallery
+    /// tiles. It paints from memory/disk first, otherwise downloads once and
+    /// fans the decoded image out to every waiting cell.
+    func loadImage(_ path: String, maxSide: CGFloat = 720) async -> UIImage? {
+        let stable = ImageCacheKey.stablePath(path)
+        guard !stable.isEmpty else { return nil }
+        if let hit = getBestAvailable(path) { return hit }
+        lock.lock()
+        if let existing = imageTasks[stable] {
+            lock.unlock()
+            return await existing.value
+        }
+        let task = Task.detached(priority: .userInitiated) { [weak self] () -> UIImage? in
+            guard let self else { return nil }
+            if let hit = self.getBestAvailable(path) { return hit }
+            let cachedData = self.diskRead(stable) ?? LocalStore.read(stable)
+            if let cachedData,
+               let image = RemoteImage.downsampled(cachedData, maxSide: maxSide) {
+                self.put(stable, image)
+                return image
+            }
+            guard !Task.isCancelled,
+                  let url = API.shared.assetURL(path),
+                  let remote = try? await API.shared.imageData(url),
+                  !Task.isCancelled,
+                  let image = RemoteImage.downsampled(remote, maxSide: maxSide)
+            else { return nil }
+            self.put(stable, image)
+            if let display = image.resizedJPEG(maxSide: 720, quality: 0.82) {
+                self.diskWrite(stable, display)
+                LocalStore.keep(stable, data: display)
+            }
+            if let thumbData = image.resizedJPEG(maxSide: 360, quality: 0.72),
+               let thumb = UIImage(data: thumbData) {
+                self.put(stable + "#chat-thumb", thumb)
+                self.diskWrite(stable + "#chat-thumb", thumbData)
+            }
+            return image
+        }
+        imageTasks[stable] = task
+        lock.unlock()
+        let image = await task.value
+        lock.lock()
+        imageTasks.removeValue(forKey: stable)
+        lock.unlock()
+        return image
+    }
+
     func prefetchImage(_ path: String, maxSide: CGFloat = 720) {
         let stable = ImageCacheKey.stablePath(path)
-        guard !stable.isEmpty else { return }
-        let previewKey = stable + "#preview-720"
-        if getBestAvailable(stable) != nil { return }
+        guard !stable.isEmpty, getBestAvailable(path) == nil else { return }
         lock.lock()
-        guard prefetchInFlight.insert(stable).inserted else {
+        guard !prefetchInFlight.contains(stable),
+              imageTasks[stable] == nil,
+              prefetchInFlight.count < 6 else {
             lock.unlock()
             return
         }
+        prefetchInFlight.insert(stable)
         lock.unlock()
-        prefetchQueue.addOperation { [weak self] in
+        Task.detached(priority: .utility) { [weak self] in
+            _ = await self?.loadImage(path, maxSide: maxSide)
             guard let self else { return }
-            defer {
-                self.lock.lock()
-                self.prefetchInFlight.remove(stable)
-                self.lock.unlock()
-            }
-            if self.get(previewKey) != nil { return }
-            guard let data = self.diskRead(stable)
-                    ?? LocalStore.read(stable),
-                  let image = RemoteImage.downsampled(data, maxSide: maxSide)
-            else { return }
-            self.put(previewKey, image)
+            self.lock.lock()
+            self.prefetchInFlight.remove(stable)
+            self.lock.unlock()
         }
     }
 
     func clear() {
         lock.lock(); defer { lock.unlock() }
+        let pending = Array(imageTasks.values)
+        imageTasks.removeAll()
+        prefetchInFlight.removeAll()
         cache.removeAll(keepingCapacity: false)
         avatarCache.removeAll(keepingCapacity: false)
+        pending.forEach { $0.cancel() }
         bytes = 0
         avatarBytes = 0
         if let d = diskDir {

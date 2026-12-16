@@ -24,7 +24,9 @@ async function main() {
         username: 'state_replay',
         nickname: 'State replay',
         password: 'test123456',
-        requestKey: 'same-state-request'
+        requestKey: 'same-state-request',
+        appleSub: 'apple-sub-persisted',
+        appleEmail: 'relay@privaterelay.appleid.com'
       }
     ));
     const replayResults = await Promise.all(sameRequest);
@@ -67,6 +69,8 @@ async function main() {
       requestKey: 'same-state-request'
     });
     assert.equal(resumed.user.id, replayResults[0].user.id);
+    assert.equal(resumed.user.appleSub, 'apple-sub-persisted');
+    assert.equal(resumed.user.authProvider, 'apple');
 
     const database = new DatabaseSync(registrationDatabaseFile(dataDir), { readOnly: true });
     const active = database.prepare(`

@@ -10,6 +10,11 @@ public protocol MiniAppFeatureHost: AnyObject {
     var authToken: String { get }
 
     func miniApps(kind: String) async -> [MiniApp]
+    func miniAppsPage(kind: String,
+                      category: String,
+                      query: String,
+                      page: Int,
+                      pageSize: Int) async -> MiniAppCatalogPage
     func assetURL(_ path: String) -> URL?
     func assetData(_ url: URL) async throws -> Data
     func gameScore(_ game: String, _ score: Int) async
@@ -76,6 +81,20 @@ final class API {
 
     func miniApps(kind: String = "") async -> [MiniApp] {
         await MiniAppFeatureBridge.shared.host?.miniApps(kind: kind) ?? []
+    }
+
+    func miniAppsPage(kind: String,
+                      category: String,
+                      query: String,
+                      page: Int,
+                      pageSize: Int) async -> MiniAppCatalogPage {
+        await MiniAppFeatureBridge.shared.host?.miniAppsPage(
+            kind: kind,
+            category: category,
+            query: query,
+            page: page,
+            pageSize: pageSize
+        ) ?? MiniAppCatalogPage(page: page, pageSize: pageSize)
     }
 
     func assetURL(_ path: String) -> URL? {
@@ -183,6 +202,10 @@ private final class MiniAppImageStore {
 
     func put(_ key: String, _ image: UIImage) {
         memory.setObject(image, forKey: key as NSString)
+    }
+
+    func trimMemory() {
+        memory.removeAllObjects()
     }
 
     func getBestAvailable(_ path: String) -> UIImage? {
@@ -555,6 +578,54 @@ struct GameWindowCapsule: View {
 
 final class WebBox: ObservableObject {
     weak var web: WKWebView?
+    @Published var loadError = ""
+    @Published var progress = 0.0
+    @Published var retryCount = 0
+
+    func markLoaded() {
+        progress = 1
+        loadError = ""
+    }
+
+    func report(_ error: Error) {
+        loadError = error.localizedDescription
+    }
+
+    func reportProcessTerminated() {
+        retryCount += 1
+        progress = 0.12
+        loadError = ""
+    }
+
+    func reload() {
+        loadError = ""
+        progress = 0.12
+        web?.reload()
+    }
+
+    func goBack() -> Bool {
+        guard let web, web.canGoBack else { return false }
+        web.goBack()
+        return true
+    }
+
+    func lifecycle(show: Bool) {
+        let kind = show ? "show" : "hide"
+        web?.evaluateJavaScript(
+            "window.__xingyanAppLifecycle && window.__xingyanAppLifecycle('\(kind)');"
+        )
+    }
+
+    func purgeMemory() {
+        MiniAppImageStore.shared.trimMemory()
+        web?.evaluateJavaScript("""
+        try {
+          document.querySelectorAll('video,audio').forEach(function (node) {
+            if (!node.paused) node.pause();
+          });
+        } catch (e) {}
+        """)
+    }
 
     func shutdown() {
         guard let web else { return }

@@ -2174,8 +2174,15 @@ struct DirectChatInfoView: View {
 
     @State private var showChatTheme = false
     @State private var friendMeta: API.FriendMeta?
+    @State private var confirmBlock = false
+    @State private var confirmRemove = false
 
     @State private var sysPage: SysPage? = nil
+
+    private var isBlocked: Bool {
+        guard let peer else { return false }
+        return app.isFriendBlocked(peer.id)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -2218,7 +2225,47 @@ struct DirectChatInfoView: View {
                 peer = try? await API.shared.user(id: other)
             }
             if let id = peer?.id {
-                friendMeta = try? await API.shared.friendMeta(userId: id)
+                if let loaded = try? await API.shared.friendMeta(userId: id) {
+                    friendMeta = loaded
+                    if loaded.block != nil {
+                        app.applyFriendBlocked(
+                            userId: id,
+                            blocked: loaded.block == true
+                        )
+                    }
+                }
+            }
+        }
+        .overlay {
+            if confirmBlock {
+                PanelConfirmDialog(
+                    title: Tr("加入黑名单？"),
+                    okText: Tr("加入黑名单"),
+                    danger: true,
+                    message: Tr("对方将无法给你发消息，也看不到你的朋友圈。聊天记录会保留。"),
+                    symbol: "hand.raised.fill",
+                    onOk: {
+                        confirmBlock = false
+                        setBlocked(true)
+                    },
+                    onCancel: { confirmBlock = false }
+                )
+            }
+        }
+        .overlay {
+            if confirmRemove {
+                PanelConfirmDialog(
+                    title: Tr("删除好友？"),
+                    okText: Tr("删除好友"),
+                    danger: true,
+                    message: Tr("删除后将解除好友关系并移除本机会话，之后需要重新添加。"),
+                    symbol: "person.badge.minus",
+                    onOk: {
+                        confirmRemove = false
+                        removeFriend()
+                    },
+                    onCancel: { confirmRemove = false }
+                )
             }
         }
 
@@ -2273,7 +2320,7 @@ struct DirectChatInfoView: View {
 
     private var directInfoNativeItems: [NativeStaticItem] {
         let statusNeeded = chat.sysTeam != true
-            && (peer?.banned == true || friendMeta?.block == true)
+            && (peer?.banned == true || isBlocked)
         if chat.sysTeam == true {
             return [
                 NativeStaticItem(id: "peer",
@@ -2285,13 +2332,13 @@ struct DirectChatInfoView: View {
             NativeStaticItem(id: "peer",
                              signature: "\(peer?.id ?? "")-\(peer?.name ?? "")-\(peer?.avatarPath ?? "")-\(peer?.username ?? "")"),
             NativeStaticItem(id: "relationship",
-                             signature: "\(statusNeeded)-\(peer?.banned == true)-\(friendMeta?.block == true)-\(relationshipStatusDetail)"),
+                             signature: "\(statusNeeded)-\(peer?.banned == true)-\(isBlocked)-\(relationshipStatusDetail)"),
             NativeStaticItem(id: "chat-settings-title", signature: Tr("聊天设置") + Lang.code),
             NativeStaticItem(id: "switches", signature: "\(pinned)-\(muted)-\(peer?.relation ?? "")"),
             NativeStaticItem(id: "chat-tools-title", signature: Tr("聊天工具") + Lang.code),
             NativeStaticItem(id: "tools", signature: "\(chat.id)-\(peer?.id ?? "")-\(Lang.code)"),
             NativeStaticItem(id: "other-title", signature: Tr("其他") + Lang.code),
-            NativeStaticItem(id: "danger", signature: "\(peer?.relation ?? "")-\(friendMeta?.block == true)")
+            NativeStaticItem(id: "danger", signature: "\(peer?.relation ?? "")-\(isBlocked)")
         ]
     }
 
@@ -2304,7 +2351,7 @@ struct DirectChatInfoView: View {
                 .padding(.top, 6)
         case "relationship":
             if chat.sysTeam != true,
-               peer?.banned == true || friendMeta?.block == true {
+               peer?.banned == true || isBlocked {
                 relationshipStatusCard
                     .padding(.horizontal, 16)
             }
@@ -2339,7 +2386,7 @@ struct DirectChatInfoView: View {
     private var relationshipStatusCard: some View {
         GroupCard {
             HStack(alignment: .top, spacing: 12) {
-                Image(systemName: friendMeta?.block == true
+                Image(systemName: isBlocked
                       ? "hand.raised.fill"
                       : "exclamationmark.shield.fill")
                     .font(.system(size: 17, weight: .semibold))
@@ -2347,7 +2394,7 @@ struct DirectChatInfoView: View {
                     .frame(width: 34, height: 34)
                     .background(C.red.opacity(0.10), in: Circle())
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(friendMeta?.block == true ? Tr("已屏蔽") : Tr("账号已被封禁"))
+                    Text(isBlocked ? Tr("已加入黑名单") : Tr("账号已被封禁"))
                         .font(pf(15.5, .semibold))
                         .foregroundColor(C.label)
                     Text(relationshipStatusDetail)
@@ -2364,8 +2411,8 @@ struct DirectChatInfoView: View {
     }
 
     private var relationshipStatusDetail: String {
-        if friendMeta?.block == true {
-            return Tr("此联系人无法给你打电话或发送消息。点按以解除屏蔽。")
+        if isBlocked {
+            return Tr("你已阻止对方发消息并隐藏朋友圈。可在下方移出黑名单。")
         }
         let reason = peer?.banReason?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return reason.isEmpty ? Tr("该账号已被管理员封禁，暂时无法正常聊天。")
@@ -2601,29 +2648,30 @@ struct DirectChatInfoView: View {
         VStack(alignment: .leading, spacing: 10) {
             GroupCard {
                 if peer != nil {
-                    if friendMeta?.block == true {
+                    if isBlocked {
                         safetyActionRow(
                             symbol: "hand.raised.slash.fill",
-                            title: Tr("解除屏蔽"),
-                            subtitle: Tr("解除后，此联系人可以再次给你打电话和发送消息。"),
+                            title: Tr("移出黑名单"),
+                            subtitle: Tr("恢复接收消息和查看朋友圈"),
                             destructive: false
                         ) { setBlocked(false) }
                     } else {
                         safetyActionRow(
                             symbol: "hand.raised.fill",
-                            title: Tr("屏蔽联系人"),
-                            subtitle: Tr("屏蔽后，此联系人将无法给你打电话或发送消息。"),
-                            destructive: true
-                        ) { setBlocked(true) }
+                            title: Tr("加入黑名单"),
+                            subtitle: Tr("阻止对方发消息并隐藏你的朋友圈"),
+                            destructive: false,
+                            tone: AppSemanticColor.warning
+                        ) { confirmBlock = true }
                     }
                     if peer?.relation == "friend" {
                         ChatInfoDivider(inset: 58)
                         safetyActionRow(
                             symbol: "person.badge.minus",
-                            title: Tr("删除联系人"),
-                            subtitle: Tr("从通讯录删除此联系人，并清理本机聊天入口。"),
+                            title: Tr("删除好友"),
+                            subtitle: Tr("解除好友关系并从通讯录移除"),
                             destructive: true
-                        ) { removeFriend() }
+                        ) { confirmRemove = true }
                     }
                     ChatInfoDivider(inset: 58)
                 }
@@ -2636,11 +2684,12 @@ struct DirectChatInfoView: View {
 
     private func safetyActionRow(symbol: String, title: String, subtitle: String,
                                  destructive: Bool,
+                                 tone: Color? = nil,
                                  action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            let tint = destructive
+            let tint = tone ?? (destructive
                 ? AppSemanticColor.danger
-                : AppSemanticColor.accent
+                : AppSemanticColor.accent)
             HStack(spacing: 12) {
                 Image(systemName: symbol)
                     .font(.system(size: 14.5, weight: .semibold))
@@ -2670,17 +2719,26 @@ struct DirectChatInfoView: View {
 
     private func setBlocked(_ value: Bool) {
         guard let id = peer?.id else { return }
+        let previousBlocked = isBlocked
         let previous = friendMeta
         var optimistic = friendMeta ?? API.FriendMeta()
         optimistic.block = value
         friendMeta = optimistic
+        app.applyFriendBlocked(userId: id, blocked: value)
         Task {
             if await API.shared.setFriendMeta(userId: id, block: value) {
-                app.show(value ? Tr("已屏蔽") : Tr("已解除屏蔽"))
+                app.show(
+                    value ? Tr("已加入黑名单") : Tr("已移出黑名单"),
+                    tone: value ? .warning : .success
+                )
                 await app.loadContacts()
                 await app.loadChats()
             } else {
                 friendMeta = previous
+                app.applyFriendBlocked(
+                    userId: id,
+                    blocked: previousBlocked
+                )
                 app.show(Tr("没保存上，再试一次"))
             }
         }
@@ -2688,18 +2746,25 @@ struct DirectChatInfoView: View {
 
     private func removeFriend() {
         guard let id = peer?.id else { return }
+        let removedChatIds = app.chats.filter {
+            ($0.type ?? "direct") == "direct"
+                && ($0.memberIds ?? []).contains(id)
+        }.map(\.id)
         Task {
             if let err = await API.shared.removeFriend(userId: id) {
                 app.show(err)
                 return
             }
             app.applyFriendRemoved(userId: id)
+            for chatId in removedChatIds {
+                app.forgetChatHistory(chatId, notify: false)
+            }
             await app.loadContacts()
             await app.loadChats()
             app.returnToChatsList()
             dismiss()
             onExitChat()
-            app.show(Tr("已删除联系人"))
+            app.show(Tr("已删除好友"), tone: .destructive)
         }
     }
 

@@ -29,7 +29,7 @@ require(
         ROOT / "Sources" / "Panels.swift"
     ).read_text(encoding="utf-8")
     and ".scaleEffect(focused ?" not in COMPOSER
-    and "composerFocusScale * voiceHoldScale" in COMPOSER
+    and "composerFocusScale * composerSendScale * voiceHoldScale" in COMPOSER
     and "@State private var voiceHoldScale: CGFloat = 1" in CHAT
     and "private func animateVoiceHold(_ pressed: Bool)" in CHAT
     and ".clipShape(composerDockShape)" in COMPOSER

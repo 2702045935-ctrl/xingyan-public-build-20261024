@@ -28,12 +28,19 @@ struct NativeNavMenuButton: UIViewRepresentable {
     let items: [NativeNavMenuAction]
     var showsGlassBackground = true
 
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+
     func makeUIView(context: Context) -> NativeNavMenuControl {
         let button = NativeNavMenuControl()
-        button.showsMenuAsPrimaryAction = true
-        button.changesSelectionAsPrimaryAction = false
         button.accessibilityLabel = title
         button.accessibilityHint = Tr("轻点打开菜单")
+        button.onOpen = { [weak coordinator = context.coordinator,
+                           weak button] in
+            guard let button else { return }
+            coordinator?.present(from: button)
+        }
         return button
     }
 
@@ -45,24 +52,75 @@ struct NativeNavMenuButton: UIViewRepresentable {
         configuration.preferredSymbolConfigurationForImage =
             UIImage.SymbolConfiguration(pointSize: 20, weight: .medium)
         button.configuration = configuration
+        button.menuItems = items
         button.accessibilityLabel = title
         button.accessibilityHint = Tr("轻点打开菜单")
         button.setGlassBackground(showsGlassBackground)
-        button.menu = UIMenu(
-            title: "",
-            // 使用紧凑的原生竖向菜单，贴着标题宽度收口，不拉出系统大卡右侧空白。
-            preferredElementSize: .small,
-            children: items.map { item in
-                UIAction(
-                    title: item.title,
-                    image: UIImage(systemName: item.symbol),
-                    identifier: UIAction.Identifier(item.id),
-                    attributes: item.destructive ? [.destructive] : []
-                ) { _ in
-                    item.action()
+    }
+
+    static func dismantleUIView(_ button: NativeNavMenuControl,
+                                coordinator: Coordinator) {
+        button.onOpen = nil
+        coordinator.dismissImmediately()
+    }
+
+    final class Coordinator {
+        private weak var presentedMenu: NativeNavMenuViewController?
+
+        func present(from button: NativeNavMenuControl) {
+            guard presentedMenu == nil,
+                  let window = button.window,
+                  let root = window.rootViewController else {
+                return
+            }
+            let presenter = Self.topPresenter(from: root)
+            let anchor = presenter.view.convert(button.bounds, from: button)
+            let controller = NativeNavMenuViewController(
+                items: button.menuItems,
+                anchorRect: anchor,
+                interfaceStyle: button.traitCollection.userInterfaceStyle
+            )
+            controller.sourceView = button
+            controller.onDismiss = { [weak self, weak button] in
+                self?.presentedMenu = nil
+                if let button {
+                    UIAccessibility.post(
+                        notification: .layoutChanged,
+                        argument: button
+                    )
                 }
             }
-        )
+            presentedMenu = controller
+            controller.modalPresentationStyle = .overFullScreen
+            controller.modalTransitionStyle = .crossDissolve
+            presenter.present(controller, animated: false) {
+                controller.animateInIfNeeded()
+            }
+        }
+
+        func dismissImmediately() {
+            guard let menu = presentedMenu else { return }
+            menu.dismiss(animated: false)
+        }
+
+        private static func topPresenter(
+            from controller: UIViewController
+        ) -> UIViewController {
+            var current = controller
+            while let presented = current.presentedViewController,
+                  !presented.isBeingDismissed {
+                current = presented
+            }
+            if let navigation = current as? UINavigationController,
+               let visible = navigation.visibleViewController {
+                return topPresenter(from: visible)
+            }
+            if let tab = current as? UITabBarController,
+               let selected = tab.selectedViewController {
+                return topPresenter(from: selected)
+            }
+            return current
+        }
     }
 }
 
@@ -95,6 +153,8 @@ private enum NativeNavMenuGlyph {
 final class NativeNavMenuControl: UIButton {
     private let glassView = UIVisualEffectView(effect: nil)
     private var wantsGlass = false
+    var menuItems: [NativeNavMenuAction] = []
+    var onOpen: (() -> Void)?
 
     override var isHighlighted: Bool {
         didSet {
@@ -119,11 +179,18 @@ final class NativeNavMenuControl: UIButton {
         glassView.clipsToBounds = true
         glassView.layer.cornerCurve = .continuous
         insertSubview(glassView, at: 0)
+        addTarget(self, action: #selector(openMenu), for: .touchUpInside)
         updateGlassEffect()
     }
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    @objc private func openMenu() {
+        guard isEnabled, !menuItems.isEmpty else { return }
+        SystemHaptics.light()
+        onOpen?()
     }
 
     func setGlassBackground(_ enabled: Bool) {
@@ -141,9 +208,12 @@ final class NativeNavMenuControl: UIButton {
         sendSubviewToBack(glassView)
     }
 
-    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+    override func traitCollectionDidChange(
+        _ previousTraitCollection: UITraitCollection?
+    ) {
         super.traitCollectionDidChange(previousTraitCollection)
-        if previousTraitCollection?.userInterfaceStyle != traitCollection.userInterfaceStyle {
+        if previousTraitCollection?.userInterfaceStyle
+            != traitCollection.userInterfaceStyle {
             updateGlassEffect()
         }
     }
@@ -156,6 +226,491 @@ final class NativeNavMenuControl: UIButton {
         glassView.effect = nativeSystemGlassEffect(
             interactive: true,
             dark: traitCollection.userInterfaceStyle == .dark
+        )
+    }
+}
+
+private final class NativeNavMenuViewController: UIViewController,
+                                               UIGestureRecognizerDelegate {
+    private let items: [NativeNavMenuAction]
+    private let anchorRect: CGRect
+    private let preferredInterfaceStyle: UIUserInterfaceStyle
+    private let reduceMotion = UIAccessibility.isReduceMotionEnabled
+    private let reduceTransparency =
+        UIAccessibility.isReduceTransparencyEnabled
+
+    private let dimView = UIView()
+    private let cardView = UIView()
+    private let glassView = UIVisualEffectView(effect: nil)
+    private let veilView = UIView()
+    private let borderView = UIView()
+    private let contentView = UIView()
+    private var rows: [NativeNavMenuRowButton] = []
+    private var separators: [UIView] = []
+    private var rowHeight: CGFloat = 44
+    private var cardWidth: CGFloat = 156
+    private var intrinsicCardWidth: CGFloat = 148
+    private var cardHeight: CGFloat = 0
+
+    private var didAnimateIn = false
+    private var isDismissing = false
+    weak var sourceView: UIView?
+    var onDismiss: (() -> Void)?
+
+    init(items: [NativeNavMenuAction],
+         anchorRect: CGRect,
+         interfaceStyle: UIUserInterfaceStyle) {
+        self.items = items
+        self.anchorRect = anchorRect
+        self.preferredInterfaceStyle = interfaceStyle
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .clear
+        view.isOpaque = false
+        view.overrideUserInterfaceStyle = preferredInterfaceStyle
+
+        dimView.backgroundColor = .black
+        dimView.alpha = 0
+        let tap = UITapGestureRecognizer(
+            target: self,
+            action: #selector(dimTapped)
+        )
+        tap.delegate = self
+        dimView.addGestureRecognizer(tap)
+        view.addSubview(dimView)
+
+        cardView.backgroundColor = .clear
+        cardView.layer.cornerRadius = 18
+        cardView.layer.cornerCurve = .continuous
+        cardView.layer.shadowColor = UIColor.black.cgColor
+        cardView.layer.shadowOpacity =
+            traitCollection.userInterfaceStyle == .dark ? 0.32 : 0.14
+        cardView.layer.shadowRadius = 22
+        cardView.layer.shadowOffset = CGSize(width: 0, height: 10)
+        cardView.layer.shouldRasterize = false
+        view.addSubview(cardView)
+
+        glassView.isUserInteractionEnabled = false
+        glassView.clipsToBounds = true
+        glassView.layer.cornerRadius = 18
+        glassView.layer.cornerCurve = .continuous
+        cardView.addSubview(glassView)
+
+        veilView.isUserInteractionEnabled = false
+        veilView.clipsToBounds = true
+        veilView.layer.cornerRadius = 18
+        veilView.layer.cornerCurve = .continuous
+        cardView.addSubview(veilView)
+
+        borderView.isUserInteractionEnabled = false
+        borderView.layer.cornerRadius = 18
+        borderView.layer.cornerCurve = .continuous
+        borderView.layer.borderWidth = 0.6
+        cardView.addSubview(borderView)
+
+        contentView.isUserInteractionEnabled = true
+        cardView.addSubview(contentView)
+
+        buildRows()
+        updateAppearance()
+        view.accessibilityViewIsModal = true
+        cardView.accessibilityViewIsModal = true
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        dimView.frame = view.bounds
+        layoutCard()
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        animateInIfNeeded()
+    }
+
+    func animateInIfNeeded() {
+        guard viewIfLoaded?.window != nil, !didAnimateIn else { return }
+        didAnimateIn = true
+        let targetDim = traitCollection.userInterfaceStyle == .dark
+            ? 0.12
+            : 0.055
+        if reduceMotion {
+            cardView.alpha = 0
+            cardView.transform = .identity
+            UIView.animate(withDuration: 0.12,
+                           delay: 0,
+                           options: [.beginFromCurrentState, .curveEaseOut]) {
+                self.cardView.alpha = 1
+                self.dimView.alpha = targetDim
+            } completion: { _ in
+                self.announceMenu()
+            }
+            return
+        }
+
+        cardView.alpha = 0
+        cardView.transform = CGAffineTransform(scaleX: 0.92, y: 0.92)
+            .translatedBy(x: 8, y: -8)
+        UIView.animate(
+            withDuration: 0.34,
+            delay: 0,
+            usingSpringWithDamping: 0.80,
+            initialSpringVelocity: 0.24,
+            options: [.beginFromCurrentState, .allowUserInteraction]
+        ) {
+            self.cardView.alpha = 1
+            self.cardView.transform = .identity
+            self.dimView.alpha = targetDim
+        } completion: { _ in
+            self.announceMenu()
+        }
+    }
+
+    func dismiss(animated: Bool = true, completion: (() -> Void)? = nil) {
+        guard !isDismissing else { return }
+        isDismissing = true
+        let finish: () -> Void = { [weak self] in
+            let onDismiss = self?.onDismiss
+            onDismiss?()
+            completion?()
+        }
+        guard animated, !reduceMotion else {
+            presentingViewController?.dismiss(animated: false,
+                                              completion: finish)
+            return
+        }
+        UIView.animate(
+            withDuration: 0.15,
+            delay: 0,
+            options: [.beginFromCurrentState, .curveEaseIn]
+        ) {
+            self.cardView.alpha = 0
+            self.cardView.transform = CGAffineTransform(
+                scaleX: 0.95,
+                y: 0.95
+            ).translatedBy(x: 4, y: -3)
+            self.dimView.alpha = 0
+        } completion: { _ in
+            self.presentingViewController?.dismiss(animated: false,
+                                                   completion: finish)
+        }
+    }
+
+    override func accessibilityPerformEscape() -> Bool {
+        dismiss()
+        return true
+    }
+
+    override func traitCollectionDidChange(
+        _ previousTraitCollection: UITraitCollection?
+    ) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        if previousTraitCollection?.userInterfaceStyle
+            != traitCollection.userInterfaceStyle {
+            updateAppearance()
+        }
+    }
+
+    private func buildRows() {
+        let titleFont = NativeNavMenuTypography.titleFont
+        let longest = items.map {
+            ($0.title as NSString).size(withAttributes: [.font: titleFont]).width
+        }.max() ?? 0
+        intrinsicCardWidth = max(148, ceil(longest + 64))
+        rowHeight = max(
+            44,
+            ceil(titleFont.lineHeight + 14)
+        )
+        let separatorHeight = 1 / max(2, UIScreen.main.scale)
+        cardHeight = 8
+            + rowHeight * CGFloat(items.count)
+            + separatorHeight * CGFloat(max(0, items.count - 1))
+
+        for (index, item) in items.enumerated() {
+            let row = NativeNavMenuRowButton(
+                item: item,
+                font: titleFont,
+                reduceMotion: reduceMotion
+            )
+            row.addAction(UIAction { [weak self] _ in
+                self?.activate(item)
+            }, for: .touchUpInside)
+            contentView.addSubview(row)
+            rows.append(row)
+
+            if index < items.count - 1 {
+                let separator = UIView()
+                separator.isUserInteractionEnabled = false
+                contentView.addSubview(separator)
+                separators.append(separator)
+            }
+        }
+    }
+
+    private func layoutCard() {
+        let bounds = view.bounds
+        guard bounds.width > 0, bounds.height > 0 else { return }
+        let safe = view.safeAreaInsets
+        let sideMargin: CGFloat = 12
+        let verticalGap: CGFloat = 7
+        let anchor = sourceView.flatMap { source -> CGRect? in
+            guard source.window != nil else { return nil }
+            return view.convert(source.bounds, from: source)
+        } ?? anchorRect
+        cardWidth = min(
+            max(148, bounds.width - safe.left - safe.right - sideMargin * 2),
+            min(224, intrinsicCardWidth)
+        )
+
+        let rightEdge = min(
+            bounds.width - safe.right - sideMargin,
+            max(safe.left + sideMargin + cardWidth, anchor.maxX)
+        )
+        let x = max(
+            safe.left + sideMargin,
+            min(rightEdge - cardWidth,
+                bounds.width - safe.right - sideMargin - cardWidth)
+        )
+
+        let maximalY = bounds.height - safe.bottom - sideMargin - cardHeight
+        let belowY = anchor.maxY + verticalGap
+        let aboveY = anchor.minY - verticalGap - cardHeight
+        let y: CGFloat
+        if belowY <= maximalY {
+            y = max(safe.top + sideMargin, belowY)
+        } else if aboveY >= safe.top + sideMargin {
+            y = aboveY
+        } else {
+            y = max(safe.top + sideMargin, min(belowY, maximalY))
+        }
+
+        cardView.frame = CGRect(x: x, y: y, width: cardWidth, height: cardHeight)
+        glassView.frame = cardView.bounds
+        veilView.frame = cardView.bounds
+        borderView.frame = cardView.bounds
+        contentView.frame = cardView.bounds
+        cardView.layer.shadowPath = UIBezierPath(
+            roundedRect: cardView.bounds,
+            cornerRadius: 18
+        ).cgPath
+
+        let separatorHeight = 1 / max(2, UIScreen.main.scale)
+        var cursorY: CGFloat = 4
+        for (index, row) in rows.enumerated() {
+            row.frame = CGRect(
+                x: 4,
+                y: cursorY,
+                width: cardWidth - 8,
+                height: rowHeight
+            )
+            cursorY += rowHeight
+            if index < separators.count {
+                separators[index].frame = CGRect(
+                    x: 43,
+                    y: cursorY,
+                    width: max(0, cardWidth - 55),
+                    height: separatorHeight
+                )
+                cursorY += separatorHeight
+            }
+        }
+    }
+
+    private func updateAppearance() {
+        let dark = traitCollection.userInterfaceStyle == .dark
+        dimView.backgroundColor = .black
+        cardView.layer.shadowOpacity = dark ? 0.32 : 0.14
+        glassView.isHidden = reduceTransparency
+        if reduceTransparency {
+            cardView.backgroundColor = .secondarySystemGroupedBackground
+            veilView.backgroundColor = .clear
+            glassView.effect = nil
+        } else {
+            cardView.backgroundColor = .clear
+            glassView.effect = nativeSystemGlassEffect(
+                interactive: true,
+                dark: dark
+            )
+            veilView.backgroundColor = dark
+                ? UIColor(hex: 0x080A0C).withAlphaComponent(0.22)
+                : UIColor.white.withAlphaComponent(0.045)
+        }
+        borderView.layer.borderColor = (
+            dark
+                ? UIColor.white.withAlphaComponent(0.13)
+                : UIColor.black.withAlphaComponent(0.075)
+        ).cgColor
+        let separatorColor = UIColor.separator.withAlphaComponent(
+            dark ? 0.38 : 0.42
+        )
+        separators.forEach { $0.backgroundColor = separatorColor }
+    }
+
+    private func activate(_ item: NativeNavMenuAction) {
+        SystemHaptics.selection()
+        dismiss(animated: true) {
+            item.action()
+        }
+    }
+
+    @objc private func dimTapped() {
+        dismiss()
+    }
+
+    func gestureRecognizer(
+        _ gestureRecognizer: UIGestureRecognizer,
+        shouldReceive touch: UITouch
+    ) -> Bool {
+        !cardView.frame.contains(touch.location(in: view))
+    }
+
+    private func announceMenu() {
+        guard !rows.isEmpty else { return }
+        UIAccessibility.post(notification: .screenChanged,
+                             argument: rows[0])
+    }
+}
+
+private enum NativeNavMenuTypography {
+    static var titleFont: UIFont {
+        let base = UIFont.systemFont(ofSize: 15.5, weight: .medium)
+        return UIFontMetrics(forTextStyle: .body).scaledFont(
+            for: base,
+            maximumPointSize: 22
+        )
+    }
+}
+
+private final class NativeNavMenuRowButton: UIButton {
+    private let iconView = UIImageView()
+    private let titleTextLabel = UILabel()
+    private let highlightView = UIView()
+    private let reduceMotion: Bool
+
+    init(item: NativeNavMenuAction,
+         font: UIFont,
+         reduceMotion: Bool) {
+        self.reduceMotion = reduceMotion
+        super.init(frame: .zero)
+        backgroundColor = .clear
+        clipsToBounds = false
+        adjustsImageWhenHighlighted = false
+        accessibilityLabel = item.title
+        accessibilityTraits = [.button]
+        isAccessibilityElement = true
+
+        highlightView.isUserInteractionEnabled = false
+        highlightView.alpha = 0
+        highlightView.backgroundColor = UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor.white.withAlphaComponent(0.085)
+                : UIColor.black.withAlphaComponent(0.052)
+        }
+        highlightView.layer.cornerRadius = 13
+        highlightView.layer.cornerCurve = .continuous
+        addSubview(highlightView)
+
+        let pointSize = min(17, font.pointSize + 1)
+        let symbolConfiguration = UIImage.SymbolConfiguration(
+            pointSize: pointSize,
+            weight: .semibold
+        )
+        iconView.image = UIImage(
+            systemName: item.symbol,
+            withConfiguration: symbolConfiguration
+        )?.withRenderingMode(.alwaysTemplate)
+        iconView.contentMode = .scaleAspectFit
+        iconView.tintColor = item.destructive
+            ? .systemRed
+            : UIColor { traits in
+                traits.userInterfaceStyle == .dark
+                    ? UIColor(hex: 0xFFFFFF).withAlphaComponent(0.92)
+                    : UIColor(hex: 0x1C1C1E).withAlphaComponent(0.90)
+            }
+        iconView.isUserInteractionEnabled = false
+        addSubview(iconView)
+
+        titleTextLabel.text = item.title
+        titleTextLabel.font = font
+        titleTextLabel.adjustsFontForContentSizeCategory = true
+        titleTextLabel.textColor = item.destructive
+            ? .systemRed
+            : .label
+        titleTextLabel.numberOfLines = 1
+        titleTextLabel.lineBreakMode = .byTruncatingTail
+        titleTextLabel.isUserInteractionEnabled = false
+        addSubview(titleTextLabel)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override var isHighlighted: Bool {
+        didSet {
+            guard oldValue != isHighlighted else { return }
+            let active = isHighlighted
+            if reduceMotion {
+                highlightView.alpha = active ? 1 : 0
+                return
+            }
+            if active {
+                UIView.animate(
+                    withDuration: 0.065,
+                    delay: 0,
+                    options: [
+                        .beginFromCurrentState,
+                        .allowUserInteraction,
+                        .curveEaseOut
+                    ]
+                ) {
+                    self.highlightView.alpha = 1
+                    self.transform = CGAffineTransform(
+                        scaleX: 0.986,
+                        y: 0.986
+                    )
+                }
+            } else {
+                UIView.animate(
+                    withDuration: 0.26,
+                    delay: 0,
+                    usingSpringWithDamping: 0.72,
+                    initialSpringVelocity: 0.18,
+                    options: [
+                        .beginFromCurrentState,
+                        .allowUserInteraction
+                    ]
+                ) {
+                    self.highlightView.alpha = 0
+                    self.transform = .identity
+                }
+            }
+        }
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        highlightView.frame = bounds.insetBy(dx: 1, dy: 1)
+        let iconSide: CGFloat = 22
+        iconView.frame = CGRect(
+            x: 8,
+            y: floor((bounds.height - iconSide) / 2),
+            width: iconSide,
+            height: iconSide
+        )
+        let textX = iconView.frame.maxX + 9
+        titleTextLabel.frame = CGRect(
+            x: textX,
+            y: 0,
+            width: max(0, bounds.width - textX - 10),
+            height: bounds.height
         )
     }
 }

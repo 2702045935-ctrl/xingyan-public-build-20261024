@@ -63,16 +63,51 @@ require(
     "mini-app requests must not follow redirects or share browser cookies",
 )
 require(
-    "slice(0, 200)" in SERVER
-    and "硬限制为 200 个入口" in DOC
+    "const MINIAPPS_LIMIT = 20000" in SERVER
+    and "slice(0, MINIAPPS_LIMIT)" in SERVER
+    and "function miniAppCatalogPage" in SERVER
+    and "上限为 20,000 个入口" in DOC
+    and "每页最多 60 项" in DOC
     and "同一时间只运行一个" in DOC,
-    "the current catalog and single-runtime capacity must remain explicit",
+    "the paginated catalog and bounded runtime capacity must remain explicit",
 )
 require(
-    "GameRuntimeAssets.download" in MINI
+    "actor MiniAppPackageStore" in MINI
+    and "MiniAppPackageStore.shared.prepare" in MINI
+    and "prepareSubpackage" in MINI
+    and "refreshInBackground" in MINI
+    and "versions" in MINI
+    and "current.json" in MINI
+    and "SHA256.hash" in MINI
     and "Caches" not in MINI
-    and "miniapps/\\(app.id)" in MINI,
-    "mini-app packages must stay in the on-demand cache, not the IPA",
+    and "staging-" in MINI,
+    "mini-app packages must use atomic versioned caching, checksum validation, "
+    "background refresh and on-demand subpackages outside the IPA",
+)
+require(
+    "import JavaScriptCore" in MINI
+    and "protocol MiniNativeBridgeExport: JSExport" in MINI
+    and "JSContext()" in MINI
+    and "struct MiniNativeNode" in MINI
+    and "struct MiniNativeRuntimeView" in MINI
+    and "struct MiniNativeNodeView" in MINI
+    and "struct MiniNativeStyleModifier" in MINI
+    and "window.App = function" in MINI
+    and "options.success" in MINI
+    and "bridge.request(" in MINI
+    and "MiniNativeBridge" in MINI,
+    "new mini apps must execute through the in-app native runtime with "
+    "JavaScriptCore, native component rendering and a real native bridge",
+)
+require(
+    "public struct MiniAppCatalogPage" in MINI
+    and "miniAppsPage(" in MINI
+    and "api/miniapps?page=" in (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
+    and "nextPage = 2" in MINI
+    and "loadMoreIfNeeded" in MINI
+    and "MiniAppAppleCardPressStyle" in MINI,
+    "the catalog must page in the server and the mini-app share card must use "
+    "the unified Apple grouped-card treatment",
 )
 require(
     "static func dismantleUIView(_ webView: WKWebView," in MINI

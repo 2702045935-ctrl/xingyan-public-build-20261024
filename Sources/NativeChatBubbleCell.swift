@@ -2103,32 +2103,15 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             imageView.image = cachedChatThumbnail(for: key)
         }
         Task {
-            let cachedData = await Task.detached(priority: .userInitiated) {
-                ImageStore.shared.diskRead(key) ?? LocalStore.read(key)
-            }.value
-            var image: UIImage?
-            if let cachedData {
-                image = await Task.detached(priority: .userInitiated) {
-                    RemoteImage.downsampled(cachedData, maxSide: 720)
-                        ?? UIImage(data: cachedData)
-                }.value
-            }
-            if image == nil,
-               let url = API.shared.assetURL(path),
-               let remote = try? await API.shared.imageData(url) {
-                image = await Task.detached(priority: .userInitiated) {
-                    RemoteImage.downsampled(remote, maxSide: 720)
-                        ?? UIImage(data: remote)
-                }.value
-            }
-            guard let image else { return }
-            ImageStore.shared.put(key, image)
+            guard let image = await ImageStore.shared.loadImage(
+                path,
+                maxSide: 720
+            ) else { return }
             await MainActor.run {
                 guard self.imageToken == token,
                       self.requestedImage == key else { return }
                 self.imageView.image = image
             }
-            await persistChatImage(image, key: key)
         }
     }
 
@@ -2244,32 +2227,15 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 continue
             }
             Task {
-                let cachedData = await Task.detached(priority: .userInitiated) {
-                    ImageStore.shared.diskRead(key) ?? LocalStore.read(key)
-                }.value
-                var image: UIImage?
-                if let cachedData {
-                    image = await Task.detached(priority: .userInitiated) {
-                        RemoteImage.downsampled(cachedData, maxSide: 720)
-                            ?? UIImage(data: cachedData)
-                    }.value
-                }
-                if image == nil,
-                   let url = API.shared.assetURL(path),
-                   let remote = try? await API.shared.imageData(url) {
-                    image = await Task.detached(priority: .userInitiated) {
-                        RemoteImage.downsampled(remote, maxSide: 720)
-                            ?? UIImage(data: remote)
-                    }.value
-                }
-                guard let image else { return }
-                ImageStore.shared.put(key, image)
+                guard let image = await ImageStore.shared.loadImage(
+                    path,
+                    maxSide: 720
+                ) else { return }
                 await MainActor.run {
                     guard self.galleryToken == token,
                           index < self.galleryViews.count else { return }
                     self.galleryViews[index].image = image
                 }
-                await persistChatImage(image, key: key)
             }
         }
     }

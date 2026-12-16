@@ -7,6 +7,9 @@ APPLE = (ROOT / "Sources" / "AppleSignIn.swift").read_text(encoding="utf-8")
 LOGIN = (ROOT / "Sources" / "HarmonyLoginView.swift").read_text(encoding="utf-8")
 API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
 SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
+REGISTRATION = (
+    ROOT / "server" / "lib" / "registration-authority-worker.js"
+).read_text(encoding="utf-8")
 ENTITLEMENTS = (ROOT / "CHRISChat.entitlements").read_text(encoding="utf-8")
 BUILD = (ROOT / "mac-build.sh").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
@@ -52,8 +55,12 @@ require(
     and "audiences.includes(APPLE_BUNDLE_ID)" in SERVER
     and "payload.nonce !== nonceHex" in SERVER
     and "row.appleSub === apple.sub" in SERVER
-    and "user.appleSub = apple.sub" in SERVER,
-    "the server must verify Apple JWKS, issuer, audience, nonce and stable sub",
+    and "user.appleSub = apple.sub" in SERVER
+    and "appleSub: apple.sub" in SERVER
+    and "user.appleSub = appleSub" in REGISTRATION
+    and "user.authProvider = 'apple'" in REGISTRATION,
+    "the server must verify Apple JWKS, issuer, audience, nonce and durable "
+    "Apple sub binding across registrations",
 )
 require(
     "com.apple.developer.applesignin" in ENTITLEMENTS

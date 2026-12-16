@@ -1141,6 +1141,8 @@ enum L10n {
         "账号被管理员禁用后，可以在这里用身份证号自己解开。号码要真实合法（18 位，最后一位可能是 X）。同一张身份证只能绑定一个账号，解封动作会写进后台审计日志。": "If an admin disabled your account you can unblock it here with your ID number. It must be a real 18-digit number (the last digit may be X). One ID can only be bound to one account, and the action is written to the audit log.",
         "在已登录的设备上确认，这台设备就能进入": "Confirm on a signed-in device to continue here",
         "登录": "Sign in",
+        "微信登录": "Continue with WeChat",
+        "微信登录暂未开通，请使用手机号、账号密码或通过 Apple 登录": "WeChat login isn't available yet. Use phone, password, or Sign in with Apple.",
         "账号密码登录": "Username & password",
         "还没有账号？去注册": "No account? Sign up",
         "重新生成": "Regenerate",

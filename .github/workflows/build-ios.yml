@@ -399,6 +399,7 @@ jobs:
           node server/test/security-vault.test.js
           node server/test/browser-sync-contract.test.js
           node server/test/chat-actions.test.js
+          node server/test/miniapp-catalog.test.js
           node server/test/message-reliability.test.js
           node server/test/message-reliability-concurrency.test.js
           node server/test/message-consistency-audit.test.js
@@ -709,7 +710,8 @@ jobs:
             -emit-module-path /tmp/XingyanModules/XingyanMiniAppFeature.swiftmodule \
             -o /tmp/XingyanModules/libXingyanMiniAppFeature.a \
             Modules/MiniAppFeature/*.swift \
-            -framework SwiftUI -framework UIKit -framework Foundation -framework WebKit
+            -framework SwiftUI -framework UIKit -framework Foundation -framework WebKit \
+            -framework CryptoKit -framework JavaScriptCore
           SWIFT_OPT="-O"
           if [ "$FAST_BUILD_INPUT" = "true" ]; then
             SWIFT_OPT="$SWIFT_OPT -enable-batch-mode"
@@ -749,7 +751,8 @@ jobs:
             -framework Accelerate -framework SystemConfiguration -framework ReplayKit \
             -framework MultipeerConnectivity \
             -framework CoreGraphics -framework CoreImage -framework QuartzCore -framework OpenGLES \
-            -framework Security -framework CryptoKit -framework Contacts \
+            -framework Security -framework CryptoKit -framework JavaScriptCore \
+            -framework Contacts \
             -Xlinker -dead_strip \
             -lz -lsqlite3 -lc++ \
             -Xlinker -rpath -Xlinker @executable_path/Frameworks 2>&1 | tee /tmp/build.log

@@ -183,8 +183,13 @@ require(
     ).read_text(encoding="utf-8")
     and "WeChatMessageCard(mine: mine, showTail: showTail)" in MUSIC_SOURCE
     and "WeChatMessageCard(mine: mine, showTail: showTail)" in MALL_SOURCE
-    and "WeChatMessageCard(mine: mine, showTail: showTail)" in MINI_SOURCE,
-    "generic link, music, shop and mini-app cards must share the message bubble shell",
+    and "RoundedRectangle(cornerRadius: 20, style: .continuous)" in MINI_SOURCE
+    and "MiniAppAppleCardPressStyle()" in MINI_SOURCE
+    and "Color(uiColor: .secondarySystemGroupedBackground)" in MINI_SOURCE
+    and "WeChatMessageCard(mine: mine, showTail: showTail)"
+    not in MINI_SOURCE,
+    "link, music and shop cards keep their WeChat shell while the mini-app "
+    "share card uses the unified Apple grouped-card treatment",
 )
 require(
     "private let extraImageViews" in MEDIA_ROW

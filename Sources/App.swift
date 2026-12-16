@@ -1223,6 +1223,7 @@ final class AppState: ObservableObject {
             "提现", "充值", "余额", "到账", "订单", "验证码", "实名",
             "审核", "申诉", "冻结", "解冻", "封禁", "注销", "删除账号",
             "退出登录", "风险", "异常", "安全", "银行卡", "未成年人",
+            "黑名单", "拉黑", "删除好友", "解除好友", "屏蔽",
             "failed", "error", "cannot", "unable", "try again", "permission",
             "payment", "transfer", "refund", "verification", "security",
             "ошиб", "не удалось", "невозможно", "разреш", "платеж",

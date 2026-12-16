@@ -417,6 +417,13 @@ async function main() {
       '/api/chats/direct', { userId: bob.user.id });
     assert.equal(response.status, 200, JSON.stringify(response.data));
 
+    response = await call(base, alice.cookie, 'POST', '/api/moments', {
+      content: '拉黑方的生活圈也必须一起拦截',
+      images: []
+    });
+    assert.equal(response.status, 200, JSON.stringify(response.data));
+    const aliceMomentId = response.data.moment.id;
+
     response = await call(base, alice.cookie, 'POST', '/api/friends/meta', {
       userId: bob.user.id,
       block: true
@@ -435,8 +442,82 @@ async function main() {
         '/api/chats/' + directId + '/messages',
         { kind: 'text', content: '拉黑方消息 ' + i, clientId: 'blocked-owner-' + i });
       assert.equal(response.status, 403, JSON.stringify(response.data));
-      assert.equal(response.data.error, '你已屏蔽此联系人，无法发送消息');
+      assert.equal(response.data.error, '你已将对方加入黑名单，请先移出黑名单');
     }
+
+    for (const [account, clientId, expected] of [
+      [bob, 'ws-blocked-peer', /拒收/],
+      [alice, 'ws-blocked-owner', /加入黑名单/]
+    ]) {
+      const delivery = await openSocket(base, account.cookie);
+      try {
+        delivery.socket.send(JSON.stringify({
+          type: 'send',
+          chatId: directId,
+          kind: 'text',
+          content: 'WebSocket 不能绕过黑名单',
+          clientId
+        }));
+        const event = await waitForEvent(
+          delivery.events,
+          (item) => item.type === 'error' && item.clientId === clientId,
+          3000
+        );
+        assert.match(event.error || '', expected,
+          'WebSocket blocked send must fail with the same relationship guard: '
+            + JSON.stringify(event));
+      } finally {
+        delivery.socket.close();
+      }
+    }
+    for (const [account, targetId, expected] of [
+      [bob, alice.user.id, /拒收|黑名单/],
+      [alice, bob.user.id, /加入黑名单/]
+    ]) {
+      const delivery = await openSocket(base, account.cookie);
+      try {
+        delivery.socket.send(JSON.stringify({
+          type: 'pat',
+          chatId: directId,
+          targetId
+        }));
+        const event = await waitForEvent(
+          delivery.events,
+          (item) => item.type === 'toast'
+            && expected.test(String(item.text || '')),
+          3000
+        );
+        assert.match(event.text || '', expected);
+      } finally {
+        delivery.socket.close();
+      }
+    }
+
+    for (const [account, momentId] of [
+      [alice, friendMomentId],
+      [bob, aliceMomentId]
+    ]) {
+      response = await call(base, account.cookie, 'GET',
+        '/api/moments/' + momentId);
+      assert.equal(response.status, 403,
+        'blocked moment detail bypass: ' + JSON.stringify(response.data));
+      response = await call(base, account.cookie, 'POST',
+        '/api/moments/' + momentId + '/like', {});
+      assert.equal(response.status, 403,
+        'blocked moment like bypass: ' + JSON.stringify(response.data));
+      response = await call(base, account.cookie, 'POST',
+        '/api/moments/' + momentId + '/comments', {
+          content: '拉黑后不应还能评论'
+        });
+      assert.equal(response.status, 403,
+        'blocked moment comment bypass: ' + JSON.stringify(response.data));
+    }
+    response = await call(base, bob.cookie, 'POST', '/api/friends/request', {
+      username: alice.user.username,
+      message: '拉黑后不应绕过申请'
+    });
+    assert.equal(response.status, 403,
+      'blocked friend request bypass: ' + JSON.stringify(response.data));
 
     response = await call(base, alice.cookie, 'POST', '/api/friends/meta', {
       userId: bob.user.id,
@@ -448,6 +529,14 @@ async function main() {
       { kind: 'text', content: '移出黑名单后恢复发送' });
     assert.equal(response.status, 200,
       '移出黑名单后消息没有恢复：' + JSON.stringify(response.data));
+    response = await call(base, alice.cookie, 'GET',
+      '/api/moments/' + friendMomentId);
+    assert.equal(response.status, 200,
+      '移出黑名单后生活圈没有恢复：' + JSON.stringify(response.data));
+    response = await call(base, bob.cookie, 'GET',
+      '/api/moments/' + aliceMomentId);
+    assert.equal(response.status, 200,
+      '移出黑名单后对方生活圈没有恢复：' + JSON.stringify(response.data));
 
     response = await call(base, bob.cookie, 'DELETE',
       '/api/chats/' + directId + '?clear=1');
@@ -684,6 +773,16 @@ async function main() {
         '对方删除好友后仍可发送：' + JSON.stringify(response.data));
       assert.match(response.data.error || '', /已解除好友关系/);
     }
+    response = await call(base, bob.cookie, 'POST', '/api/chats/direct', {
+      userId: alice.user.id
+    });
+    assert.equal(response.status, 403,
+      'deleted friend chat reopen bypass: ' + JSON.stringify(response.data));
+    assert.match(response.data.error || '', /已解除好友关系/);
+    response = await call(base, bob.cookie, 'POST',
+      '/api/chats/' + directId + '/show', {});
+    assert.equal(response.status, 403,
+      'deleted friend chat unhide bypass: ' + JSON.stringify(response.data));
     response = await call(base, alice.cookie, 'GET', '/api/contacts');
     assert.equal(response.status, 200, JSON.stringify(response.data));
     assert.ok(!(response.data.friends || []).some((friend) => friend.id === bob.user.id),

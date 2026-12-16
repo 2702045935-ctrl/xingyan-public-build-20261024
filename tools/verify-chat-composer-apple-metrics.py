@@ -49,17 +49,21 @@ require(
 )
 require(
     "@State private var composerFocusScale: CGFloat = 1" in CHAT
+    and "@State private var composerSendScale: CGFloat = 1" in CHAT
     and "private func animateComposerFocus(_ focused: Bool)" in CHAT
-    and "composerFocusScale = focused ? 0.955 : 0.982" in CHAT
-    and "response: focused ? 0.40 : 0.30" in CHAT
-    and "dampingFraction: focused ? 0.50 : 0.76" in CHAT
-    and "voiceHoldScale = pressed ? 0.962 : 1" in CHAT
-    and "dampingFraction: 0.50" in CHAT
-    and "response: 0.36" in CHAT
-    and "dampingFraction: 0.72" in CHAT
-    and "composerFocusScale * voiceHoldScale" in CHAT,
+    and "composerFocusScale = focused ? 0.920 : 0.966" in CHAT
+    and "response: focused ? 0.46 : 0.36" in CHAT
+    and "dampingFraction: focused ? 0.28 : 0.42" in CHAT
+    and "voiceHoldScale = pressed ? 0.920 : 1" in CHAT
+    and "dampingFraction: 0.28" in CHAT
+    and "response: 0.46" in CHAT
+    and "private func animateComposerSend()" in CHAT
+    and "composerSendScale = 0.915" in CHAT
+    and "dampingFraction: 0.26" in CHAT
+    and "response: 0.50" in CHAT
+    and "composerFocusScale * composerSendScale * voiceHoldScale" in CHAT,
     "the whole glass composer must use a short compression and native spring "
-    "rebound on focus and blur",
+    "rebound on focus, blur, voice hold and send",
 )
 require(
     "func xHitExpansion(" in DESIGN
@@ -76,7 +80,8 @@ require(
     and "composerPlusControl" in composer_body
     and "NativeMediaGlassSurface(" not in composer_body
     and ".scaleEffect(focused ?" not in composer_body
-    and "composerFocusScale * voiceHoldScale" in composer_body
+    and "composerFocusScale * composerSendScale * voiceHoldScale"
+    in composer_body
     and "NativeComposerFrostedMaterial()" not in composer_body
     and 'Image(systemName: "arrow.up")' in composer_body
     and "composerDockShape.stroke(" not in composer_body,

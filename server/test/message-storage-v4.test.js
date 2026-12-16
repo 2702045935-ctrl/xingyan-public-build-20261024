@@ -58,6 +58,15 @@ try {
   assert.strictEqual(earliest.length, 500);
   assert.strictEqual(earliest[0].seq, 1);
   assert.ok(earliest[0].content.includes('V4 compact history'));
+  const archivedTarget = store.messageById(chatId, 'm_v4_000200');
+  assert.ok(archivedTarget && archivedTarget.seq === 200,
+    'recall lookup must find messages outside the hot cache');
+  store.syncMessages(chatId, [
+    Object.assign({}, archivedTarget, { recalled: true })
+  ]);
+  const recalledArchived = store.messageById(chatId, 'm_v4_000200');
+  assert.strictEqual(recalledArchived && recalledArchived.recalled, true,
+    'recall state must persist through the archived overlay');
 
   const changed = page.length
     ? Object.assign({}, store.messagesAfter(chatId, 99, 1, 0)[0], { recalled: true })

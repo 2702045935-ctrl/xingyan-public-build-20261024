@@ -4570,15 +4570,71 @@ private struct StarredPayload: Decodable {
     }
 
     func miniApps(kind: String = "") async -> [MiniApp] {
-        struct Payload: Decodable { var items: [MiniApp]? }
-        let path = kind.isEmpty ? "/api/miniapps" : "/api/miniapps?kind=\(kind)"
         let cacheKey = "catalog.miniapps." + cacheNamespace + "." + kind
-        if let p: Payload = try? await get(path, as: Payload.self),
-           let items = p.items {
-            APICatalogCache.save(items, key: cacheKey)
-            return items
+        var all: [MiniApp] = []
+        var page = 1
+        var hasMore = true
+        while hasMore && page <= 100 {
+            let result = await miniAppsPage(
+                kind: kind,
+                category: "",
+                query: "",
+                page: page,
+                pageSize: 200
+            )
+            if result.items.isEmpty { break }
+            all.append(contentsOf: result.items)
+            hasMore = result.hasMore
+            page += 1
+        }
+        if !all.isEmpty {
+            APICatalogCache.save(all, key: cacheKey)
+            return all
         }
         return APICatalogCache.load(MiniApp.self, key: cacheKey)
+    }
+
+    func miniAppsPage(kind: String = "",
+                      category: String = "",
+                      query: String = "",
+                      page: Int = 1,
+                      pageSize: Int = 60) async -> MiniAppCatalogPage {
+        let safePage = max(1, min(100_000, page))
+        let safeSize = max(1, min(100, pageSize))
+        let cleanKind = kind.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanCategory = category.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        func escape(_ value: String) -> String {
+            let denied = CharacterSet(charactersIn: "&+=?#")
+            let allowed = CharacterSet.urlQueryAllowed.subtracting(denied)
+            return value.addingPercentEncoding(withAllowedCharacters: allowed) ?? ""
+        }
+        let path = "/api/miniapps?page=\(safePage)&limit=\(safeSize)"
+            + "&kind=\(escape(cleanKind))"
+            + "&category=\(escape(cleanCategory))"
+            + "&q=\(escape(cleanQuery))"
+        if let payload = try? await get(path, as: MiniAppCatalogPage.self) {
+            if safePage == 1 && cleanKind.isEmpty
+                && cleanCategory.isEmpty && cleanQuery.isEmpty {
+                let key = "catalog.miniapps.page." + cacheNamespace
+                if let data = try? JSONEncoder().encode(payload) {
+                    UserDefaults.standard.set(data, forKey: key)
+                }
+            }
+            return payload
+        }
+        if safePage == 1 && cleanKind.isEmpty
+            && cleanCategory.isEmpty && cleanQuery.isEmpty {
+            let key = "catalog.miniapps.page." + cacheNamespace
+            if let data = UserDefaults.standard.data(forKey: key),
+               let cached = try? JSONDecoder().decode(
+                MiniAppCatalogPage.self,
+                from: data
+               ) {
+                return cached
+            }
+        }
+        return MiniAppCatalogPage(page: safePage, pageSize: safeSize)
     }
 
     func cachedMiniApps(kind: String = "") -> [MiniApp] {

@@ -316,6 +316,8 @@ function registerLegacy(input) {
 
   const salt = crypto.randomBytes(16).toString('hex');
   const passwordHash = hashPassword(row.password, salt);
+  const appleSub = String(row.appleSub || '').trim();
+  const appleEmail = String(row.appleEmail || '').trim().slice(0, 254);
   const user = {
     id: makeId('u'),
     username: String(row.username || ''),
@@ -333,6 +335,11 @@ function registerLegacy(input) {
     phoneSession: 0,
     createdAt: new Date().toISOString()
   };
+  if (appleSub) {
+    user.appleSub = appleSub;
+    user.authProvider = 'apple';
+  }
+  if (appleEmail) user.appleEmail = appleEmail;
 
   try {
     return transaction(() => {
