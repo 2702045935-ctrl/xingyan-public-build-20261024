@@ -59,15 +59,11 @@ require(
     "the StarPay row must use the dedicated high-saturation gold money icon",
 )
 require(
-    "private struct NotesBookGlyph: View" in ME
-    and "notes: item.action == \"favorites\"" in ME
-    and "NotesBookGlyph(size: 29)" in ME
-    and "Color(hex: 0x42D08B)" in ME
-    and "Color(hex: 0xF3EBDD)" in ME
-    and "Color(hex: 0x0A5F45)" in ME
-    and "Color(hex: 0xFFE08A)" in ME
-    and "ForEach(0..<3, id: \\.self)" in ME,
-    "the Notes entry must use the detailed cloth-bound book glyph",
+    'case "favorites": return "book.closed"' in ME
+    and "NotesBookGlyph(size: 29)" not in ME
+    and 'notes: item.action == "favorites"' not in ME,
+    "the Notes entry must use the same unified thin-line icon set as the "
+    "other Me page entries",
 )
 require(
     "private func meSectionTitle" in ME,

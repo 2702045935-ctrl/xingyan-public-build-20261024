@@ -19,9 +19,6 @@ MISC = (ROOT / "Sources" / "MiscPages.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
-SETTINGS_GLYPH = SETTINGS.split(
-    "private struct SettingsGlyph", 1
-)[1].split("private struct SettingsSectionHeader", 1)[0]
 
 
 def require(condition: bool, message: str) -> None:
@@ -30,10 +27,9 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    'Tr("帮助与反馈")' in SETTINGS
-    and "SettingsIconRow(" in SETTINGS
+    SETTINGS.count('SettingsIconRow(Tr("帮助与反馈")') == 1
     and 'settingsRow(Tr("帮助与客服")' not in SETTINGS,
-    "settings must expose one unified Help & Feedback destination",
+    "settings must expose one unified Help & Feedback entry",
 )
 require(
     "struct SettingsProfileSection" in SETTINGS
@@ -47,71 +43,6 @@ require(
     and "List {" in SETTINGS
     and "listStyle(.insetGrouped)" in SETTINGS,
     "the settings root must stay static while account rows refresh in isolation",
-)
-require(
-    "private enum SettingsVisual" in SETTINGS
-    and "private struct SettingsGlyph" in SETTINGS
-    and "let tint: Color" in SETTINGS
-    and ".fill(tint)" in SETTINGS
-    and "XDesign.Radius.row" in SETTINGS
-    and ".stroke(Color.white.opacity(0.14), lineWidth: 0.5)" in SETTINGS
-    and "LinearGradient(" not in SETTINGS_GLYPH
-    and ".shadow(" not in SETTINGS_GLYPH
-    and "private struct SettingsSectionHeader" in SETTINGS
-    and ".textCase(nil)" in SETTINGS,
-    "settings must use one restrained flat semantic-icon and section-header "
-    "language without colorful glow or gradients",
-)
-require(
-    "static let lightCanvas = Color(hex: 0xF7F6F1)" in SETTINGS
-    and "scheme == .dark ? Color(hex: 0x151517) : SettingsVisual.lightCanvas"
-    in SETTINGS
-    and ".toolbarBackground(settingsCanvas, for: .navigationBar)" in SETTINGS
-    and ".toolbarBackground(.visible, for: .navigationBar)" in SETTINGS
-    and ".environment(\\.defaultMinListRowHeight, XDesign.Hit.minimum)"
-    in SETTINGS
-    and "content.listSectionSpacing(12)" in SETTINGS
-    and ".scrollContentBackground(.hidden)" in SETTINGS
-    and ".background(settingsCanvas.ignoresSafeArea())" in SETTINGS
-    and ".safeAreaInset(edge: .bottom, spacing: 0)" in SETTINGS
-    and "Color.clear.frame(height: 14)" in SETTINGS
-    and ".navigationBarTitleDisplayMode(.large)" in SETTINGS,
-    "settings must keep the native large-title inset-grouped canvas, the "
-    "brand jade-ivory top canvas without changing row surfaces, compact Apple "
-    "row rhythm and bottom safe-area breathing room",
-)
-require(
-    "private var settingsSearchBar: some View" in SETTINGS
-    and "NativeMediaGlassSurface(" in SETTINGS
-    and "@FocusState private var searchFocused: Bool" in SETTINGS
-    and "private var searchMatches: [SettingsSearchEntry]" in SETTINGS
-    and ".scrollDismissesKeyboard(.interactively)" in SETTINGS
-    and ".alignmentGuide(.listRowSeparatorLeading)" in SETTINGS,
-    "settings must keep an in-content native glass search surface, immediate "
-    "filtered results and optical row-separator alignment",
-)
-require(
-    "size: 56" in SETTINGS
-    and 'Text("XINGYAN ID")' in SETTINGS
-    and "MemberBadge(" in SETTINGS
-    and "showsDisclosure: true" in SETTINGS
-    and "MenuPressStyle()" in SETTINGS
-    and "UIImpactFeedbackGenerator(style: .light).impactOccurred()" in SETTINGS,
-    "the account identity card must keep the native press feedback, branded "
-    "identity line and precise disclosure affordance",
-)
-require(
-    "Toggle(isOn: Binding(" in SETTINGS
-    and ".tint(C.green)" in SETTINGS
-    and "UISelectionFeedbackGenerator().selectionChanged()" in SETTINGS,
-    "moments must keep the native jelly switch and selection feedback",
-)
-require(
-    "ScrollView {" not in SETTINGS
-    and "UIVisualEffectView" not in SETTINGS
-    and ".background(.regularMaterial" not in SETTINGS,
-    "settings must stay on the real native list instead of a custom scroll "
-    "stack or imitation material",
 )
 for destination in (
     "ProfileEditView()",

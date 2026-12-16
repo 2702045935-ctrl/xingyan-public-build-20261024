@@ -423,8 +423,7 @@ struct MeView: View {
             meEntryLabel(item),
             symbol: symbol,
             colors: MeVisual.colors(for: item.action),
-            money: money,
-            notes: item.action == "favorites"
+            money: money
         )
     }
 
@@ -437,8 +436,7 @@ struct MeView: View {
         _ title: String,
         symbol: String,
         colors: [Color],
-        money: Bool = false,
-        notes: Bool = false
+        money: Bool = false
     ) -> some View {
         Label {
             Text(title)
@@ -448,8 +446,6 @@ struct MeView: View {
         } icon: {
             if money {
                 StarPayMoneyIcon(size: 29)
-            } else if notes {
-                NotesBookGlyph(size: 29)
             } else {
                 MeLineIcon(symbol: symbol, colors: colors)
             }

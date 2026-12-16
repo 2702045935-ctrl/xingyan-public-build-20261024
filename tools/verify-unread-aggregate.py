@@ -72,7 +72,13 @@ require(
     and "UnreadBadgeText.value(chat.unreadCount)" in SHEET
     and "Capsule().fill(C.red)" in SHEET
     and "frame(minWidth: 18, minHeight: 18)" in SHEET
+    and "private func aggregateAvatar(" in SHEET
+    and "GroupAvatarMosaic(" in SHEET
+    and "chat.memberIds ?? []" in SHEET
+    and 'raw.contains("/uploads/group-")' in SHEET
+    and "app.contact(for: $0)?.avatarPath" in SHEET
     and "group: isGroup" in SHEET
+    and "Avatar(\n                    path: chat.avatar ?? \"\"" not in SHEET
     and "UnreadAggregateRowButtonStyle" in SHEET
     and "configuration.isPressed" in SHEET
     and "private func aggregatePreview(" in SHEET

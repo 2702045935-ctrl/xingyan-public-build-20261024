@@ -174,14 +174,7 @@ struct UnreadAggregateSheet: View {
 
         return VStack(spacing: 0) {
             HStack(spacing: UnreadAggregateVisual.avatarGap) {
-                Avatar(
-                    path: chat.avatar ?? "",
-                    size: UnreadAggregateVisual.avatarSize,
-                    radius: UnreadAggregateVisual.avatarSize / 2,
-                    circle: true,
-                    group: isGroup,
-                    fallbackName: chat.name
-                )
+                aggregateAvatar(chat, isGroup: isGroup)
 
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 5) {
@@ -246,6 +239,46 @@ struct UnreadAggregateSheet: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(UnreadAggregateVisual.rowBackground)
         .contentShape(Rectangle())
+    }
+
+    @ViewBuilder
+    private func aggregateAvatar(
+        _ chat: Chat,
+        isGroup: Bool
+    ) -> some View {
+        let raw = (chat.avatar ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let peerId: String? = {
+            guard chat.type != "group" else { return nil }
+            let sender = chat.lastMessage?.senderId
+            return (chat.memberIds ?? []).first {
+                !$0.isEmpty && $0 != app.me?.id
+            } ?? (sender != app.me?.id ? sender : nil)
+        }()
+        let peerAvatar = peerId
+            .flatMap { app.contact(for: $0)?.avatarPath } ?? ""
+        let displayAvatar = raw.isEmpty ? peerAvatar : raw
+        let mosaic = isGroup
+            && (raw.isEmpty || raw.contains("/uploads/group-"))
+
+        if mosaic {
+            GroupAvatarMosaic(
+                chatId: chat.id,
+                memberIds: chat.memberIds ?? [],
+                size: UnreadAggregateVisual.avatarSize,
+                radius: UnreadAggregateVisual.avatarSize / 2
+            )
+        } else {
+            Avatar(
+                path: displayAvatar,
+                size: UnreadAggregateVisual.avatarSize,
+                radius: UnreadAggregateVisual.avatarSize / 2,
+                circle: true,
+                group: isGroup,
+                fallbackName: chat.name,
+                level: chat.qqLevel ?? 0
+            )
+        }
     }
 
     private func aggregatePreview(
