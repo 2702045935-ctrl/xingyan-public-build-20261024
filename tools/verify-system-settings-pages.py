@@ -63,7 +63,11 @@ require(
     "language without colorful glow or gradients",
 )
 require(
-    "scheme == .dark ? Color(hex: 0x151517) : C.luminousCanvas" in SETTINGS
+    "static let lightCanvas = Color(hex: 0xF7F6F1)" in SETTINGS
+    and "scheme == .dark ? Color(hex: 0x151517) : SettingsVisual.lightCanvas"
+    in SETTINGS
+    and ".toolbarBackground(settingsCanvas, for: .navigationBar)" in SETTINGS
+    and ".toolbarBackground(.visible, for: .navigationBar)" in SETTINGS
     and ".environment(\\.defaultMinListRowHeight, XDesign.Hit.minimum)"
     in SETTINGS
     and "content.listSectionSpacing(12)" in SETTINGS
@@ -72,8 +76,9 @@ require(
     and ".safeAreaInset(edge: .bottom, spacing: 0)" in SETTINGS
     and "Color.clear.frame(height: 14)" in SETTINGS
     and ".navigationBarTitleDisplayMode(.large)" in SETTINGS,
-    "settings must keep the native large-title inset-grouped canvas, compact "
-    "Apple row rhythm and bottom safe-area breathing room",
+    "settings must keep the native large-title inset-grouped canvas, the "
+    "brand jade-ivory top canvas without changing row surfaces, compact Apple "
+    "row rhythm and bottom safe-area breathing room",
 )
 require(
     "private var settingsSearchBar: some View" in SETTINGS

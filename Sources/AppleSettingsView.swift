@@ -9,6 +9,7 @@ private enum SettingsVisual {
     static let violet = Color.dyn(0x9A5CD6, 0xB07AE6)
     static let indigo = Color.dyn(0x5B60D8, 0x7278EB)
     static let graphite = Color.dyn(0x85858C, 0x8E8E93)
+    static let lightCanvas = Color(hex: 0xF7F6F1)
 }
 
 private struct SettingsGlyph: View {
@@ -104,7 +105,7 @@ struct AppleSettingsView: View {
     @FocusState private var searchFocused: Bool
 
     private var settingsCanvas: Color {
-        scheme == .dark ? Color(hex: 0x151517) : C.luminousCanvas
+        scheme == .dark ? Color(hex: 0x151517) : SettingsVisual.lightCanvas
     }
 
     private var trimmedSearchQuery: String {
@@ -369,6 +370,8 @@ struct AppleSettingsView: View {
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle(Tr("设置"))
         .navigationBarTitleDisplayMode(.large)
+        .toolbarBackground(settingsCanvas, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
         .hidesTabBar()
     }
 
