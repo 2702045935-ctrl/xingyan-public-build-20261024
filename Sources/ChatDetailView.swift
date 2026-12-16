@@ -4919,7 +4919,10 @@ struct ChatDetailView: View {
             },
             dragInteractionEnabled: selectMode,
             dragSelectionItemIDs: { [self] id in
-                guard selectMode, selected.contains(id) else { return [] }
+                guard selectMode else { return [] }
+                guard let hit = messages.first(where: {
+                    nativeMessageItemID($0) == id || $0.id == id
+                }), selected.contains(hit.id) else { return [] }
                 return messages
                     .filter { selected.contains($0.id) }
                     .map(\.id)

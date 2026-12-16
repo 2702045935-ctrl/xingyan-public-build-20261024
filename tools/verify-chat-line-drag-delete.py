@@ -94,7 +94,8 @@ require(
     and "@State private var messageDropTargeted = false" in CHAT
     and "dragInteractionEnabled: selectMode" in CHAT
     and "dragSelectionItemIDs: { [self] id in" in CHAT
-    and "guard selectMode, selected.contains(id) else { return [] }" in CHAT
+    and "nativeMessageItemID($0) == id || $0.id == id" in CHAT
+    and "selected.contains(hit.id) else { return [] }" in CHAT
     and "onDragStateChange: { active in" in CHAT
     and "if messageDragActive, !selected.isEmpty" in CHAT
     and "NativeMessageDropTarget(" in CHAT
