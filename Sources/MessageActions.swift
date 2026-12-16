@@ -939,6 +939,7 @@ private final class NativeMultiSelectButton: UIButton {
 
 struct NativeMessageDropTarget: UIViewRepresentable {
     let count: Int
+    let active: Bool
     let targeted: Bool
     let onTargetedChange: (Bool) -> Void
     let onDrop: ([String]) -> Void
@@ -952,6 +953,7 @@ struct NativeMessageDropTarget: UIViewRepresentable {
         view.onDrop = onDrop
         view.update(
             count: count,
+            active: active,
             targeted: targeted,
             dark: scheme == .dark,
             reduceTransparency: reduceTransparency
@@ -965,6 +967,7 @@ struct NativeMessageDropTarget: UIViewRepresentable {
         view.onDrop = onDrop
         view.update(
             count: count,
+            active: active,
             targeted: targeted,
             dark: scheme == .dark,
             reduceTransparency: reduceTransparency
@@ -1090,9 +1093,12 @@ final class NativeMessageDropTargetView: UIView, UIDropInteractionDelegate {
     }
 
     func update(count: Int,
+                active: Bool,
                 targeted: Bool,
                 dark: Bool,
                 reduceTransparency: Bool) {
+        isUserInteractionEnabled = active
+        accessibilityElementsHidden = !active
         let safeCount = max(0, count)
         countLabel.text = safeCount > 99
             ? "99+"

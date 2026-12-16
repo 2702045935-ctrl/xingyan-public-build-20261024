@@ -2468,8 +2468,13 @@ struct ChatDetailView: View {
 
     private func dropSelectedMessages(_ ids: [String]) {
         guard !multiBusy, !ids.isEmpty else { return }
-        let dropped = Set(ids)
-        guard dropped == selected else { return }
+        let knownIDs = Set(messages.map(\.id))
+        let dropped = Set(ids).intersection(knownIDs)
+        guard !dropped.isEmpty else { return }
+        selected = dropped
+        multiSummary = summarizeMultiSelection(
+            messages.filter { dropped.contains($0.id) }
+        )
         messageDropTargeted = false
         multiDelete()
     }
@@ -4041,9 +4046,10 @@ struct ChatDetailView: View {
                             onReport: { multiReport() }
                         )
 
-                        if messageDragActive, !selected.isEmpty {
+                        if !selected.isEmpty {
                             NativeMessageDropTarget(
                                 count: selected.count,
+                                active: messageDragActive,
                                 targeted: messageDropTargeted,
                                 onTargetedChange: { targeted in
                                     if messageDropTargeted != targeted {
@@ -4055,6 +4061,11 @@ struct ChatDetailView: View {
                                 }
                             )
                             .frame(width: 96, height: 96)
+                            .scaleEffect(
+                                messageDragActive ? 1 : 0.88,
+                                anchor: .bottom
+                            )
+                            .opacity(messageDragActive ? 1 : 0.72)
                             .padding(
                                 .bottom,
                                 max(14, L.safeBottom + 8) + 56 + 2
@@ -4922,10 +4933,12 @@ struct ChatDetailView: View {
                 guard selectMode else { return [] }
                 guard let hit = messages.first(where: {
                     nativeMessageItemID($0) == id || $0.id == id
-                }), selected.contains(hit.id) else { return [] }
-                return messages
+                }) else { return [] }
+                var ids = messages
                     .filter { selected.contains($0.id) }
                     .map(\.id)
+                if !ids.contains(hit.id) { ids.append(hit.id) }
+                return ids
             },
             onDragStateChange: { active in
                 if messageDragActive != active {

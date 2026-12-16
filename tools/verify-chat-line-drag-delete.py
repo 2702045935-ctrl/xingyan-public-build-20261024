@@ -83,6 +83,7 @@ require(
 )
 require(
     "let count: Int" in drop_target
+    and "let active: Bool" in drop_target
     and "let targeted: Bool" in drop_target
     and "let onDrop: ([String]) -> Void" in drop_target,
     "the native trash wrapper must bind the selected count, live target state "
@@ -95,14 +96,16 @@ require(
     and "dragInteractionEnabled: selectMode" in CHAT
     and "dragSelectionItemIDs: { [self] id in" in CHAT
     and "nativeMessageItemID($0) == id || $0.id == id" in CHAT
-    and "selected.contains(hit.id) else { return [] }" in CHAT
+    and "if !ids.contains(hit.id) { ids.append(hit.id) }" in CHAT
     and "onDragStateChange: { active in" in CHAT
-    and "if messageDragActive, !selected.isEmpty" in CHAT
+    and "if !selected.isEmpty" in CHAT
+    and "active: messageDragActive" in CHAT
     and "NativeMessageDropTarget(" in CHAT
     and ".frame(width: 96, height: 96)" in CHAT
     and "dropSelectedMessages(ids)" in CHAT
     and "private func dropSelectedMessages(_ ids: [String])" in CHAT
-    and "guard dropped == selected else { return }" in CHAT
+    and "let dropped = Set(ids).intersection(knownIDs)" in CHAT
+    and "selected = dropped" in CHAT
     and "multiDelete()" in CHAT
     and "persistDeletedMessageIds(ids)" in CHAT
     and "messages.removeAll { ids.contains($0.id) }" in CHAT
