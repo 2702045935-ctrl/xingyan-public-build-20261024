@@ -149,6 +149,61 @@ private struct NotesBookGlyph: View {
     }
 }
 
+private enum MeLineGlyph {
+    static func symbol(action: String?, label: String) -> String {
+        switch (action ?? "").lowercased() {
+        case "moments": return "camera.aperture"
+        case "works", "channels": return "play.rectangle"
+        case "cards": return "creditcard"
+        case "shop": return "bag"
+        case "service": return "headphones"
+        case "settings": return "gearshape"
+        case "stickers": return "face.smiling"
+        case "favorites": return "book.closed"
+        default:
+            let symbol = RowIcon.sf(action: action, label: label)
+            return symbol.hasSuffix(".fill")
+                ? String(symbol.dropLast(5))
+                : symbol
+        }
+    }
+}
+
+private struct MeLineIcon: View {
+    let symbol: String
+    let colors: [Color]
+
+    @Environment(\.colorScheme) private var scheme
+
+    private var outlineSymbol: String {
+        symbol.hasSuffix(".fill")
+            ? String(symbol.dropLast(5))
+            : symbol
+    }
+
+    private var lineColor: Color {
+        if scheme == .dark {
+            return colors.first ?? Color(hex: 0xF2F2F4)
+        }
+        return colors.last ?? Color(hex: 0x343840)
+    }
+
+    var body: some View {
+        Image(systemName: outlineSymbol)
+            .font(.system(size: 20, weight: .regular))
+            .symbolRenderingMode(.monochrome)
+            .foregroundStyle(lineColor.opacity(scheme == .dark ? 0.94 : 0.88))
+            .frame(width: 30, height: 30)
+            .background(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(
+                        Color.primary.opacity(scheme == .dark ? 0.07 : 0.045)
+                    )
+            )
+            .accessibilityHidden(true)
+    }
+}
+
 struct MeView: View {
     @ObservedObject private var lang = LangStore.shared
     @State private var showMyQR = false
@@ -359,7 +414,10 @@ struct MeView: View {
     }
 
     private func nativeMeItemRow(_ item: DiscoverItem) -> some View {
-        let symbol = RowIcon.sf(action: item.action, label: item.label)
+        let symbol = MeLineGlyph.symbol(
+            action: item.action,
+            label: item.label
+        )
         let money = item.action == "pay" || item.action == "paycode"
         return nativeSettingsIconRow(
             meEntryLabel(item),
@@ -393,36 +451,7 @@ struct MeView: View {
             } else if notes {
                 NotesBookGlyph(size: 29)
             } else {
-                Image(systemName: symbol)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.97))
-                    .frame(width: 29, height: 29)
-                    .background(
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .fill(
-                                LinearGradient(
-                                    colors: colors,
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                    .fill(
-                                        LinearGradient(
-                                            colors: [Color.white.opacity(0.16), .clear],
-                                            startPoint: .top,
-                                            endPoint: .center
-                                        )
-                                    )
-                                )
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                    .stroke(Color.white.opacity(0.18), lineWidth: 0.5)
-                            )
-                            .shadow(color: colors[1].opacity(0.16),
-                                    radius: 2.5, y: 1)
-                        )
+                MeLineIcon(symbol: symbol, colors: colors)
             }
         }
     }

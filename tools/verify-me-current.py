@@ -78,6 +78,20 @@ require(
     "feature rows must stay in native list rows",
 )
 require(
+    "private enum MeLineGlyph" in ME
+    and "private struct MeLineIcon: View" in ME
+    and "MeLineGlyph.symbol(\n            action: item.action,\n            label: item.label\n        )" in ME
+    and "MeLineIcon(symbol: symbol, colors: colors)" in ME
+    and "Image(systemName: outlineSymbol)" in ME
+    and ".font(.system(size: 20, weight: .regular))" in ME
+    and ".symbolRenderingMode(.monochrome)" in ME
+    and "Color.primary.opacity(scheme == .dark ? 0.07 : 0.045)" in ME
+    and ".fill(\n                                LinearGradient(" not in ME,
+    "the Me page rows must use the unified thin-line icon set instead of "
+    "colored gradient square icons while preserving the notes book and "
+    "StarPay icons",
+)
+require(
     "nativeStat(value:" not in ME,
     "the old friends/active-days/moments stats strip must be removed",
 )

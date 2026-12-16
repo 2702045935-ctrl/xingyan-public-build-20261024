@@ -2846,6 +2846,15 @@ struct MomentsView: View {
             .presentationDetents([.fraction(0.72), .large])
             .presentationDragIndicator(.hidden)
         }
+        .onReceive(
+            NotificationCenter.default.publisher(
+                for: .chrisOpenMomentComposer
+            )
+        ) { _ in
+            if !posting, HomeShortcutCenter.shared.consumeMomentComposer() {
+                openComposer()
+            }
+        }
         .modifier(MomentLikesPresenter(likes: likesSnapshot,
                                        isPresented: $showLikes))
     }
@@ -2856,6 +2865,9 @@ struct MomentsView: View {
             sentinelGone = false
             solid = false
             momentsScrollActive = false
+            if !posting, HomeShortcutCenter.shared.consumeMomentComposer() {
+                openComposer()
+            }
             coverOverride = UserDefaults.standard.string(forKey: coverOverrideKey) ?? ""
             if !coverOverride.isEmpty, !coverOverride.hasPrefix("local-"),
                coverOverride != (owner?.momentCover ?? "") {

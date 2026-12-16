@@ -31,23 +31,25 @@ require(
     and "UIBlurEffect(style: dark" in NAV
     and "struct NativeMediaGlassSurface: View" in NAV
     and "var shape: AnyShape = AnyShape(Capsule(style: .continuous))" in NAV
+    and "var liquid = false" in NAV
     and "glassEffect(" not in NAV
     and "struct NativeMediaGlassCircleBackground" in NAV,
     "viewer controls must share one native system frosted component",
 )
 legacy_material = NAV[
-    NAV.index("private var nativeMaterialSurface"):
+    NAV.index("private var usesLiquidGlass"):
     NAV.index("struct NativeMediaGlassCircleBackground")
 ]
 require(
-    "var body: some View {\n        nativeMaterialSurface\n    }" in NAV
+    "var body: some View {\n        materialSurface\n    }" in NAV
     and "NativeMediaGlassMaterial(" in legacy_material
     and "UIBlurEffect(style:" in NAV
-    and "UIGlassEffect(" not in NAV
+    and "liquid: usesLiquidGlass" in legacy_material
+    and "UIGlassEffect(" not in legacy_material
     and "LinearGradient(" not in legacy_material
     and "Color(hex: 0x080A0C)" not in legacy_material,
-    "every iOS version must use a real UIBlurEffect frosted material with one "
-    "neutral hairline and no simulated glass highlight or veil",
+    "media and general controls stay on native frosted UIBlurEffect while "
+    "only the opt-in mall capsule may request system Liquid Glass",
 )
 require(
     CORE.count("NativeMediaGlassSurface()") >= 2
@@ -121,7 +123,8 @@ require(
 )
 require(
     "GlassBackground(" not in PANELS
-    and PANELS.count("NativeMediaGlassSurface(") >= 3,
+    and PANELS.count("NativeMediaGlassSurface(") >= 3
+    and "liquid: true" not in PANELS,
     "emoji and attachment panels must use native system glass",
 )
 require(

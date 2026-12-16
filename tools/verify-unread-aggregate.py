@@ -34,6 +34,11 @@ require(
     and "if index == 0" in TAB
     and "SystemHaptics.light()" in TAB
     and "onUnreadLongPress?()" in TAB
+    and "private func installButtonPressRecognizers()" in TAB
+    and "chris.dock.button.press" in TAB
+    and "private func emitLongPressBegan(" in TAB
+    and "lastPressBeganIndex == index" in TAB
+    and "private func handleButtonDockPress(" in TAB
     and "handleDockSlide" in TAB
     and "finishDockSlide" in TAB
     and "TabBarTouchLayer(" in (
@@ -54,24 +59,33 @@ require(
 require(
     "struct UnreadAggregateSheet: View" in SHEET
     and "app.chats.filter { $0.unreadCount > 0 }" in SHEET
-    and "LazyVStack(spacing: 0)" in SHEET
-    and "RoundedRectangle(\n                                cornerRadius: 20" in SHEET
+    and "LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders])" in SHEET
+    and "private var aggregateNavigationBar: some View" in SHEET
+    and "private func aggregateSectionHeader(" in SHEET
+    and "UnreadAggregateVisual.canvas" in SHEET
+    and "UnreadAggregateVisual.rowBackground" in SHEET
+    and "static var rowBackground: Color { C.chatRowBg }" in SHEET
+    and "RoundedRectangle(" not in SHEET
     and ".presentationDetents([.fraction(0.52), .large])" in SHEET
     and ".presentationDragIndicator(.visible)" in SHEET
     and ".presentationBackgroundInteraction(\n                    .enabled(upThrough: .fraction(0.52))" in SHEET
     and "UnreadBadgeText.value(chat.unreadCount)" in SHEET
-    and "Color(uiColor: .systemRed)" in SHEET
+    and "Capsule().fill(C.red)" in SHEET
     and "frame(minWidth: 18, minHeight: 18)" in SHEET
     and "group: isGroup" in SHEET
-    and "XDesignPressStyle(scale: 0.94)" in SHEET
-    and ".xPressFeedback(" in SHEET
+    and "UnreadAggregateRowButtonStyle" in SHEET
+    and "configuration.isPressed" in SHEET
+    and "private func aggregatePreview(" in SHEET
+    and "C.red" in SHEET
     and "app.openChatViaList(selected)" in SHEET
     and "ChatUnreadKernel" not in SHEET
-    and "markChatRead" not in SHEET,
-    "the aggregate must be an Apple-style read-only inset-grouped sheet that "
-    "opens the selected conversation without mutating unread state",
+    and "markChatRead" not in SHEET
+    and "await app.loadChats()" in SHEET,
+    "the aggregate must be a WeChat-style edge-to-edge unread list with a "
+    "plain navigation bar, pinned section summary and native row hierarchy, "
+    "without an inset floating card or read-state mutation",
 )
-for phrase in ["未读消息", "没有未读消息", "所有会话都已读完"]:
+for phrase in ["未读消息", "未读会话", "没有未读消息", "所有会话都已读完"]:
     require(
         '"' + phrase + '"' in L10N and '"' + phrase + '"' in RU,
         "unread aggregate copy must be localized: " + phrase,

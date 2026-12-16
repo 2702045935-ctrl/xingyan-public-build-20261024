@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import QuartzCore
 
 private enum NativeTabBarVisual {
     static var normalInk: Color { Color.dyn(0x74787F, 0x8E8E93) }
@@ -450,6 +451,8 @@ private final class CompactDotTabBar: UITabBar, UIGestureRecognizerDelegate {
     var onLongPressEnded: ((Int) -> Void)?
 
     private var pressedDockIndex: Int?
+    private var lastPressBeganIndex: Int?
+    private var lastPressBeganAt: CFTimeInterval = 0
 
     private lazy var dockPan: UIPanGestureRecognizer = {
         let gesture = UIPanGestureRecognizer(
@@ -491,6 +494,7 @@ private final class CompactDotTabBar: UITabBar, UIGestureRecognizerDelegate {
     override func layoutSubviews() {
         super.layoutSubviews()
         updateNativeBackdropVisibility()
+        installButtonPressRecognizers()
         onLayout?()
     }
 
@@ -540,15 +544,69 @@ private final class CompactDotTabBar: UITabBar, UIGestureRecognizerDelegate {
         case .began:
             let index = dockIndex(atX: gesture.location(in: self).x)
             pressedDockIndex = index
-            if index == 0 || index == 2 {
-                onLongPressBegan?(index)
-            }
+            emitLongPressBegan(index)
         case .ended, .cancelled, .failed:
             guard let index = pressedDockIndex else { return }
             pressedDockIndex = nil
             onLongPressEnded?(index)
         default:
             break
+        }
+    }
+
+    @objc private func handleButtonDockPress(
+        _ gesture: UILongPressGestureRecognizer
+    ) {
+        switch gesture.state {
+        case .began:
+            let index = dockIndex(atX: gesture.location(in: self).x)
+            pressedDockIndex = index
+            emitLongPressBegan(index)
+        case .ended, .cancelled, .failed:
+            guard let index = pressedDockIndex else { return }
+            pressedDockIndex = nil
+            onLongPressEnded?(index)
+        default:
+            break
+        }
+    }
+
+    private func emitLongPressBegan(_ index: Int) {
+        guard index == 0 || index == 2 else { return }
+        let now = CACurrentMediaTime()
+        if lastPressBeganIndex == index,
+           now - lastPressBeganAt < 0.35 {
+            return
+        }
+        lastPressBeganIndex = index
+        lastPressBeganAt = now
+        onLongPressBegan?(index)
+    }
+
+    private func installButtonPressRecognizers() {
+        var buttons: [UIView] = []
+        collectTabButtons(in: self, into: &buttons)
+        let ordered = buttons
+            .filter { !$0.isHidden }
+            .map { ($0, $0.convert($0.bounds, to: self)) }
+            .sorted { $0.1.midX < $1.1.midX }
+        for (index, entry) in ordered.enumerated() where index == 0 || index == 2 {
+            let button = entry.0
+            if button.gestureRecognizers?.contains(where: {
+                $0.name == "chris.dock.button.press"
+            }) == true {
+                continue
+            }
+            let recognizer = UILongPressGestureRecognizer(
+                target: self,
+                action: #selector(handleButtonDockPress(_:))
+            )
+            recognizer.name = "chris.dock.button.press"
+            recognizer.minimumPressDuration = 0.42
+            recognizer.allowableMovement = 28
+            recognizer.cancelsTouchesInView = true
+            recognizer.delegate = self
+            button.addGestureRecognizer(recognizer)
         }
     }
 

@@ -43,7 +43,7 @@ require(
     and ".navigationDestination(for: StarWorldRoute.self)" in WORLD
     and ".navigationDestination(item: $route)" not in WORLD
     and "NavigationLink(value: StarWorldRoute.search)" in WORLD
-    and "NavigationStack {" in WORLD,
+    and "NavigationStack(path: $navigationPath) {" in WORLD,
     "the world tab must use the immersive grouped app-grid hub",
 )
 require(

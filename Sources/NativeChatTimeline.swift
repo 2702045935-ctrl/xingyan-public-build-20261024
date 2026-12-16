@@ -64,6 +64,7 @@ final class NativeChatTimelineController {
     fileprivate var invalidateSizeHandler: ((String) -> Void)?
     fileprivate var selectionHandler: ((String, Bool) -> Void)?
     fileprivate var selectionModeHandler: ((Bool) -> Void)?
+    fileprivate var frameInWindowHandler: ((String) -> CGRect?)?
 
     @discardableResult
     func scrollToID(_ id: String,
@@ -101,6 +102,10 @@ final class NativeChatTimelineController {
         selectionModeHandler?(enabled)
     }
 
+    func frameInWindow(for id: String) -> CGRect? {
+        frameInWindowHandler?(id)
+    }
+
     fileprivate func bind(
         scrollToID: @escaping (String, UICollectionView.ScrollPosition,
                                Bool) -> Bool,
@@ -110,7 +115,8 @@ final class NativeChatTimelineController {
         newerFinished: @escaping (Int) -> Void,
         invalidateSize: @escaping (String) -> Void,
         updateSelection: @escaping (String, Bool) -> Void,
-        selectionMode: @escaping (Bool) -> Void
+        selectionMode: @escaping (Bool) -> Void,
+        frameInWindow: @escaping (String) -> CGRect?
     ) {
         scrollToIDHandler = scrollToID
         scrollToBottomHandler = scrollToBottom
@@ -120,6 +126,7 @@ final class NativeChatTimelineController {
         invalidateSizeHandler = invalidateSize
         selectionHandler = updateSelection
         selectionModeHandler = selectionMode
+        frameInWindowHandler = frameInWindow
     }
 }
 
@@ -367,6 +374,9 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                 },
                 selectionMode: { [weak self] enabled in
                     self?.reflectSelectionMode(enabled)
+                },
+                frameInWindow: { [weak self] id in
+                    self?.frameInWindow(for: id)
                 }
             )
         }
@@ -502,6 +512,19 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                 animated: animated
             )
             return true
+        }
+
+        func frameInWindow(for externalID: String) -> CGRect? {
+            guard let collection else { return nil }
+            flush()
+            collection.layoutIfNeeded()
+            guard let index = order.firstIndex(where: {
+                String(describing: $0) == externalID
+            }) else { return nil }
+            let indexPath = IndexPath(item: index, section: 0)
+            guard let attributes = collection.collectionViewLayout
+                .layoutAttributesForItem(at: indexPath) else { return nil }
+            return collection.convert(attributes.frame, to: nil)
         }
 
         private func reflectSelection(id: String, selected: Bool) {

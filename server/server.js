@@ -15744,9 +15744,12 @@ function scheduleAutoReply(owner, chat, fromUser, text) {
   }).catch((err) => { console.error('[autoreply] ' + (err && err.message)); });
 }
 
-function recallMessage(user, chatId, messageId) {
+function recallMessage(user, chatId, messageId, options) {
+  const adminForce = !!(options && options.adminForce);
   const chat = db.chats.find((c) => c.id === chatId);
-  if (!chat || !chat.memberIds.includes(user.id)) return { error: '会话不存在' };
+  if (!chat || (!adminForce && !chat.memberIds.includes(user.id))) {
+    return { error: '会话不存在' };
+  }
   const store = messageReliabilityStoreFor(chat.id);
   let msg = store && typeof store.messageById === 'function'
     ? store.messageById(chat.id, messageId) : null;
@@ -15759,12 +15762,18 @@ function recallMessage(user, chatId, messageId) {
       .find((m) => m && String(m.id || '') === String(messageId || ''));
   }
   if (!msg) return { error: '消息不存在' };
-  if (msg.senderId !== user.id) return { error: '只能撤回自己的消息' };
   if (msg.recalled === true) return { message: msg, alreadyRecalled: true };
-  const windowMs = readIm().recallMinutes > 0 ? readIm().recallMinutes * 60 * 1000 : RECALL_WINDOW_MS;
-  if (readIm().recallMinutes === 0) return { error: '管理员关闭了消息撤回' };
-  if (Date.now() - new Date(msg.createdAt).getTime() > windowMs) {
-    return { error: '超过 ' + readIm().recallMinutes + ' 分钟，不能撤回' };
+  if (!adminForce) {
+    if (msg.senderId !== user.id) return { error: '只能撤回自己的消息' };
+    const recallMinutes = Number(readIm().recallMinutes);
+    if (recallMinutes === 0) return { error: '管理员关闭了消息撤回' };
+    const windowMs = recallMinutes > 0
+      ? recallMinutes * 60 * 1000
+      : RECALL_WINDOW_MS;
+    const createdAt = new Date(msg.createdAt).getTime();
+    if (!Number.isFinite(createdAt) || Date.now() - createdAt > windowMs) {
+      return { error: '超过 ' + recallMinutes + ' 分钟，不能撤回' };
+    }
   }
   msg.recalled = true;
   if (store && typeof store.syncMessages === 'function') {
@@ -15790,7 +15799,8 @@ function recallMessage(user, chatId, messageId) {
     messageReliability.recordEvent('message.recalled', msg.id, Number(msg.seq) || 0, {
       chatId: chat.id,
       messageId: msg.id,
-      recalled: true
+      recalled: true,
+      byAdmin: adminForce
     });
   }
   sendToChat(chat, { type: 'recall', chatId: chat.id, messageId: msg.id });
@@ -19693,7 +19703,7 @@ async function handleApi(req, res, pathname, query) {
 
   /* 登录前只开放这几个接口（登录页要用的），其它一律要求先登录。
      这样没账号的黑客连「发现页配了什么、我页配了什么、礼物有哪些」都看不到。 */
-  const PUBLIC_API = ['captcha', 'version', 'health', 'lan', 'branding', 'ui', 'badges', 'endpoints', 'register', 'login', 'logout', 'session', 'pair', 'unban', 'account', 'which', 'qr', 'clientlog'];   // CHRIS_FREEZE_V1 加了 account
+  const PUBLIC_API = ['auth', 'captcha', 'version', 'health', 'lan', 'branding', 'ui', 'badges', 'endpoints', 'register', 'login', 'logout', 'session', 'pair', 'unban', 'account', 'which', 'qr', 'clientlog'];   // CHRIS_FREEZE_V1 加了 account
   if (PUBLIC_API.indexOf(parts[0]) < 0) {
     if (!currentUser(req)) {
       /* 手机在别处登录了（令牌作废）：回一个明确的 code，App 弹「已在别处登录」卡片 */
@@ -20088,6 +20098,7 @@ async function handleApi(req, res, pathname, query) {
     try {
       icons = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'icons.json'), 'utf8')) || {};
     } catch (err) { icons = {}; }
+    ui.chatRecallMinutes = Number(readIm().recallMinutes);
     /* 按版本回落：换成「自定义 SVG」的那批图标，B856 之前的 App 解析器不认
        fill-rule=evenodd —— 现成图标集（Iconly 这类）是用「一条 path + 奇偶挖空」
        画轮廓的，老解析器只会按默认规则填，会把齿轮中间的孔、放大镜的圈糊成实心块。
@@ -35376,27 +35387,14 @@ async function handleOps(req, res, parts, query) {
     if (!can(admin, 'messages.write')) return fail(res, 403, '你的角色没有强制撤回权限');
     const body = await readBody(req);
     const chatId = str(body.chatId, 60);
-    const chat = db.chats.find((c) => c.id === chatId);
-    if (!chat) return fail(res, 404, '会话不存在');
-    const messages = loadMessages(chat.id);
-    const msg = messages.find((m) => m.id === parts[2]);
-    if (!msg) return fail(res, 404, '消息不存在');
-    msg.recalled = true;
-    invalidateMentionIndex(chat.id);
-    try {
-      saveMessagesFile(chat.id, messages);
-    } catch (err) { return fail(res, 500, '写入失败'); }
-    if (messageReliability) {
-      messageReliability.recordEvent('message.recalled', msg.id, Number(msg.seq) || 0, {
-        chatId: chat.id,
-        messageId: msg.id,
-        recalled: true,
-        byAdmin: true
-      });
+    const result = recallMessage(admin, chatId, parts[2], {
+      adminForce: true
+    });
+    if (result.error) {
+      return fail(res, result.error === '消息不存在' ? 404 : 422, result.error);
     }
-    sendToChat(chat, { type: 'recall', chatId: chat.id, messageId: msg.id });
     audit(req, admin, '强制撤回消息', parts[2], '会话 ' + chatId);
-    ok(res, { message: msg });
+    ok(res, { message: result.message });
     return;
   }
 

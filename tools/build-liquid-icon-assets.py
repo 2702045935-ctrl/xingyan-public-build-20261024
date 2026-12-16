@@ -54,8 +54,8 @@ def background(top: str, bottom: str, glow: str) -> Image.Image:
 
     sunlight = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     ImageDraw.Draw(sunlight).ellipse(
-        (40, -140, 780, 600),
-        fill=(255, 242, 184, 58),
+        (28, -170, 760, 562),
+        fill=(255, 239, 158, 64),
     )
     canvas = Image.alpha_composite(
         canvas,
@@ -76,27 +76,34 @@ def background(top: str, bottom: str, glow: str) -> Image.Image:
 def glass_rim(image: Image.Image, alpha: int) -> Image.Image:
     overlay = Image.new("RGBA", image.size, (0, 0, 0, 0))
     draw = ImageDraw.Draw(overlay)
-    inset = 18
-    draw.rounded_rectangle(
-        (inset, inset, SIZE - inset, SIZE - inset),
-        radius=212,
-        outline=(255, 255, 255, min(255, alpha + 38)),
-        width=4,
-    )
     draw.arc(
-        (36, 28, SIZE - 36, SIZE - 72),
-        start=202,
-        end=318,
-        fill=(255, 246, 199, min(255, alpha + 54)),
-        width=8,
+        (54, 38, SIZE - 54, SIZE - 74),
+        start=200,
+        end=341,
+        fill=(255, 249, 218, min(255, alpha)),
+        width=5,
     )
     return Image.alpha_composite(image, overlay.filter(
-        ImageFilter.GaussianBlur(0.45)
+        ImageFilter.GaussianBlur(1.15)
     ))
 
 
 def compose(top: str, bottom: str, glow: str, rim_alpha: int) -> Image.Image:
     canvas = background(top, bottom, glow)
+    caustic = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    ImageDraw.Draw(caustic).polygon(
+        [
+            (760, -120),
+            (1090, -120),
+            (360, 1144),
+            (30, 1144),
+        ],
+        fill=(255, 255, 255, 23),
+    )
+    canvas = Image.alpha_composite(
+        canvas,
+        caustic.filter(ImageFilter.GaussianBlur(78)),
+    )
     for name in (
         "app-icon-liquid-orbit-1024.png",
         "app-icon-liquid-star-shadow-1024.png",
@@ -107,8 +114,8 @@ def compose(top: str, bottom: str, glow: str, rim_alpha: int) -> Image.Image:
         canvas = Image.alpha_composite(canvas, layer)
     sheen = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     ImageDraw.Draw(sheen).ellipse(
-        (-140, -220, 640, 520),
-        fill=(255, 255, 255, 24),
+        (-150, -230, 680, 560),
+        fill=(255, 255, 255, 30),
     )
     canvas = Image.alpha_composite(
         canvas,
@@ -132,13 +139,14 @@ def save(image: Image.Image, name: str) -> None:
 
 
 def main() -> None:
-    light = compose("#58E0B2", "#1677D9", "#FFD96A", 96)
-    dark = compose("#168C83", "#0E337D", "#E8B44C", 64)
+    light = compose("#42E6BE", "#1763E7", "#FFE078", 94)
+    dark = compose("#108B8B", "#0A2D78", "#EDBC58", 66)
     tinted = light.convert("L").convert("RGBA")
 
     save(light, "app-icon-liquid-glass-1024.png")
     save(dark, "app-icon-liquid-glass-dark-1024.png")
     save(tinted, "app-icon-liquid-glass-tinted-1024.png")
+    save(light, "app-icon-starorbit-1024.png")
     save(light, "app-icon-starorbit-glass-1024.png")
     save(dark, "app-icon-starorbit-glass-dark-1024.png")
     save(tinted, "app-icon-starorbit-glass-tinted-1024.png")
@@ -150,6 +158,22 @@ def main() -> None:
     save(
         light.resize((180, 180), Image.Resampling.LANCZOS),
         "AppIcon60x60@3x.png",
+    )
+
+    public_dir = ROOT / "server" / "public"
+    for name, side in (
+        ("icon-1024.png", 1024),
+        ("icon-512.png", 512),
+        ("icon-192.png", 192),
+        ("icon-180.png", 180),
+    ):
+        light.resize((side, side), Image.Resampling.LANCZOS).convert(
+            "RGB"
+        ).save(public_dir / name, "PNG", optimize=True)
+    light.resize((180, 180), Image.Resampling.LANCZOS).convert("RGB").save(
+        public_dir / "Luchat-icon.png",
+        "PNG",
+        optimize=True,
     )
 
     preview = Image.new("RGBA", (1180, 420), (245, 247, 250, 255))

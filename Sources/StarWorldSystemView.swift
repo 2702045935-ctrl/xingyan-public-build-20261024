@@ -373,6 +373,7 @@ struct StarWorldSystemView: View {
     @ObservedObject private var musicLibrary = MusicLibrary.shared
     @ObservedObject private var mall = DDStore.shared
     @State private var scanPresented = false
+    @State private var navigationPath = NavigationPath()
     @State private var remotePreview: [StarWorldRoute: String] = [:]
     @State private var previewText: [StarWorldRoute: String] = [:]
     @State private var bottleTotal = 0
@@ -395,7 +396,7 @@ struct StarWorldSystemView: View {
     ]
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $navigationPath) {
             ScrollView {
                 LazyVStack(spacing: 0) {
                     worldSectionTitle(Tr("动态"))
@@ -465,6 +466,14 @@ struct StarWorldSystemView: View {
             }
             .fullScreenCover(isPresented: $scanPresented) {
                 ScannerView { text in handleScanned(text, app: app) }
+            }
+            .onReceive(
+                NotificationCenter.default.publisher(
+                    for: .chrisOpenMomentRoute
+                )
+            ) { _ in
+                navigationPath = NavigationPath()
+                navigationPath.append(StarWorldRoute.moments)
             }
         }
         .tint(OrbitTheme.jadeDeep)

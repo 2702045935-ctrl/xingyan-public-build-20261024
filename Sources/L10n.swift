@@ -2074,6 +2074,7 @@ enum L10n {
         "收起群公告": "Collapse group notice",
         "关闭群公告": "Dismiss group notice",
         "未读消息": "Unread Messages",
+        "未读会话": "Unread Chats",
         "没有未读消息": "No Unread Messages",
         "所有会话都已读完": "All conversations are caught up",
         "从上方选择朋友或会话": "Choose a friend or chat above",

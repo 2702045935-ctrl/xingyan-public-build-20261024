@@ -43,7 +43,7 @@ require(
 )
 require(
     'if kind == "chat_record"\n            || ChatRecordSnapshot.compatible(' in CHATS
-    and "return (fallbackPreview(kind), mentioned)" in CHATS,
+    and 'return (fallbackPreview("chat_record"), mentioned)' in CHATS,
     "conversation previews must never expose serialized chat-record JSON",
 )
 require(

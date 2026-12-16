@@ -16,6 +16,18 @@ require("@ViewBuilder\n    private var activePanelPage: some View" in PANELS
         and "activePanelPage\n                .frame(maxWidth: .infinity, maxHeight: .infinity)"
             in PANELS,
         "emoji categories must keep the active-page-only panel renderer")
+require(
+    PANELS.index("activePanelPage\n                .frame")
+        < PANELS.index("ScrollViewReader { tabProxy in")
+        < PANELS.index("Button(action: onDelete)")
+        < PANELS.index("Button(action: onSend)")
+        and "Button(action: onDelete)" in PANELS
+        and "Button(action: onSend)" in PANELS
+        and "Capsule(style: .continuous)" in PANELS
+        and "AppSemanticColor.accent" in PANELS,
+    "the emoji panel hierarchy must follow WeChat: emoji grid first, "
+    "category rail below it, then a fixed delete-left/send-right action dock",
+)
 require("ScrollViewReader { tabProxy in" in PANELS
         and "tabProxy.scrollTo(value, anchor: .center)" in PANELS
         and ".id(singleTabIndex)" in PANELS,

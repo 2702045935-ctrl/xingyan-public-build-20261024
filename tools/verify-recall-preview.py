@@ -4,7 +4,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
+CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
+WEB_APP = (ROOT / "server" / "public" / "app.js").read_text(encoding="utf-8")
+WEB_M = (ROOT / "server" / "public" / "m.js").read_text(encoding="utf-8")
 STORE = (ROOT / "server" / "lib" / "message-reliability.js").read_text(
     encoding="utf-8"
 )
@@ -39,6 +42,40 @@ require(
     and "if (hasLegacyMessageFile(chat.id))" in SERVER,
     "recall must locate hot, archived and legacy messages by id, persist "
     "through the durable overlay and stay idempotent on retries",
+)
+require(
+    "function recallMessage(user, chatId, messageId, options)" in SERVER
+    and "const adminForce = !!(options && options.adminForce);" in SERVER
+    and "(!adminForce && !chat.memberIds.includes(user.id))" in SERVER
+    and "if (!adminForce) {" in SERVER
+    and "byAdmin: adminForce" in SERVER
+    and "recallMessage(admin, chatId, parts[2], {\n      adminForce: true"
+    in SERVER
+    and "saveMessagesFile(chat.id, messages)" not in SERVER[
+        SERVER.index("if (sub === 'messages' && parts[3] === 'recall'"):
+        SERVER.index("if (sub === 'chats'", SERVER.index("if (sub === 'messages' && parts[3] === 'recall'"))
+    ],
+    "user recall, retries and admin force recall must share one durable "
+    "single-message state transition instead of rewriting a truncated chat",
+)
+require(
+    "@State private var recalledMessageIds: Set<String> = []" in CHAT
+    and "guard recalledMessageIds.contains(row.id) else { return row }"
+    in CHAT
+    and "if recalledMessageIds.contains(message.id)" in CHAT
+    and "recalledMessageIds.insert(messageId)" in CHAT
+    and "recalledMessageIds.removeAll()" in CHAT
+    and "if (msg.type === 'recall') {" in WEB_APP
+    and "applyRecallState(msg.chatId, msg.messageId);" in WEB_APP
+    and "function applyRecallState(chatId, messageId)" in WEB_APP
+    and "applyRecallState(chatId, messageId);" in WEB_APP
+    and "if (msg.type === 'recall') {" in WEB_M
+    and "scheduleChatReload();" in WEB_M[
+        WEB_M.index("if (msg.type === 'recall') {"):
+        WEB_M.index("if (msg.type === 'message') {", WEB_M.index("if (msg.type === 'recall') {"))
+    ],
+    "native and web clients must make recall monotonic locally, update the "
+    "active bubble and refresh every conversation summary",
 )
 
 print("recall-preview: passed")

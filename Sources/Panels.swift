@@ -895,11 +895,29 @@ struct EmojiPanel: View {
 
     private func tile(_ glyph: String) -> some View {
         Button { use(glyph) } label: {
-            Text(glyph)
-                .font(pf(L.v(29, 8.2, 32)))
-                .frame(maxWidth: .infinity)
-                .frame(height: emojiRowH)
-                .contentShape(Rectangle())
+            Group {
+                if XingyanEmojiArtwork.isClassic(glyph) {
+                    Image(
+                        uiImage: XingyanEmojiArtwork.image(
+                            for: glyph,
+                            size: min(34, emojiRowH - 8)
+                        )
+                    )
+                    .interpolation(.high)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(
+                        width: min(34, emojiRowH - 8),
+                        height: min(34, emojiRowH - 8)
+                    )
+                } else {
+                    Text(glyph)
+                        .font(pf(L.v(29, 8.2, 32)))
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: emojiRowH)
+            .contentShape(Rectangle())
         }
         .buttonStyle(XDesignPressStyle())
     }
@@ -1139,12 +1157,6 @@ struct EmojiPanel: View {
                 .frame(width: 12, height: 2)
         }
         .frame(width: panelTabWidth, height: panelTabHeight)
-        .background {
-            if selected {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(C.label.opacity(0.06))
-            }
-        }
         .contentShape(Rectangle())
     }
 
@@ -1352,6 +1364,31 @@ struct EmojiPanel: View {
             )
             .frame(height: 18)
 
+            activePanelPage
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .onAppear {
+                installed = buildInstalled()
+                if tab < 0 || tab > maximumTabIndex { tab = 1 }
+            }
+            .task {
+                await StickerCatalog.shared.loadIfNeeded()
+                installed = buildInstalled()
+            }
+            .onChange(of: catalog.packs) { _ in
+                installed = buildInstalled()
+                if tab < 0 || tab > maximumTabIndex { tab = 1 }
+            }
+            .onChange(of: mine) { _ in
+                installed = buildInstalled()
+                if tab < 0 || tab > maximumTabIndex { tab = 1 }
+            }
+            .onChange(of: maximumTabIndex) { limit in
+                if tab > limit { tab = 1 }
+            }
+            .onChange(of: isExpanded) { value in
+                onExpandedChange?(value)
+            }
+
             HStack(spacing: 0) {
                 ScrollViewReader { tabProxy in
                     ScrollView(.horizontal, showsIndicators: false) {
@@ -1416,30 +1453,10 @@ struct EmojiPanel: View {
                 .accessibilityLabel(isExpanded ? Tr("收起") : Tr("展开"))
             }
             .frame(height: 48)
-
-            activePanelPage
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .onAppear {
-                installed = buildInstalled()
-                if tab < 0 || tab > maximumTabIndex { tab = 1 }
-            }
-            .task {
-                await StickerCatalog.shared.loadIfNeeded()
-                installed = buildInstalled()
-            }
-            .onChange(of: catalog.packs) { _ in
-                installed = buildInstalled()
-                if tab < 0 || tab > maximumTabIndex { tab = 1 }
-            }
-            .onChange(of: mine) { _ in
-                installed = buildInstalled()
-                if tab < 0 || tab > maximumTabIndex { tab = 1 }
-            }
-            .onChange(of: maximumTabIndex) { limit in
-                if tab > limit { tab = 1 }
-            }
-            .onChange(of: isExpanded) { value in
-                onExpandedChange?(value)
+            .overlay(alignment: .top) {
+                Rectangle()
+                    .fill(C.hairline.opacity(0.28))
+                    .frame(height: 0.5)
             }
 
             VStack(spacing: 0) {
@@ -1447,18 +1464,45 @@ struct EmojiPanel: View {
                     .fill(C.hairline.opacity(0.32))
                     .frame(height: 0.5)
                 HStack {
-                    Spacer()
                     Button(action: onDelete) {
-                        SVGIcon(markup: I.deleteKey,
-                                size: L.v(21, 6.2, 24),
-                                color: C.iconGray)
-                            .frame(width: L.v(32, 9.4, 36), height: 32)
+                        SVGIcon(
+                            markup: I.deleteKey,
+                            size: L.v(21, 6.2, 24),
+                            color: C.iconGray
+                        )
+                        .frame(width: 44, height: 34)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(XDesignPressStyle())
+                    .accessibilityLabel(Tr("删除"))
+
+                    Spacer()
+
+                    let canSend = !draft.trimmingCharacters(
+                        in: .whitespacesAndNewlines
+                    ).isEmpty
+                    Button(action: onSend) {
+                        Text(Tr("发送"))
+                            .font(pf(14.5, .semibold))
+                            .foregroundStyle(
+                                canSend
+                                    ? Color.white
+                                    : C.subLabel.opacity(0.72)
+                            )
+                            .padding(.horizontal, 17)
+                            .frame(height: 32)
                             .background(
-                                Capsule()
-                                    .fill(C.label.opacity(0.045))
+                                Capsule(style: .continuous)
+                                    .fill(
+                                        canSend
+                                            ? AppSemanticColor.accent
+                                            : Color.primary.opacity(0.06)
+                                    )
                             )
                     }
                     .buttonStyle(XDesignPressStyle())
+                    .disabled(!canSend)
+                    .accessibilityLabel(Tr("发送"))
                 }
                 .padding(.horizontal, L.v(12, 3.8, 15))
                 .frame(maxHeight: .infinity)

@@ -121,6 +121,28 @@ require(
     and "unstressedProducts = r.products" in MALL,
     "mall stress fixtures must exercise 5,000 and 9,000 real products without replacing the base catalog",
 )
+mall_tab = MALL[
+    MALL.index("private var tabBar: some View"):
+    MALL.index("private func tabButton")
+]
+require(
+    ".safeAreaInset(edge: .bottom, spacing: 0)" in MALL
+    and ".overlay(alignment: .bottom)" in MALL
+    and "NativeMediaGlassSurface(" in mall_tab
+    and "shape: AnyShape(Capsule(style: .continuous))" in mall_tab
+    and "interactive: true" in mall_tab
+    and "clear: true" in mall_tab
+    and "liquid: true" in mall_tab
+    and ".clipShape(Capsule(style: .continuous))" in mall_tab
+    and ".frame(height: 62)" in mall_tab
+    and ".frame(maxWidth: 560)" in mall_tab
+    and ".padding(.horizontal, 14)" in mall_tab
+    and ".padding(.bottom, 8)" in mall_tab
+    and "DDColor.card.opacity(0.96)" not in mall_tab
+    and "HairLine()" not in mall_tab,
+    "the mall dock must be a floating native Liquid Glass capsule with "
+    "safe-area clearance instead of an opaque full-width card",
+)
 require(
     "static let page     = C.pageBg" in MALL
     and "static let card     = C.cardBg" in MALL

@@ -61,14 +61,14 @@ def main() -> None:
         })
 
     light_fill = {
-        "linear-gradient": [p3("#58E0B2"), p3("#1677D9")],
+        "linear-gradient": [p3("#42E6BE"), p3("#1763E7")],
         "orientation": {
             "start": {"x": 0.12, "y": 0.0},
             "stop": {"x": 0.88, "y": 0.80},
         },
     }
     dark_fill = {
-        "linear-gradient": [p3("#168C83"), p3("#0E337D")],
+        "linear-gradient": [p3("#108B8B"), p3("#0A2D78")],
         "orientation": {
             "start": {"x": 0.12, "y": 0.0},
             "stop": {"x": 0.88, "y": 0.80},
@@ -87,9 +87,9 @@ def main() -> None:
                 "layers": list(reversed(icon_layers)),
                 "lighting": "individual",
                 "specular": True,
-                "shadow": {"kind": "layer-color", "opacity": 0.36},
-                "blur-material": 0.30,
-                "translucency": {"enabled": True, "value": 0.82},
+                "shadow": {"kind": "layer-color", "opacity": 0.34},
+                "blur-material": 0.22,
+                "translucency": {"enabled": True, "value": 0.86},
             }
         ],
         "supported-platforms": {"squares": "shared"},

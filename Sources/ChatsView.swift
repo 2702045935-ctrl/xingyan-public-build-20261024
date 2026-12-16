@@ -532,7 +532,7 @@ struct ChatRow: View, Equatable {
         }
         if kind == "chat_record"
             || ChatRecordSnapshot.compatible(kind: kind, content: value) != nil {
-            return (fallbackPreview(kind), mentioned)
+            return (fallbackPreview("chat_record"), mentioned)
         }
         if kind == "sticker",
            value.isEmpty || value == "sticker" || value == "[动画表情]"

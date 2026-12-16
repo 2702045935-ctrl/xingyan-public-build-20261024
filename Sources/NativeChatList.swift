@@ -130,48 +130,7 @@ private enum NativeChatCellIdentifier {
     static let hostingRow = "NativeChatHostingCell"
 }
 
-private enum NativeChatSwipeGlyph {
-    static func image(_ symbol: String,
-                      ink: UIColor,
-                      ringAlpha: CGFloat) -> UIImage? {
-        guard let source = UIImage(systemName: symbol)?
-            .withTintColor(ink, renderingMode: .alwaysOriginal) else {
-            return nil
-        }
-        let side: CGFloat = 25
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 0
-        format.opaque = false
-        return UIGraphicsImageRenderer(
-            size: CGSize(width: side, height: side),
-            format: format
-        ).image { _ in
-            let ring = UIBezierPath(
-                ovalIn: CGRect(x: 1.4, y: 1.4,
-                               width: side - 2.8,
-                               height: side - 2.8)
-            )
-            ink.withAlphaComponent(ringAlpha).setStroke()
-            ring.lineWidth = 0.8
-            ring.stroke()
-            let maxSide: CGFloat = 14.5
-            let ratio = min(maxSide / max(1, source.size.width),
-                            maxSide / max(1, source.size.height))
-            let size = CGSize(
-                width: source.size.width * ratio,
-                height: source.size.height * ratio
-            )
-            source.draw(in: CGRect(
-                x: (side - size.width) / 2,
-                y: (side - size.height) / 2,
-                width: size.width,
-                height: size.height
-            ))
-        }
-    }
-}
-
-func nativeChatSwipeText(_ zh: String, _ en: String, _ ru: String) -> String {
+func nativeChatMenuText(_ zh: String, _ en: String, _ ru: String) -> String {
     if Lang.isRussian { return ru }
     if Lang.isEnglish { return en }
     return zh
@@ -211,8 +170,8 @@ private func presentNativeChatDeleteConfirmation(
     presenter.present(alert, animated: true)
 }
 
-/// 会话页使用 UITableView 的系统 edit action。UITableView 的滑动识别比
-/// 自定义 collection cell 更稳定，点击、高亮、预取和行高仍使用原生列表实现。
+/// 会话页使用 UITableView 的原生点击与长按上下文菜单。行高、预取、选中
+/// 和长按预览都由 UIKit 运行时负责，业务操作只走同一套会话状态机。
 struct NativeChatList<Item: Identifiable & Equatable, Row: View>: UIViewControllerRepresentable
 where Item.ID: Hashable {
     let items: [Item]
@@ -1035,26 +994,6 @@ where Item.ID: Hashable {
         }
 
         func tableView(_ tableView: UITableView,
-                       willSelectRowAt indexPath: IndexPath) -> IndexPath? {
-            if let cell = tableView.cellForRow(at: indexPath), cell.isEditing {
-                cell.setEditing(false, animated: true)
-                return nil
-            }
-
-            let pan = tableView.panGestureRecognizer
-            let translation = pan.translation(in: tableView)
-            let velocity = pan.velocity(in: tableView)
-            let movedHorizontally = abs(translation.x) >= 6
-                && abs(translation.x) >= abs(translation.y) * 1.15
-            let flickedHorizontally = abs(velocity.x) >= 60
-                && abs(velocity.x) >= abs(velocity.y) * 1.15
-            guard !movedHorizontally, !flickedHorizontally else {
-                return nil
-            }
-            return indexPath
-        }
-
-        func tableView(_ tableView: UITableView,
                        prefetchRowsAt indexPaths: [IndexPath]) {
             for indexPath in indexPaths {
                 guard let id = dataSource?.itemIdentifier(for: indexPath),
@@ -1087,88 +1026,120 @@ where Item.ID: Hashable {
 
         func tableView(
             _ tableView: UITableView,
-            trailingSwipeActionsConfigurationForRowAt indexPath: IndexPath
-        ) -> UISwipeActionsConfiguration? {
+            contextMenuConfigurationForRowAt indexPath: IndexPath,
+            point: CGPoint
+        ) -> UIContextMenuConfiguration? {
             guard let id = dataSource?.itemIdentifier(for: indexPath),
                   let entry = lookup[id],
                   let configuration = nativeRow?(entry) else { return nil }
-            var actions: [UIContextualAction] = []
-            let deleteAction = UIContextualAction(
-                style: .destructive,
-                title: nativeChatSwipeText("删除", "Delete", "Удалить")
-            ) { [weak tableView] _, _, complete in
-                presentNativeChatDeleteConfirmation(
-                    from: tableView,
-                    onCancel: { complete(false) },
-                    onConfirm: {
-                        configuration.onDelete()
-                        complete(true)
-                    }
+            return UIContextMenuConfiguration(
+                identifier: configuration.chatId as NSString,
+                previewProvider: nil
+            ) { [weak self, weak tableView] _ in
+                guard let self, let tableView else { return nil }
+                return self.chatContextMenu(
+                    for: configuration,
+                    from: tableView
                 )
             }
-            deleteAction.image = NativeChatSwipeGlyph.image(
-                "trash.fill",
-                ink: .white,
-                ringAlpha: 0.28
-            )
-            deleteAction.backgroundColor = UIColor(hex: 0xFF453A)
-            actions.append(deleteAction)
+        }
 
-            let hideAction = UIContextualAction(
-                style: .normal,
-                title: nativeChatSwipeText("不显示", "Hide", "Скрыть")
-            ) { _, _, complete in
-                UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                configuration.onHide()
-                complete(true)
+        private func chatContextMenu(
+            for configuration: NativeChatRowConfiguration,
+            from tableView: UITableView
+        ) -> UIMenu {
+            let pin = UIAction(
+                title: nativeChatMenuText(
+                    configuration.isPinned ? "取消置顶" : "置顶",
+                    configuration.isPinned ? "Unpin" : "Pin",
+                    configuration.isPinned ? "Открепить" : "Закрепить"
+                ),
+                image: UIImage(
+                    systemName: configuration.isPinned
+                        ? "pin.slash" : "pin"
+                )
+            ) { _ in
+                UISelectionFeedbackGenerator().selectionChanged()
+                configuration.onPin(!configuration.isPinned)
             }
-            hideAction.image = NativeChatSwipeGlyph.image(
-                "eye.slash.fill",
-                ink: .black,
-                ringAlpha: 0.18
-            )
-            hideAction.backgroundColor = UIColor(hex: 0xFFD60A)
-            actions.append(hideAction)
 
-            let unreadAction = UIContextualAction(
-                style: .normal,
-                title: nativeChatSwipeText(
+            let unread = UIAction(
+                title: nativeChatMenuText(
                     configuration.isManuallyUnread
                         ? "取消未读" : "标为未读",
                     configuration.isManuallyUnread
                         ? "Mark read" : "Mark unread",
                     configuration.isManuallyUnread
                         ? "Прочитано" : "Не прочитано"
+                ),
+                image: UIImage(
+                    systemName: configuration.isManuallyUnread
+                        ? "bell.slash" : "bell"
                 )
-            ) { _, _, complete in
+            ) { _ in
                 UISelectionFeedbackGenerator().selectionChanged()
                 if configuration.isManuallyUnread {
                     configuration.onRead()
                 } else {
                     configuration.onUnread()
                 }
-                complete(true)
             }
-            unreadAction.image = NativeChatSwipeGlyph.image(
-                configuration.isManuallyUnread
-                    ? "bell.slash.fill" : "bell.fill",
-                ink: .white,
-                ringAlpha: 0.30
+
+            let hide = UIAction(
+                title: nativeChatMenuText(
+                    "不显示",
+                    "Hide",
+                    "Скрыть"
+                ),
+                image: UIImage(systemName: "eye.slash")
+            ) { _ in
+                UIImpactFeedbackGenerator(style: .light)
+                    .impactOccurred()
+                configuration.onHide()
+            }
+
+            let delete = UIAction(
+                title: nativeChatMenuText(
+                    "删除",
+                    "Delete",
+                    "Удалить"
+                ),
+                image: UIImage(systemName: "trash"),
+                attributes: .destructive
+            ) { [weak tableView] _ in
+                UIImpactFeedbackGenerator(style: .light)
+                    .impactOccurred()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                    presentNativeChatDeleteConfirmation(
+                        from: tableView,
+                        onCancel: {},
+                        onConfirm: {
+                            configuration.onDelete()
+                        }
+                    )
+                }
+            }
+
+            return UIMenu(
+                title: "",
+                children: [
+                    UIMenu(
+                        title: "",
+                        options: .displayInline,
+                        children: [pin, unread]
+                    ),
+                    UIMenu(
+                        title: "",
+                        options: .displayInline,
+                        children: [hide]
+                    ),
+                    UIMenu(
+                        title: "",
+                        options: .displayInline,
+                        children: [delete]
+                    )
+                ]
             )
-            unreadAction.backgroundColor = UIColor(hex: 0xB58CFF)
-            actions.append(unreadAction)
-
-            let swipe = UISwipeActionsConfiguration(actions: actions)
-            swipe.performsFirstActionWithFullSwipe = false
-            return swipe
-        }
-
-        func tableView(
-            _ tableView: UITableView,
-            leadingSwipeActionsConfigurationForRowAt indexPath: IndexPath
-        ) -> UISwipeActionsConfiguration? {
-            // Conversation rows intentionally expose no leading actions.
-            nil
         }
 
         private func refreshMetrics() {

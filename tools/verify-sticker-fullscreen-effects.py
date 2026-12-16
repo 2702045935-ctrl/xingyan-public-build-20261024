@@ -7,6 +7,10 @@ CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 EFFECT = (ROOT / "Sources" / "StickerEffectOverlay.swift").read_text(
     encoding="utf-8"
 )
+ARTWORK = (ROOT / "Sources" / "XingyanEmojiArtwork.swift").read_text(
+    encoding="utf-8"
+)
+PANELS = (ROOT / "Sources" / "Panels.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -63,6 +67,61 @@ require(
     "with bounded birth",
 )
 require(
+    "enum XingyanEmojiArtwork" in ARTWORK
+    and "static func isClassic(_ glyph: String) -> Bool" in ARTWORK
+    and "ClassicEmojiSet.all.map" in ARTWORK
+    and "CIColorControls" in ARTWORK
+    and "CIHueAdjust" in ARTWORK
+    and "CIScreenBlendMode" in ARTWORK
+    and "CIRadialGradient" in ARTWORK
+    and "CIBlendWithAlphaMask" in ARTWORK
+    and "private static func addDepthShadow(" in ARTWORK
+    and "XingyanEmojiArtwork.image(for: glyph, size: size)" in EFFECT
+    and "if XingyanEmojiArtwork.isClassic(glyph)" in PANELS
+    and "XingyanEmojiArtwork.image(" in PANELS
+    and "XingyanEmojiArtwork.isClassic(trimmedBody)" in CHAT
+    and "model.image = XingyanEmojiArtwork.image(" in CHAT
+    and "XingyanEmojiArtwork.isClassic(\n                message.body.trimmingCharacters(in: .whitespacesAndNewlines)" in CHAT,
+    "the classic emoji pack must use the original clay finish in the panel, "
+    "native bubbles, SwiftUI fallback and native animation renderer",
+)
+require(
+    "let origin: CGPoint?" in EFFECT
+    and "init(effect: StickerFullscreenEffect, origin: CGPoint? = nil)" in EFFECT
+    and "private func launchBombGlyph(" in EFFECT
+    and "private func playBomb(token: UUID, origin: CGPoint? = nil)" in EFFECT
+    and "private func explodeBomb(at center: CGPoint, token: UUID)" in EFFECT
+    and "schedule(after: 0.42, token: token)" in EFFECT
+    and 'StickerEmojiArt.image(for: "💣", size: side)' in EFFECT
+    and "let start = origin ?? fallbackStart" in EFFECT
+    and "bomb.jump" in EFFECT,
+    "the bomb must jump from the real message-bubble origin, scale through "
+    "the air and schedule its explosion only after reaching the center",
+)
+require(
+    "struct StickerEmojiEffect: Equatable" in EFFECT
+    and "case bounce" in EFFECT
+    and "case swing" in EFFECT
+    and "case drift" in EFFECT
+    and "case drop" in EFFECT
+    and "case sparkle" in EFFECT
+    and "case flip" in EFFECT
+    and "static func detect(" in EFFECT
+    and "compact.count == 1" in EFFECT
+    and "scalar.properties.isEmojiPresentation" in EFFECT
+    and "if stickerPath" in EFFECT
+    and "return StickerEmojiEffect(glyph: \"\", motion: .sparkle)" in EFFECT
+    and "private func playEmojiEffect(" in EFFECT
+    and "StickerEmojiArt.image(" in EFFECT
+    and "UIGraphicsImageRenderer(" in EFFECT
+    and "CATransform3DScale(" in EFFECT
+    and "emojiMotionAnimation(" in EFFECT
+    and "schedule(after: 0.12, token: token)" in EFFECT,
+    "every other single emoji and sticker asset must use a bounded native "
+    "Core Animation micro-effect with its own rendered glyph, never replaying "
+    "the thirteen fullscreen signatures",
+)
+require(
     "static let petal: CGImage = makePetal()" in EFFECT
     and "static let balloon: CGImage = makeBalloon()" in EFFECT
     and "static let star: CGImage = makeStar()" in EFFECT
@@ -91,7 +150,7 @@ require(
     and "private func clearVisuals()" in EFFECT
     and "scheduled.forEach { $0.cancel() }" in EFFECT
     and "effectLayers.forEach { $0.removeFromSuperlayer() }" in EFFECT
-    and "schedule(after: effect.duration, token: token)" in EFFECT,
+    and "schedule(after: playback.duration, token: token)" in EFFECT,
     "the fullscreen effect must span the safe area, never intercept touches, "
     "auto-finish and remove every animation layer",
 )
@@ -114,7 +173,13 @@ require(
 require(
     "private func playStickerFullscreenEffect(" in CHAT
     and "private func playIncomingStickerEffectIfNeeded(" in CHAT
+    and "private func deliverStickerEffect(" in CHAT
+    and "private func bubbleAnchor(for itemID: String) -> CGPoint?" in CHAT
+    and "nativeMessageController.frameInWindow(for: itemID)" in CHAT
+    and "itemID: nativePendingItemID(pending.id)" in CHAT
     and 'if kind == "text" || kind == "sticker"' in CHAT
+    and CHAT.count("StickerEmojiEffect.detect(") == 2
+    and "StickerEffectPlayback(\n                    micro: micro," in CHAT
     and "MessageSendSound.play()" in CHAT
     and CHAT.index("MessageSendSound.play()")
     < CHAT.index("playStickerFullscreenEffect(\n                raw: content")

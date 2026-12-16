@@ -19,7 +19,7 @@ enum StickerFullscreenEffect: String, Equatable {
 
     var duration: TimeInterval {
         switch self {
-        case .bomb: return 1.28
+        case .bomb: return 1.68
         case .firework: return 2.0
         case .confetti: return 2.0
         case .hearts: return 1.75
@@ -183,9 +183,111 @@ enum StickerFullscreenEffect: String, Equatable {
     }
 }
 
+/// Every other single emoji or sticker gets a bounded, reusable native
+/// micro-reaction. This keeps the thirteen fullscreen effects special while
+/// making the complete emoji panel feel alive.
+struct StickerEmojiEffect: Equatable {
+    enum Motion: Equatable {
+        case bounce
+        case swing
+        case drift
+        case drop
+        case sparkle
+        case flip
+    }
+
+    let glyph: String
+    let motion: Motion
+
+    var duration: TimeInterval {
+        switch motion {
+        case .bounce: return 0.92
+        case .swing: return 0.88
+        case .drift: return 1.02
+        case .drop: return 0.90
+        case .sparkle: return 1.00
+        case .flip: return 0.96
+        }
+    }
+
+    static func detect(
+        in raw: String,
+        stickerPath: Bool = false
+    ) -> StickerEmojiEffect? {
+        if stickerPath {
+            let clean = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !clean.isEmpty else { return nil }
+            return StickerEmojiEffect(glyph: "", motion: .sparkle)
+        }
+
+        let compact = raw
+            .replacingOccurrences(of: "\u{FE0F}", with: "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard compact.count == 1,
+              let firstScalar = compact.unicodeScalars.first else { return nil }
+        let hasEmoji = compact.unicodeScalars.contains { scalar in
+            scalar.properties.isEmojiPresentation
+                || (scalar.properties.isEmoji
+                    && !(0x30...0x39).contains(scalar.value)
+                    && scalar.value != 0x23
+                    && scalar.value != 0x2A)
+        }
+        guard hasEmoji else { return nil }
+
+        let value = firstScalar.value
+        let motion: Motion
+        if (0x1F1E6...0x1F1FF).contains(value) {
+            motion = .flip
+        } else if value == 0x2764
+                    || value == 0x2665
+                    || (0x1F493...0x1F49F).contains(value)
+                    || value == 0x1F5A4
+                    || value == 0x1F9E1 {
+            motion = .drift
+        } else if (0x1F32D...0x1F37F).contains(value)
+                    || (0x1F950...0x1F96F).contains(value) {
+            motion = .drop
+        } else if (0x1F400...0x1F43F).contains(value)
+                    || (0x1F980...0x1F9AE).contains(value) {
+            motion = .bounce
+        } else if (0x1F44B...0x1F450).contains(value)
+                    || (0x1F90C...0x1F93A).contains(value)
+                    || (0x1F9D1...0x1F9DD).contains(value) {
+            motion = .swing
+        } else if (0x1F680...0x1F6FF).contains(value)
+                    || (0x1F30D...0x1F320).contains(value) {
+            motion = .drift
+        } else if (0x2600...0x27BF).contains(value)
+                    || (0x1F500...0x1F5FF).contains(value) {
+            motion = .sparkle
+        } else {
+            motion = .bounce
+        }
+        return StickerEmojiEffect(glyph: compact, motion: motion)
+    }
+}
+
 struct StickerEffectPlayback: Identifiable, Equatable {
     let id = UUID()
-    let effect: StickerFullscreenEffect
+    let effect: StickerFullscreenEffect?
+    let micro: StickerEmojiEffect?
+    let origin: CGPoint?
+
+    init(effect: StickerFullscreenEffect, origin: CGPoint? = nil) {
+        self.effect = effect
+        self.micro = nil
+        self.origin = origin
+    }
+
+    init(micro: StickerEmojiEffect, origin: CGPoint? = nil) {
+        self.effect = nil
+        self.micro = micro
+        self.origin = origin
+    }
+
+    var duration: TimeInterval {
+        effect?.duration ?? micro?.duration ?? 0
+    }
 }
 
 struct StickerEffectOverlay: View {
@@ -225,8 +327,12 @@ private struct StickerEffectStageRepresentable: UIViewRepresentable {
         context.coordinator.onFinished = onFinished
         guard context.coordinator.token != playback.id else { return }
         context.coordinator.token = playback.id
+        let localOrigin = playback.origin.map {
+            view.convert($0, from: nil)
+        }
         view.play(
-            effect: playback.effect,
+            playback: playback,
+            origin: localOrigin,
             token: playback.id
         ) { finished in
             context.coordinator.onFinished?(finished)
@@ -653,45 +759,57 @@ private final class StickerEffectStageView: UIView {
         }
     }
 
-    func play(effect: StickerFullscreenEffect,
+    func play(playback: StickerEffectPlayback,
+              origin: CGPoint?,
               token: UUID,
               onFinished: @escaping (UUID) -> Void) {
         clearVisuals()
         currentToken = token
-        currentEffect = effect
         self.onFinished = onFinished
-        switch effect {
-        case .bomb:
-            playBomb(token: token)
-        case .firework:
-            playFirework(token: token)
-        case .confetti:
-            playConfetti(token: token)
-        case .hearts:
-            playHearts(token: token)
-        case .petals:
-            playPetals(token: token)
-        case .balloons:
-            playBalloons(token: token)
-        case .stars:
-            playStars(token: token)
-        case .gift:
-            playGift(token: token)
-        case .bubbles:
-            playBubbles(token: token)
-        case .rainbow:
-            playRainbow(token: token)
-        case .snow:
-            playSnow(token: token)
-        case .music:
-            playMusic(token: token)
-        case .fire:
-            playFire(token: token)
+        if let effect = playback.effect {
+            currentEffect = effect
+            switch effect {
+            case .bomb:
+                playBomb(token: token, origin: origin)
+            case .firework:
+                playFirework(token: token)
+            case .confetti:
+                playConfetti(token: token)
+            case .hearts:
+                playHearts(token: token)
+            case .petals:
+                playPetals(token: token)
+            case .balloons:
+                playBalloons(token: token)
+            case .stars:
+                playStars(token: token)
+            case .gift:
+                playGift(token: token)
+            case .bubbles:
+                playBubbles(token: token)
+            case .rainbow:
+                playRainbow(token: token)
+            case .snow:
+                playSnow(token: token)
+            case .music:
+                playMusic(token: token)
+            case .fire:
+                playFire(token: token)
+            }
+        } else if let micro = playback.micro {
+            playEmojiEffect(micro, token: token, origin: origin)
+        } else {
+            let callback = self.onFinished
+            currentToken = nil
+            self.onFinished = nil
+            callback?(token)
+            return
         }
-        schedule(after: effect.duration, token: token) { [weak self] in
+        schedule(after: playback.duration, token: token) { [weak self] in
             guard let self, self.currentToken == token else { return }
             let callback = self.onFinished
             self.currentToken = nil
+            self.onFinished = nil
             self.clearVisuals()
             callback?(token)
         }
@@ -821,9 +939,92 @@ private final class StickerEffectStageView: UIView {
         addLayer(veil)
     }
 
-    private func playBomb(token: UUID) {
-        addVeil(strength: 0.34, duration: 1.1)
+    private func launchBombGlyph(
+        from start: CGPoint,
+        to center: CGPoint,
+        token: UUID
+    ) {
+        let side: CGFloat = 76
+        let bomb = CALayer()
+        bomb.bounds = CGRect(x: 0, y: 0, width: side, height: side)
+        bomb.position = start
+        bomb.contents = StickerEmojiArt.image(for: "💣", size: side).cgImage
+        bomb.contentsGravity = .resizeAspect
+        bomb.opacity = 0
+        bomb.shadowColor = UIColor(hex: 0xFF8B1F).cgColor
+        bomb.shadowOpacity = 0.32
+        bomb.shadowRadius = 10
+        bomb.shadowOffset = .zero
+
+        let apex = CGPoint(
+            x: center.x + (start.x - center.x) * 0.34,
+            y: min(start.y, center.y) - 86
+        )
+        let move = CAKeyframeAnimation(keyPath: "position")
+        move.values = [
+            NSValue(cgPoint: start),
+            NSValue(cgPoint: apex),
+            NSValue(cgPoint: center),
+            NSValue(cgPoint: center)
+        ]
+        move.keyTimes = [0, 0.30, 0.82, 1]
+        move.timingFunctions = [
+            CAMediaTimingFunction(name: .easeOut),
+            CAMediaTimingFunction(name: .easeIn),
+            CAMediaTimingFunction(name: .linear)
+        ]
+        move.duration = 0.42
+        move.fillMode = .both
+        move.isRemovedOnCompletion = false
+
+        let scale = CAKeyframeAnimation(keyPath: "transform.scale")
+        scale.values = [0.30, 0.80, 1.22, 1.44, 1.56]
+        scale.keyTimes = [0, 0.24, 0.60, 0.86, 1]
+        scale.duration = 0.42
+        scale.fillMode = .both
+        scale.isRemovedOnCompletion = false
+
+        let rotate = CAKeyframeAnimation(keyPath: "transform.rotation")
+        rotate.values = [-0.30, 0.04, 0.30, -0.10, 0]
+        rotate.keyTimes = [0, 0.24, 0.58, 0.84, 1]
+        rotate.duration = 0.42
+        rotate.fillMode = .both
+        rotate.isRemovedOnCompletion = false
+
+        let fade = CAKeyframeAnimation(keyPath: "opacity")
+        fade.values = [0, 1, 1, 0.96, 0]
+        fade.keyTimes = [0, 0.07, 0.74, 0.90, 1]
+        fade.duration = 0.42
+        fade.fillMode = .both
+        fade.isRemovedOnCompletion = false
+
+        bomb.add(move, forKey: "bomb.jump")
+        bomb.add(scale, forKey: "bomb.jump.scale")
+        bomb.add(rotate, forKey: "bomb.jump.rotate")
+        bomb.add(fade, forKey: "bomb.jump.fade")
+        addLayer(bomb)
+
+        let light = UIImpactFeedbackGenerator(style: .light)
+        light.prepare()
+        light.impactOccurred(intensity: 0.72)
+    }
+
+    private func playBomb(token: UUID, origin: CGPoint? = nil) {
         let center = CGPoint(x: bounds.midX, y: bounds.midY)
+        let fallbackStart = CGPoint(
+            x: bounds.midX,
+            y: min(max(96, bounds.height - 118), bounds.height * 0.72)
+        )
+        let start = origin ?? fallbackStart
+        launchBombGlyph(from: start, to: center, token: token)
+        schedule(after: 0.42, token: token) { [weak self] in
+            guard let self else { return }
+            self.explodeBomb(at: center, token: token)
+        }
+    }
+
+    private func explodeBomb(at center: CGPoint, token: UUID) {
+        addVeil(strength: 0.34, duration: 1.1)
 
         let flash = CAGradientLayer()
         flash.type = .radial
@@ -1817,5 +2018,251 @@ private final class StickerEffectStageView: UIView {
         schedule(after: 0.18, token: token) {
             SystemHaptics.medium()
         }
+    }
+
+    private func playEmojiEffect(
+        _ effect: StickerEmojiEffect,
+        token: UUID,
+        origin: CGPoint? = nil
+    ) {
+        let screenCenter = CGPoint(x: bounds.midX, y: bounds.midY)
+        let center = origin.map { point in
+            CGPoint(
+                x: screenCenter.x + (point.x - screenCenter.x) * 0.56,
+                y: screenCenter.y + (point.y - screenCenter.y) * 0.48 - 6
+            )
+        } ?? screenCenter
+        let dx = (origin?.x ?? center.x) - center.x
+        let dy = (origin?.y ?? center.y) - center.y
+        let accent = emojiAccent(effect.motion)
+
+        if !effect.glyph.isEmpty {
+            let side: CGFloat = effect.motion == .flip ? 104 : 96
+            let glyphLayer = CALayer()
+            glyphLayer.bounds = CGRect(x: 0, y: 0, width: side, height: side)
+            glyphLayer.position = center
+            glyphLayer.contents = StickerEmojiArt.image(
+                for: effect.glyph,
+                size: side
+            ).cgImage
+            glyphLayer.contentsGravity = .resizeAspect
+            glyphLayer.shadowColor = accent.cgColor
+            glyphLayer.shadowOpacity = 0.20
+            glyphLayer.shadowRadius = 9
+            glyphLayer.shadowOffset = .zero
+
+            let motion = emojiMotionAnimation(
+                effect.motion,
+                duration: effect.duration,
+                dx: dx,
+                dy: dy
+            )
+            motion.fillMode = .both
+            motion.isRemovedOnCompletion = false
+            glyphLayer.add(motion, forKey: "emoji.motion")
+
+            let fade = CAKeyframeAnimation(keyPath: "opacity")
+            fade.values = [0, 1, 1, 0]
+            fade.keyTimes = [0, 0.12, 0.74, 1]
+            fade.duration = effect.duration
+            fade.fillMode = .both
+            fade.isRemovedOnCompletion = false
+            glyphLayer.add(fade, forKey: "emoji.fade")
+            addLayer(glyphLayer)
+        } else {
+            let glow = CALayer()
+            let side: CGFloat = 118
+            glow.bounds = CGRect(x: 0, y: 0, width: side, height: side)
+            glow.position = center
+            glow.contents = StickerParticleArt.glow
+            glow.contentsGravity = .resizeAspect
+            glow.shadowColor = accent.cgColor
+            glow.shadowOpacity = 0.42
+            glow.shadowRadius = 14
+            glow.shadowOffset = .zero
+            let scale = CAKeyframeAnimation(keyPath: "transform.scale")
+            scale.values = [0.32, 1.12, 0.96, 0.86]
+            scale.keyTimes = [0, 0.24, 0.68, 1]
+            scale.duration = effect.duration
+            scale.fillMode = .both
+            scale.isRemovedOnCompletion = false
+            glow.add(scale, forKey: "emoji.asset.scale")
+            let fade = CAKeyframeAnimation(keyPath: "opacity")
+            fade.values = [0, 0.88, 0.72, 0]
+            fade.keyTimes = [0, 0.16, 0.68, 1]
+            fade.duration = effect.duration
+            fade.fillMode = .both
+            fade.isRemovedOnCompletion = false
+            glow.add(fade, forKey: "emoji.asset.fade")
+            addLayer(glow)
+        }
+
+        let ringSize: CGFloat = min(176, max(128, bounds.width * 0.38))
+        let ring = CAShapeLayer()
+        ring.bounds = CGRect(x: 0, y: 0, width: ringSize, height: ringSize)
+        ring.position = center
+        ring.path = UIBezierPath(
+            ovalIn: CGRect(
+                x: 8,
+                y: 8,
+                width: ringSize - 16,
+                height: ringSize - 16
+            )
+        ).cgPath
+        ring.fillColor = UIColor.clear.cgColor
+        ring.strokeColor = accent.withAlphaComponent(0.58).cgColor
+        ring.lineWidth = 2.4
+        ring.opacity = 0
+        let ringScale = CAKeyframeAnimation(keyPath: "transform.scale")
+        ringScale.values = [0.46, 1.02, 1.18]
+        ringScale.keyTimes = [0, 0.50, 1]
+        let ringFade = CAKeyframeAnimation(keyPath: "opacity")
+        ringFade.values = [0, 0.70, 0]
+        ringFade.keyTimes = [0, 0.22, 1]
+        let ringGroup = CAAnimationGroup()
+        ringGroup.animations = [ringScale, ringFade]
+        ringGroup.duration = effect.duration * 0.78
+        ringGroup.fillMode = .both
+        ringGroup.isRemovedOnCompletion = false
+        ring.add(ringGroup, forKey: "emoji.ring")
+        addLayer(ring)
+
+        let emitter = CAEmitterLayer()
+        emitter.frame = bounds
+        emitter.renderMode = .additive
+        emitter.emitterShape = .point
+        emitter.emitterPosition = center
+        emitter.emitterSize = CGSize(width: 1, height: 1)
+        emitter.birthRate = 1
+        emitter.emitterCells = [
+            particleCell(
+                content: StickerParticleArt.spark,
+                color: accent,
+                birthRate: 30,
+                lifetime: 0.56,
+                velocity: 52,
+                velocityRange: 28,
+                emissionLongitude: 0,
+                emissionRange: .pi * 2,
+                scale: 0.17,
+                scaleRange: 0.10,
+                scaleSpeed: -0.10,
+                alphaSpeed: -1.42,
+                spin: 1.4,
+                spinRange: 2.2,
+                yAcceleration: 8
+            )
+        ]
+        addLayer(emitter)
+        schedule(after: 0.12, token: token) {
+            emitter.birthRate = 0
+        }
+        SystemHaptics.soft()
+        schedule(after: 0.18, token: token) {
+            SystemHaptics.light()
+        }
+    }
+
+    private func emojiAccent(_ motion: StickerEmojiEffect.Motion) -> UIColor {
+        switch motion {
+        case .bounce: return UIColor(hex: 0xFFD66B)
+        case .swing: return UIColor(hex: 0x79D9FF)
+        case .drift: return UIColor(hex: 0xFF8ABD)
+        case .drop: return UIColor(hex: 0xFFB35C)
+        case .sparkle: return UIColor(hex: 0x7CFFD0)
+        case .flip: return UIColor(hex: 0x7AA7FF)
+        }
+    }
+
+    private func emojiMotionAnimation(
+        _ motion: StickerEmojiEffect.Motion,
+        duration: TimeInterval,
+        dx: CGFloat,
+        dy: CGFloat
+    ) -> CAKeyframeAnimation {
+        let animation = CAKeyframeAnimation(keyPath: "transform")
+        switch motion {
+        case .bounce:
+            animation.values = [
+                NSValue(caTransform3D: emojiTransform(scale: 0.42, x: dx, y: dy + 8)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.10, x: dx * 0.56, y: dy * 0.56 - 8)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.96, x: dx * 0.18, y: dy * 0.18 - 18)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.0, x: dx * 0.05, y: dy * 0.05 - 10)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.98, y: 0))
+            ]
+            animation.keyTimes = [0, 0.22, 0.44, 0.68, 1]
+        case .swing:
+            animation.values = [
+                NSValue(caTransform3D: emojiTransform(scale: 0.50, x: dx, y: dy, rotation: -0.12)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.08, x: dx * 0.44, y: dy * 0.44, rotation: 0.15)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.98, x: dx * 0.14, y: dy * 0.14, rotation: -0.10)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.0, x: dx * 0.04, y: dy * 0.04, rotation: 0.035)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.0, rotation: 0))
+            ]
+            animation.keyTimes = [0, 0.24, 0.48, 0.74, 1]
+        case .drift:
+            animation.values = [
+                NSValue(caTransform3D: emojiTransform(scale: 0.48, x: dx, y: dy + 12)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.06, x: dx * 0.52, y: dy * 0.52 - 2)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.0, x: dx * 0.16, y: dy * 0.16 - 18)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.94, y: -34))
+            ]
+            animation.keyTimes = [0, 0.26, 0.68, 1]
+        case .drop:
+            animation.values = [
+                NSValue(caTransform3D: emojiTransform(scale: 0.60, x: dx, y: dy - 8)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.08, x: dx * 0.46, y: dy * 0.46 + 4)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.97, x: dx * 0.12, y: dy * 0.12 - 3)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.0, y: 0))
+            ]
+            animation.keyTimes = [0, 0.38, 0.64, 1]
+        case .sparkle:
+            animation.values = [
+                NSValue(caTransform3D: emojiTransform(scale: 0.42, x: dx, y: dy, rotation: -0.10)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.12, x: dx * 0.46, y: dy * 0.46, rotation: 0.04)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.94, x: dx * 0.14, y: dy * 0.14, rotation: 0.12)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.0, rotation: 0))
+            ]
+            animation.keyTimes = [0, 0.26, 0.58, 1]
+        case .flip:
+            animation.values = [
+                NSValue(caTransform3D: emojiTransform(scale: 0.50, x: dx, y: dy, flip: 0.15)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.04, x: dx * 0.42, y: dy * 0.42 - 6, flip: 0.42)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.0, x: dx * 0.12, y: dy * 0.12 - 4, flip: -0.26)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.0, flip: 0))
+            ]
+            animation.keyTimes = [0, 0.28, 0.62, 1]
+        }
+        animation.duration = duration
+        animation.timingFunctions = [
+            CAMediaTimingFunction(name: .easeOut),
+            CAMediaTimingFunction(name: .easeInEaseOut),
+            CAMediaTimingFunction(name: .easeInEaseOut),
+            CAMediaTimingFunction(name: .easeOut)
+        ]
+        return animation
+    }
+
+    private func emojiTransform(
+        scale: CGFloat,
+        x: CGFloat = 0,
+        y: CGFloat = 0,
+        rotation: CGFloat = 0,
+        flip: CGFloat = 0
+    ) -> CATransform3D {
+        var transform = CATransform3DIdentity
+        transform.m34 = -1 / 680
+        transform = CATransform3DTranslate(transform, x, y, 0)
+        transform = CATransform3DRotate(transform, rotation, 0, 0, 1)
+        if flip != 0 {
+            transform = CATransform3DRotate(transform, flip, 0, 1, 0)
+        }
+        return CATransform3DScale(transform, scale, scale, 1)
+    }
+}
+
+private enum StickerEmojiArt {
+    static func image(for glyph: String, size: CGFloat) -> UIImage {
+        XingyanEmojiArtwork.image(for: glyph, size: size)
     }
 }

@@ -53,16 +53,27 @@ require(
     "raster generation stays reproducible without adding build-machine dependencies",
 )
 require(
-    'p3("#58E0B2")' in PACKAGE
-    and 'p3("#1677D9")' in PACKAGE
-    and 'p3("#168C83")' in PACKAGE
-    and 'p3("#0E337D")' in PACKAGE
-    and 'compose("#58E0B2", "#1677D9", "#FFD96A", 96)' in ASSETS
-    and 'compose("#168C83", "#0E337D", "#E8B44C", 64)' in ASSETS
-    and "(4, 92, 111, 255)" in GENERATOR
-    and "(255, 213, 105, 232)" in GENERATOR,
+    'p3("#42E6BE")' in PACKAGE
+    and 'p3("#1763E7")' in PACKAGE
+    and 'p3("#108B8B")' in PACKAGE
+    and 'p3("#0A2D78")' in PACKAGE
+    and 'compose("#42E6BE", "#1763E7", "#FFE078", 94)' in ASSETS
+    and 'compose("#108B8B", "#0A2D78", "#EDBC58", 66)' in ASSETS
+    and "(8, 102, 126)" in GENERATOR
+    and "(2, 36, 62)" in GENERATOR
+    and "(255, 219, 114, 238)" in GENERATOR,
     "the liquid icon must keep the sunny aqua-to-sky palette, warm sunlight "
-    "accents and deep-teal eye detail",
+    "accents and expressive deep-teal eyes",
+)
+require(
+    "star_mask(star_size, 705, 325)" in GENERATOR
+    and "(806, 1004, 1006, 1266)" in GENERATOR
+    and "(1042, 1004, 1242, 1266)" in GENERATOR
+    and "radius=212" not in ASSETS
+    and 'save(light, "app-icon-starorbit-1024.png")' in ASSETS
+    and '("icon-1024.png", 1024)' in ASSETS,
+    "the app icon must keep one plump, readable star silhouette and eyes at "
+    "60pt, avoid a fake inner frame, and propagate one asset to web/PWA icons",
 )
 for name in (
     "app-icon-liquid-orbit-1024.png",
@@ -112,12 +123,12 @@ with tempfile.TemporaryDirectory() as temp:
         group.get("lighting") == "individual"
         and group.get("specular") is True
         and group.get("shadow", {}).get("kind") == "layer-color"
-        and group.get("shadow", {}).get("opacity") == 0.36,
+        and group.get("shadow", {}).get("opacity") == 0.34,
         "system specular lighting and depth shadow must stay enabled",
     )
     require(
-        group.get("blur-material") == 0.30
-        and group.get("translucency", {}).get("value") == 0.82,
+        group.get("blur-material") == 0.22
+        and group.get("translucency", {}).get("value") == 0.86,
         "the shared icon material must stay liquid, refractive and translucent",
     )
     require(

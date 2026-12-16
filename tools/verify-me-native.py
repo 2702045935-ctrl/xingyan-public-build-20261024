@@ -12,6 +12,11 @@ def require(condition: bool, message: str) -> None:
         raise SystemExit("native me page verification failed: " + message)
 
 
+ROW_ICON = ME.split("private func nativeSettingsIconRow(", 1)[1].split(
+    "private func routeKey", 1
+)[0]
+
+
 require(
     "List {" in ME and ".listStyle(.insetGrouped)" in ME,
     "me page must use the native grouped list",
@@ -55,16 +60,21 @@ require(
 require(
     "private func meSectionHeader" in ME
     and ".textCase(nil)" in ME
-    and ".frame(width: 29, height: 29)" in ME
-    and "Image(systemName: symbol)" in ME
-    and "LinearGradient(" in ME
+    and "private enum MeLineGlyph" in ME
+    and "private struct MeLineIcon: View" in ME
+    and "MeLineIcon(symbol: symbol, colors: colors)" in ME
+    and "Image(systemName: outlineSymbol)" in ME
+    and ".font(.system(size: 20, weight: .regular))" in ME
+    and ".symbolRenderingMode(.monochrome)" in ME
+    and ".frame(width: 30, height: 30)" in ME
     and "private enum MeVisual" in ME
     and "static func colors(for action: String?) -> [Color]" in ME
     and "colors: MeVisual.colors(for: item.action)" in ME
     and "colors: MeVisual.violet" in ME
     and "Color(hexString: item.color" not in ME
-    and ".stroke(Color.white.opacity(0.18), lineWidth: 0.5)" in ME,
-    "me section labels and row symbols must use the December 1 native hierarchy",
+    and "LinearGradient(" not in ROW_ICON,
+    "me section labels and row symbols must use the unified thin-line "
+    "native icon hierarchy without gradient square tiles",
 )
 
 print("me-native: passed")

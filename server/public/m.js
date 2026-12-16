@@ -3024,6 +3024,7 @@
       .then(function () {
         m.recalled = true;
         renderMessages();
+        scheduleChatReload();
         toast('已撤回');
       })
       .catch(function (e) { toast(e.message || '撤回失败'); });
@@ -3080,7 +3081,10 @@
     if (!m.recalled) items.push({ label: '转发', run: function () { forwardMsg(m); } });
     if (!m.recalled) items.push({ label: '收藏', run: function () { favMsg(m); } });
     if (m.kind === 'transfer') items.push({ label: '查看账单详情', run: function () { openBillDetail(transferInfoOf(m.content).id); } });
-    if (mine && !m.recalled && (Date.now() - new Date(m.createdAt).getTime()) < 120000) {
+    var recallMinutes = Number(UI_CFG.chatRecallMinutes == null ? 2 : UI_CFG.chatRecallMinutes);
+    var recallAge = Date.now() - new Date(m.createdAt).getTime();
+    if (mine && !m.recalled && Number.isFinite(recallMinutes) && recallMinutes > 0
+        && Number.isFinite(recallAge) && recallAge < recallMinutes * 60 * 1000) {
       items.push({ label: '撤回', run: function () { recallMsg(m); } });
     }
     items.push({
@@ -5054,6 +5058,15 @@
         if (msg.momentUnread != null) setTabBadge('tabBadgeMoments', msg.momentUnread, true);
         /* 长连接重连（比如手机刚从后台回来）：把待处理好友申请的红点补上 */
         if (msg.friendRequests != null) setTabBadge('tabBadgeContacts', msg.friendRequests);
+        return;
+      }
+    if (msg.type === 'recall') {
+        var recalled = S.messages[msg.chatId] || [];
+        recalled.forEach(function (message) {
+          if (message.id === msg.messageId) message.recalled = true;
+        });
+        if (S.activeChat === msg.chatId) renderMessages();
+        scheduleChatReload();
         return;
       }
     if (msg.type === 'message') {

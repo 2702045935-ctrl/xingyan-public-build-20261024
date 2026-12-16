@@ -2,6 +2,148 @@ import SwiftUI
 import UIKit
 import UserNotifications
 
+enum HomeShortcutAction: String, CaseIterable {
+    case unread
+    case scan
+    case moment
+    case contacts
+
+    var type: String {
+        "com.chris.chatnative.shortcut." + rawValue
+    }
+
+    init?(type: String) {
+        guard let raw = type.split(separator: ".").last else { return nil }
+        self.init(rawValue: String(raw))
+    }
+
+    var title: String {
+        switch self {
+        case .unread:
+            return homeShortcutCopy("未读消息", "Unread", "Непрочитанные")
+        case .scan:
+            return homeShortcutCopy("扫一扫", "Scan", "Скан")
+        case .moment:
+            return homeShortcutCopy("发动态", "Post", "Опубликовать")
+        case .contacts:
+            return homeShortcutCopy("通讯录", "Contacts", "Контакты")
+        }
+    }
+
+    var subtitle: String {
+        switch self {
+        case .unread:
+            return homeShortcutCopy(
+                "查看所有未读会话",
+                "Review unread chats",
+                "Все непрочитанные чаты"
+            )
+        case .scan:
+            return homeShortcutCopy(
+                "扫码加好友或进群",
+                "Scan a friend or group code",
+                "Скан друга или группы"
+            )
+        case .moment:
+            return homeShortcutCopy(
+                "记录这一刻",
+                "Share this moment",
+                "Поделиться моментом"
+            )
+        case .contacts:
+            return homeShortcutCopy(
+                "查看联系人和群聊",
+                "View people and groups",
+                "Контакты и группы"
+            )
+        }
+    }
+
+    var icon: UIApplicationShortcutIcon {
+        switch self {
+        case .unread: return UIApplicationShortcutIcon(type: .message)
+        case .scan: return UIApplicationShortcutIcon(type: .search)
+        case .moment: return UIApplicationShortcutIcon(type: .compose)
+        case .contacts: return UIApplicationShortcutIcon(type: .contact)
+        }
+    }
+
+    private func homeShortcutCopy(
+        _ zh: String,
+        _ en: String,
+        _ ru: String
+    ) -> String {
+        if Lang.code == "ru" { return ru }
+        if Lang.code == "en" { return en }
+        return zh
+    }
+}
+
+final class HomeShortcutCenter {
+    static let shared = HomeShortcutCenter()
+
+    private var pendingAction: HomeShortcutAction?
+    private var momentComposerPending = false
+
+    private init() {}
+
+    func handle(type: String) {
+        guard let action = HomeShortcutAction(type: type) else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.pendingAction = action
+            NotificationCenter.default.post(
+                name: .chrisHomeShortcut,
+                object: nil,
+                userInfo: ["action": action.rawValue]
+            )
+        }
+    }
+
+    func claim(_ action: HomeShortcutAction) -> Bool {
+        guard pendingAction == action else { return false }
+        pendingAction = nil
+        return true
+    }
+
+    func consumePending() -> HomeShortcutAction? {
+        let action = pendingAction
+        pendingAction = nil
+        return action
+    }
+
+    func requestMomentComposer() {
+        momentComposerPending = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) {
+            NotificationCenter.default.post(
+                name: .chrisOpenMomentComposer,
+                object: nil
+            )
+        }
+    }
+
+    func consumeMomentComposer() -> Bool {
+        let pending = momentComposerPending
+        momentComposerPending = false
+        return pending
+    }
+
+    static func refreshShortcuts() {
+        if !Thread.isMainThread {
+            DispatchQueue.main.async { Self.refreshShortcuts() }
+            return
+        }
+        UIApplication.shared.shortcutItems = HomeShortcutAction.allCases.map {
+            UIApplicationShortcutItem(
+                type: $0.type,
+                title: $0.title,
+                subtitle: $0.subtitle,
+                icon: $0.icon
+            )
+        }
+    }
+}
+
 final class PushCenter: NSObject, ObservableObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     static let shared = PushCenter()
 
@@ -21,7 +163,20 @@ final class PushCenter: NSObject, ObservableObject, UIApplicationDelegate, UNUse
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         UNUserNotificationCenter.current().delegate = self
+        HomeShortcutCenter.refreshShortcuts()
+        if let shortcut = launchOptions?[.shortcutItem] as? UIApplicationShortcutItem {
+            HomeShortcutCenter.shared.handle(type: shortcut.type)
+        }
         return true
+    }
+
+    func application(
+        _ application: UIApplication,
+        performActionFor shortcutItem: UIApplicationShortcutItem,
+        completionHandler: @escaping (Bool) -> Void
+    ) {
+        HomeShortcutCenter.shared.handle(type: shortcutItem.type)
+        completionHandler(true)
     }
 
     func application(_ application: UIApplication,
@@ -259,4 +414,12 @@ extension Notification.Name {
     static let chrisOpenChat = Notification.Name("chris.openChat")
 
     static let chrisOpenPair = Notification.Name("chris.openPair")
+
+    static let chrisHomeShortcut = Notification.Name("chris.homeShortcut")
+
+    static let chrisOpenMomentRoute = Notification.Name("chris.openMomentRoute")
+
+    static let chrisOpenMomentComposer = Notification.Name(
+        "chris.openMomentComposer"
+    )
 }

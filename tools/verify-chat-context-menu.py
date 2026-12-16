@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+LIST = (ROOT / "Sources" / "NativeChatList.swift").read_text(encoding="utf-8")
+ROW = (ROOT / "Sources" / "NativeChatRowCell.swift").read_text(encoding="utf-8")
+CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
+TOAST = (ROOT / "Sources" / "AppToastView.swift").read_text(encoding="utf-8")
+WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
+    encoding="utf-8"
+)
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise SystemExit("chat context menu verification failed: " + message)
+
+
+require(
+    "UISwipeActionsConfiguration" not in LIST
+    and "trailingSwipeActionsConfigurationForRowAt" not in LIST
+    and "leadingSwipeActionsConfigurationForRowAt" not in LIST
+    and "UIContextualAction" not in LIST
+    and "NativeChatSwipeGlyph" not in LIST
+    and "nativeChatSwipeText" not in LIST
+    and "willSelectRowAt" not in LIST
+    and "panGestureRecognizer" not in LIST,
+    "conversation rows must remove every left-swipe action and horizontal "
+    "selection patch",
+)
+require(
+    "contextMenuConfigurationForRowAt indexPath: IndexPath" in LIST
+    and "UIContextMenuConfiguration(" in LIST
+    and "identifier: configuration.chatId as NSString" in LIST
+    and "previewProvider: nil" in LIST
+    and "private func chatContextMenu(" in LIST
+    and "return UIMenu(" in LIST
+    and "options: .displayInline" in LIST
+    and "attributes: .destructive" in LIST,
+    "long press must use the native UIKit context-menu preview and grouped "
+    "UIMenu hierarchy used by Apple apps",
+)
+require(
+    'configuration.isPinned ? "取消置顶" : "置顶"' in LIST
+    and "configuration.onPin(!configuration.isPinned)" in LIST
+    and '"标为未读"' in LIST
+    and "configuration.onRead()" in LIST
+    and "configuration.onUnread()" in LIST
+    and "configuration.onHide()" in LIST
+    and "configuration.onDelete()" in LIST
+    and "presentNativeChatDeleteConfirmation(" in LIST
+    and "systemName: \"trash\"" in LIST
+    and "attributes: .destructive" in LIST,
+    "the native context menu must keep pin, unread, hide and destructive "
+    "delete wired to the existing conversation state machine",
+)
+require(
+    'case destructive' in TOAST
+    and 'case .destructive: return Color(hex: 0xFF453A)' in TOAST
+    and "private func showConversationRemovalFeedback(deleted: Bool)" in CHATS
+    and 'deleted ? Tr("会话已删除") : Tr("会话已隐藏")' in CHATS
+    and "tone: deleted ? .destructive : .info" in CHATS
+    and "force: true" in CHATS
+    and "let through = app.chatVisibilityThrough(chat)" in CHATS
+    and "await API.shared.deleteChat(\n                chatId: chat.id,\n                through: through" in CHATS
+    and "await API.shared.hideChat(\n                chatId: chat.id,\n                through: through" in CHATS
+    and "app.beginChatDeletionLocally(chat)" in CHATS
+    and 'app.hideChatLocally(\n                chat.id,\n                operation: "hide",\n                clearThrough: through' in CHATS
+    and 'app.show(err + "；" + Tr("已在本机删除"))' in CHATS
+    and "showConversationRemovalFeedback(deleted: true)\n            await app.loadChats()" in CHATS,
+    "context-menu removal must keep the confirmed state machine, highlight "
+    "red destructive toast and stale-replay protection",
+)
+require(
+    "didSelectRowAt indexPath: IndexPath" in LIST
+    and "openFromSelection()" in ROW
+    and "cell.openFromSelection()" in LIST
+    and "contentView.isUserInteractionEnabled = false" in ROW
+    and "override func touchesBegan" not in ROW
+    and "UIGestureRecognizer" not in ROW
+    and "pressOverlay" not in ROW
+    and "didHighlightRowAt" not in LIST
+    and "didUnhighlightRowAt" not in LIST,
+    "normal row taps must stay on native table selection while system "
+    "context-menu interaction owns long press",
+)
+require(
+    "python3 tools/verify-chat-context-menu.py" in WORKFLOW,
+    "conversation context-menu regression must run in the iOS gate",
+)
+
+print("chat-context-menu: passed")

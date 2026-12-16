@@ -15,6 +15,7 @@ struct MainTabView: View {
     @State private var shownCrash = false
     @State private var showAccountSidebar = false
     @State private var showUnreadAggregate = false
+    @State private var shortcutScannerPresented = false
     @State private var lowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
     @State private var thermalState = ProcessInfo.processInfo.thermalState
     @State private var dockVideoPreview: FeedItem?
@@ -409,6 +410,11 @@ struct MainTabView: View {
                             .zIndex(190)
                     }
             }
+            .fullScreenCover(isPresented: $shortcutScannerPresented) {
+                ScannerView { text in
+                    handleScanned(text, app: app)
+                }
+            }
     }
 
     private var floatingLayerOwnsRoot: Bool {
@@ -453,6 +459,9 @@ struct MainTabView: View {
                 mountedTabs.insert(value)
                 musicDock.setForegroundTab(value)
             }
+            .onChange(of: lang.code) { _ in
+                HomeShortcutCenter.refreshShortcuts()
+            }
             .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)) { _ in
                 lowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
             }
@@ -472,6 +481,12 @@ struct MainTabView: View {
                 guard let code = note.userInfo?["code"] as? String, !code.isEmpty else { return }
                 app.pairApproveCode = code
             }
+            .onReceive(NotificationCenter.default.publisher(for: .chrisHomeShortcut)) { note in
+                guard let raw = note.userInfo?["action"] as? String,
+                      let action = HomeShortcutAction(rawValue: raw),
+                      HomeShortcutCenter.shared.claim(action) else { return }
+                handleHomeShortcut(action)
+            }
             .task {
                 while !Task.isCancelled {
                     await app.checkReachability()
@@ -483,7 +498,48 @@ struct MainTabView: View {
                 await loadDockVideoPreviewIfNeeded()
             }
             .environment(\.surfaceMotionActive, ambientMotionAllowed)
-            .onAppear { CrashCatcher.note("启动", "7 主界面出现") }
+            .onAppear {
+                CrashCatcher.note("启动", "7 主界面出现")
+                HomeShortcutCenter.refreshShortcuts()
+                if let pending = HomeShortcutCenter.shared.consumePending() {
+                    handleHomeShortcut(pending)
+                }
+            }
+    }
+
+    private func handleHomeShortcut(_ action: HomeShortcutAction) {
+        showUnreadAggregate = false
+        shortcutScannerPresented = false
+        app.pendingPushChatId = nil
+        app.floatingChat = nil
+        app.openChat = nil
+        app.openMiniApp = nil
+        if musicSheet.open { musicSheet.close() }
+        if mallSheet.open { mallSheet.close() }
+
+        switch action {
+        case .unread:
+            selectTab(0)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.36) {
+                showUnreadAggregate = true
+            }
+        case .scan:
+            selectTab(0)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.40) {
+                shortcutScannerPresented = true
+            }
+        case .moment:
+            selectTab(3)
+            HomeShortcutCenter.shared.requestMomentComposer()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
+                NotificationCenter.default.post(
+                    name: .chrisOpenMomentRoute,
+                    object: nil
+                )
+            }
+        case .contacts:
+            selectTab(1)
+        }
     }
 
     private func handleVideoDockPreview(_ active: Bool) {

@@ -34,6 +34,7 @@
     moments: [],
     momentUser: null,
     voicePlayed: null,
+    recallMinutes: 2,
     authAccount: null,
     statuses: {},
     loadedVersion: null,
@@ -1343,9 +1344,7 @@
       return;
     }
     if (msg.type === 'recall') {
-      var list = state.messages[msg.chatId] || [];
-      list.forEach(function (x) { if (x.id === msg.messageId) x.recalled = true; });
-      if (state.activeChatId === msg.chatId) renderMessages();
+      applyRecallState(msg.chatId, msg.messageId);
       return;
     }
     if (msg.type === 'shake') {
@@ -1689,7 +1688,11 @@
 
       var actions = '';
       if (mine && !m.recalled && m.kind !== 'system') {
-        if ((Date.now() - new Date(m.createdAt).getTime()) < 120000) {
+        var recallMinutes = Number(state.recallMinutes);
+        var recallAge = Date.now() - new Date(m.createdAt).getTime();
+        if (Number.isFinite(recallMinutes) && recallMinutes > 0
+            && Number.isFinite(recallAge)
+            && recallAge < recallMinutes * 60 * 1000) {
           actions += '<button data-recall="' + esc(m.id) + '">撤回</button>';
         }
       }
@@ -4088,10 +4091,31 @@
     api('/messages/' + encodeURIComponent(messageId) + '/recall', {
       method: 'POST', body: JSON.stringify({ chatId: chatId })
     }).then(function () {
-      var list = state.messages[chatId] || [];
-      list.forEach(function (m) { if (m.id === messageId) m.recalled = true; });
-      renderMessages();
+      applyRecallState(chatId, messageId);
     }).catch(function (err) { toast(err.message, 'error'); });
+  }
+
+  function applyRecallState(chatId, messageId) {
+    var list = state.messages[chatId] || [];
+    list.forEach(function (message) {
+      if (message.id === messageId) message.recalled = true;
+    });
+    var chat = (state.chats || []).find(function (row) {
+      return row.id === chatId;
+    });
+    if (chat && chat.lastMessage && chat.lastMessage.id === messageId) {
+      var last = chat.lastMessage;
+      if (state.me && last.senderId === state.me.id) {
+        last.preview = '你撤回了一条消息';
+      } else if (chat.type === 'group') {
+        var sender = String(last.senderName || '').trim();
+        last.preview = (sender ? sender + ' ' : '') + '撤回了一条消息';
+      } else {
+        last.preview = '对方撤回了一条消息';
+      }
+    }
+    renderChats();
+    if (state.activeChatId === chatId) renderMessages();
   }
 
   /* --------------------------------------------------------------- 弹窗 */
@@ -5068,7 +5092,14 @@
       showApp();
       if (state.pendingPairCode) { var pc = state.pendingPairCode; state.pendingPairCode = null; confirmPairLogin(pc); }
       connect();
-      return Promise.all([loadChats(), loadContacts()]);
+      return Promise.all([
+        loadChats(),
+        loadContacts(),
+        api('/ui').then(function (ui) {
+          var minutes = Number(ui && ui.ui && ui.ui.chatRecallMinutes);
+          if (Number.isFinite(minutes)) state.recallMinutes = minutes;
+        }).catch(function () {})
+      ]);
     });
   }
 

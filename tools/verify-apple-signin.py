@@ -54,6 +54,7 @@ require(
     and "payload.iss !== APPLE_ISSUER" in SERVER
     and "audiences.includes(APPLE_BUNDLE_ID)" in SERVER
     and "payload.nonce !== nonceHex" in SERVER
+    and "const PUBLIC_API = ['auth', " in SERVER
     and "row.appleSub === apple.sub" in SERVER
     and "user.appleSub = apple.sub" in SERVER
     and "appleSub: apple.sub" in SERVER

@@ -1432,6 +1432,7 @@ struct ChatDetailView: View {
     @State private var historySyncTask: Task<Void, Never>?
 
     @State private var hiddenMessageIds: Set<String> = []
+    @State private var recalledMessageIds: Set<String> = []
 
     @State private var persistTask: Task<Void, Never>?
     @State private var draftSaveTask: Task<Void, Never>?
@@ -1635,7 +1636,14 @@ struct ChatDetailView: View {
     }
 
     private func visibleMessages(_ rows: [Message]) -> [Message] {
-        let sorted = rows.filter { !hiddenMessageIds.contains($0.id) }
+        let sorted = rows
+            .filter { !hiddenMessageIds.contains($0.id) }
+            .map { row -> Message in
+                guard recalledMessageIds.contains(row.id) else { return row }
+                var recalled = row
+                recalled.recalled = true
+                return recalled
+            }
             .sorted(by: messageSortsBefore)
         var seenClientIds = Set<String>()
         var recentProductCards: [String: Message] = [:]
@@ -1686,7 +1694,11 @@ struct ChatDetailView: View {
         return a.id < b.id
     }
 
-    private func appendVisibleMessage(_ message: Message) {
+    private func appendVisibleMessage(_ rawMessage: Message) {
+        var message = rawMessage
+        if recalledMessageIds.contains(message.id) {
+            message.recalled = true
+        }
         guard !hiddenMessageIds.contains(message.id) else { return }
         let clientId = normalizedClientId(message)
         let isOwnMessage = mineFor(message)
@@ -1860,7 +1872,7 @@ struct ChatDetailView: View {
             list.append(MsgAction(key: "fav", label: "收藏", icon: "star"))
             list.append(MsgAction(key: "quote", label: "引用", icon: "text.quote"))
         }
-        if m.senderId == myId, !m.isRecalled {
+        if canRecall(m) {
             list.append(MsgAction(key: "recall", label: "撤回", icon: "arrow.uturn.backward", danger: true))
         }
         if m.senderId == myId, m.isRecalled, !m.body.isEmpty {
@@ -2418,6 +2430,7 @@ struct ChatDetailView: View {
     @State private var stickerEffectPlayback: StickerEffectPlayback?
     @State private var stickerEffectSeenIDs: Set<String> = []
     @State private var stickerEffectSeenOrder: [String] = []
+    @State private var stickerEffectSequence = 0
     @ObservedObject private var recorder = VoiceRecorder.shared
 
     @State private var pressStart: Date?
@@ -4390,6 +4403,7 @@ struct ChatDetailView: View {
             hasNewer = false
             newerHistoryCursor = 0
             hiddenMessageIds.removeAll()
+            recalledMessageIds.removeAll()
             UserDefaults.standard.removeObject(forKey: deletedMessageKey)
             rebuildIndex()
             DispatchQueue.main.async {
@@ -5283,6 +5297,23 @@ struct ChatDetailView: View {
             model.footerTitle = Tr("聊天记录")
             model.footerSymbol = "bubble.left.and.bubble.right.fill"
             model.footerTrailing = "\(snapshot.records.count)" + Tr("条")
+            return model
+        }
+
+        let trimmedBody = message.body.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        if message.kindName == "text",
+           message.quote == nil,
+           XingyanEmojiArtwork.isClassic(trimmedBody) {
+            model.style = .media
+            model.image = XingyanEmojiArtwork.image(
+                for: trimmedBody,
+                size: 76
+            )
+            model.imagePath = ""
+            model.sticker = true
+            model.imageSize = CGSize(width: 76, height: 76)
             return model
         }
 
@@ -9246,7 +9277,8 @@ struct ChatDetailView: View {
         if kind == "text" || kind == "sticker" {
             playStickerFullscreenEffect(
                 raw: content,
-                stickerPath: kind == "sticker"
+                stickerPath: kind == "sticker",
+                itemID: nativePendingItemID(pending.id)
             )
         }
         Task { await flushOutbox() }
@@ -9254,25 +9286,86 @@ struct ChatDetailView: View {
 
     private func playStickerFullscreenEffect(
         raw: String,
-        stickerPath: Bool
+        stickerPath: Bool,
+        itemID: String? = nil
     ) {
-        guard !reduceMotion,
-              let effect = StickerFullscreenEffect.detect(
-                  in: raw,
-                  stickerPath: stickerPath
-              ) else { return }
-        stickerEffectPlayback = StickerEffectPlayback(effect: effect)
+        guard !reduceMotion else { return }
+        if let effect = StickerFullscreenEffect.detect(
+            in: raw,
+            stickerPath: stickerPath
+        ) {
+            deliverStickerEffect(
+                effect: effect,
+                micro: nil,
+                itemID: itemID
+            )
+            return
+        }
+        guard let micro = StickerEmojiEffect.detect(
+            in: raw,
+            stickerPath: stickerPath
+        ) else { return }
+        deliverStickerEffect(
+            effect: nil,
+            micro: micro,
+            itemID: itemID
+        )
+    }
+
+    private func deliverStickerEffect(
+        effect: StickerFullscreenEffect?,
+        micro: StickerEmojiEffect?,
+        itemID: String?
+    ) {
+        stickerEffectSequence &+= 1
+        let sequence = stickerEffectSequence
+        let show = {
+            guard stickerEffectSequence == sequence else { return }
+            let origin = itemID.flatMap { bubbleAnchor(for: $0) }
+            if let effect {
+                stickerEffectPlayback = StickerEffectPlayback(
+                    effect: effect,
+                    origin: origin
+                )
+            } else if let micro {
+                stickerEffectPlayback = StickerEffectPlayback(
+                    micro: micro,
+                    origin: origin
+                )
+            }
+        }
+        if itemID == nil {
+            show()
+        } else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.075, execute: show)
+        }
+    }
+
+    private func bubbleAnchor(for itemID: String) -> CGPoint? {
+        guard let frame = nativeMessageController.frameInWindow(for: itemID),
+              frame.width > 1,
+              frame.height > 1 else { return nil }
+        return CGPoint(x: frame.midX, y: frame.midY)
     }
 
     private func playIncomingStickerEffectIfNeeded(_ message: Message) {
         guard !reduceMotion,
               !message.isRecalled,
               message.senderId != myId,
-              message.kindName == "text" || message.kindName == "sticker",
-              let effect = StickerFullscreenEffect.detect(
-                  in: message.body,
-                  stickerPath: message.kindName == "sticker"
-              ) else { return }
+              message.kindName == "text" || message.kindName == "sticker"
+        else { return }
+        let stickerPath = message.kindName == "sticker"
+        let effect = StickerFullscreenEffect.detect(
+            in: message.body,
+            stickerPath: stickerPath
+        )
+        let micro = effect == nil
+            ? StickerEmojiEffect.detect(
+                in: message.body,
+                stickerPath: stickerPath
+            )
+            : nil
+        guard effect != nil || micro != nil else { return }
 
         let key = message.id.isEmpty
             ? "\(message.senderId ?? "")-\(message.seq ?? 0)-\(message.body)"
@@ -9287,7 +9380,11 @@ struct ChatDetailView: View {
                 stickerEffectSeenIDs.remove(old)
             }
         }
-        stickerEffectPlayback = StickerEffectPlayback(effect: effect)
+        deliverStickerEffect(
+            effect: effect,
+            micro: micro,
+            itemID: nativeMessageItemID(message)
+        )
     }
 
     @MainActor
@@ -10632,7 +10729,22 @@ struct ChatDetailView: View {
         }
     }
 
+    private func canRecall(_ message: Message) -> Bool {
+        guard message.senderId == myId, !message.isRecalled else {
+            return false
+        }
+        let configured = Int(
+            UIConfig.num("chatRecallMinutes", 2).rounded()
+        )
+        guard configured != 0, let sent = TimeFmt.date(message.createdAt) else {
+            return false
+        }
+        let minutes = max(1, configured)
+        return Date().timeIntervalSince(sent) <= Double(minutes * 60)
+    }
+
     private func markMessageRecalledLocally(_ messageId: String) {
+        recalledMessageIds.insert(messageId)
         guard let index = messages.firstIndex(where: { $0.id == messageId }),
               messages[index].isRecalled != true else { return }
         messages[index].recalled = true
@@ -12685,18 +12797,34 @@ struct MessageRow: View {
             quotedTextBubble(q, raw: message.body)
                 } else {
 
-            Text(richBody(message.body))
-                .font(pf(L.chatFontSize))
-
-                .foregroundColor(bubblePrimaryInk)
-                .lineSpacing(textLineSpacing(message.body))
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, ChatFeedMetrics.textHorizontalPadding)
-                .padding(.vertical, ChatFeedMetrics.textVerticalPadding)
-                .background(
-                    BubbleFill(mine: mine, tail: showTail, glass: false)
+            if XingyanEmojiArtwork.isClassic(
+                message.body.trimmingCharacters(in: .whitespacesAndNewlines)
+            ) {
+                Image(
+                    uiImage: XingyanEmojiArtwork.image(
+                        for: message.body.trimmingCharacters(
+                            in: .whitespacesAndNewlines
+                        ),
+                        size: 76
+                    )
                 )
+                .interpolation(.high)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 76, height: 76)
+            } else {
+                Text(richBody(message.body))
+                    .font(pf(L.chatFontSize))
+                    .foregroundColor(bubblePrimaryInk)
+                    .lineSpacing(textLineSpacing(message.body))
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, ChatFeedMetrics.textHorizontalPadding)
+                    .padding(.vertical, ChatFeedMetrics.textVerticalPadding)
+                    .background(
+                        BubbleFill(mine: mine, tail: showTail, glass: false)
+                    )
+            }
                 }
         }
     }

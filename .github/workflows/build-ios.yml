@@ -164,7 +164,8 @@ jobs:
           python3 tools/verify-login-devices-native.py
           python3 tools/verify-visual-settings-toasts.py
           python3 tools/verify-notification-settings.py
-          python3 tools/verify-native-chat-swipe.py
+          python3 tools/verify-home-shortcuts.py
+          python3 tools/verify-chat-context-menu.py
           python3 tools/verify-chat-row-stability.py
           python3 tools/verify-chat-layout-chaos.py
           python3 tools/verify-chat-stress-scroll.py

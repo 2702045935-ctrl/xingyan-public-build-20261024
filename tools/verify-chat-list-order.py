@@ -89,10 +89,22 @@ require(
     "private func presentNativeChatDeleteConfirmation(" in NATIVE
     and 'title: Tr("删除这个会话？")' in NATIVE
     and 'title: Tr("确认删除")' in NATIVE
+    and "let alert = UIAlertController(" in NATIVE
+    and "onCancel: @escaping () -> Void" in NATIVE
+    and "onConfirm: @escaping () -> Void" in NATIVE
+    and 'title: Tr("取消")' in NATIVE
+    and "style: .cancel" in NATIVE
+    and "onCancel()" in NATIVE
     and "style: .destructive" in NATIVE
-    and "onCancel: { complete(false) }" in NATIVE
-    and "configuration.onDelete()\n                        complete(true)" in NATIVE,
-    "left-swipe deletion must use one native confirmation before committing",
+    and "onConfirm()" in NATIVE
+    and "contextMenuConfigurationForRowAt indexPath: IndexPath" in NATIVE
+    and "return UIMenu(" in NATIVE
+    and "attributes: .destructive" in NATIVE
+    and "configuration.onDelete()" in NATIVE
+    and "UISwipeActionsConfiguration" not in NATIVE
+    and "UIContextualAction" not in NATIVE,
+    "long-press deletion must use one native context-menu action and one "
+    "native confirmation before committing",
 )
 
 print("chat-list-order: passed")

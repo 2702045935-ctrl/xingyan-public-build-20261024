@@ -1603,7 +1603,15 @@ struct MallNativeView: View {
                     )
                     .frame(maxWidth: .infinity)
                     .clipped()
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                Color.clear
+                    .frame(height: 74)
+                    .allowsHitTesting(false)
+            }
+            .overlay(alignment: .bottom) {
                 tabBar
+                    .zIndex(20)
             }
         .environmentObject(app)
         .frame(maxWidth: .infinity)
@@ -2055,39 +2063,47 @@ struct MallNativeView: View {
     }
 
     private var tabBar: some View {
-        VStack(spacing: 0) {
-            HairLine()
-            HStack(spacing: 0) {
-
-                tabButton(0, "首页", "house.fill", 0,
-                          dot: store.mallClaimable > 0)
-                tabButton(1, "分类", "square.grid.2x2", 0,
-                          dot: store.mallClaimable > 0)
-                tabButton(2, "消息", "bell.fill", store.mallNewCoupons,
-                          dot: store.mallNewCoupons == 0 && store.groupingCount > 0)
-                tabButton(3, "购物车", "cart.fill", store.cartCount,
-                          dot: store.orders.contains { $0.status == "paying" })
-                tabButton(4, "我的", "person.fill", 0,
-                          dot: store.orders.contains { $0.status == "shipped" })
-            }
-
-            .frame(height: UIConfig.num("mallTabH", 49))
-            .padding(.bottom, UIConfig.num("mallTabPad", 2))
+        HStack(spacing: 0) {
+            tabButton(0, "首页", "house.fill", 0,
+                      dot: store.mallClaimable > 0)
+            tabButton(1, "分类", "square.grid.2x2", 0,
+                      dot: store.mallClaimable > 0)
+            tabButton(2, "消息", "bell.fill", store.mallNewCoupons,
+                      dot: store.mallNewCoupons == 0 && store.groupingCount > 0)
+            tabButton(3, "购物车", "cart.fill", store.cartCount,
+                      dot: store.orders.contains { $0.status == "paying" })
+            tabButton(4, "我的", "person.fill", 0,
+                      dot: store.orders.contains { $0.status == "shipped" })
         }
-
+        .padding(.horizontal, 6)
+        .frame(height: 62)
         .background {
-            ZStack {
-                Rectangle().fill(C.floatingSurface)
-                    .opacity(UIConfig.num("mallTabGlass", 0.18))
-                DDColor.card.opacity(0.96)
-            }
-            .ignoresSafeArea(edges: .bottom)
+            NativeMediaGlassSurface(
+                shape: AnyShape(Capsule(style: .continuous)),
+                interactive: true,
+                showsEdge: true,
+                clear: true,
+                liquid: true
+            )
         }
+        .clipShape(Capsule(style: .continuous))
+        .shadow(
+            color: Color.black.opacity(0.16),
+            radius: 18,
+            x: 0,
+            y: 7
+        )
+        .frame(maxWidth: 560)
+        .padding(.horizontal, 14)
+        .padding(.bottom, 8)
     }
 
     private func tabButton(_ i: Int, _ label: String, _ icon: String, _ badge: Int,
                            dot: Bool = false) -> some View {
         Button {
+            if tab != i {
+                UISelectionFeedbackGenerator().selectionChanged()
+            }
             tab = i
             if i == 2 { store.markMallSeen() }
             if store.mallClaimable > 0 { Task { await store.refreshMallBadges() } }
@@ -2115,7 +2131,7 @@ struct MallNativeView: View {
                     .font(pf(UIConfig.num("mallTabLabel", 10), tab == i ? .medium : .regular))
                     .foregroundColor(tab == i ? DDColor.blue : DDColor.sub)
             }
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
