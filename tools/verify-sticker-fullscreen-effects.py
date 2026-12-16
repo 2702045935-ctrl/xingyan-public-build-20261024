@@ -118,11 +118,15 @@ require(
     and "case lunar" in EFFECT
     and "case solar" in EFFECT
     and "case slash" in EFFECT
+    and "case heartbreak" in EFFECT
+    and "case cold" in EFFECT
     and "static func detect(" in EFFECT
     and "compact.count == 1" in EFFECT
     and "(0x1F311...0x1F31D).contains(value)" in EFFECT
     and "value == 0x2600" in EFFECT
     and "value == 0x1F52A" in EFFECT
+    and "value == 0x1F494" in EFFECT
+    and "value == 0x1F976 || value == 0x1F9CA" in EFFECT
     and "scalar.properties.isEmojiPresentation" in EFFECT
     and "if stickerPath" in EFFECT
     and "return StickerEmojiEffect(glyph: \"\", motion: .sparkle)" in EFFECT
@@ -135,11 +139,17 @@ require(
     and "private func addSolarHalo(" in EFFECT
     and "private func addSolarRays(" in EFFECT
     and "private func addSlashTrail(" in EFFECT
+    and "private func addHeartbreakGlyph(" in EFFECT
+    and "private func addColdHalo(" in EFFECT
+    and "private func addColdCrystals(" in EFFECT
     and "halo.type = .radial" in EFFECT
     and "StickerParticleArt.star" in EFFECT
     and "particleLongitude = -0.78" in EFFECT
     and '"moon.satellite"' in EFFECT
     and '"slash.trail"' in EFFECT
+    and '"heartbreak.crack"' in EFFECT
+    and '"cold.crystals"' in EFFECT
+    and "StickerParticleArt.snowflake" in EFFECT
     and "schedule(after: 0.12, token: token)" in EFFECT,
     "every other single emoji and sticker asset must use a bounded native "
     "Core Animation micro-effect with its own rendered glyph, never replaying "

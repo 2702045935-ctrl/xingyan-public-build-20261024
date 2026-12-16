@@ -197,6 +197,8 @@ struct StickerEmojiEffect: Equatable {
         case lunar
         case solar
         case slash
+        case heartbreak
+        case cold
     }
 
     let glyph: String
@@ -213,6 +215,8 @@ struct StickerEmojiEffect: Equatable {
         case .lunar: return 1.22
         case .solar: return 1.12
         case .slash: return 0.84
+        case .heartbreak: return 1.30
+        case .cold: return 1.06
         }
     }
 
@@ -242,7 +246,11 @@ struct StickerEmojiEffect: Equatable {
 
         let value = firstScalar.value
         let motion: Motion
-        if (0x1F311...0x1F31D).contains(value) {
+        if value == 0x1F494 {
+            motion = .heartbreak
+        } else if value == 0x1F976 || value == 0x1F9CA {
+            motion = .cold
+        } else if (0x1F311...0x1F31D).contains(value) {
             motion = .lunar
         } else if value == 0x2600
                     || value == 0x263C
@@ -2058,9 +2066,23 @@ private final class StickerEffectStageView: UIView {
                 accent: accent,
                 duration: effect.duration
             )
+        } else if effect.motion == .cold {
+            addColdHalo(
+                center: center,
+                accent: accent,
+                duration: effect.duration
+            )
         }
 
-        if !effect.glyph.isEmpty {
+        if !effect.glyph.isEmpty, effect.motion == .heartbreak {
+            addHeartbreakGlyph(
+                effect,
+                center: center,
+                dx: dx,
+                dy: dy,
+                accent: accent
+            )
+        } else if !effect.glyph.isEmpty {
             var side: CGFloat = 96
             var glowOpacity: Float = 0.20
             var glowRadius: CGFloat = 9
@@ -2079,6 +2101,14 @@ private final class StickerEffectStageView: UIView {
                 side = 94
                 glowOpacity = 0.16
                 glowRadius = 7
+            case .heartbreak:
+                side = 102
+                glowOpacity = 0.24
+                glowRadius = 10
+            case .cold:
+                side = 100
+                glowOpacity = 0.28
+                glowRadius = 12
             default:
                 break
             }
@@ -2155,6 +2185,12 @@ private final class StickerEffectStageView: UIView {
             )
         } else if effect.motion == .slash {
             addSlashTrail(
+                center: center,
+                accent: accent,
+                duration: effect.duration
+            )
+        } else if effect.motion == .cold {
+            addColdCrystals(
                 center: center,
                 accent: accent,
                 duration: effect.duration
@@ -2240,6 +2276,25 @@ private final class StickerEffectStageView: UIView {
             particleScaleRange = 0.08
             particleSpin = 2.4
             particleYAcceleration = 26
+        case .heartbreak:
+            particleBirthRate = 24
+            particleLifetime = 0.56
+            particleVelocity = 52
+            particleVelocityRange = 24
+            particleScale = 0.15
+            particleScaleRange = 0.08
+            particleSpin = 1.6
+            particleYAcceleration = 34
+        case .cold:
+            particleContent = StickerParticleArt.snowflake
+            particleBirthRate = 20
+            particleLifetime = 0.78
+            particleVelocity = 30
+            particleVelocityRange = 18
+            particleScale = 0.14
+            particleScaleRange = 0.08
+            particleSpin = 0.7
+            particleYAcceleration = -5
         default:
             break
         }
@@ -2266,10 +2321,258 @@ private final class StickerEffectStageView: UIView {
         schedule(after: 0.12, token: token) {
             emitter.birthRate = 0
         }
-        SystemHaptics.soft()
-        schedule(after: 0.18, token: token) {
-            SystemHaptics.light()
+        switch effect.motion {
+        case .heartbreak:
+            SystemHaptics.soft()
+            schedule(after: 0.22, token: token) {
+                SystemHaptics.light()
+            }
+        case .cold:
+            SystemHaptics.soft()
+            schedule(after: 0.14, token: token) {
+                SystemHaptics.light()
+            }
+            schedule(after: 0.30, token: token) {
+                SystemHaptics.soft()
+            }
+        default:
+            SystemHaptics.soft()
+            schedule(after: 0.18, token: token) {
+                SystemHaptics.light()
+            }
         }
+    }
+
+    private func addHeartbreakGlyph(
+        _ effect: StickerEmojiEffect,
+        center: CGPoint,
+        dx: CGFloat,
+        dy: CGFloat,
+        accent: UIColor
+    ) {
+        let side: CGFloat = 102
+        let contents = StickerEmojiArt.image(
+            for: effect.glyph,
+            size: side
+        ).cgImage
+        let duration = effect.duration
+        for isLeft in [true, false] {
+            let half = CALayer()
+            half.bounds = CGRect(x: 0, y: 0, width: side, height: side)
+            half.position = center
+            half.contents = contents
+            half.contentsGravity = .resizeAspect
+            half.shadowColor = accent.cgColor
+            half.shadowOpacity = 0.24
+            half.shadowRadius = 10
+            half.shadowOffset = .zero
+
+            let mask = CAShapeLayer()
+            mask.frame = half.bounds
+            mask.path = UIBezierPath(
+                rect: CGRect(
+                    x: isLeft ? 0 : side / 2,
+                    y: 0,
+                    width: side / 2,
+                    height: side
+                )
+            ).cgPath
+            half.mask = mask
+
+            let direction: CGFloat = isLeft ? -1 : 1
+            let motion = CAKeyframeAnimation(keyPath: "transform")
+            motion.values = [
+                NSValue(caTransform3D: emojiTransform(
+                    scale: 0.44,
+                    x: dx,
+                    y: dy,
+                    rotation: -0.04 * direction
+                )),
+                NSValue(caTransform3D: emojiTransform(
+                    scale: 1.10,
+                    x: dx * 0.50,
+                    y: dy * 0.50 - 6,
+                    rotation: 0.04 * direction
+                )),
+                NSValue(caTransform3D: emojiTransform(
+                    scale: 1.05,
+                    x: dx * 0.20,
+                    y: dy * 0.20 - 10,
+                    rotation: -0.02 * direction
+                )),
+                NSValue(caTransform3D: emojiTransform(
+                    scale: 0.99,
+                    x: direction * 18,
+                    y: 10,
+                    rotation: 0.18 * direction
+                )),
+                NSValue(caTransform3D: emojiTransform(
+                    scale: 0.88,
+                    x: direction * 42,
+                    y: 52,
+                    rotation: 0.36 * direction
+                ))
+            ]
+            motion.keyTimes = [0, 0.24, 0.42, 0.64, 1]
+            motion.duration = duration
+            motion.timingFunctions = [
+                CAMediaTimingFunction(name: .easeOut),
+                CAMediaTimingFunction(name: .easeInEaseOut),
+                CAMediaTimingFunction(name: .easeOut),
+                CAMediaTimingFunction(name: .easeIn)
+            ]
+            motion.fillMode = .both
+            motion.isRemovedOnCompletion = false
+            half.add(motion, forKey: "heartbreak.motion")
+
+            let fade = CAKeyframeAnimation(keyPath: "opacity")
+            fade.values = [0, 1, 1, 0]
+            fade.keyTimes = [0, 0.12, 0.76, 1]
+            fade.duration = duration
+            fade.fillMode = .both
+            fade.isRemovedOnCompletion = false
+            half.add(fade, forKey: "heartbreak.fade")
+            addLayer(half)
+        }
+
+        let flash = CAShapeLayer()
+        flash.bounds = CGRect(x: 0, y: 0, width: side, height: side)
+        flash.position = center
+        let crack = UIBezierPath()
+        crack.move(to: CGPoint(x: side * 0.52, y: side * 0.16))
+        crack.addLine(to: CGPoint(x: side * 0.46, y: side * 0.34))
+        crack.addLine(to: CGPoint(x: side * 0.56, y: side * 0.50))
+        crack.addLine(to: CGPoint(x: side * 0.47, y: side * 0.66))
+        crack.addLine(to: CGPoint(x: side * 0.52, y: side * 0.86))
+        flash.path = crack.cgPath
+        flash.fillColor = UIColor.clear.cgColor
+        flash.strokeColor = UIColor.white.withAlphaComponent(0.94).cgColor
+        flash.lineWidth = 2.0
+        flash.lineCap = .round
+        flash.lineJoin = .round
+        flash.shadowColor = accent.cgColor
+        flash.shadowOpacity = 0.95
+        flash.shadowRadius = 10
+        flash.shadowOffset = .zero
+        flash.strokeStart = 0
+        flash.strokeEnd = 0
+        flash.opacity = 0
+
+        let draw = CAKeyframeAnimation(keyPath: "strokeEnd")
+        draw.values = [0, 0, 0.92, 1, 1]
+        draw.keyTimes = [0, 0.12, 0.30, 0.50, 1]
+        let fade = CAKeyframeAnimation(keyPath: "opacity")
+        fade.values = [0, 0, 0.96, 0.82, 0]
+        fade.keyTimes = [0, 0.12, 0.24, 0.56, 1]
+        let group = CAAnimationGroup()
+        group.animations = [draw, fade]
+        group.duration = duration * 0.84
+        group.fillMode = .both
+        group.isRemovedOnCompletion = false
+        flash.add(group, forKey: "heartbreak.crack")
+        addLayer(flash)
+    }
+
+    private func addColdHalo(center: CGPoint,
+                             accent: UIColor,
+                             duration: TimeInterval) {
+        let side = min(186, max(140, bounds.width * 0.45))
+        let halo = CAGradientLayer()
+        halo.type = .radial
+        halo.bounds = CGRect(x: 0, y: 0, width: side, height: side)
+        halo.position = center
+        halo.startPoint = CGPoint(x: 0.5, y: 0.5)
+        halo.endPoint = CGPoint(x: 1.0, y: 0.5)
+        halo.colors = [
+            UIColor.white.withAlphaComponent(0.34).cgColor,
+            accent.withAlphaComponent(0.26).cgColor,
+            accent.withAlphaComponent(0.08).cgColor,
+            UIColor.clear.cgColor
+        ]
+        halo.locations = [0, 0.32, 0.68, 1]
+        halo.opacity = 0
+
+        let scale = CAKeyframeAnimation(keyPath: "transform.scale")
+        scale.values = [0.52, 1.06, 1.24]
+        scale.keyTimes = [0, 0.42, 1]
+        let fade = CAKeyframeAnimation(keyPath: "opacity")
+        fade.values = [0, 0.78, 0.54, 0]
+        fade.keyTimes = [0, 0.18, 0.68, 1]
+        let group = CAAnimationGroup()
+        group.animations = [scale, fade]
+        group.duration = duration * 0.94
+        group.fillMode = .both
+        group.isRemovedOnCompletion = false
+        halo.add(group, forKey: "cold.halo")
+        addLayer(halo)
+    }
+
+    private func addColdCrystals(center: CGPoint,
+                                 accent: UIColor,
+                                 duration: TimeInterval) {
+        let side = min(184, max(146, bounds.width * 0.42))
+        let crystals = CAShapeLayer()
+        crystals.bounds = CGRect(x: 0, y: 0, width: side, height: side)
+        crystals.position = center
+        let middle = CGPoint(x: side / 2, y: side / 2)
+        let path = UIBezierPath()
+        for index in 0..<6 {
+            let angle = CGFloat(index) * .pi / 3 - .pi / 2
+            let inner = side * 0.25
+            let outer = side * 0.45
+            let cosine = cos(angle)
+            let sine = sin(angle)
+            let tip = CGPoint(
+                x: middle.x + cosine * outer,
+                y: middle.y + sine * outer
+            )
+            path.move(to: CGPoint(
+                x: middle.x + cosine * inner,
+                y: middle.y + sine * inner
+            ))
+            path.addLine(to: tip)
+
+            let branchBase = CGPoint(
+                x: middle.x + cosine * side * 0.36,
+                y: middle.y + sine * side * 0.36
+            )
+            for delta in [-CGFloat(0.66), CGFloat(0.66)] {
+                let branchAngle = angle + delta
+                path.move(to: branchBase)
+                path.addLine(to: CGPoint(
+                    x: branchBase.x + cos(branchAngle) * side * 0.075,
+                    y: branchBase.y + sin(branchAngle) * side * 0.075
+                ))
+            }
+        }
+        crystals.path = path.cgPath
+        crystals.fillColor = UIColor.clear.cgColor
+        crystals.strokeColor = accent.withAlphaComponent(0.78).cgColor
+        crystals.lineWidth = 1.7
+        crystals.lineCap = .round
+        crystals.lineJoin = .round
+        crystals.opacity = 0
+        crystals.shadowColor = accent.cgColor
+        crystals.shadowOpacity = 0.66
+        crystals.shadowRadius = 6
+        crystals.shadowOffset = .zero
+
+        let scale = CAKeyframeAnimation(keyPath: "transform.scale")
+        scale.values = [0.56, 1.05, 1.14]
+        scale.keyTimes = [0, 0.44, 1]
+        let spin = CAKeyframeAnimation(keyPath: "transform.rotation.z")
+        spin.values = [-0.12, 0.18, 0.28]
+        spin.keyTimes = [0, 0.52, 1]
+        let fade = CAKeyframeAnimation(keyPath: "opacity")
+        fade.values = [0, 0.82, 0.58, 0]
+        fade.keyTimes = [0, 0.18, 0.64, 1]
+        let group = CAAnimationGroup()
+        group.animations = [scale, spin, fade]
+        group.duration = duration * 0.96
+        group.fillMode = .both
+        group.isRemovedOnCompletion = false
+        crystals.add(group, forKey: "cold.crystals")
+        addLayer(crystals)
     }
 
     private func addSolarHalo(center: CGPoint,
@@ -2476,6 +2779,8 @@ private final class StickerEffectStageView: UIView {
         case .lunar: return UIColor(hex: 0xAFC8FF)
         case .solar: return UIColor(hex: 0xFFD15A)
         case .slash: return UIColor(hex: 0xE6F6FF)
+        case .heartbreak: return UIColor(hex: 0xFF6B8A)
+        case .cold: return UIColor(hex: 0x9BE7FF)
         }
     }
 
@@ -2564,6 +2869,24 @@ private final class StickerEffectStageView: UIView {
                 NSValue(caTransform3D: emojiTransform(scale: 1.0, rotation: 0))
             ]
             animation.keyTimes = [0, 0.26, 0.52, 0.76, 1]
+        case .heartbreak:
+            animation.values = [
+                NSValue(caTransform3D: emojiTransform(scale: 0.44, x: dx, y: dy)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.10, x: dx * 0.50, y: dy * 0.50 - 6)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.05, x: dx * 0.20, y: dy * 0.20 - 10)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.99, y: 10, rotation: 0.10)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.88, y: 52, rotation: 0.22))
+            ]
+            animation.keyTimes = [0, 0.24, 0.42, 0.64, 1]
+        case .cold:
+            animation.values = [
+                NSValue(caTransform3D: emojiTransform(scale: 0.44, x: dx, y: dy, rotation: -0.08)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.08, x: dx * 0.50, y: dy * 0.50 - 4, rotation: 0.085)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.0, x: -6, y: -4, rotation: -0.075)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.0, x: 5, y: -5, rotation: 0.05)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.96, y: -10, rotation: 0))
+            ]
+            animation.keyTimes = [0, 0.24, 0.48, 0.72, 1]
         }
         animation.duration = duration
         animation.timingFunctions = [
