@@ -47,12 +47,17 @@ require(
     and "if i == 3 && meDot {\n                                SystemTabDotBadge()" in MAIN
     and "static let badge = UIColor.systemRed" in NATIVE
     and "frame(minWidth: 18, minHeight: 18)" in NATIVE
-    and "frame(width: 8, height: 8)" in NATIVE
+    and "let dotSize: CGFloat = index == 3 ? 7 : 8" in NATIVE
+    and ".frame(width: dotSize, height: dotSize)" in NATIVE
+    and "items[3].badgeValue = nil" in NATIVE
+    and "func updateWorldDot(in bar: UITabBar, visible: Bool)" in NATIVE
+    and "width: 7,\n                height: 7" in NATIVE
     and "items[4].badgeValue = meDot ? \"\" : nil" in NATIVE
     and "items.forEach { $0.badgeColor = NativeTabBarVisual.badge }" in NATIVE
     and "BrandTabBadgeView" not in NATIVE
     and "dotIndexes" not in NATIVE,
-    "avatar and tab badges must use Apple system red and native badge sizing",
+    "avatar and primary tab badges must use Apple system red while the World "
+    "unread dot uses the smaller WeChat-sized 7pt dot",
 )
 
 print("tab-first-frame: passed")

@@ -12,10 +12,10 @@ private enum NativeTabGlyph {
     /// 1.8pt SF-weight stroke family and solid selected silhouettes.
     private enum Spec {
         static let designSide: CGFloat = 25
-        static let stroke: CGFloat = 1.8
-        static let fineStroke: CGFloat = 1.55
-        static let node: CGFloat = 2.1
-        static let smallNode: CGFloat = 1.75
+        static let stroke: CGFloat = 1.7
+        static let fineStroke: CGFloat = 1.45
+        static let node: CGFloat = 2.0
+        static let smallNode: CGFloat = 1.7
     }
 
     static let selectedRingStroke: CGFloat = 1.35
@@ -26,6 +26,7 @@ private enum NativeTabGlyph {
         let format = UIGraphicsImageRendererFormat.default()
         format.opaque = false
         format.scale = UIScreen.main.scale
+        format.preferredRange = .extended
         let image = UIGraphicsImageRenderer(
             size: CGSize(width: side, height: side),
             format: format
@@ -63,15 +64,35 @@ private enum NativeTabGlyph {
     }
 
     private static func conversation(_ context: CGContext, selected: Bool) {
-        let bubble = UIBezierPath(
-            roundedRect: CGRect(x: 2.4, y: 3.5, width: 20.2, height: 15),
-            cornerRadius: 4.8
+        let bubble = UIBezierPath()
+        bubble.move(to: CGPoint(x: 7.4, y: 3.4))
+        bubble.addLine(to: CGPoint(x: 17.6, y: 3.4))
+        bubble.addCurve(
+            to: CGPoint(x: 22.4, y: 8.2),
+            controlPoint1: CGPoint(x: 20.2, y: 3.4),
+            controlPoint2: CGPoint(x: 22.4, y: 5.6)
         )
-        let tail = UIBezierPath()
-        tail.move(to: CGPoint(x: 7.1, y: 18.1))
-        tail.addLine(to: CGPoint(x: 5.4, y: 21))
-        tail.addLine(to: CGPoint(x: 10.2, y: 18.4))
-        bubble.append(tail)
+        bubble.addLine(to: CGPoint(x: 22.4, y: 13.4))
+        bubble.addCurve(
+            to: CGPoint(x: 17.6, y: 18.2),
+            controlPoint1: CGPoint(x: 22.4, y: 16.0),
+            controlPoint2: CGPoint(x: 20.2, y: 18.2)
+        )
+        bubble.addLine(to: CGPoint(x: 9.7, y: 18.2))
+        bubble.addLine(to: CGPoint(x: 5.2, y: 21.1))
+        bubble.addLine(to: CGPoint(x: 6.0, y: 18.2))
+        bubble.addCurve(
+            to: CGPoint(x: 2.6, y: 13.8),
+            controlPoint1: CGPoint(x: 3.8, y: 18.2),
+            controlPoint2: CGPoint(x: 2.6, y: 16.2)
+        )
+        bubble.addLine(to: CGPoint(x: 2.6, y: 8.2))
+        bubble.addCurve(
+            to: CGPoint(x: 7.4, y: 3.4),
+            controlPoint1: CGPoint(x: 2.6, y: 5.6),
+            controlPoint2: CGPoint(x: 4.8, y: 3.4)
+        )
+        bubble.close()
         if selected {
             bubble.fill()
         } else {
@@ -95,12 +116,14 @@ private enum NativeTabGlyph {
             ovalIn: CGRect(x: 14.3, y: 5.0, width: 6.1, height: 6.1)
         )
         let backBody = UIBezierPath()
-        backBody.move(to: CGPoint(x: 14.9, y: 20.6))
+        backBody.move(to: CGPoint(x: 14.8, y: 20.9))
         backBody.addCurve(
-            to: CGPoint(x: 21.9, y: 20.3),
-            controlPoint1: CGPoint(x: 15.8, y: 16.4),
-            controlPoint2: CGPoint(x: 20.4, y: 15.7)
+            to: CGPoint(x: 22.2, y: 20.9),
+            controlPoint1: CGPoint(x: 15.0, y: 17.2),
+            controlPoint2: CGPoint(x: 21.8, y: 17.0)
         )
+        backBody.addLine(to: CGPoint(x: 15.2, y: 20.9))
+        backBody.close()
 
         let frontHead = UIBezierPath(
             ovalIn: CGRect(x: 5.0, y: 4.0, width: 8.0, height: 8.0)
@@ -126,14 +149,20 @@ private enum NativeTabGlyph {
 
         if selected {
             backHead.fill()
-            backBody.lineWidth = 2.75
-            backBody.stroke()
+            backBody.fill()
+            context.saveGState()
+            context.setBlendMode(.clear)
+            frontHead.lineWidth = 2.35
+            frontHead.stroke()
+            frontBody.lineWidth = 2.35
+            frontBody.stroke()
+            context.restoreGState()
             frontHead.fill()
             frontBody.fill()
         } else {
-            backHead.lineWidth = Spec.fineStroke
+            backHead.lineWidth = Spec.fineStroke - 0.1
             backHead.stroke()
-            backBody.lineWidth = Spec.fineStroke
+            backBody.lineWidth = Spec.fineStroke - 0.1
             backBody.stroke()
             frontHead.lineWidth = Spec.stroke
             frontHead.stroke()
@@ -294,20 +323,11 @@ private enum NativeTabGlyph {
         }
         context.restoreGState()
 
-        context.saveGState()
-        if selected {
-            context.setShadow(
-                offset: .zero,
-                blur: 1.5,
-                color: UIColor(hex: 0x55E5C1).withAlphaComponent(0.32).cgColor
-            )
-        }
-        globe.lineWidth = selected ? 1.55 : 1.20
+        globe.lineWidth = selected ? 1.45 : 1.15
         (selected
             ? UIColor(hex: 0x6CEBC8)
             : UIColor(hex: 0xA6BBC7).withAlphaComponent(0.86)).setStroke()
         globe.stroke()
-        context.restoreGState()
     }
 
     private static func landPath(
@@ -424,6 +444,7 @@ private final class CompactDotTabBar: UITabBar, UIGestureRecognizerDelegate {
     var clearsNativeBackdrop = false {
         didSet { updateNativeBackdropVisibility() }
     }
+    var onLayout: (() -> Void)?
     var onSwipeSelect: ((Int) -> Void)?
     var onLongPressBegan: ((Int) -> Void)?
     var onLongPressEnded: ((Int) -> Void)?
@@ -470,6 +491,7 @@ private final class CompactDotTabBar: UITabBar, UIGestureRecognizerDelegate {
     override func layoutSubviews() {
         super.layoutSubviews()
         updateNativeBackdropVisibility()
+        onLayout?()
     }
 
     private func updateNativeBackdropVisibility() {
@@ -949,10 +971,13 @@ struct SolidNativeTabBar: View {
         } else if (index == 1 && contactsDot)
                     || (index == 3 && momentsDot)
                     || (index == 4 && meDot) {
+            let dotSize: CGFloat = index == 3 ? 7 : 8
+            let dotX: CGFloat = index == 3 ? 3 : 4
+            let dotY: CGFloat = index == 3 ? 0 : -1
             Circle()
                 .fill(Color(uiColor: NativeTabBarVisual.badge))
-                .frame(width: 8, height: 8)
-                .offset(x: 4, y: -1)
+                .frame(width: dotSize, height: dotSize)
+                .offset(x: dotX, y: dotY)
         }
     }
 
@@ -1015,8 +1040,15 @@ struct NativeTabBar: UIViewRepresentable {
         bar.onLongPressEnded = { [weak coordinator = context.coordinator] index in
             coordinator?.dockLongPressEnded(index)
         }
+        bar.onLayout = { [weak coordinator = context.coordinator] in
+            coordinator?.positionWorldDot()
+        }
         applyColors(bar)
         refresh(bar)
+        context.coordinator.updateWorldDot(
+            in: bar,
+            visible: momentsDot
+        )
         return bar
     }
 
@@ -1045,6 +1077,10 @@ struct NativeTabBar: UIViewRepresentable {
             selected: selection == 4
         )
         refresh(bar)
+        context.coordinator.updateWorldDot(
+            in: bar,
+            visible: momentsDot
+        )
     }
 
     private func applyColors(_ bar: UITabBar) {
@@ -1121,7 +1157,7 @@ struct NativeTabBar: UIViewRepresentable {
         items[0].badgeValue = badge > 0 ? UnreadBadgeText.value(badge) : nil
         items[1].badgeValue = contactsDot ? "" : nil
         items[2].badgeValue = nil
-        items[3].badgeValue = momentsDot ? "" : nil
+        items[3].badgeValue = nil
         items[4].badgeValue = meDot ? "" : nil
         items.forEach { $0.badgeColor = NativeTabBarVisual.badge }
     }
@@ -1134,6 +1170,15 @@ struct NativeTabBar: UIViewRepresentable {
         private var appliedAvatarKey = ""
         private let systemMyImage = NativeTabGlyph.image(index: 4, selected: false)
         private let systemMySelected = NativeTabGlyph.image(index: 4, selected: true)
+        private let worldDot: UIView = {
+            let view = UIView()
+            view.backgroundColor = NativeTabBarVisual.badge
+            view.layer.cornerRadius = 3.5
+            view.isUserInteractionEnabled = false
+            view.isAccessibilityElement = false
+            return view
+        }()
+        private weak var worldDotHost: UIView?
 
         init(
             selection: Binding<Int>,
@@ -1175,6 +1220,58 @@ struct NativeTabBar: UIViewRepresentable {
         func dockLongPressEnded(_ index: Int) {
             if index == 2 {
                 onVideoPreview?(false)
+            }
+        }
+
+        func updateWorldDot(in bar: UITabBar, visible: Bool) {
+            guard visible else {
+                worldDot.removeFromSuperview()
+                worldDotHost = nil
+                return
+            }
+            var buttons: [UIView] = []
+            collectTabButtons(in: bar, into: &buttons)
+            let ordered = buttons
+                .filter { !$0.isHidden }
+                .map { ($0, $0.convert($0.bounds, to: bar)) }
+                .sorted { $0.1.midX < $1.1.midX }
+            guard ordered.indices.contains(3) else {
+                worldDot.removeFromSuperview()
+                worldDotHost = nil
+                return
+            }
+            let host = ordered[3].0
+            if worldDot.superview !== host {
+                worldDot.removeFromSuperview()
+                host.addSubview(worldDot)
+            }
+            worldDotHost = host
+            positionWorldDot()
+        }
+
+        func positionWorldDot() {
+            guard let host = worldDotHost,
+                  worldDot.superview === host else { return }
+            let bounds = host.bounds
+            worldDot.frame = CGRect(
+                x: bounds.midX + 9,
+                y: 4,
+                width: 7,
+                height: 7
+            )
+        }
+
+        private func collectTabButtons(
+            in view: UIView,
+            into result: inout [UIView]
+        ) {
+            for child in view.subviews {
+                if String(describing: type(of: child))
+                    .contains("TabBarButton") {
+                    result.append(child)
+                } else {
+                    collectTabButtons(in: child, into: &result)
+                }
             }
         }
 

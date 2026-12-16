@@ -29,7 +29,8 @@ struct ChatEmojiPanelMaterial: View {
             clear: true,
             tint: scheme == .dark
                 ? Color(hex: 0x111813).opacity(0.18)
-                : Color.white.opacity(0.20)
+                : Color.white.opacity(0.20),
+            liquid: true
         )
     }
 }

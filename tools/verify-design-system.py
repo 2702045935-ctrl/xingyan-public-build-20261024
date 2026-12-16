@@ -59,14 +59,16 @@ require(
     and "private enum NativeTabGlyph" in tab
     and "25-unit optical grid" in tab
     and "private enum Spec" in tab
-    and "static let stroke: CGFloat = 1.8" in tab
-    and "static let fineStroke: CGFloat = 1.55" in tab
-    and "static let node: CGFloat = 2.1" in tab
+    and "static let stroke: CGFloat = 1.7" in tab
+    and "static let fineStroke: CGFloat = 1.45" in tab
+    and "static let node: CGFloat = 2.0" in tab
     and "static let selectedRingStroke: CGFloat = 1.35" in tab
     and "frontBody.fill()" in tab
-    and "backBody.lineWidth = 2.75" in tab
+    and "backBody.fill()" in tab
+    and "frontBody.lineWidth = 2.35" in tab
     and "radius: 10.15" in tab
     and "UIGraphicsImageRenderer(" in tab
+    and "format.preferredRange = .extended" in tab
     and "let side = L.tabIcon" in tab
     and "static let standardHeight: CGFloat = 49" in tab
     and "NativeTabBar.standardHeight + L.safeBottom" in main
