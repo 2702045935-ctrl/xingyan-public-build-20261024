@@ -455,7 +455,7 @@ struct NativeTopGlassMask: View {
                             .opacity(
                                 reduceTransparency
                                     ? 1
-                                    : (baseFrosted ? 0.96 : 0.78)
+                                    : (baseFrosted ? 1.0 : 0.78)
                                         * materialOpacity
                             )
                         }
@@ -463,12 +463,16 @@ struct NativeTopGlassMask: View {
                             LinearGradient(
                                 stops: [
                                     .init(
-                                        color: base.opacity(baseFrosted ? 0.48 : 0.10),
+                                        color: base.opacity(baseFrosted ? 0.72 : 0.10),
                                         location: 0
                                     ),
                                     .init(
-                                        color: base.opacity(baseFrosted ? 0.24 : 0.04),
+                                        color: base.opacity(baseFrosted ? 0.44 : 0.04),
                                         location: 0.62
+                                    ),
+                                    .init(
+                                        color: base.opacity(baseFrosted ? 0.16 : 0.015),
+                                        location: 0.86
                                     ),
                                     .init(color: .clear, location: 1)
                                 ],

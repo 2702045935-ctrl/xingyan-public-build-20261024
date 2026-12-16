@@ -53,8 +53,10 @@ require(
 require(
     "if baseFrosted {\n                                    NativeFrostedHeaderMaterial()"
     in NAV
-    and "base.opacity(baseFrosted ? 0.48 : 0.10)" in NAV
-    and "base.opacity(baseFrosted ? 0.24 : 0.04)" in NAV,
+    and "base.opacity(baseFrosted ? 0.72 : 0.10)" in NAV
+    and "base.opacity(baseFrosted ? 0.44 : 0.04)" in NAV
+    and "base.opacity(baseFrosted ? 0.16 : 0.015)" in NAV
+    and "(baseFrosted ? 1.0 : 0.78)" in NAV,
     "the light conversation top mask must use the thicker system header "
     "material and a measured wash instead of remaining nearly transparent",
 )
