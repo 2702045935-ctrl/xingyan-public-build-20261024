@@ -268,6 +268,8 @@ enum L10n {
         "删除后，将无法恢复。": "This cannot be undone.",
         "删除失败，已恢复：": "Delete failed; restored: ",
         "删除所选消息？": "Delete selected messages?",
+        "删除所选消息": "Delete selected messages",
+        "松手删除": "Release to delete",
         "上次登录的账号": "Last used account",
         "实况": "Live Photo",
         "实况发送中…": "Sending Live Photo…",

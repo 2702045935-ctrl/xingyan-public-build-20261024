@@ -936,3 +936,289 @@ private final class NativeMultiSelectButton: UIButton {
         }
     }
 }
+
+struct NativeMessageDropTarget: UIViewRepresentable {
+    let count: Int
+    let targeted: Bool
+    let onTargetedChange: (Bool) -> Void
+    let onDrop: ([String]) -> Void
+
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    func makeUIView(context: Context) -> NativeMessageDropTargetView {
+        let view = NativeMessageDropTargetView()
+        view.onTargetedChange = onTargetedChange
+        view.onDrop = onDrop
+        view.update(
+            count: count,
+            targeted: targeted,
+            dark: scheme == .dark,
+            reduceTransparency: reduceTransparency
+        )
+        return view
+    }
+
+    func updateUIView(_ view: NativeMessageDropTargetView,
+                      context: Context) {
+        view.onTargetedChange = onTargetedChange
+        view.onDrop = onDrop
+        view.update(
+            count: count,
+            targeted: targeted,
+            dark: scheme == .dark,
+            reduceTransparency: reduceTransparency
+        )
+    }
+}
+
+final class NativeMessageDropTargetView: UIView, UIDropInteractionDelegate {
+    static let interactionSide: CGFloat = 96
+    private static let visualDiameter: CGFloat = 78
+    private static let badgeSide: CGFloat = 24
+
+    var onTargetedChange: ((Bool) -> Void)?
+    var onDrop: (([String]) -> Void)?
+
+    private let visualGroup = UIView()
+    private let glassView = UIVisualEffectView(effect: nil)
+    private let tintView = UIView()
+    private let iconView = UIImageView()
+    private let countLabel = UILabel()
+    private var appliedDark: Bool?
+    private var appliedReduceTransparency: Bool?
+    private var isTargeted = false
+    private var appliedTargeted: Bool?
+
+    init() {
+        super.init(frame: CGRect(
+            x: 0,
+            y: 0,
+            width: Self.interactionSide,
+            height: Self.interactionSide
+        ))
+        backgroundColor = .clear
+        isUserInteractionEnabled = true
+        isAccessibilityElement = true
+        accessibilityLabel = Tr("删除所选消息")
+        accessibilityHint = Tr("松手删除")
+        accessibilityTraits = .button
+
+        visualGroup.isUserInteractionEnabled = false
+        visualGroup.backgroundColor = .clear
+        visualGroup.layer.shadowColor = UIColor.black.cgColor
+        visualGroup.layer.shadowOpacity = 0.24
+        visualGroup.layer.shadowRadius = 16
+        visualGroup.layer.shadowOffset = CGSize(width: 0, height: 9)
+        addSubview(visualGroup)
+
+        glassView.isUserInteractionEnabled = false
+        glassView.clipsToBounds = true
+        glassView.layer.cornerCurve = .continuous
+        visualGroup.addSubview(glassView)
+
+        tintView.isUserInteractionEnabled = false
+        tintView.backgroundColor = UIColor(hex: 0xF23B33).withAlphaComponent(0.36)
+        glassView.contentView.addSubview(tintView)
+
+        iconView.isUserInteractionEnabled = false
+        iconView.contentMode = .scaleAspectFit
+        iconView.tintColor = .white
+        iconView.layer.shadowColor = UIColor.black.cgColor
+        iconView.layer.shadowOpacity = 0.18
+        iconView.layer.shadowRadius = 3
+        iconView.layer.shadowOffset = CGSize(width: 0, height: 1.5)
+        glassView.contentView.addSubview(iconView)
+
+        countLabel.isHidden = true
+        countLabel.font = .monospacedDigitSystemFont(ofSize: 11.5, weight: .bold)
+        countLabel.adjustsFontSizeToFitWidth = true
+        countLabel.minimumScaleFactor = 0.72
+        countLabel.textColor = .white
+        countLabel.textAlignment = .center
+        countLabel.backgroundColor = UIColor(hex: 0xA81E19)
+        countLabel.layer.cornerRadius = Self.badgeSide / 2
+        countLabel.layer.cornerCurve = .continuous
+        countLabel.layer.borderWidth = 1.2
+        countLabel.layer.borderColor = UIColor.white.withAlphaComponent(0.78).cgColor
+        countLabel.clipsToBounds = true
+        visualGroup.addSubview(countLabel)
+
+        addInteraction(UIDropInteraction(delegate: self))
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let side = min(
+            Self.visualDiameter,
+            max(1, min(bounds.width, bounds.height) - 18)
+        )
+        let origin = CGPoint(
+            x: (bounds.width - side) / 2,
+            y: (bounds.height - side) / 2
+        )
+        visualGroup.transform = .identity
+        visualGroup.bounds = CGRect(x: 0, y: 0, width: side, height: side)
+        visualGroup.center = CGPoint(
+            x: origin.x + side / 2,
+            y: origin.y + side / 2
+        )
+        glassView.frame = visualGroup.bounds
+        glassView.layer.cornerRadius = side / 2
+        tintView.frame = glassView.contentView.bounds
+        let iconSide = side * 0.40
+        iconView.frame = CGRect(
+            x: (side - iconSide) / 2,
+            y: (side - iconSide) / 2,
+            width: iconSide,
+            height: iconSide
+        )
+        countLabel.frame = CGRect(
+            x: side - Self.badgeSide + 1,
+            y: -2,
+            width: Self.badgeSide,
+            height: Self.badgeSide
+        )
+        visualGroup.layer.shadowPath = UIBezierPath(
+            ovalIn: visualGroup.bounds
+        ).cgPath
+        applyTargetVisuals()
+    }
+
+    func update(count: Int,
+                targeted: Bool,
+                dark: Bool,
+                reduceTransparency: Bool) {
+        let safeCount = max(0, count)
+        countLabel.text = safeCount > 99
+            ? "99+"
+            : (safeCount > 1 ? "\(safeCount)" : nil)
+        countLabel.isHidden = safeCount <= 1
+
+        if appliedDark != dark
+            || appliedReduceTransparency != reduceTransparency {
+            appliedDark = dark
+            appliedReduceTransparency = reduceTransparency
+            overrideUserInterfaceStyle = dark ? .dark : .light
+            glassView.overrideUserInterfaceStyle = dark ? .dark : .light
+            glassView.effect = reduceTransparency
+                ? nil
+                : nativeSystemGlassEffect(
+                    interactive: false,
+                    dark: dark,
+                    clear: true
+                )
+            glassView.backgroundColor = reduceTransparency
+                ? UIColor(hex: 0xCF2F28)
+                : .clear
+            if #available(iOS 26.0, *) {
+                glassView.layer.borderWidth = 0
+            } else {
+                glassView.layer.borderWidth = 0.6
+            }
+            setNeedsLayout()
+        }
+        setTargeted(targeted, notify: false)
+    }
+
+    private func setTargeted(_ targeted: Bool, notify: Bool) {
+        let changed = appliedTargeted != targeted
+        appliedTargeted = targeted
+        isTargeted = targeted
+        guard changed else { return }
+        if !UIAccessibility.isReduceMotionEnabled {
+            UIView.animate(
+                withDuration: 0.30,
+                delay: 0,
+                usingSpringWithDamping: 0.66,
+                initialSpringVelocity: 0.55,
+                options: [
+                    .allowUserInteraction,
+                    .beginFromCurrentState
+                ]
+            ) {
+                self.applyTargetVisuals()
+            }
+        } else {
+            applyTargetVisuals()
+        }
+        guard notify else { return }
+        if targeted { SystemHaptics.light() }
+        onTargetedChange?(targeted)
+    }
+
+    private func applyTargetVisuals() {
+        let scale: CGFloat = isTargeted ? 1.10 : 1.0
+        visualGroup.transform = CGAffineTransform(scaleX: scale, y: scale)
+        tintView.backgroundColor = UIColor(hex: 0xFF453A).withAlphaComponent(
+            isTargeted ? 0.58 : 0.36
+        )
+        if #available(iOS 26.0, *) {
+            glassView.layer.borderWidth = 0
+        } else {
+            glassView.layer.borderColor = UIColor.white.withAlphaComponent(
+                isTargeted ? 0.56 : 0.24
+            ).cgColor
+        }
+        let configuration = UIImage.SymbolConfiguration(
+            pointSize: 28.5,
+            weight: .semibold
+        )
+        iconView.image = UIImage(
+            systemName: isTargeted ? "trash.fill" : "trash",
+            withConfiguration: configuration
+        )
+    }
+
+    private func messageIDs(in session: UIDropSession) -> [String] {
+        session.items.flatMap { item -> [String] in
+            if let ids = item.localObject as? [String] { return ids }
+            if let id = item.localObject as? String { return [id] }
+            return []
+        }
+    }
+
+    func dropInteraction(_ interaction: UIDropInteraction,
+                         canHandle session: UIDropSession) -> Bool {
+        guard session.localDragSession != nil else { return false }
+        return session.items.contains {
+            ($0.localObject as? [String])?.isEmpty == false
+                || $0.localObject is String
+        }
+    }
+
+    func dropInteraction(
+        _ interaction: UIDropInteraction,
+        sessionDidUpdate session: UIDropSession
+    ) -> UIDropProposal {
+        guard session.localDragSession != nil,
+              bounds.contains(session.location(in: self)) else {
+            setTargeted(false, notify: true)
+            return UIDropProposal(operation: .forbidden)
+        }
+        setTargeted(true, notify: true)
+        return UIDropProposal(operation: .move)
+    }
+
+    func dropInteraction(_ interaction: UIDropInteraction,
+                         sessionDidExit session: UIDropSession) {
+        setTargeted(false, notify: true)
+    }
+
+    func dropInteraction(_ interaction: UIDropInteraction,
+                         performDrop session: UIDropSession) {
+        let ids = messageIDs(in: session)
+        setTargeted(false, notify: true)
+        guard !ids.isEmpty else { return }
+        onDrop?(ids)
+    }
+
+    func dropInteraction(_ interaction: UIDropInteraction,
+                         sessionDidEnd session: UIDropSession) {
+        setTargeted(false, notify: true)
+    }
+}

@@ -143,6 +143,7 @@ jobs:
           python3 tools/verify-group-picker-stress.py
           python3 tools/verify-contact-card-crash.py
           python3 tools/verify-multiselect-live-state.py
+          python3 tools/verify-chat-line-drag-delete.py
           python3 tools/verify-group-member-remove-state.py
           python3 tools/verify-group-dismiss-state.py
           python3 tools/verify-wechat-conversation-visibility.py

@@ -1475,6 +1475,8 @@ struct ChatDetailView: View {
     @State private var groupInviteCard: GroupInviteCardInfo?
     @State private var selectMode = false
     @State private var selected: Set<String> = []
+    @State private var messageDragActive = false
+    @State private var messageDropTargeted = false
     @State private var multiSummary = MultiSelectionSummary()
     @State private var multiBusy = false
     @State private var showMultiForwardChoice = false
@@ -1979,6 +1981,8 @@ struct ChatDetailView: View {
         nativeMessageController.setSelectionMode(false)
         selectMode = false
         selected = []
+        messageDragActive = false
+        messageDropTargeted = false
         multiSummary = MultiSelectionSummary()
         multiBusy = false
         showMultiForwardChoice = false
@@ -2418,6 +2422,14 @@ struct ChatDetailView: View {
         rebuildIndex()
         SystemHaptics.success()
         exitSelectMode()
+    }
+
+    private func dropSelectedMessages(_ ids: [String]) {
+        guard !multiBusy, !ids.isEmpty else { return }
+        let dropped = Set(ids)
+        guard dropped == selected else { return }
+        messageDropTargeted = false
+        multiDelete()
     }
 
     @State private var focused = false
@@ -3966,24 +3978,68 @@ struct ChatDetailView: View {
         .overlay(alignment: .bottom) {
             AnyView(Group {
                 if selectMode {
-                    MultiSelectBar(
-                        count: selected.count,
-                        busy: multiBusy,
-                        canForward: multiSummary.forwardableCount > 0,
-                        canSave: multiSummary.canSave,
-                        canReport: multiSummary.canReport,
-                        onForward: { handleMultiForwardButton() },
-                        onForwardSeparately: {
-                            forwardSelectedMessages(individually: true)
-                        },
-                        onForwardMerged: {
-                            forwardSelectedMessages(individually: false)
-                        },
-                        onFavorite: { multiFavorite() },
-                        onDelete: { multiDelete() },
-                        onCopy: { multiCopy() },
-                        onSave: { multiSaveMedia() },
-                        onReport: { multiReport() }
+                    ZStack(alignment: .bottom) {
+                        MultiSelectBar(
+                            count: selected.count,
+                            busy: multiBusy,
+                            canForward: multiSummary.forwardableCount > 0,
+                            canSave: multiSummary.canSave,
+                            canReport: multiSummary.canReport,
+                            onForward: { handleMultiForwardButton() },
+                            onForwardSeparately: {
+                                forwardSelectedMessages(individually: true)
+                            },
+                            onForwardMerged: {
+                                forwardSelectedMessages(individually: false)
+                            },
+                            onFavorite: { multiFavorite() },
+                            onDelete: { multiDelete() },
+                            onCopy: { multiCopy() },
+                            onSave: { multiSaveMedia() },
+                            onReport: { multiReport() }
+                        )
+
+                        if messageDragActive, !selected.isEmpty {
+                            NativeMessageDropTarget(
+                                count: selected.count,
+                                targeted: messageDropTargeted,
+                                onTargetedChange: { targeted in
+                                    if messageDropTargeted != targeted {
+                                        messageDropTargeted = targeted
+                                    }
+                                },
+                                onDrop: { ids in
+                                    dropSelectedMessages(ids)
+                                }
+                            )
+                            .frame(width: 96, height: 96)
+                            .padding(
+                                .bottom,
+                                max(14, L.safeBottom + 8) + 56 + 2
+                            )
+                            .transition(
+                                .asymmetric(
+                                    insertion: .scale(
+                                        scale: 0.72,
+                                        anchor: .bottom
+                                    )
+                                    .combined(with: .opacity)
+                                    .combined(with: .offset(y: 16)),
+                                    removal: .scale(
+                                        scale: 0.82,
+                                        anchor: .bottom
+                                    )
+                                    .combined(with: .opacity)
+                                )
+                            )
+                            .zIndex(2)
+                        }
+                    }
+                    .animation(
+                        reduceMotion
+                            ? nil
+                            : .spring(response: 0.34, dampingFraction: 0.72),
+                        value: messageDragActive
                     )
                 } else {
                     VStack(spacing: 0) {
@@ -4396,6 +4452,8 @@ struct ChatDetailView: View {
             outbox.removeAll()
             selected.removeAll()
             selectMode = false
+            messageDragActive = false
+            messageDropTargeted = false
             multiSummary = MultiSelectionSummary()
             multiBusy = false
             showMultiForwardChoice = false
@@ -4809,6 +4867,21 @@ struct ChatDetailView: View {
             nativeSize: { [self] item, width in
                 let model = self.nativeBubbleModel(item)
                 return NativeChatBubbleCell.size(for: model, width: width)
+            },
+            dragInteractionEnabled: selectMode,
+            dragSelectionItemIDs: { [self] id in
+                guard selectMode, selected.contains(id) else { return [] }
+                return messages
+                    .filter { selected.contains($0.id) }
+                    .map(\.id)
+            },
+            onDragStateChange: { active in
+                if messageDragActive != active {
+                    messageDragActive = active
+                }
+                if !active, messageDropTargeted {
+                    messageDropTargeted = false
+                }
             }
         )
         .onChange(of: messages.count) { _ in

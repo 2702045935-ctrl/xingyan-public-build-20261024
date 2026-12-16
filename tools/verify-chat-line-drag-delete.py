@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+TIMELINE = (ROOT / "Sources" / "NativeChatTimeline.swift").read_text(
+    encoding="utf-8"
+)
+CELL = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(
+    encoding="utf-8"
+)
+CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+MENU = (ROOT / "Sources" / "MessageActions.swift").read_text(encoding="utf-8")
+ZH = (ROOT / "Sources" / "L10n.swift").read_text(encoding="utf-8")
+RU = (ROOT / "Sources" / "L10nRussian.swift").read_text(encoding="utf-8")
+WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
+    encoding="utf-8"
+)
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise SystemExit("chat LINE drag-delete verification failed: " + message)
+
+
+require(
+    "UICollectionViewDragDelegate" in TIMELINE
+    and "collection.dragDelegate = context.coordinator" in TIMELINE
+    and "collection.dragInteractionEnabled = true" in TIMELINE
+    and "itemsForBeginning session: UIDragSession" in TIMELINE
+    and "UIDragItem(itemProvider: provider)" in TIMELINE
+    and "dragItem.localObject = selectedIDs" in TIMELINE
+    and "dragPreviewParametersForItemAt indexPath: IndexPath" in TIMELINE
+    and "dragSessionIsRestrictedToDraggingApplication" in TIMELINE
+    and "dragSessionAllowsMoveOperation" in TIMELINE
+    and "dragSessionWillBegin session: UIDragSession" in TIMELINE
+    and "dragSessionDidEnd session: UIDragSession" in TIMELINE
+    and "parent.onDragStateChange?(true)" in TIMELINE
+    and "parent.onDragStateChange?(false)" in TIMELINE
+    and "collection.prefetchDataSource = context.coordinator" in TIMELINE
+    and "prefetchRows: Int = 40" in TIMELINE,
+    "message dragging must use the native collection drag delegate with "
+    "app-local IDs, a cropped lift preview and the existing prefetch kernel "
+    "left untouched",
+)
+require(
+    "func dragPreviewParameters() -> UIDragPreviewParameters" in CELL
+    and "parameters.backgroundColor = .clear" in CELL
+    and "parameters.visiblePath = UIBezierPath(" in CELL
+    and "parameters.shadowPath = parameters.visiblePath" in CELL
+    and "sourceRect = sourceRect.intersection(contentView.bounds)" in CELL,
+    "the system lift must preview only the message bubble or system label, "
+    "not a transparent full-width row",
+)
+
+drop_target = MENU[
+    MENU.index("struct NativeMessageDropTarget: UIViewRepresentable"):
+    MENU.index("final class NativeMessageDropTargetView")
+]
+drop_view = MENU[
+    MENU.index("final class NativeMessageDropTargetView"):
+]
+require(
+    "NativeMessageDropTargetView" in MENU
+    and "UIDropInteractionDelegate" in drop_view
+    and "addInteraction(UIDropInteraction(delegate: self))" in drop_view
+    and "nativeSystemGlassEffect(" in drop_view
+    and "UIDropProposal(operation: .move)" in drop_view
+    and "sessionDidUpdate session: UIDropSession" in drop_view
+    and "sessionDidExit session: UIDropSession" in drop_view
+    and "performDrop session: UIDropSession" in drop_view
+    and "sessionDidEnd session: UIDropSession" in drop_view
+    and "session.localDragSession != nil" in drop_view
+    and "localObject as? [String]" in drop_view
+    and "localObject as? String" in drop_view
+    and "SystemHaptics.light()" in drop_view
+    and "usingSpringWithDamping: 0.66" in drop_view
+    and 'systemName: isTargeted ? "trash.fill" : "trash"' in drop_view
+    and "UIPanGestureRecognizer" not in drop_view
+    and "DragGesture(" not in drop_view,
+    "the trash target must be native UIKit glass driven by UIDropInteraction "
+    "with a spring highlight, trash morph and light haptic, never a pan patch",
+)
+require(
+    "let count: Int" in drop_target
+    and "let targeted: Bool" in drop_target
+    and "let onDrop: ([String]) -> Void" in drop_target,
+    "the native trash wrapper must bind the selected count, live target state "
+    "and dropped message IDs",
+)
+
+require(
+    "@State private var messageDragActive = false" in CHAT
+    and "@State private var messageDropTargeted = false" in CHAT
+    and "dragInteractionEnabled: selectMode" in CHAT
+    and "dragSelectionItemIDs: { [self] id in" in CHAT
+    and "guard selectMode, selected.contains(id) else { return [] }" in CHAT
+    and "onDragStateChange: { active in" in CHAT
+    and "if messageDragActive, !selected.isEmpty" in CHAT
+    and "NativeMessageDropTarget(" in CHAT
+    and ".frame(width: 96, height: 96)" in CHAT
+    and "dropSelectedMessages(ids)" in CHAT
+    and "private func dropSelectedMessages(_ ids: [String])" in CHAT
+    and "guard dropped == selected else { return }" in CHAT
+    and "multiDelete()" in CHAT
+    and "persistDeletedMessageIds(ids)" in CHAT
+    and "messages.removeAll { ids.contains($0.id) }" in CHAT
+    and "messageDragActive = false" in CHAT
+    and "messageDropTargeted = false" in CHAT,
+    "drag-delete must exist only in chat multi-select, validate the exact "
+    "selected IDs and reuse multiDelete plus its local/server state machine",
+)
+require(
+    "MultiSelectBar(" in CHAT
+    and "onDelete: { multiDelete() }" in CHAT
+    and "if selectMode" in CHAT
+    and "onDragStateChange: { active in" in CHAT
+    and "UIPanGestureRecognizer" not in CHAT[
+        CHAT.index("NativeMessageDropTarget("):
+        CHAT.index("NativeMessageDropTarget(") + 1200
+    ],
+    "the existing multi-select action bar and long-press menu must remain "
+    "intact while the drag target appears only during an active drag session",
+)
+require(
+    '"删除所选消息": "Delete selected messages"' in ZH
+    and '"松手删除": "Release to delete"' in ZH
+    and '"删除所选消息": "Удалить выбранные сообщения"' in RU
+    and '"松手删除": "Отпустите, чтобы удалить"' in RU,
+    "the new drag target accessibility strings must cover Chinese, English "
+    "and Russian",
+)
+require(
+    "python3 tools/verify-chat-line-drag-delete.py" in WORKFLOW,
+    "the LINE drag-delete regression must be part of the iOS build gate",
+)
+
+print("chat-line-drag-delete: passed")

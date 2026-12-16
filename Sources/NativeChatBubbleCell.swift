@@ -2565,6 +2565,39 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         }
     }
 
+    func dragPreviewParameters() -> UIDragPreviewParameters {
+        let parameters = UIDragPreviewParameters()
+        parameters.backgroundColor = .clear
+        let style = model?.style ?? .text
+        var sourceRect: CGRect
+        if style == .system {
+            sourceRect = systemLabel.convert(systemLabel.bounds, to: contentView)
+        } else if style == .pat {
+            let bubbleRect = bubbleView.convert(bubbleView.bounds, to: contentView)
+            let labelRect = systemLabel.convert(systemLabel.bounds, to: contentView)
+            sourceRect = bubbleRect.union(labelRect)
+        } else {
+            sourceRect = bubbleView.convert(bubbleView.bounds, to: contentView)
+        }
+        guard sourceRect.width > 1, sourceRect.height > 1 else {
+            return parameters
+        }
+        sourceRect = sourceRect.insetBy(dx: -2, dy: -2)
+        if !contentView.bounds.isEmpty {
+            sourceRect = sourceRect.intersection(contentView.bounds)
+        }
+        guard !sourceRect.isNull,
+              sourceRect.width > 1,
+              sourceRect.height > 1 else { return parameters }
+        let radius = min(22, min(sourceRect.width, sourceRect.height) * 0.28)
+        parameters.visiblePath = UIBezierPath(
+            roundedRect: sourceRect,
+            cornerRadius: radius
+        )
+        parameters.shadowPath = parameters.visiblePath
+        return parameters
+    }
+
     @objc private func handleLongPress(_ gesture: UILongPressGestureRecognizer) {
         guard gesture.state == .began, let id = model?.id else { return }
         SystemHaptics.medium()

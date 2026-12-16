@@ -153,6 +153,9 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
     let nativeCellRegistration: ((UICollectionView) -> Void)?
     let nativeCell: (UICollectionView, IndexPath, Item) -> UICollectionViewCell?
     let nativeSize: (Item, CGFloat) -> CGSize?
+    let dragInteractionEnabled: Bool
+    let dragSelectionItemIDs: ((Item.ID) -> [String])?
+    let onDragStateChange: ((Bool) -> Void)?
 
     init(items: [Item],
          controller: NativeChatTimelineController? = nil,
@@ -174,7 +177,10 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
          prependDetector: (([Item], [Item]) -> Bool)? = nil,
          nativeCellRegistration: ((UICollectionView) -> Void)? = nil,
          nativeCell: @escaping (UICollectionView, IndexPath, Item) -> UICollectionViewCell?,
-         nativeSize: @escaping (Item, CGFloat) -> CGSize?) {
+         nativeSize: @escaping (Item, CGFloat) -> CGSize?,
+         dragInteractionEnabled: Bool = false,
+         dragSelectionItemIDs: ((Item.ID) -> [String])? = nil,
+         onDragStateChange: ((Bool) -> Void)? = nil) {
         self.items = items
         self.controller = controller
         self.dark = dark
@@ -196,6 +202,9 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
         self.nativeCellRegistration = nativeCellRegistration
         self.nativeCell = nativeCell
         self.nativeSize = nativeSize
+        self.dragInteractionEnabled = dragInteractionEnabled
+        self.dragSelectionItemIDs = dragSelectionItemIDs
+        self.onDragStateChange = onDragStateChange
     }
 
     func makeCoordinator() -> Coordinator {
@@ -234,6 +243,13 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
         configureChatEdgeEffects(collection)
         collection.delegate = context.coordinator
         collection.prefetchDataSource = context.coordinator
+        if dragInteractionEnabled && dragSelectionItemIDs != nil {
+            collection.dragDelegate = context.coordinator
+            collection.dragInteractionEnabled = true
+        } else {
+            collection.dragDelegate = nil
+            collection.dragInteractionEnabled = false
+        }
         nativeCellRegistration?(collection)
 
         let dataSource = UICollectionViewDiffableDataSource<Int, Item.ID>(
@@ -282,6 +298,13 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             collection.indicatorStyle = dark == true ? .white : .black
             collection.contentInset.top = reservedTopInset
             collection.verticalScrollIndicatorInsets.top = reservedTopInset
+            if dragInteractionEnabled && dragSelectionItemIDs != nil {
+                collection.dragDelegate = context.coordinator
+                collection.dragInteractionEnabled = true
+            } else {
+                collection.dragDelegate = nil
+                collection.dragInteractionEnabled = false
+            }
             configureChatEdgeEffects(collection)
             context.coordinator.attachScroll(collection)
             context.coordinator.attachEdgeBlur(
@@ -295,7 +318,8 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
     }
 
     final class Coordinator: NSObject, UICollectionViewDelegateFlowLayout,
-                             UICollectionViewDataSourcePrefetching {
+                             UICollectionViewDataSourcePrefetching,
+                             UICollectionViewDragDelegate {
         var parent: NativeChatTimeline
         var lookup: [Item.ID: Item] = [:]
         var order: [Item.ID] = []
@@ -543,7 +567,68 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             }) {
                 cell.setSelectionMode(enabled)
             }
+            let dragEnabled = enabled && parent.dragSelectionItemIDs != nil
+            collection.dragInteractionEnabled = dragEnabled
+            if dragEnabled {
+                collection.dragDelegate = self
+            } else {
+                collection.dragDelegate = nil
+            }
             collection.layoutIfNeeded()
+        }
+
+        func collectionView(
+            _ collectionView: UICollectionView,
+            itemsForBeginning session: UIDragSession,
+            at indexPath: IndexPath
+        ) -> [UIDragItem] {
+            guard let itemID = dataSource?.itemIdentifier(for: indexPath),
+                  let selectedIDs = parent.dragSelectionItemIDs?(itemID),
+                  !selectedIDs.isEmpty else { return [] }
+            let provider = NSItemProvider(
+                object: selectedIDs.joined(separator: "\n") as NSString
+            )
+            let dragItem = UIDragItem(itemProvider: provider)
+            dragItem.localObject = selectedIDs
+            return [dragItem]
+        }
+
+        func collectionView(
+            _ collectionView: UICollectionView,
+            dragPreviewParametersForItemAt indexPath: IndexPath
+        ) -> UIDragPreviewParameters? {
+            guard let cell = collectionView.cellForItem(
+                at: indexPath
+            ) as? NativeChatBubbleCell else { return nil }
+            return cell.dragPreviewParameters()
+        }
+
+        func collectionView(
+            _ collectionView: UICollectionView,
+            dragSessionIsRestrictedToDraggingApplication session: UIDragSession
+        ) -> Bool {
+            true
+        }
+
+        func collectionView(
+            _ collectionView: UICollectionView,
+            dragSessionAllowsMoveOperation session: UIDragSession
+        ) -> Bool {
+            true
+        }
+
+        func collectionView(
+            _ collectionView: UICollectionView,
+            dragSessionWillBegin session: UIDragSession
+        ) {
+            parent.onDragStateChange?(true)
+        }
+
+        func collectionView(
+            _ collectionView: UICollectionView,
+            dragSessionDidEnd session: UIDragSession
+        ) {
+            parent.onDragStateChange?(false)
         }
 
         func scrollToBottom(animated: Bool) -> Bool {
