@@ -13,7 +13,7 @@ struct SwitchAccountView: View {
     @State private var note = ""
 
     private var me: String { app.me?.username ?? "" }
-    private var switchAccent: Color { AppSemanticColor.accent }
+    private var switchAccent: Color { AppSemanticColor.highlight }
 
     var body: some View {
         nativeBody
@@ -99,6 +99,7 @@ struct SwitchAccountView: View {
                 ToolbarItem(placement: .topBarLeading) {
                     Button(Tr("完成")) { dismiss() }
                         .fontWeight(.semibold)
+                        .disabled(!busy.isEmpty)
                 }
             }
             if app.accounts.count < AccountStore.maxCount {
@@ -113,6 +114,8 @@ struct SwitchAccountView: View {
                             .background(Circle().fill(accountCardFill))
                     }
                     .accessibilityLabel(Tr("添加新账号"))
+                    .disabled(!busy.isEmpty)
+                    .opacity(busy.isEmpty ? 1 : 0.42)
                 }
             }
         }
@@ -121,8 +124,54 @@ struct SwitchAccountView: View {
             HarmonyLoginView()
                 .environmentObject(app)
         }
+        .overlay {
+            switchingOverlay
+        }
+        .animation(.easeOut(duration: XDesign.Motion.control), value: busy)
+        .interactiveDismissDisabled(!busy.isEmpty)
         .onChange(of: app.accounts.count) { _ in
             if !note.isEmpty { note = "" }
+        }
+    }
+
+    @ViewBuilder
+    private var switchingOverlay: some View {
+        if !busy.isEmpty {
+            ZStack {
+                Color.black
+                    .opacity(scheme == .dark ? 0.16 : 0.04)
+                    .ignoresSafeArea()
+
+                VStack(spacing: 10) {
+                    ProgressView()
+                        .controlSize(.regular)
+                        .tint(switchAccent)
+                    Text(Tr("正在切换…"))
+                        .font(.footnote.weight(.medium))
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.horizontal, 24)
+                .padding(.vertical, 18)
+                .background(
+                    accountCardFill.opacity(scheme == .dark ? 0.92 : 0.96),
+                    in: RoundedRectangle(cornerRadius: 20, style: .continuous)
+                )
+                .overlay {
+                    RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .stroke(
+                            AppSemanticColor.divider.opacity(0.72),
+                            lineWidth: 0.7
+                        )
+                }
+                .shadow(
+                    color: Color.black.opacity(scheme == .dark ? 0.24 : 0.10),
+                    radius: 18,
+                    y: 8
+                )
+            }
+            .transition(.opacity)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(Tr("正在切换…"))
         }
     }
 
@@ -355,6 +404,7 @@ struct SwitchAccountView: View {
             if loading {
                 ProgressView()
                     .controlSize(.small)
+                    .tint(switchAccent)
             } else if current {
                 Image(systemName: "checkmark")
                     .font(.body.weight(.semibold))

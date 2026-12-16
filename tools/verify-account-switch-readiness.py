@@ -60,7 +60,10 @@ require(
     and "private var accountCanvas: Color" in SWITCH
     and "private var accountCardFill: Color" in SWITCH
     and "AppSemanticColor.surface" in SWITCH
-    and "private var switchAccent: Color { AppSemanticColor.accent }" in SWITCH
+    and "private var switchAccent: Color { AppSemanticColor.highlight }" in SWITCH
+    and "private var switchingOverlay: some View" in SWITCH
+    and "ProgressView()\n                        .controlSize(.regular)\n                        .tint(switchAccent)"
+    in SWITCH
     and ".contextMenu {" in SWITCH
     and "Image(systemName: \"checkmark\")" in SWITCH
     and "switchAccent" in SWITCH

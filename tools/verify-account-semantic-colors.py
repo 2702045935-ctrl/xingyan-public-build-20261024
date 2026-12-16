@@ -39,7 +39,7 @@ require(
 )
 
 require(
-    "private var switchAccent: Color { AppSemanticColor.accent }" in SWITCH
+    "private var switchAccent: Color { AppSemanticColor.highlight }" in SWITCH
     and "AppCanvas.color(appearance: app.appearance, scheme: scheme)" in SWITCH
     and "private var accountCardFill: Color {\n        AppSemanticColor.surface"
     in SWITCH
@@ -52,6 +52,15 @@ require(
     and "C.red" not in SWITCH,
     "the account switcher must use the shared jade selection, red danger and "
     "global canvas/surface tokens instead of local WhatsApp blue/green values",
+)
+require(
+    "private var switchingOverlay: some View" in SWITCH
+    and "ProgressView()\n                        .controlSize(.regular)\n                        .tint(switchAccent)"
+    in SWITCH
+    and '.accessibilityLabel(Tr("正在切换…"))' in SWITCH
+    and ".interactiveDismissDisabled(!busy.isEmpty)" in SWITCH,
+    "account switching must expose one native jade progress indicator and "
+    "block overlapping switch actions while busy",
 )
 
 require(
