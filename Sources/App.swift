@@ -2191,9 +2191,12 @@ final class AppState: ObservableObject {
     private func orderedChatsForList(_ rows: [Chat],
                                      serverBacked: Bool = false) -> [Chat] {
         pinnedConversationState.bind(userId: me?.id ?? "")
-        let resolvedRows = pinnedConversationState.applyingPending(
+        var resolvedRows = pinnedConversationState.applyingPending(
             to: rows,
             serverBacked: serverBacked
+        )
+        resolvedRows = pinnedConversationState.reconcilePinnedOrder(
+            in: resolvedRows
         )
         let activity = stableChatListActivity(resolvedRows)
         let previousPosition = Dictionary(
@@ -2975,19 +2978,21 @@ final class AppState: ObservableObject {
         return operation
     }
 
+    @discardableResult
     func finishPinnedTransition(_ operation: PinnedPinOperation,
                                 chatId: String,
-                                serverPinned: Bool?) {
-        let finalPinned = pinnedConversationState.settle(
+                                serverPinned: Bool?) -> Bool? {
+        guard let finalPinned = pinnedConversationState.settle(
             operation,
             chatId: chatId,
             serverPinned: serverPinned
-        )
+        ) else { return nil }
         if let i = chats.firstIndex(where: { $0.id == chatId }) {
             chats[i].pinned = finalPinned
             chats = orderedChatsForList(chats)
             persistCurrentChatList()
         }
+        return finalPinned
     }
 
     private func persistCurrentChatList() {

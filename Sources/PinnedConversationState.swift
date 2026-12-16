@@ -16,16 +16,21 @@ struct PinnedPinOperation: Equatable {
 
 @MainActor
 final class PinnedConversationState {
+    private static let confirmedGrace: TimeInterval = 12
+
     private var userId = ""
     private var ranks: [String: Int] = [:]
     private var pending: [String: PinnedPinOperation] = [:]
     private var confirmed: [String: Bool] = [:]
+    private var confirmedAt: [String: Date] = [:]
 
     func bind(userId nextUserId: String) {
         guard userId != nextUserId else { return }
+        guard !nextUserId.isEmpty else { return }
         userId = nextUserId
         pending.removeAll()
         confirmed.removeAll()
+        confirmedAt.removeAll()
         guard !nextUserId.isEmpty,
               let data = UserDefaults.standard.data(
                 forKey: "chris.pinnedOrder." + nextUserId
@@ -45,6 +50,8 @@ final class PinnedConversationState {
                previousPinned: Bool) -> PinnedPinOperation? {
         guard desiredPinned != previousPinned else { return nil }
         guard pending[chatId] == nil else { return nil }
+        confirmed.removeValue(forKey: chatId)
+        confirmedAt.removeValue(forKey: chatId)
         let operation = PinnedPinOperation(
             id: UUID(),
             previousPinned: previousPinned,
@@ -61,16 +68,16 @@ final class PinnedConversationState {
 
     func settle(_ operation: PinnedPinOperation,
                 chatId: String,
-                serverPinned: Bool?) -> Bool {
-        guard pending[chatId]?.id == operation.id else {
-            return serverPinned ?? operation.previousPinned
-        }
+                serverPinned: Bool?) -> Bool? {
+        guard pending[chatId]?.id == operation.id else { return nil }
         pending.removeValue(forKey: chatId)
         let finalPinned = serverPinned ?? operation.previousPinned
         if serverPinned != nil {
             confirmed[chatId] = finalPinned
+            confirmedAt[chatId] = Date()
         } else {
             confirmed.removeValue(forKey: chatId)
+            confirmedAt.removeValue(forKey: chatId)
         }
         setRank(chatId: chatId,
                 pinned: finalPinned,
@@ -83,6 +90,7 @@ final class PinnedConversationState {
         guard !pending.isEmpty || !confirmed.isEmpty else { return rows }
         var resolved = rows
         var changed = false
+        let now = Date()
         for index in resolved.indices {
             let chatId = resolved[index].id
             if let operation = pending[chatId],
@@ -90,10 +98,15 @@ final class PinnedConversationState {
                 resolved[index].pinned = operation.desiredPinned
                 changed = true
             }
+            if pending[chatId] != nil { continue }
             guard let expected = confirmed[chatId] else { continue }
             if resolved[index].pinned == expected {
                 if serverBacked {
-                    confirmed.removeValue(forKey: chatId)
+                    let stamp = confirmedAt[chatId] ?? .distantPast
+                    if now.timeIntervalSince(stamp) >= Self.confirmedGrace {
+                        confirmed.removeValue(forKey: chatId)
+                        confirmedAt.removeValue(forKey: chatId)
+                    }
                 }
                 continue
             }
@@ -107,13 +120,31 @@ final class PinnedConversationState {
         return resolved
     }
 
-    func sortedPinned(_ rows: [Chat]) -> [Chat] {
-        rows.sorted {
-            let left = ranks[$0.id] ?? Int.max
-            let right = ranks[$1.id] ?? Int.max
-            if left != right { return left < right }
-            return $0.id < $1.id
+    func reconcilePinnedOrder(in rows: [Chat]) -> [Chat] {
+        var changed = false
+        var nextRank = (ranks.values.max() ?? -1) + 1
+        for row in rows where row.pinned == true && ranks[row.id] == nil {
+            ranks[row.id] = nextRank
+            nextRank += 1
+            changed = true
         }
+        for row in rows where row.pinned != true && pending[row.id] == nil
+            && confirmed[row.id] != true {
+            if ranks.removeValue(forKey: row.id) != nil {
+                changed = true
+            }
+        }
+        if changed { persist() }
+        return rows
+    }
+
+    func sortedPinned(_ rows: [Chat]) -> [Chat] {
+        Array(rows.enumerated()).sorted { lhs, rhs in
+            let left = ranks[lhs.element.id] ?? Int.max
+            let right = ranks[rhs.element.id] ?? Int.max
+            if left != right { return left < right }
+            return lhs.offset < rhs.offset
+        }.map(\.element)
     }
 
     private func setRank(chatId: String,

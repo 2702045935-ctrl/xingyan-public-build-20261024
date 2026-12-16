@@ -8,8 +8,8 @@
     },
     {
       "path": "Sources/App.swift",
-      "size": 298572,
-      "sha256": "a03e294ee210f300bcf63a4f08faab65cc39a7dc9653f3f366e623648f4a43d8"
+      "size": 298765,
+      "sha256": "766f592b67933f8c2131b3a665a60c957755fbb216b7a6207b2c95f8c1d4429c"
     },
     {
       "path": "Sources/Realtime.swift",
@@ -68,8 +68,8 @@
     },
     {
       "path": "Sources/GroupInfoView.swift",
-      "size": 128656,
-      "sha256": "6d38ba53db46b847da7128b37bba5e75dab4a39edaab118836c0ca2db7caf879"
+      "size": 128580,
+      "sha256": "fecada714cd4a9f038424bfbc096e4c490a7efcbb4b88a4906edda3548f1fd4d"
     },
     {
       "path": "Sources/OtherLogin.swift",

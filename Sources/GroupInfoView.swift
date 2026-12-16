@@ -1293,7 +1293,6 @@ struct GroupInfoView: View {
                                isOn: pinned,
                                symbol: "pin.fill",
                                symbolTint: AppSemanticColor.accent) { v in
-                let previous = pinned
                 guard let operation = app.beginPinnedTransition(
                     chatId: chat.id,
                     pinned: v
@@ -1306,17 +1305,16 @@ struct GroupInfoView: View {
                         chatId: chat.id,
                         pinned: v
                     )
-                    app.finishPinnedTransition(
+                    guard let finalPinned = app.finishPinnedTransition(
                         operation,
                         chatId: chat.id,
                         serverPinned: confirmed
-                    )
+                    ) else { return }
+                    pinned = finalPinned
                     guard let confirmed else {
-                        pinned = previous
                         app.show(Tr("置顶设置失败"))
                         return
                     }
-                    pinned = confirmed
                     await app.loadChats()
                 }
             }
@@ -2549,7 +2547,6 @@ struct DirectChatInfoView: View {
                               isOn: pinned,
                               symbol: "pin.fill",
                               symbolTint: AppSemanticColor.accent) { v in
-                let previous = pinned
                 guard let operation = app.beginPinnedTransition(
                     chatId: chat.id,
                     pinned: v
@@ -2560,17 +2557,16 @@ struct DirectChatInfoView: View {
                         chatId: chat.id,
                         pinned: v
                     )
-                    app.finishPinnedTransition(
+                    guard let finalPinned = app.finishPinnedTransition(
                         operation,
                         chatId: chat.id,
                         serverPinned: confirmed
-                    )
+                    ) else { return }
+                    pinned = finalPinned
                     guard let confirmed else {
-                        pinned = previous
                         app.show(Tr("置顶设置失败"))
                         return
                     }
-                    pinned = confirmed
                     await app.loadChats()
                 }
             }

@@ -6,6 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
 STATE = (ROOT / "Sources" / "PinnedConversationState.swift").read_text(encoding="utf-8")
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
+GROUP = (ROOT / "Sources" / "GroupInfoView.swift").read_text(encoding="utf-8")
 
 
 def require(condition: bool, message: str) -> None:
@@ -26,6 +27,14 @@ require(
     "pending pin changes must survive stale refreshes with a stable rank",
 )
 require(
+    "guard let finalPinned = app.finishPinnedTransition(" in CHATS
+    and "app.show(finalPinned ? Tr(\"已置顶\") : Tr(\"已取消置顶\"))" in CHATS
+    and GROUP.count("guard let finalPinned = app.finishPinnedTransition(") == 2
+    and GROUP.count("pinned = finalPinned") == 2,
+    "conversation and group-info pin transitions must discard stale callbacks "
+    "before mutating list or local toggle state and showing feedback",
+)
+require(
     "enum PinnedChatPhase" in STATE
     and "case pinning" in STATE
     and "case unpinning" in STATE
@@ -36,17 +45,42 @@ require(
 require(
     "pending[chatId] = operation" in STATE
     and "pending[chatId]?.id == operation.id" in STATE
+    and "guard pending[chatId]?.id == operation.id else { return nil }" in STATE
     and "ranks[chatId] = (ranks.values.min() ?? 0) - 1" in STATE
     and "ranks.removeValue(forKey: chatId)" in STATE,
     "new pins must enter at the top and unpins must release their slot",
 )
+apply_block = STATE[
+    STATE.index("func applyingPending"):
+    STATE.index("func reconcilePinnedOrder")
+]
 require(
     "private var confirmed: [String: Bool] = [:]" in STATE
     and "confirmed[chatId] = finalPinned" in STATE
+    and "private static let confirmedGrace: TimeInterval = 12" in STATE
+    and "confirmedAt[chatId] = Date()" in STATE
+    and STATE.count("confirmedAt.removeValue(forKey: chatId)") >= 3
     and "guard let expected = confirmed[chatId] else { continue }" in STATE
     and "resolved[index].pinned == expected" in STATE
     and "if serverBacked {" in STATE,
-    "confirmed pin state must survive stale shard snapshots until the server converges",
+    "confirmed pin state must survive stale shard snapshots until the server "
+    "converges and for a bounded grace window, while pending intent always wins",
+)
+require(
+    "if pending[chatId] != nil { continue }" in apply_block
+    and apply_block.index("if pending[chatId] != nil { continue }")
+    < apply_block.index("guard let expected = confirmed[chatId] else { continue }"),
+    "a new pending pin or unpin must override any previous confirmed value",
+)
+require(
+    "func reconcilePinnedOrder(in rows: [Chat]) -> [Chat]" in STATE
+    and "resolvedRows = pinnedConversationState.reconcilePinnedOrder(" in APP
+    and "guard let finalPinned = pinnedConversationState.settle(" in APP
+    and ") -> Bool? {" in STATE
+    and "Array(rows.enumerated()).sorted" in STATE
+    and "return lhs.offset < rhs.offset" in STATE,
+    "pinned rows missing a local rank must get a persistent stable slot and "
+    "stale network completions must never overwrite a newer list state",
 )
 require(
     "if desiredPinned {" in STATE

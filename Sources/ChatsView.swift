@@ -4249,16 +4249,16 @@ struct ChatsView: View {
                 chatId: chat.id,
                 pinned: pinned
             )
-            app.finishPinnedTransition(
+            guard let finalPinned = app.finishPinnedTransition(
                 operation,
                 chatId: chat.id,
                 serverPinned: confirmed
-            )
+            ) else { return }
             guard let confirmed else {
                 app.show(Tr("置顶设置失败"))
                 return
             }
-            app.show(confirmed ? Tr("已置顶") : Tr("已取消置顶"))
+            app.show(finalPinned ? Tr("已置顶") : Tr("已取消置顶"))
             await app.loadChats()
         }
     }
