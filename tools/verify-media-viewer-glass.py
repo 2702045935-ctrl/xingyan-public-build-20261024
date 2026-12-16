@@ -61,11 +61,21 @@ require(
 )
 require(
     "NativeMediaGlassSurface(\n                            shape: AnyShape(\n                                RoundedRectangle(" in VIDEO
-    and "NativeMediaGlassSurface(\n                                        shape: AnyShape(Capsule(style: .continuous)),\n                                        interactive: true" in VIDEO
+    and "struct VideoPlayerSheet" in VIDEO
+    and "private var videoTopBar" in VIDEO
+    and "private var videoPlaybackBar" in VIDEO
+    and "private var videoActionBar" in VIDEO
+    and "private var scrubBar" in VIDEO
+    and "NativeMediaGlassSurface(" in VIDEO
+    and "AnyShape(Capsule(style: .continuous))" in VIDEO
+    and "interactive: true" in VIDEO
+    and "ApplePhotoGlassPressStyle()" in VIDEO
     and "NativeMediaGlassSurface()" in VIDEO
     and "NativeMediaGlassCircleBackground()" in VIDEO
     and "GlassBackground(" not in VIDEO,
-    "video viewer scrubber, speed and message controls must use native system glass",
+    "photo and video viewer controls must float with native glass: top "
+    "circular controls, a compact playback/scrubber capsule and an icon-only "
+    "bottom action capsule with restrained press feedback",
 )
 require(
     "NativeMediaGlassSurface(" in CHAT

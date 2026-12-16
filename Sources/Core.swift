@@ -4231,7 +4231,7 @@ struct PhotoPager: View {
 
                 if showActions { topBar }
                 Spacer(minLength: 0)
-                if saved || paths.count > 1 {
+                if saved || (!showActions && paths.count > 1) {
                     Text(saved ? Tr("已保存到相册") : "\(index + 1) / \(paths.count)")
                         .font(pfExact(showActions ? 12.5 : 14, .medium))
                         .foregroundColor(.white.opacity(0.92))
@@ -4240,8 +4240,11 @@ struct PhotoPager: View {
                         .background {
                             NativeMediaGlassSurface()
                         }
-                        .padding(.bottom, showActions ? max(16, L.safeBottom + 6) : 26)
+                        .padding(.bottom, showActions ? 12 : 26)
                         .transition(.opacity.combined(with: .scale(scale: 0.94)))
+                }
+                if showActions {
+                    actionBar
                 }
             }
             .opacity(showActions && !chromeVisible ? 0 : 1)
@@ -4272,24 +4275,34 @@ struct PhotoPager: View {
     }
 
     private var topBar: some View {
-        HStack(spacing: 2) {
-            chromeButton("chevron.left", label: Tr("返回")) {
-                closePager()
+        ZStack {
+            if paths.count > 1 {
+                Text("\(index + 1) / \(paths.count)")
+                    .font(pfExact(15, .semibold))
+                    .foregroundStyle(.white)
+                    .monospacedDigit()
+                    .shadow(color: .black.opacity(0.32), radius: 5, y: 1)
+                    .accessibilityLabel("\(index + 1) / \(paths.count)")
             }
 
-            Spacer(minLength: 0)
-
-            chromeButton(saved ? "checkmark" : "arrow.down.to.line",
-                         label: saved ? Tr("已保存") : Tr("保存")) {
-                save(index)
-            }
-
-            chromeButton("square.and.arrow.up", label: Tr("分享")) {
-                shareCurrent()
+            HStack(spacing: 0) {
+                chromeButton("chevron.left", label: Tr("返回")) {
+                    closePager()
+                }
+                Spacer(minLength: 0)
             }
         }
-        .padding(.horizontal, 8)
-        .padding(.top, max(4, L.safeTop + 4))
+        .padding(.horizontal, 10)
+        .padding(.top, max(6, L.safeTop + 4))
+        .padding(.bottom, 12)
+        .background {
+            LinearGradient(
+                colors: [Color.black.opacity(0.46), Color.black.opacity(0.10), .clear],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea(edges: .top)
+        }
     }
 
     private func chromeButton(_ symbol: String,
@@ -4297,14 +4310,14 @@ struct PhotoPager: View {
                               action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 18, weight: .medium))
+                .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(.white)
-                .frame(width: 38, height: 38)
+                .frame(width: 40, height: 40)
                 .background { NativeMediaGlassCircleBackground() }
                 .frame(width: 44, height: 44)
                 .contentShape(Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ApplePhotoGlassPressStyle())
         .accessibilityLabel(label)
     }
 
@@ -4313,34 +4326,41 @@ struct PhotoPager: View {
     }
 
     private var actionBar: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: 2) {
             barButton(Tr("转发"), "arrowshape.turn.up.right") { showForward = true }
             barButton(Tr("分享"), "square.and.arrow.up") { shareCurrent() }
             barButton(saved ? Tr("已保存") : Tr("保存"),
-                      saved ? "checkmark.circle" : "square.and.arrow.down") { save(index) }
+                      saved ? "checkmark" : "arrow.down.to.line") { save(index) }
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
+        .padding(.horizontal, 6)
+        .frame(height: 54)
         .background {
             NativeMediaGlassSurface()
         }
-        .padding(.horizontal, 14)
-        .padding(.bottom, max(10, L.safeBottom))
+        .frame(maxWidth: 278)
+        .padding(.horizontal, 20)
+        .padding(.bottom, max(10, L.safeBottom + 4))
+        .background(alignment: .bottom) {
+            LinearGradient(
+                colors: [.clear, Color.black.opacity(0.24)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea(edges: .bottom)
+        }
     }
 
     private func barButton(_ title: String, _ icon: String, _ tap: @escaping () -> Void) -> some View {
         Button(action: tap) {
-            VStack(spacing: 4) {
-                Image(systemName: icon)
-                    .font(.system(size: 20, weight: .medium))
-                Text(title).font(pfExact(11.5))
-            }
-            .foregroundColor(.white)
-            .frame(maxWidth: .infinity)
-            .frame(height: 54)
-            .contentShape(Rectangle())
+            Image(systemName: icon)
+                .font(.system(size: 19.5, weight: .semibold))
+                .foregroundColor(.white)
+                .frame(maxWidth: .infinity)
+                .frame(height: 48)
+                .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ApplePhotoGlassPressStyle())
+        .accessibilityLabel(title)
     }
 
     private func toggleChrome() {
@@ -4419,6 +4439,28 @@ struct PhotoPager: View {
             shareItems = items
             showShare = true
         }
+    }
+}
+
+struct ApplePhotoGlassPressStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(
+                configuration.isPressed && !reduceMotion ? 0.92 : 1
+            )
+            .opacity(configuration.isPressed ? 0.78 : 1)
+            .animation(
+                configuration.isPressed
+                    ? .easeOut(duration: 0.07)
+                    : .interactiveSpring(
+                        response: 0.30,
+                        dampingFraction: 0.70,
+                        blendDuration: 0.03
+                    ),
+                value: configuration.isPressed
+            )
     }
 }
 

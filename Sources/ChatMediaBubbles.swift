@@ -382,112 +382,30 @@ struct VideoPlayerSheet: View {
             if controls && !pip.active {
                 Button(action: togglePlayback) {
                     Image(systemName: playing ? "pause.fill" : "play.fill")
-                        .font(.system(size: 25, weight: .semibold))
+                        .font(.system(size: 26, weight: .semibold))
                         .foregroundColor(.white)
                         .frame(width: 64, height: 64)
                         .contentShape(Circle())
+                        .background { NativeMediaGlassCircleBackground() }
                 }
-                .buttonStyle(.plain)
-                .background { NativeMediaGlassCircleBackground() }
+                .buttonStyle(ApplePhotoGlassPressStyle())
                 .transition(.scale(scale: 0.86).combined(with: .opacity))
                 .accessibilityLabel(Text(playing ? Tr("暂停") : Tr("播放")))
             }
 
             VStack(spacing: 0) {
-
-                if controls {
-                    HStack(spacing: 10) {
-                        Text(Self.fmt(now))
-                            .font(pfStyled(size: 12, weight: .medium))
-                            .foregroundColor(.white.opacity(0.88))
-                            .frame(width: 40, alignment: .leading)
-                        scrubBar
-
-                        Menu {
-                            ForEach([0.5, 1.0, 1.5, 2.0], id: \.self) { value in
-                                Button {
-                                    setPlaybackSpeed(value)
-                                } label: {
-                                    if abs(speed - value) < 0.01 {
-                                        Label(Self.speedLabel(value), systemImage: "checkmark")
-                                    } else {
-                                        Text(Self.speedLabel(value))
-                                    }
-                                }
-                            }
-                        } label: {
-                            Text(Self.speedLabel(speed))
-                                .font(pfStyled(size: 12, weight: .semibold))
-                                .foregroundColor(abs(speed - 1) > 0.01
-                                                 ? Color(hex: 0x0A84FF) : .white)
-                                .frame(width: 42, height: 24)
-                                .background {
-                                    NativeMediaGlassSurface(
-                                        shape: AnyShape(Capsule(style: .continuous)),
-                                        interactive: true
-                                    )
-                                }
-                        }
-                        .menuStyle(.button)
-                        .accessibilityLabel(Tr("播放速度"))
-                        Text(Self.fmt(total))
-                            .font(pfStyled(size: 12, weight: .medium))
-                            .foregroundColor(.white.opacity(0.88))
-                            .frame(width: 40, alignment: .trailing)
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .background {
-                        NativeMediaGlassSurface()
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.top, 8)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
-                }
-
-                HStack {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundColor(.white)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Circle())
-                        .background { NativeMediaGlassCircleBackground() }
-                        .highPriorityGesture(TapGesture().onEnded { dismiss() })
-                        .accessibilityAddTraits(.isButton)
-                        .accessibilityLabel(Tr("关闭"))
-                        .zIndex(30)
-
-                    Button { pip.toggle() } label: {
-                        Image(systemName: pip.active ? "pip.exit" : "pip.enter")
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundColor(.white)
-                            .frame(width: 40, height: 40)
-                            .background { NativeMediaGlassCircleBackground() }
-                    }
-                    .buttonStyle(.plain)
-                    .opacity(pip.possible || pip.active ? 1 : 0.4)
-                    .disabled(!(pip.possible || pip.active))
-                    Spacer(minLength: 0)
-                }
-                .padding(12)
-                .opacity(controls ? 1 : 0)
+                videoTopBar
+                    .opacity(controls ? 1 : 0)
+                    .allowsHitTesting(controls)
 
                 Spacer(minLength: 0)
 
                 if controls {
-
-                    HStack(spacing: 34) {
-                        action("转发", "arrowshape.turn.up.right.fill") { showForward = true }
-                        action(saving ? "保存中" : "保存",
-                               saving ? "hourglass" : "square.and.arrow.down") {
-                            saveVideo()
-                        }
-                        .disabled(saving)
-                        action("分享", "square.and.arrow.up") { showShare = true }
+                    VStack(spacing: 10) {
+                        videoPlaybackBar
+                        videoActionBar
                     }
-                    .padding(.horizontal, 24)
-                    .padding(.vertical, 12)
-                    .padding(.bottom, 30)
+                    .padding(.bottom, max(10, L.safeBottom + 4))
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
                 }
             }
@@ -522,6 +440,134 @@ struct VideoPlayerSheet: View {
         return [url.absoluteString]
     }
 
+    private var videoTopBar: some View {
+        HStack(spacing: 8) {
+            Button {
+                dismiss()
+            } label: {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundColor(.white)
+                    .frame(width: 40, height: 40)
+                    .contentShape(Circle())
+                    .background { NativeMediaGlassCircleBackground() }
+                    .frame(width: 44, height: 44)
+            }
+            .buttonStyle(ApplePhotoGlassPressStyle())
+            .accessibilityLabel(Tr("返回"))
+
+            Spacer(minLength: 0)
+
+            Button {
+                pip.toggle()
+            } label: {
+                Image(systemName: pip.active ? "pip.exit" : "pip.enter")
+                    .font(.system(size: 16.5, weight: .semibold))
+                    .foregroundColor(.white)
+                    .frame(width: 40, height: 40)
+                    .contentShape(Circle())
+                    .background { NativeMediaGlassCircleBackground() }
+                    .frame(width: 44, height: 44)
+            }
+            .buttonStyle(ApplePhotoGlassPressStyle())
+            .opacity(pip.possible || pip.active ? 1 : 0.42)
+            .disabled(!(pip.possible || pip.active))
+            .accessibilityLabel(pip.active ? Tr("退出画中画") : Tr("画中画"))
+        }
+        .padding(.horizontal, 10)
+        .padding(.top, max(6, L.safeTop + 2))
+        .padding(.bottom, 12)
+        .background {
+            LinearGradient(
+                colors: [Color.black.opacity(0.46), Color.black.opacity(0.10), .clear],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea(edges: .top)
+        }
+    }
+
+    private var videoPlaybackBar: some View {
+        HStack(spacing: 8) {
+            Text(Self.fmt(now))
+                .font(pfStyled(size: 12, weight: .medium))
+                .foregroundColor(.white.opacity(0.88))
+                .frame(width: 38, alignment: .leading)
+                .monospacedDigit()
+
+            scrubBar
+
+            Menu {
+                ForEach([0.5, 1.0, 1.5, 2.0], id: \.self) { value in
+                    Button {
+                        setPlaybackSpeed(value)
+                    } label: {
+                        if abs(speed - value) < 0.01 {
+                            Label(Self.speedLabel(value), systemImage: "checkmark")
+                        } else {
+                            Text(Self.speedLabel(value))
+                        }
+                    }
+                }
+            } label: {
+                Text(Self.speedLabel(speed))
+                    .font(pfStyled(size: 12, weight: .semibold))
+                    .foregroundColor(
+                        .white.opacity(abs(speed - 1) > 0.01 ? 1 : 0.72)
+                    )
+                    .frame(width: 40, height: 28)
+                    .background(
+                        Color.white.opacity(0.11),
+                        in: Capsule(style: .continuous)
+                    )
+            }
+            .menuStyle(.button)
+            .accessibilityLabel(Tr("播放速度"))
+
+            Text(Self.fmt(total))
+                .font(pfStyled(size: 12, weight: .medium))
+                .foregroundColor(.white.opacity(0.88))
+                .frame(width: 38, alignment: .trailing)
+                .monospacedDigit()
+        }
+        .padding(.horizontal, 10)
+        .frame(height: 48)
+        .background {
+            NativeMediaGlassSurface(
+                shape: AnyShape(Capsule(style: .continuous)),
+                interactive: true
+            )
+        }
+        .padding(.horizontal, 14)
+    }
+
+    private var videoActionBar: some View {
+        HStack(spacing: 2) {
+            action("转发", "arrowshape.turn.up.right") { showForward = true }
+            action(saving ? "保存中" : "保存",
+                   saving ? "hourglass" : "arrow.down.to.line") {
+                saveVideo()
+            }
+            .disabled(saving)
+            action("分享", "square.and.arrow.up") { showShare = true }
+        }
+        .padding(.horizontal, 6)
+        .frame(height: 54)
+        .background {
+            NativeMediaGlassSurface()
+        }
+        .frame(maxWidth: 236)
+        .padding(.horizontal, 24)
+        .background(alignment: .bottom) {
+            LinearGradient(
+                colors: [.clear, Color.black.opacity(0.28)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea(edges: .bottom)
+        }
+    }
+
     private var frac: Double {
         guard total > 0.05 else { return 0 }
         return min(1, max(0, now / total))
@@ -530,19 +576,19 @@ struct VideoPlayerSheet: View {
     private var scrubBar: some View {
         GeometryReader { geo in
             let w = max(1, geo.size.width)
-            let dot: CGFloat = dragging ? 15 : 11
-            let barH: CGFloat = dragging ? 5 : 3
+            let dot: CGFloat = dragging ? 14 : 10
+            let barH: CGFloat = dragging ? 5 : 3.5
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.white.opacity(0.24)).frame(height: barH)
+                Capsule().fill(Color.white.opacity(0.28)).frame(height: barH)
                 Capsule().fill(Color.white).frame(width: max(0, w * frac), height: barH)
                 Circle()
                     .fill(Color.white)
                     .frame(width: dot, height: dot)
-                    .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
+                    .shadow(color: .black.opacity(0.24), radius: 2, y: 1)
                     .offset(x: min(max(0, w * frac - dot / 2), max(0, w - dot)))
             }
             .frame(height: 26)
-            .animation(.spring(response: 0.28, dampingFraction: 0.7), value: dragging)
+            .animation(.easeOut(duration: 0.16), value: dragging)
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 0)
@@ -645,19 +691,15 @@ struct VideoPlayerSheet: View {
 
     private func action(_ title: String, _ symbol: String, _ run: @escaping () -> Void) -> some View {
         Button(action: run) {
-            VStack(spacing: 6) {
-                Image(systemName: symbol)
-                    .font(.system(size: 20, weight: .medium))
-                    .foregroundColor(.white)
-                    .frame(width: 46, height: 46)
-                    .background { NativeMediaGlassCircleBackground() }
-                Text(Tr(title))
-                    .font(pf(12))
-                    .foregroundColor(.white.opacity(0.92))
-            }
-            .contentShape(Rectangle())
+            Image(systemName: symbol)
+                .font(.system(size: 19.5, weight: .semibold))
+                .foregroundColor(.white)
+                .frame(maxWidth: .infinity)
+                .frame(height: 48)
+                .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ApplePhotoGlassPressStyle())
+        .accessibilityLabel(Tr(title))
     }
 
     private func toggleControls() {
