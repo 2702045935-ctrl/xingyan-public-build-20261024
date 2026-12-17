@@ -1226,6 +1226,71 @@ final class ChatWallpaperEffectRenderer {
         return output
     }
 
+    /// 液态玻璃主题专用壁纸底图。先把任意来源压到适合黑字与透明玻璃的
+    /// 高明度冷白中间调，再保留少量原始纹理，结果进入与其它壁纸相同的
+    /// 内存/磁盘缓存，不依赖运行时模糊。
+    func liquidGlassImage(path: String,
+                          target: CGSize) async -> UIImage? {
+        guard target.width > 1, target.height > 1 else { return nil }
+        let nativeWidth = target.width * UIScreen.main.scale
+        let width = max(960, min(2048, nativeWidth))
+        let height = max(1, width * target.height / target.width)
+        let key = [
+            path,
+            "liquid-glass",
+            String(Int(width.rounded())),
+            String(Int(height.rounded()))
+        ].joined(separator: "#") as NSString
+
+        if let hit = cache.object(forKey: key) { return hit }
+        let diskKey = "wallpaper-liquid-glass:"
+            + ImageCacheKey.stablePath(path)
+            + ":\(Int(width.rounded()))x\(Int(height.rounded()))"
+        if let memory = ImageStore.shared.get(diskKey) {
+            cache.setObject(
+                memory,
+                forKey: key,
+                cost: Int(memory.size.width * memory.size.height * 4)
+            )
+            return memory
+        }
+        if let data = await Task.detached(priority: .userInitiated, operation: {
+            ImageStore.shared.diskRead(diskKey)
+        }).value, let disk = UIImage(data: data) {
+            ImageStore.shared.put(diskKey, disk)
+            cache.setObject(
+                disk,
+                forKey: key,
+                cost: Int(disk.size.width * disk.size.height * 4)
+            )
+            return disk
+        }
+
+        guard let source = await sourceImage(path) else { return nil }
+        guard !Task.isCancelled else { return nil }
+        let output = await Task.detached(priority: .userInitiated) { [context] in
+            Self.renderLiquidGlass(
+                source: source,
+                target: CGSize(width: width, height: height),
+                context: context
+            )
+        }.value
+        if let output {
+            cache.setObject(
+                output,
+                forKey: key,
+                cost: Int(output.size.width * output.size.height * 4)
+            )
+            ImageStore.shared.put(diskKey, output)
+            Task.detached(priority: .utility) {
+                if let data = output.pngData() {
+                    ImageStore.shared.diskWrite(diskKey, data)
+                }
+            }
+        }
+        return output
+    }
+
     private func sourceImage(_ path: String) async -> UIImage? {
         let maxSide = max(2400, chatWallpaperDecodeSide())
         let key = "wallpaper-source:"
@@ -1330,6 +1395,64 @@ final class ChatWallpaperEffectRenderer {
         }
         return UIImage(cgImage: cg)
     }
+
+    private static func renderLiquidGlass(source: UIImage,
+                                          target: CGSize,
+                                          context: CIContext) -> UIImage? {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        format.preferredRange = .extended
+        let renderer = UIGraphicsImageRenderer(size: target, format: format)
+        let cropped = renderer.image { _ in
+            let scale = max(target.width / source.size.width,
+                            target.height / source.size.height)
+            let drawSize = CGSize(width: source.size.width * scale,
+                                  height: source.size.height * scale)
+            let origin = CGPoint(
+                x: (target.width - drawSize.width) * 0.5,
+                y: (target.height - drawSize.height) * 0.5
+            )
+            source.draw(in: CGRect(origin: origin, size: drawSize))
+        }
+        guard let input = CIImage(image: cropped) else { return nil }
+
+        // 只做一次预处理的柔化，让复杂壁纸变成低频玻璃衬底，而不是在
+        // 聊天时持续采样或给每一条消息重复加模糊。
+        let radius = max(8, min(18, target.width * 0.012))
+        let softened = input
+            .clampedToExtent()
+            .applyingFilter("CIGaussianBlur", parameters: [
+                kCIInputRadiusKey: radius
+            ])
+            .cropped(to: input.extent)
+        let neutral = softened.applyingFilter(
+            "CIColorControls",
+            parameters: [
+                kCIInputSaturationKey: 0.30,
+                kCIInputContrastKey: 0.88,
+                kCIInputBrightnessKey: 0.04
+            ]
+        )
+
+        // 压到约 62%–98% 的冷白区间：黑字始终清楚，同时保留足够明暗
+        // 变化让透明气泡出现真实的折射、边缘和层次。
+        let glass = neutral.applyingFilter(
+            "CIColorMatrix",
+            parameters: [
+                "inputRVector": CIVector(x: 0.42, y: 0, z: 0, w: 0),
+                "inputGVector": CIVector(x: 0, y: 0.42, z: 0, w: 0),
+                "inputBVector": CIVector(x: 0, y: 0, z: 0.42, w: 0),
+                "inputAVector": CIVector(x: 0, y: 0, z: 0, w: 1),
+                "inputBiasVector": CIVector(x: 0.58, y: 0.61,
+                                            z: 0.64, w: 0)
+            ]
+        )
+        guard let cg = context.createCGImage(glass, from: input.extent) else {
+            return nil
+        }
+        return UIImage(cgImage: cg)
+    }
 }
 
 struct ChatWallpaperEffectImage: View {
@@ -1375,6 +1498,89 @@ struct ChatWallpaperEffectImage: View {
                 )
             }
             .animation(.easeOut(duration: 0.24), value: image != nil)
+        }
+    }
+}
+
+/// 液态玻璃主题的自定义壁纸。底图先在后台完成亮度归一化并落盘缓存，
+/// 运行期间只显示一张静态图；加载时也只露出同主题的冷白玻璃底色。
+struct ChatLiquidGlassWallpaperImage: View {
+    let path: String
+    var renderSize: CGSize? = nil
+    @State private var image: UIImage?
+
+    var body: some View {
+        GeometryReader { proxy in
+            let target = renderSize ?? proxy.size
+            let widthBucket = max(1, Int((target.width / 80).rounded()))
+            ZStack {
+                Color(hex: 0xE7F0F4)
+
+                if let image {
+                    Image(uiImage: image)
+                        .resizable()
+                        .interpolation(.high)
+                        .antialiased(true)
+                        .aspectRatio(contentMode: .fill)
+                        .frame(
+                            width: target.width,
+                            height: target.height
+                        )
+                        .transition(.opacity)
+                }
+
+                LinearGradient(
+                    colors: [
+                        Color.white.opacity(0.22),
+                        Color.white.opacity(0.03),
+                        Color(hex: 0x7895A2).opacity(0.025)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+                RadialGradient(
+                    colors: [
+                        Color.white.opacity(0.20),
+                        Color.clear
+                    ],
+                    center: UnitPoint(x: 0.18, y: 0.10),
+                    startRadius: 2,
+                    endRadius: max(
+                        target.width,
+                        target.height
+                    ) * 0.62
+                )
+            }
+            .frame(
+                width: proxy.size.width,
+                height: proxy.size.height
+            )
+            .clipped()
+            .allowsHitTesting(false)
+            .task(id: "\(path)#liquid-glass#\(widthBucket)") {
+                image = await ChatWallpaperEffectRenderer.shared
+                    .liquidGlassImage(path: path, target: target)
+            }
+            .animation(.easeOut(duration: 0.22), value: image != nil)
+        }
+    }
+}
+
+/// 液态玻璃主题的统一背景入口：没有自定义图片或选择纯色时继续使用
+/// 主题自己的光学画布，普通图片则进入本地预处理，不改变其它主题。
+struct ChatLiquidGlassBackdrop: View {
+    let path: String
+    var renderSize: CGSize? = nil
+
+    var body: some View {
+        if path.isEmpty || chatBackgroundSolidColor(path) != nil {
+            ChatDefaultWallpaper(preset: .liquidGlass)
+        } else {
+            ChatLiquidGlassWallpaperImage(
+                path: path,
+                renderSize: renderSize
+            )
+            .id(path + "#liquid-glass")
         }
     }
 }

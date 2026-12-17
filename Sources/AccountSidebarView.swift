@@ -402,7 +402,12 @@ private struct AccountSidebarPanel: View {
     @ViewBuilder
     private var sidebarWallpaperGhost: some View {
         let path = sidebarWallpaperPath
-        if let solid = renderedChatBackgroundSolidColor(
+        if chatTheme.selected() == .liquidGlass {
+            ChatLiquidGlassBackdrop(
+                path: path,
+                renderSize: CGSize(width: 960, height: 1800)
+            )
+        } else if let solid = renderedChatBackgroundSolidColor(
             path,
             dark: scheme == .dark
         ) {

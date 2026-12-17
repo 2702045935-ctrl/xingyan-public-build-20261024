@@ -243,6 +243,11 @@ struct ChatBackgroundSheet: View {
 
     private var inChat: Bool { !chatId.isEmpty }
     @ObservedObject private var store = ChatBgStore.shared
+    @ObservedObject private var chatTheme = ChatThemeStore.shared
+
+    private var usesLiquidGlassTheme: Bool {
+        chatTheme.selected(chatId: chatId) == .liquidGlass
+    }
 
     private var defaultWallpaperPath: String {
         effectiveDefaultChatBackground(app.defaultChatBackground)
@@ -655,7 +660,9 @@ struct ChatBackgroundSheet: View {
     @ViewBuilder
     private func wallpaperArtwork(path: String,
                                   effect: ChatBackgroundEffect) -> some View {
-        if let solid = renderedChatBackgroundSolidColor(
+        if usesLiquidGlassTheme {
+            ChatLiquidGlassBackdrop(path: path)
+        } else if let solid = renderedChatBackgroundSolidColor(
             path,
             dark: scheme == .dark
         ) {
@@ -1116,37 +1123,42 @@ struct ChatBackgroundSheet: View {
     private var immersiveBackdrop: some View {
         let effect = selectedEffect.resolved(for: scheme)
         return ZStack {
-            (effect == .blackBlur
-             ? Color.black
-             : Color(hex: 0xF2F2F7))
-
-            if let solid = renderedChatBackgroundSolidColor(
-                immersivePath,
-                dark: scheme == .dark
-            ) {
-                solid
-            } else if !immersivePath.isEmpty {
-                if effect == .original {
-                    RemoteImage(path: immersivePath,
-                                mode: .fill,
-                                maxSide: chatWallpaperDecodeSide(),
-                                usesWallpaperCache: true)
-                        .id("immersive-" + immersivePath)
-                } else {
-                    ChatWallpaperEffectImage(path: immersivePath, effect: effect)
-                        .id("immersive-" + immersivePath + "#" + effect.rawValue)
-                }
+            if usesLiquidGlassTheme {
+                ChatLiquidGlassBackdrop(path: immersivePath)
             } else {
-                ChatDefaultWallpaper()
-            }
+                (effect == .blackBlur
+                 ? Color.black
+                 : Color(hex: 0xF2F2F7))
 
-            if effect == .blackBlur {
-                Color.black.opacity(0.075)
-            } else if effect == .whiteBlur {
-                Color.white.opacity(0.018)
+                if let solid = renderedChatBackgroundSolidColor(
+                    immersivePath,
+                    dark: scheme == .dark
+                ) {
+                    solid
+                } else if !immersivePath.isEmpty {
+                    if effect == .original {
+                        RemoteImage(path: immersivePath,
+                                    mode: .fill,
+                                    maxSide: chatWallpaperDecodeSide(),
+                                    usesWallpaperCache: true)
+                            .id("immersive-" + immersivePath)
+                    } else {
+                        ChatWallpaperEffectImage(path: immersivePath, effect: effect)
+                            .id("immersive-" + immersivePath + "#" + effect.rawValue)
+                    }
+                } else {
+                    ChatDefaultWallpaper()
+                }
+
+                if effect == .blackBlur {
+                    Color.black.opacity(0.075)
+                } else if effect == .whiteBlur {
+                    Color.white.opacity(0.018)
+                }
             }
         }
         .animation(.easeOut(duration: 0.22), value: effect)
+        .animation(.easeOut(duration: 0.22), value: usesLiquidGlassTheme)
     }
 
     private var immersiveControls: some View {
@@ -1240,29 +1252,33 @@ struct ChatBackgroundSheet: View {
             : normalizedChatBackground(currentPath)
         let effect = selectedEffect.resolved(for: scheme)
         return ZStack {
-            if let solid = renderedChatBackgroundSolidColor(
-                path,
-                dark: scheme == .dark
-            ) {
-                solid
-            } else if !path.isEmpty {
-                if effect == .original {
-                    RemoteImage(path: path,
-                                mode: .fill,
-                                maxSide: chatWallpaperDecodeSide(),
-                                usesWallpaperCache: true)
-                } else {
-                    ChatWallpaperEffectImage(path: path, effect: effect)
-                        .id(path + "#preview-" + effect.rawValue)
-                }
+            if usesLiquidGlassTheme {
+                ChatLiquidGlassBackdrop(path: path)
             } else {
-                ChatDefaultWallpaper()
-            }
+                if let solid = renderedChatBackgroundSolidColor(
+                    path,
+                    dark: scheme == .dark
+                ) {
+                    solid
+                } else if !path.isEmpty {
+                    if effect == .original {
+                        RemoteImage(path: path,
+                                    mode: .fill,
+                                    maxSide: chatWallpaperDecodeSide(),
+                                    usesWallpaperCache: true)
+                    } else {
+                        ChatWallpaperEffectImage(path: path, effect: effect)
+                            .id(path + "#preview-" + effect.rawValue)
+                    }
+                } else {
+                    ChatDefaultWallpaper()
+                }
 
-            if effect == .blackBlur {
-                Color.black.opacity(0.075)
-            } else if effect == .whiteBlur {
-                Color.white.opacity(0.018)
+                if effect == .blackBlur {
+                    Color.black.opacity(0.075)
+                } else if effect == .whiteBlur {
+                    Color.white.opacity(0.018)
+                }
             }
 
             VStack(spacing: 12) {

@@ -7168,7 +7168,10 @@ struct ChatDetailView: View {
 
     private var chatBackdrop: some View {
         ZStack {
-            if backgroundPath.isEmpty {
+            if ChatTheme.usesClearGlass {
+                ChatLiquidGlassBackdrop(path: backgroundPath)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if backgroundPath.isEmpty {
                 ChatDefaultWallpaper(preset: ChatTheme.preset)
             } else {
                 ChatTheme.page

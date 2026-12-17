@@ -10,6 +10,9 @@ SCENE = (ROOT / "Sources" / "ChatWallpaperEffect.swift").read_text(encoding="utf
 BACKGROUND = (ROOT / "Sources" / "ChatBackgroundSheet.swift").read_text(
     encoding="utf-8"
 )
+SIDEBAR = (ROOT / "Sources" / "AccountSidebarView.swift").read_text(
+    encoding="utf-8"
+)
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -121,6 +124,28 @@ require(
     and "if scheme == .dark {\n                    ChatMaterialGrainOverlay()" in SCENE,
     "light wallpapers must stay clear without paper-fibre, grain or a white "
     "wash while explicit blur and the approved dark treatment keep their depth",
+)
+require(
+    "func liquidGlassImage(path: String" in SCENE
+    and "private static func renderLiquidGlass(" in SCENE
+    and "wallpaper-liquid-glass:" in SCENE
+    and '"inputBiasVector": CIVector(x: 0.58, y: 0.61,' in SCENE
+    and '"inputRVector": CIVector(x: 0.42, y: 0, z: 0, w: 0)' in SCENE
+    and "struct ChatLiquidGlassWallpaperImage: View" in SCENE
+    and "struct ChatLiquidGlassBackdrop: View" in SCENE
+    and "if path.isEmpty || chatBackgroundSolidColor(path) != nil" in SCENE
+    and "if ChatTheme.usesClearGlass {\n                ChatLiquidGlassBackdrop(path: backgroundPath)"
+    in CHAT
+    and "@ObservedObject private var chatTheme = ChatThemeStore.shared" in BACKGROUND
+    and "if usesLiquidGlassTheme {\n                ChatLiquidGlassBackdrop(path: immersivePath)"
+    in BACKGROUND
+    and "if usesLiquidGlassTheme {\n            ChatLiquidGlassBackdrop(path: path)"
+    in BACKGROUND
+    and "if chatTheme.selected() == .liquidGlass {\n            ChatLiquidGlassBackdrop("
+    in SIDEBAR,
+    "only the liquid-glass theme may normalize arbitrary wallpapers into a "
+    "cached high-luminance cool-neutral optical substrate for its clear "
+    "bubbles and near-black ink; chat, picker, preview and sidebar must agree",
 )
 require(
     "python3 tools/verify-wallpaper-switch.py" in WORKFLOW,
