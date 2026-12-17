@@ -1659,6 +1659,7 @@ struct ChatDetailView: View {
     @State private var plusItems: [PlusItem] = []
     @State private var showPlusDrawer = false
     @State private var pendingPlusDrawerAction: PendingPlusDrawerAction?
+    @State private var plusButtonDragGuardUntil = Date.distantPast
 
     @State private var showPickCard = false
     @State private var gifts: [Gift] = []
@@ -8941,18 +8942,26 @@ struct ChatDetailView: View {
     }
 
     private func toggleComposerPlus() {
-        UISelectionFeedbackGenerator().selectionChanged()
         if showPlusDrawer {
+            UISelectionFeedbackGenerator().selectionChanged()
             pendingPlusDrawerAction = nil
             showPlusDrawer = false
             return
         }
+        openComposerPlusDrawer()
+    }
+
+    private func openComposerPlusDrawer() {
+        guard !showPlusDrawer, !composerInputLocked else { return }
+        UISelectionFeedbackGenerator().selectionChanged()
         pendingPlusDrawerAction = nil
         panel = .none
         if focused {
             focused = false
             DispatchQueue.main.async {
-                showPlusDrawer = true
+                if !composerInputLocked {
+                    showPlusDrawer = true
+                }
             }
         } else {
             showPlusDrawer = true
@@ -8993,6 +9002,7 @@ struct ChatDetailView: View {
 
     private var composerPlusButton: some View {
         Button {
+            guard Date() >= plusButtonDragGuardUntil else { return }
             toggleComposerPlus()
         } label: {
             plusIcon
@@ -9015,6 +9025,16 @@ struct ChatDetailView: View {
         .frame(
             width: ChatComposerMetrics.plusControlSide,
             height: ChatComposerMetrics.plusControlSide
+        )
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 12)
+                .onEnded { value in
+                    guard value.translation.height < -24,
+                          !showPlusDrawer else { return }
+                    plusButtonDragGuardUntil = Date()
+                        .addingTimeInterval(0.42)
+                    openComposerPlusDrawer()
+                }
         )
         .xHitExpansion()
         .accessibilityLabel(Tr("更多功能"))

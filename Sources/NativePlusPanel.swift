@@ -8,6 +8,7 @@ struct NativePlusPanel: UIViewRepresentable {
     let items: [PlusItem]
     let onTap: (PlusItem) -> Void
     let onLongPress: ((PlusItem) -> Bool)?
+    let onVerticalDrag: ((CGFloat, Bool) -> Void)?
 
     static func requiredHeight(for items: [PlusItem]) -> CGFloat {
         let rows = CGFloat(max(
@@ -28,12 +29,22 @@ struct NativePlusPanel: UIViewRepresentable {
 
     func makeUIView(context: Context) -> NativePlusPanelView {
         let view = NativePlusPanelView()
-        view.update(items: items, onTap: onTap, onLongPress: onLongPress)
+        view.update(
+            items: items,
+            onTap: onTap,
+            onLongPress: onLongPress,
+            onVerticalDrag: onVerticalDrag
+        )
         return view
     }
 
     func updateUIView(_ view: NativePlusPanelView, context: Context) {
-        view.update(items: items, onTap: onTap, onLongPress: onLongPress)
+        view.update(
+            items: items,
+            onTap: onTap,
+            onLongPress: onLongPress,
+            onVerticalDrag: onVerticalDrag
+        )
     }
 }
 
@@ -43,12 +54,20 @@ struct NativePlusPanel: UIViewRepresentable {
 struct PlusDrawerSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     let items: [PlusItem]
     @ObservedObject var store: RecentPhotoStore
     let onTap: (PlusItem) -> Void
     let onLongPress: (PlusItem) -> Bool
     let onPickPhoto: (UIImage) -> Void
     let onOpenLibrary: () -> Void
+    @State private var selectedDetent: PresentationDetent = .fraction(0.44)
+
+    private var standardDetent: PresentationDetent {
+        verticalSizeClass == .compact
+            ? .fraction(0.72)
+            : .fraction(0.44)
+    }
 
     var body: some View {
         GeometryReader { proxy in
@@ -121,7 +140,8 @@ struct PlusDrawerSheet: View {
                 NativePlusPanel(
                     items: items,
                     onTap: onTap,
-                    onLongPress: onLongPress
+                    onLongPress: onLongPress,
+                    onVerticalDrag: handleDrawerDrag
                 )
                 .frame(
                     width: landscape ? railWidth : nil,
@@ -149,7 +169,17 @@ struct PlusDrawerSheet: View {
                     .ignoresSafeArea(edges: .bottom)
             }
         }
-        .modifier(PlusDrawerPresentationModifier())
+        .overlay(alignment: .top) {
+            plusDrawerDragRail
+        }
+        .modifier(
+            PlusDrawerPresentationModifier(selection: $selectedDetent)
+        )
+        .onChange(of: verticalSizeClass) { _ in
+            if selectedDetent != .large {
+                selectedDetent = standardDetent
+            }
+        }
     }
 
     private var bottomFade: Color {
@@ -158,6 +188,49 @@ struct PlusDrawerSheet: View {
                 ? .systemBackground
                 : .secondarySystemBackground
         )
+    }
+
+    /// Native sheets already draw the grabber. This transparent rail sits
+    /// above PHPicker so dragging that visible grabber never gets swallowed
+    /// by the embedded photo browser's scroll view.
+    private var plusDrawerDragRail: some View {
+        Color.clear
+            .frame(maxWidth: .infinity)
+            .frame(height: 46)
+            .contentShape(RoundedRectangle(cornerRadius: 0))
+            .highPriorityGesture(
+                DragGesture(minimumDistance: 2, coordinateSpace: .global)
+                    .onChanged { value in
+                        handleDrawerDrag(
+                            value.translation.height,
+                            ended: false
+                        )
+                    }
+                    .onEnded { value in
+                        handleDrawerDrag(
+                            value.translation.height,
+                            ended: true
+                        )
+                    }
+            )
+            .accessibilityHidden(true)
+    }
+
+    private func handleDrawerDrag(_ dy: CGFloat, ended: Bool) {
+        if dy < -30, selectedDetent != .large {
+            selectedDetent = .large
+        } else if dy > 34, selectedDetent == .large {
+            selectedDetent = standardDetent
+        }
+        if ended {
+            if dy > 82, selectedDetent != .large {
+                dismiss()
+            } else if dy < -24 {
+                selectedDetent = .large
+            } else if dy > 24 {
+                selectedDetent = standardDetent
+            }
+        }
     }
 }
 
@@ -309,6 +382,7 @@ private enum NativePlusPanelMetrics {
 
 private struct PlusDrawerPresentationModifier: ViewModifier {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    let selection: Binding<PresentationDetent>
 
     private var detents: Set<PresentationDetent> {
         verticalSizeClass == .compact
@@ -326,7 +400,7 @@ private struct PlusDrawerPresentationModifier: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 16.4, *) {
             content
-                .presentationDetents(detents)
+                .presentationDetents(detents, selection: selection)
                 .presentationDragIndicator(.visible)
                 .presentationBackground(Color.clear)
                 .presentationBackgroundInteraction(
@@ -335,19 +409,23 @@ private struct PlusDrawerPresentationModifier: ViewModifier {
                 .presentationCornerRadius(XDesign.Radius.sheet + 2)
         } else {
             content
-                .presentationDetents([.medium, .large])
+                .presentationDetents(
+                    [.medium, .large],
+                    selection: selection
+                )
                 .presentationDragIndicator(.visible)
         }
     }
 }
 
-final class NativePlusPanelView: UIView, UICollectionViewDataSource, UICollectionViewDelegate {
+final class NativePlusPanelView: UIView, UICollectionViewDataSource, UICollectionViewDelegate, UIGestureRecognizerDelegate {
     private let collectionView: UICollectionView
     private let dots = UIStackView()
     private var items: [PlusItem] = []
     private var pages: [[PlusItem]] = []
     private var onTap: ((PlusItem) -> Void)?
     private var onLongPress: ((PlusItem) -> Bool)?
+    private var onVerticalDrag: ((CGFloat, Bool) -> Void)?
     private var currentPage = 0
     private var lastLayoutWidth: CGFloat = 0
     private let pageFeedback = UISelectionFeedbackGenerator()
@@ -383,6 +461,14 @@ final class NativePlusPanelView: UIView, UICollectionViewDataSource, UICollectio
         dots.distribution = .fill
         dots.spacing = L.v(5, 1.6, 7)
         addSubview(dots)
+
+        let drawerPan = UIPanGestureRecognizer(
+            target: self,
+            action: #selector(handleDrawerPan(_:))
+        )
+        drawerPan.delegate = self
+        drawerPan.cancelsTouchesInView = false
+        addGestureRecognizer(drawerPan)
     }
 
     required init?(coder: NSCoder) {
@@ -391,9 +477,11 @@ final class NativePlusPanelView: UIView, UICollectionViewDataSource, UICollectio
 
     func update(items: [PlusItem],
                 onTap: @escaping (PlusItem) -> Void,
-                onLongPress: ((PlusItem) -> Bool)?) {
+                onLongPress: ((PlusItem) -> Bool)?,
+                onVerticalDrag: ((CGFloat, Bool) -> Void)? = nil) {
         self.onTap = onTap
         self.onLongPress = onLongPress
+        self.onVerticalDrag = onVerticalDrag
         guard self.items != items else { return }
         self.items = items
         rebuildPages()
@@ -556,6 +644,37 @@ final class NativePlusPanelView: UIView, UICollectionViewDataSource, UICollectio
         pageFeedback.prepare()
         pageFeedback.selectionChanged()
         updateDotSizes()
+    }
+
+    @objc private func handleDrawerPan(_ gesture: UIPanGestureRecognizer) {
+        let dy = gesture.translation(in: window).y
+        switch gesture.state {
+        case .changed:
+            onVerticalDrag?(dy, false)
+        case .ended:
+            onVerticalDrag?(dy, true)
+        default:
+            break
+        }
+    }
+
+    override func gestureRecognizerShouldBegin(
+        _ gestureRecognizer: UIGestureRecognizer
+    ) -> Bool {
+        guard let pan = gestureRecognizer as? UIPanGestureRecognizer else {
+            return true
+        }
+        let translation = pan.translation(in: window)
+        return abs(translation.y) > 9
+            && abs(translation.y) > abs(translation.x) * 1.25
+    }
+
+    func gestureRecognizer(
+        _ gestureRecognizer: UIGestureRecognizer,
+        shouldRecognizeSimultaneouslyWith otherGestureRecognizer:
+            UIGestureRecognizer
+    ) -> Bool {
+        true
     }
 }
 

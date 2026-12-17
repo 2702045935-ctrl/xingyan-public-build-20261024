@@ -54,7 +54,19 @@ require(
     and "private var detents: Set<PresentationDetent>" in NATIVE_PLUS
     and "[.fraction(0.72), .large]" in NATIVE_PLUS
     and "[.fraction(0.44), .large]" in NATIVE_PLUS
-    and ".presentationDetents(detents)" in NATIVE_PLUS
+    and "@State private var selectedDetent: PresentationDetent = .fraction(0.44)"
+    in NATIVE_PLUS
+    and ".presentationDetents(detents, selection: selection)" in NATIVE_PLUS
+    and "private var plusDrawerDragRail: some View" in NATIVE_PLUS
+    and "DragGesture(minimumDistance: 2, coordinateSpace: .global)"
+    in NATIVE_PLUS
+    and "selectedDetent = .large" in NATIVE_PLUS
+    and "selectedDetent = standardDetent" in NATIVE_PLUS
+    and "if dy > 82, selectedDetent != .large" in NATIVE_PLUS
+    and "onVerticalDrag: handleDrawerDrag" in NATIVE_PLUS
+    and "UIGestureRecognizerDelegate" in NATIVE_PLUS
+    and "private func handleDrawerPan(_ gesture: UIPanGestureRecognizer)"
+    in NATIVE_PLUS
     and ".presentationDragIndicator(.visible)" in NATIVE_PLUS
     and ".presentationBackground(Color.clear)" in NATIVE_PLUS
     and ".presentationBackgroundInteraction(" in NATIVE_PLUS
@@ -150,6 +162,10 @@ require(
     and "private func refreshPlusPanelConfig() async" in CHAT
     and '.task(id: "plus-panel-\\(chat.id)")' in CHAT
     and "PlusDrawerSheet(\n                items: plusItems" in CHAT
+    and "@State private var plusButtonDragGuardUntil = Date.distantPast"
+    in CHAT
+    and "private func openComposerPlusDrawer()" in CHAT
+    and "value.translation.height < -24" in CHAT
     and NATIVE_PLUS.count("NativePlusPanel(") >= 1
     and "items: items," in NATIVE_PLUS,
     "the plus panel must be prebuilt from local defaults and refreshed in the background",
