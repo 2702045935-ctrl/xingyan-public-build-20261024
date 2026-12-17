@@ -223,147 +223,177 @@ struct SupportView: View {
     }
 
     private var supportHero: some View {
-        VStack(alignment: .leading, spacing: 17) {
-            HStack(spacing: 12) {
+        VStack(spacing: 0) {
+            HStack(spacing: 13) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 15, style: .continuous)
-                        .fill(.white.opacity(0.12))
-                    Image(systemName: "person.3.sequence.fill")
-                        .font(.system(size: 23, weight: .semibold))
-                        .foregroundStyle(.white)
+                    Circle()
+                        .fill(AppSemanticColor.highlight.opacity(0.12))
+                    Image(systemName: "person.2.fill")
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundStyle(AppSemanticColor.highlight)
                 }
-                .frame(width: 52, height: 52)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 15, style: .continuous)
-                        .stroke(.white.opacity(0.14), lineWidth: 0.7)
-                }
+                .frame(width: 48, height: 48)
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(Tr("星言自助团队"))
-                        .font(pf(23, .bold))
-                        .foregroundStyle(.white)
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(.primary)
                     HStack(spacing: 6) {
                         Circle()
-                            .fill(isOpenHuman ? Color(hex: 0x5AF0B0)
-                                  : Color(hex: 0xFFC45A))
-                            .frame(width: 6, height: 6)
+                            .fill(
+                                isOpenHuman
+                                    ? Color(uiColor: .systemGreen)
+                                    : Color(uiColor: .systemOrange)
+                            )
+                            .frame(width: 7, height: 7)
                         Text(isOpenHuman ? Tr("团队在线") : Tr("离线值守"))
-                            .font(pf(11.5, .medium))
-                            .foregroundStyle(.white.opacity(0.74))
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(.secondary)
                         Text(cfg?.workTime ?? "")
-                            .font(pf(11))
-                            .foregroundStyle(.white.opacity(0.48))
+                            .font(.caption)
+                            .foregroundStyle(.tertiary)
                             .lineLimit(1)
                     }
                 }
                 Spacer(minLength: 0)
             }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
 
-            HStack(spacing: 9) {
+            Divider()
+                .padding(.leading, 77)
+
+            HStack(spacing: 0) {
                 heroMetric("\(cfg?.team?.count ?? 0)", Tr("专业通道"))
+                Divider().frame(height: 30)
                 heroMetric("\(tickets.filter { isOpenTicket($0) }.count)",
                            Tr("进行中"))
+                Divider().frame(height: 30)
                 heroMetric("\(cfg?.queuePosition ?? 0)", Tr("排队"))
             }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 10)
         }
-        .padding(18)
-        .background {
-            ZStack {
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [Color(hex: 0x123B4C),
-                                     Color(hex: 0x101723)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                Circle()
-                    .fill(Color(hex: 0x2BD6C2).opacity(0.23))
-                    .frame(width: 150, height: 150)
-                    .blur(radius: 43)
-                    .offset(x: 126, y: -72)
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .stroke(.white.opacity(0.12), lineWidth: 0.7)
-            }
+        .background(C.cardBg)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(C.hairline.opacity(0.66), lineWidth: 0.55)
         }
-        .shadow(color: .black.opacity(0.18), radius: 18, y: 9)
     }
 
     private func heroMetric(_ value: String, _ title: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(spacing: 2) {
             Text(value)
-                .font(pf(17, .bold))
-                .foregroundStyle(.white)
+                .font(.headline.weight(.semibold))
+                .foregroundStyle(.primary)
                 .monospacedDigit()
             Text(title)
-                .font(pf(10))
-                .foregroundStyle(.white.opacity(0.48))
+                .font(.caption2)
+                .foregroundStyle(.secondary)
                 .lineLimit(1)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 11)
-        .frame(height: 54)
-        .background(.white.opacity(0.075),
-                    in: RoundedRectangle(cornerRadius: 13,
-                                         style: .continuous))
+        .frame(maxWidth: .infinity)
+        .frame(height: 44)
     }
 
     private var quickAccessGrid: some View {
-        LazyVGrid(columns: [
-            GridItem(.flexible(), spacing: 9),
-            GridItem(.flexible(), spacing: 9),
-            GridItem(.flexible(), spacing: 9)
-        ], spacing: 9) {
-            quickAccess(
-                title: Tr("智能诊断"),
-                symbol: "stethoscope",
-                colors: [Color(hex: 0x2FD5B5), Color(hex: 0x0E8C7A)]
-            ) { showDiagnosis = true }
-            quickAccess(
-                title: Tr("人工接管"),
-                symbol: "headphones",
-                colors: [Color(hex: 0x4A8CFF), Color(hex: 0x2352C2)]
-            ) { openHuman() }
-            quickAccess(
+        VStack(spacing: 10) {
+            HStack(spacing: 10) {
+                quickAccess(
+                    title: Tr("智能诊断"),
+                    subtitle: Tr("快速定位常见故障"),
+                    symbol: "stethoscope"
+                ) { showDiagnosis = true }
+                quickAccess(
+                    title: Tr("人工接管"),
+                    subtitle: Tr("接入在线支持团队"),
+                    symbol: "headphones"
+                ) { openHuman() }
+            }
+            quickAccessWide(
                 title: Tr("提交工单"),
-                symbol: "doc.text.fill",
-                colors: [Color(hex: 0xFF9E55), Color(hex: 0xCA5A37)]
+                subtitle: Tr("详细描述问题，团队会持续跟进"),
+                symbol: "doc.text"
             ) { showTicket = true }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
     }
 
-    private func quickAccess(title: String, symbol: String,
-                             colors: [Color],
+    private func quickAccess(title: String, subtitle: String, symbol: String,
                              action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 9) {
+            VStack(alignment: .leading, spacing: 10) {
                 Image(systemName: symbol)
-                    .font(.system(size: 19, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 38, height: 38)
-                    .background(.white.opacity(0.15),
-                                in: RoundedRectangle(cornerRadius: 11,
-                                                     style: .continuous))
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(AppSemanticColor.highlight)
+                    .frame(width: 36, height: 36)
+                    .background(
+                        AppSemanticColor.highlight.opacity(0.11),
+                        in: Circle()
+                    )
+                Spacer(minLength: 0)
                 Text(title)
-                    .font(pf(12.5, .semibold))
-                    .foregroundStyle(.white)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(.primary)
                     .lineLimit(1)
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(12)
-            .frame(height: 103)
+            .padding(14)
+            .frame(height: 132)
             .background(
-                LinearGradient(colors: colors,
-                               startPoint: .topLeading,
-                               endPoint: .bottomTrailing),
-                in: RoundedRectangle(cornerRadius: 17, style: .continuous)
+                C.cardBg,
+                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
             )
             .overlay {
-                RoundedRectangle(cornerRadius: 17, style: .continuous)
-                    .stroke(.white.opacity(0.13), lineWidth: 0.6)
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .stroke(C.hairline.opacity(0.66), lineWidth: 0.55)
+            }
+        }
+        .buttonStyle(MenuPressStyle())
+    }
+
+    private func quickAccessWide(title: String, subtitle: String,
+                                 symbol: String,
+                                 action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: symbol)
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(AppSemanticColor.highlight)
+                    .frame(width: 38, height: 38)
+                    .background(
+                        AppSemanticColor.highlight.opacity(0.11),
+                        in: Circle()
+                    )
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(.primary)
+                    Text(subtitle)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(.horizontal, 14)
+            .frame(height: 66)
+            .background(
+                C.cardBg,
+                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .stroke(C.hairline.opacity(0.66), lineWidth: 0.55)
             }
         }
         .buttonStyle(MenuPressStyle())

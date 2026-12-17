@@ -28,6 +28,21 @@ require(
     "knowledge and live queue state",
 )
 require(
+    "private var supportHero: some View" in VIEW
+    and "private func heroMetric(" in VIEW
+    and "private func quickAccessWide(" in VIEW
+    and "AppSemanticColor.highlight.opacity(0.11)" in VIEW
+    and "C.cardBg,\n                in: RoundedRectangle(cornerRadius: 16, style: .continuous)" in VIEW
+    and "LinearGradient(" not in VIEW.split("private var supportHero", 1)[1].split(
+        "private func heroMetric", 1
+    )[0]
+    and "0x123B4C" not in VIEW
+    and "0x2BD6C2" not in VIEW,
+    "the support team home must use Apple Support-style grouped surfaces, "
+    "one semantic accent, restrained status hierarchy and calm utility tiles "
+    "instead of a promotional gradient hero",
+)
+require(
     "stageDot(Tr(\"提交\")" in VIEW
     and "stageDot(Tr(\"自助\")" in VIEW
     and "stageDot(Tr(\"人工\")" in VIEW
