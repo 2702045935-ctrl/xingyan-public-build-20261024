@@ -70,7 +70,6 @@ struct FloatingChatPiP: View {
 
     private func expanded(chat: Chat, in proxy: GeometryProxy) -> some View {
         let metrics = expandedMetrics(in: proxy)
-        let portrait = proxy.size.height >= proxy.size.width
         let baseHeight = expandedToFull ? metrics.full : metrics.split
         let liveHeight = min(
             metrics.full,
@@ -79,18 +78,10 @@ struct FloatingChatPiP: View {
         let handleHeight: CGFloat = 22
         let contentHeight = max(120, liveHeight - handleHeight)
         let size = CGSize(
-            width: portrait
-                ? min(proxy.size.width, 520)
-                : proxy.size.width,
+            width: proxy.size.width,
             height: liveHeight
         )
-        let shape = UnevenRoundedRectangle(
-            topLeadingRadius: 28,
-            bottomLeadingRadius: 0,
-            bottomTrailingRadius: 0,
-            topTrailingRadius: 28,
-            style: .continuous
-        )
+        let shape = Rectangle()
         return VStack(spacing: 0) {
             expandedGrabber
                 .frame(height: handleHeight)
@@ -106,18 +97,11 @@ struct FloatingChatPiP: View {
         .frame(width: size.width, height: size.height)
         .background(defaultChatCanvasColor())
         .clipShape(shape)
-        .overlay {
-            shape.stroke(
-                Color.white.opacity(0.14),
-                lineWidth: XDesign.Stroke.hairline
-            )
+        .overlay(alignment: .top) {
+            Rectangle()
+                .fill(C.hairline.opacity(scheme == .dark ? 0.88 : 0.62))
+                .frame(height: 0.5)
         }
-        .shadow(
-            color: Color.black.opacity(0.28),
-            radius: 28,
-            x: 0,
-            y: -10
-        )
         .matchedGeometryEffect(id: "floating-chat-pip", in: pipTransition)
         .position(
             x: proxy.size.width / 2,

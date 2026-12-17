@@ -90,13 +90,15 @@ require(
     and "let fraction = min(1, max(0.28, CGFloat(splitFraction)))" in FLOATING
     and "let split = min(full, max(minimum, available * fraction))" in FLOATING
     and "y: proxy.size.height - size.height / 2" in FLOATING
-    and "UnevenRoundedRectangle(" in FLOATING
-    and "topLeadingRadius: 28" in FLOATING
-    and "bottomLeadingRadius: 0" in FLOATING
-    and "bottomTrailingRadius: 0" in FLOATING
+    and "let shape = Rectangle()" in FLOATING
+    and "width: proxy.size.width" in FLOATING
+    and ".overlay(alignment: .top)" in FLOATING
+    and "C.hairline.opacity(scheme == .dark ? 0.88 : 0.62)" in FLOATING
+    and "frame(height: 0.5)" in FLOATING
+    and "UnevenRoundedRectangle(" not in FLOATING
     and "storedY = 0.26" in FLOATING,
     "notification PiP must use native glass and rise from the bottom edge "
-    "to about half height with rounded top corners and a flush bottom edge",
+    "to an equal full-width split with one native divider",
 )
 require(
     "@State private var expandedToFull = false" in FLOATING
@@ -154,11 +156,9 @@ require(
         "            floatingChat != nil && floatingChatExpanded\n"
         "        )" in APP
     and "let portrait = proxy.size.height >= proxy.size.width" in FLOATING
-    and "width: portrait\n"
-        "                ? min(proxy.size.width, 520)\n"
-        "                : proxy.size.width," in FLOATING,
+    and "width: proxy.size.width" in FLOATING,
     "expanded notification PiP must rotate with the device, use the full "
-    "landscape width, and release portrait-only control on minimize or close",
+    "split width, and release portrait-only control on minimize or close",
 )
 require(
     "python3 tools/verify-floating-chat-pip.py" in WORKFLOW,
