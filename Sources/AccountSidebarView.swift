@@ -27,9 +27,9 @@ enum AccountSidebarMetrics {
 }
 
 private enum AccountSidebarAtmosphere {
-    static let game = Color.dyn(0x228A78, 0x2F9E8C)
-    static let music = Color.dyn(0xB87A2D, 0xBD8233)
-    static let miniApp = Color.dyn(0x3478F6, 0x3F86FF)
+    static let game = Color.dyn(0x3B8073, 0x2F9E8C)
+    static let music = Color.dyn(0x98713A, 0xBD8233)
+    static let miniApp = Color.dyn(0x4C70B3, 0x3F86FF)
 }
 
 private struct AccountSidebarShape: Shape {
@@ -352,7 +352,7 @@ private struct AccountSidebarPanel: View {
     private var panelTint: Color {
         scheme == .dark
             ? Color.black.opacity(0.42)
-            : Color(hex: 0xF7F6F1).opacity(0.72)
+            : Color(hex: 0xF4F7F6).opacity(0.68)
     }
     private var sidebarWallpaperPath: String {
         let value = effectiveGlobalChatBackground(app.me?.chatBackground)
@@ -364,12 +364,22 @@ private struct AccountSidebarPanel: View {
     private var cardFill: Color {
         scheme == .dark
             ? Color.white.opacity(0.055)
-            : Color.black.opacity(0.035)
+            : Color.white.opacity(0.58)
     }
     private var cardStroke: Color {
         scheme == .dark
             ? Color.white.opacity(0.075)
             : Color.black.opacity(0.055)
+    }
+    private var nestedControlFill: Color {
+        scheme == .dark
+            ? Color.white.opacity(0.07)
+            : Color(hex: 0xEEF2F0).opacity(0.82)
+    }
+    private var nestedTileFill: Color {
+        scheme == .dark
+            ? Color.white.opacity(0.06)
+            : Color(hex: 0xF1F4F3).opacity(0.76)
     }
     private var panelColorGlow: LinearGradient {
         LinearGradient(
@@ -380,9 +390,9 @@ private struct AccountSidebarPanel: View {
                     Color.black.opacity(0.08)
                 ]
                 : [
-                    accent.opacity(0.055),
-                    Color.white.opacity(0.06),
-                    Color.white.opacity(0.12)
+                    Color.white.opacity(0.22),
+                    Color(hex: 0xEAF2F0).opacity(0.08),
+                    Color(hex: 0xE7ECEB).opacity(0.10)
                 ],
             startPoint: .topLeading,
             endPoint: .bottomTrailing
@@ -520,11 +530,11 @@ private struct AccountSidebarPanel: View {
                     colors: [
                         scheme == .dark
                             ? Color.black.opacity(0.08)
-                            : Color.white.opacity(0.10),
+                            : Color.white.opacity(0.16),
                         Color.clear,
                         scheme == .dark
                             ? Color.black.opacity(0.18)
-                            : Color(hex: 0xE8E5DE).opacity(0.08)
+                            : Color(hex: 0xDFE6E4).opacity(0.12)
                     ],
                     startPoint: .top,
                     endPoint: .bottom
@@ -728,7 +738,7 @@ private struct AccountSidebarPanel: View {
                     .foregroundStyle(primaryInk)
                     .padding(.horizontal, 12)
                     .frame(height: 38)
-                    .background(Color.white.opacity(scheme == .dark ? 0.07 : 0.34),
+                    .background(nestedControlFill,
                                 in: RoundedRectangle(cornerRadius: 11,
                                                      style: .continuous))
                 }
@@ -753,7 +763,7 @@ private struct AccountSidebarPanel: View {
                             .padding(.vertical, 8)
                             .frame(maxWidth: .infinity)
                             .background(
-                                Color.white.opacity(scheme == .dark ? 0.06 : 0.32),
+                                nestedTileFill,
                                 in: RoundedRectangle(cornerRadius: 12,
                                                      style: .continuous)
                             )
@@ -771,7 +781,7 @@ private struct AccountSidebarPanel: View {
                     .fill(cardFill)
                 Circle()
                     .fill(AccountSidebarAtmosphere.game.opacity(
-                        scheme == .dark ? 0.15 : 0.075
+                        scheme == .dark ? 0.15 : 0.046
                     ))
                     .frame(width: 120, height: 120)
                     .blur(radius: 34)
@@ -837,7 +847,7 @@ private struct AccountSidebarPanel: View {
                     .foregroundStyle(primaryInk)
                     .padding(.horizontal, 12)
                     .frame(height: 38)
-                    .background(Color.white.opacity(scheme == .dark ? 0.07 : 0.34),
+                    .background(nestedControlFill,
                                 in: RoundedRectangle(cornerRadius: 11,
                                                      style: .continuous))
                 }
@@ -859,7 +869,7 @@ private struct AccountSidebarPanel: View {
                             .padding(.vertical, 8)
                             .frame(maxWidth: .infinity)
                             .background(
-                                Color.white.opacity(scheme == .dark ? 0.06 : 0.32),
+                                nestedTileFill,
                                 in: RoundedRectangle(cornerRadius: 12,
                                                      style: .continuous)
                             )
@@ -877,7 +887,7 @@ private struct AccountSidebarPanel: View {
                     .fill(cardFill)
                 Circle()
                     .fill(AccountSidebarAtmosphere.music.opacity(
-                        scheme == .dark ? 0.13 : 0.07
+                        scheme == .dark ? 0.13 : 0.042
                     ))
                     .frame(width: 120, height: 120)
                     .blur(radius: 34)
@@ -968,7 +978,7 @@ private struct AccountSidebarPanel: View {
                     .foregroundStyle(primaryInk)
                     .padding(.horizontal, 12)
                     .frame(height: 38)
-                    .background(Color.white.opacity(scheme == .dark ? 0.07 : 0.34),
+                    .background(nestedControlFill,
                                 in: RoundedRectangle(cornerRadius: 11,
                                                      style: .continuous))
                 }
@@ -993,7 +1003,7 @@ private struct AccountSidebarPanel: View {
                             .padding(.vertical, 8)
                             .frame(maxWidth: .infinity)
                             .background(
-                                Color.white.opacity(scheme == .dark ? 0.06 : 0.32),
+                                nestedTileFill,
                                 in: RoundedRectangle(cornerRadius: 12,
                                                      style: .continuous)
                             )
@@ -1011,7 +1021,7 @@ private struct AccountSidebarPanel: View {
                     .fill(cardFill)
                 Circle()
                     .fill(AccountSidebarAtmosphere.miniApp.opacity(
-                        scheme == .dark ? 0.14 : 0.075
+                        scheme == .dark ? 0.14 : 0.044
                     ))
                     .frame(width: 120, height: 120)
                     .blur(radius: 34)

@@ -1,66 +1,119 @@
 import SwiftUI
 
-/// Compact Q-style smiley used by the composer. It deliberately avoids
-/// emoji artwork and SF Symbol's rigid circle so it sits naturally beside
-/// the native glass controls at small sizes.
+/// Compact, original little-ghost grimace used by the composer. It avoids
+/// emoji artwork and the rigid system smiley while remaining legible at 20pt.
 struct ComposerQSmileGlyph: View {
     var color: Color = .primary
 
     var body: some View {
         ZStack {
-            Circle()
-                .strokeBorder(
-                    color,
-                    style: StrokeStyle(
-                        lineWidth: 1.85,
-                        lineCap: .round,
-                        lineJoin: .round
-                    )
-                )
-                .frame(width: 19.2, height: 18.8)
-                .offset(y: 0.25)
-
-            HStack(spacing: 5.5) {
-                Capsule()
-                    .frame(width: 2.15, height: 2.8)
-                Capsule()
-                    .frame(width: 2.15, height: 2.8)
-            }
-            .foregroundStyle(color)
-            .offset(y: -1.9)
-
-            ComposerQSmileArc()
+            ComposerGhostOutline()
                 .stroke(
                     color,
                     style: StrokeStyle(
-                        lineWidth: 1.85,
+                        lineWidth: 1.72,
                         lineCap: .round,
                         lineJoin: .round
                     )
                 )
-                .frame(width: 9.4, height: 4.6)
-                .offset(y: 3.35)
+                .frame(width: 18.4, height: 18.8)
+                .offset(y: 0.25)
 
-            HStack(spacing: 13.2) {
-                Circle().frame(width: 1.35, height: 1.35)
-                Circle().frame(width: 1.35, height: 1.35)
+            HStack(alignment: .center, spacing: 5.2) {
+                Capsule()
+                    .frame(width: 2.05, height: 2.8)
+                    .rotationEffect(.degrees(-9))
+                ComposerGhostWink()
+                    .stroke(
+                        color,
+                        style: StrokeStyle(
+                            lineWidth: 1.55,
+                            lineCap: .round,
+                            lineJoin: .round
+                        )
+                    )
+                    .frame(width: 3.4, height: 2.1)
             }
             .foregroundStyle(color)
-            .opacity(0.50)
-            .offset(y: 1.4)
+            .offset(y: -2.2)
+
+            ComposerGhostGrimace()
+                .stroke(
+                    color,
+                    style: StrokeStyle(
+                        lineWidth: 1.62,
+                        lineCap: .round,
+                        lineJoin: .round
+                    )
+                )
+                .frame(width: 6.5, height: 3.0)
+                .offset(y: 1.75)
+
+            Capsule(style: .continuous)
+                .fill(color.opacity(0.96))
+                .frame(width: 2.25, height: 2.65)
+                .rotationEffect(.degrees(18))
+                .offset(x: 1.75, y: 3.45)
         }
         .frame(width: 24, height: 24)
         .accessibilityHidden(true)
     }
 }
 
-private struct ComposerQSmileArc: Shape {
+private struct ComposerGhostOutline: Shape {
     func path(in rect: CGRect) -> Path {
         var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.minY + rect.height * 0.30))
+        let top = rect.minY + rect.height * 0.43
+        let left = rect.minX + rect.width * 0.10
+        let right = rect.maxX - rect.width * 0.10
+        let bottom = rect.maxY - rect.height * 0.08
+        path.move(to: CGPoint(x: left, y: bottom))
+        path.addLine(to: CGPoint(x: left, y: top))
         path.addQuadCurve(
-            to: CGPoint(x: rect.maxX, y: rect.minY + rect.height * 0.30),
-            control: CGPoint(x: rect.midX, y: rect.maxY + rect.height * 0.25)
+            to: CGPoint(x: rect.midX, y: rect.minY + rect.height * 0.06),
+            control: CGPoint(x: left, y: rect.minY + rect.height * 0.08)
+        )
+        path.addQuadCurve(
+            to: CGPoint(x: right, y: top),
+            control: CGPoint(x: right, y: rect.minY + rect.height * 0.08)
+        )
+        path.addLine(to: CGPoint(x: right, y: bottom))
+        path.addQuadCurve(
+            to: CGPoint(x: rect.midX + rect.width * 0.18, y: bottom),
+            control: CGPoint(x: right - rect.width * 0.10, y: bottom + 2.1)
+        )
+        path.addQuadCurve(
+            to: CGPoint(x: rect.midX - rect.width * 0.18, y: bottom),
+            control: CGPoint(x: rect.midX, y: bottom - 2.1)
+        )
+        path.addQuadCurve(
+            to: CGPoint(x: left, y: bottom),
+            control: CGPoint(x: left + rect.width * 0.10, y: bottom + 2.1)
+        )
+        path.closeSubpath()
+        return path
+    }
+}
+
+private struct ComposerGhostWink: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX, y: rect.midY))
+        path.addQuadCurve(
+            to: CGPoint(x: rect.maxX, y: rect.midY),
+            control: CGPoint(x: rect.midX, y: rect.maxY)
+        )
+        return path
+    }
+}
+
+private struct ComposerGhostGrimace: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX, y: rect.minY + rect.height * 0.15))
+        path.addQuadCurve(
+            to: CGPoint(x: rect.maxX, y: rect.minY + rect.height * 0.15),
+            control: CGPoint(x: rect.midX, y: rect.maxY)
         )
         return path
     }

@@ -5,6 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 BUBBLE = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(encoding="utf-8")
+GLYPH = (ROOT / "Sources" / "ComposerQSmileGlyph.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -141,6 +142,17 @@ require(
     and ".xHitExpansion(4)" in CHAT,
     "chat up/down controls must own a rectangular hit area, use the native "
     "timeline first and fall back to direct scroll offsets when needed",
+)
+require(
+    "struct ComposerQSmileGlyph: View" in GLYPH
+    and "private struct ComposerGhostOutline: Shape" in GLYPH
+    and "private struct ComposerGhostWink: Shape" in GLYPH
+    and "private struct ComposerGhostGrimace: Shape" in GLYPH
+    and "Capsule(style: .continuous)" in GLYPH
+    and ".rotationEffect(.degrees(18))" in GLYPH
+    and "ComposerQSmileGlyph(" in CHAT,
+    "the composer smile action must keep an original 20pt ghost grimace with "
+    "a wavy silhouette, wink and tongue",
 )
 require(
     "python3 tools/verify-chat-message-system-layout.py" in WORKFLOW,
