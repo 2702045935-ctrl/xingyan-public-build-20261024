@@ -13385,7 +13385,7 @@ struct MessageRow: View {
         if ChatTheme.usesClearGlass {
             return Color(hex: 0x0A0B0C)
         }
-        mine
+        return mine
             ? ChatTheme.mineInk
             : Color.dyn(0x0F8B65, 0x36CA95)
     }
@@ -13405,7 +13405,7 @@ struct MessageRow: View {
         if ChatTheme.usesClearGlass {
             return Color.black.opacity(0.045)
         }
-        mine
+        return mine
             ? Color.black.opacity(0.055)
             : Color.dyn(0xE7EAE8, 0x303532).opacity(0.94)
     }
@@ -13414,7 +13414,7 @@ struct MessageRow: View {
         if ChatTheme.usesClearGlass {
             return Color.black.opacity(0.085)
         }
-        mine
+        return mine
             ? Color.black.opacity(0.09)
             : Color.dyn(0xCDD2CF, 0x474D49).opacity(0.72)
     }
@@ -13423,7 +13423,7 @@ struct MessageRow: View {
         if ChatTheme.usesClearGlass {
             return Color.black.opacity(0.50)
         }
-        mine
+        return mine
             ? Color.black.opacity(0.48)
             : Color.dyn(0x238565, 0x47CEA5)
     }
@@ -13432,7 +13432,7 @@ struct MessageRow: View {
         if ChatTheme.usesClearGlass {
             return Color(hex: 0x111315).opacity(0.58)
         }
-        mine
+        return mine
             ? ChatTheme.secondaryOnMine
             : Color.dyn(0x626A66, 0xB9C0BC)
     }

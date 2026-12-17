@@ -104,6 +104,13 @@ require(
     "keeping black ink and its own clear fixed-light canvas",
 )
 require(
+    CHAT.count("return mine\n            ?") >= 5
+    and "        mine\n            ? ChatTheme.mineInk" not in CHAT
+    and "        mine\n            ? Color.black.opacity" not in CHAT,
+    "liquid-glass bubble and quote color getters must return their conditional "
+    "theme values so the native app can compile",
+)
+require(
     "private let bubbleGlassView = UIVisualEffectView(effect: nil)" in CELL
     and "private var bubbleShowsGlass = false" in CELL
     and "private func applyBubbleGlass(" in CELL
