@@ -31,15 +31,14 @@ require(
     and "NativeTabDockGlassSurface(surface: surface)" in SOLID
     and "dockBackground\n                .ignoresSafeArea(edges: .bottom)" in SOLID
     and ".fill(.ultraThinMaterial)" in NATIVE
-    and "var tintOpacity: Double = 0.08" in NATIVE
-    and ".fill(surface.opacity(tintOpacity))" in NATIVE
+    and "surface.opacity(0.08)" in NATIVE
     and "surface.opacity(scheme == .dark ? 0.16 : 0.08)" not in NATIVE
     and "Color.black.opacity(0.06)" not in NATIVE
     and "if reduceTransparency {\n                surface" in NATIVE
     and "ForEach(titles.indices" in SOLID
     and "UITabBar" not in SOLID,
-    "the rendered legacy dock must keep the unchanged 8% light surface and "
-    "use a lighter clear-glass tint for its dark floating capsule",
+    "the rendered legacy dock must use the same 8% translucent surface in "
+    "light and dark mode while preserving the unchanged light dock",
 )
 require(
     "UIBlurEffect(" not in SOLID
@@ -50,17 +49,8 @@ require(
     "the dock must use one shared system material without a second glass slab",
 )
 require(
-    "if scheme != .dark {\n                Rectangle()\n"
-        "                    .fill(C.hairline.opacity(0.24))" in SOLID
-    and "NativeTabDockGlassSurface(\n                surface: surface,\n"
-        "                tintOpacity: 0.025\n            )" in SOLID
-    and "cornerRadius: Self.standardHeight / 2" in SOLID
-    and ".padding(.horizontal, 10)" in SOLID
-    and ".shadow(\n                color: Color.black.opacity(0.26),\n"
-        "                radius: 18," in SOLID,
-    "the dark legacy dock must become a floating UIBar-style capsule with "
-    "ultra-thin native material, low tint, a fine specular border and soft "
-    "shadow while the light full-width dock stays unchanged",
+    "C.hairline.opacity(scheme == .dark ? 0.34 : 0.24)" in SOLID,
+    "the translucent dock must retain a restrained separator",
 )
 appearance_block = NATIVE[
     NATIVE.index("private func applyColors"):
@@ -82,26 +72,6 @@ require(
     and "bar.isTranslucent = true" in ios26_block,
     "iOS 26 must keep the system-drawn Liquid Glass pill while clearing "
     "UIKit's full-width bar background so scrolling content shows through",
-)
-require(
-    "private let darkGlassView = UIVisualEffectView(effect: nil)" in NATIVE
-    and "func setCustomDarkGlass(_ enabled: Bool)" in NATIVE
-    and "nativeSystemGlassEffect(\n"
-        "                interactive: false,\n"
-        "                dark: true,\n"
-        "                clear: true,\n"
-        "                tint: nil,\n"
-        "                liquid: true\n"
-        "            )" in NATIVE
-    and "let pillHeight = min(52, contentHeight)" in NATIVE
-    and "darkGlassShadow.layer.shadowOpacity = 0.30" in NATIVE
-    and "darkGlassView.layer.borderColor = UIColor.white\n"
-        "            .withAlphaComponent(0.15).cgColor" in NATIVE
-    and "compactBar?.setCustomDarkGlass(scheme == .dark)" in ios26_block
-    and "compactBar?.clearsNativeBackdrop = scheme == .dark" in ios26_block,
-    "iOS 26 dark mode must replace the heavier system dark slab with an "
-    "App-Store-style floating native clear-glass capsule, while light mode "
-    "keeps the untouched system Liquid Glass tab bar",
 )
 require(
     "private enum NativeTabGlyph" in NATIVE

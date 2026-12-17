@@ -454,10 +454,6 @@ private final class CompactDotTabBar: UITabBar, UIGestureRecognizerDelegate {
     private var pressedDockIndex: Int?
     private var lastPressBeganIndex: Int?
     private var lastPressBeganAt: CFTimeInterval = 0
-    private let darkGlassShadow = UIView()
-    private let darkGlassView = UIVisualEffectView(effect: nil)
-    private var wantsCustomDarkGlass = false
-    private var lastReduceTransparency = UIAccessibility.isReduceTransparencyEnabled
 
     private lazy var dockPan: UIPanGestureRecognizer = {
         let gesture = UIPanGestureRecognizer(
@@ -484,13 +480,11 @@ private final class CompactDotTabBar: UITabBar, UIGestureRecognizerDelegate {
     override init(frame: CGRect) {
         super.init(frame: frame)
         installDockGestures()
-        installCustomDarkGlass()
     }
 
     required init?(coder: NSCoder) {
         super.init(coder: coder)
         installDockGestures()
-        installCustomDarkGlass()
     }
 
     private func installDockGestures() {
@@ -500,92 +494,9 @@ private final class CompactDotTabBar: UITabBar, UIGestureRecognizerDelegate {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        if wantsCustomDarkGlass,
-           lastReduceTransparency != UIAccessibility.isReduceTransparencyEnabled {
-            lastReduceTransparency = UIAccessibility.isReduceTransparencyEnabled
-            updateCustomDarkGlassEffect()
-        }
         updateNativeBackdropVisibility()
-        layoutCustomDarkGlass()
         installButtonPressRecognizers()
         onLayout?()
-    }
-
-    override func traitCollectionDidChange(
-        _ previousTraitCollection: UITraitCollection?
-    ) {
-        super.traitCollectionDidChange(previousTraitCollection)
-        guard wantsCustomDarkGlass else { return }
-        updateCustomDarkGlassEffect()
-    }
-
-    func setCustomDarkGlass(_ enabled: Bool) {
-        wantsCustomDarkGlass = enabled
-        darkGlassShadow.isHidden = !enabled
-        updateCustomDarkGlassEffect()
-        setNeedsLayout()
-    }
-
-    private func installCustomDarkGlass() {
-        darkGlassShadow.isUserInteractionEnabled = false
-        darkGlassShadow.isHidden = true
-        darkGlassShadow.backgroundColor = .clear
-        darkGlassShadow.layer.shadowColor = UIColor.black.cgColor
-        darkGlassShadow.layer.shadowOpacity = 0.30
-        darkGlassShadow.layer.shadowRadius = 16
-        darkGlassShadow.layer.shadowOffset = CGSize(width: 0, height: 7)
-        darkGlassShadow.addSubview(darkGlassView)
-        darkGlassView.isUserInteractionEnabled = false
-        darkGlassView.isOpaque = false
-        darkGlassView.backgroundColor = .clear
-        darkGlassView.clipsToBounds = true
-        darkGlassView.layer.cornerCurve = .continuous
-        darkGlassView.layer.borderWidth = 0.8
-        darkGlassView.layer.borderColor = UIColor.white
-            .withAlphaComponent(0.15).cgColor
-        insertSubview(darkGlassShadow, at: 0)
-    }
-
-    private func layoutCustomDarkGlass() {
-        guard wantsCustomDarkGlass else { return }
-        let contentHeight = max(44, bounds.height - safeAreaInsets.bottom)
-        let pillHeight = min(52, contentHeight)
-        let pillFrame = CGRect(
-            x: 10,
-            y: max(0, (contentHeight - pillHeight) / 2),
-            width: max(1, bounds.width - 20),
-            height: pillHeight
-        )
-        darkGlassShadow.frame = pillFrame
-        darkGlassView.frame = darkGlassShadow.bounds
-        let radius = pillHeight / 2
-        darkGlassView.layer.cornerRadius = radius
-        darkGlassShadow.layer.shadowPath = UIBezierPath(
-            roundedRect: darkGlassShadow.bounds,
-            cornerRadius: radius
-        ).cgPath
-        sendSubviewToBack(darkGlassShadow)
-    }
-
-    private func updateCustomDarkGlassEffect() {
-        guard wantsCustomDarkGlass else {
-            darkGlassView.effect = nil
-            return
-        }
-        if UIAccessibility.isReduceTransparencyEnabled {
-            darkGlassView.effect = nil
-            darkGlassView.backgroundColor = UIColor(hex: 0x151517)
-                .withAlphaComponent(0.92)
-        } else {
-            darkGlassView.backgroundColor = .clear
-            darkGlassView.effect = nativeSystemGlassEffect(
-                interactive: false,
-                dark: true,
-                clear: true,
-                tint: nil,
-                liquid: true
-            )
-        }
     }
 
     private func updateNativeBackdropVisibility() {
@@ -810,8 +721,8 @@ fileprivate final class TabAvatarLoader: ObservableObject {
 
 struct NativeTabDockGlassSurface: View {
     let surface: Color
-    var tintOpacity: Double = 0.08
 
+    @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
@@ -822,7 +733,7 @@ struct NativeTabDockGlassSurface: View {
                 Rectangle()
                     .fill(.ultraThinMaterial)
                 Rectangle()
-                    .fill(surface.opacity(tintOpacity))
+                    .fill(surface.opacity(0.08))
             }
         }
     }
@@ -918,62 +829,18 @@ struct SolidNativeTabBar: View {
                     )
                 }
             }
-            .padding(.horizontal, scheme == .dark ? 10 : 0)
         }
         .overlay(alignment: .top) {
-            if scheme != .dark {
-                Rectangle()
-                    .fill(C.hairline.opacity(0.24))
-                    .frame(height: 0.5)
-            }
+            Rectangle()
+                .fill(C.hairline.opacity(scheme == .dark ? 0.34 : 0.24))
+                .frame(height: 0.5)
         }
         .onAppear { avatarLoader.prepare(avatarPath) }
         .onChange(of: avatarPath) { path in avatarLoader.prepare(path) }
     }
 
-    @ViewBuilder
     private var dockBackground: some View {
-        if scheme == .dark {
-            NativeTabDockGlassSurface(
-                surface: surface,
-                tintOpacity: 0.025
-            )
-            .frame(height: Self.standardHeight)
-            .clipShape(
-                RoundedRectangle(
-                    cornerRadius: Self.standardHeight / 2,
-                    style: .continuous
-                )
-            )
-            .overlay {
-                RoundedRectangle(
-                    cornerRadius: Self.standardHeight / 2,
-                    style: .continuous
-                )
-                .stroke(
-                    LinearGradient(
-                        colors: [
-                            Color.white.opacity(0.20),
-                            Color.white.opacity(0.055),
-                            Color.black.opacity(0.12)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 0.8
-                )
-            }
-            .shadow(
-                color: Color.black.opacity(0.26),
-                radius: 18,
-                x: 0,
-                y: 8
-            )
-            .padding(.horizontal, 10)
-            .frame(maxHeight: .infinity, alignment: .top)
-        } else {
-            NativeTabDockGlassSurface(surface: surface)
-        }
+        NativeTabDockGlassSurface(surface: surface)
     }
 
     private func tabButton(_ index: Int, selected: Bool) -> some View {
@@ -1314,8 +1181,7 @@ struct NativeTabBar: UIViewRepresentable {
             bar.isOpaque = false
             bar.isTranslucent = true
             bar.selectionIndicatorImage = nil
-            compactBar?.setCustomDarkGlass(scheme == .dark)
-            compactBar?.clearsNativeBackdrop = scheme == .dark
+            (bar as? CompactDotTabBar)?.clearsNativeBackdrop = false
             return
         }
 
