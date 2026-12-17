@@ -376,8 +376,18 @@ final class AppState: ObservableObject {
 
     @Published var pendingPushChatId: String?
 
-    @Published var floatingChat: Chat?
-    @Published var floatingChatExpanded = true
+    @Published var floatingChat: Chat? {
+        didSet { syncFloatingChatOrientation() }
+    }
+    @Published var floatingChatExpanded = true {
+        didSet { syncFloatingChatOrientation() }
+    }
+
+    private func syncFloatingChatOrientation() {
+        PushCenter.setFloatingChatLandscape(
+            floatingChat != nil && floatingChatExpanded
+        )
+    }
 
     @Published var wantChatsTab = false
 

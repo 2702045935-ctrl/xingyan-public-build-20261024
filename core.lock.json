@@ -8,8 +8,8 @@
     },
     {
       "path": "Sources/App.swift",
-      "size": 298710,
-      "sha256": "f3b39d9d422fb43de94b86c6cc2aea4d566e03bed51c45870c66088a3eb919b9"
+      "size": 298991,
+      "sha256": "8a7575c524432f6ee989e897c6fdea09fa209732328a31de8173c2680e88c0c0"
     },
     {
       "path": "Sources/Realtime.swift",
@@ -63,8 +63,8 @@
     },
     {
       "path": "Sources/PushCenter.swift",
-      "size": 15432,
-      "sha256": "7b69745b2a47710b873c836c548cf420d893397b0d81de05fe8f32d9eb5221b1"
+      "size": 15916,
+      "sha256": "8abbf5a5a1279dc57e5abae90f0e65a831c48242cd5b0ed3448068a7e0278e20"
     },
     {
       "path": "Sources/GroupInfoView.swift",

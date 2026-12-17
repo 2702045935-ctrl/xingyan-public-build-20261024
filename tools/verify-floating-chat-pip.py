@@ -6,6 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
 MAIN = (ROOT / "Sources" / "MainTab.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+PUSH = (ROOT / "Sources" / "PushCenter.swift").read_text(encoding="utf-8")
 FLOATING = (ROOT / "Sources" / "FloatingChatPiP.swift").read_text(
     encoding="utf-8"
 )
@@ -122,6 +123,31 @@ require(
     and "isPictureInPictureButton" not in FLOATING
     and "allowsHitTesting(false)" not in FLOATING,
     "floating chat must be its own interactive layer with no system PiP button",
+)
+require(
+    "private static var landscapeRequesters: Set<String> = []" in PUSH
+    and "private static func updateLandscapeRequest(" in PUSH
+    and "static func setFloatingChatLandscape(_ enabled: Bool)" in PUSH
+    and "updateLandscapeRequest(\"floatingChat\", enabled: enabled)" in PUSH
+    and "updateLandscapeRequest(\"music\", enabled: enabled)" in PUSH
+    and "[.portrait, .landscapeLeft, .landscapeRight]" in PUSH
+    and "scene.requestGeometryUpdate(" in PUSH
+    and "@Published var floatingChat: Chat? {\n"
+        "        didSet { syncFloatingChatOrientation() }\n"
+        "    }" in APP
+    and "@Published var floatingChatExpanded = true {\n"
+        "        didSet { syncFloatingChatOrientation() }\n"
+        "    }" in APP
+    and "private func syncFloatingChatOrientation()" in APP
+    and "PushCenter.setFloatingChatLandscape(\n"
+        "            floatingChat != nil && floatingChatExpanded\n"
+        "        )" in APP
+    and "let portrait = proxy.size.height >= proxy.size.width" in FLOATING
+    and "width: portrait\n"
+        "                ? min(proxy.size.width, 520)\n"
+        "                : proxy.size.width," in FLOATING,
+    "expanded notification PiP must rotate with the device, use the full "
+    "landscape width, and release portrait-only control on minimize or close",
 )
 require(
     "python3 tools/verify-floating-chat-pip.py" in WORKFLOW,

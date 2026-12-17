@@ -154,6 +154,7 @@ final class PushCenter: NSObject, ObservableObject, UIApplicationDelegate, UNUse
     static let shared = PushCenter()
 
     private static var supportedOrientations: UIInterfaceOrientationMask = .portrait
+    private static var landscapeRequesters: Set<String> = []
 
     @Published private(set) var token = ""
 
@@ -191,49 +192,63 @@ final class PushCenter: NSObject, ObservableObject, UIApplicationDelegate, UNUse
     }
 
     @MainActor
-    static func setMusicLandscape(_ enabled: Bool) {
-        supportedOrientations = enabled
-            ? [.portrait, .landscapeLeft, .landscapeRight]
-            : .portrait
-
-        guard let scene = UIApplication.shared.connectedScenes
+    private static func foregroundWindowScene() -> UIWindowScene? {
+        UIApplication.shared.connectedScenes
             .compactMap({ $0 as? UIWindowScene })
             .first(where: { $0.activationState == .foregroundActive })
             ?? UIApplication.shared.connectedScenes
                 .compactMap({ $0 as? UIWindowScene })
                 .first
-        else { return }
+    }
 
+    @MainActor
+    private static func updateLandscapeRequest(_ id: String, enabled: Bool) {
+        let before = landscapeRequesters
+        if enabled {
+            landscapeRequesters.insert(id)
+        } else {
+            landscapeRequesters.remove(id)
+        }
+        guard before != landscapeRequesters else { return }
+        let allowed = !landscapeRequesters.isEmpty
+        supportedOrientations = allowed
+            ? [.portrait, .landscapeLeft, .landscapeRight]
+            : .portrait
+        guard let scene = foregroundWindowScene() else { return }
         scene.requestGeometryUpdate(
-            .iOS(interfaceOrientations: enabled
+            .iOS(interfaceOrientations: allowed
                  ? [.portrait, .landscapeLeft, .landscapeRight]
                  : .portrait)
         )
     }
 
     @MainActor
+    static func setFloatingChatLandscape(_ enabled: Bool) {
+        updateLandscapeRequest("floatingChat", enabled: enabled)
+    }
+
+    @MainActor
+    static func setMusicLandscape(_ enabled: Bool) {
+        updateLandscapeRequest("music", enabled: enabled)
+    }
+
+    @MainActor
     static func forceMusicPortrait() {
-        guard let scene = UIApplication.shared.connectedScenes
-            .compactMap({ $0 as? UIWindowScene })
-            .first(where: { $0.activationState == .foregroundActive })
-            ?? UIApplication.shared.connectedScenes
-                .compactMap({ $0 as? UIWindowScene })
-                .first
-        else { return }
+        landscapeRequesters.remove("music")
+        let allowed = !landscapeRequesters.isEmpty
+        supportedOrientations = allowed
+            ? [.portrait, .landscapeLeft, .landscapeRight]
+            : .portrait
+        guard let scene = foregroundWindowScene() else { return }
 
         scene.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait))
     }
 
     @MainActor
     static func forceMusicLandscape() {
+        landscapeRequesters.insert("music")
         supportedOrientations = [.portrait, .landscapeLeft, .landscapeRight]
-        guard let scene = UIApplication.shared.connectedScenes
-            .compactMap({ $0 as? UIWindowScene })
-            .first(where: { $0.activationState == .foregroundActive })
-            ?? UIApplication.shared.connectedScenes
-                .compactMap({ $0 as? UIWindowScene })
-                .first
-        else { return }
+        guard let scene = foregroundWindowScene() else { return }
 
         scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight))
     }

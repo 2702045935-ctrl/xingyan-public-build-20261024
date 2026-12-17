@@ -59,6 +59,7 @@ struct FloatingChatPiP: View {
 
     private func expanded(chat: Chat, in proxy: GeometryProxy) -> some View {
         let metrics = expandedMetrics(in: proxy)
+        let portrait = proxy.size.height >= proxy.size.width
         let baseHeight = expandedToFull ? metrics.full : metrics.split
         let liveHeight = min(
             metrics.full,
@@ -67,7 +68,9 @@ struct FloatingChatPiP: View {
         let handleHeight: CGFloat = 22
         let contentHeight = max(120, liveHeight - handleHeight)
         let size = CGSize(
-            width: min(proxy.size.width, 520),
+            width: portrait
+                ? min(proxy.size.width, 520)
+                : proxy.size.width,
             height: liveHeight
         )
         let shape = UnevenRoundedRectangle(
