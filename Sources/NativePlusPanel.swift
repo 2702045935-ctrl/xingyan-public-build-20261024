@@ -329,7 +329,7 @@ final class NativePlusPullGestureView: UIView, UIGestureRecognizerDelegate {
         return true
     }
 
-    func gestureRecognizerShouldBegin(
+    override func gestureRecognizerShouldBegin(
         _ gestureRecognizer: UIGestureRecognizer
     ) -> Bool {
         guard gestureRecognizer === pan else { return true }
@@ -827,7 +827,7 @@ final class NativePlusPanelView: UIView, UICollectionViewDataSource,
         if !decelerate { settlePage() }
     }
 
-    func gestureRecognizerShouldBegin(
+    override func gestureRecognizerShouldBegin(
         _ gestureRecognizer: UIGestureRecognizer
     ) -> Bool {
         guard gestureRecognizer === drawerPan else { return true }
