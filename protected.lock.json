@@ -3,8 +3,8 @@
   "files": [
     {
       "path": "Sources/ChatDetailView.swift",
-      "size": 618722,
-      "sha256": "ba22862d294fdcbba7f312abf015eb1fd0083ab933e45eaaa73f4a3ef925018a"
+      "size": 620016,
+      "sha256": "efc270bb0ff768bb53d265b83896f9cbd0544646370bf95cd5ab05f934b7028b"
     },
     {
       "path": "Sources/ChatDeferred.swift",
@@ -18,8 +18,8 @@
     },
     {
       "path": "Sources/ChatBackgroundSheet.swift",
-      "size": 35493,
-      "sha256": "c2193a4fcb72ff2f3b872592ed1ef4d87859fd27ac8592871d983aaab7c05a47"
+      "size": 39038,
+      "sha256": "2abfd79507588ff3805d2ba6d21f02163d2315f9399e124d8da0909152a7d24c"
     },
     {
       "path": "Sources/ChatComposerField.swift",
@@ -43,8 +43,8 @@
     },
     {
       "path": "Sources/ChatWallpaperEffect.swift",
-      "size": 41468,
-      "sha256": "cb8d3e1770a7e9f1b575ad5bd1a5755ff96ec82ac9d31fb6480716ade0c2a264"
+      "size": 43263,
+      "sha256": "b840af161e62312180f2ea02e49e05807cc63e14afadbdd994b8689989ad8df4"
     },
     {
       "path": "Sources/ChatsView.swift",

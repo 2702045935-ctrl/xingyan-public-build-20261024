@@ -2,6 +2,46 @@ import SwiftUI
 import UIKit
 import CoreImage
 
+/// Wallpaper images stay pinned independently from the general chat-image
+/// LRU. A busy conversation list must not evict the active wallpaper and
+/// force a visible placeholder/decode on the next entry.
+final class ChatWallpaperMemoryCache {
+    static let shared = ChatWallpaperMemoryCache()
+
+    private let cache = NSCache<NSString, UIImage>()
+
+    private init() {
+        cache.countLimit = 4
+        cache.totalCostLimit = 64 * 1024 * 1024
+    }
+
+    func get(_ path: String) -> UIImage? {
+        guard !path.isEmpty else { return nil }
+        return cache.object(
+            forKey: ImageCacheKey.stablePath(path) as NSString
+        )
+    }
+
+    func put(_ path: String, _ image: UIImage) {
+        guard !path.isEmpty else { return }
+        let pixels: Int
+        if let cg = image.cgImage {
+            pixels = max(1, cg.width * cg.height * 4)
+        } else {
+            pixels = max(
+                1,
+                Int(image.size.width * image.scale
+                    * image.size.height * image.scale * 4)
+            )
+        }
+        cache.setObject(
+            image,
+            forKey: ImageCacheKey.stablePath(path) as NSString,
+            cost: pixels
+        )
+    }
+}
+
 struct ChatDefaultWallpaper: View {
     var preset: ChatAppearancePreset? = nil
     @Environment(\.colorScheme) private var scheme
@@ -856,7 +896,7 @@ final class ChatWallpaperEffectRenderer {
                             cost: Int(output.size.width * output.size.height * 4))
             ImageStore.shared.put(diskKey, output)
             Task.detached(priority: .utility) {
-                if let data = output.jpegData(compressionQuality: 0.94) {
+                if let data = output.pngData() {
                     ImageStore.shared.diskWrite(diskKey, data)
                 }
             }
@@ -884,12 +924,19 @@ final class ChatWallpaperEffectRenderer {
         }
         if let direct = ImageStore.shared.getBestAvailable(path) {
             sourceCache.setObject(direct, forKey: key as NSString)
+            ChatWallpaperMemoryCache.shared.put(path, direct)
             return direct
         }
+        if let direct = ChatWallpaperMemoryCache.shared.get(path) {
+            sourceCache.setObject(direct, forKey: key as NSString)
+            return direct
+        }
+        let stable = ImageCacheKey.stablePath(path)
         if let data = await Task.detached(priority: .userInitiated, operation: {
-            ImageStore.shared.diskRead(path)
+            ImageStore.shared.diskRead(stable) ?? LocalStore.read(stable)
         }).value, let image = RemoteImage.downsampled(data, maxSide: maxSide) {
             sourceCache.setObject(image, forKey: key as NSString)
+            ChatWallpaperMemoryCache.shared.put(path, image)
             return image
         }
         if let url = API.shared.assetURL(path) {
@@ -898,6 +945,11 @@ final class ChatWallpaperEffectRenderer {
                       RemoteImage.downsampled(data, maxSide: maxSide)
                   }).value else { return nil }
             sourceCache.setObject(image, forKey: key as NSString)
+            ChatWallpaperMemoryCache.shared.put(path, image)
+            Task.detached(priority: .utility) {
+                ImageStore.shared.diskWrite(stable, data)
+                LocalStore.keep(stable, data: data)
+            }
             return image
         }
         return nil

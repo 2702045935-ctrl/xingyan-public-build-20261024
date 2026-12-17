@@ -35,11 +35,60 @@ enum ChatBackgroundEffect: String, CaseIterable, Identifiable {
     }
 }
 
+/// Media responses are rewritten to short-lived signed URLs. A wallpaper
+/// setting is durable data, so never keep the signature, media host or query
+/// in preferences or in the in-memory profile cache. Uploads are flat files;
+/// reducing every known media-origin form back to `/uploads/<name>` lets
+/// remote images refresh their signature or use the authenticated App route.
+func canonicalChatBackgroundReference(_ raw: String) -> String {
+    let value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !value.isEmpty,
+          value != "auto",
+          !value.hasPrefix("data:"),
+          !value.hasPrefix("solid:"),
+          !value.hasPrefix("local-"),
+          !value.hasPrefix("file://") else {
+        return value
+    }
+
+    let lower = value.lowercased()
+    let isRemote = lower.hasPrefix("http://") || lower.hasPrefix("https://")
+    if isRemote, let components = URLComponents(string: value) {
+        if let range = components.path.range(of: "/uploads/") {
+            let candidate = String(components.path[range.lowerBound...])
+            let name = (candidate as NSString).lastPathComponent
+            if candidate == "/uploads/" + name,
+               !name.isEmpty,
+               name != ".",
+               name != ".." {
+                return "/uploads/" + name
+            }
+        }
+        return value
+    }
+
+    let withoutQuery = String(
+        value.prefix { $0 != "?" && $0 != "#" }
+    )
+    if withoutQuery.hasPrefix("/uploads/") {
+        let name = (withoutQuery as NSString).lastPathComponent
+        guard !name.isEmpty, name != ".", name != ".." else { return value }
+        return "/uploads/" + name
+    }
+    if withoutQuery.hasPrefix("uploads/") {
+        let name = (withoutQuery as NSString).lastPathComponent
+        guard !name.isEmpty, name != ".", name != ".." else { return value }
+        return "/uploads/" + name
+    }
+    return value
+}
+
 func normalizedChatBackground(_ path: String) -> String {
-    switch path.trimmingCharacters(in: .whitespacesAndNewlines) {
+    let clean = path.trimmingCharacters(in: .whitespacesAndNewlines)
+    switch clean {
     case "/bg/bw1.jpg", "solid:white": return "solid:white"
     case "/bg/bw2.jpg", "solid:black": return "solid:black"
-    default: return path
+    default: return canonicalChatBackgroundReference(clean)
     }
 }
 
@@ -57,10 +106,11 @@ func effectiveDefaultChatBackground(_ path: String) -> String {
 }
 
 func serverChatBackgroundRef(_ path: String) -> String {
-    switch normalizedChatBackground(path) {
+    let clean = normalizedChatBackground(path)
+    switch clean {
     case "solid:white": return "/bg/bw1.jpg"
     case "solid:black": return "/bg/bw2.jpg"
-    default: return path
+    default: return clean
     }
 }
 
@@ -105,26 +155,31 @@ final class ChatBgStore: ObservableObject {
 
     func get(_ chatId: String) -> String {
         guard !chatId.isEmpty else { return "" }
-        return UserDefaults.standard.string(forKey: key(chatId)) ?? ""
+        return normalizedChatBackground(
+            UserDefaults.standard.string(forKey: key(chatId)) ?? ""
+        )
     }
 
     func set(_ chatId: String, _ value: String) {
         guard !chatId.isEmpty else { return }
-        if value.isEmpty || value == "auto" {
+        let clean = normalizedChatBackground(value)
+        if clean.isEmpty || clean == "auto" {
             UserDefaults.standard.removeObject(forKey: key(chatId))
         } else {
-            UserDefaults.standard.set(value, forKey: key(chatId))
+            UserDefaults.standard.set(clean, forKey: key(chatId))
         }
         version += 1
     }
 
     func global() -> String {
-        UserDefaults.standard.string(forKey: globalKey) ?? ""
+        normalizedChatBackground(
+            UserDefaults.standard.string(forKey: globalKey) ?? ""
+        )
     }
 
     func setGlobal(_ value: String) {
-        let clean = value.trimmingCharacters(in: .whitespacesAndNewlines)
-        if clean.isEmpty {
+        let clean = normalizedChatBackground(value)
+        if clean.isEmpty || clean == "auto" {
             UserDefaults.standard.removeObject(forKey: globalKey)
         } else {
             UserDefaults.standard.set(clean, forKey: globalKey)
@@ -201,9 +256,11 @@ struct ChatBackgroundSheet: View {
 
     private var current: String {
         if inChat {
+            let local = store.get(chatId)
+            if !local.isEmpty, local != "auto" { return local }
             let synced = app.me?.chatBackgrounds?[chatId] ?? ""
-            let v = synced.isEmpty ? store.get(chatId) : synced
-            return v.isEmpty ? "auto" : v
+            let clean = normalizedChatBackground(synced)
+            return clean.isEmpty ? "auto" : clean
         }
         let value = effectiveGlobalChatBackground(app.me?.chatBackground)
         return value.isEmpty ? "auto" : value
@@ -568,7 +625,8 @@ struct ChatBackgroundSheet: View {
                 if effect == .original {
                     RemoteImage(path: immersivePath,
                                 mode: .fill,
-                                maxSide: chatWallpaperDecodeSide())
+                                maxSide: chatWallpaperDecodeSide(),
+                                usesWallpaperCache: true)
                         .id("immersive-" + immersivePath)
                 } else {
                     ChatWallpaperEffectImage(path: immersivePath, effect: effect)
@@ -687,7 +745,8 @@ struct ChatBackgroundSheet: View {
                 if effect == .original {
                     RemoteImage(path: path,
                                 mode: .fill,
-                                maxSide: chatWallpaperDecodeSide())
+                                maxSide: chatWallpaperDecodeSide(),
+                                usesWallpaperCache: true)
                 } else {
                     ChatWallpaperEffectImage(path: path, effect: effect)
                         .id(path + "#preview-" + effect.rawValue)
@@ -918,13 +977,14 @@ struct ChatBackgroundSheet: View {
 
     private func applyChatBackground(_ path: String) {
         ChatThemeStore.shared.clear(chatId: chatId)
-        ChatBgStore.shared.set(chatId, path)
+        let clean = normalizedChatBackground(path)
+        ChatBgStore.shared.set(chatId, clean)
         guard var me = app.me else { return }
         var map = me.chatBackgrounds ?? [:]
-        if path == "auto" {
+        if clean.isEmpty || clean == "auto" {
             map.removeValue(forKey: chatId)
         } else {
-            map[chatId] = path
+            map[chatId] = clean
         }
         me.chatBackgrounds = map
         app.me = me
@@ -932,7 +992,13 @@ struct ChatBackgroundSheet: View {
 
     private func applySyncedChatBackgrounds(_ map: [String: String]) {
         guard var me = app.me else { return }
-        me.chatBackgrounds = map.filter { !$0.value.isEmpty && $0.value != "auto" }
+        var cleanMap: [String: String] = [:]
+        for (chatId, value) in map {
+            let clean = normalizedChatBackground(value)
+            guard !clean.isEmpty, clean != "auto" else { continue }
+            cleanMap[chatId] = clean
+        }
+        me.chatBackgrounds = cleanMap
         app.me = me
     }
 
@@ -941,9 +1007,21 @@ struct ChatBackgroundSheet: View {
         guard chatBackgroundSolidColor(path) == nil else { return }
         if let image = image {
             ImageStore.shared.put(path, image)
+            ChatWallpaperMemoryCache.shared.put(path, image)
             Task.detached(priority: .utility) {
-                if let data = image.jpegData(compressionQuality: 0.94) {
+                // Wallpaper is already rendered at the user's crop and native
+                // ceiling by WallpaperCropView. Keep that exact pixel result
+                // locally as lossless PNG; never add a second JPEG generation.
+                if let data = image.pngData() {
                     ImageStore.shared.diskWrite(path, data)
+                    // Keep the original local bytes for both the optimistic
+                    // local reference and the remote reference that replaces
+                    // it after upload. Relaunches stay local-first and avoid
+                    // downloading or recompressing the same wallpaper again.
+                    if path.hasPrefix("local-bg-")
+                        || path.hasPrefix("/uploads/") {
+                        LocalStore.keep(path, data: data)
+                    }
                 }
             }
             return
@@ -951,12 +1029,14 @@ struct ChatBackgroundSheet: View {
         guard !cacheKey.isEmpty, cacheKey != path else { return }
         if let cached = ImageStore.shared.get(cacheKey) {
             ImageStore.shared.put(path, cached)
+            ChatWallpaperMemoryCache.shared.put(path, cached)
             return
         }
         Task.detached(priority: .utility) {
             if let data = ImageStore.shared.diskRead(cacheKey),
-               let image = RemoteImage.downsampled(data, maxSide: chatWallpaperDecodeSide()) {
+                let image = RemoteImage.downsampled(data, maxSide: chatWallpaperDecodeSide()) {
                 ImageStore.shared.put(path, image)
+                ChatWallpaperMemoryCache.shared.put(path, image)
                 ImageStore.shared.diskWrite(path, data)
             }
         }

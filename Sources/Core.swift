@@ -1698,6 +1698,7 @@ struct RemoteImage: View {
 
     var maxSide: CGFloat = 1600
     var placeholder: Color? = nil
+    var usesWallpaperCache: Bool = false
 
     var onLoaded: ((UIImage) -> Void)? = nil
 
@@ -1711,6 +1712,7 @@ struct RemoteImage: View {
          template: Bool = false,
          maxSide: CGFloat = 1600,
          placeholder: Color? = nil,
+         usesWallpaperCache: Bool = false,
          onLoaded: ((UIImage) -> Void)? = nil) {
         self.path = path
         self.cacheKey = cacheKey
@@ -1719,9 +1721,13 @@ struct RemoteImage: View {
         self.template = template
         self.maxSide = maxSide
         self.placeholder = placeholder
+        self.usesWallpaperCache = usesWallpaperCache
         self.onLoaded = onLoaded
         let identity = Self.cacheIdentity(path: path, cacheKey: cacheKey)
         let exact = Self.cachedImage(path: identity, maxSide: maxSide)
+            ?? (usesWallpaperCache
+                ? ChatWallpaperMemoryCache.shared.get(identity)
+                : nil)
         let fallback = exact ?? ImageStore.shared.getBestAvailable(identity)
         _image = State(initialValue: fallback)
         _loadedPath = State(initialValue: exact == nil ? "" : identity)
@@ -1760,6 +1766,9 @@ struct RemoteImage: View {
             let identity = Self.cacheIdentity(path: path, cacheKey: cacheKey)
             if loadedPath == identity { return }
             if let cached = Self.cachedImage(path: identity, maxSide: maxSide) {
+                if usesWallpaperCache {
+                    ChatWallpaperMemoryCache.shared.put(identity, cached)
+                }
                 image = cached
                 loadedPath = identity
                 onLoaded?(cached)
@@ -1791,6 +1800,9 @@ struct RemoteImage: View {
         if let hit = ImageStore.shared.get(memoryKey) {
             guard !Task.isCancelled,
                   Self.cacheIdentity(path: path, cacheKey: cacheKey) == requestedKey else { return }
+            if usesWallpaperCache {
+                ChatWallpaperMemoryCache.shared.put(requestedKey, hit)
+            }
             image = hit
             if icon == "person.fill" {
                 ImageStore.shared.putAvatar(memoryKey, hit)
@@ -1802,6 +1814,9 @@ struct RemoteImage: View {
         if let direct = ImageStore.shared.get(requestedKey) {
             guard !Task.isCancelled,
                   Self.cacheIdentity(path: path, cacheKey: cacheKey) == requestedKey else { return }
+            if usesWallpaperCache {
+                ChatWallpaperMemoryCache.shared.put(requestedKey, direct)
+            }
             image = direct
             if icon == "person.fill" {
                 ImageStore.shared.putAvatar(memoryKey, direct)
@@ -1849,6 +1864,9 @@ struct RemoteImage: View {
                   Self.cacheIdentity(path: path, cacheKey: cacheKey) == requestedKey else { return }
             if let diskImg = diskImg {
                 ImageStore.shared.put(memoryKey, diskImg)
+                if usesWallpaperCache {
+                    ChatWallpaperMemoryCache.shared.put(requestedKey, diskImg)
+                }
                 if icon == "person.fill" {
                     ImageStore.shared.putAvatar(memoryKey, diskImg)
                 }
@@ -1893,6 +1911,9 @@ struct RemoteImage: View {
               Self.cacheIdentity(path: path, cacheKey: cacheKey) == requestedKey,
               let img = img else { return }
         ImageStore.shared.put(memoryKey, img)
+        if usesWallpaperCache {
+            ChatWallpaperMemoryCache.shared.put(requestedKey, img)
+        }
         if icon == "person.fill" {
             ImageStore.shared.putAvatar(memoryKey, img)
         }

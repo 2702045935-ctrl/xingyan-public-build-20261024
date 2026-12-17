@@ -3194,6 +3194,12 @@ struct ChatDetailView: View {
         if !local.isEmpty, local != "auto" {
             return normalizedChatBackground(local)
         }
+        let synced = normalizedChatBackground(
+            app.me?.chatBackgrounds?[chat.id] ?? ""
+        )
+        if !synced.isEmpty, synced != "auto" {
+            return synced
+        }
         let global = effectiveGlobalChatBackground(app.me?.chatBackground)
         return global == "auto" ? "" : normalizedChatBackground(global)
     }
@@ -3401,32 +3407,39 @@ struct ChatDetailView: View {
             break
         }
 
-        var data = await Task.detached(priority: .utility) {
-            ImageStore.shared.diskRead(path)
-        }.value
-        if data == nil, let url = API.shared.assetURL(path) {
-            data = try? await API.shared.assetData(url)
+        if let cached = ChatWallpaperMemoryCache.shared.get(path)
+            ?? ImageStore.shared.getBestAvailable(path) {
+            await applyBackgroundLuminance(from: cached, path: path)
+            return
         }
-        guard !Task.isCancelled, let data else { return }
 
+        // Never download the full wallpaper a second time just to sample
+        // contrast. RemoteImage owns that request and hands us its decoded
+        // image as soon as it is ready. This task only warms disk/memory hits.
+        let stable = ImageCacheKey.stablePath(path)
+        let cachedPreview = await Task.detached(priority: .utility) {
+            () -> UIImage? in
+            guard let data = ImageStore.shared.diskRead(stable)
+                ?? LocalStore.read(stable) else { return nil }
+            return RemoteImage.downsampled(data, maxSide: 64)
+        }.value
+        guard !Task.isCancelled, let cachedPreview else { return }
+        await applyBackgroundLuminance(from: cachedPreview, path: path)
+    }
+
+    private func backgroundImageDidLoad(_ image: UIImage) {
+        let path = normalizedChatBackground(backgroundPath)
+        guard !path.isEmpty else { return }
+        Task {
+            await applyBackgroundLuminance(from: image, path: path)
+        }
+    }
+
+    private func applyBackgroundLuminance(from image: UIImage,
+                                          path: String) async {
+        guard let cgImage = image.cgImage else { return }
         let samples = await Task.detached(priority: .utility) {
-            () -> (full: [Double], top: [Double], bottom: [Double])? in
-            guard let image = RemoteImage.downsampled(data, maxSide: 64)?.cgImage else {
-                return nil
-            }
-            guard let full = Self.averageImageSample(
-                image,
-                normalizedRect: CGRect(x: 0, y: 0, width: 1, height: 1)
-            ),
-            let top = Self.averageImageSample(
-                image,
-                normalizedRect: CGRect(x: 0, y: 0.66, width: 1, height: 0.34)
-            ),
-            let bottom = Self.averageImageSample(
-                image,
-                normalizedRect: CGRect(x: 0, y: 0, width: 1, height: 0.34)
-            ) else { return nil }
-            return (full, top, bottom)
+            Self.backgroundLuminanceSamples(cgImage)
         }.value
         guard !Task.isCancelled,
               path == normalizedChatBackground(backgroundPath),
@@ -3446,43 +3459,56 @@ struct ChatDetailView: View {
         )
     }
 
-    private static func averageImageSample(_ image: CGImage,
-                                           normalizedRect: CGRect) -> [Double]? {
+    private static func backgroundLuminanceSamples(
+        _ image: CGImage
+    ) -> (full: [Double], top: [Double], bottom: [Double])? {
         let source = CIImage(cgImage: image)
-        let extent = source.extent
-        let sampleRect = CGRect(
-            x: extent.minX + normalizedRect.minX * extent.width,
-            y: extent.minY + normalizedRect.minY * extent.height,
-            width: normalizedRect.width * extent.width,
-            height: normalizedRect.height * extent.height
-        )
-        let output = source.applyingFilter("CIAreaAverage", parameters: [
-            kCIInputExtentKey: CIVector(cgRect: sampleRect)
-        ])
-        var pixel = [UInt8](repeating: 0, count: 4)
         let context = CIContext(options: [.workingColorSpace: NSNull()])
-        pixel.withUnsafeMutableBytes { raw in
-            guard let base = raw.baseAddress else { return }
-            context.render(output,
-                           toBitmap: base,
-                           rowBytes: 4,
-                           bounds: CGRect(x: 0, y: 0, width: 1, height: 1),
-                           format: .RGBA8,
-                           colorSpace: CGColorSpaceCreateDeviceRGB())
+        let colorSpace = CGColorSpaceCreateDeviceRGB()
+
+        func sample(_ normalizedRect: CGRect) -> [Double]? {
+            let extent = source.extent
+            let sampleRect = CGRect(
+                x: extent.minX + normalizedRect.minX * extent.width,
+                y: extent.minY + normalizedRect.minY * extent.height,
+                width: normalizedRect.width * extent.width,
+                height: normalizedRect.height * extent.height
+            )
+            let output = source.applyingFilter("CIAreaAverage", parameters: [
+                kCIInputExtentKey: CIVector(cgRect: sampleRect)
+            ])
+            var pixel = [UInt8](repeating: 0, count: 4)
+            pixel.withUnsafeMutableBytes { raw in
+                guard let base = raw.baseAddress else { return }
+                context.render(output,
+                               toBitmap: base,
+                               rowBytes: 4,
+                               bounds: CGRect(x: 0, y: 0, width: 1, height: 1),
+                               format: .RGBA8,
+                               colorSpace: colorSpace)
+            }
+            func linear(_ value: UInt8) -> Double {
+                let c = Double(value) / 255
+                return c <= 0.04045
+                    ? c / 12.92
+                    : pow((c + 0.055) / 1.055, 2.4)
+            }
+            let luminance = 0.2126 * linear(pixel[0])
+                + 0.7152 * linear(pixel[1])
+                + 0.0722 * linear(pixel[2])
+            return [
+                luminance,
+                Double(pixel[0]) / 255,
+                Double(pixel[1]) / 255,
+                Double(pixel[2]) / 255
+            ]
         }
-        func linear(_ value: UInt8) -> Double {
-            let c = Double(value) / 255
-            return c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
-        }
-        let luminance = 0.2126 * linear(pixel[0])
-            + 0.7152 * linear(pixel[1])
-            + 0.0722 * linear(pixel[2])
-        return [
-            luminance,
-            Double(pixel[0]) / 255,
-            Double(pixel[1]) / 255,
-            Double(pixel[2]) / 255
-        ]
+
+        guard let full = sample(CGRect(x: 0, y: 0, width: 1, height: 1)),
+              let top = sample(CGRect(x: 0, y: 0.66, width: 1, height: 0.34)),
+              let bottom = sample(CGRect(x: 0, y: 0, width: 1, height: 0.34))
+        else { return nil }
+        return (full, top, bottom)
     }
 
     private var groupAnnouncementDocument: String {
@@ -6894,7 +6920,9 @@ struct ChatDetailView: View {
                     if resolvedBackgroundEffect == .original {
                         RemoteImage(path: backgroundPath,
                                     mode: .fill,
-                                    maxSide: chatWallpaperDecodeSide())
+                                    maxSide: chatWallpaperDecodeSide(),
+                                    usesWallpaperCache: true,
+                                    onLoaded: backgroundImageDidLoad)
                             .id(backgroundPath)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .clipped()

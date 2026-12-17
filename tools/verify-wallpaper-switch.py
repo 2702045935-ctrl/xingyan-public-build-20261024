@@ -24,10 +24,11 @@ require(
     "private var backgroundPath: String" in CHAT
     and "壁纸入口暂时下线" not in CHAT
     and "let local = ChatBgStore.shared.get(chat.id)" in CHAT
+    and "app.me?.chatBackgrounds?[chat.id]" in CHAT
     and "effectiveGlobalChatBackground(app.me?.chatBackground)" in CHAT
     and "ChatDefaultWallpaper(preset: ChatTheme.preset)" in CHAT,
-    "custom wallpapers must resolve per chat, then global, then fall back to "
-    "the complete theme canvas",
+    "custom wallpapers must resolve local per-chat, then synced per-chat, then "
+    "global, then fall back to the complete theme canvas",
 )
 require(
     "private var backgroundEffect: ChatBackgroundEffect" in CHAT
@@ -46,6 +47,37 @@ require(
     and "store.effect(chatId: chatId)" in BACKGROUND,
     "automatic wallpaper rendering must preserve the original image and keep "
     "the picker preview on the same user-selected effect",
+)
+require(
+    "func canonicalChatBackgroundReference(_ raw: String) -> String" in BACKGROUND
+    and 'lower.hasPrefix("http://")' in BACKGROUND
+    and 'lower.hasPrefix("https://")' in BACKGROUND
+    and 'components.path.range(of: "/uploads/")' in BACKGROUND
+    and 'return "/uploads/" + name' in BACKGROUND
+    and "let clean = normalizedChatBackground(value)" in BACKGROUND
+    and "if clean.isEmpty || clean == \"auto\"" in BACKGROUND,
+    "wallpapers must canonicalize signed media URLs before persisting them "
+    "and must not keep stale signed references in UserDefaults",
+)
+require(
+    "if path.hasPrefix(\"local-bg-\")" in BACKGROUND
+    and "LocalStore.keep(path, data: data)" in BACKGROUND
+    and "if let data = image.pngData()" in BACKGROUND
+    and '|| path.hasPrefix("/uploads/")' in BACKGROUND
+    and "image.resizedJPEG(maxSide: 3200" not in BACKGROUND,
+    "the cropped wallpaper must be kept locally as the exact lossless pixel "
+    "result for both local and synced references",
+)
+require(
+    INFO.count('title: Tr("更换壁纸")') == 2
+    and INFO.count("ChatBackgroundSheet(chatId: chat.id, modal: true)") == 2
+    and "showChatBackground = true" in INFO
+    and "final class ChatWallpaperMemoryCache" in SCENE
+    and "usesWallpaperCache: true" in CHAT
+    and "usesWallpaperCache: true" in BACKGROUND
+    and "ChatWallpaperMemoryCache.shared.put(path, image)" in BACKGROUND,
+    "direct and group chat info must expose per-chat wallpaper selection, "
+    "and applied wallpapers must stay pinned for immediate local display",
 )
 require(
     "case aurora" in THEME

@@ -167,6 +167,7 @@ struct GroupInfoView: View {
     @State private var activeGroupTool: GroupToolKind?
 
     @State private var showGroupTheme = false
+    @State private var showChatBackground = false
     @State private var showQR = false
 
     @State private var showAdd = false
@@ -325,6 +326,12 @@ struct GroupInfoView: View {
             ChatThemeStore.shared.refresh(chat.id)
         }) {
             ChatThemePickerView(chatId: chat.id)
+        }
+        .fullScreenCover(isPresented: $showChatBackground) {
+            NavigationStack {
+                ChatBackgroundSheet(chatId: chat.id, modal: true)
+                    .environmentObject(app)
+            }
         }
         .sheet(isPresented: $showComplaint) {
             GroupComplaintView(chatId: chat.id, groupName: liveChat.name)
@@ -1398,6 +1405,13 @@ struct GroupInfoView: View {
                 ChatInfoTextRow(title: Tr("查找聊天记录"), symbol: "magnifyingglass",
                                 symbolTint: AppSemanticColor.accent) { showSearch = true }
                 ChatInfoDivider(inset: 58)
+                ChatInfoTextRow(title: Tr("更换壁纸"),
+                                subtitle: Tr("为这个群聊单独设置壁纸"),
+                                symbol: "photo.on.rectangle.angled",
+                                symbolTint: AppSemanticColor.accent) {
+                    showChatBackground = true
+                }
+                ChatInfoDivider(inset: 58)
                 ChatInfoTextRow(title: Tr("聊天主题"), symbol: "paintpalette.fill",
                                 symbolTint: AppSemanticColor.accent) { showGroupTheme = true }
                 ChatInfoDivider(inset: 58)
@@ -2275,6 +2289,7 @@ struct DirectChatInfoView: View {
     @State private var showCard = false
 
     @State private var showChatTheme = false
+    @State private var showChatBackground = false
     @State private var friendMeta: API.FriendMeta?
     @State private var confirmBlock = false
     @State private var confirmUnblock = false
@@ -2426,6 +2441,12 @@ struct DirectChatInfoView: View {
             ChatThemeStore.shared.refresh(chat.id)
         }) {
             ChatThemePickerView(chatId: chat.id)
+        }
+        .fullScreenCover(isPresented: $showChatBackground) {
+            NavigationStack {
+                ChatBackgroundSheet(chatId: chat.id, modal: true)
+                    .environmentObject(app)
+            }
         }
         .navigationDestination(isPresented: $showCard) {
             if let p = peer {
@@ -2756,6 +2777,13 @@ struct DirectChatInfoView: View {
             ChatInfoDivider(inset: 58)
             ChatInfoTextRow(title: Tr("查找聊天记录"), symbol: "magnifyingglass",
                             symbolTint: AppSemanticColor.accent) { showSearch = true }
+            ChatInfoDivider(inset: 58)
+            ChatInfoTextRow(title: Tr("更换壁纸"),
+                            subtitle: Tr("为这个聊天单独设置壁纸"),
+                            symbol: "photo.on.rectangle.angled",
+                            symbolTint: AppSemanticColor.accent) {
+                showChatBackground = true
+            }
             ChatInfoDivider(inset: 58)
             ChatInfoTextRow(title: Tr("聊天主题"), symbol: "paintpalette.fill",
                             symbolTint: AppSemanticColor.accent) { showChatTheme = true }
