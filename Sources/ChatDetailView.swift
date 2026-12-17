@@ -91,7 +91,7 @@ enum ChatTheme {
     static var mineInk: Color { preset.mineInk }
     static var secondary: Color {
         usesClearGlass
-            ? Color(hex: 0x111315).opacity(0.58)
+            ? Color(hex: 0x111315).opacity(0.68)
             : Color.dyn(0x62666D, 0xAEAEB2)
     }
     static let groupSenderNameOnLight = Color.dyn(0x17191C, 0x171A18)
@@ -13430,7 +13430,7 @@ struct MessageRow: View {
 
     private var quoteSecondaryInk: Color {
         if ChatTheme.usesClearGlass {
-            return Color(hex: 0x111315).opacity(0.58)
+            return Color(hex: 0x111315).opacity(0.68)
         }
         return mine
             ? ChatTheme.secondaryOnMine

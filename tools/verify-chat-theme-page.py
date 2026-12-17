@@ -117,6 +117,9 @@ require(
     and "context.drawLayer" in SCENE
     and "Color(hex: 0xA9D2E6)" in liquid_scene
     and "Color(hex: 0xC4C0E5)" in liquid_scene
+    and "Color(hex: 0x111315).opacity(0.68)" in THEME
+    and "Color(hex: 0x151719).opacity(0.66)" in THEME
+    and "Color(hex: 0x111315).opacity(0.68)" in CHAT
     and "ChatThemeBackdrop(preset: preset)" in THEME
     and ".blur(" not in liquid_scene
     and "TimelineView" not in liquid_scene,

@@ -111,7 +111,7 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
     var mineSecondaryInk: Color {
         switch self {
         case .whatsapp: return Color.dyn(0x5B4D00, 0x5B4D00)
-        case .liquidGlass: return Color(hex: 0x111315).opacity(0.58)
+        case .liquidGlass: return Color(hex: 0x111315).opacity(0.68)
         default: return Color.dyn(0xD8F5EC, 0xE3EAE6)
         }
     }
@@ -204,7 +204,7 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
 
     var otherSecondaryInk: Color {
         self == .liquidGlass
-            ? Color(hex: 0x111315).opacity(0.58)
+            ? Color(hex: 0x111315).opacity(0.68)
             : Color.dyn(0x66706A, 0xB8C1BC)
     }
 
@@ -216,7 +216,7 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
 
     var panelSecondaryInk: Color {
         self == .liquidGlass
-            ? Color(hex: 0x111315).opacity(0.58)
+            ? Color(hex: 0x111315).opacity(0.68)
             : Color.dyn(0x72767D, 0x9EA7A2)
     }
 
@@ -254,7 +254,7 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
 
     var previewTimeInk: Color {
         self == .liquidGlass
-            ? Color(hex: 0x151719).opacity(0.56)
+            ? Color(hex: 0x151719).opacity(0.66)
             : Color.dyn(0x707873, 0x9BA39E)
     }
 
