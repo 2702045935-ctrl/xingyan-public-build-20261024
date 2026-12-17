@@ -1659,8 +1659,9 @@ struct ChatDetailView: View {
     @State private var plusItems: [PlusItem] = []
     @State private var showPlusDrawer = false
     @State private var pendingPlusDrawerAction: PendingPlusDrawerAction?
-    @State private var plusDrawerHeight: CGFloat = 0
+    @State private var plusDrawerMotion = PlusDrawerMotionModel()
     @State private var plusButtonDragging = false
+    @State private var plusControlPressed = false
     @State private var plusButtonDragGuardUntil = Date.distantPast
 
     @State private var showPickCard = false
@@ -4318,100 +4319,152 @@ struct ChatDetailView: View {
             .zIndex(40)
         }
         .overlay(alignment: .bottom) {
-            AnyView(Group {
-                if selectMode {
-                    ZStack(alignment: .bottom) {
-                        MultiSelectBar(
-                            count: selected.count,
-                            busy: multiBusy,
-                            canForward: multiSummary.forwardableCount > 0,
-                            canSave: multiSummary.canSave,
-                            canReport: multiSummary.canReport,
-                            onForward: { handleMultiForwardButton() },
-                            onForwardSeparately: {
-                                forwardSelectedMessages(individually: true)
-                            },
-                            onForwardMerged: {
-                                forwardSelectedMessages(individually: false)
-                            },
-                            onFavorite: { multiFavorite() },
-                            onDelete: { multiDelete() },
-                            onCopy: { multiCopy() },
-                            onSave: { multiSaveMedia() },
-                            onReport: { multiReport() }
-                        )
+            ZStack(alignment: .bottom) {
+                if showPlusDrawer {
+                    PlusDrawerOverlay(
+                        motion: plusDrawerMotion,
+                        restingHeight: plusDrawerRestingHeight,
+                        expandedHeight: plusDrawerExpandedHeight,
+                        bottomInset: L.safeBottom,
+                        items: plusItems,
+                        store: recentPhotos,
+                        onTap: { item in
+                            pendingPlusDrawerAction = .item(item)
+                            closeComposerPlusDrawer(runPending: true)
+                        },
+                        onLongPress: { item in
+                            guard (item.action ?? "").lowercased()
+                                == "camera" else { return false }
+                            pendingPlusDrawerAction = .longPress(item)
+                            closeComposerPlusDrawer(runPending: true)
+                            return true
+                        },
+                        onPickPhoto: { image in
+                            pendingPlusDrawerAction = .pickPhoto(image)
+                            closeComposerPlusDrawer(runPending: true)
+                        },
+                        onOpenLibrary: {
+                            pendingPlusDrawerAction = .openLibrary
+                            closeComposerPlusDrawer(runPending: true)
+                        },
+                        onDismiss: {
+                            closeComposerPlusDrawer(runPending: false)
+                        }
+                    )
+                    .zIndex(0)
+                    .allowsHitTesting(!plusButtonDragging)
+                    .transition(.opacity)
+                }
 
-                        if !selected.isEmpty {
-                            NativeMessageDropTarget(
+                AnyView(Group {
+                    if selectMode {
+                        ZStack(alignment: .bottom) {
+                            MultiSelectBar(
                                 count: selected.count,
-                                active: messageDragActive,
-                                targeted: messageDropTargeted,
-                                onTargetedChange: { targeted in
-                                    if messageDropTargeted != targeted {
-                                        messageDropTargeted = targeted
-                                    }
+                                busy: multiBusy,
+                                canForward: multiSummary.forwardableCount > 0,
+                                canSave: multiSummary.canSave,
+                                canReport: multiSummary.canReport,
+                                onForward: { handleMultiForwardButton() },
+                                onForwardSeparately: {
+                                    forwardSelectedMessages(individually: true)
                                 },
-                                onDrop: { ids in
-                                    dropSelectedMessages(ids)
-                                }
+                                onForwardMerged: {
+                                    forwardSelectedMessages(individually: false)
+                                },
+                                onFavorite: { multiFavorite() },
+                                onDelete: { multiDelete() },
+                                onCopy: { multiCopy() },
+                                onSave: { multiSaveMedia() },
+                                onReport: { multiReport() }
                             )
-                            .frame(width: 96, height: 96)
-                            .scaleEffect(
-                                messageDragActive ? 1 : 0.88,
-                                anchor: .bottom
-                            )
-                            .opacity(messageDragActive ? 1 : 0.72)
-                            .padding(
-                                .bottom,
-                                max(14, L.safeBottom + 8) + 56 + 2
-                            )
-                            .transition(
-                                .asymmetric(
-                                    insertion: .scale(
-                                        scale: 0.72,
-                                        anchor: .bottom
-                                    )
-                                    .combined(with: .opacity)
-                                    .combined(with: .offset(y: 16)),
-                                    removal: .scale(
-                                        scale: 0.82,
-                                        anchor: .bottom
-                                    )
-                                    .combined(with: .opacity)
+
+                            if !selected.isEmpty {
+                                NativeMessageDropTarget(
+                                    count: selected.count,
+                                    active: messageDragActive,
+                                    targeted: messageDropTargeted,
+                                    onTargetedChange: { targeted in
+                                        if messageDropTargeted != targeted {
+                                            messageDropTargeted = targeted
+                                        }
+                                    },
+                                    onDrop: { ids in
+                                        dropSelectedMessages(ids)
+                                    }
                                 )
-                            )
-                            .zIndex(2)
+                                .frame(width: 96, height: 96)
+                                .scaleEffect(
+                                    messageDragActive ? 1 : 0.88,
+                                    anchor: .bottom
+                                )
+                                .opacity(messageDragActive ? 1 : 0.72)
+                                .padding(
+                                    .bottom,
+                                    max(14, L.safeBottom + 8) + 56 + 2
+                                )
+                                .transition(
+                                    .asymmetric(
+                                        insertion: .scale(
+                                            scale: 0.72,
+                                            anchor: .bottom
+                                        )
+                                        .combined(with: .opacity)
+                                        .combined(with: .offset(y: 16)),
+                                        removal: .scale(
+                                            scale: 0.82,
+                                            anchor: .bottom
+                                        )
+                                        .combined(with: .opacity)
+                                    )
+                                )
+                                .zIndex(2)
+                            }
+                        }
+                        .animation(
+                            reduceMotion
+                                ? nil
+                                : .spring(
+                                    response: 0.34,
+                                    dampingFraction: 0.72
+                                ),
+                            value: messageDragActive
+                        )
+                    } else {
+                        VStack(spacing: 0) {
+                            if chat.sysTeam == true,
+                               !focused,
+                               panel == .none {
+                                AnyView(sysTeamToolsBar)
+                            }
+                            AnyView(composer)
                         }
                     }
-                    .animation(
-                        reduceMotion
-                            ? nil
-                            : .spring(response: 0.34, dampingFraction: 0.72),
-                        value: messageDragActive
-                    )
-                } else {
-                    VStack(spacing: 0) {
-                        if chat.sysTeam == true, !focused, panel == .none {
-                            AnyView(sysTeamToolsBar)
-                        }
-                        AnyView(composer)
+                })
+                .background {
+                    GeometryReader { proxy in
+                        Color.clear.preference(
+                            key: ChatComposerOverlayHeightKey.self,
+                            value: proxy.size.height
+                        )
                     }
                 }
-            })
-            .background {
-                GeometryReader { proxy in
-                    Color.clear.preference(
-                        key: ChatComposerOverlayHeightKey.self,
-                        value: proxy.size.height
+                .onPreferenceChange(
+                    ChatComposerOverlayHeightKey.self
+                ) { height in
+                    guard height > 1,
+                          abs(chatComposerOverlayHeight - height) > 0.5 else {
+                        return
+                    }
+                    chatComposerOverlayHeight = height
+                }
+                .modifier(
+                    PlusDrawerComposerLiftModifier(
+                        motion: plusDrawerMotion,
+                        safeBottom: L.safeBottom
                     )
-                }
-            }
-            .onPreferenceChange(ChatComposerOverlayHeightKey.self) { height in
-                guard height > 1,
-                      abs(chatComposerOverlayHeight - height) > 0.5 else {
-                    return
-                }
-                chatComposerOverlayHeight = height
+                )
+                .zIndex(1)
             }
             .zIndex(41)
         }
@@ -4986,41 +5039,6 @@ struct ChatDetailView: View {
                         onTapBounce: { animateComposerTapBounce() }
                     )
                     .zIndex(3)
-                }
-                if showPlusDrawer {
-                    PlusDrawerOverlay(
-                        height: $plusDrawerHeight,
-                        restingHeight: plusDrawerRestingHeight,
-                        expandedHeight: plusDrawerExpandedHeight,
-                        bottomInset: L.safeBottom,
-                        items: plusItems,
-                        store: recentPhotos,
-                        onTap: { item in
-                            pendingPlusDrawerAction = .item(item)
-                            closeComposerPlusDrawer(runPending: true)
-                        },
-                        onLongPress: { item in
-                            guard (item.action ?? "").lowercased()
-                                == "camera" else { return false }
-                            pendingPlusDrawerAction = .longPress(item)
-                            closeComposerPlusDrawer(runPending: true)
-                            return true
-                        },
-                        onPickPhoto: { image in
-                            pendingPlusDrawerAction = .pickPhoto(image)
-                            closeComposerPlusDrawer(runPending: true)
-                        },
-                        onOpenLibrary: {
-                            pendingPlusDrawerAction = .openLibrary
-                            closeComposerPlusDrawer(runPending: true)
-                        },
-                        onDismiss: {
-                            closeComposerPlusDrawer(runPending: false)
-                        }
-                    )
-                    .zIndex(4)
-                    .allowsHitTesting(!plusButtonDragging)
-                    .transition(.opacity)
                 }
             }
         }
@@ -8989,7 +9007,7 @@ struct ChatDetailView: View {
 
     private func presentComposerPlusDrawer() {
         showPlusDrawer = true
-        plusDrawerHeight = 0
+        plusDrawerMotion.height = 0
         DispatchQueue.main.async {
             withAnimation(
                 reduceMotion
@@ -9000,14 +9018,14 @@ struct ChatDetailView: View {
                         blendDuration: 0.05
                     )
             ) {
-                plusDrawerHeight = plusDrawerRestingHeight
+                plusDrawerMotion.height = plusDrawerRestingHeight
             }
         }
     }
 
     private func closeComposerPlusDrawer(runPending: Bool) {
         plusButtonDragging = false
-        let delay = reduceMotion ? 0.02 : 0.24
+        let delay = reduceMotion ? 0.02 : 0.32
         withAnimation(
             reduceMotion
                 ? nil
@@ -9017,10 +9035,10 @@ struct ChatDetailView: View {
                     blendDuration: 0.04
                 )
         ) {
-            plusDrawerHeight = 0
+            plusDrawerMotion.height = 0
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-            if plusDrawerHeight < 1 {
+            if plusDrawerMotion.height < 1 {
                 showPlusDrawer = false
             }
             if runPending {
@@ -9087,64 +9105,98 @@ struct ChatDetailView: View {
             width: ChatComposerMetrics.plusControlSide,
             height: ChatComposerMetrics.plusControlSide
         )
-        .simultaneousGesture(
-            DragGesture(minimumDistance: 8, coordinateSpace: .global)
-                .onChanged { value in
-                    let pull = -value.translation.height
-                    guard pull > 6, !composerInputLocked else { return }
-                    if !plusButtonDragging {
-                        guard !showPlusDrawer else { return }
-                        plusButtonDragging = true
-                        pendingPlusDrawerAction = nil
-                        panel = .none
-                        focused = false
-                        showPlusDrawer = true
-                        plusDrawerHeight = 0
-                    }
-                    plusDrawerHeight = min(
-                        plusDrawerRestingHeight,
-                        max(0, pull * 1.15)
-                    )
-                }
-                .onEnded { value in
-                    guard plusButtonDragging else { return }
-                    plusButtonDragGuardUntil = Date()
-                        .addingTimeInterval(0.42)
-                    let projected = max(
-                        plusDrawerHeight,
-                        -value.predictedEndTranslation.height
-                    )
-                    if projected > plusDrawerRestingHeight * 0.38 {
-                        plusButtonDragging = false
-                        withAnimation(
-                            reduceMotion
-                                ? nil
-                                : .interactiveSpring(
-                                    response: 0.42,
-                                    dampingFraction: 0.88,
-                                    blendDuration: 0.04
-                                )
-                        ) {
-                            plusDrawerHeight = plusDrawerRestingHeight
-                        }
-                    } else {
-                        let delay = reduceMotion ? 0.02 : 0.22
-                        withAnimation(.easeOut(duration: 0.20)) {
-                            plusDrawerHeight = 0
-                        }
-                        DispatchQueue.main.asyncAfter(
-                            deadline: .now() + delay
-                        ) {
-                            if plusDrawerHeight < 1 {
-                                showPlusDrawer = false
-                            }
-                            plusButtonDragging = false
-                        }
-                    }
-                }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .overlay {
+            NativePlusPullGestureSurface(
+                accessibilityLabel: Tr("更多功能"),
+                accessibilityHint: Tr("向上拖动打开附件抽屉"),
+                onTap: {
+                    guard Date() >= plusButtonDragGuardUntil else { return }
+                    toggleComposerPlus()
+                },
+                onPressedChange: { pressed in
+                    plusControlPressed = pressed
+                },
+                onPullBegan: beginComposerPlusPull,
+                onPullChanged: updateComposerPlusPull,
+                onPullEnded: endComposerPlusPull
+            )
+        }
+        .scaleEffect(
+            plusControlPressed && !reduceMotion ? 0.94 : 1
+        )
+        .opacity(plusControlPressed ? 0.88 : 1)
+        .animation(
+            plusControlPressed
+                ? .easeOut(duration: 0.07)
+                : .interactiveSpring(
+                    response: 0.32,
+                    dampingFraction: 0.58,
+                    blendDuration: 0.04
+                ),
+            value: plusControlPressed
         )
         .xHitExpansion()
-        .accessibilityLabel(Tr("更多功能"))
+    }
+
+    private func beginComposerPlusPull() {
+        guard !composerInputLocked, !showPlusDrawer else { return }
+        plusButtonDragging = true
+        pendingPlusDrawerAction = nil
+        panel = .none
+        focused = false
+        showPlusDrawer = true
+        plusDrawerMotion.height = 0
+    }
+
+    private func updateComposerPlusPull(
+        pull: CGFloat,
+        velocity: CGFloat
+    ) {
+        guard plusButtonDragging else { return }
+        plusDrawerMotion.height = min(
+            plusDrawerRestingHeight,
+            max(0, pull * 1.15)
+        )
+    }
+
+    private func endComposerPlusPull(
+        pull: CGFloat,
+        velocity: CGFloat,
+        cancelled: Bool
+    ) {
+        guard plusButtonDragging else { return }
+        plusButtonDragGuardUntil = Date().addingTimeInterval(0.42)
+        let projected = plusDrawerMotion.height
+            + max(0, velocity) * 0.17
+        if !cancelled, projected > plusDrawerRestingHeight * 0.38 {
+            plusButtonDragging = false
+            withAnimation(
+                reduceMotion
+                    ? nil
+                    : .interactiveSpring(
+                        response: 0.42,
+                        dampingFraction: 0.88,
+                        blendDuration: 0.04
+                    )
+            ) {
+                plusDrawerMotion.height = plusDrawerRestingHeight
+            }
+        } else {
+            let delay = reduceMotion ? 0.02 : 0.22
+            withAnimation(.easeOut(duration: 0.20)) {
+                plusDrawerMotion.height = 0
+            }
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + delay
+            ) {
+                if plusDrawerMotion.height < 1 {
+                    showPlusDrawer = false
+                }
+                plusButtonDragging = false
+            }
+        }
     }
 
     private var activeComposer: some View {

@@ -1,10 +1,56 @@
 import SwiftUI
 import UIKit
 
+final class PlusDrawerMotionModel: ObservableObject {
+    @Published var height: CGFloat = 0
+}
+
+final class PlusDrawerFeedback {
+    private let selection = UISelectionFeedbackGenerator()
+    private let impact = UIImpactFeedbackGenerator(style: .soft)
+
+    func prepare() {
+        selection.prepare()
+        impact.prepare()
+    }
+
+    func detentChanged() {
+        selection.selectionChanged()
+        selection.prepare()
+    }
+
+    func settle() {
+        impact.impactOccurred(intensity: 0.68)
+        impact.prepare()
+    }
+}
+
+struct NativePlusDrawerDragActions {
+    let canBegin: (_ verticalVelocity: CGFloat) -> Bool
+    let onBegan: () -> Void
+    let onChanged: (_ translationY: CGFloat, _ velocityY: CGFloat) -> Void
+    let onEnded: (
+        _ translationY: CGFloat,
+        _ velocityY: CGFloat,
+        _ cancelled: Bool
+    ) -> Void
+}
+
 struct NativePlusPanel: UIViewRepresentable {
     let items: [PlusItem]
     let onTap: (PlusItem) -> Void
     let onLongPress: ((PlusItem) -> Bool)?
+    let dragActions: NativePlusDrawerDragActions?
+
+    init(items: [PlusItem],
+         onTap: @escaping (PlusItem) -> Void,
+         onLongPress: ((PlusItem) -> Bool)? = nil,
+         dragActions: NativePlusDrawerDragActions? = nil) {
+        self.items = items
+        self.onTap = onTap
+        self.onLongPress = onLongPress
+        self.dragActions = dragActions
+    }
 
     static func requiredHeight(for items: [PlusItem]) -> CGFloat {
         let rows = CGFloat(max(1, Int(ceil(Double(min(items.count, 8)) / 4.0))))
@@ -22,12 +68,297 @@ struct NativePlusPanel: UIViewRepresentable {
 
     func makeUIView(context: Context) -> NativePlusPanelView {
         let view = NativePlusPanelView()
-        view.update(items: items, onTap: onTap, onLongPress: onLongPress)
+        view.update(
+            items: items,
+            onTap: onTap,
+            onLongPress: onLongPress,
+            dragActions: dragActions
+        )
         return view
     }
 
     func updateUIView(_ view: NativePlusPanelView, context: Context) {
-        view.update(items: items, onTap: onTap, onLongPress: onLongPress)
+        view.update(
+            items: items,
+            onTap: onTap,
+            onLongPress: onLongPress,
+            dragActions: dragActions
+        )
+    }
+}
+
+/// UIKit gesture bridge for the drawer's visible grabber. Keeping the
+/// recognizer and accessibility actions in UIKit avoids a second competing
+/// SwiftUI gesture state when the feature tray below is being dragged.
+struct NativePlusDrawerDragHandle: UIViewRepresentable {
+    let actions: NativePlusDrawerDragActions?
+    let title: String
+    let onTap: () -> Void
+    let onAccessibilityStep: (Int) -> Void
+
+    func makeUIView(context: Context) -> NativePlusDrawerDragHandleView {
+        let view = NativePlusDrawerDragHandleView()
+        configure(view)
+        return view
+    }
+
+    func updateUIView(_ view: NativePlusDrawerDragHandleView, context: Context) {
+        configure(view)
+    }
+
+    private func configure(_ view: NativePlusDrawerDragHandleView) {
+        view.actions = actions
+        view.onTap = onTap
+        view.onAccessibilityStep = onAccessibilityStep
+        view.accessibilityLabel = title
+    }
+}
+
+final class NativePlusDrawerDragHandleView: UIView {
+    var actions: NativePlusDrawerDragActions?
+    var onTap: (() -> Void)?
+    var onAccessibilityStep: ((Int) -> Void)?
+
+    private let grip = UIView()
+    private lazy var pan = UIPanGestureRecognizer(
+        target: self,
+        action: #selector(handlePan(_:))
+    )
+    private lazy var tap = UITapGestureRecognizer(
+        target: self,
+        action: #selector(handleTap(_:))
+    )
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .clear
+        isOpaque = false
+        isAccessibilityElement = true
+        accessibilityTraits = .adjustable
+
+        grip.translatesAutoresizingMaskIntoConstraints = false
+        grip.isUserInteractionEnabled = false
+        grip.layer.cornerRadius = 2.5
+        grip.layer.cornerCurve = .continuous
+        addSubview(grip)
+        NSLayoutConstraint.activate([
+            grip.centerXAnchor.constraint(equalTo: centerXAnchor),
+            grip.centerYAnchor.constraint(equalTo: centerYAnchor),
+            grip.widthAnchor.constraint(equalToConstant: 40),
+            grip.heightAnchor.constraint(equalToConstant: 5)
+        ])
+        updateGripColor()
+
+        pan.maximumNumberOfTouches = 1
+        addGestureRecognizer(pan)
+
+        tap.require(toFail: pan)
+        addGestureRecognizer(tap)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        updateGripColor()
+    }
+
+    override func traitCollectionDidChange(
+        _ previousTraitCollection: UITraitCollection?
+    ) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        guard traitCollection.userInterfaceStyle
+            != previousTraitCollection?.userInterfaceStyle else {
+            return
+        }
+        updateGripColor()
+    }
+
+    override func accessibilityIncrement() {
+        onAccessibilityStep?(1)
+    }
+
+    override func accessibilityDecrement() {
+        onAccessibilityStep?(-1)
+    }
+
+    @objc private func handlePan(_ gesture: UIPanGestureRecognizer) {
+        switch gesture.state {
+        case .began:
+            actions?.onBegan()
+        case .changed:
+            actions?.onChanged(
+                gesture.translation(in: self).y,
+                gesture.velocity(in: self).y
+            )
+        case .ended:
+            actions?.onEnded(
+                gesture.translation(in: self).y,
+                gesture.velocity(in: self).y,
+                false
+            )
+        case .cancelled, .failed:
+            actions?.onEnded(
+                gesture.translation(in: self).y,
+                0,
+                true
+            )
+        default:
+            break
+        }
+    }
+
+    @objc private func handleTap(_ gesture: UITapGestureRecognizer) {
+        guard gesture.state == .ended else { return }
+        onTap?()
+    }
+
+    private func updateGripColor() {
+        grip.backgroundColor = UIColor(C.label).withAlphaComponent(
+            traitCollection.userInterfaceStyle == .dark ? 0.38 : 0.26
+        )
+    }
+}
+
+/// Native interaction layer for the floating plus control. Taps still behave
+/// like a button, while an upward pan begins the same drawer motion without
+/// adding a second SwiftUI gesture recognizer to the composer hierarchy.
+struct NativePlusPullGestureSurface: UIViewRepresentable {
+    let accessibilityLabel: String
+    let accessibilityHint: String
+    let onTap: () -> Void
+    let onPressedChange: (Bool) -> Void
+    let onPullBegan: () -> Void
+    let onPullChanged: (_ pull: CGFloat, _ velocity: CGFloat) -> Void
+    let onPullEnded: (
+        _ pull: CGFloat,
+        _ velocity: CGFloat,
+        _ cancelled: Bool
+    ) -> Void
+
+    func makeUIView(context: Context) -> NativePlusPullGestureView {
+        let view = NativePlusPullGestureView()
+        configure(view)
+        return view
+    }
+
+    func updateUIView(_ view: NativePlusPullGestureView, context: Context) {
+        configure(view)
+    }
+
+    private func configure(_ view: NativePlusPullGestureView) {
+        view.accessibilityLabel = accessibilityLabel
+        view.accessibilityHint = accessibilityHint
+        view.onTap = onTap
+        view.onPressedChange = onPressedChange
+        view.onPullBegan = onPullBegan
+        view.onPullChanged = onPullChanged
+        view.onPullEnded = onPullEnded
+    }
+}
+
+final class NativePlusPullGestureView: UIView, UIGestureRecognizerDelegate {
+    var onTap: (() -> Void)?
+    var onPressedChange: ((Bool) -> Void)?
+    var onPullBegan: (() -> Void)?
+    var onPullChanged: ((CGFloat, CGFloat) -> Void)?
+    var onPullEnded: ((CGFloat, CGFloat, Bool) -> Void)?
+
+    private lazy var pan = UIPanGestureRecognizer(
+        target: self,
+        action: #selector(handlePan(_:))
+    )
+    private lazy var tap = UITapGestureRecognizer(
+        target: self,
+        action: #selector(handleTap(_:))
+    )
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .clear
+        isOpaque = false
+        isAccessibilityElement = true
+        accessibilityTraits = .button
+
+        pan.delegate = self
+        pan.maximumNumberOfTouches = 1
+        pan.cancelsTouchesInView = false
+        pan.delaysTouchesBegan = false
+        pan.delaysTouchesEnded = false
+        addGestureRecognizer(pan)
+
+        tap.cancelsTouchesInView = false
+        tap.require(toFail: pan)
+        addGestureRecognizer(tap)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func touchesBegan(
+        _ touches: Set<UITouch>,
+        with event: UIEvent?
+    ) {
+        super.touchesBegan(touches, with: event)
+        onPressedChange?(true)
+    }
+
+    override func touchesEnded(
+        _ touches: Set<UITouch>,
+        with event: UIEvent?
+    ) {
+        super.touchesEnded(touches, with: event)
+        onPressedChange?(false)
+    }
+
+    override func touchesCancelled(
+        _ touches: Set<UITouch>,
+        with event: UIEvent?
+    ) {
+        super.touchesCancelled(touches, with: event)
+        onPressedChange?(false)
+    }
+
+    override func accessibilityActivate() -> Bool {
+        onTap?()
+        return true
+    }
+
+    func gestureRecognizerShouldBegin(
+        _ gestureRecognizer: UIGestureRecognizer
+    ) -> Bool {
+        guard gestureRecognizer === pan else { return true }
+        let velocity = pan.velocity(in: self)
+        return velocity.y < -12
+            && abs(velocity.y) > abs(velocity.x) * 1.15
+    }
+
+    @objc private func handlePan(_ gesture: UIPanGestureRecognizer) {
+        let translation = gesture.translation(in: self)
+        let velocity = -gesture.velocity(in: self).y
+        let pull = max(0, -translation.y)
+        switch gesture.state {
+        case .began:
+            onPullBegan?()
+        case .changed:
+            onPullChanged?(pull, velocity)
+        case .ended:
+            onPullEnded?(pull, velocity, false)
+        case .cancelled, .failed:
+            onPullEnded?(pull, 0, true)
+        default:
+            break
+        }
+    }
+
+    @objc private func handleTap(_ gesture: UITapGestureRecognizer) {
+        guard gesture.state == .ended else { return }
+        onTap?()
     }
 }
 
@@ -36,7 +367,7 @@ struct NativePlusPanel: UIViewRepresentable {
 /// between the WhatsApp-style resting height and the expanded height, and
 /// dismisses when pulled far enough down.
 struct PlusDrawerOverlay: View {
-    @Binding var height: CGFloat
+    @ObservedObject var motion: PlusDrawerMotionModel
     let restingHeight: CGFloat
     let expandedHeight: CGFloat
     let bottomInset: CGFloat
@@ -50,9 +381,11 @@ struct PlusDrawerOverlay: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var dragStartHeight: CGFloat?
+    @State private var dragLastDetent = 0
+    @State private var feedback = PlusDrawerFeedback()
 
     private var visibleHeight: CGFloat {
-        max(0, height)
+        max(0, motion.height)
     }
 
     private var reveal: CGFloat {
@@ -87,10 +420,8 @@ struct PlusDrawerOverlay: View {
         .ignoresSafeArea()
         .onChange(of: expandedHeight) { next in
             guard visibleHeight > 1 else { return }
-            height = min(max(height, restingHeight), next)
+            motion.height = min(max(motion.height, restingHeight), next)
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityAddTraits(.isModal)
         .accessibilityAction(.escape) {
             onDismiss()
         }
@@ -98,12 +429,19 @@ struct PlusDrawerOverlay: View {
 
     private var drawerSurface: some View {
         VStack(spacing: 0) {
-            dragHandle
+            NativePlusDrawerDragHandle(
+                actions: drawerDragActions,
+                title: Tr("拖动附件面板"),
+                onTap: toggleDrawerDetent,
+                onAccessibilityStep: stepDrawerDetent
+            )
+            .frame(height: 32)
 
             NativePlusPanel(
                 items: items,
                 onTap: onTap,
-                onLongPress: onLongPress
+                onLongPress: onLongPress,
+                dragActions: drawerDragActions
             )
             .frame(height: NativePlusPanel.requiredHeight(for: items))
 
@@ -121,67 +459,168 @@ struct PlusDrawerOverlay: View {
         }
     }
 
-    private var dragHandle: some View {
-        ZStack {
-            Capsule(style: .continuous)
-                .fill(C.label.opacity(0.28))
-                .frame(width: 40, height: 5)
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: 32)
-        .contentShape(Rectangle())
-        .gesture(
-            DragGesture(minimumDistance: 0, coordinateSpace: .global)
-                .onChanged { value in
-                    if dragStartHeight == nil {
-                        dragStartHeight = visibleHeight
-                    }
-                    let start = dragStartHeight ?? restingHeight
-                    let proposed = start - value.translation.height
-                    height = min(max(0, proposed), expandedHeight)
+    private var drawerDragActions: NativePlusDrawerDragActions {
+        NativePlusDrawerDragActions(
+            canBegin: { verticalVelocity in
+                guard visibleHeight > 1 else { return false }
+                if visibleHeight >= expandedHeight - 2, verticalVelocity < 0 {
+                    return false
                 }
-                .onEnded { value in
-                    let start = dragStartHeight ?? restingHeight
-                    dragStartHeight = nil
-                    let projected = visibleHeight
-                        - value.predictedEndTranslation.height
-                    if projected < restingHeight * 0.42
-                        || visibleHeight < restingHeight * 0.54 {
-                        onDismiss()
-                        return
-                    }
-                    let target: CGFloat
-                    if projected > (restingHeight + expandedHeight) / 2 {
-                        target = expandedHeight
-                    } else {
-                        target = restingHeight
-                    }
-                    withAnimation(
-                        reduceMotion
-                            ? nil
-                            : .interactiveSpring(
-                                response: 0.40,
-                                dampingFraction: 0.86,
-                                blendDuration: 0.04
-                            )
-                    ) {
-                        height = target
-                    }
-                }
+                return dragStartHeight == nil
+            },
+            onBegan: beginDrawerDrag,
+            onChanged: updateDrawerDrag,
+            onEnded: endDrawerDrag
         )
-        .accessibilityLabel(Tr("拖动附件面板"))
-        .accessibilityHint(Tr("向上拉动展开，向下拉动关闭"))
+    }
+
+    private func beginDrawerDrag() {
+        guard visibleHeight > 1 else { return }
+        dragStartHeight = visibleHeight
+        dragLastDetent = visibleHeight
+            > (restingHeight + expandedHeight) / 2 ? 1 : 0
+        feedback.prepare()
+    }
+
+    private func updateDrawerDrag(
+        translationY: CGFloat,
+        velocityY: CGFloat
+    ) {
+        let start = dragStartHeight ?? visibleHeight
+        let raw = start - translationY
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            motion.height = resistedDrawerHeight(raw)
+        }
+        let detent = motion.height
+            > (restingHeight + expandedHeight) / 2 ? 1 : 0
+        if detent != dragLastDetent {
+            dragLastDetent = detent
+            feedback.detentChanged()
+        }
+    }
+
+    private func endDrawerDrag(
+        translationY: CGFloat,
+        velocityY: CGFloat,
+        cancelled: Bool
+    ) {
+        defer { dragStartHeight = nil }
+        let current = max(0, motion.height)
+        let projected = current - velocityY * 0.17
+        let resting = restingHeight
+        let expanded = expandedHeight
+
+        if !cancelled,
+           (projected < resting * 0.44
+                || current < resting * 0.60
+                || (velocityY > 760 && current < expanded * 0.72)) {
+            onDismiss()
+            return
+        }
+
+        let target: CGFloat
+        if velocityY > 620, current < expanded - 24 {
+            target = resting
+        } else if velocityY < -620 {
+            target = expanded
+        } else if projected > (resting + expanded) / 2 {
+            target = expanded
+        } else {
+            target = resting
+        }
+
+        let distance = max(1, abs(target - current))
+        let normalizedVelocity = min(
+            4,
+            max(-4, -velocityY / distance)
+        )
+        feedback.settle()
+        withAnimation(
+            reduceMotion
+                ? nil
+                : .interpolatingSpring(
+                    mass: 2.8,
+                    stiffness: 390,
+                    damping: 34,
+                    initialVelocity: normalizedVelocity
+                )
+        ) {
+            motion.height = target
+        }
+    }
+
+    private func resistedDrawerHeight(_ raw: CGFloat) -> CGFloat {
+        let upper = expandedHeight
+        guard raw > upper else { return raw }
+        let overflow = raw - upper
+        return upper + 26 * (1 - 1 / (overflow * 0.018 + 1))
+    }
+
+    private func toggleDrawerDetent() {
+        let expanded = visibleHeight > (restingHeight + expandedHeight) / 2
+        let target = expanded ? restingHeight : expandedHeight
+        feedback.detentChanged()
+        withAnimation(
+            reduceMotion
+                ? nil
+                : .interactiveSpring(
+                    response: 0.38,
+                    dampingFraction: 0.86,
+                    blendDuration: 0.04
+                )
+        ) {
+            motion.height = target
+        }
+    }
+
+    private func stepDrawerDetent(_ delta: Int) {
+        if delta < 0, visibleHeight <= restingHeight + 18 {
+            onDismiss()
+            return
+        }
+        let target = delta > 0 ? expandedHeight : restingHeight
+        feedback.detentChanged()
+        withAnimation(
+            reduceMotion
+                ? nil
+                : .interactiveSpring(
+                    response: 0.38,
+                    dampingFraction: 0.86,
+                    blendDuration: 0.04
+                )
+        ) {
+            motion.height = target
+        }
     }
 }
 
-final class NativePlusPanelView: UIView, UICollectionViewDataSource, UICollectionViewDelegate {
+struct PlusDrawerComposerLiftModifier: ViewModifier {
+    @ObservedObject var motion: PlusDrawerMotionModel
+    let safeBottom: CGFloat
+
+    func body(content: Content) -> some View {
+        content.padding(
+            .bottom,
+            max(0, motion.height - safeBottom - 10)
+        )
+    }
+}
+
+final class NativePlusPanelView: UIView, UICollectionViewDataSource,
+    UICollectionViewDelegate, UIGestureRecognizerDelegate {
     private let collectionView: UICollectionView
     private let dots = UIStackView()
-    private let hairline = UIView()
+    private lazy var drawerPan = UIPanGestureRecognizer(
+        target: self,
+        action: #selector(handleDrawerPan(_:))
+    )
     private var items: [PlusItem] = []
     private var pages: [[PlusItem]] = []
     private var onTap: ((PlusItem) -> Void)?
     private var onLongPress: ((PlusItem) -> Bool)?
+    private var dragActions: NativePlusDrawerDragActions?
     private var currentPage = 0
     private var lastLayoutWidth: CGFloat = 0
     private let pageFeedback = UISelectionFeedbackGenerator()
@@ -218,8 +657,10 @@ final class NativePlusPanelView: UIView, UICollectionViewDataSource, UICollectio
         dots.spacing = L.v(5, 1.6, 7)
         addSubview(dots)
 
-        hairline.backgroundColor = UIColor(C.hairline)
-        addSubview(hairline)
+        drawerPan.maximumNumberOfTouches = 1
+        drawerPan.cancelsTouchesInView = true
+        drawerPan.delegate = self
+        addGestureRecognizer(drawerPan)
     }
 
     required init?(coder: NSCoder) {
@@ -228,9 +669,11 @@ final class NativePlusPanelView: UIView, UICollectionViewDataSource, UICollectio
 
     func update(items: [PlusItem],
                 onTap: @escaping (PlusItem) -> Void,
-                onLongPress: ((PlusItem) -> Bool)?) {
+                onLongPress: ((PlusItem) -> Bool)?,
+                dragActions: NativePlusDrawerDragActions?) {
         self.onTap = onTap
         self.onLongPress = onLongPress
+        self.dragActions = dragActions
         guard self.items != items else { return }
         self.items = items
         rebuildPages()
@@ -238,7 +681,6 @@ final class NativePlusPanelView: UIView, UICollectionViewDataSource, UICollectio
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        hairline.frame = CGRect(x: 0, y: 0, width: bounds.width, height: 0.5)
         let dotsHeight = L.v(22, 6, 26)
         collectionView.frame = CGRect(
             x: 0,
@@ -383,6 +825,57 @@ final class NativePlusPanelView: UIView, UICollectionViewDataSource, UICollectio
     func scrollViewDidEndDragging(_ scrollView: UIScrollView,
                                   willDecelerate decelerate: Bool) {
         if !decelerate { settlePage() }
+    }
+
+    func gestureRecognizerShouldBegin(
+        _ gestureRecognizer: UIGestureRecognizer
+    ) -> Bool {
+        guard gestureRecognizer === drawerPan else { return true }
+        guard let dragActions else { return false }
+        let velocity = drawerPan.velocity(in: self)
+        guard abs(velocity.y) > 24,
+              abs(velocity.y) > abs(velocity.x) * 1.12 else {
+            return false
+        }
+        return dragActions.canBegin(velocity.y)
+    }
+
+    func gestureRecognizer(
+        _ gestureRecognizer: UIGestureRecognizer,
+        shouldRecognizeSimultaneouslyWith otherGestureRecognizer:
+            UIGestureRecognizer
+    ) -> Bool {
+        gestureRecognizer === drawerPan
+            && otherGestureRecognizer === collectionView.panGestureRecognizer
+    }
+
+    @objc private func handleDrawerPan(_ gesture: UIPanGestureRecognizer) {
+        switch gesture.state {
+        case .began:
+            collectionView.isScrollEnabled = false
+            dragActions?.onBegan()
+        case .changed:
+            dragActions?.onChanged(
+                gesture.translation(in: self).y,
+                gesture.velocity(in: self).y
+            )
+        case .ended:
+            collectionView.isScrollEnabled = pages.count > 1
+            dragActions?.onEnded(
+                gesture.translation(in: self).y,
+                gesture.velocity(in: self).y,
+                false
+            )
+        case .cancelled, .failed:
+            collectionView.isScrollEnabled = pages.count > 1
+            dragActions?.onEnded(
+                gesture.translation(in: self).y,
+                0,
+                true
+            )
+        default:
+            break
+        }
     }
 
     private func settlePage() {

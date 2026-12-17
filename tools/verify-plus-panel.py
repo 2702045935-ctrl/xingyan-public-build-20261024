@@ -21,7 +21,10 @@ require(
 )
 require(
     "struct NativePlusPanel: UIViewRepresentable" in NATIVE
-    and "final class NativePlusPanelView: UIView, UICollectionViewDataSource, UICollectionViewDelegate" in NATIVE
+    and "final class NativePlusPanelView: UIView, UICollectionViewDataSource," in NATIVE
+    and "UICollectionViewDelegate, UIGestureRecognizerDelegate" in NATIVE
+    and "UIPanGestureRecognizer(" in NATIVE
+    and "gestureRecognizerShouldBegin(" in NATIVE
     and "private final class NativePlusPagedGridLayout: UICollectionViewFlowLayout" in NATIVE
     and "private final class NativePlusCollectionCell: UICollectionViewCell" in NATIVE
     and "private final class NativePlusTileView: UIControl" in NATIVE,
