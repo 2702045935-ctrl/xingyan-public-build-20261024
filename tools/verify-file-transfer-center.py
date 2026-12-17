@@ -19,6 +19,8 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "final class FileTransferCenter: ObservableObject" in CENTER
+    and "final class FileTransferBadgeModel: ObservableObject" in CENTER
+    and "let badge = FileTransferBadgeModel()" in CENTER
     and "enum FileTransferPhase: String, Codable" in CENTER
     and "case queued" in CENTER
     and "case paused" in CENTER
@@ -39,7 +41,11 @@ require(
     and "Atomic" not in CENTER
     and ".atomic" in CENTER
     and "private func load()" in CENTER
-    and "recovered[index].phase = .paused" in CENTER,
+    and "recovered[index].phase = .paused" in CENTER
+    and "lastProgressPublishAt" in CENTER
+    and "now.timeIntervalSince1970 - lastAt < 0.08" in CENTER
+    and "persistenceQueue.asyncAfter(" in CENTER
+    and "deadline: .now() + 0.42" in CENTER,
     "the system transfer service must persist a complete state machine "
     "with restart recovery, speed and ETA",
 )
@@ -73,7 +79,10 @@ require(
     "and cancel commands without changing the upload transport",
 )
 require(
-    "@ObservedObject private var fileTransfers = FileTransferCenter.shared" in SIDEBAR
+    "@ObservedObject private var transferBadge = FileTransferCenter.shared.badge"
+    in SIDEBAR
+    and "transferBadge.activeCount" in SIDEBAR
+    and "fileTransfers.jobs" not in SIDEBAR
     and 'title: Tr("文件传输中心")' in SIDEBAR
     and 'symbol: "arrow.up.arrow.down.circle"' in SIDEBAR
     and "@State private var showTransfers = false" in SIDEBAR

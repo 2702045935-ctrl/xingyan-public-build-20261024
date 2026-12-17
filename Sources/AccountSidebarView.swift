@@ -331,7 +331,7 @@ private struct AccountSidebarPanel: View {
     @ObservedObject private var musicPlayer = MusicPlayer.shared
     @ObservedObject private var chatBg = ChatBgStore.shared
     @ObservedObject private var chatTheme = ChatThemeStore.shared
-    @ObservedObject private var fileTransfers = FileTransferCenter.shared
+    @ObservedObject private var transferBadge = FileTransferCenter.shared.badge
 
     let active: Bool
     let onClose: () -> Void
@@ -459,9 +459,7 @@ private struct AccountSidebarPanel: View {
     }
 
     private var activeTransferCount: Int {
-        fileTransfers.jobs.filter {
-            $0.phase.isActive || $0.phase == .paused
-        }.count
+        transferBadge.activeCount
     }
 
     var body: some View {
@@ -618,7 +616,7 @@ private struct AccountSidebarPanel: View {
         }
         .fullScreenCover(isPresented: $showTransfers) {
             FileTransferCenterView(
-                center: fileTransfers,
+                center: FileTransferCenter.shared,
                 onClose: { showTransfers = false },
                 onOpenChat: { chatId in
                     showTransfers = false

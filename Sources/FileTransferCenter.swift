@@ -74,6 +74,16 @@ struct FileTransferJob: Codable, Identifiable, Equatable {
     }
 }
 
+final class FileTransferBadgeModel: ObservableObject {
+    @Published private(set) var activeCount = 0
+
+    fileprivate func update(_ value: Int) {
+        let next = max(0, value)
+        guard next != activeCount else { return }
+        activeCount = next
+    }
+}
+
 /// One persistent queue for every outgoing or incoming file transfer. The
 /// uploader in ChatDetailView remains the network owner; this center is the
 /// single source of truth for global progress, pause/resume/cancel commands,
@@ -82,6 +92,24 @@ final class FileTransferCenter: ObservableObject {
     static let shared = FileTransferCenter()
 
     @Published private(set) var jobs: [FileTransferJob] = []
+    let badge = FileTransferBadgeModel()
+
+    private final class PersistCancellation {
+        private let lock = NSLock()
+        private var cancelled = false
+
+        func cancel() {
+            lock.lock()
+            cancelled = true
+            lock.unlock()
+        }
+
+        var isCancelled: Bool {
+            lock.lock()
+            defer { lock.unlock() }
+            return cancelled
+        }
+    }
 
     private let persistenceQueue = DispatchQueue(
         label: "com.xingyan.file-transfer-center.persistence",
@@ -105,9 +133,15 @@ final class FileTransferCenter: ObservableObject {
     private var samples: [String: (date: Date, progress: Double)] = [:]
     private var resumeFallbackTasks: [String: Task<Void, Never>] = [:]
     private var lastPublishedBucket: [String: Int] = [:]
+    private var lastProgressPublishAt: [String: TimeInterval] = [:]
+    private var pendingPersist: (
+        work: DispatchWorkItem,
+        cancellation: PersistCancellation
+    )?
 
     private init() {
         load()
+        refreshBadge()
     }
 
     func job(_ id: String) -> FileTransferJob? {
@@ -163,6 +197,7 @@ final class FileTransferCenter: ObservableObject {
             jobs.insert(job, at: 0)
             trimHistoryIfNeeded()
         }
+        refreshBadge()
         persist()
     }
 
@@ -179,6 +214,7 @@ final class FileTransferCenter: ObservableObject {
         jobs[index].updatedAt = Date()
         samples[id] = (Date(), 0.02)
         lastPublishedBucket[id] = 2
+        lastProgressPublishAt[id] = Date().timeIntervalSince1970
         resumeFallbackTasks.removeValue(forKey: id)?.cancel()
         persist()
     }
@@ -194,15 +230,19 @@ final class FileTransferCenter: ObservableObject {
               phase != .completed,
               phase != .failed else { return false }
 
+        let now = Date()
         let normalized = FileUploadUX.progress(value)
-        let bucket = Int((normalized * 200).rounded(.down))
-        if lastPublishedBucket[id] == bucket,
-           normalized < 0.999 {
+        let bucket = Int((normalized * 100).rounded(.down))
+        if lastPublishedBucket[id] == bucket {
+            return false
+        }
+        if normalized < 0.97,
+           let lastAt = lastProgressPublishAt[id],
+           now.timeIntervalSince1970 - lastAt < 0.08 {
             return false
         }
         lastPublishedBucket[id] = bucket
-
-        let now = Date()
+        lastProgressPublishAt[id] = now.timeIntervalSince1970
         if let previous = samples[id],
            normalized > previous.progress {
             let elapsed = now.timeIntervalSince(previous.date)
@@ -256,7 +296,9 @@ final class FileTransferCenter: ObservableObject {
         jobs[index].resumeRequested = false
         jobs[index].updatedAt = Date()
         samples.removeValue(forKey: id)
+        lastProgressPublishAt.removeValue(forKey: id)
         resumeFallbackTasks.removeValue(forKey: id)?.cancel()
+        refreshBadge()
         persist()
     }
 
@@ -270,6 +312,8 @@ final class FileTransferCenter: ObservableObject {
         jobs[index].bytesPerSecond = 0
         jobs[index].updatedAt = Date()
         samples.removeValue(forKey: id)
+        lastProgressPublishAt.removeValue(forKey: id)
+        refreshBadge()
         persist()
     }
 
@@ -286,6 +330,7 @@ final class FileTransferCenter: ObservableObject {
         jobs[index].updatedAt = Date()
         samples.removeValue(forKey: id)
         postCommand("pause", id: id)
+        refreshBadge()
         persist()
     }
 
@@ -304,6 +349,7 @@ final class FileTransferCenter: ObservableObject {
         jobs[index].updatedAt = Date()
         samples.removeValue(forKey: id)
         postCommand("resume", id: id)
+        refreshBadge()
         persist()
 
         resumeFallbackTasks.removeValue(forKey: id)?.cancel()
@@ -336,6 +382,7 @@ final class FileTransferCenter: ObservableObject {
         jobs[index].updatedAt = Date()
         samples.removeValue(forKey: id)
         postCommand("cancel", id: id)
+        refreshBadge()
         persist()
     }
 
@@ -344,11 +391,14 @@ final class FileTransferCenter: ObservableObject {
         jobs.removeAll { $0.id == id }
         samples.removeValue(forKey: id)
         lastPublishedBucket.removeValue(forKey: id)
+        lastProgressPublishAt.removeValue(forKey: id)
+        refreshBadge()
         persist()
     }
 
     func clearFinished() {
         jobs.removeAll { $0.phase.isTerminal }
+        refreshBadge()
         persist()
     }
 
@@ -357,6 +407,7 @@ final class FileTransferCenter: ObservableObject {
               jobs[index].resumeRequested else { return }
         jobs[index].resumeRequested = false
         resumeFallbackTasks.removeValue(forKey: id)?.cancel()
+        refreshBadge()
         persist()
     }
 
@@ -371,6 +422,7 @@ final class FileTransferCenter: ObservableObject {
             }
             resumeFallbackTasks.removeValue(forKey: id)?.cancel()
         }
+        refreshBadge()
         persist()
         return ids
     }
@@ -398,15 +450,33 @@ final class FileTransferCenter: ObservableObject {
         )
     }
 
+    private func refreshBadge() {
+        badge.update(jobs.filter {
+            $0.phase.isActive || $0.phase == .paused
+        }.count)
+    }
+
     private func schedulePersist() {
+        pendingPersist?.cancellation.cancel()
+        pendingPersist?.work.cancel()
         let snapshot = jobs
         let url = storeURL
-        persistenceQueue.async {
+        let cancellation = PersistCancellation()
+        let work = DispatchWorkItem {
+            guard !cancellation.isCancelled else { return }
             Self.write(snapshot, to: url)
         }
+        pendingPersist = (work, cancellation)
+        persistenceQueue.asyncAfter(
+            deadline: .now() + 0.42,
+            execute: work
+        )
     }
 
     private func persist() {
+        pendingPersist?.cancellation.cancel()
+        pendingPersist?.work.cancel()
+        pendingPersist = nil
         let snapshot = jobs
         let url = storeURL
         persistenceQueue.async {
