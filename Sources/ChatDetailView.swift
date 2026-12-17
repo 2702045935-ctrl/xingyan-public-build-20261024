@@ -1641,6 +1641,8 @@ struct ChatDetailView: View {
     @State private var inputBoxHeight: CGFloat = 39
     @State private var composerFocusScale: CGFloat = 1
     @State private var composerFocusBounceTask: Task<Void, Never>?
+    @State private var composerTapScale: CGFloat = 1
+    @State private var composerTapBounceTask: Task<Void, Never>?
     @State private var composerSendScale: CGFloat = 1
     @State private var composerSendBounceTask: Task<Void, Never>?
     @State private var voiceHoldScale: CGFloat = 1
@@ -4049,7 +4051,9 @@ struct ChatDetailView: View {
         }
 
         .onChange(of: focused) { value in
-            animateComposerFocus(value)
+            if !value {
+                animateComposerFocus(false)
+            }
             if !value { pinToBottomSoon() }
         }
         .onChange(of: composerInputLocked) { locked in
@@ -8626,6 +8630,30 @@ struct ChatDetailView: View {
         }
     }
 
+    private func animateComposerTapBounce() {
+        composerTapBounceTask?.cancel()
+        guard !reduceMotion else {
+            composerTapScale = 1
+            return
+        }
+        composerTapBounceTask = Task { @MainActor in
+            withAnimation(.easeOut(duration: 0.045)) {
+                composerTapScale = 0.935
+            }
+            try? await Task.sleep(nanoseconds: 45_000_000)
+            guard !Task.isCancelled else { return }
+            withAnimation(
+                .interactiveSpring(
+                    response: 0.42,
+                    dampingFraction: 0.28,
+                    blendDuration: 0.015
+                )
+            ) {
+                composerTapScale = 1
+            }
+        }
+    }
+
     private func animateVoiceHold(_ pressed: Bool) {
         guard !reduceMotion else {
             voiceHoldScale = 1
@@ -9097,7 +9125,10 @@ struct ChatDetailView: View {
                                                       inputBoxHeight = height
                                                   }
                                               },
-                                              onBeginEditing: { panel = .none })
+                                              onBeginEditing: { panel = .none },
+                                              onTapBounce: {
+                                                  animateComposerTapBounce()
+                                              })
                         .overlay(alignment: .leading) {
                             if input.isEmpty && !voiceMode && !recorder.recording {
                                 Text(Tr("输入消息"))
@@ -9288,7 +9319,7 @@ struct ChatDetailView: View {
                 }
                 .clipShape(composerDockShape)
                 .scaleEffect(
-                    composerFocusScale * composerSendScale * voiceHoldScale,
+                    composerTapScale * composerFocusScale * composerSendScale * voiceHoldScale,
                     anchor: .bottom
                 )
             }

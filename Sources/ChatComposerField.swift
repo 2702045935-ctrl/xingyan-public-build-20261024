@@ -3,6 +3,28 @@ import UIKit
 
 final class ComposerTextView: UITextView {
     var onLayout: (() -> Void)?
+    var onTapBounce: (() -> Void)?
+    private var tapBounceRecognizer: UITapGestureRecognizer?
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        guard window != nil, tapBounceRecognizer == nil else { return }
+        let tap = UITapGestureRecognizer(
+            target: self,
+            action: #selector(handleTapBounce(_:))
+        )
+        tap.cancelsTouchesInView = false
+        tap.delaysTouchesBegan = false
+        tap.delaysTouchesEnded = false
+        tap.delegate = self
+        addGestureRecognizer(tap)
+        tapBounceRecognizer = tap
+    }
+
+    @objc private func handleTapBounce(_ recognizer: UITapGestureRecognizer) {
+        guard recognizer.state == .ended, isUserInteractionEnabled else { return }
+        onTapBounce?()
+    }
 
     override func layoutSubviews() {
         super.layoutSubviews()
@@ -25,6 +47,15 @@ final class ComposerTextView: UITextView {
             }
         }
         onLayout?()
+    }
+}
+
+extension ComposerTextView: UIGestureRecognizerDelegate {
+    func gestureRecognizer(
+        _ gestureRecognizer: UIGestureRecognizer,
+        shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
+    ) -> Bool {
+        true
     }
 }
 
@@ -334,6 +365,7 @@ struct ChatComposerTextField: UIViewRepresentable {
     let maxHeight: CGFloat
     let onHeightChange: (CGFloat) -> Void
     let onBeginEditing: () -> Void
+    let onTapBounce: () -> Void
 
     func makeCoordinator() -> Coordinator {
         Coordinator(parent: self)
@@ -365,6 +397,9 @@ struct ChatComposerTextField: UIViewRepresentable {
             guard let view, let coordinator else { return }
             coordinator.reportHeight(view)
         }
+        view.onTapBounce = { [weak coordinator = context.coordinator] in
+            coordinator?.parent.onTapBounce()
+        }
         return view
     }
 
@@ -373,6 +408,9 @@ struct ChatComposerTextField: UIViewRepresentable {
         view.onLayout = { [weak view, weak coordinator = context.coordinator] in
             guard let view, let coordinator else { return }
             coordinator.reportHeight(view)
+        }
+        view.onTapBounce = { [weak coordinator = context.coordinator] in
+            coordinator?.parent.onTapBounce()
         }
         bridge.attach(view) { value in
             context.coordinator.parent.text = value

@@ -680,7 +680,7 @@ struct ProfileEditView: View {
     }
 
     private var nativeAccountSection: some View {
-        Section(Tr("账号与展示")) {
+        Section {
             Button {
                 showUsername = true
             } label: {
@@ -701,15 +701,17 @@ struct ProfileEditView: View {
                         if value.count > 10 {
                             patText = String(value.prefix(10))
                         }
-                    }
+                }
             }
+        } header: {
+            Text(Tr("账号与展示"))
         } footer: {
             Text(Tr("星言号用于添加好友，星语提示最多 10 个字。"))
         }
     }
 
     private var nativeDetailsSection: some View {
-        Section(Tr("更多资料")) {
+        Section {
             Button {
                 showGender = true
             } label: {
@@ -739,11 +741,13 @@ struct ProfileEditView: View {
                 )
             }
             .buttonStyle(.plain)
+        } header: {
+            Text(Tr("更多资料"))
         }
     }
 
     private var nativeContactSection: some View {
-        Section(Tr("联系与声音")) {
+        Section {
             Button {
                 showPhone = true
             } label: {
@@ -760,6 +764,8 @@ struct ProfileEditView: View {
                 nativeValueRow(Tr("来电铃声"), ring.currentName)
             }
             .buttonStyle(.plain)
+        } header: {
+            Text(Tr("联系与声音"))
         }
     }
 

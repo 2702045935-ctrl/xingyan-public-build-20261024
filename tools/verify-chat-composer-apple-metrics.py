@@ -4,6 +4,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+FIELD = (ROOT / "Sources" / "ChatComposerField.swift").read_text(
+    encoding="utf-8"
+)
 DESIGN = (ROOT / "Sources" / "XDesign.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
@@ -61,9 +64,25 @@ require(
     and "composerSendScale = 0.915" in CHAT
     and "dampingFraction: 0.26" in CHAT
     and "response: 0.50" in CHAT
-    and "composerFocusScale * composerSendScale * voiceHoldScale" in CHAT,
+    and "composerTapScale * composerFocusScale * composerSendScale * voiceHoldScale"
+    in CHAT,
     "the whole glass composer must use a short compression and native spring "
     "rebound on focus, blur, voice hold and send",
+)
+require(
+    "@State private var composerTapScale: CGFloat = 1" in CHAT
+    and "private func animateComposerTapBounce()" in CHAT
+    and "composerTapScale = 0.935" in CHAT
+    and "response: 0.42" in CHAT
+    and "dampingFraction: 0.28" in CHAT
+    and "onTapBounce: {" in CHAT
+    and "animateComposerTapBounce()" in CHAT
+    and "UITapGestureRecognizer(" in FIELD
+    and "tap.cancelsTouchesInView = false" in FIELD
+    and "shouldRecognizeSimultaneouslyWith" in FIELD
+    and "onTapBounce?()" in FIELD,
+    "every tap inside the native text field must retrigger a bounded glass "
+    "composer compression and spring without blocking cursor or selection",
 )
 require(
     "func xHitExpansion(" in DESIGN
@@ -80,7 +99,7 @@ require(
     and "composerPlusControl" in composer_body
     and "NativeMediaGlassSurface(" not in composer_body
     and ".scaleEffect(focused ?" not in composer_body
-    and "composerFocusScale * composerSendScale * voiceHoldScale"
+    and "composerTapScale * composerFocusScale * composerSendScale * voiceHoldScale"
     in composer_body
     and "NativeComposerFrostedMaterial()" not in composer_body
     and 'Image(systemName: "arrow.up")' in composer_body
@@ -132,15 +151,9 @@ require(
     "through the native UIButton glass configuration",
 )
 require(
-    "return .systemFont(ofSize: scaled, weight: .regular)" in (
-        ROOT / "Sources" / "ChatComposerField.swift"
-    ).read_text(encoding="utf-8")
-    and "paragraph.lineSpacing = 1.5" in (
-        ROOT / "Sources" / "ChatComposerField.swift"
-    ).read_text(encoding="utf-8")
-    and "view.typingAttributes = composerTypingAttributes(" in (
-        ROOT / "Sources" / "ChatComposerField.swift"
-    ).read_text(encoding="utf-8")
+    "return .systemFont(ofSize: scaled, weight: .regular)" in FIELD
+    and "paragraph.lineSpacing = 1.5" in FIELD
+    and "view.typingAttributes = composerTypingAttributes(" in FIELD
     and ".font(Font(chatComposerUIFont()))" in CHAT,
     "composer text and placeholder must share native SF typography and spacing",
 )

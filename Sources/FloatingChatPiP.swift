@@ -89,7 +89,7 @@ private final class NativeFloatingChatResizeHandleView:
         onAccessibilityAdjust?(-84)
     }
 
-    func gestureRecognizerShouldBegin(
+    override func gestureRecognizerShouldBegin(
         _ gestureRecognizer: UIGestureRecognizer
     ) -> Bool {
         guard gestureRecognizer === panGesture else { return true }

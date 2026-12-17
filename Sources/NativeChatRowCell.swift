@@ -279,6 +279,15 @@ final class NativeChatRowCell: UITableViewCell {
         dividerLeadingConstraint?.constant = dividerLeading
             + max(0, safe.left)
         super.layoutSubviews()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        unreadGradient.frame = unreadFill.bounds
+        unreadGradient.cornerRadius = unreadFill.layer.cornerRadius
+        unreadFill.layer.shadowPath = UIBezierPath(
+            roundedRect: unreadFill.bounds,
+            cornerRadius: unreadFill.layer.cornerRadius
+        ).cgPath
+        CATransaction.commit()
     }
 
     required init?(coder: NSCoder) {
@@ -889,19 +898,6 @@ final class NativeChatRowCell: UITableViewCell {
             titleToMutedConstraint?.isActive = false
             titleToTimeConstraint?.isActive = true
         }
-    }
-
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        unreadGradient.frame = unreadFill.bounds
-        unreadGradient.cornerRadius = unreadFill.layer.cornerRadius
-        unreadFill.layer.shadowPath = UIBezierPath(
-            roundedRect: unreadFill.bounds,
-            cornerRadius: unreadFill.layer.cornerRadius
-        ).cgPath
-        CATransaction.commit()
     }
 
     @discardableResult
