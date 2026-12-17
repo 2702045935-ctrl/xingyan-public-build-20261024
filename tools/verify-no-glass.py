@@ -61,9 +61,10 @@ require(
     and "liquid: true" in CHAT
     and "liquid: true" in THEMES
     and "liquid: true" in NATIVE_BUBBLE
-    and SOURCES.count("liquid: true") == 9,
-    "only the mall capsule, Moments publish, chat composer and the "
-    "liquid-glass theme bubbles/previews may opt into native Liquid Glass",
+    and "liquid: true" in TAB
+    and SOURCES.count("liquid: true") == 10,
+    "only the mall capsule, Moments publish, chat composer, liquid-glass "
+    "theme and App-Store-style dark tab capsule may opt into native Liquid Glass",
 )
 require(
     "struct NativeFrostedHeaderMaterial" in NAV

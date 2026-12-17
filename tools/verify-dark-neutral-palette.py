@@ -67,10 +67,14 @@ require(
     "struct NativeTabDockGlassSurface: View" in TAB
     and "NativeTabDockGlassSurface(surface: surface)" in TAB
     and ".fill(.ultraThinMaterial)" in TAB
-    and "surface.opacity(0.08)" in TAB
+    and "var tintOpacity: Double = 0.08" in TAB
+    and ".fill(surface.opacity(tintOpacity))" in TAB
     and "TabGlassBackdrop" not in TAB
-    and "UIVisualEffectView" not in TAB,
-    "the dock must use the shared restrained native material",
+    and "private let darkGlassView = UIVisualEffectView(effect: nil)" in TAB
+    and "nativeSystemGlassEffect(" in TAB
+    and "clear: true," in TAB,
+    "the dock must use the shared restrained material plus the native "
+    "clear-glass capsule for dark mode",
 )
 require(
     "private enum NativeTabBarVisual" in TAB
