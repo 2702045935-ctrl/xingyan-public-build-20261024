@@ -197,16 +197,20 @@ require(
 require(
     "private var holdToTalkIdleFill: Color" in SEARCH
     and "Color.dyn(0xFFFFFF, 0x000000)" in SEARCH
-    and "[holdToTalkIdleFill," in SEARCH
-    and "holdToTalkIdleFill])," in SEARCH
+    and "holdToTalkIdleFill.opacity(" in SEARCH
+    and "NativeMediaGlassSurface(" in SEARCH
+    and "private struct SearchVoiceWaveform: View" in SEARCH
+    and "let level = dictation.listening ? dictation.level : 0" in SEARCH
+    and "SearchVoiceWaveform(" in SEARCH
+    and "let listeningWidth = min(226, max(190, L.width * 0.55))" in SEARCH
     and "min(178, max(156, L.width * 0.44))" in SEARCH
-    and "voiceCancel ? 0.966 : (voiceHolding ? 0.975 : 1)" in SEARCH
+    and "voiceCancel\n                    ? 0.965\n                    : (voiceHolding ? 1.015 : 1)" in SEARCH
     and "GroupInviteVisual.accent" in SEARCH
     and "Color(hex: 0xE5484D)" in SEARCH
     and ".interactiveSpring(" in SEARCH,
-    "the search hold-to-talk capsule must stay compact and centered with "
-    "system white/black idle fill, jade listening, restrained red cancel "
-    "and one native spring instead of a squashed multi-layer pill",
+    "the search hold-to-talk capsule must stay compact at rest, expand "
+    "through one native spring, render live volume bars and a level-driven "
+    "half arc in native glass, and keep restrained jade/red states",
 )
 
 print("handfeel: passed")

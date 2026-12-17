@@ -7,6 +7,7 @@ final class Dictation: NSObject, ObservableObject {
     @Published var listening = false
     @Published var text = ""
     @Published var error = ""
+    @Published var level: Double = 0
 
     private let engine = AVAudioEngine()
     private var request: SFSpeechAudioBufferRecognitionRequest?
@@ -32,6 +33,7 @@ final class Dictation: NSObject, ObservableObject {
         self.onText = onText
         text = ""
         error = ""
+        level = 0
         settled = ""
         lastEmitted = ""
         beganAt = Date()
@@ -58,6 +60,7 @@ final class Dictation: NSObject, ObservableObject {
     }
 
     private func begin() {
+        let token = generation
         guard let recognizer = NativeSpeech.recognizer(), recognizer.isAvailable else {
             self.error = "系统语音识别暂时不可用"
             return
@@ -84,7 +87,22 @@ final class Dictation: NSObject, ObservableObject {
             return
         }
         if tapInstalled { node.removeTap(onBus: 0); tapInstalled = false }
-        node.installTap(onBus: 0, bufferSize: 1024, format: fmt) { buf, _ in req.append(buf) }
+        var lastMeterSample = Date.distantPast
+        node.installTap(onBus: 0, bufferSize: 1024, format: fmt) {
+            [weak self] buf, _ in
+            req.append(buf)
+            let now = Date()
+            guard now.timeIntervalSince(lastMeterSample) >= 0.055 else {
+                return
+            }
+            lastMeterSample = now
+            let sampled = Self.normalizedLevel(buf)
+            DispatchQueue.main.async {
+                guard let self, token == self.generation,
+                      self.listening else { return }
+                self.level = self.level * 0.34 + sampled * 0.66
+            }
+        }
         tapInstalled = true
         engine.prepare()
         do { try engine.start() } catch {
@@ -168,6 +186,29 @@ final class Dictation: NSObject, ObservableObject {
         request = nil
         listening = false
         started = false
+        level = 0
         try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
+    }
+
+    private nonisolated static func normalizedLevel(
+        _ buffer: AVAudioPCMBuffer
+    ) -> Double {
+        guard let data = buffer.floatChannelData?[0] else { return 0 }
+        let frames = Int(buffer.frameLength)
+        guard frames > 0 else { return 0 }
+        let stride = max(1, frames / 192)
+        var energy = 0.0
+        var count = 0
+        var index = 0
+        while index < frames {
+            let sample = Double(data[index])
+            energy += sample * sample
+            count += 1
+            index += stride
+        }
+        guard count > 0 else { return 0 }
+        let rms = sqrt(energy / Double(count))
+        let db = 20 * log10(max(rms, 0.0001))
+        return min(1, max(0, (db + 52) / 42))
     }
 }

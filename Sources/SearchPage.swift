@@ -150,6 +150,43 @@ private struct SearchVoiceHalfArcShape: Shape {
     }
 }
 
+private struct SearchVoiceWaveform: View {
+    let level: Double
+    let active: Bool
+    let cancel: Bool
+    let tint: Color
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        TimelineView(
+            .animation(
+                minimumInterval: 1.0 / 30.0,
+                paused: !active || reduceMotion
+            )
+        ) { timeline in
+            let time = timeline.date.timeIntervalSinceReferenceDate
+            let energy = min(1, max(0, level))
+            HStack(alignment: .center, spacing: 2.4) {
+                ForEach(0..<4, id: \.self) { index in
+                    let phase = time * 8.6 - Double(index) * 1.15
+                    let pulse = reduceMotion
+                        ? 0.58
+                        : (sin(phase) + 1) * 0.5
+                    let height = active
+                        ? 3.5 + (4 + energy * 12) * pulse
+                        : 4.5
+                    Capsule(style: .continuous)
+                        .fill(tint)
+                        .frame(width: 2.4, height: max(3, height))
+                }
+            }
+        }
+        .frame(width: 18, height: 20, alignment: .center)
+        .accessibilityHidden(true)
+    }
+}
+
 struct SearchPage: View {
     @ObservedObject private var lang = LangStore.shared
     @ObservedObject private var officialAccounts = OfficialAccountStore.shared
@@ -177,6 +214,7 @@ struct SearchPage: View {
     @StateObject private var dictation = Dictation()
     @State private var voiceHolding = false
     @State private var voiceCancel = false
+    @State private var voiceCancelProgress: CGFloat = 0
     @State private var voiceStartQuery = ""
 
     @State private var kbHeight: CGFloat = 0
@@ -813,13 +851,45 @@ struct SearchPage: View {
     }
 
     private var searchVoiceDock: some View {
-        let capsuleWidth = min(178, max(156, L.width * 0.44))
+        let idleWidth = min(178, max(156, L.width * 0.44))
+        let listeningWidth = min(226, max(190, L.width * 0.55))
+        let capsuleWidth = voiceCancel
+            ? max(168, idleWidth - 8)
+            : (voiceHolding ? listeningWidth : idleWidth)
+        let level = dictation.listening ? dictation.level : 0
         let arcProgress: CGFloat = voiceHolding
-            ? (voiceCancel ? 0.22 : (dictation.listening ? 0.94 : 0.40))
+            ? (
+                voiceCancel
+                    ? max(
+                        0.16,
+                        0.42 - Double(voiceCancelProgress) * 0.26
+                    )
+                    : min(0.96, 0.30 + level * 0.66)
+            )
             : 0
         let arcTint = voiceCancel
             ? Color(hex: 0xE5484D)
             : xhsRed
+        let listeningTint = GroupInviteVisual.accent
+        let glassTint: Color
+        if voiceCancel {
+            glassTint = Color(hex: 0xE5484D).opacity(0.28)
+        } else if voiceHolding {
+            glassTint = listeningTint.opacity(0.26)
+        } else {
+            glassTint = holdToTalkIdleFill.opacity(
+                scheme == .dark ? 0.36 : 0.68
+            )
+        }
+        let label: String = voiceCancel
+            ? Tr("松开取消")
+            : (
+                voiceHolding
+                    ? (dictation.listening
+                        ? Tr("松开搜索")
+                        : Tr("正在聆听"))
+                    : Tr("按住说话")
+            )
         return ZStack {
             HStack(spacing: 8) {
                 SearchVoiceEyes(
@@ -828,89 +898,73 @@ struct SearchPage: View {
                     tint: xhsRed
                 )
 
-                Text(voiceCancel
-                     ? Tr("松开取消")
-                     : (voiceHolding ? Tr("松开搜索") : Tr("按住说话")))
+                if voiceHolding {
+                    SearchVoiceWaveform(
+                        level: level,
+                        active: dictation.listening,
+                        cancel: voiceCancel,
+                        tint: voiceCancel
+                            ? .white.opacity(0.94)
+                            : .white
+                    )
+                    .transition(
+                        .scale(scale: 0.58, anchor: .leading)
+                            .combined(with: .opacity)
+                    )
+                }
+
+                Text(label)
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(
                         voiceHolding || voiceCancel ? .white : C.label
                     )
                     .lineLimit(1)
             }
-            .frame(width: capsuleWidth, height: 44)
+            .frame(width: capsuleWidth, height: 46)
             .background {
-                ZStack {
-                    SearchVoiceHalfArcShape()
-                        .trim(from: 0, to: arcProgress)
-                        .stroke(
-                            arcTint,
-                            style: StrokeStyle(
-                                lineWidth: 2.1,
-                                lineCap: .round
-                            )
+                NativeMediaGlassSurface(
+                    shape: AnyShape(Capsule(style: .continuous)),
+                    interactive: true,
+                    showsEdge: true,
+                    clear: voiceHolding || voiceCancel,
+                    tint: glassTint
+                )
+            }
+            .overlay(alignment: .top) {
+                SearchVoiceHalfArcShape()
+                    .trim(from: 0, to: arcProgress)
+                    .stroke(
+                        arcTint,
+                        style: StrokeStyle(
+                            lineWidth: 2.2,
+                            lineCap: .round
                         )
-                        .frame(
-                            width: capsuleWidth - 36,
-                            height: 12
-                        )
-                        .offset(y: -20)
-                        .opacity(voiceHolding ? 1 : 0)
-                        .animation(
-                            reduceMotion
-                                ? nil
-                                : .easeOut(duration: 0.24),
-                            value: dictation.listening
-                        )
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-
-                    ZStack {
-                        Capsule(style: .continuous)
-                            .fill(
-                                LinearGradient(
-                                    colors: voiceCancel
-                                        ? [Color(hex: 0xE5484D),
-                                           Color(hex: 0xE5484D)]
-                                        : (voiceHolding
-                                           ? [GroupInviteVisual.accent,
-                                              GroupInviteVisual.accent]
-                                           : [holdToTalkIdleFill,
-                                              holdToTalkIdleFill]),
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                )
-                            )
-
-                        Capsule(style: .continuous)
-                            .strokeBorder(
-                                voiceHolding || voiceCancel
-                                    ? Color.white.opacity(0.20)
-                                    : Color.primary.opacity(
-                                        scheme == .dark ? 0.16 : 0.06
-                                    ),
-                                lineWidth: 0.6
-                            )
-                    }
-                    .shadow(
-                        color: Color.black.opacity(
-                            voiceHolding || voiceCancel ? 0.08 : 0.06
-                        ),
-                        radius: voiceHolding || voiceCancel ? 4 : 2,
-                        y: 1.2
                     )
-                }
+                    .frame(
+                        width: max(44, capsuleWidth - 38),
+                        height: 12
+                    )
+                    .offset(y: -20)
+                    .opacity(voiceHolding ? 1 : 0)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
             .scaleEffect(
-                voiceCancel ? 0.966 : (voiceHolding ? 0.975 : 1)
+                voiceCancel
+                    ? 0.965
+                    : (voiceHolding ? 1.015 : 1)
+            )
+            .shadow(
+                color: Color.black.opacity(
+                    voiceHolding || voiceCancel ? 0.13 : 0.07
+                ),
+                radius: voiceHolding || voiceCancel ? 9 : 4,
+                y: voiceHolding || voiceCancel ? 4 : 2
             )
             .contentShape(Capsule())
             .gesture(holdToTalkGesture)
             .accessibilityAddTraits(.isButton)
-            .accessibilityLabel(
-                voiceCancel
-                    ? Tr("松开取消")
-                    : (voiceHolding ? Tr("松开搜索") : Tr("按住说话"))
-            )
+            .accessibilityLabel(label)
 
             HStack(spacing: 0) {
                 Button {
@@ -939,14 +993,14 @@ struct SearchPage: View {
             reduceMotion
                 ? nil
                 : .interactiveSpring(
-                    response: 0.26,
-                    dampingFraction: 0.80,
-                    blendDuration: 0.04
+                    response: 0.28,
+                    dampingFraction: 0.72,
+                    blendDuration: 0.03
                 ),
                     value: voiceHolding
                 )
         .animation(
-            reduceMotion ? nil : .easeOut(duration: 0.12),
+            reduceMotion ? nil : .easeOut(duration: 0.14),
             value: voiceCancel
         )
     }
@@ -964,10 +1018,22 @@ struct SearchPage: View {
                         q = value
                     }
                 }
-                let shouldCancel = value.translation.height < -54
+                let lift = max(0, -value.translation.height)
+                let nextProgress = min(1, lift / 84)
+                if abs(nextProgress - voiceCancelProgress) > 0.015 {
+                    withAnimation(.easeOut(duration: 0.10)) {
+                        voiceCancelProgress = nextProgress
+                    }
+                }
+                let shouldCancel = lift >= 64
                 if shouldCancel != voiceCancel {
                     voiceCancel = shouldCancel
-                    UISelectionFeedbackGenerator().selectionChanged()
+                    if shouldCancel {
+                        UIImpactFeedbackGenerator(style: .rigid)
+                            .impactOccurred(intensity: 0.72)
+                    } else {
+                        UISelectionFeedbackGenerator().selectionChanged()
+                    }
                 }
             }
             .onEnded { _ in
@@ -980,9 +1046,13 @@ struct SearchPage: View {
                     remember(key)
                     UIImpactFeedbackGenerator(style: .light)
                         .impactOccurred(intensity: 0.72)
+                    if !dictation.error.isEmpty {
+                        app.show(dictation.error)
+                    }
                 }
                 voiceHolding = false
                 voiceCancel = false
+                voiceCancelProgress = 0
             }
     }
 

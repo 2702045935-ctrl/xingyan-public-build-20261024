@@ -39,12 +39,12 @@ require(
     "private struct SearchVoiceHalfArcShape: Shape" in SEARCH
     and "SearchVoiceHalfArcShape()" in SEARCH
     and ".trim(from: 0, to: arcProgress)" in SEARCH
-    and "dictation.listening ? 0.94 : 0.40" in SEARCH
-    and "voiceCancel ? 0.22" in SEARCH
+    and "min(0.96, 0.30 + level * 0.66)" in SEARCH
+    and "0.42 - Double(voiceCancelProgress) * 0.26" in SEARCH
     and "StrokeStyle(" in SEARCH
     and ".offset(y: -20)" in SEARCH,
-    "the hold-to-talk capsule needs a restrained half arc that advances "
-    "when listening starts and retracts for cancellation",
+    "the hold-to-talk capsule needs a restrained half arc driven by live "
+    "microphone level and a continuous upward-cancel progress",
 )
 require(
     "python3 tools/verify-q-eyes.py" in WORKFLOW,
