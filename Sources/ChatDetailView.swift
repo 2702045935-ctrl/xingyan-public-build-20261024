@@ -74,6 +74,7 @@ private final class ImageUploadProgress: @unchecked Sendable {
 
 enum ChatTheme {
     static var preset: ChatAppearancePreset { ChatThemeStore.shared.selected() }
+    static var usesClearGlass: Bool { preset == .liquidGlass }
     static var page: Color { preset.canvas }
     static var panel: Color { preset.panel }
     static var bubbleMine: Color {
@@ -82,20 +83,44 @@ enum ChatTheme {
     static var bubbleOther: Color { preset.other }
     static var bubbleBorder: Color { preset.bubbleBorder }
     static var bubbleSheen: Color { preset.bubbleSheen }
-    static let ink = Color.dyn(0x17191C, 0xEDF1EE)
+    static var ink: Color {
+        usesClearGlass
+            ? Color(hex: 0x0A0B0C)
+            : Color.dyn(0x17191C, 0xEDF1EE)
+    }
     static var mineInk: Color { preset.mineInk }
-    static let secondary = Color.dyn(0x62666D, 0xAEAEB2)
+    static var secondary: Color {
+        usesClearGlass
+            ? Color(hex: 0x111315).opacity(0.58)
+            : Color.dyn(0x62666D, 0xAEAEB2)
+    }
     static let groupSenderNameOnLight = Color.dyn(0x17191C, 0x171A18)
     static let groupSenderNameOnDark = Color.dyn(0xEDF1EE, 0xEDF1EE)
     static var secondaryOnMine: Color { preset.mineSecondaryInk }
     static let timeInk = Color.dyn(0x888C93, 0x8E8E93)
     static var composerBg: Color { preset.panel }
     static let separator = Color.dyn(0xE2E2E7, 0x38383A)
-    static let link = Color.dyn(0x0A60BE, 0x8FD3FF)
-    static let linkOnMine = Color.dyn(0xEFFFFC, 0xD9FFF8)
+    static var link: Color {
+        usesClearGlass
+            ? Color(hex: 0x0A0B0C)
+            : Color.dyn(0x0A60BE, 0x8FD3FF)
+    }
+    static var linkOnMine: Color {
+        usesClearGlass
+            ? Color(hex: 0x0A0B0C)
+            : Color.dyn(0xEFFFFC, 0xD9FFF8)
+    }
     static let readReceipt = Color(hex: 0x53BDEB)
-    static let mentionMe = Color.dyn(0xD84747, 0xFF9E91)
-    static let mentionMeOnMine = Color.dyn(0x7A1717, 0xFFD2CA)
+    static var mentionMe: Color {
+        usesClearGlass
+            ? Color(hex: 0x0A0B0C)
+            : Color.dyn(0xD84747, 0xFF9E91)
+    }
+    static var mentionMeOnMine: Color {
+        usesClearGlass
+            ? Color(hex: 0x0A0B0C)
+            : Color.dyn(0x7A1717, 0xFFD2CA)
+    }
 }
 
 enum ChatFeedMetrics {
@@ -862,22 +887,39 @@ struct BubbleFill: View {
     var glass: Bool = true
 
     var body: some View {
-        ZStack {
-            if mine {
-                ZStack {
-                    BubbleShape(mine: mine, tail: tail, pill: pill)
-                        .fill(ChatTheme.bubbleMine)
-                    BubbleShape(mine: mine, tail: tail, pill: pill)
-                        .stroke(ChatTheme.bubbleSheen.opacity(0.10),
-                                lineWidth: 0.5)
-                }
+        Group {
+            if ChatTheme.usesClearGlass {
+                NativeMediaGlassSurface(
+                    shape: AnyShape(
+                        BubbleShape(mine: mine, tail: tail, pill: pill)
+                    ),
+                    interactive: false,
+                    showsEdge: true,
+                    clear: true,
+                    tint: nil,
+                    veilStrength: 0,
+                    liquid: true
+                )
+                .environment(\.colorScheme, .light)
             } else {
                 ZStack {
-                    BubbleShape(mine: mine, tail: tail, pill: pill)
-                        .fill(ChatTheme.bubbleOther)
-                    BubbleShape(mine: mine, tail: tail, pill: pill)
-                        .stroke(ChatTheme.bubbleBorder.opacity(0.20),
-                                lineWidth: 0.5)
+                    if mine {
+                        ZStack {
+                            BubbleShape(mine: mine, tail: tail, pill: pill)
+                                .fill(ChatTheme.bubbleMine)
+                            BubbleShape(mine: mine, tail: tail, pill: pill)
+                                .stroke(ChatTheme.bubbleSheen.opacity(0.10),
+                                        lineWidth: 0.5)
+                        }
+                    } else {
+                        ZStack {
+                            BubbleShape(mine: mine, tail: tail, pill: pill)
+                                .fill(ChatTheme.bubbleOther)
+                            BubbleShape(mine: mine, tail: tail, pill: pill)
+                                .stroke(ChatTheme.bubbleBorder.opacity(0.20),
+                                        lineWidth: 0.5)
+                        }
+                    }
                 }
             }
         }
@@ -892,6 +934,131 @@ private enum PendingPlusDrawerAction {
     case longPress(PlusItem)
     case pickPhoto(UIImage)
     case openLibrary
+}
+
+private struct FullScreenTextDocument: Identifiable {
+    let id = UUID()
+    let text: String
+    let forceLight: Bool
+}
+
+private struct FullScreenTextReader: View {
+    let document: FullScreenTextDocument
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
+    @State private var copied = false
+    @State private var copyResetTask: Task<Void, Never>?
+
+    private var canvas: Color {
+        document.forceLight
+            ? Color.white
+            : Color.dyn(0xFFFFFF, 0x0A0A0C)
+    }
+
+    private var ink: Color {
+        document.forceLight
+            ? Color(hex: 0x111214)
+            : Color.dyn(0x111214, 0xF7F7F5)
+    }
+
+    var body: some View {
+        ZStack {
+            canvas.ignoresSafeArea()
+
+            GeometryReader { geo in
+                ScrollView(.vertical, showsIndicators: false) {
+                    Text(document.text)
+                        .font(pfStyled(size: 21, weight: .regular))
+                        .foregroundStyle(ink)
+                        .multilineTextAlignment(.center)
+                        .lineSpacing(9)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: min(680, max(1, geo.size.width - 56)))
+                        .frame(
+                            maxWidth: .infinity,
+                            minHeight: max(0, geo.size.height - 134),
+                            alignment: .center
+                        )
+                        .padding(.horizontal, 28)
+                        .padding(.top, 76)
+                        .padding(.bottom, 58)
+                        .textSelection(.enabled)
+                }
+            }
+
+            VStack {
+                HStack {
+                    readerButton(
+                        symbol: "chevron.left",
+                        label: Tr("返回")
+                    ) {
+                        dismiss()
+                    }
+                    Spacer(minLength: 0)
+                    readerButton(
+                        symbol: copied ? "checkmark" : "doc.on.doc",
+                        label: copied ? Tr("已复制") : Tr("复制")
+                    ) {
+                        copyText()
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, max(8, L.safeTop + 4))
+                Spacer(minLength: 0)
+            }
+        }
+        .toolbar(.hidden, for: .navigationBar)
+        .statusBarHidden(true)
+        .persistentSystemOverlays(.hidden)
+        .preferredColorScheme(document.forceLight ? .light : nil)
+        .onDisappear {
+            copyResetTask?.cancel()
+            copyResetTask = nil
+        }
+    }
+
+    private func readerButton(
+        symbol: String,
+        label: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(ink)
+                .frame(width: 40, height: 40)
+                .background {
+                    NativeMediaGlassSurface(
+                        shape: AnyShape(Circle()),
+                        interactive: true,
+                        showsEdge: true,
+                        clear: true,
+                        tint: nil,
+                        liquid: true
+                    )
+                    .environment(
+                        \.colorScheme,
+                        document.forceLight ? .light : scheme
+                    )
+                }
+                .contentShape(Circle())
+        }
+        .buttonStyle(XDesignPressStyle(scale: 0.94))
+        .accessibilityLabel(label)
+    }
+
+    private func copyText() {
+        UIPasteboard.general.string = document.text
+        UISelectionFeedbackGenerator().selectionChanged()
+        copied = true
+        copyResetTask?.cancel()
+        copyResetTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 1_200_000_000)
+            guard !Task.isCancelled else { return }
+            copied = false
+        }
+    }
 }
 
 private struct TypingPeer {
@@ -1592,6 +1759,7 @@ struct ChatDetailView: View {
     @State private var uploading = false
 
     @State private var viewer: PhotoPager.Item?
+    @State private var fullTextDocument: FullScreenTextDocument?
 
     @State private var asrCache: [String: String] = [:]
     @State private var asrBusy: Set<String> = []
@@ -1926,6 +2094,16 @@ struct ChatDetailView: View {
             MsgAction(key: "copy", label: "复制", icon: "doc.on.doc"),
             MsgAction(key: "forward", label: "转发", icon: "arrowshape.turn.up.right")
         ]
+        if fullScreenTextBody(m) != nil {
+            list.insert(
+                MsgAction(
+                    key: "fulltext",
+                    label: "全屏阅读",
+                    icon: "textformat.size"
+                ),
+                at: 1
+            )
+        }
         if m.kindName == "file", !m.isRecalled {
             list.append(MsgAction(key: "share", label: "分享", icon: "square.and.arrow.up"))
         }
@@ -1958,6 +2136,36 @@ struct ChatDetailView: View {
         }
     }
 
+    private func fullScreenTextBody(_ message: Message) -> String? {
+        guard !message.isRecalled else { return nil }
+        switch message.kindName {
+        case "text", "link":
+            let body = message.body.trimmingCharacters(
+                in: .whitespacesAndNewlines
+            )
+            return body.isEmpty ? nil : body
+        default:
+            return nil
+        }
+    }
+
+    @discardableResult
+    private func openFullScreenText(_ message: Message) -> Bool {
+        guard let body = fullScreenTextBody(message) else { return false }
+        presentFullScreenText(body)
+        return true
+    }
+
+    private func presentFullScreenText(_ text: String) {
+        let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !body.isEmpty else { return }
+        UISelectionFeedbackGenerator().selectionChanged()
+        fullTextDocument = FullScreenTextDocument(
+            text: body,
+            forceLight: ChatTheme.usesClearGlass
+        )
+    }
+
     private func run(_ a: MsgAction, on m: Message) {
         switch a.key {
         case "asr":
@@ -1968,6 +2176,8 @@ struct ChatDetailView: View {
         case "copy":
             UIPasteboard.general.string = m.kindName == "text" ? m.body : "[" + m.kindName + "]"
             app.show(Tr("已复制"))
+        case "fulltext":
+            _ = openFullScreenText(m)
         case "forward":
             guard let item = forwardItem(for: m) else {
                 app.show(Tr("这条消息无法转发"))
@@ -3003,6 +3213,10 @@ struct ChatDetailView: View {
         .frame(maxWidth: .infinity)
         .padding(.horizontal, 16)
         .frame(height: L.navH)
+        .environment(
+            \.colorScheme,
+            ChatTheme.usesClearGlass ? .light : scheme
+        )
     }
 
     private var chatTopNavigation: AnyView {
@@ -3220,6 +3434,7 @@ struct ChatDetailView: View {
     }
 
     private var senderNameUsesLightInk: Bool {
+        if ChatTheme.usesClearGlass { return false }
         switch resolvedBackgroundEffect {
         case .blackBlur: return true
         case .whiteBlur: return false
@@ -3245,6 +3460,7 @@ struct ChatDetailView: View {
     }
 
     private var composerUsesLightInk: Bool {
+        if ChatTheme.usesClearGlass { return false }
         switch resolvedBackgroundEffect {
         case .blackBlur: return true
         case .whiteBlur: return false
@@ -3267,6 +3483,7 @@ struct ChatDetailView: View {
     }
 
     private var topBarUsesLightInk: Bool {
+        if ChatTheme.usesClearGlass { return false }
         if isStarWorld && newsMode { return scheme == .dark }
         switch resolvedBackgroundEffect {
         case .blackBlur: return true
@@ -4496,6 +4713,9 @@ struct ChatDetailView: View {
 
             PhotoPager(paths: item.paths, startIndex: item.index, showActions: true) { viewer = nil }
         }
+        .fullScreenCover(item: $fullTextDocument) { document in
+            FullScreenTextReader(document: document)
+        }
         .modifier(TapAvatarCard(cardUser: $cardUser))
         .sheet(isPresented: $botCard) {
             BotCardView(chat: chat).environmentObject(app)
@@ -5320,7 +5540,13 @@ struct ChatDetailView: View {
             },
             onDoubleTap: { [self] id in
                 if let message = messages.first(where: { $0.id == id }) {
-                    toggleReaction(message)
+                    if !openFullScreenText(message) {
+                        toggleReaction(message)
+                    }
+                } else if let pending = outbox.first(where: {
+                    $0.id == id
+                }), pending.kind == "text" {
+                    presentFullScreenText(pending.content)
                 }
             }
         )
@@ -7630,7 +7856,11 @@ struct ChatDetailView: View {
         Image(systemName: "plus")
             .font(.system(size: 18.5, weight: .medium))
             .symbolRenderingMode(.monochrome)
-            .foregroundStyle(showPlusDrawer ? C.green : adaptivePlusInk)
+            .foregroundStyle(
+                ChatTheme.usesClearGlass
+                    ? Color(hex: 0x0A0B0C)
+                    : (showPlusDrawer ? C.green : adaptivePlusInk)
+            )
             .frame(width: 28, height: 28)
             .contentShape(Circle())
     }
@@ -8665,7 +8895,13 @@ struct ChatDetailView: View {
                                             .font(.system(size: 15, weight: .bold))
                                             .foregroundStyle(.white)
                                             .frame(width: 32, height: 32)
-                                            .background(Circle().fill(OrbitTheme.jadeDeep))
+                                            .background(
+                                                Circle().fill(
+                                                    ChatTheme.usesClearGlass
+                                                        ? Color(hex: 0x111314)
+                                                        : OrbitTheme.jadeDeep
+                                                )
+                                            )
                                     }
                                     .buttonStyle(ComposerSendButtonStyle())
                                     .xHitExpansion()
@@ -8919,7 +9155,11 @@ struct ChatDetailView: View {
                             toggleEmojiPanel()
                         } label: {
                             ComposerQSmileGlyph(
-                                color: panel == .emoji ? C.green : adaptiveEmojiInk
+                                color: ChatTheme.usesClearGlass
+                                    ? Color(hex: 0x0A0B0C)
+                                    : (panel == .emoji
+                                        ? C.green
+                                        : adaptiveEmojiInk)
                             )
                                 .frame(
                                     width: ChatComposerMetrics.controlSide,
@@ -8928,7 +9168,11 @@ struct ChatDetailView: View {
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(ComposerIconButtonStyle(
-                            ink: panel == .emoji ? C.green : composerUtilityInk,
+                            ink: ChatTheme.usesClearGlass
+                                ? Color(hex: 0x0A0B0C)
+                                : (panel == .emoji
+                                    ? C.green
+                                    : composerUtilityInk),
                             active: panel == .emoji
                         ))
                         .xHitExpansion()
@@ -8943,7 +9187,11 @@ struct ChatDetailView: View {
                                 toggleEmojiPanel()
                             } label: {
                                 ComposerQSmileGlyph(
-                                    color: panel == .emoji ? C.green : adaptiveEmojiInk
+                                    color: ChatTheme.usesClearGlass
+                                        ? Color(hex: 0x0A0B0C)
+                                        : (panel == .emoji
+                                            ? C.green
+                                            : adaptiveEmojiInk)
                                 )
                                     .frame(
                                         width: ChatComposerMetrics.controlSide,
@@ -8952,7 +9200,11 @@ struct ChatDetailView: View {
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(ComposerIconButtonStyle(
-                                ink: panel == .emoji ? C.green : composerUtilityInk,
+                                ink: ChatTheme.usesClearGlass
+                                    ? Color(hex: 0x0A0B0C)
+                                    : (panel == .emoji
+                                        ? C.green
+                                        : composerUtilityInk),
                                 active: panel == .emoji
                             ))
                             .xHitExpansion()
@@ -8967,12 +9219,17 @@ struct ChatDetailView: View {
                             }
                         } label: {
                             ZStack {
-                                Circle()
-                                    .fill(LinearGradient(
-                                        colors: [Color(hex: 0x3DDC74), C.green],
-                                        startPoint: .top,
-                                        endPoint: .bottom
-                                    ))
+                                if ChatTheme.usesClearGlass {
+                                    Circle()
+                                        .fill(Color(hex: 0x111314))
+                                } else {
+                                    Circle()
+                                        .fill(LinearGradient(
+                                            colors: [Color(hex: 0x3DDC74), C.green],
+                                            startPoint: .top,
+                                            endPoint: .bottom
+                                        ))
+                                }
                                 Image(systemName: "arrow.up")
                                     .font(.system(size: 15.5, weight: .semibold))
                                     .foregroundStyle(.white)
@@ -9034,6 +9291,10 @@ struct ChatDetailView: View {
 
             composerPanelSurface
         }
+        .environment(
+            \.colorScheme,
+            ChatTheme.usesClearGlass ? .light : scheme
+        )
     }
 
     @ViewBuilder
@@ -13120,12 +13381,18 @@ struct MessageRow: View {
     }
 
     private var bubbleMentionInk: Color {
+        if ChatTheme.usesClearGlass {
+            return Color(hex: 0x0A0B0C)
+        }
         mine
             ? ChatTheme.mineInk
             : Color.dyn(0x0F8B65, 0x36CA95)
     }
 
     private var bubbleLinkInk: Color {
+        if ChatTheme.usesClearGlass {
+            return Color(hex: 0x0A0B0C)
+        }
         let style: UIUserInterfaceStyle = scheme == .dark ? .dark : .light
         let resolved = UIColor(bubbleFill).resolvedColor(
             with: UITraitCollection(userInterfaceStyle: style)
@@ -13134,24 +13401,36 @@ struct MessageRow: View {
     }
 
     private var quoteSurface: Color {
+        if ChatTheme.usesClearGlass {
+            return Color.black.opacity(0.045)
+        }
         mine
             ? Color.black.opacity(0.055)
             : Color.dyn(0xE7EAE8, 0x303532).opacity(0.94)
     }
 
     private var quoteBorder: Color {
+        if ChatTheme.usesClearGlass {
+            return Color.black.opacity(0.085)
+        }
         mine
             ? Color.black.opacity(0.09)
             : Color.dyn(0xCDD2CF, 0x474D49).opacity(0.72)
     }
 
     private var quoteAccentInk: Color {
+        if ChatTheme.usesClearGlass {
+            return Color.black.opacity(0.50)
+        }
         mine
             ? Color.black.opacity(0.48)
             : Color.dyn(0x238565, 0x47CEA5)
     }
 
     private var quoteSecondaryInk: Color {
+        if ChatTheme.usesClearGlass {
+            return Color(hex: 0x111315).opacity(0.58)
+        }
         mine
             ? ChatTheme.secondaryOnMine
             : Color.dyn(0x626A66, 0xB9C0BC)

@@ -94,7 +94,7 @@ require(
     "name available from the native profile interaction",
 )
 require(
-    CHAT.count("NativeMediaGlassSurface") <= 8
+    CHAT.count("NativeMediaGlassSurface") <= 10
     and "NativeGlassControlMaterial()" in CHAT
     and "ChatMediaCardMetrics.radius" in CHAT,
     "per-row timestamps and media controls must use the lightweight system chrome",
@@ -153,6 +153,21 @@ require(
     and "ComposerQSmileGlyph(" in CHAT,
     "the composer smile action must keep an original 20pt ghost grimace with "
     "a wavy silhouette, wink and tongue",
+)
+require(
+    "private struct FullScreenTextDocument: Identifiable" in CHAT
+    and "private struct FullScreenTextReader: View" in CHAT
+    and "private func openFullScreenText(_ message: Message) -> Bool" in CHAT
+    and "private func presentFullScreenText(_ text: String)" in CHAT
+    and 'label: "全屏阅读"' in CHAT
+    and ".fullScreenCover(item: $fullTextDocument)" in CHAT
+    and "Text(document.text)" in CHAT
+    and ".multilineTextAlignment(.center)" in CHAT
+    and "minHeight: max(0, geo.size.height - 134)" in CHAT
+    and "alignment: .center" in CHAT
+    and "if !openFullScreenText(message)" in CHAT,
+    "QQ-style full-screen text reading must open from the text bubble and "
+    "long-press menu with centered typography, copying and native dismissal",
 )
 require(
     "python3 tools/verify-chat-message-system-layout.py" in WORKFLOW,

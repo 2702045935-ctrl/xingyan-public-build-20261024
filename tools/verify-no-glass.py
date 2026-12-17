@@ -13,6 +13,8 @@ MUSIC = SOURCE_FILES["Modules/MusicFeature/MusicShare.swift"]
 CHAT = SOURCE_FILES["Sources/ChatDetailView.swift"]
 NAV = SOURCE_FILES["Sources/NavGlass.swift"]
 PANELS = SOURCE_FILES["Sources/Panels.swift"]
+THEMES = SOURCE_FILES["Sources/ChatThemes.swift"]
+NATIVE_BUBBLE = SOURCE_FILES["Sources/NativeChatBubbleCell.swift"]
 COMPOSER = SOURCE_FILES["Sources/ChatComposerField.swift"]
 MUSIC_SUPPORT = SOURCE_FILES["Modules/MusicFeature/MusicFeatureSupport.swift"]
 VIDEO_SUPPORT = SOURCE_FILES["Modules/VideoFeature/VideoFeatureSupport.swift"]
@@ -56,9 +58,12 @@ require(
     "liquid: true" in MALL
     and "liquid: true" in SOURCE_FILES["Sources/Panels.swift"]
     and "liquid: true" in DISCOVER
-    and SOURCES.count("liquid: true") == 3,
-    "only the mall floating capsule, chat composer family and Moments publish "
-    "control may opt into native Liquid Glass",
+    and "liquid: true" in CHAT
+    and "liquid: true" in THEMES
+    and "liquid: true" in NATIVE_BUBBLE
+    and SOURCES.count("liquid: true") == 9,
+    "only the mall capsule, Moments publish, chat composer and the "
+    "liquid-glass theme bubbles/previews may opt into native Liquid Glass",
 )
 require(
     "struct NativeFrostedHeaderMaterial" in NAV

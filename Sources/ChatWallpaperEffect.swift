@@ -164,7 +164,9 @@ struct ChatThemeBackdrop: View {
     let preset: ChatAppearancePreset
     @Environment(\.colorScheme) private var scheme
 
-    private var dark: Bool { scheme == .dark }
+    private var dark: Bool {
+        scheme == .dark && preset != .liquidGlass
+    }
     private var conversationCanvas: Color {
         dark ? Color(hex: 0x151517) : C.luminousCanvas
     }
@@ -198,6 +200,8 @@ struct ChatThemeBackdrop: View {
         switch preset {
         case .whatsapp:
             whatsappScene(size: size)
+        case .liquidGlass:
+            liquidGlassScene(size: size)
         case .aurora:
             auroraScene(size: size)
         case .porcelain:
@@ -224,6 +228,76 @@ struct ChatThemeBackdrop: View {
             mintScene(size: size)
         case .sand:
             sandScene(size: size)
+        }
+    }
+
+    /// Achromatic clear-glass scene. The theme always keeps a bright neutral
+    /// canvas because its bubbles and composer both use black ink.
+    private func liquidGlassScene(size: CGSize) -> some View {
+        ZStack {
+            LinearGradient(
+                colors: [
+                    Color(hex: 0xFCFCFB),
+                    Color(hex: 0xF0F3F2),
+                    Color(hex: 0xF7F8F7)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+
+            RadialGradient(
+                colors: [
+                    Color.white.opacity(0.94),
+                    Color.white.opacity(0.28),
+                    Color.clear
+                ],
+                center: UnitPoint(x: 0.16, y: 0.08),
+                startRadius: 2,
+                endRadius: max(size.width, size.height) * 0.72
+            )
+
+            RadialGradient(
+                colors: [
+                    Color(hex: 0xDDE3E1).opacity(0.42),
+                    Color.clear
+                ],
+                center: UnitPoint(x: 0.92, y: 0.82),
+                startRadius: 8,
+                endRadius: max(size.width, size.height) * 0.70
+            )
+
+            Canvas { context, canvas in
+                for index in 0..<5 {
+                    let width = canvas.width * (0.92 + CGFloat(index) * 0.18)
+                    let height = width * (0.44 + CGFloat(index % 2) * 0.08)
+                    let rect = CGRect(
+                        x: canvas.width * 0.08 - CGFloat(index) * 34,
+                        y: canvas.height * (0.13 + CGFloat(index) * 0.17),
+                        width: width,
+                        height: height
+                    )
+                    context.stroke(
+                        Path(ellipseIn: rect),
+                        with: .color(
+                            index.isMultiple(of: 2)
+                                ? Color.white.opacity(0.42)
+                                : Color.black.opacity(0.035)
+                        ),
+                        lineWidth: index.isMultiple(of: 2) ? 1.1 : 0.72
+                    )
+                }
+            }
+
+            LinearGradient(
+                colors: [
+                    Color.white.opacity(0.38),
+                    Color.clear,
+                    Color.black.opacity(0.025)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+
         }
     }
 

@@ -79,6 +79,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private let nameLabel = UILabel()
     private let bubbleView = UIView()
     private let bubbleLayer = CAShapeLayer()
+    private let bubbleGlassView = UIVisualEffectView(effect: nil)
     private let bubbleSheenLayer = CAGradientLayer()
     private let bubbleSheenMask = CAShapeLayer()
     private let quoteContainer = UIView()
@@ -131,6 +132,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private var requestedImage = ""
     private var resolvedPatSurface = UIColor.clear
     private var resolvedPatBorder = UIColor.clear
+    private var bubbleShowsGlass = false
     private var onTap: ((String) -> Void)?
     private var onLongPress: ((String, CGRect) -> Void)?
     private var onAvatarTap: ((String) -> Void)?
@@ -201,6 +203,12 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         bubbleSheenMask.fillColor = UIColor.black.cgColor
         bubbleSheenLayer.mask = bubbleSheenMask
         bubbleSheenLayer.isHidden = true
+        bubbleGlassView.isUserInteractionEnabled = false
+        bubbleGlassView.isHidden = true
+        bubbleGlassView.backgroundColor = .clear
+        bubbleGlassView.contentView.backgroundColor = .clear
+        bubbleGlassView.clipsToBounds = true
+        bubbleView.addSubview(bubbleGlassView)
         bubbleView.layer.addSublayer(bubbleLayer)
         bubbleView.layer.addSublayer(bubbleSheenLayer)
         bubbleView.clipsToBounds = false
@@ -600,6 +608,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
         self.model = model
+        let clearGlass = ChatTheme.usesClearGlass
         linkToken = UUID()
         mapToken = UUID()
         self.onTap = onTap
@@ -618,15 +627,19 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         timeLabel.text = model.timeText
         timeLabel.isHidden = model.timeText.isEmpty
         timeMaterialView.isHidden = timeLabel.isHidden
-        timeLabel.textColor = .secondaryLabel
+        timeLabel.textColor = clearGlass
+            ? UIColor(hex: 0x0A0B0C).withAlphaComponent(0.52)
+            : .secondaryLabel
         timeLabel.backgroundColor = .clear
-        applyTimeMaterial(dark: dark)
+        applyTimeMaterial(dark: clearGlass ? false : dark)
 
         nameLabel.text = model.showsSenderName ? model.senderName : ""
         nameLabel.isHidden = model.senderName.isEmpty || !model.showsSenderName
-        nameLabel.textColor = dark
-            ? UIColor.white.withAlphaComponent(0.62)
-            : UIColor(hex: 0x8A8A8E)
+        nameLabel.textColor = clearGlass
+            ? UIColor(hex: 0x0A0B0C).withAlphaComponent(0.58)
+            : (dark
+                ? UIColor.white.withAlphaComponent(0.62)
+                : UIColor(hex: 0x8A8A8E))
 
         avatarView.configure(
             paths: [model.avatarPath],
@@ -659,27 +672,40 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
 
         let systemCard = model.style == .file || model.style == .card
         let primary = systemCard
-            ? UIColor.label
-            : (model.mine
-                ? UIColor(ChatTheme.mineInk)
-                : UIColor(ChatTheme.ink))
+            ? (clearGlass ? UIColor(hex: 0x0A0B0C) : UIColor.label)
+            : (clearGlass
+                ? UIColor(hex: 0x0A0B0C)
+                : (model.mine
+                    ? UIColor(ChatTheme.mineInk)
+                    : UIColor(ChatTheme.ink)))
         let secondary = systemCard
-            ? UIColor.secondaryLabel
-            : (model.mine
-                ? UIColor(ChatTheme.secondaryOnMine)
+            ? (clearGlass
+                ? UIColor(hex: 0x111315).withAlphaComponent(0.58)
                 : UIColor.secondaryLabel)
+            : (clearGlass
+                ? UIColor(hex: 0x111315).withAlphaComponent(0.58)
+                : (model.mine
+                    ? UIColor(ChatTheme.secondaryOnMine)
+                    : UIColor.secondaryLabel))
         titleLabel.textColor = primary
         detailLabel.textColor = secondary
         systemLabel.textColor = .secondaryLabel
 
         bubbleView.isHidden = model.style == .system
+        applyBubbleGlass(
+            clearGlass: clearGlass,
+            style: model.style,
+            sticker: model.sticker
+        )
         systemLabel.isHidden = model.style != .system && !isPat
         systemLabel.text = model.title
         if model.style == .system || isPat {
             systemLabel.attributedText = Self.nativeSystemText(
                 model.title,
                 pat: isPat,
-                background: isPat ? resolvedPatSurface : .clear
+                background: isPat
+                    ? (clearGlass ? .white : resolvedPatSurface)
+                    : .clear
             )
         }
         imageView.isHidden = true
@@ -741,12 +767,20 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         statusLabel.text = model.failed
             ? (model.failureText.isEmpty ? Tr("发送失败 · 长按重试") : model.failureText)
             : model.deliveryText
-        statusLabel.textColor = model.failed ? .systemRed : .tertiaryLabel
+        statusLabel.textColor = model.failed
+            ? .systemRed
+            : (clearGlass
+                ? UIColor(hex: 0x0A0B0C).withAlphaComponent(0.52)
+                : .tertiaryLabel)
         statusLabel.isHidden = statusLabel.text?.isEmpty != false
         asrLabel.text = model.asrBusy
             ? Tr("正在识别…")
             : model.asrText
-        asrLabel.textColor = model.asrBusy ? .secondaryLabel : .label
+        asrLabel.textColor = clearGlass
+            ? (model.asrBusy
+                ? UIColor(hex: 0x111315).withAlphaComponent(0.58)
+                : UIColor(hex: 0x0A0B0C))
+            : (model.asrBusy ? .secondaryLabel : .label)
         asrLabel.isHidden = asrLabel.text?.isEmpty != false
         imageView.contentMode = model.sticker ? .scaleAspectFit : .scaleAspectFill
         imageView.layer.cornerRadius = model.sticker ? 0 : 12
@@ -781,7 +815,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             let bubbleColor = UIColor(
                 model.mine ? ChatTheme.bubbleMine : ChatTheme.bubbleOther
             ).resolvedColor(with: traitCollection)
-            let linkInk = AdaptiveLinkColor.best(on: bubbleColor)
+            let linkInk = ChatTheme.usesClearGlass
+                ? UIColor(hex: 0x0A0B0C)
+                : AdaptiveLinkColor.best(on: bubbleColor)
             bodyTextView.dataDetectorTypes = RichText
                 .allowsInlineLinkDetection(model.title)
                 ? [.link]
@@ -797,31 +833,40 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             ]
             if let quote = model.quote {
                 quoteContainer.isHidden = false
-                quoteContainer.backgroundColor = model.mine
-                    ? UIColor.black.withAlphaComponent(0.055)
-                    : UIColor.secondarySystemGroupedBackground.withAlphaComponent(0.82)
+                quoteContainer.backgroundColor = ChatTheme.usesClearGlass
+                    ? UIColor.black.withAlphaComponent(0.05)
+                    : (model.mine
+                        ? UIColor.black.withAlphaComponent(0.055)
+                        : UIColor.secondarySystemGroupedBackground
+                            .withAlphaComponent(0.82))
                 quoteContainer.layer.borderColor = (
-                    model.mine
+                    ChatTheme.usesClearGlass || model.mine
                         ? UIColor.black.withAlphaComponent(0.09)
                         : UIColor.separator.withAlphaComponent(0.18)
                 ).cgColor
-                quoteAccent.backgroundColor = model.mentionsCurrentUser
+                quoteAccent.backgroundColor = ChatTheme.usesClearGlass
+                    ? UIColor.black.withAlphaComponent(0.48)
+                    : (model.mentionsCurrentUser
                     ? UIColor(ChatTheme.mentionMeOnMine)
                     : (model.mine
                         ? UIColor.black.withAlphaComponent(0.48)
-                        : UIColor(ChatTheme.link).withAlphaComponent(0.92))
+                        : UIColor(ChatTheme.link).withAlphaComponent(0.92)))
                 quoteSenderLabel.text = quote.sender.isEmpty
                     ? Tr("引用")
                     : quote.sender
-                quoteSenderLabel.textColor = model.mine
-                    ? UIColor(ChatTheme.mineInk)
-                    : UIColor(ChatTheme.link)
+                quoteSenderLabel.textColor = ChatTheme.usesClearGlass
+                    ? UIColor(hex: 0x0A0B0C)
+                    : (model.mine
+                        ? UIColor(ChatTheme.mineInk)
+                        : UIColor(ChatTheme.link))
                 quoteTextLabel.text = quote.summary.isEmpty
                     ? Tr("[引用]")
                     : quote.summary
-                quoteTextLabel.textColor = model.mine
-                    ? UIColor(ChatTheme.secondaryOnMine)
-                    : UIColor.secondaryLabel
+                quoteTextLabel.textColor = ChatTheme.usesClearGlass
+                    ? UIColor(hex: 0x111315).withAlphaComponent(0.58)
+                    : (model.mine
+                        ? UIColor(ChatTheme.secondaryOnMine)
+                        : UIColor.secondaryLabel)
                 quoteImageView.isHidden = quote.thumbPath.isEmpty
                 quoteImageView.layer.borderColor = UIColor.black
                     .withAlphaComponent(0.08).cgColor
@@ -844,9 +889,15 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             galleryViews.forEach { $0.isHidden = true }
             galleryDeckBacks.enumerated().forEach { index, view in
                 view.isHidden = !gallery
-                view.backgroundColor = dark
-                    ? UIColor.white.withAlphaComponent(index == 0 ? 0.075 : 0.040)
-                    : UIColor.white.withAlphaComponent(index == 0 ? 0.88 : 0.68)
+                view.backgroundColor = clearGlass
+                    ? .clear
+                    : (dark
+                        ? UIColor.white.withAlphaComponent(
+                            index == 0 ? 0.075 : 0.040
+                        )
+                        : UIColor.white.withAlphaComponent(
+                            index == 0 ? 0.88 : 0.68
+                        ))
             }
             galleryCountIcon.isHidden = !gallery
             mediaShade.isHidden = model.sticker || gallery
@@ -1091,6 +1142,20 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             && !model.chatRecord {
             iconView.tintColor = primary
         }
+        if clearGlass {
+            let ink = UIColor(hex: 0x0A0B0C)
+            let secondaryInk = UIColor(hex: 0x111315)
+                .withAlphaComponent(0.58)
+            titleLabel.textColor = ink
+            detailLabel.textColor = secondaryInk
+            systemLabel.textColor = secondaryInk
+            chatRecordMetaLabel.textColor = secondaryInk
+            cardFooterLabel.textColor = secondaryInk
+            cardFooterAction.textColor = ink
+            cardFooterSymbol.tintColor = ink
+            cardFooterIcon.tintColor = ink
+            iconView.tintColor = ink
+        }
         accessibilityLabel = [model.senderName, model.title, model.detail,
                               model.footerTitle]
             .filter { !$0.isEmpty }
@@ -1098,8 +1163,49 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         setNeedsLayout()
     }
 
-    private func applyTimeMaterial(dark: Bool) {
+    private func applyBubbleGlass(
+        clearGlass: Bool,
+        style: NativeChatBubbleStyle,
+        sticker: Bool
+    ) {
+        let supported = clearGlass
+            && style != .system
+            && !sticker
+        let alreadyConfigured = bubbleShowsGlass
+            && bubbleGlassView.effect != nil
+            && !UIAccessibility.isReduceTransparencyEnabled
+        bubbleShowsGlass = supported
+        bubbleGlassView.isHidden = !supported
+        guard supported else {
+            bubbleGlassView.effect = nil
+            bubbleGlassView.backgroundColor = .clear
+            return
+        }
+
+        bubbleGlassView.overrideUserInterfaceStyle = .light
+        if alreadyConfigured { return }
+        if UIAccessibility.isReduceTransparencyEnabled {
+            bubbleGlassView.effect = nil
+            bubbleGlassView.backgroundColor = UIColor.white
+                .withAlphaComponent(0.72)
+        } else {
+            bubbleGlassView.effect = nativeSystemGlassEffect(
+                interactive: false,
+                dark: false,
+                clear: true,
+                tint: nil,
+                liquid: true
+            )
+            bubbleGlassView.backgroundColor = .clear
+        }
+    }
+
+    private func applyTimeMaterial(dark inputDark: Bool) {
+        let dark = ChatTheme.usesClearGlass ? false : inputDark
         let reduced = UIAccessibility.isReduceTransparencyEnabled
+        timeLabel.textColor = ChatTheme.usesClearGlass
+            ? UIColor(hex: 0x0A0B0C).withAlphaComponent(0.52)
+            : .secondaryLabel
         timeMaterialView.overrideUserInterfaceStyle = dark ? .dark : .light
         timeMaterialView.effect = reduced
             ? nil
@@ -1159,7 +1265,11 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         asrLabel.frame = layout.asrFrame
 
         bubbleLayer.frame = bubbleView.bounds
-        if model.style == .media && model.galleryPaths.count > 1 {
+        let glassActive = ChatTheme.usesClearGlass && bubbleShowsGlass
+        bubbleGlassView.isHidden = !glassActive
+        if glassActive {
+            bubbleLayer.fillColor = UIColor.clear.cgColor
+        } else if model.style == .media && model.galleryPaths.count > 1 {
             bubbleLayer.fillColor = UIColor.clear.cgColor
         } else if model.sticker {
             bubbleLayer.fillColor = UIColor.clear.cgColor
@@ -1175,22 +1285,32 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             ).cgColor
         }
         let dark = traitCollection.userInterfaceStyle == .dark
-        let subtleBubbleBorder: UIColor = model.mine
-            ? UIColor.black.withAlphaComponent(dark ? 0.12 : 0.055)
-            : (dark
-                ? UIColor.white.withAlphaComponent(0.055)
-                : UIColor.black.withAlphaComponent(0.06))
+        let subtleBubbleBorder: UIColor = glassActive
+            ? UIColor.black.withAlphaComponent(0.075)
+            : (model.mine
+                ? UIColor.black.withAlphaComponent(dark ? 0.12 : 0.055)
+                : (dark
+                    ? UIColor.white.withAlphaComponent(0.055)
+                    : UIColor.black.withAlphaComponent(0.06)))
         bubbleLayer.strokeColor = model.style == .pat
-            ? resolvedPatBorder.cgColor
+            ? (glassActive
+                ? subtleBubbleBorder.cgColor
+                : resolvedPatBorder.cgColor)
             : (model.style == .card
-                ? UIColor(ChatMessageSurface.cardBorder)
-                    .withAlphaComponent(0.82).cgColor
+                ? (glassActive
+                    ? subtleBubbleBorder.cgColor
+                    : UIColor(ChatMessageSurface.cardBorder)
+                        .withAlphaComponent(0.82).cgColor)
                 : ((model.style == .text
                     || model.style == .audio
                     || model.style == .file)
                     ? subtleBubbleBorder.cgColor
-                    : UIColor.clear.cgColor))
-        bubbleLayer.lineWidth = model.style == .pat
+                    : (glassActive
+                        ? subtleBubbleBorder.cgColor
+                        : UIColor.clear.cgColor)))
+        bubbleLayer.lineWidth = glassActive
+            ? 0.55
+            : (model.style == .pat
             ? 0.55
             : (model.style == .card
                 ? (model.chatRecord ? 0.7 : 0.55)
@@ -1198,7 +1318,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                     || model.style == .audio
                     || model.style == .file)
                     ? 0.5
-                    : 0))
+                    : 0)))
         let radius: CGFloat = model.style == .audio || model.style == .pat
             ? bubbleView.bounds.height / 2
             : (model.style == .card
@@ -1209,19 +1329,30 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             cornerRadius: min(radius, bubbleView.bounds.height / 2)
         )
         bubbleLayer.path = path.cgPath
+        if glassActive {
+            bubbleGlassView.frame = bubbleView.bounds
+            bubbleGlassView.layer.cornerRadius = min(
+                radius,
+                bubbleView.bounds.height / 2
+            )
+            bubbleGlassView.layer.cornerCurve = .continuous
+        }
 
         let usesSurfacePolish = model.style == .text
             || model.style == .audio
             || model.style == .file
             || model.style == .card
-        bubbleSheenLayer.isHidden = !usesSurfacePolish
-        if usesSurfacePolish {
+        bubbleSheenLayer.isHidden = !(usesSurfacePolish || glassActive)
+        if usesSurfacePolish || glassActive {
             bubbleSheenLayer.frame = bubbleView.bounds
             bubbleSheenMask.frame = bubbleView.bounds
             bubbleSheenMask.path = path.cgPath
             let highlight: UIColor
             let shade: UIColor
-            if model.mine {
+            if glassActive {
+                highlight = UIColor.white.withAlphaComponent(0.34)
+                shade = UIColor.black.withAlphaComponent(0.035)
+            } else if model.mine {
                 highlight = UIColor.white.withAlphaComponent(dark ? 0.10 : 0.13)
                 shade = UIColor.black.withAlphaComponent(dark ? 0.06 : 0.03)
             } else if dark {
@@ -2095,7 +2226,12 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         let paragraph = NSMutableParagraphStyle()
         paragraph.alignment = .center
         paragraph.lineSpacing = 1.5
-        let palette = patPalette(on: background)
+        let palette = ChatTheme.usesClearGlass
+            ? (
+                ink: UIColor(hex: 0x0A0B0C),
+                accent: UIColor(hex: 0x0A0B0C)
+            )
+            : patPalette(on: background)
         let baseColor: UIColor = pat ? palette.ink : .secondaryLabel
         let attributed = NSMutableAttributedString(
             string: text,

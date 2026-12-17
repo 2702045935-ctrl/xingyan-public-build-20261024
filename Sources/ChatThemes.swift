@@ -3,6 +3,7 @@ import UIKit
 
 enum ChatAppearancePreset: String, CaseIterable, Identifiable {
     case whatsapp
+    case liquidGlass
     case aurora
     case porcelain
     case olive
@@ -22,6 +23,7 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .whatsapp: return Tr("黑白")
+        case .liquidGlass: return Tr("液态玻璃")
         case .aurora: return Tr("极光")
         case .porcelain: return Tr("瓷釉")
         case .olive: return Tr("橄榄墨")
@@ -41,6 +43,7 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
     var subtitle: String {
         switch self {
         case .whatsapp: return Tr("原生黑白画布与绿色收发层级")
+        case .liquidGlass: return Tr("无色全透明玻璃气泡，与输入框同源")
         case .aurora: return Tr("青绿流光与深空紫，浅深都有玻璃层次")
         case .porcelain: return Tr("冷白瓷面与石墨气泡，克制的系统级层次")
         case .olive: return Tr("低饱和橄榄与象牙纸感，深浅都安静")
@@ -60,6 +63,7 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .whatsapp: return "message.fill"
+        case .liquidGlass: return "drop.fill"
         case .aurora: return "sparkles"
         case .porcelain: return "circle.hexagongrid.fill"
         case .olive: return "leaf.circle.fill"
@@ -79,6 +83,7 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
     var mine: Color {
         switch self {
         case .whatsapp: return Color.dyn(0xFFD60A, 0xFFD60A)
+        case .liquidGlass: return .clear
         case .aurora: return Color.dyn(0x0B7A78, 0x147C73)
         case .porcelain: return Color.dyn(0x2C3338, 0x4A555E)
         case .olive: return Color.dyn(0x5E6A3D, 0x4F5A32)
@@ -98,6 +103,7 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
     var mineInk: Color {
         switch self {
         case .whatsapp: return Color.dyn(0x151515, 0x151515)
+        case .liquidGlass: return Color(hex: 0x0A0B0C)
         default: return Color.dyn(0xF7F9F6, 0xEDF1EE)
         }
     }
@@ -105,6 +111,7 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
     var mineSecondaryInk: Color {
         switch self {
         case .whatsapp: return Color.dyn(0x5B4D00, 0x5B4D00)
+        case .liquidGlass: return Color(hex: 0x111315).opacity(0.58)
         default: return Color.dyn(0xD8F5EC, 0xE3EAE6)
         }
     }
@@ -112,6 +119,7 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
     var other: Color {
         switch self {
         case .whatsapp: return Color.dyn(0xF5F5F8, 0x242628)
+        case .liquidGlass: return .clear
         case .aurora: return Color.dyn(0xFFFFFF, 0x172426)
         case .porcelain: return Color.dyn(0xFFFFFF, 0x2A3035)
         case .olive: return Color.dyn(0xFFFEFA, 0x23261E)
@@ -131,6 +139,7 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
     var canvas: Color {
         switch self {
         case .whatsapp: return Color.dyn(0xFFFFFF, 0x151517)
+        case .liquidGlass: return Color(hex: 0xF1F4F2)
         case .aurora: return Color.dyn(0xF1F8F7, 0x191919)
         case .porcelain: return Color.dyn(0xF1F3F4, 0x191919)
         case .olive: return Color.dyn(0xF4F3EC, 0x191919)
@@ -150,6 +159,7 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
     var panel: Color {
         switch self {
         case .whatsapp: return Color.dyn(0xF0F2F5, 0x1C1C1E)
+        case .liquidGlass: return Color(hex: 0xF5F7F6)
         case .aurora: return Color.dyn(0xE7F1F0, 0x111A1B)
         case .porcelain: return Color.dyn(0xE8ECEE, 0x17191B)
         case .olive: return Color.dyn(0xEAE9E0, 0x171A12)
@@ -169,6 +179,7 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
     var previewBackground: Color {
         switch self {
         case .whatsapp: return Color.dyn(0xF1EADF, 0x151517)
+        case .liquidGlass: return Color(hex: 0xEEF3F1)
         case .aurora: return Color.dyn(0xEEF6F3, 0x171D1B)
         case .porcelain: return Color.dyn(0xF2F4F5, 0x17191B)
         case .olive: return Color.dyn(0xF1F0E7, 0x191B15)
@@ -186,46 +197,65 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
     }
 
     var otherInk: Color {
-        Color.dyn(0x17201C, 0xF2F6F3)
+        self == .liquidGlass
+            ? Color(hex: 0x0A0B0C)
+            : Color.dyn(0x17201C, 0xF2F6F3)
     }
 
     var otherSecondaryInk: Color {
-        Color.dyn(0x66706A, 0xB8C1BC)
+        self == .liquidGlass
+            ? Color(hex: 0x111315).opacity(0.58)
+            : Color.dyn(0x66706A, 0xB8C1BC)
     }
 
     var panelInk: Color {
-        Color.dyn(0x303934, 0xE7ECE8)
+        self == .liquidGlass
+            ? Color(hex: 0x0A0B0C)
+            : Color.dyn(0x303934, 0xE7ECE8)
     }
 
     var panelSecondaryInk: Color {
-        Color.dyn(0x72767D, 0x9EA7A2)
+        self == .liquidGlass
+            ? Color(hex: 0x111315).opacity(0.58)
+            : Color.dyn(0x72767D, 0x9EA7A2)
     }
 
     var selectionInk: Color {
-        Color.dyn(0x1D5D50, 0x79D9BE)
+        self == .liquidGlass
+            ? Color(hex: 0x0A0B0C)
+            : Color.dyn(0x1D5D50, 0x79D9BE)
     }
 
     var previewBorder: Color {
-        Color.dyn(0x18221D, 0xE9F0EC)
+        self == .liquidGlass
+            ? Color.black.opacity(0.10)
+            : Color.dyn(0x18221D, 0xE9F0EC)
     }
 
     var bubbleBorder: Color {
-        Color.dyn(0x9AA59F, 0x8D9691)
+        self == .liquidGlass
+            ? Color.white.opacity(0.66)
+            : Color.dyn(0x9AA59F, 0x8D9691)
     }
 
     var bubbleSheen: Color {
         switch self {
         case .whatsapp: return Color.dyn(0x151515, 0x151515)
+        case .liquidGlass: return Color.dyn(0xFFFFFF, 0xFFFFFF)
         default: return Color.dyn(0xFFFFFF, 0xFFFFFF)
         }
     }
 
     var previewMessageInk: Color {
-        Color.dyn(0x17201C, 0xF2F6F3)
+        self == .liquidGlass
+            ? Color(hex: 0x0A0B0C)
+            : Color.dyn(0x17201C, 0xF2F6F3)
     }
 
     var previewTimeInk: Color {
-        Color.dyn(0x707873, 0x9BA39E)
+        self == .liquidGlass
+            ? Color(hex: 0x151719).opacity(0.56)
+            : Color.dyn(0x707873, 0x9BA39E)
     }
 
     var isDarkPreview: Bool {
@@ -592,8 +622,20 @@ private struct ChatThemeHeroCard: View {
 
     private func swatch(_ title: String, _ color: Color) -> some View {
         HStack(spacing: 6) {
-            Circle()
-                .fill(color)
+            Group {
+                if preset == .liquidGlass {
+                    NativeMediaGlassSurface(
+                        shape: AnyShape(Circle()),
+                        showsEdge: true,
+                        clear: true,
+                        tint: nil,
+                        liquid: true
+                    )
+                    .environment(\.colorScheme, .light)
+                } else {
+                    Circle().fill(color)
+                }
+            }
                 .frame(width: 12, height: 12)
                 .overlay(Circle().stroke(Color.primary.opacity(0.10), lineWidth: 0.5))
             Text(title)
@@ -616,7 +658,9 @@ private struct ChatThemePreviewChat: View {
                     Image(systemName: "chevron.left")
                         .font(.system(size: 12, weight: .semibold))
                     Circle()
-                        .fill(preset.other)
+                        .fill(preset == .liquidGlass
+                              ? Color.white.opacity(0.34)
+                              : preset.other)
                         .frame(width: 27, height: 27)
                         .overlay {
                             Image(systemName: "person.fill")
@@ -649,7 +693,9 @@ private struct ChatThemePreviewChat: View {
 
                     HStack(alignment: .bottom, spacing: 7) {
                         Circle()
-                            .fill(preset.other)
+                            .fill(preset == .liquidGlass
+                                  ? Color.white.opacity(0.34)
+                                  : preset.other)
                             .frame(width: 25, height: 25)
                             .overlay {
                                 Image(systemName: "person.fill")
@@ -685,7 +731,9 @@ private struct ChatThemePreviewChat: View {
                         .foregroundStyle(preset.panelSecondaryInk)
                     Spacer()
                     Circle()
-                        .fill(preset.mine)
+                        .fill(preset == .liquidGlass
+                              ? Color(hex: 0x111314)
+                              : preset.mine)
                         .frame(width: 26, height: 26)
                         .overlay {
                             Image(systemName: "arrow.up")
@@ -697,10 +745,27 @@ private struct ChatThemePreviewChat: View {
                 .foregroundStyle(preset.panelInk)
                 .padding(.horizontal, 12)
                 .frame(height: 42)
-                .background(
-                    preset.panel.opacity(0.92),
-                    in: RoundedRectangle(cornerRadius: 18, style: .continuous)
-                )
+                .background {
+                    if preset == .liquidGlass {
+                        NativeMediaGlassSurface(
+                            shape: AnyShape(
+                                RoundedRectangle(
+                                    cornerRadius: 18,
+                                    style: .continuous
+                                )
+                            ),
+                            interactive: true,
+                            showsEdge: true,
+                            clear: true,
+                            tint: nil,
+                            liquid: true
+                        )
+                        .environment(\.colorScheme, .light)
+                    } else {
+                        RoundedRectangle(cornerRadius: 18, style: .continuous)
+                            .fill(preset.panel.opacity(0.92))
+                    }
+                }
                 .overlay {
                     RoundedRectangle(cornerRadius: 18, style: .continuous)
                         .stroke(preset.previewBorder.opacity(0.08), lineWidth: 0.5)
@@ -725,13 +790,34 @@ private struct ChatThemePreviewChat: View {
         .foregroundStyle(ink)
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
-        .background(fill, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .stroke(
-                    (mine ? preset.bubbleSheen.opacity(0.10) : preset.bubbleBorder.opacity(0.20)),
-                    lineWidth: 0.5
+        .background {
+            if preset == .liquidGlass {
+                NativeMediaGlassSurface(
+                    shape: AnyShape(
+                        RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    ),
+                    interactive: false,
+                    showsEdge: true,
+                    clear: true,
+                    tint: nil,
+                    liquid: true
                 )
+                .environment(\.colorScheme, .light)
+            } else {
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .fill(fill)
+            }
+        }
+        .overlay {
+            if preset != .liquidGlass {
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .stroke(
+                        (mine
+                            ? preset.bubbleSheen.opacity(0.10)
+                            : preset.bubbleBorder.opacity(0.20)),
+                        lineWidth: 0.5
+                    )
+            }
         }
     }
 }
@@ -748,7 +834,9 @@ private struct ChatThemeMiniature: View {
                     Image(systemName: "chevron.left")
                         .font(.system(size: 5.5, weight: .semibold))
                     Circle()
-                        .fill(preset.other)
+                        .fill(preset == .liquidGlass
+                              ? Color.white.opacity(0.28)
+                              : preset.other)
                         .frame(width: 10, height: 10)
                     RoundedRectangle(cornerRadius: 2, style: .continuous)
                         .fill(preset.previewMessageInk.opacity(0.52))
@@ -767,10 +855,14 @@ private struct ChatThemeMiniature: View {
 
                     HStack(alignment: .bottom, spacing: 3) {
                         Circle()
-                            .fill(preset.other)
+                            .fill(preset == .liquidGlass
+                                  ? Color.white.opacity(0.28)
+                                  : preset.other)
                             .frame(width: 8, height: 8)
                         RoundedRectangle(cornerRadius: 4, style: .continuous)
-                            .fill(preset.other)
+                            .fill(preset == .liquidGlass
+                                  ? Color.white.opacity(0.24)
+                                  : preset.other)
                             .frame(width: 31, height: 15)
                             .overlay {
                                 RoundedRectangle(cornerRadius: 4, style: .continuous)
@@ -782,7 +874,9 @@ private struct ChatThemeMiniature: View {
                     HStack {
                         Spacer(minLength: 12)
                         RoundedRectangle(cornerRadius: 4, style: .continuous)
-                            .fill(preset.mine)
+                            .fill(preset == .liquidGlass
+                                  ? Color.white.opacity(0.22)
+                                  : preset.mine)
                             .frame(width: 33, height: 15)
                             .overlay {
                                 RoundedRectangle(cornerRadius: 4, style: .continuous)
@@ -799,7 +893,9 @@ private struct ChatThemeMiniature: View {
                     RoundedRectangle(cornerRadius: 5, style: .continuous)
                         .fill(preset.panel)
                     Circle()
-                        .fill(preset.mine)
+                        .fill(preset == .liquidGlass
+                              ? Color(hex: 0x111314)
+                              : preset.mine)
                         .frame(width: 10, height: 10)
                 }
                 .frame(height: 16)

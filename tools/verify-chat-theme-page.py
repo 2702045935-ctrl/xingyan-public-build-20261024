@@ -5,6 +5,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 THEME = (ROOT / "Sources" / "ChatThemes.swift").read_text(encoding="utf-8")
 SCENE = (ROOT / "Sources" / "ChatWallpaperEffect.swift").read_text(encoding="utf-8")
+CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+CELL = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(
+    encoding="utf-8"
+)
+PANELS = (ROOT / "Sources" / "Panels.swift").read_text(encoding="utf-8")
 BACKGROUND = (ROOT / "Sources" / "ChatBackgroundSheet.swift").read_text(
     encoding="utf-8"
 )
@@ -83,6 +88,43 @@ for raw, title, scene in (
         and scene in SCENE,
         f"dual light/dark premium theme is incomplete: {raw}",
     )
+require(
+    "case liquidGlass" in THEME
+    and 'case .liquidGlass: return Tr("液态玻璃")' in THEME
+    and "case .liquidGlass: return .clear" in THEME
+    and "case .liquidGlass: return Color(hex: 0x0A0B0C)" in THEME
+    and "case .liquidGlass: return Color(hex: 0xF1F4F2)" in THEME
+    and "case .liquidGlass:\n            liquidGlassScene(size: size)" in SCENE
+    and "private func liquidGlassScene(size: CGSize) -> some View" in SCENE
+    and "scheme == .dark && preset != .liquidGlass" in SCENE
+    and "static var usesClearGlass: Bool { preset == .liquidGlass }" in CHAT
+    and "NativeMediaGlassSurface(\n                    shape: AnyShape(\n                        BubbleShape("
+    in CHAT,
+    "the liquid-glass theme must be achromatic and fully transparent while "
+    "keeping black ink and its own clear fixed-light canvas",
+)
+require(
+    "private let bubbleGlassView = UIVisualEffectView(effect: nil)" in CELL
+    and "private var bubbleShowsGlass = false" in CELL
+    and "private func applyBubbleGlass(" in CELL
+    and "bubbleGlassView.effect = nativeSystemGlassEffect(" in CELL
+    and "clear: true,\n                tint: nil,\n                liquid: true"
+    in CELL
+    and "bubbleLayer.fillColor = UIColor.clear.cgColor" in CELL
+    and "let glassActive = ChatTheme.usesClearGlass && bubbleShowsGlass" in CELL
+    and "let alreadyConfigured = bubbleShowsGlass" in CELL,
+    "every native message bubble must reuse one native clear-glass effect "
+    "from the shared glass kernel without per-frame blur work",
+)
+require(
+    "liquidGlassTheme" in PANELS
+    and "chatTheme.selected() == .liquidGlass" in PANELS
+    and "tint: liquidGlassTheme\n                ? nil" in PANELS
+    and ".environment(\\.colorScheme, liquidGlassTheme ? .light : scheme)"
+    in PANELS,
+    "composer, emoji and plus glass must use the same untinted clear material "
+    "when the liquid-glass theme is active",
+)
 require(
     "python3 tools/verify-chat-theme-page.py" in WORKFLOW,
     "the rebuilt theme page must stay in the iOS gate",
