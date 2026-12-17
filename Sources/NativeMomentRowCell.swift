@@ -60,20 +60,39 @@ final class NativeMomentImageStore {
                 await MainActor.run { completion(cached) }
                 return
             }
-            guard let url = API.shared.assetURL(normalized) else {
-                await MainActor.run { completion(nil) }
-                return
-            }
-            guard let data = try? await API.shared.assetData(url),
-                  let full = UIImage(data: data) else {
-                await MainActor.run { completion(nil) }
-                return
-            }
-            let image = full.momentResized(maxSide: maxSide)
-            ImageStore.shared.diskWrite(key, data)
-            if let image {
+            // Local-first moments can still point at a staged file while the
+            // background upload is in flight. Decode that file before touching
+            // the network, then fall through to the shared loader which knows
+            // data URLs and every legacy media origin.
+            let localURL: URL? = {
+                if let url = URL(string: normalized), url.isFileURL {
+                    return url
+                }
+                if normalized.hasPrefix("/"),
+                   FileManager.default.fileExists(atPath: normalized) {
+                    return URL(fileURLWithPath: normalized)
+                }
+                return nil
+            }()
+            if let localURL,
+               let data = try? Data(contentsOf: localURL),
+               let full = UIImage(data: data) {
+                let image = full.momentResized(maxSide: maxSide) ?? full
+                ImageStore.shared.diskWrite(key, data)
                 ImageStore.shared.put(key, image)
+                ImageStore.shared.put(normalized, image)
+                await MainActor.run { completion(image) }
+                return
             }
+            guard let loaded = await ImageStore.shared.loadImage(
+                normalized,
+                maxSide: maxSide
+            ) else {
+                await MainActor.run { completion(nil) }
+                return
+            }
+            let image = loaded.momentResized(maxSide: maxSide) ?? loaded
+            ImageStore.shared.put(key, image)
             await MainActor.run { completion(image) }
         }
     }

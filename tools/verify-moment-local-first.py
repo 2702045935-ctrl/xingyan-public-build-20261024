@@ -51,6 +51,9 @@ require(
 require(
     "func persist(path: String, data: Data, maxSide: CGFloat = 1440)" in CELL
     and "ImageStore.shared.diskRead(rawKey)" in CELL
+    and "let localURL: URL? = {" in CELL
+    and "if let url = URL(string: normalized), url.isFileURL" in CELL
+    and "await ImageStore.shared.loadImage(" in CELL
     and "NativeMomentImageStore.shared.persist(\n                            path: r.url" in DISCOVER
     and "NativeMomentImageStore.shared.persist(\n                                path: cp" in DISCOVER,
     "published image and video-cover paths must stay available from local disk "
