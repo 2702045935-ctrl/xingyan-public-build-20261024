@@ -7260,11 +7260,19 @@ struct ChatDetailView: View {
             }
             persistOutboxAfterFrame()
         }
-        for pending in outbox {
+        for index in outbox.indices {
+            let pending = outbox[index]
             if let payload = PendingMediaPayload(json: pending.content) {
                 registerTransferJob(pending, payload: payload)
             }
+            if let phase = center.job(pending.id)?.phase,
+               !phase.isActive,
+               pending.sending {
+                outbox[index].sending = false
+                changed = true
+            }
         }
+        if changed { persistOutboxAfterFrame() }
         for id in center.takePendingResumeIDs(for: chat.id) {
             resumePendingTransfer(id)
         }

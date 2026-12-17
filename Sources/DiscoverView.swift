@@ -2813,7 +2813,13 @@ struct MomentsView: View {
 
             if isPublicMomentFeed && feedScope == .nearby {
                 nearbyFeedBanner
-                    .padding(.top, L.navH + 6)
+                    .padding(
+                        .top,
+                        L.navH + 6
+                            + (solid && !momentTimeMarks.isEmpty
+                                ? MomentTimeCompass.height
+                                : 0)
+                    )
                     .padding(.horizontal, 12)
                     .frame(maxHeight: .infinity, alignment: .top)
                     .zIndex(26)
@@ -2911,6 +2917,9 @@ struct MomentsView: View {
         }
         .sheet(item: $commentsSheet) { moment in
             MomentCommentsSheet(moment: moment) {
+                if feedScope == .nearby {
+                    recordMomentFeedback("comment", moment: moment)
+                }
                 Task { await reload() }
             }
             .environmentObject(app)

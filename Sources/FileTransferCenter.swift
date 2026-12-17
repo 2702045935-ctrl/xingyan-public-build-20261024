@@ -866,6 +866,7 @@ struct FileTransferCenterView: View {
                 Button {
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
                     center.requestResume(job.id)
+                    center.acknowledgeResume(job.id)
                     onOpenChat(job.chatId)
                 } label: {
                     Label(

@@ -93,6 +93,7 @@ struct FullScreenComposerView: View {
     @State private var chromeVisible = true
     @State private var chromeTask: Task<Void, Never>?
     @State private var pull = CGFloat.zero
+    @State private var sendDragActive = false
 
     private var trimmed: String {
         text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -272,59 +273,60 @@ struct FullScreenComposerView: View {
 
     private var sendButton: some View {
         let progress = pullProgress
-        return Button {
-            guard !trimmed.isEmpty else { return }
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
-            onSend()
-        } label: {
-            ZStack {
-                Circle()
-                    .trim(from: 0, to: max(0.001, progress))
-                    .stroke(
-                        tint,
-                        style: StrokeStyle(
-                            lineWidth: 2.6,
-                            lineCap: .round
-                        )
+        return ZStack {
+            Circle()
+                .trim(from: 0, to: max(0.001, progress))
+                .stroke(
+                    tint,
+                    style: StrokeStyle(
+                        lineWidth: 2.6,
+                        lineCap: .round
                     )
-                    .rotationEffect(.degrees(-90))
-                    .opacity(progress > 0.01 ? 1 : 0)
+                )
+                .rotationEffect(.degrees(-90))
+                .opacity(progress > 0.01 ? 1 : 0)
 
-                Circle()
-                    .fill(
-                        LinearGradient(
-                            colors: isSendArmed
-                                ? [Color(hex: 0x3DDC74), C.green]
-                                : [tint.opacity(0.94), tint],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
+            Circle()
+                .fill(
+                    LinearGradient(
+                        colors: isSendArmed
+                            ? [Color(hex: 0x3DDC74), C.green]
+                            : [tint.opacity(0.94), tint],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
                     )
-                    .frame(width: 38, height: 38)
-                    .overlay {
-                        Image(systemName: isSendArmed
-                              ? "checkmark"
-                              : "arrow.up")
-                            .font(.system(size: 15, weight: .bold))
-                            .foregroundStyle(.white)
-                    }
-                    .scaleEffect(1 + progress * 0.10)
-                    .shadow(
-                        color: tint.opacity(0.30),
-                        radius: 6,
-                        y: 3
-                    )
-            }
-            .frame(width: 46, height: 46)
-            .contentShape(Circle())
+                )
+                .frame(width: 38, height: 38)
+                .overlay {
+                    Image(systemName: isSendArmed
+                          ? "checkmark"
+                          : "arrow.up")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(.white)
+                }
+                .scaleEffect(1 + progress * 0.10)
+                .shadow(
+                    color: tint.opacity(0.30),
+                    radius: 6,
+                    y: 3
+                )
         }
-        .buttonStyle(.plain)
-        .disabled(trimmed.isEmpty)
+        .frame(width: 46, height: 46)
+        .contentShape(Circle())
+        .allowsHitTesting(!trimmed.isEmpty)
         .opacity(trimmed.isEmpty ? 0.36 : 1)
-        .simultaneousGesture(
-            DragGesture(minimumDistance: 8)
+        .gesture(
+            DragGesture(minimumDistance: 0)
                 .onChanged { value in
-                    guard value.translation.height < 0 else { return }
+                    let movement = max(
+                        abs(value.translation.width),
+                        abs(value.translation.height)
+                    )
+                    if movement > 7 {
+                        sendDragActive = true
+                    }
+                    guard sendDragActive,
+                          value.translation.height < 0 else { return }
                     let next = min(64, -value.translation.height)
                     if next >= 43, pull < 43 {
                         UIImpactFeedbackGenerator(style: .medium)
@@ -332,8 +334,11 @@ struct FullScreenComposerView: View {
                     }
                     pull = next
                 }
-                .onEnded { _ in
-                    let shouldSend = isSendArmed && !trimmed.isEmpty
+                .onEnded { value in
+                    let wasPull = sendDragActive && isSendArmed
+                    let wasTap = !sendDragActive
+                        && abs(value.translation.width) < 8
+                        && abs(value.translation.height) < 8
                     withAnimation(
                         reduceMotion
                             ? nil
@@ -344,15 +349,30 @@ struct FullScreenComposerView: View {
                     ) {
                         pull = 0
                     }
-                    if shouldSend {
-                        UIImpactFeedbackGenerator(style: .medium)
-                            .impactOccurred()
-                        onSend()
+                    sendDragActive = false
+                    if wasPull {
+                        sendNow(strongHaptic: true)
+                    } else if wasTap {
+                        sendNow(strongHaptic: false)
                     }
                 }
         )
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(Tr("发送"))
         .accessibilityHint(Tr("点按发送，或上拉发送"))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction {
+            sendNow(strongHaptic: false)
+        }
+    }
+
+    private func sendNow(strongHaptic: Bool) {
+        guard !trimmed.isEmpty else { return }
+        let generator = UIImpactFeedbackGenerator(
+            style: strongHaptic ? .medium : .light
+        )
+        generator.impactOccurred(intensity: strongHaptic ? 0.90 : 0.72)
+        onSend()
     }
 
     private func handleScroll() {

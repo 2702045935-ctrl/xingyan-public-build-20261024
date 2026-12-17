@@ -35,7 +35,9 @@ require(
     and "private func handleScroll()" in FIELD
     and "chromeVisible = false" in FIELD
     and "private var sendButton: some View" in FIELD
-    and "DragGesture(minimumDistance: 8)" in FIELD
+    and "DragGesture(minimumDistance: 0)" in FIELD
+    and "private func sendNow(strongHaptic: Bool)" in FIELD
+    and "sendDragActive" in FIELD
     and "private var isSendArmed: Bool" in FIELD
     and "onTapBounce: onTapBounce" in FIELD
     and "private var editorShape: RoundedRectangle" in FIELD
