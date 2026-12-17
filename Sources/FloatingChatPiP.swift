@@ -47,13 +47,24 @@ struct FloatingChatPiP: View {
                     expandedToFull = false
                     expandedDragTranslation = 0
                     dragOffset = .zero
+                } else {
+                    resetSplitForPresentation()
                 }
             }
             .onChange(of: app.floatingChat?.id) { _ in
-                expandedToFull = false
-                expandedDragTranslation = 0
-                dragOffset = .zero
+                resetSplitForPresentation()
             }
+        }
+    }
+
+    private func resetSplitForPresentation() {
+        var transaction = Transaction(animation: nil)
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            expandedToFull = false
+            expandedDragTranslation = 0
+            dragOffset = .zero
+            splitFraction = 0.5
         }
     }
 
@@ -351,9 +362,11 @@ struct FloatingChatPiP: View {
             840,
             max(240, available - topClearance)
         )
+        // The default 50/50 split must remain truly equal even in landscape,
+        // where a large fixed minimum used to push the lower pane past half.
         let minimum = min(
-            max(220, available * 0.28),
-            max(160, full - 80)
+            max(160, available * 0.24),
+            max(120, full * 0.5)
         )
         let fraction = min(1, max(0.28, CGFloat(splitFraction)))
         let split = min(full, max(minimum, available * fraction))

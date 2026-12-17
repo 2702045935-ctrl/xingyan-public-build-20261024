@@ -113,6 +113,16 @@ require(
     "ratio, full-height drag and pull-down minimize",
 )
 require(
+    "private func resetSplitForPresentation()" in FLOATING
+    and "splitFraction = 0.5" in FLOATING
+    and "let minimum = min(\n"
+        "            max(160, available * 0.24),\n"
+        "            max(120, full * 0.5)\n"
+        "        )" in FLOATING,
+    "each notification split must enter at an equal 50/50 top/bottom ratio "
+    "in both portrait and landscape before the user drags it",
+)
+require(
     "if let cached = app.chats.first(where: { $0.id == chatId })" in MAIN
     and "app.presentFloatingChat(cached)\n                    return" in MAIN
     and MAIN.index("app.presentFloatingChat(cached)")
