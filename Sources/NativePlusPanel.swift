@@ -97,6 +97,14 @@ struct NativePlusAlbumPicker: UIViewControllerRepresentable {
         let picker = PHPickerViewController(configuration: configuration)
         picker.delegate = context.coordinator
         picker.view.backgroundColor = .clear
+        Self.makeSeamless(picker.view)
+        DispatchQueue.main.async { [weak view = picker.view] in
+            Self.makeSeamless(view)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.20) {
+            [weak view = picker.view] in
+            Self.makeSeamless(view)
+        }
         return picker
     }
 
@@ -104,6 +112,27 @@ struct NativePlusAlbumPicker: UIViewControllerRepresentable {
                                 context: Context) {
         context.coordinator.onPick = onPick
         context.coordinator.onCancel = onCancel
+        Self.makeSeamless(controller.view)
+    }
+
+    private static func makeSeamless(_ root: UIView?) {
+        guard let root else { return }
+        func clear(_ view: UIView) {
+            let name = String(describing: type(of: view))
+            if view === root
+                || view is UIScrollView
+                || name.contains("CollectionView")
+                || name.contains("ScrollView") {
+                view.backgroundColor = .clear
+                view.isOpaque = false
+                view.layer.isOpaque = false
+                if let collection = view as? UICollectionView {
+                    collection.backgroundView = nil
+                }
+            }
+            view.subviews.forEach(clear)
+        }
+        clear(root)
     }
 
     final class Coordinator: NSObject, PHPickerViewControllerDelegate {
@@ -244,7 +273,7 @@ final class NativePlusPanelView: UIView, UICollectionViewDataSource, UICollectio
         dots.spacing = L.v(5, 1.6, 7)
         addSubview(dots)
 
-        hairline.backgroundColor = UIColor(C.hairline)
+        hairline.backgroundColor = UIColor(C.hairline).withAlphaComponent(0.55)
         addSubview(hairline)
     }
 
@@ -265,9 +294,9 @@ final class NativePlusPanelView: UIView, UICollectionViewDataSource, UICollectio
     override func layoutSubviews() {
         super.layoutSubviews()
         hairline.frame = CGRect(
-            x: 0,
+            x: 18,
             y: max(0, bounds.height - 0.5),
-            width: bounds.width,
+            width: max(0, bounds.width - 36),
             height: 0.5
         )
         let dotsHeight = L.v(22, 6, 26)

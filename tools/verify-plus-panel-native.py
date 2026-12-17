@@ -45,6 +45,10 @@ require(
     and "provider.loadDataRepresentation(forTypeIdentifier: type)" in NATIVE_PLUS
     and "RemoteImage.downsampled(" in NATIVE_PLUS
     and "maxSide: 2400" in NATIVE_PLUS
+    and "Self.makeSeamless(picker.view)" in NATIVE_PLUS
+    and "view is UIScrollView" in NATIVE_PLUS
+    and "collection.backgroundView = nil" in NATIVE_PLUS
+    and "picker.view.backgroundColor = .clear" in NATIVE_PLUS
     and "onCancel: { dismiss() }" in NATIVE_PLUS
     and "struct PlusDrawerPresentationModifier" in NATIVE_PLUS
     and ".presentationDetents([.fraction(0.44), .large])" in NATIVE_PLUS
