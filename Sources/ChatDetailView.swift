@@ -5033,6 +5033,7 @@ struct ChatDetailView: View {
             if isJumpingToSearchResult { return }
             seedUnreadMessageIDsIfNeeded()
             backfillVoiceText()
+            prefetchRecentChatMedia()
             if initialOpenSettling {
                 return
             }
