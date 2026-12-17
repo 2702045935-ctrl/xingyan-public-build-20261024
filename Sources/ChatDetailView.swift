@@ -50,6 +50,29 @@ private struct ChatTypingDots: View {
     }
 }
 
+private struct VoiceRecorderMeterView: View {
+    @ObservedObject var meter: VoiceRecorderMeter
+    let active: Bool
+    let tint: Color
+    let waveWidth: CGFloat
+    let waveHeight: CGFloat
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Circle()
+                .fill(tint)
+                .frame(width: 8, height: 8)
+                .scaleEffect(1 + min(0.22, meter.level * 0.22))
+                .animation(
+                    .easeOut(duration: 0.10),
+                    value: meter.level
+                )
+            InlineVoiceWave(level: meter.level, active: active)
+                .frame(width: waveWidth, height: waveHeight)
+        }
+    }
+}
+
 private final class ImageUploadProgress: @unchecked Sendable {
     private let lock = NSLock()
     private var values: [Double]
@@ -2812,7 +2835,7 @@ struct ChatDetailView: View {
     @Namespace private var composerMorph
     @State private var sendAfterFullComposer = false
     @StateObject private var composerBridge = ChatComposerBridge()
-    @ObservedObject private var recentPhotos = RecentPhotoStore.shared
+    private let recentPhotos = RecentPhotoStore.shared
     @ObservedObject private var realtime = Realtime.shared
     @State private var lastRealtimeEventTick = 0
     @State private var stickerEffectPlayback: StickerEffectPlayback?
@@ -2896,7 +2919,8 @@ struct ChatDetailView: View {
     @State private var sendingFileClientId = ""
     @State private var sendingFileTransfer = FileTransferState()
     @State private var voiceMode = false
-    @ObservedObject private var voicePlayer = VoicePlayer.shared
+    private let voicePlayer = VoicePlayer.shared
+    @State private var voicePlayingID = ""
     @State private var pendingVoiceURL: URL?
     @State private var pendingVoiceSeconds = 0
     @State private var pendingVoiceWaveform: [CGFloat] = []
@@ -4231,6 +4255,11 @@ struct ChatDetailView: View {
             resetUnblockConfirmation()
         }
         .onChange(of: panel) { _ in pinToBottomSoon() }
+        .onReceive(voicePlayer.$playingID) { id in
+            if voicePlayingID != id {
+                voicePlayingID = id
+            }
+        }
 
         .overlay(alignment: .top) {
             AnyView(VStack(spacing: 0) {
@@ -4507,7 +4536,6 @@ struct ChatDetailView: View {
                     )
                     .zIndex(0)
                     .allowsHitTesting(!plusButtonDragging)
-                    .transition(.opacity)
                 }
 
                 AnyView(Group {
@@ -5649,7 +5677,7 @@ struct ChatDetailView: View {
                 senderNameFor(message),
                 senderAvatarFor(message),
                 deliveryState(for: message).accessibilityText,
-                voicePlayer.playingID == message.id ? "voice-playing" : "",
+                voicePlayingID == message.id ? "voice-playing" : "",
                 backgroundPath,
                 ChatTheme.preset.rawValue,
                 Lang.code,
@@ -5960,7 +5988,7 @@ struct ChatDetailView: View {
             : ""
         model.asrBusy = asrBusy.contains(message.id)
         model.asrText = asrCache[message.id] ?? ""
-        model.voicePlaying = voicePlayer.playingID == message.id
+        model.voicePlaying = voicePlayingID == message.id
         model.mentionedNames = message.mentions?.compactMap { id in
             app.contact(for: id)?.nickname
                 ?? app.contact(for: id)?.username
@@ -7222,7 +7250,7 @@ struct ChatDetailView: View {
         let fields = pendingAudioFields(pending.content)
         let seconds = max(1, fields.seconds)
         let previewID = "pending-" + pending.id
-        let playing = voicePlayer.playingID == previewID
+        let playing = voicePlayingID == previewID
         let width = min(
             ChatFeedMetrics.maxBubbleWidth,
             min(220, 82 + min(CGFloat(seconds), 60) * 2.1)
@@ -9140,40 +9168,13 @@ struct ChatDetailView: View {
 
     private func presentComposerPlusDrawer() {
         showPlusDrawer = true
-        plusDrawerMotion.height = 0
-        DispatchQueue.main.async {
-            withAnimation(
-                reduceMotion
-                    ? nil
-                    : .interactiveSpring(
-                        response: 0.44,
-                        dampingFraction: 0.88,
-                        blendDuration: 0.05
-                    )
-            ) {
-                plusDrawerMotion.height = plusDrawerRestingHeight
-            }
-        }
+        plusDrawerMotion.prepareToPresent()
     }
 
     private func closeComposerPlusDrawer(runPending: Bool) {
         plusButtonDragging = false
-        let delay = reduceMotion ? 0.02 : 0.32
-        withAnimation(
-            reduceMotion
-                ? nil
-                : .interactiveSpring(
-                    response: 0.34,
-                    dampingFraction: 0.90,
-                    blendDuration: 0.04
-                )
-        ) {
-            plusDrawerMotion.height = 0
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-            if plusDrawerMotion.height < 1 {
-                showPlusDrawer = false
-            }
+        plusDrawerMotion.requestDismiss {
+            showPlusDrawer = false
             if runPending {
                 runPendingPlusDrawerAction()
             }
@@ -9281,6 +9282,7 @@ struct ChatDetailView: View {
         focused = false
         showPlusDrawer = true
         plusDrawerMotion.height = 0
+        plusDrawerMotion.beginExternalPull()
     }
 
     private func updateComposerPlusPull(
@@ -9288,10 +9290,10 @@ struct ChatDetailView: View {
         velocity: CGFloat
     ) {
         guard plusButtonDragging else { return }
-        plusDrawerMotion.height = min(
+        plusDrawerMotion.setExternalPullHeight(min(
             plusDrawerRestingHeight,
             max(0, pull * 1.15)
-        )
+        ))
     }
 
     private func endComposerPlusPull(
@@ -9305,30 +9307,13 @@ struct ChatDetailView: View {
             + max(0, velocity) * 0.17
         if !cancelled, projected > plusDrawerRestingHeight * 0.38 {
             plusButtonDragging = false
-            withAnimation(
-                reduceMotion
-                    ? nil
-                    : .interactiveSpring(
-                        response: 0.42,
-                        dampingFraction: 0.88,
-                        blendDuration: 0.04
-                    )
-            ) {
-                plusDrawerMotion.height = plusDrawerRestingHeight
-            }
+            plusDrawerMotion.settleExternalPull(
+                to: plusDrawerRestingHeight,
+                heightVelocity: velocity
+            )
         } else {
-            let delay = reduceMotion ? 0.02 : 0.22
-            withAnimation(.easeOut(duration: 0.20)) {
-                plusDrawerMotion.height = 0
-            }
-            DispatchQueue.main.asyncAfter(
-                deadline: .now() + delay
-            ) {
-                if plusDrawerMotion.height < 1 {
-                    showPlusDrawer = false
-                }
-                plusButtonDragging = false
-            }
+            plusDrawerMotion.cancelExternalPull()
+            closeComposerPlusDrawer(runPending: false)
         }
     }
 
@@ -9438,7 +9423,7 @@ struct ChatDetailView: View {
                                     Button {
                                         voicePlayer.toggle(id: previewID, url: url)
                                     } label: {
-                                        Image(systemName: voicePlayer.playingID == previewID
+                                        Image(systemName: voicePlayingID == previewID
                                               ? "stop.fill" : "play.fill")
                                             .font(.system(size: 13, weight: .bold))
                                             .foregroundStyle(OrbitTheme.jadeDeep)
@@ -9447,13 +9432,13 @@ struct ChatDetailView: View {
                                     }
                                     .buttonStyle(ComposerIconButtonStyle(
                                         ink: OrbitTheme.jadeDeep,
-                                        active: voicePlayer.playingID == previewID
+                                        active: voicePlayingID == previewID
                                     ))
                                     .xHitExpansion()
 
                                     PendingVoiceWaveform(
                                         samples: pendingVoiceWaveform,
-                                        active: voicePlayer.playingID == previewID
+                                        active: voicePlayingID == previewID
                                     )
                                     .frame(width: 116, height: 24)
 
@@ -9503,15 +9488,15 @@ struct ChatDetailView: View {
                                 }
                             } else if recorder.recording {
                                 HStack(spacing: 8) {
-                                    Circle()
-                                        .fill(recorder.willCancel ? C.red : OrbitTheme.jadeDeep)
-                                        .frame(width: 8, height: 8)
-                                        .scaleEffect(1 + min(0.22, recorder.level * 0.22))
-                                        .animation(.easeOut(duration: 0.10), value: recorder.level)
-
-                                    InlineVoiceWave(level: recorder.level,
-                                                    active: !recorder.willCancel)
-                                        .frame(width: 92, height: 24)
+                                    VoiceRecorderMeterView(
+                                        meter: recorder.meter,
+                                        active: !recorder.willCancel,
+                                        tint: recorder.willCancel
+                                            ? C.red
+                                            : OrbitTheme.jadeDeep,
+                                        waveWidth: 92,
+                                        waveHeight: 24
+                                    )
 
                                     Text(String(format: "%d:%02d",
                                                 recorder.seconds / 60,
@@ -9639,12 +9624,15 @@ struct ChatDetailView: View {
                         )
                     } else if recorder.recording {
                         HStack(spacing: 9) {
-                            Circle()
-                                .fill(recorder.willCancel ? C.red : OrbitTheme.jadeDeep)
-                                .frame(width: 8, height: 8)
-                            InlineVoiceWave(level: recorder.level,
-                                            active: !recorder.willCancel)
-                                .frame(width: 76, height: 22)
+                            VoiceRecorderMeterView(
+                                meter: recorder.meter,
+                                active: !recorder.willCancel,
+                                tint: recorder.willCancel
+                                    ? C.red
+                                    : OrbitTheme.jadeDeep,
+                                waveWidth: 76,
+                                waveHeight: 22
+                            )
                             Text(String(format: "%d:%02d",
                                         recorder.seconds / 60,
                                         recorder.seconds % 60))
@@ -11692,7 +11680,7 @@ struct ChatDetailView: View {
     private func discardPendingVoice() {
         if let url = pendingVoiceURL {
             let id = "pending-\(url.lastPathComponent)"
-            if voicePlayer.playingID == id { voicePlayer.stop() }
+            if voicePlayingID == id { voicePlayer.stop() }
             try? FileManager.default.removeItem(at: url)
         }
         pendingVoiceURL = nil

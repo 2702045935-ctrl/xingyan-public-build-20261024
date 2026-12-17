@@ -3,18 +3,22 @@ import AVFoundation
 import Combine
 import UIKit
 
+final class VoiceRecorderMeter: ObservableObject {
+    @Published var level: CGFloat = 0
+}
+
 @MainActor
 final class VoiceRecorder: NSObject, ObservableObject {
     static let shared = VoiceRecorder()
 
     @Published private(set) var recording = false
     @Published private(set) var seconds = 0
-    @Published private(set) var level: CGFloat = 0
     @Published private(set) var willCancel = false
 
     @Published private(set) var willTranscribe = false
 
     let maxSeconds = 60
+    let meter = VoiceRecorderMeter()
 
     private var rec: AVAudioRecorder?
     private var ticker: Timer?
@@ -54,7 +58,7 @@ final class VoiceRecorder: NSObject, ObservableObject {
         fileURL = url
         startedAt = Date()
         seconds = 0
-        level = 0
+        meter.level = 0
         waveformSamples = []
         willCancel = false
         recording = true
@@ -72,7 +76,10 @@ final class VoiceRecorder: NSObject, ObservableObject {
 
     private func tick() {
         guard let r = rec else { return }
-        seconds = Int(Date().timeIntervalSince(startedAt))
+        let nextSeconds = Int(Date().timeIntervalSince(startedAt))
+        if seconds != nextSeconds {
+            seconds = nextSeconds
+        }
 
         if Date().timeIntervalSince(startedAt) > Double(maxSeconds) + 2 {
             CrashCatcher.note("录音", "看门狗触发：超过 \(maxSeconds + 2) 秒还在录，强制结束")
@@ -87,8 +94,11 @@ final class VoiceRecorder: NSObject, ObservableObject {
         let attack = Double(UIConfig.num("voiceOrbAttack", 0.55))
         let release = Double(UIConfig.num("voiceOrbRelease", 0.16))
         ampSmooth += (raw - ampSmooth) * (raw > ampSmooth ? attack : release)
-        level = CGFloat(max(0.04, min(1, ampSmooth)))
-        waveformSamples.append(level)
+        let nextLevel = CGFloat(max(0.04, min(1, ampSmooth)))
+        if abs(nextLevel - meter.level) > 0.004 {
+            meter.level = nextLevel
+        }
+        waveformSamples.append(meter.level)
     }
 
     var stale: Bool {
@@ -103,7 +113,7 @@ final class VoiceRecorder: NSObject, ObservableObject {
         ticker = nil
         recording = false
         seconds = 0
-        level = 0
+        meter.level = 0
         ampSmooth = 0
         waveformSamples = []
         willCancel = false
@@ -117,8 +127,12 @@ final class VoiceRecorder: NSObject, ObservableObject {
         if t != willTranscribe || c != willCancel {
             hapticLight.impactOccurred()
         }
-        willTranscribe = t
-        willCancel = c
+        if willTranscribe != t {
+            willTranscribe = t
+        }
+        if willCancel != c {
+            willCancel = c
+        }
     }
 
     func end() -> (url: URL, seconds: Int, waveform: [CGFloat])? {
@@ -134,7 +148,7 @@ final class VoiceRecorder: NSObject, ObservableObject {
         ticker?.invalidate()
         ticker = nil
         recording = false
-        level = 0
+        meter.level = 0
         ampSmooth = 0
         waveformSamples = []
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)

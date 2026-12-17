@@ -10,6 +10,9 @@ TIMELINE = (ROOT / "Sources" / "NativeChatTimeline.swift").read_text(
 NATIVE_PLUS = (ROOT / "Sources" / "NativePlusPanel.swift").read_text(
     encoding="utf-8"
 )
+NATIVE_HOST = (ROOT / "Sources" / "NativePlusDrawerHost.swift").read_text(
+    encoding="utf-8"
+)
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -27,8 +30,8 @@ require(
     and "NativeScrollEdgeElementBridge" not in CHAT
     and "NativeBottomGlassMask" not in CHAT
     and "PlusDrawerOverlay(" in CHAT
-    and "struct PlusDrawerOverlay: View" in NATIVE_PLUS
-    and "ChatPlusPanelMaterial()" in NATIVE_PLUS
+    and "struct PlusDrawerOverlay: View" in NATIVE_HOST
+    and "ChatPlusPanelMaterial()" in NATIVE_HOST
     and "ChatEmojiPanelMaterial(shape: AnyShape(shape))" in CHAT
     and "ChatPanelNativeGlassMaterial()" in CHAT,
     "chat must not apply a full page or material edge mask",

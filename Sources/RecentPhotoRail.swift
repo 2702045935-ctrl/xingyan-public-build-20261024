@@ -163,13 +163,10 @@ final class RecentPhotoStore: NSObject, ObservableObject, PHPhotoLibraryChangeOb
         let total = result.count
         guard nextAssetIndex < total else { return }
         let upper = min(total, nextAssetIndex + pageSize)
-        let range = NSRange(
-            location: nextAssetIndex,
-            length: upper - nextAssetIndex
-        )
+        let indexes = IndexSet(integersIn: nextAssetIndex..<upper)
         var page: [PHAsset] = []
-        page.reserveCapacity(range.length)
-        result.enumerateObjects(in: range, options: []) { asset, _, _ in
+        page.reserveCapacity(indexes.count)
+        result.enumerateObjects(at: indexes, options: []) { asset, _, _ in
             page.append(asset)
         }
         nextAssetIndex = upper

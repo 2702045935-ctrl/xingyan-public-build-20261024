@@ -8,6 +8,9 @@ CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 NATIVE_PLUS = (ROOT / "Sources" / "NativePlusPanel.swift").read_text(
     encoding="utf-8"
 )
+HOST = (ROOT / "Sources" / "NativePlusDrawerHost.swift").read_text(
+    encoding="utf-8"
+)
 RECENT = (ROOT / "Sources" / "RecentPhotoRail.swift").read_text(
     encoding="utf-8"
 )
@@ -36,7 +39,21 @@ require(
     "conversation plus content must present through the in-chat pull drawer",
 )
 require(
-    "struct PlusDrawerOverlay: View" in NATIVE_PLUS
+    "struct PlusDrawerOverlay: View" in HOST
+    and "final class PlusDrawerMotionModel: ObservableObject" in HOST
+    and "protocol NativePlusDrawerNativeDriving: AnyObject" in HOST
+    and "struct NativePlusDrawerHost: UIViewControllerRepresentable" in HOST
+    and "final class NativePlusDrawerHostController: UIViewController," in HOST
+    and "NativePlusDrawerNativeDriving" in HOST
+    and "UIViewPropertyAnimator(" in HOST
+    and "UISpringTimingParameters(" in HOST
+    and "CADisplayLink(" in HOST
+    and "drawerView.layer.maskedCorners" in HOST
+    and "shadowView.layer.shadowPath" in HOST
+    and "override func hitTest(" in HOST
+    and "hosting.rootView = AnyView(content)" in HOST
+    and "link.preferredFrameRateRange" in HOST
+    and "setHostingHeight(" in HOST
     and "struct NativePlusDrawerDragActions" in NATIVE_PLUS
     and "struct NativePlusDrawerDragHandle: UIViewRepresentable" in NATIVE_PLUS
     and "final class NativePlusDrawerDragHandleView: UIView" in NATIVE_PLUS
@@ -46,43 +63,36 @@ require(
     and "UIGestureRecognizerDelegate" in NATIVE_PLUS
     and "gestureRecognizerShouldBegin(" in NATIVE_PLUS
     and "shouldRecognizeSimultaneouslyWith" in NATIVE_PLUS
-    and "@ObservedObject var motion: PlusDrawerMotionModel" in NATIVE_PLUS
-    and "let restingHeight: CGFloat" in NATIVE_PLUS
-    and "let expandedHeight: CGFloat" in NATIVE_PLUS
-    and "@ObservedObject var store: RecentPhotoStore" in NATIVE_PLUS
-    and "ChatPlusPanelMaterial()" in NATIVE_PLUS
-    and "NativePlusPanel(" in NATIVE_PLUS
-    and "ChatPhotoAlbumGrid(" in NATIVE_PLUS
-    and "private var drawerDragActions: NativePlusDrawerDragActions"
-    in NATIVE_PLUS
-    and "velocityY * 0.17" in NATIVE_PLUS
-    and "initialVelocity: normalizedVelocity" in NATIVE_PLUS
-    and "private func resistedDrawerHeight(" in NATIVE_PLUS
-    and "projected < resting * 0.44" in NATIVE_PLUS
-    and "target = expanded" in NATIVE_PLUS
-    and "TopRounded(radius: 30)" in NATIVE_PLUS
+    and "private var drawerDragActions: NativePlusDrawerDragActions" in HOST
+    and "velocityY * 0.17" in HOST
+    and "UISpringTimingParameters(" in HOST
+    and "private func resistedHeight(" in HOST
+    and "projected < resting * 0.44" in HOST
+    and "target = expanded" in HOST
+    and "let radius = min(30, clamped / 2)" in HOST
+    and "hosting.view.autoresizingMask = [.flexibleWidth]" in HOST
+    and "abs(hosting.view.frame.height - neededHeight) > 0.5" in HOST
     and "PHPickerViewController" not in NATIVE_PLUS
-    and ".presentationDetents(" not in NATIVE_PLUS,
-    "the plus drawer must use native UIKit pan tracking, velocity "
-    "projection, rubber-banding and spring detent settlement",
+    and "PHPickerViewController" not in HOST
+    and ".presentationDetents(" not in NATIVE_PLUS
+    and ".presentationDetents(" not in HOST,
+    "the plus drawer must use a UIKit view-controller container, "
+    "UIViewPropertyAnimator, native spring timing, display-link height "
+    "mirroring and native hit-testing/clipping instead of a SwiftUI overlay",
 )
-drawer_start = NATIVE_PLUS.index("struct PlusDrawerOverlay: View")
-drawer_end = NATIVE_PLUS.index(
-    "final class NativePlusPanelView:",
-    drawer_start,
-)
-drawer = NATIVE_PLUS[drawer_start:drawer_end]
+drawer = HOST[HOST.index("struct NativePlusDrawerSurface: View"):]
 require(
+    "struct PlusDrawerScrim: View" in HOST
+    and
     "ChatPhotoAlbumGrid(" in drawer
     and "showsLibraryTile: false" in drawer
     and "topInset: 32 + plusPanelHeight + 6" in drawer
     and "drawerHeaderFade" in drawer
     and ".allowsHitTesting(false)" in drawer
     and drawer.index("ChatPhotoAlbumGrid(") < drawer.index("NativePlusPanel(")
-    and "Color.black" in drawer
-    and ".opacity(0.18 * reveal)" in drawer
-    and ".clipShape(TopRounded(radius: 30))" in drawer
-    and ".onTapGesture { onDismiss() }" in drawer
+    and "Color.black" in HOST
+    and ".opacity(0.18 * reveal)" in HOST
+    and ".onTapGesture {" in HOST
     and drawer.count("ChatPlusPanelMaterial()") == 1,
     "the feature tray must float over one continuous PhotoKit gallery "
     "inside the pull drawer instead of stacking a second album block",
@@ -98,11 +108,14 @@ require(
     and "private func beginComposerPlusPull()" in CHAT
     and "private func updateComposerPlusPull(" in CHAT
     and "private func endComposerPlusPull(" in CHAT
-    and "plusDrawerMotion.height = min(" in CHAT
-    and "response: 0.42" in CHAT
+    and "plusDrawerMotion.prepareToPresent()" in CHAT
+    and "plusDrawerMotion.requestDismiss" in CHAT
+    and "plusDrawerMotion.beginExternalPull()" in CHAT
+    and "plusDrawerMotion.setExternalPullHeight(" in CHAT
+    and "plusDrawerMotion.settleExternalPull(" in CHAT
     and ".allowsHitTesting(!plusButtonDragging)" in CHAT
     and "PlusDrawerComposerLiftModifier(" in CHAT
-    and "motion.height - safeBottom - 10" in NATIVE_PLUS
+    and "motion.height - safeBottom - 10" in HOST
     and ".zIndex(0)" in CHAT
     and ".zIndex(1)" in CHAT,
     "both tapping plus and pulling upward from the plus button must draw "
@@ -122,7 +135,7 @@ require(
     "private var fetchResult: PHFetchResult<PHAsset>?" in RECENT
     and "private let pageSize = 120" in RECENT
     and "func loadMoreIfNeeded(current asset: PHAsset)" in RECENT
-    and "result.enumerateObjects(in: range, options: [])" in RECENT
+    and "result.enumerateObjects(at: indexes, options: [])" in RECENT
     and "assets.append(contentsOf: page)" in RECENT,
     "the embedded gallery must stay directly connected to the full photo "
     "library and page in PHAsset batches",
@@ -170,7 +183,7 @@ require(
     and "private func refreshPlusPanelConfig() async" in CHAT
     and '.task(id: "plus-panel-\\(chat.id)")' in CHAT
     and "items: plusItems," in CHAT
-    and "NativePlusPanel(\n                    items: items," in NATIVE_PLUS,
+    and "NativePlusPanel(\n                    items: items," in HOST,
     "the plus panel must stay prebuilt from local defaults and refresh in "
     "the background",
 )

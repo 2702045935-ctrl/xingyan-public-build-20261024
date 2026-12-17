@@ -80,8 +80,8 @@ require(
     "@State private var composerTapBounce = ComposerTapBounceController()" in CHAT
     and "private func animateComposerTapBounce()" in CHAT
     and "composerTapBounce.pulse(reduceMotion: reduceMotion)" in CHAT
-    and "response: 0.42" in CHAT
-    and "dampingFraction: 0.28" in CHAT
+    and "response: 0.42" in FIELD
+    and "dampingFraction: 0.28" in FIELD
     and "onTapBounce: {" in CHAT
     and "animateComposerTapBounce()" in CHAT
     and "final class ComposerTapBounceController: ObservableObject" in FIELD
