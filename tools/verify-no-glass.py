@@ -12,6 +12,8 @@ SOURCES = "\n".join(SOURCE_FILES.values())
 MUSIC = SOURCE_FILES["Modules/MusicFeature/MusicShare.swift"]
 CHAT = SOURCE_FILES["Sources/ChatDetailView.swift"]
 NAV = SOURCE_FILES["Sources/NavGlass.swift"]
+PANELS = SOURCE_FILES["Sources/Panels.swift"]
+COMPOSER = SOURCE_FILES["Sources/ChatComposerField.swift"]
 MUSIC_SUPPORT = SOURCE_FILES["Modules/MusicFeature/MusicFeatureSupport.swift"]
 VIDEO_SUPPORT = SOURCE_FILES["Modules/VideoFeature/VideoFeatureSupport.swift"]
 TAB = SOURCE_FILES["Sources/NativeTabBar.swift"]
@@ -84,6 +86,18 @@ require(
     "overrideUserInterfaceStyle = scheme == .dark ? .dark : .light"
     in NAV + CHAT,
     "native glass and frost must resolve explicit light and dark traits",
+)
+require(
+    "Color.black.opacity(interactive ? 0.36 : 0.29)" in PANELS
+    and "Color.black.opacity(0.30)" in PANELS
+    and "Color.black.opacity(interactive ? 0.34 : 0.28)" in NAV
+    and "Color.black.opacity(prominent ? 0.36 : 0.29)" in CHAT
+    and "Color.black.opacity(0.36)" in CHAT
+    and "Color.black.opacity(0.32)" in CHAT
+    and "Color.black.opacity(0.36)" in COMPOSER
+    and "Color.black.opacity(0.30)" in COMPOSER,
+    "dark chat glass controls must use the shared transparent black tint "
+    "across composer, panels, headers and floating controls",
 )
 require(
     "C.floatingSurface" in SOURCES

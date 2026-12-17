@@ -108,6 +108,15 @@ require(
     "the default light canvas stays white and the dark canvas stays #151517",
 )
 require(
+    "Color(hex: 0xFCFCFA)" in SCENE
+    and "Color(hex: 0xF8F9F6)" in SCENE
+    and "Color(hex: 0xF1F3EF)" in SCENE
+    and "Color(hex: 0xD9EAE6).opacity(0.40)" in SCENE
+    and "Color(hex: 0x25D366).opacity(dark ? 0.040 : 0.032)" in SCENE,
+    "the light wallpaper must use the refined neutral optical layers while "
+    "preserving the approved dark treatment",
+)
+require(
     "python3 tools/verify-wallpaper-switch.py" in WORKFLOW,
     "wallpaper-off regression must stay in the iOS gate",
 )

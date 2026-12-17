@@ -57,9 +57,9 @@ struct ChatDefaultWallpaper: View {
             } else if scheme == .light {
                 LinearGradient(
                     colors: [
-                        Color(hex: 0xF8F5EF),
-                        Color(hex: 0xF0ECE4),
-                        Color(hex: 0xE7E2D8)
+                        Color(hex: 0xFCFCFA),
+                        Color(hex: 0xF7F8F5),
+                        Color(hex: 0xEFF1EE)
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
@@ -67,30 +67,40 @@ struct ChatDefaultWallpaper: View {
 
                 RadialGradient(
                     colors: [
-                        Color(hex: 0xFFFCF5).opacity(0.92),
-                        Color(hex: 0xFFFCF5).opacity(0.32),
+                        Color.white.opacity(0.96),
+                        Color.white.opacity(0.34),
                         Color.clear
                     ],
-                    center: UnitPoint(x: 0.18, y: 0.09),
+                    center: UnitPoint(x: 0.14, y: 0.06),
                     startRadius: 2,
-                    endRadius: 470
+                    endRadius: 430
                 )
 
                 RadialGradient(
                     colors: [
-                        Color(hex: 0xDCE7E5).opacity(0.48),
+                        Color(hex: 0xD9EAE6).opacity(0.40),
                         Color.clear
                     ],
-                    center: UnitPoint(x: 0.90, y: 0.80),
-                    startRadius: 4,
-                    endRadius: 390
+                    center: UnitPoint(x: 0.92, y: 0.82),
+                    startRadius: 8,
+                    endRadius: 430
+                )
+
+                RadialGradient(
+                    colors: [
+                        Color(hex: 0xF8EFE3).opacity(0.30),
+                        Color.clear
+                    ],
+                    center: UnitPoint(x: 0.12, y: 0.94),
+                    startRadius: 8,
+                    endRadius: 360
                 )
 
                 LinearGradient(
                     colors: [
-                        Color.white.opacity(0.10),
+                        Color.white.opacity(0.24),
                         Color.clear,
-                        Color(hex: 0x665D50).opacity(0.035)
+                        Color(hex: 0x5B665F).opacity(0.028)
                     ],
                     startPoint: .top,
                     endPoint: .bottom
@@ -217,9 +227,9 @@ struct ChatThemeBackdrop: View {
             } else {
                 LinearGradient(
                     colors: [
-                        Color(hex: 0xF5F0E8),
-                        Color(hex: 0xEFE8DE),
-                        Color(hex: 0xECE4D8)
+                        Color(hex: 0xFCFCFA),
+                        Color(hex: 0xF8F9F6),
+                        Color(hex: 0xF1F3EF)
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
@@ -228,17 +238,20 @@ struct ChatThemeBackdrop: View {
 
             RadialGradient(
                 colors: [
-                    Color(hex: 0x25D366).opacity(dark ? 0.040 : 0.050),
+                    Color(hex: 0x25D366).opacity(dark ? 0.040 : 0.032),
                     Color.clear
                 ],
-                center: UnitPoint(x: 0.86, y: 0.10),
-                startRadius: 2,
-                endRadius: max(size.width, size.height) * 0.66
+                center: dark
+                    ? UnitPoint(x: 0.86, y: 0.10)
+                    : UnitPoint(x: 0.90, y: 0.14),
+                startRadius: dark ? 2 : 10,
+                endRadius: max(size.width, size.height)
+                    * (dark ? 0.66 : 0.72)
             )
 
             Canvas { context, canvas in
                 let ink = Color(hex: dark ? 0xB8C5BE : 0x5E6B60)
-                    .opacity(dark ? 0.030 : 0.038)
+                    .opacity(dark ? 0.030 : 0.026)
                 for row in 0..<7 {
                     for column in 0..<4 {
                         let x = CGFloat(column) * canvas.width / 3.35
@@ -291,7 +304,11 @@ struct ChatThemeBackdrop: View {
             LinearGradient(
                 colors: dark
                     ? [Color.white.opacity(0.010), Color.clear]
-                    : [Color.white.opacity(0.16), Color.clear],
+                    : [
+                        Color.white.opacity(0.30),
+                        Color.white.opacity(0.06),
+                        Color.clear
+                    ],
                 startPoint: .topLeading,
                 endPoint: .center
             )

@@ -5,12 +5,17 @@ import UIKit
 var panelH: CGFloat { L.v(198, 53, 240) }
 
 struct ChatPanelNativeGlassMaterial: View {
+    @Environment(\.colorScheme) private var scheme
+
     var body: some View {
         NativeMediaGlassSurface(
             shape: AnyShape(Rectangle()),
             interactive: false,
             showsEdge: false,
-            clear: true
+            clear: true,
+            tint: scheme == .dark
+                ? Color.black.opacity(0.32)
+                : nil
         )
     }
 }
@@ -28,7 +33,7 @@ struct ChatEmojiPanelMaterial: View {
             showsEdge: true,
             clear: true,
             tint: scheme == .dark
-                ? Color(hex: 0x111813).opacity(0.18)
+                ? Color.black.opacity(interactive ? 0.36 : 0.29)
                 : Color.white.opacity(0.20),
             liquid: true
         )
@@ -36,11 +41,16 @@ struct ChatEmojiPanelMaterial: View {
 }
 
 struct ChatPlusPanelMaterial: View {
+    @Environment(\.colorScheme) private var scheme
+
     var body: some View {
         NativeMediaGlassSurface(
             shape: AnyShape(Rectangle()),
             interactive: false,
-            showsEdge: false
+            showsEdge: false,
+            tint: scheme == .dark
+                ? Color.black.opacity(0.30)
+                : nil
         )
     }
 }

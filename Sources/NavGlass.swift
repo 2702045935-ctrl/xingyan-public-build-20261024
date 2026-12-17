@@ -791,9 +791,16 @@ struct NativeGlassCircleBackground: View {
 struct NativeGlassControlMaterial: View {
     var shape: AnyShape = AnyShape(Capsule(style: .continuous))
     var interactive = false
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        NativeMediaGlassSurface(shape: shape, interactive: interactive)
+        NativeMediaGlassSurface(
+            shape: shape,
+            interactive: interactive,
+            tint: scheme == .dark
+                ? Color.black.opacity(interactive ? 0.34 : 0.28)
+                : nil
+        )
     }
 }
 

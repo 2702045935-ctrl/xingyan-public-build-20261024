@@ -904,6 +904,7 @@ private struct ChatHeaderGlassGroup<Content: View>: View {
     let lightInk: Bool
     var prominent = false
     private let content: Content
+    @Environment(\.colorScheme) private var scheme
 
     init(lightInk: Bool,
          prominent: Bool = false,
@@ -922,9 +923,11 @@ private struct ChatHeaderGlassGroup<Content: View>: View {
                     interactive: false,
                     showsEdge: true,
                     clear: !prominent,
-                    tint: lightInk
-                        ? Color(hex: 0x111813).opacity(0.09)
-                        : Color.white.opacity(0.13),
+                    tint: scheme == .dark
+                        ? Color.black.opacity(prominent ? 0.36 : 0.29)
+                        : (lightInk
+                            ? Color(hex: 0x111813).opacity(0.09)
+                            : Color.white.opacity(0.13)),
                     veilStrength: prominent ? 0.14 : 0.06
                 )
             }
@@ -3690,7 +3693,10 @@ struct ChatDetailView: View {
                                     NativeMediaGlassSurface(
                                         shape: AnyShape(Circle()),
                                         interactive: true,
-                                        showsEdge: true
+                                        showsEdge: true,
+                                        tint: scheme == .dark
+                                            ? Color.black.opacity(0.36)
+                                            : nil
                                     )
                                         .frame(width: 34, height: 34)
                                         .shadow(
@@ -3721,7 +3727,10 @@ struct ChatDetailView: View {
                                         NativeMediaGlassSurface(
                                             shape: AnyShape(Circle()),
                                             interactive: true,
-                                            showsEdge: true
+                                            showsEdge: true,
+                                            tint: scheme == .dark
+                                                ? Color.black.opacity(0.36)
+                                                : nil
                                         )
                                             .frame(width: 38, height: 38)
                                             .shadow(
@@ -3949,6 +3958,9 @@ struct ChatDetailView: View {
                             interactive: true,
                             showsEdge: true,
                             clear: false,
+                            tint: scheme == .dark
+                                ? Color.black.opacity(0.32)
+                                : nil,
                             veilStrength: scheme == .dark ? 0.24 : 0.16
                         )
                     }
@@ -8209,7 +8221,10 @@ struct ChatDetailView: View {
         .background {
             NativeMediaGlassSurface(
                 shape: AnyShape(Rectangle()),
-                showsEdge: false
+                showsEdge: false,
+                tint: scheme == .dark
+                    ? Color.black.opacity(0.30)
+                    : nil
             )
             .ignoresSafeArea(edges: .bottom)
         }
@@ -8438,23 +8453,8 @@ struct ChatDetailView: View {
         }
     }
 
-    @ViewBuilder
     private var composerPlusControl: some View {
-        if #available(iOS 26.0, *) {
-            NativeSystemGlassPlusButton(
-                active: showPlusDrawer,
-                ink: UIColor(showPlusDrawer ? C.green : composerUtilityInk)
-            ) {
-                toggleComposerPlus()
-            }
-            .frame(
-                width: ChatComposerMetrics.plusControlSide,
-                height: ChatComposerMetrics.plusControlSide
-            )
-            .xHitExpansion()
-        } else {
-            composerPlusButton
-        }
+        composerPlusButton
     }
 
     private var composerPlusButton: some View {
@@ -15461,7 +15461,10 @@ struct FilePreviewSheet: View {
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
                 ),
                 interactive: false,
-                showsEdge: false
+                showsEdge: false,
+                tint: scheme == .dark
+                    ? Color.black.opacity(0.30)
+                    : nil
             )
         }
         .overlay {
@@ -15591,7 +15594,12 @@ struct FilePreviewSheet: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 9)
         .background {
-            NativeMediaGlassSurface(shape: AnyShape(Rectangle()))
+            NativeMediaGlassSurface(
+                shape: AnyShape(Rectangle()),
+                tint: scheme == .dark
+                    ? Color.black.opacity(0.30)
+                    : nil
+            )
             .ignoresSafeArea(edges: .bottom)
         }
     }

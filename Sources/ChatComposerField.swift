@@ -76,7 +76,10 @@ struct FullScreenComposerView: View {
                     .background {
                         NativeMediaGlassSurface(
                             shape: AnyShape(Circle()),
-                            interactive: true
+                            interactive: true,
+                            tint: scheme == .dark
+                                ? Color.black.opacity(0.36)
+                                : nil
                         )
                     }
             }
@@ -108,7 +111,10 @@ struct FullScreenComposerView: View {
                     ZStack {
                         NativeMediaGlassSurface(
                             shape: AnyShape(Capsule(style: .continuous)),
-                            interactive: true
+                            interactive: true,
+                            tint: scheme == .dark
+                                ? Color.black.opacity(0.34)
+                                : nil
                         )
                         Capsule().fill(tint.opacity(scheme == .dark ? 0.64 : 0.82))
                     }
@@ -162,7 +168,10 @@ struct FullScreenComposerView: View {
         .background {
             NativeMediaGlassSurface(
                 shape: AnyShape(editorShape),
-                showsEdge: false
+                showsEdge: false,
+                tint: scheme == .dark
+                    ? Color.black.opacity(0.30)
+                    : nil
             )
         }
         .overlay {
@@ -192,7 +201,10 @@ struct FullScreenComposerView: View {
         .frame(height: 42)
         .background {
             NativeMediaGlassSurface(
-                shape: AnyShape(Capsule(style: .continuous))
+                shape: AnyShape(Capsule(style: .continuous)),
+                tint: scheme == .dark
+                    ? Color.black.opacity(0.30)
+                    : nil
             )
         }
         .overlay {
@@ -207,7 +219,10 @@ struct FullScreenComposerView: View {
 
             NativeMediaGlassSurface(
                 shape: AnyShape(Rectangle()),
-                showsEdge: false
+                showsEdge: false,
+                tint: scheme == .dark
+                    ? Color.black.opacity(0.28)
+                    : nil
             )
                 .ignoresSafeArea()
 
