@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
+APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
 MAIN = (ROOT / "Sources" / "MainTab.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
@@ -25,14 +26,15 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "static var width: CGFloat {" in CORE
-    and "static var width: CGFloat = {" not in CORE
+    "static var width: CGFloat = {" in CORE
+    and "L.width = geo.size.width" in APP
+    and ".onChange(of: geo.size.width) { w in L.width = w }" in APP
     and "static var referenceWidth: CGFloat { min(width, height) }" in CORE
     and "static var compactPhone: Bool { referenceWidth <= 375 }" in CORE
     and "min(max(lo, referenceWidth * vw / 100), hi)" in CORE
     and "referenceWidth >= 398 && referenceWidth <= 425" in CORE,
-    "layout width must be live and optical scale must follow the device's "
-    "short side instead of a stale portrait width",
+    "layout width must update from the root geometry on every rotation while "
+    "optical scale follows the device's short side",
 )
 require(
     "static func setChatListLandscape(_ enabled: Bool)" in PUSH

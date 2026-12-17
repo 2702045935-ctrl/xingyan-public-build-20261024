@@ -5,6 +5,7 @@ import UIKit
 /// does not expose a system Picture-in-Picture control.
 struct FloatingChatPiP: View {
     @EnvironmentObject private var app: AppState
+    @Environment(\.colorScheme) private var scheme
     var isEnabled = true
     @AppStorage("floatingChat.nx") private var storedX = 0.80
     @AppStorage("floatingChat.ny") private var storedY = 0.30
