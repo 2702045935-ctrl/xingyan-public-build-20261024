@@ -38,9 +38,11 @@ require(
     and "let lightVeil = dark" in CHAT
     and "wallpaperEffectOverlay" in CHAT
     and "Color.black.opacity(darkVeil)" in CHAT
-    and "Color.white.opacity(lightVeil)" in CHAT,
+    and "Color.white.opacity(lightVeil)" in CHAT
+    and "case .auto, .original:\n                Color.clear" in CHAT,
     "wallpaper effects must follow the user's light/dark choice and keep a "
-    "static readability veil over every image",
+    "static readability veil only for explicit blur effects while original "
+    "wallpapers stay unfiltered",
 )
 require(
     "self == .auto ? .original : self" in BACKGROUND
@@ -113,12 +115,12 @@ require(
     and "Color(hex: 0xEEF1ED)" in SCENE
     and "Color(hex: 0xD7E7E4).opacity(0.52)" in SCENE
     and "Color(hex: 0x25D366).opacity(dark ? 0.040 : 0.044)" in SCENE
-    and "private enum ChatPaperFiber" in SCENE
-    and "struct ChatPaperFiberOverlay" in SCENE
-    and "if scheme == .light {\n                    ChatPaperFiberOverlay()" in SCENE
-    and "if !dark {\n                    ChatMaterialGrainOverlay()\n                    ChatPaperFiberOverlay()" in SCENE,
-    "the light wallpaper must use static paper-fibre depth and refined neutral "
-    "optical layers while preserving the approved dark treatment",
+    and "ChatPaperFiber" not in SCENE
+    and "Color.white.opacity(dark ? 0.024 : 0.035)" in SCENE
+    and "if resolved == .blackBlur {\n                    ChatMaterialGrainOverlay()" in SCENE
+    and "if scheme == .dark {\n                    ChatMaterialGrainOverlay()" in SCENE,
+    "light wallpapers must stay clear without paper-fibre, grain or a white "
+    "wash while explicit blur and the approved dark treatment keep their depth",
 )
 require(
     "python3 tools/verify-wallpaper-switch.py" in WORKFLOW,

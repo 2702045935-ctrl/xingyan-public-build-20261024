@@ -1143,7 +1143,7 @@ struct ChatBackgroundSheet: View {
             if effect == .blackBlur {
                 Color.black.opacity(0.075)
             } else if effect == .whiteBlur {
-                Color.white.opacity(0.055)
+                Color.white.opacity(0.018)
             }
         }
         .animation(.easeOut(duration: 0.22), value: effect)
@@ -1262,7 +1262,7 @@ struct ChatBackgroundSheet: View {
             if effect == .blackBlur {
                 Color.black.opacity(0.075)
             } else if effect == .whiteBlur {
-                Color.white.opacity(0.055)
+                Color.white.opacity(0.018)
             }
 
             VStack(spacing: 12) {

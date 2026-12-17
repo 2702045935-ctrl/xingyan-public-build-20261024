@@ -7201,10 +7201,10 @@ struct ChatDetailView: View {
     @ViewBuilder
     private var wallpaperEffectOverlay: some View {
         ZStack {
-            wallpaperReadabilityVeil
             switch resolvedBackgroundEffect {
             case .blackBlur:
                 ZStack {
+                    wallpaperReadabilityVeil
                     Color(hex: 0x090A09).opacity(0.075)
                     LinearGradient(
                         colors: [Color.white.opacity(0.008), Color.clear],
@@ -7214,9 +7214,10 @@ struct ChatDetailView: View {
                 }
             case .whiteBlur:
                 ZStack {
-                    Color.white.opacity(0.055)
+                    wallpaperReadabilityVeil
+                    Color.white.opacity(0.018)
                     LinearGradient(
-                        colors: [Color.white.opacity(0.03), Color.clear],
+                        colors: [Color.white.opacity(0.008), Color.clear],
                         startPoint: .top,
                         endPoint: .bottom
                     )
@@ -7240,7 +7241,7 @@ struct ChatDetailView: View {
             : 0.0
         let lightVeil = dark
             ? 0.0
-            : (luminance < 0.30 ? 0.16 : 0.02)
+            : (luminance < 0.30 ? 0.055 : 0.0)
         return ZStack {
             Color.black.opacity(darkVeil)
             Color.white.opacity(lightVeil)
