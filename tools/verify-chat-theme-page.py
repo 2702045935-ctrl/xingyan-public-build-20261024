@@ -110,13 +110,13 @@ liquid_scene_end = SCENE.index(
 )
 liquid_scene = SCENE[liquid_scene_start:liquid_scene_end]
 require(
-    "Color(hex: 0xEDF4F7)" in liquid_scene
-    and "Color(hex: 0xBFDDEB)" in liquid_scene
+    "Color(hex: 0xDCEAF1)" in liquid_scene
+    and "Color(hex: 0xA9CFDF)" in liquid_scene
     and "private func liquidRibbon(" in SCENE
     and "private func liquidPane(" in SCENE
     and "context.drawLayer" in SCENE
-    and "Color(hex: 0xC7E2F0)" in liquid_scene
-    and "Color(hex: 0xD9D7F0)" in liquid_scene
+    and "Color(hex: 0xA9D2E6)" in liquid_scene
+    and "Color(hex: 0xC4C0E5)" in liquid_scene
     and "ChatThemeBackdrop(preset: preset)" in THEME
     and ".blur(" not in liquid_scene
     and "TimelineView" not in liquid_scene,

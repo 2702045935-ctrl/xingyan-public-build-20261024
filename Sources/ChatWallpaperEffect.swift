@@ -233,7 +233,7 @@ struct ChatThemeBackdrop: View {
             LinearGradient(
                 colors: [
                     Color(hex: 0xFCFEFE),
-                    Color(hex: 0xEDF4F7),
+                    Color(hex: 0xDCEAF1),
                     Color(hex: 0xF8FAFC)
                 ],
                 startPoint: .topLeading,
@@ -253,7 +253,7 @@ struct ChatThemeBackdrop: View {
 
             RadialGradient(
                 colors: [
-                    Color(hex: 0xBFDDEB).opacity(0.30),
+                    Color(hex: 0xA9CFDF).opacity(0.44),
                     Color.clear
                 ],
                 center: UnitPoint(x: 0.90, y: 0.76),
@@ -263,7 +263,7 @@ struct ChatThemeBackdrop: View {
 
             RadialGradient(
                 colors: [
-                    Color(hex: 0xDDDDF2).opacity(0.18),
+                    Color(hex: 0xC9C7E8).opacity(0.28),
                     Color.clear
                 ],
                 center: UnitPoint(x: 0.22, y: 0.54),
@@ -317,6 +317,7 @@ struct ChatThemeBackdrop: View {
                     upperRibbon,
                     from: CGPoint(x: 0, y: 0),
                     to: CGPoint(x: width, y: height * 0.44),
+                    tint: Color(hex: 0xB8DDEB),
                     in: &context
                 )
 
@@ -362,6 +363,7 @@ struct ChatThemeBackdrop: View {
                     from: CGPoint(x: width,
                                   y: height * 0.58),
                     to: CGPoint(x: 0, y: height),
+                    tint: Color(hex: 0xCFC9EA),
                     in: &context
                 )
 
@@ -373,7 +375,7 @@ struct ChatThemeBackdrop: View {
                         height: unit * 0.18
                     ),
                     angle: -17,
-                    tint: Color(hex: 0xC7E2F0),
+                    tint: Color(hex: 0xA9D2E6),
                     in: &context
                 )
 
@@ -385,7 +387,7 @@ struct ChatThemeBackdrop: View {
                         height: unit * 0.15
                     ),
                     angle: 15,
-                    tint: Color(hex: 0xD9D7F0),
+                    tint: Color(hex: 0xC4C0E5),
                     in: &context
                 )
 
@@ -403,8 +405,8 @@ struct ChatThemeBackdrop: View {
                         Path(ellipseIn: rect),
                         with: .color(
                             index.isMultiple(of: 2)
-                                ? Color.white.opacity(0.34)
-                                : Color(hex: 0x78909D).opacity(0.055)
+                                ? Color.white.opacity(0.44)
+                                : Color(hex: 0x6F8996).opacity(0.085)
                         ),
                         lineWidth: index.isMultiple(of: 2) ? 0.9 : 0.6
                     )
@@ -429,6 +431,7 @@ struct ChatThemeBackdrop: View {
         _ path: Path,
         from startPoint: CGPoint,
         to endPoint: CGPoint,
+        tint: Color,
         in context: inout GraphicsContext
     ) {
         context.fill(
@@ -436,8 +439,8 @@ struct ChatThemeBackdrop: View {
             with: .linearGradient(
                 Gradient(colors: [
                     Color.white.opacity(0.66),
-                    Color(hex: 0xD5ECF6).opacity(0.28),
-                    Color.white.opacity(0.08),
+                    tint.opacity(0.44),
+                    Color.white.opacity(0.10),
                     Color.clear
                 ]),
                 startPoint: startPoint,
@@ -449,8 +452,8 @@ struct ChatThemeBackdrop: View {
             with: .linearGradient(
                 Gradient(colors: [
                     Color.white.opacity(0.94),
-                    Color.white.opacity(0.24),
-                    Color(hex: 0x78909D).opacity(0.11)
+                    Color.white.opacity(0.26),
+                    Color(hex: 0x667F8D).opacity(0.15)
                 ]),
                 startPoint: startPoint,
                 endPoint: endPoint
@@ -486,9 +489,9 @@ struct ChatThemeBackdrop: View {
                 pane,
                 with: .linearGradient(
                     Gradient(colors: [
-                        Color.white.opacity(0.54),
-                        tint.opacity(0.19),
-                        Color.white.opacity(0.06)
+                        Color.white.opacity(0.60),
+                        tint.opacity(0.30),
+                        Color.white.opacity(0.08)
                     ]),
                     startPoint: CGPoint(
                         x: rect.minX,
@@ -506,7 +509,7 @@ struct ChatThemeBackdrop: View {
                     Gradient(colors: [
                         Color.white.opacity(0.96),
                         Color.white.opacity(0.24),
-                        Color(hex: 0x6F8793).opacity(0.12)
+                        Color(hex: 0x607985).opacity(0.16)
                     ]),
                     startPoint: CGPoint(
                         x: rect.minX,
