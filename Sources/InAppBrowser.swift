@@ -538,7 +538,10 @@ struct InAppBrowserView: View {
                         history: dataStore.history,
                         bookmarks: dataStore.bookmarks,
                         onOpen: openURL,
-                        onPrivate: { openTab(privateMode: true) }
+                        onPrivate: { openTab(privateMode: true) },
+                        onInteraction: {
+                            handlePageInteraction(canvas: false)
+                        }
                     )
                     .padding(.top, geo.safeAreaInsets.top)
                     .padding(.bottom, geo.safeAreaInsets.bottom + 76)
@@ -734,6 +737,9 @@ struct InAppBrowserView: View {
                 scheduleChromeHide(after: 2.4)
             }
         }
+        .onAppear {
+            scheduleChromeHide(after: 3.0)
+        }
         .onDisappear {
             browserNoticeTask?.cancel()
             browserNoticeTask = nil
@@ -762,9 +768,7 @@ struct InAppBrowserView: View {
         if !chromeVisible {
             showBrowserChrome()
         }
-        if currentURL != nil, !shouldShowStartPage {
-            scheduleChromeHide(after: 2.4)
-        }
+        scheduleChromeHide(after: 2.4)
     }
 
     private func showBrowserChrome() {
@@ -777,17 +781,11 @@ struct InAppBrowserView: View {
 
     private func scheduleChromeHide(after delay: TimeInterval = 2.4) {
         chromeHideTask?.cancel()
-        guard currentURL != nil, !shouldShowStartPage else {
-            return
-        }
         chromeHideTask = Task { @MainActor in
             try? await Task.sleep(
                 nanoseconds: UInt64(max(0.1, delay) * 1_000_000_000)
             )
             guard !Task.isCancelled else { return }
-            guard currentURL != nil, !shouldShowStartPage else {
-                return
-            }
             guard !showFind,
                   !showMenu,
                   !showShare,
@@ -1866,6 +1864,7 @@ private struct BrowserStartPage: View {
     let bookmarks: [BrowserBookmark]
     let onOpen: (URL) -> Void
     let onPrivate: () -> Void
+    let onInteraction: () -> Void
 
     var body: some View {
         ZStack {
@@ -1957,6 +1956,12 @@ private struct BrowserStartPage: View {
                 .padding(.bottom, 36)
             }
         }
+        .contentShape(Rectangle())
+        .simultaneousGesture(
+            TapGesture().onEnded {
+                onInteraction()
+            }
+        )
     }
 }
 

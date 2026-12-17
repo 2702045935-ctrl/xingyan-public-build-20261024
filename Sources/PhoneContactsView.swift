@@ -18,6 +18,12 @@ private struct LocalPhoneContact: Identifiable {
     var invited = false
 }
 
+private struct PhoneContactSection: Identifiable {
+    var id: String { letter }
+    let letter: String
+    let contacts: [LocalPhoneContact]
+}
+
 private struct QRInvite: Identifiable {
     let id = UUID()
     let name: String
@@ -83,6 +89,9 @@ struct PhoneContactsView: View {
     @State private var errorText = ""
     @State private var matching = false
     @State private var matchProgress = ""
+    @State private var activeLetter: String?
+    @State private var bubble: String?
+    @State private var bubbleTask: Task<Void, Never>?
 
     private var filteredContacts: [LocalPhoneContact] {
         let q = keyword.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -118,106 +127,165 @@ struct PhoneContactsView: View {
             }
     }
 
+    private var contactSections: [PhoneContactSection] {
+        var groups: [String: [LocalPhoneContact]] = [:]
+        for contact in filteredContacts {
+            groups[contactInitial(contact.name), default: []].append(contact)
+        }
+        let letters = groups.keys.sorted {
+            if $0 == "#" { return false }
+            if $1 == "#" { return true }
+            return $0 < $1
+        }
+        return letters.map { letter in
+            PhoneContactSection(
+                letter: letter,
+                contacts: (groups[letter] ?? []).sorted {
+                    $0.name.localizedCompare($1.name) == .orderedAscending
+                }
+            )
+        }
+    }
+
+    private var availableLetters: Set<String> {
+        Set(contactSections.map(\.letter))
+    }
+
+    private func contactInitial(_ name: String) -> String {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let first = trimmed.first else { return "#" }
+        if first.isASCII, first.isLetter {
+            return String(first).uppercased()
+        }
+        let latin = String(first).applyingTransform(
+            StringTransform.toLatin,
+            reverse: false
+        ) ?? String(first)
+        let folded = latin.applyingTransform(
+            StringTransform.stripDiacritics,
+            reverse: false
+        ) ?? latin
+        if let letter = folded.first, letter.isLetter {
+            return String(letter).uppercased()
+        }
+        return "#"
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             NavBar(title: Tr("手机联系人"), back: { dismiss() })
 
-            ScrollView(showsIndicators: false) {
-                LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
-                    contactsHero
+            if state == .ready {
+                phoneSearchBar
+                if matching {
+                    phoneMatchingBar
+                }
+            }
 
-                    switch state {
-                    case .idle, .denied:
-                        phonePermissionCard
+            ScrollViewReader { proxy in
+                ZStack(alignment: .trailing) {
+                    ScrollView(showsIndicators: false) {
+                        LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
+                            switch state {
+                            case .idle, .denied:
+                                phonePermissionCard
 
-                    case .requesting:
-                        VStack(spacing: 12) {
-                            ProgressView()
-                            Text(Tr("正在读取手机联系人…"))
-                                .font(pf(14))
-                                .foregroundStyle(C.subLabel)
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 220)
+                            case .requesting:
+                                VStack(spacing: 12) {
+                                    ProgressView()
+                                    Text(Tr("正在读取手机联系人…"))
+                                        .font(pf(14))
+                                        .foregroundStyle(C.subLabel)
+                                }
+                                .frame(maxWidth: .infinity, minHeight: 260)
 
-                    case .ready:
-                        phoneSearchBar
-                        if matching {
-                            HStack(spacing: 9) {
-                                ProgressView().controlSize(.small)
-                                Text(matchProgress.isEmpty
-                                     ? Tr("正在匹配已注册联系人…")
-                                     : matchProgress)
+                            case .ready:
+                                if contacts.isEmpty {
+                                    phoneEmptyState(
+                                        icon: "person.crop.circle.badge.xmark",
+                                        title: Tr("手机通讯录里没有可查询的号码")
+                                    )
+                                } else if filteredContacts.isEmpty {
+                                    phoneEmptyState(
+                                        icon: "magnifyingglass",
+                                        title: Tr("没有找到匹配的手机联系人")
+                                    )
+                                } else {
+                                    ForEach(contactSections) { section in
+                                        Section {
+                                            ForEach(section.contacts) { contact in
+                                                Button {
+                                                    openPhoneContact(contact)
+                                                } label: {
+                                                    phoneContactRow(contact)
+                                                }
+                                                .buttonStyle(MenuPressStyle())
+                                            }
+                                        } header: {
+                                            phoneSectionHeader(section.letter)
+                                                .id("phone-letter-\(section.letter)")
+                                        }
+                                    }
+                                }
+                            }
+
+                            if !errorText.isEmpty {
+                                Text(errorText)
                                     .font(pf(12.5))
-                                    .foregroundStyle(C.subLabel)
-                                Spacer()
+                                    .foregroundColor(C.red)
+                                    .multilineTextAlignment(.center)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .padding(.horizontal, 24)
+                                    .padding(.top, 14)
                             }
-                            .padding(.horizontal, 18)
-                            .frame(height: 34)
-                        }
 
-                        if contacts.isEmpty {
-                            phoneEmptyState(icon: "person.crop.circle.badge.xmark",
-                                            title: Tr("手机通讯录里没有可查询的号码"))
-                        } else if filteredContacts.isEmpty {
-                            phoneEmptyState(icon: "magnifyingglass",
-                                            title: Tr("没有找到匹配的手机联系人"))
-                        } else {
-                            if !registeredContacts.isEmpty {
-                                whatsAppSectionHeader(
-                                    Tr("已使用星言"),
-                                    count: registeredContacts.count
-                                )
-                                ForEach(registeredContacts) { contact in
-                                    Button {
-                                        guard let user = contact.matchedUser else { return }
-                                        onOpenUser(user)
-                                        dismiss()
-                                    } label: {
-                                        phoneContactRow(contact)
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
-                            if !inviteContacts.isEmpty {
-                                whatsAppSectionHeader(
-                                    Tr("邀请好友"),
-                                    count: inviteContacts.count
-                                )
-                                ForEach(inviteContacts) { contact in
-                                    Button {
-                                        prepareInvite(contact)
-                                    } label: {
-                                        phoneContactRow(contact)
-                                    }
-                                    .buttonStyle(.plain)
-                                }
+                            if state == .ready {
+                                Text(Tr("通讯录只在授权后批量上传规范化号码的哈希，不上传姓名、备注或原始号码。"))
+                                    .font(pf(12))
+                                    .foregroundStyle(C.subLabel.opacity(0.88))
+                                    .multilineTextAlignment(.center)
+                                    .padding(.horizontal, 36)
+                                    .padding(.top, 22)
                             }
                         }
+                        .padding(.bottom, max(24, L.safeBottom + 12))
                     }
 
-                    if !errorText.isEmpty {
-                        Text(errorText)
-                            .font(pf(12.5))
-                            .foregroundColor(C.red)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 24)
+                    if state == .ready,
+                       keyword.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                       !contactSections.isEmpty {
+                        ContactIndexBar(
+                            available: availableLetters,
+                            onPick: { letter in
+                                activeLetter = letter
+                                jumpToPhoneSection(letter, proxy: proxy)
+                                showPhoneBubble(letter)
+                            },
+                            onSearch: { },
+                            onHighlight: { letter in
+                                activeLetter = letter
+                            },
+                            accent: UIColor(red: 0.145, green: 0.827, blue: 0.400, alpha: 1),
+                            indexInk: UIColor(red: 0.145, green: 0.827, blue: 0.400, alpha: 1)
+                        )
+                        .frame(maxHeight: .infinity, alignment: .center)
                     }
 
-                    if state == .ready {
-                        Text(Tr("通讯录只在授权后批量上传规范化号码的哈希，不上传姓名、备注或原始号码。"))
-                            .font(pf(12.5))
-                            .foregroundStyle(C.subLabel)
-                            .multilineTextAlignment(.center)
-                            .padding(.horizontal, 34)
-                            .padding(.top, 24)
+                    if let letter = bubble {
+                        LetterBubble(letter: letter)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity,
+                                   alignment: .center)
+                            .offset(y: -56)
                     }
                 }
-                .padding(.bottom, max(20, L.safeBottom))
             }
         }
         .background(phoneContactsBackdrop)
         .toolbar(.hidden, for: .navigationBar)
+        .onDisappear {
+            bubbleTask?.cancel()
+            bubbleTask = nil
+        }
         .sheet(item: $qrInvite) { invite in
             PhoneInviteSheet(name: invite.name,
                              phone: invite.phone,
@@ -319,30 +387,20 @@ struct PhoneContactsView: View {
             Spacer(minLength: 6)
             if contact.matchedUser != nil {
                 Text(contact.friend ? Tr("好友") : Tr("添加"))
-                    .font(pf(12, .semibold))
-                    .foregroundStyle(Color(hex: 0x25D366))
-                    .padding(.horizontal, 10)
-                    .frame(height: 28)
-                    .background(
-                        Color(hex: 0x25D366).opacity(0.10),
-                        in: Capsule(style: .continuous)
-                    )
+                    .font(pf(13.5, .semibold))
+                    .foregroundStyle(contact.friend
+                                     ? C.subLabel
+                                     : Color(hex: 0x25D366))
             } else {
                 Text(contact.invited ? Tr("已邀请") : Tr("邀请"))
-                    .font(pf(12, .semibold))
-                    .foregroundStyle(contact.invited ? C.subLabel : .white)
-                    .padding(.horizontal, 11)
-                    .frame(height: 28)
-                    .background(
-                        contact.invited
-                            ? C.fieldBg
-                            : Color(hex: 0x25D366),
-                        in: Capsule(style: .continuous)
-                    )
+                    .font(pf(13.5, .semibold))
+                    .foregroundStyle(contact.invited
+                                     ? C.subLabel
+                                     : Color(hex: 0x25D366))
             }
         }
         .padding(.horizontal, 18)
-        .frame(height: 64)
+        .frame(height: 62)
         .background(C.pageBg)
         .overlay(alignment: .bottom) {
             Rectangle()
@@ -353,15 +411,33 @@ struct PhoneContactsView: View {
         .contentShape(Rectangle())
     }
 
-    private func whatsAppSectionHeader(_ title: String, count: Int) -> some View {
-        HStack(spacing: 7) {
-            Text(title)
+    private func phoneSectionHeader(_ letter: String) -> some View {
+        HStack {
+            Text(letter)
                 .font(pf(12.5, .semibold))
-                .foregroundStyle(C.subLabel)
-            Text("\(count)")
-                .font(pf(11, .semibold))
-                .foregroundStyle(C.green)
+                .tracking(0.35)
+                .foregroundStyle(activeLetter == letter
+                                 ? Color(hex: 0x25D366)
+                                 : C.subLabel)
             Spacer()
+        }
+        .padding(.horizontal, 18)
+        .frame(height: 30)
+        .background(C.pageBg)
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    private var phoneMatchingBar: some View {
+        HStack(spacing: 9) {
+            ProgressView()
+                .controlSize(.small)
+            Text(matchProgress.isEmpty
+                 ? Tr("正在匹配已注册联系人…")
+                 : matchProgress)
+                .font(pf(12.5))
+                .foregroundStyle(C.subLabel)
+                .lineLimit(1)
+            Spacer(minLength: 0)
         }
         .padding(.horizontal, 18)
         .frame(height: 34)
@@ -417,16 +493,36 @@ struct PhoneContactsView: View {
     }
 
     private func phoneAvatarColor(_ name: String) -> Color {
-        let palette = [
-            Color(hex: 0x7A8B99),
-            Color(hex: 0x9A7B8C),
-            Color(hex: 0x708C7B),
-            Color(hex: 0x8A8068),
-            Color(hex: 0x7A7899),
-            Color(hex: 0x698890)
-        ]
-        let scalar = name.unicodeScalars.reduce(0) { $0 + Int($1.value) }
-        return palette[abs(scalar) % palette.count]
+        _ = name
+        return Color.dyn(0xC7C7CC, 0x3A3C3E)
+    }
+
+    private func openPhoneContact(_ contact: LocalPhoneContact) {
+        if let user = contact.matchedUser {
+            onOpenUser(user)
+            dismiss()
+        } else {
+            prepareInvite(contact)
+        }
+    }
+
+    private func jumpToPhoneSection(_ letter: String,
+                                    proxy: ScrollViewProxy) {
+        guard contactSections.contains(where: { $0.letter == letter }) else {
+            return
+        }
+        proxy.scrollTo("phone-letter-\(letter)", anchor: .top)
+    }
+
+    private func showPhoneBubble(_ letter: String) {
+        bubble = letter
+        bubbleTask?.cancel()
+        bubbleTask = Task {
+            try? await Task.sleep(nanoseconds: 700_000_000)
+            guard !Task.isCancelled else { return }
+            bubble = nil
+            activeLetter = nil
+        }
     }
 
     private func loadContacts() async {

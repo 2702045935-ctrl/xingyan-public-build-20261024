@@ -142,8 +142,8 @@ require(
     "enum ContactVisual" in VIEW
     and "static var accent: Color { AppSemanticColor.highlight }" in VIEW
     and "static var indexFill: Color { AppSemanticColor.highlight }" in VIEW
-    and "accent: .systemBlue" in INDEX
-    and "indexInk: .systemBlue" in INDEX
+    and "accent ?? .systemBlue" in INDEX
+    and "indexInk ?? .systemBlue" in INDEX
     and "ContactVisual.star" in VIEW,
     "contact index letters must use the native system blue accent",
 )
@@ -173,8 +173,8 @@ require(
     "contact index tracking must use native UIControl events with stable letter slots",
 )
 require(
-    "indexInk: .systemBlue" in INDEX
-    and "accent: .systemBlue" in INDEX
+    "indexInk ?? .systemBlue" in INDEX
+    and "accent ?? .systemBlue" in INDEX
     and "activeBubble.backgroundColor = accent" in INDEX
     and "indexInk.withAlphaComponent(isAvailable ? 1 : 0.22)" in INDEX
     and "override func accessibilityIncrement" in INDEX
@@ -241,16 +241,28 @@ require(
 require(
     "private var phoneSearchBar" in PHONE
     and 'TextField(Tr("搜索姓名或号码"), text: $keyword)' in PHONE
-    and ".frame(height: 64)" in PHONE
+    and ".frame(height: 40)" in PHONE
     and ".padding(.leading, 74)" in PHONE,
-    "phone contacts must use a WhatsApp-style searchable alphabet list",
+    "phone contacts must use a compact WhatsApp-style searchable list",
+)
+require(
+    "private struct PhoneContactSection" in PHONE
+    and "private var contactSections: [PhoneContactSection]" in PHONE
+    and "ForEach(contactSections)" in PHONE
+    and "private func phoneSectionHeader" in PHONE
+    and "ContactIndexBar(" in PHONE
+    and "jumpToPhoneSection(letter, proxy: proxy)" in PHONE
+    and "private var phoneMatchingBar" in PHONE
+    and "accent: UIColor(red: 0.145, green: 0.827, blue: 0.400, alpha: 1)" in PHONE,
+    "phone contacts must follow WhatsApp's alphabet sections, native index rail "
+    "and quiet matching state",
 )
 require(
     "private var phonePermissionCard" in PHONE
     and "private func phoneEmptyState" in PHONE
     and "private func phoneAvatarColor" in PHONE
     and 'Image(systemName: "person.crop.circle.badge.plus")' in PHONE,
-    "phone contacts must use native permission, empty and invite states",
+    "phone contacts must keep native permission, empty and invite states",
 )
 require(
     "private var addFriendActions" in PROFILE

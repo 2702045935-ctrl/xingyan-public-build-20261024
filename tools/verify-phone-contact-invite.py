@@ -36,11 +36,14 @@ require(
 require(
     "private var registeredContacts:" in VIEW
     and "private var inviteContacts:" in VIEW
-    and 'Tr("已使用星言")' in VIEW
-    and 'Tr("邀请好友")' in VIEW
+    and "private func openPhoneContact(_ contact: LocalPhoneContact)" in VIEW
+    and "onOpenUser(user)" in VIEW
+    and "prepareInvite(contact)" in VIEW
+    and 'contact.friend ? Tr("好友") : Tr("添加")' in VIEW
     and "contact.invited ? Tr(\"已邀请\") : Tr(\"邀请\")" in VIEW
     and '"chris.phoneInvites." + (app.me?.id ?? "guest")' in VIEW,
-    "registered and unregistered contacts must follow WhatsApp-style invite states",
+    "registered and unregistered phone contacts must follow WhatsApp-style "
+    "open, add and invite states",
 )
 require(
     "func matchPhoneContacts(hashes: [String])" in API

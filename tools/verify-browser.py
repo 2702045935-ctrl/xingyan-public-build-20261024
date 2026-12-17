@@ -213,12 +213,16 @@ require(
 )
 require(
     "private func handlePageInteraction(canvas: Bool)" in BROWSER
-    and "if currentURL != nil, !shouldShowStartPage {\n            scheduleChromeHide(after: 2.4)" in BROWSER
+    and "scheduleChromeHide(after: 2.4)" in BROWSER
+    and ".onAppear {\n            scheduleChromeHide(after: 3.0)" in BROWSER
+    and "onInteraction: {\n                            handlePageInteraction(canvas: false)" in BROWSER
+    and "let onInteraction: () -> Void" in BROWSER
+    and ".simultaneousGesture(\n            TapGesture().onEnded {" in BROWSER
     and ".onChange(of: loading)" in BROWSER
     and "scheduleChromeHide(after: 2.0)" in BROWSER
-    and "guard currentURL != nil, !shouldShowStartPage else" in BROWSER,
-    "normal webpages must auto-hide browser chrome after navigation and "
-    "restore it on page interaction before fading again",
+    and "guard currentURL != nil, !shouldShowStartPage else" not in BROWSER,
+    "every browser page, including the start page, must auto-hide its chrome "
+    "and restore it on any interaction before fading again",
 )
 require(
     BROWSER.count('TextField(Tr("搜索或输入网站"), text: $address)') == 1

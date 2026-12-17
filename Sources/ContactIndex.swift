@@ -12,6 +12,8 @@ struct ContactIndexBar: View {
     var onPick: (String) -> Void
     var onSearch: () -> Void
     var onHighlight: (String?) -> Void = { _ in }
+    var accent: UIColor? = nil
+    var indexInk: UIColor? = nil
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -41,14 +43,16 @@ struct ContactIndexBar: View {
     }
 
     var body: some View {
+        let resolvedAccent = accent ?? .systemBlue
+        let resolvedIndexInk = indexInk ?? .systemBlue
         NativeContactIndexRepresentable(
             letters: Self.letters.filter(available.contains),
             available: available,
             fontSize: fontSize,
             rowHeight: rowH,
             dotSide: dotSide,
-            accent: .systemBlue,
-            indexInk: .systemBlue,
+            accent: resolvedAccent,
+            indexInk: resolvedIndexInk,
             activeInk: UIColor.white.withAlphaComponent(0.98),
             onPick: onPick,
             onHighlight: onHighlight
