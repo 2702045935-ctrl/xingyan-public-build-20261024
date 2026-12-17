@@ -84,9 +84,9 @@ require(
     and "TimelineView(" not in FLOATING
     and "AngularGradient(" not in FLOATING
     and ".accessibilityValue(chat.name)" in FLOATING
-    and "proxy.size.height * 0.50" in FLOATING
-    and "let halfHeight = proxy.size.height * 0.50" in FLOATING
-    and "let height = min(max(260, halfHeight), max(220, proxy.size.height - 120))" in FLOATING
+    and '@AppStorage("floatingChat.splitFraction") private var splitFraction = 0.5' in FLOATING
+    and "let fraction = min(1, max(0.28, CGFloat(splitFraction)))" in FLOATING
+    and "let split = min(full, max(minimum, available * fraction))" in FLOATING
     and "y: proxy.size.height - size.height / 2" in FLOATING
     and "UnevenRoundedRectangle(" in FLOATING
     and "topLeadingRadius: 28" in FLOATING
@@ -102,14 +102,13 @@ require(
     and "private func expandedMetrics(in proxy: GeometryProxy)" in FLOATING
     and "private func expandedResizeGesture(" in FLOATING
     and "private var expandedGrabber: some View" in FLOATING
-    and "expandedToFull.toggle()" in FLOATING
-    and ".onTapGesture {" in FLOATING
-    and "let shouldMinimize = predictedHeight < metrics.half - 90" in FLOATING
-    and "expandedToFull = targetFull" in FLOATING
+    and "let shouldMinimize = releasedHeight < metrics.minimum - 80" in FLOATING
+    and "expandedToFull = shouldFull" in FLOATING
+    and "splitFraction = Double(" in FLOATING
     and "app.minimizeFloatingChat()" in FLOATING
     and "Capsule(style: .continuous)" in FLOATING,
-    "notification PiP must drag between half and full detents and pull down "
-    "to minimize like the aggregate drawer",
+    "notification PiP must support a continuous native top/bottom split "
+    "ratio, full-height drag and pull-down minimize",
 )
 require(
     "if let cached = app.chats.first(where: { $0.id == chatId })" in MAIN

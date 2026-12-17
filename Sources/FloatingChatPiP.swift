@@ -9,6 +9,7 @@ struct FloatingChatPiP: View {
     @AppStorage("floatingChat.nx") private var storedX = 0.80
     @AppStorage("floatingChat.ny") private var storedY = 0.30
     @AppStorage("floatingChat.anchorVersion") private var anchorVersion = 0
+    @AppStorage("floatingChat.splitFraction") private var splitFraction = 0.5
     @State private var dragOffset: CGSize = .zero
     @State private var expandedToFull = false
     @State private var expandedDragTranslation: CGFloat = 0
@@ -58,7 +59,7 @@ struct FloatingChatPiP: View {
 
     private func expanded(chat: Chat, in proxy: GeometryProxy) -> some View {
         let metrics = expandedMetrics(in: proxy)
-        let baseHeight = expandedToFull ? metrics.full : metrics.half
+        let baseHeight = expandedToFull ? metrics.full : metrics.split
         let liveHeight = min(
             metrics.full,
             max(140, baseHeight - expandedDragTranslation)
@@ -79,20 +80,6 @@ struct FloatingChatPiP: View {
         return VStack(spacing: 0) {
             expandedGrabber
                 .frame(height: handleHeight)
-                .onTapGesture {
-                    UIImpactFeedbackGenerator(style: .light)
-                        .impactOccurred(intensity: 0.72)
-                    withAnimation(
-                        .interactiveSpring(
-                            response: 0.34,
-                            dampingFraction: 0.86,
-                            blendDuration: 0.04
-                        )
-                    ) {
-                        expandedToFull.toggle()
-                        expandedDragTranslation = 0
-                    }
-                }
             ChatDetailView(
                 chat: chat,
                 initialMessages: app.prefetched[chat.id] ?? [],
@@ -160,12 +147,11 @@ struct FloatingChatPiP: View {
                     expandedDragTranslation = 0
                     return
                 }
-                let predictedHeight = baseHeight - value.predictedEndTranslation.height
-                let midpoint = (metrics.half + metrics.full) / 2
-                let shouldMinimize = predictedHeight < metrics.half - 90
-                    || (baseHeight <= metrics.half + 1
-                        && value.translation.height > 110
-                        && value.predictedEndTranslation.height > 160)
+                let releasedHeight = baseHeight - value.translation.height
+                let strongDownFlick = value.translation.height > 80
+                    && value.predictedEndTranslation.height > 180
+                let shouldMinimize = releasedHeight < metrics.minimum - 80
+                    || (baseHeight <= metrics.split + 1 && strongDownFlick)
                 if shouldMinimize {
                     expandedDragTranslation = 0
                     withAnimation(
@@ -181,9 +167,20 @@ struct FloatingChatPiP: View {
                     app.minimizeFloatingChat()
                     return
                 }
-                let targetFull = predictedHeight > midpoint
-                let detentChanged = targetFull != expandedToFull
-                if detentChanged {
+                let shouldFull = releasedHeight >= metrics.full - 12
+                    || (value.predictedEndTranslation.height < -260
+                        && releasedHeight > (metrics.minimum + metrics.full) * 0.55)
+                let resolvedHeight = shouldFull
+                    ? metrics.full
+                    : min(
+                        metrics.full,
+                        max(metrics.minimum, releasedHeight)
+                    )
+                let ratioChanged = abs(
+                    resolvedHeight / max(1, metrics.availableHeight)
+                        - CGFloat(splitFraction)
+                ) > 0.002
+                if shouldFull != expandedToFull || ratioChanged {
                     UIImpactFeedbackGenerator(style: .light)
                         .impactOccurred(intensity: 0.72)
                 }
@@ -194,7 +191,12 @@ struct FloatingChatPiP: View {
                         blendDuration: 0.04
                     )
                 ) {
-                    expandedToFull = targetFull
+                    expandedToFull = shouldFull
+                    if !shouldFull {
+                        splitFraction = Double(
+                            resolvedHeight / max(1, metrics.availableHeight)
+                        )
+                    }
                     expandedDragTranslation = 0
                 }
             }
@@ -326,21 +328,33 @@ struct FloatingChatPiP: View {
     }
 
     private struct ExpandedMetrics {
-        /// Bottom-half split mode followed by the immersive full-height mode.
-        let half: CGFloat
+        /// Continuous bottom-pane split ratio plus the immersive full-height mode.
+        let minimum: CGFloat
+        let split: CGFloat
         let full: CGFloat
+        let availableHeight: CGFloat
     }
 
     private func expandedMetrics(in proxy: GeometryProxy) -> ExpandedMetrics {
-        let halfHeight = proxy.size.height * 0.50
-        let height = min(max(260, halfHeight), max(220, proxy.size.height - 120))
+        let available = max(1, proxy.size.height)
         let portrait = proxy.size.height >= proxy.size.width
         let topClearance = portrait ? max(56, L.safeTop + 12) : 12
-        let maxHeight = min(
+        let full = min(
             840,
-            max(height, proxy.size.height - topClearance)
+            max(240, available - topClearance)
         )
-        return ExpandedMetrics(half: height, full: maxHeight)
+        let minimum = min(
+            max(220, available * 0.28),
+            max(160, full - 80)
+        )
+        let fraction = min(1, max(0.28, CGFloat(splitFraction)))
+        let split = min(full, max(minimum, available * fraction))
+        return ExpandedMetrics(
+            minimum: minimum,
+            split: split,
+            full: full,
+            availableHeight: available
+        )
     }
 
     private func resolvedCenter(
