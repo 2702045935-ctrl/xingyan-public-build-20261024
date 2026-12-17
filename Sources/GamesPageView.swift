@@ -1116,6 +1116,7 @@ struct GameWebPage: View {
     @State private var chromeVisible = true
     @State private var chromeHideTask: Task<Void, Never>?
     @StateObject private var teenGuard = TeenGameGuard()
+    @State private var landscapeRequesterID = UUID().uuidString
 
     private var isRoomGame: Bool { false }
     @State private var tables: [GameTable] = []
@@ -1148,6 +1149,10 @@ struct GameWebPage: View {
             .statusBarHidden(!chromeVisible || previewMode)
 
             .onAppear {
+                PushCenter.setGameLandscape(
+                    landscapeRequesterID,
+                    enabled: true
+                )
                 GameRuntimeWarmup.warm()
                 StatusBarStyle.shared.set(light: true)
                 if !previewMode {
@@ -1155,6 +1160,10 @@ struct GameWebPage: View {
                 }
             }
             .onDisappear {
+                PushCenter.setGameLandscape(
+                    landscapeRequesterID,
+                    enabled: false
+                )
                 chromeHideTask?.cancel()
                 chromeHideTask = nil
                 teenGuard.stop()
@@ -1293,8 +1302,9 @@ struct GameWebPage: View {
                 }
                 .buttonStyle(.plain)
             }
-            .padding(.horizontal, 14)
-            .padding(.top, 10)
+            .padding(.leading, max(14, L.safeLeft + 14))
+            .padding(.trailing, max(14, L.safeRight + 14))
+            .padding(.top, max(10, L.safeTop + 10))
             .padding(.bottom, 16)
             .background(
                 LinearGradient(
@@ -1378,7 +1388,7 @@ struct GameWebPage: View {
             if chromeVisible {
                 miniCapsule
                     .padding(.top, max(8, L.safeTop + 6))
-                    .padding(.trailing, 10)
+                    .padding(.trailing, max(10, L.safeRight + 10))
                     .transition(.opacity.combined(with: .move(edge: .top)))
             }
 
@@ -1397,7 +1407,7 @@ struct GameWebPage: View {
                                 .overlay(Circle().stroke(Color.white.opacity(0.18), lineWidth: 0.5))
                         }
                         .buttonStyle(.plain)
-                        .padding(.trailing, 12)
+                        .padding(.trailing, max(12, L.safeRight + 12))
 
                         .padding(.bottom, max(18, L.safeBottom + 14))
                     }
@@ -1848,7 +1858,7 @@ struct GameWebView: UIViewRepresentable {
     }
 
     func makeUIView(context: Context) -> WKWebView {
-        let cfg = GameRuntimeConfiguration.make()
+        let cfg = GameRuntimeConfiguration.make(gameViewport: true)
         context.coordinator.userContentController = cfg.userContentController
         context.coordinator.onInteraction = onInteraction
         cfg.userContentController.add(
@@ -1913,7 +1923,21 @@ struct GameWebView: UIViewRepresentable {
         return v
     }
 
-    func updateUIView(_ v: WKWebView, context: Context) { }
+    func updateUIView(_ v: WKWebView, context: Context) {
+        let size = v.bounds.size
+        guard size.width > 1, size.height > 1 else { return }
+        let previous = context.coordinator.lastViewportSize
+        guard abs(previous.width - size.width) > 0.5
+                || abs(previous.height - size.height) > 0.5 else {
+            return
+        }
+        context.coordinator.lastViewportSize = size
+        DispatchQueue.main.async { [weak v] in
+            v?.evaluateJavaScript(
+                "window.__chrisGameViewportSync && window.__chrisGameViewportSync();"
+            )
+        }
+    }
 
     static func dismantleUIView(_ v: WKWebView, coordinator: RankBridge) {
         v.stopLoading()

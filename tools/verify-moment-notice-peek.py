@@ -4,6 +4,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DISCOVER = (ROOT / "Sources" / "DiscoverView.swift").read_text(encoding="utf-8")
+APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
+NOTICES = (ROOT / "Sources" / "MomentNoticesView.swift").read_text(
+    encoding="utf-8"
+)
+REALTIME = (ROOT / "Sources" / "Realtime.swift").read_text(encoding="utf-8")
 API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
 API_SWIFT = API
 FEED = (ROOT / "Sources" / "NativeMomentFeed.swift").read_text(encoding="utf-8")
@@ -32,10 +37,33 @@ all_action = DISCOVER.split(
 )[1].split("private var momentsNoticeAccent", 1)[0]
 
 require(
-    "MomentNotice.recentPeekItems(visible)" in loader
-    and "await API.shared.momentNotices()" in loader
+    "MomentNotice.recentPeekItems(" in DISCOVER
+    and "await app.refreshMomentNotices()" in loader
+    and "API.shared.momentNotices()" not in loader
     and "markMomentNoticesSeen" not in loader,
     "opening the peek may preview notices but must not consume unread state",
+)
+require(
+    "@Published private(set) var momentNotices: [MomentNotice]" in APP
+    and "func receiveMomentNotice(" in APP
+    and "func refreshMomentNotices() async -> [MomentNotice]" in APP
+    and "func momentNoticesSnapshot()" in API
+    and "MomentNotice.visible(" in DISCOVER
+    and "MomentNotice.visible(" in NOTICES
+    and "MomentNotice.visible(app.momentNotices, clearedAt: clearedAt)" in NOTICES,
+    "the eyes, peek and complete list must derive from one account-scoped "
+    "notice snapshot instead of storing separate counts and rows",
+)
+require(
+    'else if ev.type == "moment-notice",\n'
+    '                  let n = obj["unread"] as? Int' in REALTIME
+    and 'obj["notices"] as? [[String: Any]]' in REALTIME
+    and "momentNoticeUnread: unread" in SERVER
+    and "function pushMomentNoticeSnapshot(toUserId)" in SERVER
+    and "notices: items" in SERVER
+    and ".forEach(pushMomentNoticeSnapshot)" in SERVER,
+    "new notice pushes, retractions and seen state must carry the same "
+    "authoritative unread count and active rows back to every live client",
 )
 require(
     "Array(items.prefix(2).enumerated())" in card

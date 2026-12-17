@@ -10,6 +10,7 @@ MINIAPPS = "\n".join(
     for path in sorted((ROOT / "Modules" / "MiniAppFeature").glob("*.swift"))
 )
 WORLD = (ROOT / "Sources" / "StarWorldSystemView.swift").read_text(encoding="utf-8")
+PUSH = (ROOT / "Sources" / "PushCenter.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -31,7 +32,7 @@ require(
     "the web runtime must reuse its process, prewarm, bound image load and cap render cost",
 )
 require(
-    "GameRuntimeConfiguration.make()" in GAMES
+    "GameRuntimeConfiguration.make(gameViewport: true)" in GAMES
     and "GameRuntimeConfiguration.configure(v)" in GAMES
     and "GameRuntimeWarmup.warm()" in GAMES
     and "GameRuntimeAssets.download(" in GAMES
@@ -40,6 +41,27 @@ require(
     and "v.load(URLRequest(url: remoteURL))" in GAMES
     and "gamePerformanceJS" not in GAMES,
     "game pages must use the shared runtime and bounded asset loader",
+)
+require(
+    "static func setGameLandscape(_ requesterID: String, enabled: Bool)" in PUSH
+    and 'updateLandscapeRequest("game:" + requesterID, enabled: enabled)' in PUSH
+    and "@State private var landscapeRequesterID = UUID().uuidString" in GAMES
+    and "PushCenter.setGameLandscape(\n"
+        "                    landscapeRequesterID,\n"
+        "                    enabled: true\n"
+        "                )" in GAMES
+    and "PushCenter.setGameLandscape(\n"
+        "                    landscapeRequesterID,\n"
+        "                    enabled: false\n"
+        "                )" in GAMES
+    and "window.__chrisGameViewportSync" in GAMES
+    and "var lastViewportSize = CGSize.zero" in (ROOT / "Sources" / "FriendRank.swift").read_text(encoding="utf-8")
+    and "static let viewport = \"\"\"" in RUNTIME
+    and "viewport-fit=cover" in RUNTIME
+    and "window.dispatchEvent(new Event('resize'))" in RUNTIME
+    and "max-width:100vw;max-height:100vh" in RUNTIME,
+    "every game must share a landscape requester, refresh its viewport after "
+    "rotation and let game canvases use the full safe-aware screen",
 )
 require(
     "@State private var chromeVisible = true" in GAMES

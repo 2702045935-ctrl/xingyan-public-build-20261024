@@ -285,14 +285,28 @@ async function main() {
     assert.ok((response.data.moments || []).some((moment) => moment.id === momentId),
       'new moment must be replicated to the other shard');
 
+    const likeNoticePush = aliceSocket.waitFor((event) =>
+      event.type === 'moment-notice'
+      && event.notice
+      && event.notice.kind === 'like'
+      && event.momentNoticeUnread === 1);
     response = await call(servers[1].base, 'POST',
       '/api/moments/' + momentId + '/like', {}, bobCookie);
     assert.strictEqual(response.status, 200, JSON.stringify(response.data));
+    assert.strictEqual((await likeNoticePush).unread, 1,
+      'new notice push must carry both compatibility and canonical unread count');
+    const commentNoticePush = aliceSocket.waitFor((event) =>
+      event.type === 'moment-notice'
+      && event.notice
+      && event.notice.kind === 'comment'
+      && event.momentNoticeUnread === 2);
     response = await call(servers[1].base, 'POST',
       '/api/moments/' + momentId + '/comments', {
         content: '跨分片互动必须出现在铃铛里'
       }, bobCookie);
     assert.strictEqual(response.status, 200, JSON.stringify(response.data));
+    const commentPush = await commentNoticePush;
+    assert.strictEqual(commentPush.notice.text, '跨分片互动必须出现在铃铛里');
     const comments = response.data.moment && response.data.moment.comments || [];
     const commentId = comments[comments.length - 1] && comments[comments.length - 1].id;
     assert.ok(commentId);
@@ -304,9 +318,15 @@ async function main() {
     assert.strictEqual(notices.unread, 2,
       'both cross-shard interactions must be unread on the owner shard');
 
+    const seenSnapshot = aliceSocket.waitFor((event) =>
+      event.type === 'moment-notice'
+      && event.momentNoticeUnread === 0
+      && Array.isArray(event.notices)
+      && event.notices.length === 2);
     response = await call(servers[0].base, 'POST',
       '/api/moments/notices/seen', {}, aliceCookie);
     assert.strictEqual(response.status, 200, JSON.stringify(response.data));
+    assert.strictEqual((await seenSnapshot).notices.every((row) => row.state === 'seen'), true);
     notices = await waitForNotices(
       servers[1].base,
       aliceCookie,
@@ -318,13 +338,25 @@ async function main() {
     response = await call(servers[1].base, 'POST',
       '/api/moments/' + momentId + '/like', {}, bobCookie);
     assert.strictEqual(response.status, 200, JSON.stringify(response.data));
+    const unlikeSnapshot = aliceSocket.waitFor((event) =>
+      event.type === 'moment-notice'
+      && event.momentNoticeUnread === 0
+      && Array.isArray(event.notices)
+      && event.notices.length === 1);
+    await unlikeSnapshot;
     await waitForNotices(servers[0].base, aliceCookie, (data) =>
       !(data.items || []).some((row) => row.kind === 'like'));
 
+    const commentDeleteSnapshot = aliceSocket.waitFor((event) =>
+      event.type === 'moment-notice'
+      && event.momentNoticeUnread === 0
+      && Array.isArray(event.notices)
+      && event.notices.length === 0);
     response = await call(servers[1].base, 'DELETE',
       '/api/moments/' + momentId + '/comments/' + commentId,
       undefined, bobCookie);
     assert.strictEqual(response.status, 200, JSON.stringify(response.data));
+    await commentDeleteSnapshot;
     await waitForNotices(servers[0].base, aliceCookie, (data) =>
       !(data.items || []).some((row) => row.commentId === commentId));
 

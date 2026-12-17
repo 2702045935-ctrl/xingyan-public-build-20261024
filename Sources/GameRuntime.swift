@@ -47,7 +47,7 @@ enum GameRuntimeAssets {
 enum GameRuntimeConfiguration {
     private static let processPool = WKProcessPool()
 
-    static func make() -> WKWebViewConfiguration {
+    static func make(gameViewport: Bool = false) -> WKWebViewConfiguration {
         let configuration = WKWebViewConfiguration()
         configuration.processPool = processPool
         configuration.websiteDataStore = .default()
@@ -66,6 +66,15 @@ enum GameRuntimeConfiguration {
                 forMainFrameOnly: true
             )
         )
+        if gameViewport {
+            configuration.userContentController.addUserScript(
+                WKUserScript(
+                    source: GameRuntimeJavaScript.viewport,
+                    injectionTime: .atDocumentStart,
+                    forMainFrameOnly: true
+                )
+            )
+        }
         configuration.userContentController.addUserScript(
             WKUserScript(
                 source: GameRuntimeJavaScript.performance,
@@ -164,6 +173,54 @@ enum GameRuntimeSecurity {
 }
 
 enum GameRuntimeJavaScript {
+    static let viewport = """
+    (() => {
+      'use strict';
+      if (window.__chrisGameViewportRuntime) return;
+      window.__chrisGameViewportRuntime = true;
+
+      const syncMeta = () => {
+        const head = document.head || document.documentElement;
+        if (!head) return;
+        let meta = document.querySelector('meta[name="viewport"]');
+        if (!meta) {
+          meta = document.createElement('meta');
+          meta.name = 'viewport';
+          head.appendChild(meta);
+        }
+        meta.setAttribute(
+          'content',
+          'width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover'
+        );
+        if (!document.getElementById('__chris_game_viewport_style')) {
+          const style = document.createElement('style');
+          style.id = '__chris_game_viewport_style';
+          style.textContent = [
+            'html,body{width:100%;height:100%;min-width:0;min-height:0;',
+            'max-width:100vw;max-height:100vh}',
+            'canvas{max-width:100vw!important;max-height:100vh!important;',
+            'object-fit:contain!important}'
+          ].join('');
+          (document.head || document.documentElement).appendChild(style);
+        }
+      };
+
+      window.__chrisGameViewportSync = () => {
+        syncMeta();
+        document.documentElement.style.setProperty('--chris-viewport-width',
+          window.innerWidth + 'px');
+        document.documentElement.style.setProperty('--chris-viewport-height',
+          window.innerHeight + 'px');
+        window.requestAnimationFrame(() => {
+          window.dispatchEvent(new Event('resize'));
+        });
+      };
+
+      syncMeta();
+      document.addEventListener('DOMContentLoaded', syncMeta, { once: true });
+    })();
+    """
+
     static let performance = """
     (() => {
       'use strict';

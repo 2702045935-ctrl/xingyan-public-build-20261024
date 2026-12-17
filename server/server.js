@@ -9721,10 +9721,27 @@ function pushMomentNotice(toUserId, fromUserId, kind, momentId, text, extra) {
   queueMomentReplicationRecords([{ notice: row }]);
   flushMomentReplication().catch(() => {});
   /* 对方在线就立刻推一条（连未读数一起带上），离线就等他下次进来拉 */
+  const unread = momentNoticeUnread(toUserId);
   sendTo(toUserId, {
     type: 'moment-notice',
     notice: publicMomentNotice(row, toUserId),
-    unread: momentNoticeUnread(toUserId)
+    unread,
+    momentNoticeUnread: unread
+  });
+}
+
+function pushMomentNoticeSnapshot(toUserId) {
+  if (!toUserId) return;
+  const items = db.momentNotices
+    .filter((row) => row.toUserId === toUserId
+      && momentNoticeState(row) !== 'retracted')
+    .slice(-60)
+    .reverse()
+    .map((row) => publicMomentNotice(row, toUserId));
+  sendTo(toUserId, {
+    type: 'moment-notice',
+    momentNoticeUnread: momentNoticeUnread(toUserId),
+    notices: items
   });
 }
 
@@ -29370,6 +29387,7 @@ async function handleApi(req, res, pathname, query) {
       noticeSeen: { userId: user.id, at: seenAt }
     }]);
     await flushMomentReplication();
+    pushMomentNoticeSnapshot(user.id);
     ok(res, { unread: 0 });
     return;
   }
@@ -29729,6 +29747,8 @@ async function handleApi(req, res, pathname, query) {
       if (retracted.length) {
         queueMomentReplicationRecords(retracted.map((notice) => ({ notice })));
         await flushMomentReplication();
+        Array.from(new Set(retracted.map((row) => row.toUserId)))
+          .forEach(pushMomentNoticeSnapshot);
       }
     }
     ok(res, { moment: visibleMoment(m, user.id) });
@@ -29793,6 +29813,8 @@ async function handleApi(req, res, pathname, query) {
     if (retracted.length) {
       queueMomentReplicationRecords(retracted.map((notice) => ({ notice })));
       await flushMomentReplication();
+      Array.from(new Set(retracted.map((row) => row.toUserId)))
+        .forEach(pushMomentNoticeSnapshot);
     }
     const audience = momentAudience(m.authorId);
     audience.forEach((id) => sendTo(id, {

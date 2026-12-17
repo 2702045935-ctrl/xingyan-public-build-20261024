@@ -12,7 +12,6 @@ struct MomentNoticesView: View {
 
     var onOpen: ((MomentNotice) -> Void)? = nil
 
-    @State private var items: [MomentNotice] = []
     @State private var loading = true
 
     @State private var confirmClear = false
@@ -67,13 +66,18 @@ struct MomentNoticesView: View {
         .alert(Tr("清空消息列表？"), isPresented: $confirmClear) {
             Button(Tr("取消"), role: .cancel) { }
             Button(Tr("清空"), role: .destructive) {
-                clearedAt = Date().timeIntervalSince1970
-                withAnimation(.easeOut(duration: 0.2)) { items = [] }
+                withAnimation(.easeOut(duration: 0.2)) {
+                    clearedAt = Date().timeIntervalSince1970
+                }
                 app.show(Tr("消息列表已清空"))
             }
         } message: {
             Text(Tr("清空后这一页不再显示之前那些赞和评论；新的消息还会照常进来。"))
         }
+    }
+
+    private var items: [MomentNotice] {
+        MomentNotice.visible(app.momentNotices, clearedAt: clearedAt)
     }
 
     private var nativeItems: [MomentNoticeNativeItem] {
@@ -170,26 +174,11 @@ struct MomentNoticesView: View {
     }
 
     private func load() async {
-        let r = await API.shared.momentNotices()
-
-        items = r.items.filter { notice in
-            if notice.state == "unread" { return true }
-            guard clearedAt > 0 else { return true }
-            let time = atSeconds(notice.at)
-            return time == 0 || time > clearedAt
-        }
+        _ = await app.refreshMomentNotices()
         loading = false
         app.clearMomentNoticeUnread()
 
         await API.shared.markMomentNoticesSeen()
     }
 
-    private func atSeconds(_ s: String?) -> Double {
-        guard let s = s, !s.isEmpty else { return 0 }
-        if let v = Double(s) { return v > 1e11 ? v / 1000 : v }
-        if let d = ISO8601DateFormatter().date(from: s) { return d.timeIntervalSince1970 }
-        let f = DateFormatter()
-        f.dateFormat = "yyyy-MM-dd HH:mm:ss"
-        return f.date(from: s)?.timeIntervalSince1970 ?? 0
-    }
 }

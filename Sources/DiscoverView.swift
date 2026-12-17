@@ -2714,7 +2714,6 @@ struct MomentsView: View {
 
     @State private var showNoticeList = false
     @State private var showMomentNoticePeek = false
-    @State private var momentNoticePeekItems: [MomentNotice] = []
     @State private var momentNoticePeekLoading = false
     @State private var momentNoticePeekTask: Task<Void, Never>?
     @State private var momentNoticePeekGeneration = UUID()
@@ -4634,23 +4633,25 @@ struct MomentsView: View {
         }
     }
 
+    private var momentNoticePeekItems: [MomentNotice] {
+        MomentNotice.recentPeekItems(
+            MomentNotice.visible(
+                app.momentNotices,
+                clearedAt: momentNoticesClearedAt
+            )
+        )
+    }
+
     private func loadMomentNoticePeek() {
         momentNoticePeekTask?.cancel()
         let generation = UUID()
         momentNoticePeekGeneration = generation
         momentNoticePeekLoading = true
         momentNoticePeekTask = Task { @MainActor in
-            let result = await API.shared.momentNotices()
+            _ = await app.refreshMomentNotices()
             guard !Task.isCancelled,
                   generation == momentNoticePeekGeneration,
                   showMomentNoticePeek else { return }
-            let visible = result.items.filter { notice in
-                if notice.state == "unread" { return true }
-                guard momentNoticesClearedAt > 0 else { return true }
-                guard let date = TimeFmt.date(notice.at) else { return true }
-                return date.timeIntervalSince1970 > momentNoticesClearedAt
-            }
-            momentNoticePeekItems = MomentNotice.recentPeekItems(visible)
             momentNoticePeekLoading = false
             momentNoticePeekTask = nil
         }

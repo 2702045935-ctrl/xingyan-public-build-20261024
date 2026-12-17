@@ -44,6 +44,7 @@ final class RankBridge: NSObject, WKScriptMessageHandler,
     var allowsLocalContent = true
     var initialHost: String?
     var gameID = ""
+    var lastViewportSize = CGSize.zero
     private var lastScoreAt = Date.distantPast
     private var lastRankAt = Date.distantPast
 

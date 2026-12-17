@@ -330,8 +330,10 @@ final class AppState: ObservableObject {
     @Published var momentsUnread = 0
 
     @Published var momentNoticeUnread = 0
-    private var momentNoticeUnreadFloor = 0
-    private var momentNoticeUnreadFloorUntil = Date.distantPast
+    @Published private(set) var momentNotices: [MomentNotice] = []
+    private var momentNoticeRevision: UInt64 = 0
+    private var momentNoticeSnapshotProtectedUntil = Date.distantPast
+    private static let momentNoticeSnapshotLimit = 120
 
     @Published var quickChips: [QuickChip] = QuickChip.defaults
 
@@ -690,6 +692,9 @@ final class AppState: ObservableObject {
         moments = []
         momentsUnread = 0
         momentNoticeUnread = 0
+        momentNotices = []
+        momentNoticeRevision &+= 1
+        momentNoticeSnapshotProtectedUntil = .distantPast
         friendRequests = 0
         localOutgoingFriendRequests = []
         openChat = nil
@@ -829,9 +834,6 @@ final class AppState: ObservableObject {
         if let n = ev.momentUnreadDelta {
             momentsUnread = max(0, momentsUnread + n)
         }
-        if let n = ev.momentNoticeUnread {
-            receiveMomentNoticeUnread(n)
-        }
         if let n = ev.friendRequests {
 
             let changed = n != friendRequests
@@ -891,12 +893,11 @@ final class AppState: ObservableObject {
             }
             coalesce { [weak self] in await self?.loadMoments() }
         case "moment-notice":
-
-            if let n = ev.momentNoticeUnread {
-                receiveMomentNoticeUnread(n)
-            } else if ev.momentNotice != nil {
-                receiveMomentNoticeUnread(momentNoticeUnread + 1)
-            }
+            receiveMomentNotice(
+                ev.momentNotice,
+                snapshot: ev.momentNoticeItems,
+                unread: ev.momentNoticeUnread
+            )
             if let nt = ev.momentNotice {
                 let who = nt.name ?? "有人"
                 let what: String
@@ -4078,29 +4079,85 @@ final class AppState: ObservableObject {
     }
 
     func receiveMomentNoticeUnread(_ value: Int) {
+        momentNoticeRevision &+= 1
+        setAuthoritativeMomentNoticeUnread(value)
+    }
+
+    func receiveMomentNotice(
+        _ notice: MomentNotice?,
+        snapshot: [MomentNotice]? = nil,
+        unread: Int?
+    ) {
+        momentNoticeRevision &+= 1
+        if let snapshot {
+            momentNotices = Array(
+                snapshot.prefix(Self.momentNoticeSnapshotLimit)
+            )
+        } else if let notice {
+            if let index = momentNotices.firstIndex(where: {
+                $0.id == notice.id
+            }) {
+                momentNotices[index] = notice
+            } else {
+                momentNotices.insert(notice, at: 0)
+                if momentNotices.count > Self.momentNoticeSnapshotLimit {
+                    momentNotices.removeLast(
+                        momentNotices.count - Self.momentNoticeSnapshotLimit
+                    )
+                }
+            }
+        }
+        let next: Int
+        if let unread {
+            next = unread
+        } else if notice?.state == "unread" {
+            next = momentNoticeUnread + 1
+        } else {
+            next = momentNoticeUnread
+        }
+        setAuthoritativeMomentNoticeUnread(next)
+    }
+
+    private func setAuthoritativeMomentNoticeUnread(_ value: Int) {
         let next = max(0, value)
-        momentNoticeUnread = max(momentNoticeUnread, next)
-        momentNoticeUnreadFloor = momentNoticeUnread
-        momentNoticeUnreadFloorUntil = Date().addingTimeInterval(4)
+        momentNoticeUnread = next
+        momentNoticeSnapshotProtectedUntil = Date().addingTimeInterval(4)
     }
 
     func applyMomentNoticeUnread(_ serverValue: Int) {
+        guard Date() >= momentNoticeSnapshotProtectedUntil else { return }
         let next = max(0, serverValue)
-        if Date() < momentNoticeUnreadFloorUntil {
-            momentNoticeUnread = max(next, momentNoticeUnreadFloor)
-        } else {
-            momentNoticeUnread = next
-            momentNoticeUnreadFloor = next
-            momentNoticeUnreadFloorUntil = next > 0
-                ? Date().addingTimeInterval(2)
-                : .distantPast
-        }
+        momentNoticeUnread = next
     }
 
     func clearMomentNoticeUnread() {
+        momentNoticeRevision &+= 1
         momentNoticeUnread = 0
-        momentNoticeUnreadFloor = 0
-        momentNoticeUnreadFloorUntil = .distantPast
+        momentNotices = momentNotices.map { notice in
+            guard notice.state == "unread" else { return notice }
+            var next = notice
+            next.state = "seen"
+            return next
+        }
+        momentNoticeSnapshotProtectedUntil = Date().addingTimeInterval(4)
+    }
+
+    func refreshMomentNotices() async -> [MomentNotice] {
+        let epoch = accountEpoch
+        let revision = momentNoticeRevision
+        guard let snapshot = await API.shared.momentNoticesSnapshot(),
+              isCurrentAccount(epoch) else {
+            return momentNotices
+        }
+        guard revision == momentNoticeRevision else {
+            return momentNotices
+        }
+        momentNoticeRevision &+= 1
+        momentNotices = Array(
+            snapshot.items.prefix(Self.momentNoticeSnapshotLimit)
+        )
+        setAuthoritativeMomentNoticeUnread(snapshot.unread)
+        return momentNotices
     }
 
     func loadMoments() async {

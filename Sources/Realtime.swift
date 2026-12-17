@@ -32,6 +32,7 @@ struct PushEvent: Equatable {
     var burnIds: [String] = []
 
     var momentNotice: MomentNotice? = nil
+    var momentNoticeItems: [MomentNotice]? = nil
 
     var callLevels: [String: Double] = [:]
 
@@ -750,9 +751,17 @@ final class Realtime: ObservableObject {
         if let n = obj["momentUnread"] as? Int { ev.momentUnread = n }
         if let n = obj["momentUnreadDelta"] as? Int { ev.momentUnreadDelta = n }
         ev.momentId = (obj["momentId"] as? String) ?? ""
-        if let n = obj["momentNoticeUnread"] as? Int { ev.momentNoticeUnread = n }
+        if let n = obj["momentNoticeUnread"] as? Int {
+            ev.momentNoticeUnread = n
+        } else if ev.type == "moment-notice",
+                  let n = obj["unread"] as? Int {
+            ev.momentNoticeUnread = n
+        }
 
         if let n = obj["notice"] as? [String: Any] { ev.momentNotice = MomentNotice(json: n) }
+        if let rows = obj["notices"] as? [[String: Any]] {
+            ev.momentNoticeItems = rows.map { MomentNotice(json: $0) }
+        }
         if let n = obj["friendRequests"] as? Int { ev.friendRequests = n }
         if let t = obj["transfer"] as? [String: Any] {
             ev.transferFromId = (t["fromId"] as? String) ?? ""

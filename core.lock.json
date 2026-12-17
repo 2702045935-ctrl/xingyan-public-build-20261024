@@ -3,18 +3,18 @@
   "files": [
     {
       "path": "Sources/API.swift",
-      "size": 272645,
-      "sha256": "3318e91ca734adeb05cb84567ec840974ba6ee4afa94ec25d0147e5412e1f96b"
+      "size": 273813,
+      "sha256": "f2813e31f3241470e62fc832d4b2cfdc8bf7fb30dcf9100829710917fff05788"
     },
     {
       "path": "Sources/App.swift",
-      "size": 299049,
-      "sha256": "211bc622f7f472ee0129cc6a0a2c8b9fc482d58040a39d4516f9deea538fc7e4"
+      "size": 300980,
+      "sha256": "bce136b15aeb89fbb90d56e15ebc52a064572d5b3561b66145436bab597908f5"
     },
     {
       "path": "Sources/Realtime.swift",
-      "size": 32336,
-      "sha256": "a805a3f14a1bf7d0eadf2d27632a49a006b1a00f810022c54455c25bd48942bc"
+      "size": 32679,
+      "sha256": "d1e55b5070a6ea4ecea03d727db38e9e5ef5565abd251d4e2471f592c24dab7a"
     },
     {
       "path": "Sources/CallAudio.swift",
@@ -63,8 +63,8 @@
     },
     {
       "path": "Sources/PushCenter.swift",
-      "size": 16399,
-      "sha256": "d71a8b538764bb453dbc2423939b7f7267951ce29c6e37d7e66269e7f4fe6694"
+      "size": 16566,
+      "sha256": "05ee271970d3f1caa52fdb502310b8bfc698a70b979d3a3c11ef3e70d8d4dbbb"
     },
     {
       "path": "Sources/GroupInfoView.swift",

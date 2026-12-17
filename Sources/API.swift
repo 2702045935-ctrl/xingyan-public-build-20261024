@@ -869,6 +869,32 @@ extension MomentNotice {
         return Array(result.prefix(2))
     }
 
+    static func visible(
+        _ items: [MomentNotice],
+        clearedAt: Double
+    ) -> [MomentNotice] {
+        items.filter { notice in
+            if notice.state == "retracted" { return false }
+            if notice.state == "unread" { return true }
+            guard clearedAt > 0 else { return true }
+            let time = timestampSeconds(notice.at)
+            return time == 0 || time > clearedAt
+        }
+    }
+
+    private static func timestampSeconds(_ raw: String?) -> Double {
+        guard let raw, !raw.isEmpty else { return 0 }
+        if let value = Double(raw) {
+            return value > 1e11 ? value / 1000 : value
+        }
+        if let date = ISO8601DateFormatter().date(from: raw) {
+            return date.timeIntervalSince1970
+        }
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
+        return formatter.date(from: raw)?.timeIntervalSince1970 ?? 0
+    }
+
     var actionTitle: String {
         switch kind ?? "" {
         case "like": return Tr("赞了你的生活圈")
@@ -6967,9 +6993,18 @@ private struct StarredPayload: Decodable {
     }
 
     func momentNotices() async -> (items: [MomentNotice], unread: Int) {
-        guard let p = try? await get("/api/moments/notices", as: MomentNoticesPayload.self) else {
-            return ([], 0)
+        if let snapshot = await momentNoticesSnapshot() {
+            return snapshot
         }
+        return ([], 0)
+    }
+
+    func momentNoticesSnapshot()
+        async -> (items: [MomentNotice], unread: Int)? {
+        guard let p = try? await get(
+            "/api/moments/notices",
+            as: MomentNoticesPayload.self
+        ) else { return nil }
         return (p.items ?? [], p.unread ?? 0)
     }
 
