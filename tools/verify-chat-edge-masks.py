@@ -43,48 +43,52 @@ require(
     "has no opaque full-width edge layer",
 )
 require(
-    "private final class NativeChatBottomEdgeBlurView: UIView" in TIMELINE
-    and "NativeChatEdgeBlurView" not in TIMELINE
-    and "topEdgeBlur" not in TIMELINE
-    and "topOverlap" not in TIMELINE
-    and "topTarget" not in TIMELINE
+    "private final class NativeChatEdgeBlurView: UIView" in TIMELINE
+    and "private enum NativeChatEdgeBlurSide" in TIMELINE
+    and "private let topEdgeBlur = NativeChatEdgeBlurView(side: .top)" in TIMELINE
+    and "private let bottomEdgeBlur = NativeChatEdgeBlurView(side: .bottom)" in TIMELINE
     and "effect: UIBlurEffect(style: .systemUltraThinMaterial)" in TIMELINE
     and "addSubview(blurView)" in TIMELINE
     and "layer.mask = gradientMask" in TIMELINE
     and "blurView.frame = bounds" in TIMELINE
     and "UIColor.white.withAlphaComponent(0).cgColor" in TIMELINE
-    and "UIColor.white.withAlphaComponent(0.14).cgColor" in TIMELINE
-    and "UIColor.white.withAlphaComponent(0.42).cgColor" in TIMELINE
-    and "gradientMask.colors = [strong, soft, clear, clear]" not in TIMELINE
-    and "gradientMask.colors = [clear, clear, soft, strong]" in TIMELINE
-    and "let bottomTarget = min(1, bottomOverlap / 18)" in TIMELINE
+    and "UIColor.white.withAlphaComponent(0.26).cgColor" in TIMELINE
+    and "UIColor.white.withAlphaComponent(0.68).cgColor" in TIMELINE
+    and "? [strong, soft, clear, clear]" in TIMELINE
+    and ": [clear, clear, soft, strong]" in TIMELINE
+    and "let topOverlap = max(" in TIMELINE
+    and "let bottomOverlap = max(" in TIMELINE
+    and "NativeChatFrostedEdgeMaterial" not in TIMELINE
     and "CADisplayLink" not in TIMELINE,
-    "the chat header must stay fully transparent with no top blur view; only "
-    "the bottom may use the masked native ultra-thin material without a "
+    "the chat must use one transparent native blur layer per viewport edge "
+    "with a soft mask into complete clarity, no opaque tint and no "
     "continuously-driven animation",
 )
 require(
-    "private var lightEdgeBlurShown = false" in TIMELINE
-    and "let lightScrollOnly = parent.dark != true" in TIMELINE
+    "private var topEdgeBlurShown = false" in TIMELINE
+    and "private var bottomEdgeBlurShown = false" in TIMELINE
     and "let moving = active ?? (" in TIMELINE
-    and "let shouldShow = moving && bottomTarget > 0"
-    in TIMELINE
-    and "self.bottomEdgeBlur.alpha = 0" in TIMELINE
-    and "self.bottomEdgeBlur.alpha = bottomTarget" in TIMELINE
+    and "&& edgeScrollDirection < 0" in TIMELINE
+    and "&& edgeScrollDirection > 0" in TIMELINE
+    and "view.alpha = target" in TIMELINE
+    and "view.alpha = 0" in TIMELINE
+    and "private func applyEdgeBlur(" in TIMELINE
     and "updateEdgeBlurVisibility(scroll, active: active)" in TIMELINE
     and "private func updateEdgeFade(_ scroll: UIScrollView, active: Bool)"
     in TIMELINE,
-    "light chat must reveal only the bottom scroll-edge material while moving, "
-    "then return the original canvas at rest; the top stays transparent in "
-    "both themes",
+    "only the edge that text is currently entering may blur, driven by drag "
+    "direction and proximity; both edge layers must fade to zero at rest",
 )
 require(
     "private let edgeFeather = CAGradientLayer()" in TIMELINE
     and "collection.layer.mask = edgeFeather" in TIMELINE
     and "edgeFeather.locations = [0, 0.014, 0.07, 0.88, 0.986, 1]" in TIMELINE
+    and "let topFades = active && direction < 0" in TIMELINE
+    and "let bottomFades = active && direction > 0" in TIMELINE
     and "cell.contentView.alpha = 1" in TIMELINE
     and "applyEdgeFade(" not in TIMELINE,
-    "older systems must keep the alpha feather without dimming whole cells",
+    "older systems must keep the same directional fade without permanently "
+    "dimming either edge or individual whole cells",
 )
 require(
     "private var chatTopMaskBase: Color" not in CHAT
