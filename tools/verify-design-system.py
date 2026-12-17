@@ -77,9 +77,9 @@ require(
     and "context.scaleBy(" in tab
     and "NativeTabDockGlassSurface" in tab
     and "XDesign.Layout.plusTile" in plus
-    and "XDesign.Space.md" in plus
-    and "box.layer.cornerRadius = capsuleHeight / 2" in plus
-    and "XDesign.Motion.press" in plus,
+    and "XDesign.Space.xs" in plus
+    and "box.layer.cornerRadius = 16" in plus
+    and "UIViewPropertyAnimator(" in plus,
     "tab and plus-panel shells must consume the shared tokens",
 )
 require(

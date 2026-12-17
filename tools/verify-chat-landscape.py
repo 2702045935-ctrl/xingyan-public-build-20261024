@@ -26,6 +26,7 @@ VIDEO_FEED = (ROOT / "Modules" / "VideoFeature" / "FeedView.swift").read_text(
 VIDEO_SUPPORT = (
     ROOT / "Modules" / "VideoFeature" / "VideoFeatureSupport.swift"
 ).read_text(encoding="utf-8")
+ME = (ROOT / "Sources" / "MeView.swift").read_text(encoding="utf-8")
 MEDIA = (ROOT / "Sources" / "ChatMediaBubbles.swift").read_text(
     encoding="utf-8"
 )
@@ -81,8 +82,8 @@ require(
     and "PushCenter.setRootLandscape(rootLandscapeActive)" in MAIN
     and ".onChange(of: rootLandscapeSignature)" in MAIN
     and "PushCenter.setRootLandscape(false)" in MAIN
-    and "(tab == 0 || tab == 3)" in MAIN,
-    "conversation list and world must allow landscape while active at the "
+    and "(tab == 0 || tab == 3 || tab == 4)" in MAIN,
+    "conversation list, world and Me must allow landscape while active at the "
     "root and keep that capability across their own navigation stacks",
 )
 require(
@@ -105,6 +106,25 @@ require(
     and "isLandscapeViewport ? .inline : .large" in WORLD,
     "the world hub must request landscape only while active and switch to "
     "an iPad-style two-pane dashboard with an adaptive app grid",
+)
+require(
+    "if proxy.size.width > proxy.size.height {\n"
+        "                    landscapeMeList(in: proxy)\n"
+        "                } else {\n"
+        "                    nativeMeList" in ME
+    and "private func landscapeMeList(\n        in proxy: GeometryProxy\n    )" in ME
+    and "private var landscapeProfileColumn: some View" in ME
+    and "private var landscapeMeGroupColumns: [[Int]]" in ME
+    and "private var landscapeGroupsArea: some View" in ME
+    and "private func landscapeSectionCard(" in ME
+    and "private var landscapeManageCard: some View" in ME
+    and ".navigationBarTitleDisplayMode(.inline)" in ME
+    and "let railWidth = min(\n            340,\n"
+        "            max(268, proxy.size.width * 0.34)\n"
+        "        )" in ME,
+    "the Me tab must switch to an iPad-style fixed profile rail and two-column "
+    "native grouped settings layout in landscape while preserving the portrait "
+    "List",
 )
 require(
     "PushCenter.setMomentsLandscape(" in DISCOVER

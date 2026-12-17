@@ -77,7 +77,7 @@ struct MainTabView: View {
     }
 
     private var rootLandscapeActive: Bool {
-        (tab == 0 || tab == 3)
+        (tab == 0 || tab == 3 || tab == 4)
             && app.openMiniApp == nil
             && app.scanWebURL == nil
             && app.nearbyDropInvite == nil

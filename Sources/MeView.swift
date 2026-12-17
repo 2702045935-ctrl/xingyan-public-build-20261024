@@ -465,7 +465,13 @@ struct MeView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            nativeMeList
+            GeometryReader { proxy in
+                if proxy.size.width > proxy.size.height {
+                    landscapeMeList(in: proxy)
+                } else {
+                    nativeMeList
+                }
+            }
 
             .sheet(isPresented: $showMyQR) { MyQRView() }
 
@@ -621,6 +627,327 @@ struct MeView: View {
             await MemberStore.shared.refresh()
 
             if let t = try? await API.shared.teen() { teenOn = t.enabled == true }
+        }
+    }
+
+    /// iPad 式横屏：左侧固定个人资料，右侧把原生分组均衡排成两列。
+    private func landscapeMeList(
+        in proxy: GeometryProxy
+    ) -> some View {
+        let railWidth = min(
+            340,
+            max(268, proxy.size.width * 0.34)
+        )
+        return ScrollView(.vertical, showsIndicators: false) {
+            HStack(alignment: .top, spacing: 18) {
+                landscapeProfileColumn
+                    .frame(width: railWidth)
+
+                landscapeGroupsArea
+                    .frame(maxWidth: .infinity, alignment: .top)
+            }
+            .padding(.horizontal, 18)
+            .padding(.top, 10)
+            .padding(.bottom, L.tabH + L.safeBottom + 20)
+        }
+        .background(meCanvas.ignoresSafeArea())
+        .navigationTitle(Tr("我的"))
+        .navigationBarTitleDisplayMode(.inline)
+        .refreshable {
+            if let user = try? await API.shared.me() {
+                app.applyMyProfileUser(user)
+            }
+            await app.loadContacts()
+            await MemberStore.shared.refresh()
+        }
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button { showMyQR = true } label: {
+                    Image(systemName: "qrcode")
+                        .foregroundStyle(C.label)
+                }
+                .accessibilityLabel(Tr("我的二维码"))
+            }
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button { path.append("settings") } label: {
+                    Image(systemName: "gearshape")
+                        .foregroundStyle(C.label)
+                }
+                .accessibilityLabel(Tr("设置"))
+            }
+        }
+    }
+
+    private var landscapeProfileColumn: some View {
+        let bio = (app.me?.bio ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return VStack(spacing: 13) {
+            Button {
+                path.append("profile")
+            } label: {
+                Avatar(
+                    path: app.me?.avatarPath ?? "",
+                    size: 78,
+                    radius: 39,
+                    circle: true,
+                    level: growth.shownLevel
+                )
+                .overlay {
+                    Circle()
+                        .stroke(
+                            Color.white.opacity(
+                                scheme == .dark ? 0.16 : 0.72
+                            ),
+                            lineWidth: 0.8
+                        )
+                }
+                .shadow(
+                    color: Color.black.opacity(
+                        scheme == .dark ? 0.28 : 0.12
+                    ),
+                    radius: 10,
+                    y: 5
+                )
+                .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+
+            HStack(spacing: 6) {
+                if teenOn {
+                    UmbrellaIcon(
+                        color: Color(hex: 0x3E9BF0),
+                        size: 15
+                    )
+                }
+                Text(app.me?.name ?? Tr("星言用户"))
+                    .nicknameStyle(.profileHero)
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.78)
+                if growthShow {
+                    QQLevelBadge(
+                        level: growth.shownLevel,
+                        size: 14,
+                        maxIcons: 3
+                    )
+                    .fixedSize()
+                }
+                MemberBadge(
+                    tier: app.me?.memberTier,
+                    short: app.me?.memberShort,
+                    color: app.me?.memberColor,
+                    color2: app.me?.memberColor2,
+                    height: 13
+                )
+                .fixedSize()
+            }
+
+            Text(Tr("星言号") + "：" + (app.me?.username ?? "-"))
+                .font(pf(13))
+                .foregroundColor(C.subLabel)
+                .lineLimit(1)
+                .copyOnLongPress(app.me?.username ?? "") {
+                    app.show($0)
+                }
+
+            Text(bio.isEmpty ? Tr("点击编辑个人资料") : bio)
+                .font(pf(12.5))
+                .foregroundColor(C.subLabel.opacity(0.84))
+                .lineLimit(2)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+
+            HStack(spacing: 0) {
+                statCell("\(friendCount)", Tr("朋友"), tap: false)
+                if growthShow {
+                    statLine
+                    statCell(
+                        "Lv." + String(growth.shownLevel),
+                        Tr("等级"),
+                        tap: true
+                    )
+                    statLine
+                    statCell(daysText, Tr("活跃天"), tap: true)
+                }
+            }
+            .padding(.top, 3)
+
+            memberPill
+
+            Button {
+                showMyQR = true
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "qrcode")
+                    Text(Tr("我的二维码"))
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(C.subLabel.opacity(0.7))
+                }
+                .font(pf(14, .medium))
+                .foregroundStyle(C.label)
+                .padding(.horizontal, 13)
+                .frame(height: 44)
+                .background(
+                    C.controlSurface,
+                    in: RoundedRectangle(
+                        cornerRadius: 12,
+                        style: .continuous
+                    )
+                )
+            }
+            .buttonStyle(XDesignPressStyle(scale: 0.98))
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity)
+        .background {
+            ZStack(alignment: .top) {
+                C.meCardBg
+                LinearGradient(
+                    colors: [
+                        Color(
+                            hexString: stripC1,
+                            fallback: 0xDDE8F5
+                        ).opacity(scheme == .dark ? 0.20 : 0.28),
+                        Color.clear
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: 142)
+            }
+        }
+        .clipShape(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .stroke(C.hairline.opacity(0.72), lineWidth: 0.6)
+        }
+    }
+
+    private var landscapeMeGroupColumns: [[Int]] {
+        var columns: [[Int]] = [[], []]
+        var loads = [0, 0]
+        for index in grouped.indices {
+            let target = loads[0] <= loads[1] ? 0 : 1
+            columns[target].append(index)
+            loads[target] += max(1, grouped[index].count)
+        }
+        return columns
+    }
+
+    private var landscapeGroupsArea: some View {
+        let columns = landscapeMeGroupColumns
+        return HStack(alignment: .top, spacing: 16) {
+            ForEach(columns.indices, id: \.self) { column in
+                VStack(alignment: .leading, spacing: 18) {
+                    ForEach(columns[column], id: \.self) { groupIndex in
+                        landscapeSectionCard(grouped[groupIndex])
+                    }
+                    if column == columns.count - 1,
+                       app.me?.ops == true {
+                        landscapeManageCard
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .top)
+            }
+        }
+    }
+
+    private func landscapeSectionCard(
+        _ items: [DiscoverItem]
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            meSectionHeader(meSectionTitle(items))
+                .padding(.horizontal, 12)
+
+            VStack(spacing: 0) {
+                ForEach(
+                    Array(items.enumerated()),
+                    id: \.element.id
+                ) { index, item in
+                    NavigationLink(value: routeKey(for: item)) {
+                        nativeMeItemRow(item)
+                            .frame(
+                                maxWidth: .infinity,
+                                alignment: .leading
+                            )
+                            .padding(.horizontal, 14)
+                            .frame(height: 54)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+
+                    if index < items.count - 1 {
+                        HairLine(inset: 50)
+                    }
+                }
+            }
+            .background(C.meCardBg)
+            .clipShape(
+                RoundedRectangle(
+                    cornerRadius: 16,
+                    style: .continuous
+                )
+            )
+            .overlay {
+                RoundedRectangle(
+                    cornerRadius: 16,
+                    style: .continuous
+                )
+                .stroke(C.hairline.opacity(0.62), lineWidth: 0.55)
+            }
+        }
+    }
+
+    private var landscapeManageCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            meSectionHeader(Tr("管理"))
+                .padding(.horizontal, 12)
+
+            VStack(spacing: 0) {
+                NavigationLink(value: "manage") {
+                    nativeSettingsIconRow(
+                        Tr("用户管理"),
+                        symbol: "person.2.badge.gearshape.fill",
+                        colors: MeVisual.violet
+                    )
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 14)
+                    .frame(height: 54)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                HairLine(inset: 50)
+                NavigationLink(value: "faces") {
+                    nativeSettingsIconRow(
+                        Tr("人脸比对"),
+                        symbol: "face.smiling",
+                        colors: MeVisual.green
+                    )
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 14)
+                    .frame(height: 54)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            .background(C.meCardBg)
+            .clipShape(
+                RoundedRectangle(
+                    cornerRadius: 16,
+                    style: .continuous
+                )
+            )
+            .overlay {
+                RoundedRectangle(
+                    cornerRadius: 16,
+                    style: .continuous
+                )
+                .stroke(C.hairline.opacity(0.62), lineWidth: 0.55)
+            }
         }
     }
 
