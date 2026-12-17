@@ -114,14 +114,15 @@ require(
     and "NativeMediaGlassSurface(" not in SIDEBAR
     and "if scheme == .dark {\n                    Color.black" in SIDEBAR
     and "NativeGlassHeaderMaterial(forcedDark: false)" in SIDEBAR
-    and "Rectangle().fill(panelColorGlow)" in SIDEBAR
     and "panelTint" in SIDEBAR
     and "sidebarWallpaperGhost" in SIDEBAR
     and "ChatWallpaperEffectImage(" in SIDEBAR
     and "renderSize: CGSize(width: 960, height: 1800)" in SIDEBAR
-    and ".opacity(scheme == .dark ? 0.22 : 0.18)" in SIDEBAR
-    and ".saturation(scheme == .dark ? 0.62 : 0.72)" in SIDEBAR
-    and ".contrast(scheme == .dark ? 0.92 : 0.94)" in SIDEBAR
+    and ".opacity(scheme == .dark ? 0.64 : 0.72)" in SIDEBAR
+    and ".saturation(scheme == .dark ? 0.68 : 0.80)" in SIDEBAR
+    and ".contrast(scheme == .dark ? 0.94 : 0.98)" in SIDEBAR
+    and SIDEBAR.index("sidebarWallpaperGhost")
+        < SIDEBAR.index("panelTint\n                Rectangle().fill(panelColorGlow)")
     and "active: isOpen" in SIDEBAR
     and "level: active ? max(0, app.me?.qqLevel ?? 0) : 0" in SIDEBAR,
     "the sidebar must keep its black/light material base while embedding the "

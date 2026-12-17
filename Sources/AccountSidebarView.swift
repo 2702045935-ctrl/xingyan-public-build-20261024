@@ -351,8 +351,8 @@ private struct AccountSidebarPanel: View {
     private var danger: Color { AppSemanticColor.danger }
     private var panelTint: Color {
         scheme == .dark
-            ? Color.black.opacity(0.42)
-            : Color(hex: 0xF4F7F6).opacity(0.68)
+            ? Color.black.opacity(0.30)
+            : Color(hex: 0xF4F7F6).opacity(0.38)
     }
     private var sidebarWallpaperPath: String {
         let value = effectiveGlobalChatBackground(app.me?.chatBackground)
@@ -524,13 +524,13 @@ private struct AccountSidebarPanel: View {
                 } else {
                     NativeGlassHeaderMaterial(forcedDark: false)
                 }
-                Rectangle().fill(panelColorGlow)
-                panelTint
                 sidebarWallpaperGhost
-                    .opacity(scheme == .dark ? 0.22 : 0.18)
-                    .saturation(scheme == .dark ? 0.62 : 0.72)
-                    .contrast(scheme == .dark ? 0.92 : 0.94)
+                    .opacity(scheme == .dark ? 0.64 : 0.72)
+                    .saturation(scheme == .dark ? 0.68 : 0.80)
+                    .contrast(scheme == .dark ? 0.94 : 0.98)
                     .allowsHitTesting(false)
+                panelTint
+                Rectangle().fill(panelColorGlow)
                 LinearGradient(
                     colors: [
                         scheme == .dark

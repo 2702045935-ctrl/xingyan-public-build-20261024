@@ -1,6 +1,141 @@
 import SwiftUI
 import UIKit
 
+/// UIKit 原生手势把手：连续跟踪、速度投影和取消恢复都由
+/// UIPanGestureRecognizer 统一处理，聊天页内部的滚动视图无法抢走它。
+private struct NativeFloatingChatResizeHandle: UIViewRepresentable {
+    let onChanged: (CGFloat) -> Void
+    let onEnded: (CGFloat, CGFloat, Bool) -> Void
+    let onAccessibilityAdjust: (CGFloat) -> Void
+
+    func makeUIView(context: Context) -> NativeFloatingChatResizeHandleView {
+        let view = NativeFloatingChatResizeHandleView()
+        configure(view)
+        return view
+    }
+
+    func updateUIView(
+        _ view: NativeFloatingChatResizeHandleView,
+        context: Context
+    ) {
+        configure(view)
+    }
+
+    private func configure(_ view: NativeFloatingChatResizeHandleView) {
+        view.onChanged = onChanged
+        view.onEnded = onEnded
+        view.onAccessibilityAdjust = onAccessibilityAdjust
+        view.accessibilityLabel = Tr("调整悬浮会话高度")
+        view.accessibilityHint = Tr("向上拖动放大，向下拖动缩小")
+    }
+}
+
+private final class NativeFloatingChatResizeHandleView:
+    UIView,
+    UIGestureRecognizerDelegate
+{
+    var onChanged: ((CGFloat) -> Void)?
+    var onEnded: ((CGFloat, CGFloat, Bool) -> Void)?
+    var onAccessibilityAdjust: ((CGFloat) -> Void)?
+
+    private let grip = UIView()
+    private let selectionFeedback = UISelectionFeedbackGenerator()
+    private let panGesture: UIPanGestureRecognizer
+
+    override init(frame: CGRect) {
+        panGesture = UIPanGestureRecognizer(target: nil, action: nil)
+        super.init(frame: frame)
+        backgroundColor = .clear
+        isOpaque = false
+        isAccessibilityElement = true
+        accessibilityTraits = .adjustable
+
+        grip.translatesAutoresizingMaskIntoConstraints = false
+        grip.isUserInteractionEnabled = false
+        grip.layer.cornerCurve = .continuous
+        grip.layer.cornerRadius = 2.5
+        grip.backgroundColor = UIColor.secondaryLabel.withAlphaComponent(0.30)
+        addSubview(grip)
+        NSLayoutConstraint.activate([
+            grip.centerXAnchor.constraint(equalTo: centerXAnchor),
+            grip.centerYAnchor.constraint(equalTo: centerYAnchor),
+            grip.widthAnchor.constraint(equalToConstant: 38),
+            grip.heightAnchor.constraint(equalToConstant: 5)
+        ])
+
+        panGesture.addTarget(self, action: #selector(handlePan(_:)))
+        panGesture.delegate = self
+        panGesture.maximumNumberOfTouches = 1
+        panGesture.cancelsTouchesInView = true
+        panGesture.delaysTouchesBegan = false
+        addGestureRecognizer(panGesture)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func point(inside point: CGPoint,
+                        with event: UIEvent?) -> Bool {
+        bounds.insetBy(dx: 0, dy: -6).contains(point)
+    }
+
+    override func accessibilityIncrement() {
+        onAccessibilityAdjust?(84)
+    }
+
+    override func accessibilityDecrement() {
+        onAccessibilityAdjust?(-84)
+    }
+
+    func gestureRecognizerShouldBegin(
+        _ gestureRecognizer: UIGestureRecognizer
+    ) -> Bool {
+        guard gestureRecognizer === panGesture else { return true }
+        let velocity = panGesture.velocity(in: self)
+        return abs(velocity.y) >= abs(velocity.x) || abs(velocity.x) < 24
+    }
+
+    @objc private func handlePan(_ gesture: UIPanGestureRecognizer) {
+        switch gesture.state {
+        case .began:
+            selectionFeedback.prepare()
+            selectionFeedback.selectionChanged()
+            setHighlighted(true)
+        case .changed:
+            onChanged?(gesture.translation(in: self).y)
+        case .ended:
+            let translation = gesture.translation(in: self).y
+            let velocity = gesture.velocity(in: self).y
+            let projected = translation + velocity * 0.16
+            setHighlighted(false)
+            onEnded?(translation, projected, false)
+        case .cancelled, .failed:
+            setHighlighted(false)
+            onEnded?(0, 0, true)
+        default:
+            break
+        }
+    }
+
+    private func setHighlighted(_ highlighted: Bool) {
+        UIView.animate(
+            withDuration: highlighted ? 0.10 : 0.22,
+            delay: 0,
+            usingSpringWithDamping: 0.84,
+            initialSpringVelocity: 0.2,
+            options: [.allowUserInteraction, .beginFromCurrentState]
+        ) {
+            self.grip.transform = highlighted
+                ? CGAffineTransform(scaleX: 1.12, y: 1)
+                : .identity
+            self.grip.backgroundColor = UIColor.secondaryLabel
+                .withAlphaComponent(highlighted ? 0.44 : 0.30)
+        }
+    }
+}
+
 /// In-app floating conversation used by notification taps. It intentionally
 /// does not expose a system Picture-in-Picture control.
 struct FloatingChatPiP: View {
@@ -76,7 +211,7 @@ struct FloatingChatPiP: View {
             metrics.full,
             max(140, baseHeight - expandedDragTranslation)
         )
-        let handleHeight: CGFloat = 28
+        let handleHeight: CGFloat = 32
         let contentHeight = max(120, liveHeight - handleHeight)
         let size = CGSize(
             width: proxy.size.width,
@@ -84,15 +219,46 @@ struct FloatingChatPiP: View {
         )
         let shape = Rectangle()
         return VStack(spacing: 0) {
-            expandedGrabber
-                .frame(height: handleHeight)
-                .contentShape(Rectangle())
-                .highPriorityGesture(
-                    expandedResizeGesture(
+            NativeFloatingChatResizeHandle(
+                onChanged: { translation in
+                    expandedDragTranslation = translation
+                },
+                onEnded: { translation, projected, cancelled in
+                    finishExpandedResize(
+                        translation: translation,
+                        projectedTranslation: projected,
+                        cancelled: cancelled,
                         metrics: metrics,
                         baseHeight: baseHeight
                     )
-                )
+                },
+                onAccessibilityAdjust: { delta in
+                    let proposed = min(
+                        metrics.full,
+                        max(metrics.minimum, baseHeight - delta)
+                    )
+                    let shouldFull = proposed >= metrics.full - 12
+                    withAnimation(
+                        .interactiveSpring(
+                            response: 0.30,
+                            dampingFraction: 0.88
+                        )
+                    ) {
+                        expandedToFull = shouldFull
+                        if !shouldFull {
+                            splitFraction = Double(
+                                proposed / max(
+                                    1,
+                                    metrics.availableHeight
+                                )
+                            )
+                        }
+                    }
+                    UISelectionFeedbackGenerator()
+                        .selectionChanged()
+                }
+            )
+                .frame(height: handleHeight)
             ChatDetailView(
                 chat: chat,
                 initialMessages: app.prefetched[chat.id] ?? [],
@@ -118,88 +284,77 @@ struct FloatingChatPiP: View {
         .accessibilityLabel(Tr("悬浮会话"))
     }
 
-    private var expandedGrabber: some View {
-        ZStack {
-            Capsule(style: .continuous)
-                .fill(Color.primary.opacity(0.24))
-                .frame(width: 38, height: 5)
-        }
-        .frame(maxWidth: .infinity)
-        .contentShape(Rectangle())
-        .accessibilityElement()
-        .accessibilityLabel(Tr("调整悬浮会话高度"))
-        .accessibilityHint(Tr("向上拖动放大，向下拖动缩小"))
-    }
-
-    private func expandedResizeGesture(
+    private func finishExpandedResize(
+        translation: CGFloat,
+        projectedTranslation: CGFloat,
+        cancelled: Bool,
         metrics: ExpandedMetrics,
         baseHeight: CGFloat
-    ) -> some Gesture {
-        DragGesture(minimumDistance: 1)
-            .onChanged { value in
-                guard abs(value.translation.height)
-                        >= abs(value.translation.width) else { return }
-                expandedDragTranslation = value.translation.height
+    ) {
+        if cancelled {
+            withAnimation(
+                .interactiveSpring(
+                    response: 0.28,
+                    dampingFraction: 0.90
+                )
+            ) {
+                expandedDragTranslation = 0
             }
-            .onEnded { value in
-                guard abs(value.translation.height)
-                        >= abs(value.translation.width) else {
-                    expandedDragTranslation = 0
-                    return
-                }
-                let releasedHeight = baseHeight - value.translation.height
-                let strongDownFlick = value.translation.height > 80
-                    && value.predictedEndTranslation.height > 180
-                let shouldMinimize = releasedHeight < metrics.minimum - 80
-                    || (baseHeight <= metrics.split + 1 && strongDownFlick)
-                if shouldMinimize {
-                    expandedDragTranslation = 0
-                    withAnimation(
-                        .interactiveSpring(
-                            response: 0.30,
-                            dampingFraction: 0.88
-                        )
-                    ) {
-                        expandedToFull = false
-                    }
-                    UIImpactFeedbackGenerator(style: .soft)
-                        .impactOccurred(intensity: 0.72)
-                    app.minimizeFloatingChat()
-                    return
-                }
-                let shouldFull = releasedHeight >= metrics.full - 12
-                    || (value.predictedEndTranslation.height < -260
-                        && releasedHeight > (metrics.minimum + metrics.full) * 0.55)
-                let resolvedHeight = shouldFull
-                    ? metrics.full
-                    : min(
-                        metrics.full,
-                        max(metrics.minimum, releasedHeight)
-                    )
-                let ratioChanged = abs(
+            return
+        }
+        let releasedHeight = baseHeight - translation
+        let strongDownFlick = translation > 80
+            && projectedTranslation > 180
+        let shouldMinimize = releasedHeight < metrics.minimum - 80
+            || (baseHeight <= metrics.split + 1 && strongDownFlick)
+        if shouldMinimize {
+            expandedDragTranslation = 0
+            withAnimation(
+                .interactiveSpring(
+                    response: 0.30,
+                    dampingFraction: 0.88
+                )
+            ) {
+                expandedToFull = false
+            }
+            UIImpactFeedbackGenerator(style: .soft)
+                .impactOccurred(intensity: 0.72)
+            app.minimizeFloatingChat()
+            return
+        }
+        let projectedHeight = baseHeight - projectedTranslation
+        let shouldFull = projectedHeight >= metrics.full - 12
+            || (projectedTranslation < -260
+                && releasedHeight > (metrics.minimum + metrics.full) * 0.55)
+        let resolvedHeight = shouldFull
+            ? metrics.full
+            : min(
+                metrics.full,
+                max(metrics.minimum, releasedHeight)
+            )
+        let ratioChanged = abs(
+            resolvedHeight / max(1, metrics.availableHeight)
+                - CGFloat(splitFraction)
+        ) > 0.002
+        if shouldFull != expandedToFull || ratioChanged {
+            UIImpactFeedbackGenerator(style: .light)
+                .impactOccurred(intensity: 0.72)
+        }
+        withAnimation(
+            .interactiveSpring(
+                response: 0.34,
+                dampingFraction: 0.86,
+                blendDuration: 0.04
+            )
+        ) {
+            expandedToFull = shouldFull
+            if !shouldFull {
+                splitFraction = Double(
                     resolvedHeight / max(1, metrics.availableHeight)
-                        - CGFloat(splitFraction)
-                ) > 0.002
-                if shouldFull != expandedToFull || ratioChanged {
-                    UIImpactFeedbackGenerator(style: .light)
-                        .impactOccurred(intensity: 0.72)
-                }
-                withAnimation(
-                    .interactiveSpring(
-                        response: 0.34,
-                        dampingFraction: 0.86,
-                        blendDuration: 0.04
-                    )
-                ) {
-                    expandedToFull = shouldFull
-                    if !shouldFull {
-                        splitFraction = Double(
-                            resolvedHeight / max(1, metrics.availableHeight)
-                        )
-                    }
-                    expandedDragTranslation = 0
-                }
+                )
             }
+            expandedDragTranslation = 0
+        }
     }
 
     private func minimized(chat: Chat, in proxy: GeometryProxy) -> some View {

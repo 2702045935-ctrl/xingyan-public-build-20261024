@@ -104,26 +104,31 @@ require(
     "@State private var expandedToFull = false" in FLOATING
     and "@State private var expandedDragTranslation: CGFloat = 0" in FLOATING
     and "private func expandedMetrics(in proxy: GeometryProxy)" in FLOATING
-    and "private func expandedResizeGesture(" in FLOATING
-    and "private var expandedGrabber: some View" in FLOATING
+    and "private func finishExpandedResize(" in FLOATING
+    and "struct NativeFloatingChatResizeHandle: UIViewRepresentable" in FLOATING
+    and "final class NativeFloatingChatResizeHandleView:" in FLOATING
+    and "private let panGesture: UIPanGestureRecognizer" in FLOATING
+    and "UIPanGestureRecognizer(target: nil, action: nil)" in FLOATING
+    and "panGesture.cancelsTouchesInView = true" in FLOATING
+    and "func gestureRecognizerShouldBegin(" in FLOATING
+    and "let projected = translation + velocity * 0.16" in FLOATING
+    and "let handleHeight: CGFloat = 32" in FLOATING
+    and "NativeFloatingChatResizeHandle(" in FLOATING
+    and "private func expandedResizeGesture(" not in FLOATING
+    and "DragGesture(minimumDistance: 1)" not in FLOATING
     and "let shouldMinimize = releasedHeight < metrics.minimum - 80" in FLOATING
     and "expandedToFull = shouldFull" in FLOATING
     and "splitFraction = Double(" in FLOATING
     and "app.minimizeFloatingChat()" in FLOATING
-    and "Capsule(style: .continuous)" in FLOATING
-    and "let handleHeight: CGFloat = 28" in FLOATING
-    and "expandedGrabber\n"
-        "                .frame(height: handleHeight)\n"
-        "                .contentShape(Rectangle())\n"
-        "                .highPriorityGesture(\n"
-        "                    expandedResizeGesture(" in FLOATING
-    and "DragGesture(minimumDistance: 1)" in FLOATING
-    and "value.startLocation.y < 92" not in FLOATING
-    and ".simultaneousGesture(\n            expandedResizeGesture(" not in FLOATING
-    and 'Tr("调整悬浮会话高度")' in FLOATING,
-    "notification PiP must bind continuous top/bottom resizing directly to "
-    "one enlarged full-width native drag handle so the embedded chat scroll "
-    "cannot steal the gesture",
+    and "grip.widthAnchor.constraint(equalToConstant: 38)" in FLOATING
+    and "grip.heightAnchor.constraint(equalToConstant: 5)" in FLOATING
+    and 'Tr("调整悬浮会话高度")' in FLOATING
+    and "override func accessibilityIncrement()" in FLOATING
+    and "override func accessibilityDecrement()" in FLOATING,
+    "notification PiP must bind continuous top/bottom resizing to a native "
+    "UIKit UIPanGestureRecognizer with velocity projection, full-width hit "
+    "area, haptics and accessibility so the embedded chat scroll cannot steal "
+    "the gesture",
 )
 require(
     "private func resetSplitForPresentation()" in FLOATING
