@@ -80,138 +80,172 @@ private func composerTypingAttributes(
 
 struct FullScreenComposerView: View {
     @Binding var text: String
+    let bridge: ChatComposerBridge
     let tint: Color
+    let morphNamespace: Namespace.ID
+    let onClose: () -> Void
     let onSend: () -> Void
+    let onTapBounce: () -> Void
 
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
-    @FocusState private var focused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var focused = true
+    @State private var chromeVisible = true
+    @State private var chromeTask: Task<Void, Never>?
+    @State private var pull = CGFloat.zero
 
     private var trimmed: String {
         text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private var editorShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: 30, style: .continuous)
+        RoundedRectangle(cornerRadius: 28, style: .continuous)
+    }
+
+    private var pullProgress: CGFloat {
+        min(1, max(0, pull / 58))
+    }
+
+    private var isSendArmed: Bool {
+        pullProgress >= 0.74
     }
 
     private var header: some View {
         HStack(spacing: 14) {
             Button {
-                dismiss()
+                UISelectionFeedbackGenerator().selectionChanged()
+                onClose()
             } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 15, weight: .semibold))
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(C.label)
-                    .frame(width: 42, height: 42)
+                    .frame(width: 40, height: 40)
                     .background {
-                        NativeMediaGlassSurface(
-                            shape: AnyShape(Circle()),
-                            interactive: true,
-                            tint: scheme == .dark
+                        Circle().fill(
+                            scheme == .dark
                                 ? Color.black.opacity(0.36)
-                                : nil
+                                : C.label.opacity(0.065)
+                        )
+                    }
+                    .overlay {
+                        Circle().strokeBorder(
+                            C.hairline.opacity(0.68),
+                            lineWidth: 0.55
                         )
                     }
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(Tr("关闭"))
+            .accessibilityLabel(Tr("收起"))
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(Tr("全屏编辑"))
-                    .font(pf(18, .semibold))
+                    .font(pf(17.5, .semibold))
                     .foregroundStyle(C.label)
-                Text(Tr("草稿会自动保存"))
-                    .font(pf(11.5))
+                HStack(spacing: 5) {
+                    Circle()
+                        .fill(C.green)
+                        .frame(width: 5.5, height: 5.5)
+                    Text(Tr("草稿已自动保存"))
+                }
+                    .font(pf(11.5, .medium))
                     .foregroundStyle(C.subLabel)
             }
 
             Spacer(minLength: 8)
 
-            Button(action: onSend) {
-                HStack(spacing: 7) {
-                    Image(systemName: "paperplane.fill")
-                        .font(.system(size: 14, weight: .semibold))
-                    Text(Tr("发送"))
-                        .font(pf(14, .semibold))
-                }
-                .foregroundStyle(.white)
-                .padding(.horizontal, 15)
-                .frame(height: 42)
-                .background {
-                    ZStack {
-                        NativeMediaGlassSurface(
-                            shape: AnyShape(Capsule(style: .continuous)),
-                            interactive: true,
-                            tint: scheme == .dark
-                                ? Color.black.opacity(0.34)
-                                : nil
-                        )
-                        Capsule().fill(tint.opacity(scheme == .dark ? 0.64 : 0.82))
-                    }
-                }
-                .overlay {
-                    if #available(iOS 26.0, *) {
-                        Capsule().stroke(Color.white.opacity(0.20), lineWidth: 0.7)
-                    } else {
-                        Capsule().stroke(
-                            C.hairline.opacity(scheme == .dark ? 0.55 : 0.42),
-                            lineWidth: 0.5
-                        )
-                    }
-                }
-            }
-            .buttonStyle(.plain)
-            .disabled(trimmed.isEmpty)
-            .opacity(trimmed.isEmpty ? 0.38 : 1)
-            .accessibilityLabel(Tr("发送"))
+            sendButton
         }
+        .opacity(chromeVisible ? 1 : 0.28)
+        .offset(y: chromeVisible ? 0 : -4)
     }
 
     private var editor: some View {
         ZStack(alignment: .topLeading) {
             if text.isEmpty {
                 Text(Tr("输入消息"))
-                    .font(pf(19))
+                    .font(Font(chatComposerUIFont(19)))
                     .foregroundStyle(C.subLabel.opacity(0.72))
-                    .padding(.top, 27)
-                    .padding(.leading, 28)
+                    .padding(.top, 24)
+                    .padding(.leading, 24)
                     .allowsHitTesting(false)
             }
 
-            TextEditor(text: $text)
-                .font(pf(19))
-                .foregroundStyle(C.label)
-                .lineSpacing(6)
-                .tint(tint)
-                .scrollContentBackground(.hidden)
-                .focused($focused)
+            ChatComposerTextField(
+                text: $text,
+                focused: $focused,
+                bridge: bridge,
+                font: chatComposerUIFont(19),
+                tintColor: UIColor(tint),
+                textColor: UIColor(C.label),
+                minHeight: 44,
+                maxHeight: 10_000,
+                onHeightChange: { _ in },
+                onBeginEditing: { revealChrome() },
+                onTapBounce: onTapBounce,
+                onScroll: handleScroll
+            )
                 .padding(.horizontal, 22)
                 .padding(.vertical, 18)
-                .scrollDismissesKeyboard(.interactively)
+                .frame(
+                    maxWidth: .infinity,
+                    maxHeight: .infinity,
+                    alignment: .topLeading
+                )
+                .tint(tint)
                 .accessibilityLabel(Tr("消息内容"))
+
+            LinearGradient(
+                colors: [
+                    C.pageBg.opacity(scheme == .dark ? 0.30 : 0.22),
+                    Color.clear
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .frame(height: 24)
+            .allowsHitTesting(false)
+
+            VStack {
+                Spacer()
+                LinearGradient(
+                    colors: [
+                        Color.clear,
+                        C.pageBg.opacity(scheme == .dark ? 0.28 : 0.18)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: 28)
+                .allowsHitTesting(false)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background {
-            editorShape
-                .fill(C.pageBg.opacity(scheme == .dark ? 0.20 : 0.10))
-        }
-        .background {
             NativeMediaGlassSurface(
                 shape: AnyShape(editorShape),
-                showsEdge: false,
+                interactive: true,
                 tint: scheme == .dark
                     ? Color.black.opacity(0.30)
                     : nil
             )
+            .matchedGeometryEffect(
+                id: "composer-expanded-surface",
+                in: morphNamespace,
+                isSource: true
+            )
         }
         .overlay {
             editorShape.stroke(
-                C.hairline.opacity(scheme == .dark ? 0.40 : 0.28),
-                lineWidth: 0.5
+                C.hairline.opacity(scheme == .dark ? 0.42 : 0.30),
+                lineWidth: 0.6
             )
         }
         .clipShape(editorShape)
+        .shadow(
+            color: Color.black.opacity(scheme == .dark ? 0.24 : 0.09),
+            radius: 18,
+            y: 10
+        )
     }
 
     private var footer: some View {
@@ -220,42 +254,151 @@ struct FullScreenComposerView: View {
                 .font(pf(12.5, .medium).monospacedDigit())
             Spacer(minLength: 8)
             HStack(spacing: 6) {
-                Image(systemName: "checkmark.circle.fill")
+                Image(systemName: isSendArmed
+                      ? "checkmark.circle.fill"
+                      : "arrow.up.circle")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(tint)
-                Text(Tr("支持多行长文"))
+                Text(isSendArmed ? Tr("松手发送") : Tr("上拉发送 · 支持长文"))
             }
             .font(pf(12))
         }
         .foregroundStyle(C.subLabel)
-        .padding(.horizontal, 16)
-        .frame(height: 42)
-        .background {
-            NativeMediaGlassSurface(
-                shape: AnyShape(Capsule(style: .continuous)),
-                tint: scheme == .dark
-                    ? Color.black.opacity(0.30)
-                    : nil
-            )
+        .padding(.horizontal, 8)
+        .frame(height: 34)
+        .opacity(chromeVisible ? 1 : 0.28)
+        .offset(y: chromeVisible ? 0 : 4)
+    }
+
+    private var sendButton: some View {
+        let progress = pullProgress
+        return Button {
+            guard !trimmed.isEmpty else { return }
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            onSend()
+        } label: {
+            ZStack {
+                Circle()
+                    .trim(from: 0, to: max(0.001, progress))
+                    .stroke(
+                        tint,
+                        style: StrokeStyle(
+                            lineWidth: 2.6,
+                            lineCap: .round
+                        )
+                    )
+                    .rotationEffect(.degrees(-90))
+                    .opacity(progress > 0.01 ? 1 : 0)
+
+                Circle()
+                    .fill(
+                        LinearGradient(
+                            colors: isSendArmed
+                                ? [Color(hex: 0x3DDC74), C.green]
+                                : [tint.opacity(0.94), tint],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .frame(width: 38, height: 38)
+                    .overlay {
+                        Image(systemName: isSendArmed
+                              ? "checkmark"
+                              : "arrow.up")
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundStyle(.white)
+                    }
+                    .scaleEffect(1 + progress * 0.10)
+                    .shadow(
+                        color: tint.opacity(0.30),
+                        radius: 6,
+                        y: 3
+                    )
+            }
+            .frame(width: 46, height: 46)
+            .contentShape(Circle())
         }
-        .overlay {
-            Capsule().stroke(C.hairline.opacity(scheme == .dark ? 0.34 : 0.22),
-                             lineWidth: 0.6)
+        .buttonStyle(.plain)
+        .disabled(trimmed.isEmpty)
+        .opacity(trimmed.isEmpty ? 0.36 : 1)
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 8)
+                .onChanged { value in
+                    guard value.translation.height < 0 else { return }
+                    let next = min(64, -value.translation.height)
+                    if next >= 43, pull < 43 {
+                        UIImpactFeedbackGenerator(style: .medium)
+                            .impactOccurred(intensity: 0.72)
+                    }
+                    pull = next
+                }
+                .onEnded { _ in
+                    let shouldSend = isSendArmed && !trimmed.isEmpty
+                    withAnimation(
+                        reduceMotion
+                            ? nil
+                            : .interactiveSpring(
+                                response: 0.32,
+                                dampingFraction: 0.76
+                            )
+                    ) {
+                        pull = 0
+                    }
+                    if shouldSend {
+                        UIImpactFeedbackGenerator(style: .medium)
+                            .impactOccurred()
+                        onSend()
+                    }
+                }
+        )
+        .accessibilityLabel(Tr("发送"))
+        .accessibilityHint(Tr("点按发送，或上拉发送"))
+    }
+
+    private func handleScroll() {
+        if chromeVisible && !reduceMotion {
+            withAnimation(.easeOut(duration: 0.18)) {
+                chromeVisible = false
+            }
+        }
+        chromeTask?.cancel()
+        chromeTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 760_000_000)
+            guard !Task.isCancelled else { return }
+            revealChrome()
+        }
+    }
+
+    private func revealChrome() {
+        chromeTask?.cancel()
+        chromeTask = nil
+        if !chromeVisible {
+            withAnimation(
+                reduceMotion
+                    ? nil
+                    : .interactiveSpring(
+                        response: 0.42,
+                        dampingFraction: 0.86
+                    )
+            ) {
+                chromeVisible = true
+            }
         }
     }
 
     var body: some View {
         ZStack {
             C.pageBg.ignoresSafeArea()
-
-            NativeMediaGlassSurface(
-                shape: AnyShape(Rectangle()),
-                showsEdge: false,
-                tint: scheme == .dark
-                    ? Color.black.opacity(0.28)
-                    : nil
+            LinearGradient(
+                colors: [
+                    tint.opacity(scheme == .dark ? 0.055 : 0.035),
+                    Color.clear,
+                    Color.black.opacity(scheme == .dark ? 0.06 : 0)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
             )
-                .ignoresSafeArea()
+            .ignoresSafeArea()
 
             VStack(spacing: 16) {
                 header
@@ -270,9 +413,14 @@ struct FullScreenComposerView: View {
                     .padding(.bottom, 10)
             }
         }
+        .transition(.opacity.combined(with: .scale(scale: 0.985, anchor: .bottom)))
         .task {
             await Task.yield()
             focused = true
+        }
+        .onDisappear {
+            chromeTask?.cancel()
+            chromeTask = nil
         }
     }
 }
@@ -289,7 +437,24 @@ final class ChatComposerBridge: ObservableObject {
         if let onTextMutation {
             self.onTextMutation = onTextMutation
         }
-        rememberSelection(in: view)
+        restoreSelection(in: view)
+    }
+
+    fileprivate func restoreSelection(in view: UITextView) {
+        let count = (view.text ?? "").utf16.count
+        if count == 0, lastSelection.location > 0 {
+            return
+        }
+        let location = min(max(0, lastSelection.location), count)
+        let length = min(
+            max(0, lastSelection.length),
+            count - location
+        )
+        let range = NSRange(location: location, length: length)
+        if view.selectedRange != range {
+            view.selectedRange = range
+        }
+        lastSelection = range
     }
 
     fileprivate func rememberSelection(in view: UITextView) {
@@ -366,6 +531,7 @@ struct ChatComposerTextField: UIViewRepresentable {
     let onHeightChange: (CGFloat) -> Void
     let onBeginEditing: () -> Void
     let onTapBounce: () -> Void
+    var onScroll: (() -> Void)? = nil
 
     func makeCoordinator() -> Coordinator {
         Coordinator(parent: self)
@@ -428,6 +594,7 @@ struct ChatComposerTextField: UIViewRepresentable {
             view.selectedRange = NSRange(location: location, length: rangeLength)
             bridge.rememberSelection(in: view)
         }
+        bridge.restoreSelection(in: view)
         view.typingAttributes = composerTypingAttributes(
             font: font,
             color: textColor
@@ -479,6 +646,10 @@ struct ChatComposerTextField: UIViewRepresentable {
 
         func textViewDidChangeSelection(_ textView: UITextView) {
             parent.bridge.rememberSelection(in: textView)
+        }
+
+        func scrollViewDidScroll(_ scrollView: UIScrollView) {
+            parent.onScroll?()
         }
 
         func reportHeight(_ view: UITextView, force: Bool = false) {

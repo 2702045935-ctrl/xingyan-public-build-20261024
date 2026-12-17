@@ -278,6 +278,7 @@ jobs:
           python3 tools/verify-video-publish-douyin.py
           python3 tools/verify-sticker-message-state.py
           python3 tools/verify-sticker-fullscreen-effects.py
+          python3 tools/verify-pat-starlight-link.py
           python3 tools/verify-works-douyin.py
           python3 tools/verify-works-delete.py
           python3 tools/verify-note-performance.py
@@ -341,6 +342,8 @@ jobs:
           python3 tools/verify-media-viewer-glass.py
           python3 tools/verify-media-viewer-original-aspect.py
           python3 tools/verify-composer-native-field.py
+          python3 tools/verify-fullscreen-composer.py
+          python3 tools/verify-file-transfer-center.py
           python3 tools/verify-native-press-feedback.py
           python3 tools/verify-share-sheets.py
           python3 tools/verify-sticker-store-native.py
@@ -353,6 +356,8 @@ jobs:
           python3 tools/verify-cache-first-pages.py
           python3 tools/verify-account-sidebar.py
           python3 tools/verify-sidebar-theme-switch.py
+          python3 tools/verify-nearby-moments-algorithm.py
+          node server/test/moment-nearby-ranking.test.js
           python3 tools/verify-account-semantic-colors.py
           python3 tools/verify-theme-immediacy.py
           python3 tools/verify-chat-theme-page.py

@@ -75,6 +75,7 @@ final class NativeChatTimelineController {
     fileprivate var selectionModeHandler: ((Bool) -> Void)?
     fileprivate var reactionHandler: ((String, String) -> Void)?
     fileprivate var frameInWindowHandler: ((String) -> CGRect?)?
+    fileprivate var avatarFrameInWindowHandler: ((String) -> CGRect?)?
 
     @discardableResult
     func scrollToID(_ id: String,
@@ -120,6 +121,10 @@ final class NativeChatTimelineController {
         frameInWindowHandler?(id)
     }
 
+    func avatarFrameInWindow(for id: String) -> CGRect? {
+        avatarFrameInWindowHandler?(id)
+    }
+
     fileprivate func bind(
         scrollToID: @escaping (String, UICollectionView.ScrollPosition,
                                Bool) -> Bool,
@@ -131,7 +136,8 @@ final class NativeChatTimelineController {
         updateSelection: @escaping (String, Bool) -> Void,
         selectionMode: @escaping (Bool) -> Void,
         updateReaction: @escaping (String, String) -> Void,
-        frameInWindow: @escaping (String) -> CGRect?
+        frameInWindow: @escaping (String) -> CGRect?,
+        avatarFrameInWindow: @escaping (String) -> CGRect?
     ) {
         scrollToIDHandler = scrollToID
         scrollToBottomHandler = scrollToBottom
@@ -143,6 +149,7 @@ final class NativeChatTimelineController {
         selectionModeHandler = selectionMode
         reactionHandler = updateReaction
         frameInWindowHandler = frameInWindow
+        avatarFrameInWindowHandler = avatarFrameInWindow
     }
 }
 
@@ -425,6 +432,9 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                 },
                 frameInWindow: { [weak self] id in
                     self?.frameInWindow(for: id)
+                },
+                avatarFrameInWindow: { [weak self] id in
+                    self?.avatarFrameInWindow(for: id)
                 }
             )
         }
@@ -622,6 +632,19 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             guard let attributes = collection.collectionViewLayout
                 .layoutAttributesForItem(at: indexPath) else { return nil }
             return collection.convert(attributes.frame, to: nil)
+        }
+
+        func avatarFrameInWindow(for externalID: String) -> CGRect? {
+            guard let collection else { return nil }
+            flush()
+            collection.layoutIfNeeded()
+            guard let index = order.firstIndex(where: {
+                String(describing: $0) == externalID
+            }) else { return nil }
+            let indexPath = IndexPath(item: index, section: 0)
+            guard let cell = collection.cellForItem(at: indexPath)
+                    as? NativeChatBubbleCell else { return nil }
+            return cell.avatarFrameInWindow()
         }
 
         private func reflectSelection(id: String, selected: Bool) {

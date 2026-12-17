@@ -806,6 +806,10 @@ struct Moment: Codable, Identifiable, Hashable {
     var comments: [MomentComment]?
     var mine: Bool?
     var promotion: MomentPromotion? = nil
+    var nearbyKm: Double? = nil
+    var nearbyReason: String? = nil
+    var nearbyScore: Double? = nil
+    var nearbyRecall: [String: Double]? = nil
 }
 
 struct MomentNotice: Decodable, Identifiable, Hashable {
@@ -6280,7 +6284,11 @@ private struct StarredPayload: Decodable {
                      before: String? = nil,
                      beforeId: String? = nil,
                      at: String? = nil,
-                     userId: String? = nil)
+                     userId: String? = nil,
+                     mode: String? = nil,
+                     lat: Double? = nil,
+                     lng: Double? = nil,
+                     radiusKm: Double? = nil)
         async throws -> (moments: [Moment], unread: Int, total: Int, hasMore: Bool, range: String,
                          noticeUnread: Int, oldestAt: String?, newestAt: String?) {
         var path = "/api/moments?limit=\(limit)"
@@ -6288,10 +6296,32 @@ private struct StarredPayload: Decodable {
         if let beforeId = beforeId, !beforeId.isEmpty { path += "&beforeId=\(beforeId)" }
         if let at = at, !at.isEmpty { path += "&at=\(at)" }
         if let userId = userId, !userId.isEmpty { path += "&userId=\(userId)" }
+        if let mode = mode, !mode.isEmpty {
+            let encoded = mode.addingPercentEncoding(
+                withAllowedCharacters: .urlQueryAllowed
+            ) ?? mode
+            path += "&mode=\(encoded)"
+        }
+        if let lat, let lng {
+            path += String(format: "&lat=%.6f&lng=%.6f", lat, lng)
+        }
+        if let radiusKm {
+            path += String(format: "&radiusKm=%.2f", radiusKm)
+        }
         let payload: MomentsPayload = try await get(path, as: MomentsPayload.self)
         return (payload.moments, payload.unread ?? 0, payload.total ?? payload.moments.count,
                 payload.hasMore ?? false, payload.range ?? "all", payload.noticeUnread ?? 0,
                 payload.oldestAt, payload.newestAt)
+    }
+
+    func momentNearbyEvents(_ events: [[String: Any]]) async {
+        guard !events.isEmpty,
+              JSONSerialization.isValidJSONObject(events) else { return }
+        _ = try? await request(
+            "POST",
+            "/api/moments/events",
+            body: ["events": events]
+        )
     }
 
     func plusPanel() async throws -> [PlusItem] {

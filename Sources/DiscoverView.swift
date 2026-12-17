@@ -2550,6 +2550,21 @@ private struct MomentNoticePeekCard: View {
 }
 
 struct MomentsView: View {
+    private enum FeedScope: String {
+        case friends
+        case nearby
+    }
+
+    private enum NearbyFeedState: Equatable {
+        case idle
+        case locating
+        case loading
+        case ready
+        case empty
+        case denied
+        case failed
+    }
+
     private static let momentPageSize = 70
     private static let stressMomentWindow = StressTestConfiguration.momentStressInitialCount
     private static let stressMomentPageSize = 20
@@ -2594,6 +2609,14 @@ struct MomentsView: View {
     private var isPublicMomentFeed: Bool {
         target == nil && !mineOnly
     }
+
+    @StateObject private var nearbyLocator = NearbyLocator()
+    @State private var feedScope: FeedScope = .friends
+    @State private var nearbyFeedState: NearbyFeedState = .idle
+    @State private var nearbyRadiusKm: Double = 8
+    @State private var momentFeedbackQueue: [[String: Any]] = []
+    @State private var momentFeedbackTask: Task<Void, Never>?
+    @State private var seenNearbyMomentIds: Set<String> = []
 
     private var coverEditable: Bool { target == nil || mineOnly }
 
@@ -2788,6 +2811,26 @@ struct MomentsView: View {
 
             navBar
 
+            if isPublicMomentFeed && feedScope == .nearby {
+                nearbyFeedBanner
+                    .padding(.top, L.navH + 6)
+                    .padding(.horizontal, 12)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .zIndex(26)
+            }
+
+            if isPublicMomentFeed,
+               feedScope == .nearby,
+               moments.isEmpty,
+               nearbyFeedState != .ready {
+                nearbyFeedStateView
+                    .padding(.top, L.navH + 76)
+                    .padding(.horizontal, 28)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity,
+                           alignment: .top)
+                    .zIndex(24)
+            }
+
             if pullY > 0 || pulling {
                 pullRefreshIndicator
             }
@@ -2914,6 +2957,8 @@ struct MomentsView: View {
             }
         }
         .onDisappear {
+            nearbyLocator.stop()
+            flushMomentFeedback()
             PushCenter.setMomentsLandscape(
                 landscapeRequesterID,
                 enabled: false
@@ -2944,6 +2989,15 @@ struct MomentsView: View {
             if coverVideoOverride != (remote ?? "") {
                 clearCoverVideoOverride()
             }
+        }
+        .onChange(of: feedScope) { scope in
+            guard isPublicMomentFeed else { return }
+            nearbyLocator.stop()
+            seenNearbyMomentIds.removeAll()
+            if scope == .friends {
+                nearbyFeedState = .idle
+            }
+            Task { await reload() }
         }
         .task {
 
@@ -3036,6 +3090,19 @@ struct MomentsView: View {
                     Button(Tr("删除"), role: .destructive) {
                         actionMoment = nil
                         remove(m)
+                    }
+                }
+                if isPublicMomentFeed && feedScope == .nearby {
+                    Button(Tr("不感兴趣"), role: .destructive) {
+                        recordMomentFeedback(
+                            "not_interested",
+                            moment: m
+                        )
+                        setMomentsWithoutAnimation(
+                            moments.filter { $0.id != m.id }
+                        )
+                        momentTotal = max(0, momentTotal - 1)
+                        actionMoment = nil
                     }
                 }
             }
@@ -3328,6 +3395,9 @@ struct MomentsView: View {
                 momentDayLabel(moment.createdAt)
             },
             onVisibleMomentChange: { moment in
+                if feedScope == .nearby {
+                    recordMomentFeedback("impression", moment: moment)
+                }
                 guard let key = momentDayKey(moment.createdAt) else { return }
                 if visibleMomentDayKey != key {
                     visibleMomentDayKey = key
@@ -4306,13 +4376,21 @@ struct MomentsView: View {
                     return
                 }
                 let confirmed = canonicalMoment(moment)
+                recordMomentFeedback("open", moment: confirmed)
                 let paths = confirmed.images ?? []
                 guard paths.indices.contains(index) else { return }
                 viewerPaths = paths
                 viewerIndex = index
                 viewerMoment = confirmed
             },
-            openVideo: { momentVideo = $0 },
+            openVideo: { url in
+                momentVideo = url
+                if let moment = moments.first(where: {
+                    MomentVideoResolver.url(for: $0.video ?? "") == url
+                }) {
+                    recordMomentFeedback("open", moment: moment)
+                }
+            },
             openAvatar: { cardUser = $0 },
             openLikes: { likes in
                 likesSnapshot = likes
@@ -4340,7 +4418,7 @@ struct MomentsView: View {
                 }
                 actionMoment = canonicalMoment(moment)
             },
-            allowsMore: !isPublicMomentFeed
+            allowsMore: !isPublicMomentFeed || feedScope == .nearby
         )
     }
 
@@ -4451,11 +4529,15 @@ struct MomentsView: View {
 
     private var momentsNavigationControls: some View {
         ZStack {
-            Text(Tr("生活圈"))
-                .font(pf(17, .medium))
-                .foregroundStyle(C.label.opacity(0.96))
-                .opacity(solid ? 1 : 0)
-                .allowsHitTesting(false)
+            if isPublicMomentFeed {
+                momentScopePicker
+            } else {
+                Text(Tr("生活圈"))
+                    .font(pf(17, .medium))
+                    .foregroundStyle(C.label.opacity(0.96))
+                    .opacity(solid ? 1 : 0)
+                    .allowsHitTesting(false)
+            }
 
             HStack(spacing: 0) {
 
@@ -4544,6 +4626,371 @@ struct MomentsView: View {
             }
         }
         .frame(height: L.navH)
+    }
+
+    private var momentScopePicker: some View {
+        HStack(spacing: 2) {
+            ForEach([FeedScope.friends, .nearby], id: \.rawValue) { scope in
+                let selected = feedScope == scope
+                Button {
+                    switchMomentScope(scope)
+                } label: {
+                    HStack(spacing: 4) {
+                        if scope == .nearby {
+                            Image(systemName: "location.fill")
+                                .font(.system(size: 9.5, weight: .bold))
+                        }
+                        Text(scope == .friends ? Tr("朋友") : Tr("附近"))
+                            .font(pf(12.5, .semibold))
+                    }
+                    .foregroundStyle(
+                        selected
+                            ? (solid ? C.label : Color.white)
+                            : (solid
+                                ? C.subLabel
+                                : Color.white.opacity(0.66))
+                    )
+                    .padding(.horizontal, 10)
+                    .frame(height: 28)
+                    .background {
+                        if selected {
+                            Capsule(style: .continuous)
+                                .fill(
+                                    solid
+                                        ? C.cardBg.opacity(
+                                            scheme == .dark ? 0.94 : 0.98
+                                        )
+                                        : Color.black.opacity(0.24)
+                                )
+                                .overlay {
+                                    Capsule(style: .continuous)
+                                        .strokeBorder(
+                                            solid
+                                                ? C.hairline.opacity(0.70)
+                                                : Color.white.opacity(0.24),
+                                            lineWidth: 0.55
+                                        )
+                                }
+                        }
+                    }
+                    .contentShape(Capsule(style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(
+                    Text(scope == .friends ? Tr("朋友动态") : Tr("真实附近动态"))
+                )
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .padding(2)
+        .background(
+            Capsule(style: .continuous)
+                .fill(
+                    solid
+                        ? C.fieldBg.opacity(scheme == .dark ? 0.78 : 0.88)
+                        : Color.black.opacity(0.38)
+                )
+        )
+        .overlay {
+            Capsule(style: .continuous)
+                .strokeBorder(
+                    solid
+                        ? C.hairline.opacity(0.58)
+                        : Color.white.opacity(0.18),
+                    lineWidth: 0.55
+                )
+        }
+        .shadow(
+            color: Color.black.opacity(solid ? 0.04 : 0.18),
+            radius: solid ? 3 : 7,
+            y: 2
+        )
+    }
+
+    private var nearbyFeedBanner: some View {
+        HStack(spacing: 8) {
+            Group {
+                switch nearbyFeedState {
+                case .locating, .loading:
+                    ProgressView()
+                        .controlSize(.mini)
+                        .tint(C.label)
+                case .ready:
+                    Image(systemName: "location.fill")
+                        .foregroundStyle(Color(hex: 0x347CEC))
+                case .denied:
+                    Image(systemName: "location.slash.fill")
+                        .foregroundStyle(Color(hex: 0xE8902E))
+                case .empty:
+                    Image(systemName: "scope")
+                        .foregroundStyle(C.subLabel)
+                case .failed:
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(C.red)
+                case .idle:
+                    Image(systemName: "location")
+                        .foregroundStyle(C.subLabel)
+                }
+            }
+            .font(.system(size: 12, weight: .semibold))
+            .frame(width: 18, height: 18)
+
+            Text(nearbyBannerText)
+                .font(pf(11.5, .medium))
+                .foregroundStyle(C.label.opacity(0.90))
+                .lineLimit(1)
+
+            Spacer(minLength: 4)
+
+            nearbyBannerAction
+        }
+        .padding(.horizontal, 11)
+        .frame(height: 36)
+        .background(
+            C.cardBg.opacity(scheme == .dark ? 0.90 : 0.94),
+            in: Capsule(style: .continuous)
+        )
+        .overlay {
+            Capsule(style: .continuous)
+                .strokeBorder(C.hairline.opacity(0.66), lineWidth: 0.55)
+        }
+        .shadow(color: Color.black.opacity(0.10), radius: 8, y: 3)
+        .transition(.move(edge: .top).combined(with: .opacity))
+    }
+
+    @ViewBuilder
+    private var nearbyBannerAction: some View {
+        switch nearbyFeedState {
+        case .ready:
+            Menu {
+                ForEach([3.0, 8.0, 15.0, 25.0], id: \.self) { radius in
+                    Button {
+                        nearbyRadiusKm = radius
+                        Task { await reload() }
+                    } label: {
+                        if radius == nearbyRadiusKm {
+                            Label(
+                                "\(Int(radius)) km",
+                                systemImage: "checkmark"
+                            )
+                        } else {
+                            Text("\(Int(radius)) km")
+                        }
+                    }
+                }
+            } label: {
+                HStack(spacing: 2) {
+                    Text("\(Int(nearbyRadiusKm)) km")
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 8.5, weight: .bold))
+                }
+                .font(pf(10.5, .semibold).monospacedDigit())
+                .foregroundStyle(Color(hex: 0x347CEC))
+                .padding(.horizontal, 7)
+                .frame(height: 24)
+                .background(
+                    Color(hex: 0x347CEC).opacity(0.10),
+                    in: Capsule(style: .continuous)
+                )
+            }
+            .accessibilityLabel(Tr("附近范围"))
+        case .empty:
+            Button {
+                nearbyRadiusKm = min(30, nearbyRadiusKm * 2)
+                Task { await reload() }
+            } label: {
+                Text(Tr("扩大范围"))
+                    .font(pf(10.5, .semibold))
+                    .foregroundStyle(Color(hex: 0x347CEC))
+                    .padding(.horizontal, 8)
+                    .frame(height: 24)
+                    .background(
+                        Color(hex: 0x347CEC).opacity(0.10),
+                        in: Capsule(style: .continuous)
+                    )
+            }
+            .buttonStyle(.plain)
+        case .denied:
+            Button {
+                if let url = URL(
+                    string: UIApplication.openSettingsURLString
+                ) {
+                    UIApplication.shared.open(url)
+                }
+            } label: {
+                Text(Tr("去设置"))
+                    .font(pf(10.5, .semibold))
+                    .foregroundStyle(Color(hex: 0xE8902E))
+                    .padding(.horizontal, 8)
+                    .frame(height: 24)
+                    .background(
+                        Color(hex: 0xE8902E).opacity(0.10),
+                        in: Capsule(style: .continuous)
+                    )
+            }
+            .buttonStyle(.plain)
+        case .failed:
+            Button {
+                Task { await reload() }
+            } label: {
+                Text(Tr("重试"))
+                    .font(pf(10.5, .semibold))
+                    .foregroundStyle(C.red)
+                    .padding(.horizontal, 8)
+                    .frame(height: 24)
+                    .background(
+                        C.red.opacity(0.10),
+                        in: Capsule(style: .continuous)
+                    )
+            }
+            .buttonStyle(.plain)
+        default:
+            EmptyView()
+        }
+    }
+
+    private var nearbyBannerText: String {
+        switch nearbyFeedState {
+        case .idle, .locating:
+            return Tr("正在获取真实位置")
+        case .loading:
+            return Tr("正在按距离与兴趣精排")
+        case .ready:
+            return Tr("真实附近") + " · " + Tr("距离 / 兴趣 / 互动 / 新鲜度")
+        case .empty:
+            return Tr("\(Int(nearbyRadiusKm)) km 内暂无公开动态")
+        case .denied:
+            return Tr("未开启定位权限")
+        case .failed:
+            return Tr("定位失败，请重试")
+        }
+    }
+
+    private var nearbyFeedStateView: some View {
+        VStack(spacing: 14) {
+            ZStack {
+                Circle()
+                    .fill(Color(hex: 0x347CEC).opacity(0.10))
+                    .frame(width: 64, height: 64)
+                switch nearbyFeedState {
+                case .locating, .loading:
+                    ProgressView()
+                        .tint(Color(hex: 0x347CEC))
+                case .denied:
+                    Image(systemName: "location.slash.fill")
+                        .font(.system(size: 24, weight: .medium))
+                        .foregroundStyle(Color(hex: 0xE8902E))
+                case .failed:
+                    Image(systemName: "location.badge.exclamationmark")
+                        .font(.system(size: 24, weight: .medium))
+                        .foregroundStyle(C.red)
+                default:
+                    Image(systemName: "scope")
+                        .font(.system(size: 24, weight: .medium))
+                        .foregroundStyle(Color(hex: 0x347CEC))
+                }
+            }
+            Text(nearbyStateTitle)
+                .font(pf(17, .semibold))
+                .foregroundStyle(C.label)
+            Text(nearbyStateDetail)
+                .font(pf(13))
+                .foregroundStyle(C.subLabel)
+                .multilineTextAlignment(.center)
+                .lineSpacing(3)
+            if nearbyFeedState == .denied {
+                Button {
+                    if let url = URL(
+                        string: UIApplication.openSettingsURLString
+                    ) {
+                        UIApplication.shared.open(url)
+                    }
+                } label: {
+                    Text(Tr("打开定位设置"))
+                        .font(pf(14, .semibold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 18)
+                        .frame(height: 38)
+                        .background(
+                            Color(hex: 0x347CEC),
+                            in: Capsule(style: .continuous)
+                        )
+                }
+                .buttonStyle(.plain)
+            } else if nearbyFeedState == .failed {
+                Button {
+                    Task { await reload() }
+                } label: {
+                    Text(Tr("重新定位"))
+                        .font(pf(14, .semibold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 18)
+                        .frame(height: 38)
+                        .background(
+                            Color(hex: 0x347CEC),
+                            in: Capsule(style: .continuous)
+                        )
+                }
+                .buttonStyle(.plain)
+            } else if nearbyFeedState == .empty {
+                Button {
+                    nearbyRadiusKm = min(30, nearbyRadiusKm * 2)
+                    Task { await reload() }
+                } label: {
+                    Text(Tr("扩大到") + " \(Int(nearbyRadiusKm)) km")
+                        .font(pf(14, .semibold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 18)
+                        .frame(height: 38)
+                        .background(
+                            Color(hex: 0x347CEC),
+                            in: Capsule(style: .continuous)
+                        )
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.vertical, 26)
+        .frame(maxWidth: 310)
+        .background(
+            C.cardBg.opacity(scheme == .dark ? 0.90 : 0.96),
+            in: RoundedRectangle(cornerRadius: 24, style: .continuous)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .strokeBorder(C.hairline.opacity(0.62), lineWidth: 0.6)
+        }
+        .shadow(color: Color.black.opacity(0.12), radius: 16, y: 8)
+    }
+
+    private var nearbyStateTitle: String {
+        switch nearbyFeedState {
+        case .locating, .loading:
+            return Tr("正在寻找真实附近")
+        case .denied:
+            return Tr("需要定位权限")
+        case .failed:
+            return Tr("暂时无法定位")
+        case .empty:
+            return Tr("附近还没有公开动态")
+        default:
+            return Tr("附近生活圈")
+        }
+    }
+
+    private var nearbyStateDetail: String {
+        switch nearbyFeedState {
+        case .locating, .loading:
+            return Tr("获取位置后按距离、兴趣、共同好友和互动质量排序")
+        case .denied:
+            return Tr("只有获得当前定位，才会展示真实范围内的生活圈")
+        case .failed:
+            return Tr("请确认系统定位服务和网络正常后重试")
+        case .empty:
+            return Tr("只展示开启附近且公开的生活圈，不会用随机内容冒充附近")
+        default:
+            return ""
+        }
     }
 
     private var navBar: some View {
@@ -4682,6 +5129,7 @@ struct MomentsView: View {
     }
 
     private func openMoment(_ m: Moment) {
+        recordMomentFeedback("open", moment: m)
         if let paths = m.images, !paths.isEmpty {
             viewerPaths = paths
             viewerIndex = 0
@@ -5366,6 +5814,129 @@ struct MomentsView: View {
         }
     }
 
+    private func switchMomentScope(_ scope: FeedScope) {
+        UISelectionFeedbackGenerator().selectionChanged()
+        guard feedScope != scope else {
+            if scope == .nearby {
+                Task { await reload() }
+            }
+            return
+        }
+        withAnimation(.easeOut(duration: 0.18)) {
+            feedScope = scope
+        }
+    }
+
+    private func reloadNearbyMoments() async {
+        nearbyFeedState = .locating
+        setMomentsWithoutAnimation([])
+        momentTotal = 0
+        hasMoreMoments = false
+        momentPrefetchTask?.cancel()
+        prefetchedMoments.removeAll(keepingCapacity: true)
+        prefetchedHasMore = false
+
+        nearbyLocator.start()
+        for _ in 0..<45 {
+            if Task.isCancelled { return }
+            if nearbyLocator.denied {
+                nearbyFeedState = .denied
+                momentFeedRevision &+= 1
+                return
+            }
+            if nearbyLocator.lat != nil, nearbyLocator.lng != nil {
+                break
+            }
+            try? await Task.sleep(nanoseconds: 180_000_000)
+        }
+
+        guard let lat = nearbyLocator.lat,
+              let lng = nearbyLocator.lng else {
+            nearbyFeedState = nearbyLocator.denied ? .denied : .failed
+            momentFeedRevision &+= 1
+            return
+        }
+
+        nearbyFeedState = .loading
+        do {
+            let feed = try await API.shared.momentsFeed(
+                limit: 70,
+                mode: "nearby",
+                lat: lat,
+                lng: lng,
+                radiusKm: nearbyRadiusKm
+            )
+            let page = feed.moments.filter {
+                !locallyDeletedMomentIds.contains($0.id)
+            }
+            updateMomentTimeBounds(
+                oldestAt: feed.oldestAt,
+                newestAt: feed.newestAt
+            )
+            setMomentsWithoutAnimation(page)
+            momentTotal = feed.total
+            hasMoreMoments = false
+            nearbyFeedState = page.isEmpty ? .empty : .ready
+            momentFeedRevision &+= 1
+            seenNearbyMomentIds.removeAll(keepingCapacity: true)
+        } catch {
+            setMomentsWithoutAnimation([])
+            momentTotal = 0
+            hasMoreMoments = false
+            nearbyFeedState = nearbyLocator.denied ? .denied : .failed
+            momentFeedRevision &+= 1
+        }
+    }
+
+    private func recordMomentFeedback(_ type: String, moment: Moment) {
+        guard isPublicMomentFeed,
+              feedScope == .nearby,
+              !moment.id.isEmpty else { return }
+        if type == "impression" {
+            guard seenNearbyMomentIds.insert(moment.id).inserted else {
+                return
+            }
+        }
+        let media: String
+        if moment.video?.isEmpty == false {
+            media = "video"
+        } else if moment.images?.isEmpty == false {
+            media = "image"
+        } else {
+            media = "text"
+        }
+        momentFeedbackQueue.append([
+            "type": type,
+            "itemId": moment.id,
+            "authorId": moment.authorId ?? "",
+            "place": moment.location ?? "",
+            "media": media,
+            "at": Int(Date().timeIntervalSince1970 * 1000)
+        ])
+        if momentFeedbackQueue.count >= 80 {
+            flushMomentFeedback()
+            return
+        }
+        guard momentFeedbackTask == nil else { return }
+        momentFeedbackTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 720_000_000)
+            guard !Task.isCancelled else { return }
+            let batch = momentFeedbackQueue
+            momentFeedbackQueue.removeAll(keepingCapacity: true)
+            momentFeedbackTask = nil
+            await API.shared.momentNearbyEvents(batch)
+        }
+    }
+
+    private func flushMomentFeedback() {
+        momentFeedbackTask?.cancel()
+        momentFeedbackTask = nil
+        let batch = momentFeedbackQueue
+        momentFeedbackQueue.removeAll(keepingCapacity: true)
+        guard !batch.isEmpty else { return }
+        Task { await API.shared.momentNearbyEvents(batch) }
+    }
+
     private func reload() async {
         momentPrefetchTask?.cancel()
         prefetchedMoments.removeAll(keepingCapacity: true)
@@ -5376,6 +5947,11 @@ struct MomentsView: View {
             momentTotal = MomentStressFixture.count
             hasMoreMoments = false
             momentFeedRevision &+= 1
+            return
+        }
+
+        if isPublicMomentFeed && feedScope == .nearby {
+            await reloadNearbyMoments()
             return
         }
 
@@ -5411,7 +5987,8 @@ struct MomentsView: View {
     }
 
     private func loadMoreMoments() async {
-        if MomentStressFixture.isActive {
+        if MomentStressFixture.isActive
+            || (isPublicMomentFeed && feedScope == .nearby) {
             hasMoreMoments = false
             loadingMore = false
             return
@@ -5461,6 +6038,9 @@ struct MomentsView: View {
 
     private func pollNewMoments() async {
         guard !MomentStressFixture.isActive else { return }
+        guard !(isPublicMomentFeed && feedScope == .nearby) else {
+            return
+        }
         guard let feed = try? await API.shared.momentsFeed(
             limit: Self.momentPageSize,
             userId: feedUserId
@@ -5477,6 +6057,7 @@ struct MomentsView: View {
 
     private func scheduleMomentPrefetch() {
         guard !MomentStressFixture.isActive,
+              !(isPublicMomentFeed && feedScope == .nearby),
               hasMoreMoments,
               prefetchedMoments.isEmpty,
               !prefetchingMoments,
@@ -5489,6 +6070,7 @@ struct MomentsView: View {
 
     private func prefetchNextMomentsPage() async {
         guard !MomentStressFixture.isActive,
+              !(isPublicMomentFeed && feedScope == .nearby),
               hasMoreMoments,
               !prefetchingMoments,
               prefetchedMoments.isEmpty,
@@ -6228,6 +6810,10 @@ struct MomentsView: View {
                 completion(err)
             } else {
                 applyMomentLikeLocally(id: moment.id, desired: desired)
+                recordMomentFeedback(
+                    desired ? "like" : "unlike",
+                    moment: moment
+                )
                 completion(nil)
             }
         }

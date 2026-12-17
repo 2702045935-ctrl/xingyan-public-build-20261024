@@ -331,6 +331,7 @@ private struct AccountSidebarPanel: View {
     @ObservedObject private var musicPlayer = MusicPlayer.shared
     @ObservedObject private var chatBg = ChatBgStore.shared
     @ObservedObject private var chatTheme = ChatThemeStore.shared
+    @ObservedObject private var fileTransfers = FileTransferCenter.shared
 
     let active: Bool
     let onClose: () -> Void
@@ -340,6 +341,7 @@ private struct AccountSidebarPanel: View {
     @State private var showQR = false
     @State private var showFavorites = false
     @State private var showDevices = false
+    @State private var showTransfers = false
     @State private var showSettings = false
     @State private var showFeedback = false
     @State private var showGames = false
@@ -456,6 +458,12 @@ private struct AccountSidebarPanel: View {
         return Tr("在线")
     }
 
+    private var activeTransferCount: Int {
+        fileTransfers.jobs.filter {
+            $0.phase.isActive || $0.phase == .paused
+        }.count
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             topBar
@@ -510,6 +518,18 @@ private struct AccountSidebarPanel: View {
 
                     sectionTitle(Tr("管理"))
                     actionGroup {
+                        actionRow(
+                            title: Tr("文件传输中心"),
+                            symbol: "arrow.up.arrow.down.circle",
+                            trailing: activeTransferCount > 0
+                                ? "\(activeTransferCount)"
+                                : nil
+                        ) {
+                            route {
+                                showTransfers = true
+                            }
+                        }
+                        insetRule
                         actionRow(
                             title: Tr("设备与同步"),
                             symbol: "iphone.gen3"
@@ -595,6 +615,23 @@ private struct AccountSidebarPanel: View {
         .fullScreenCover(isPresented: $showDevices) {
             LoginDevicesView()
                 .environmentObject(app)
+        }
+        .fullScreenCover(isPresented: $showTransfers) {
+            FileTransferCenterView(
+                center: fileTransfers,
+                onClose: { showTransfers = false },
+                onOpenChat: { chatId in
+                    showTransfers = false
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.32) {
+                        NotificationCenter.default.post(
+                            name: .chrisOpenChat,
+                            object: nil,
+                            userInfo: ["chatId": chatId]
+                        )
+                    }
+                }
+            )
+            .environmentObject(app)
         }
         .sheet(isPresented: $showSettings) {
             NavigationStack {

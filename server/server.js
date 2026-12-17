@@ -52,6 +52,9 @@ const {
   safeItem: safeLookItem
 } = require('./lib/look-curated');
 const { LookRankingKernel } = require('./lib/look-ranking');
+const {
+  MomentNearbyRankingKernel
+} = require('./lib/moment-nearby-ranking');
 const { PaymentSettlementScheduler } = require('./lib/payment-settlement-scheduler');
 const {
   normalizeBillTimeZone,
@@ -137,6 +140,9 @@ const PUBLIC_DIR = path.join(ROOT, 'public');
 const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(ROOT, 'data');
 const lookRankingKernel = new LookRankingKernel({
   file: path.join(DATA_DIR, 'look-events.json')
+});
+const momentNearbyRankingKernel = new MomentNearbyRankingKernel({
+  file: path.join(DATA_DIR, 'moment-nearby-events.json')
 });
 let mallInventoryDatabase = null;
 function mallInventory() {
@@ -18064,6 +18070,12 @@ function nearbyRound(value) {
   return Math.round(Number(value) * 10000) / 10000;
 }
 
+function clampNumber(value, min, max, fallback) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
+}
+
 /** 只给内部 shard 转发用，不带手机号、密码或精确位置以外的敏感账号字段。 */
 function nearbyLocalSnapshot() {
   pruneNearby();
@@ -29443,6 +29455,46 @@ async function handleApi(req, res, pathname, query) {
     const beforeId = str(query.get('beforeId'), 40);
     const at = str(query.get('at'), 40);
     const onlyUser = str(query.get('userId'), 40);
+    const feedMode = str(query.get('mode'), 20);
+    const nearbyMode = !onlyUser && feedMode === 'nearby';
+    const nearbyRadiusKm = clampNumber(
+      Number(query.get('radiusKm')),
+      1,
+      30,
+      8
+    );
+    const nearbyMeta = new Map();
+    let nearbyReady = false;
+    if (nearbyMode) {
+      const rows = await nearbySnapshotAcrossShards();
+      const ownNearby = rows.find((row) => row && row.id === user.id);
+      const providedLat = Number(query.get('lat'));
+      const providedLng = Number(query.get('lng'));
+      const origin = Number.isFinite(providedLat)
+        && Number.isFinite(providedLng)
+        && Math.abs(providedLat) <= 90
+        && Math.abs(providedLng) <= 180
+        ? { lat: providedLat, lng: providedLng }
+        : (ownNearby
+            ? { lat: Number(ownNearby.lat), lng: Number(ownNearby.lng) }
+            : null);
+      if (
+        !origin
+        || !Number.isFinite(origin.lat)
+        || !Number.isFinite(origin.lng)
+      ) {
+        return fail(res, 422, '附近生活圈需要当前位置');
+      }
+      nearbyReady = true;
+      rows.forEach((row) => {
+        if (!row || !row.id || row.id === user.id) return;
+        const km = nearbyKm(origin, row);
+        if (!Number.isFinite(km) || km > nearbyRadiusKm) return;
+        nearbyMeta.set(String(row.id), {
+          km: Math.max(0, km)
+        });
+      });
+    }
     /* 陌生人的朋友圈不给看：只能看自己或好友的 */
     if (onlyUser && onlyUser !== user.id && !friendSetCached(user.id).has(onlyUser)) {
       /* 隐私：对方开了「允许陌生人查看朋友圈」就给看（但只给看最近 10 条） */
@@ -29454,7 +29506,17 @@ async function handleApi(req, res, pathname, query) {
     const feedProfileEnabled = process.env.MOMENTS_FEED_PROFILE === '1';
     const feedProfileStartedAt = Date.now();
     /* 谁可以看：公开 / 私密（只有自己）/ 部分可见 / 不给谁看（对应功能清单里的那一行） */
-    let list = db.moments.filter((m) => audienceSet.has(m.authorId) && momentVisibleTo(m, user.id));
+    const friendSetForFeed = friendSetCached(user.id);
+    let list = db.moments.filter((m) => {
+      if (!momentVisibleTo(m, user.id)) return false;
+      if (!nearbyMode) return audienceSet.has(m.authorId);
+      if (!m.authorId || m.authorId === user.id) return false;
+      if (!nearbyMeta.has(String(m.authorId))) return false;
+      const isFriend = friendSetForFeed.has(String(m.authorId));
+      const visibility = String(m.visibility || 'public');
+      if (!isFriend && visibility !== 'public') return false;
+      return true;
+    });
     const feedProfileBaseMs = Date.now() - feedProfileStartedAt;
     /* 朋友权限（微信「设置备注和标签 → 朋友权限」那一栏）：
        · 我设了「不看他（她）的朋友圈」→ 他的动态不在我的列表里
@@ -29485,19 +29547,57 @@ async function handleApi(req, res, pathname, query) {
     });
     const feedProfileRangeMs = Date.now() - feedProfileStartedAt;
     if (onlyUser) list = list.filter((m) => m.authorId === onlyUser);
-    /* 排序要稳定：时间一样时再按 id 排。
-       否则「同一毫秒发的几十条」在翻页时会被整段跳过（时间戳当游标最怕这个）。 */
-    list = list.slice().sort((a, b) => {
-      /* 置顶的动态永远在最上面（自己置顶的），其余按时间倒序 —— 微信时间轴就是这个规矩 */
-      const pa = a.pinned === true ? 1 : 0, pb = b.pinned === true ? 1 : 0;
-      if (pa !== pb && !before && !at) return pb - pa;
-      const atA = String(a.createdAt || '');
-      const atB = String(b.createdAt || '');
-      if (atA !== atB) return atA < atB ? 1 : -1;
-      const idA = String(a.id || '');
-      const idB = String(b.id || '');
-      return idA === idB ? 0 : (idA < idB ? 1 : -1);
-    });
+    let nearbyRanked = [];
+    const nearbyRecommendationById = new Map();
+    if (nearbyMode) {
+      const candidates = list.map((m) => {
+        const likes = Array.isArray(m.likes) ? m.likes : [];
+        const comments = Array.isArray(m.comments) ? m.comments : [];
+        const meta = nearbyMeta.get(String(m.authorId)) || { km: nearbyRadiusKm };
+        return Object.assign({}, m, {
+          __source: m,
+          distanceKm: meta.km,
+          likesCount: likes.length,
+          commentsCount: comments.length,
+          engagedUserIds: likes.map((row) => row && (row.userId || row.id)),
+          commenterIds: comments.map((row) => row && (row.userId || row.authorId)),
+          mediaType: m.video ? 'video' : ((m.images || []).length ? 'image' : 'text'),
+          imageCount: (m.images || []).length,
+          hasVideo: Boolean(m.video),
+          contentLength: String(m.content || '').length,
+          location: String(m.location || '')
+        });
+      });
+      nearbyRanked = momentNearbyRankingKernel.rank(
+        user.id,
+        candidates,
+        {
+          friendIds: Array.from(friendSetForFeed),
+          radiusKm: nearbyRadiusKm,
+          limit
+        }
+      );
+      nearbyRanked.forEach((row) => {
+        nearbyRecommendationById.set(String(row.item.id), row);
+      });
+      list = nearbyRanked.map(
+        (row) => row.item.__source || row.item
+      );
+    } else {
+      /* 排序要稳定：时间一样时再按 id 排。
+         否则「同一毫秒发的几十条」在翻页时会被整段跳过（时间戳当游标最怕这个）。 */
+      list = list.slice().sort((a, b) => {
+        /* 置顶的动态永远在最上面（自己置顶的），其余按时间倒序 —— 微信时间轴就是这个规矩 */
+        const pa = a.pinned === true ? 1 : 0, pb = b.pinned === true ? 1 : 0;
+        if (pa !== pb && !before && !at) return pb - pa;
+        const atA = String(a.createdAt || '');
+        const atB = String(b.createdAt || '');
+        if (atA !== atB) return atA < atB ? 1 : -1;
+        const idA = String(a.id || '');
+        const idB = String(b.id || '');
+        return idA === idB ? 0 : (idA < idB ? 1 : -1);
+      });
+    }
     const feedProfileSortMs = Date.now() - feedProfileStartedAt;
     const timelineDates = list
       .map((m) => String(m.createdAt || ''))
@@ -29505,15 +29605,19 @@ async function handleApi(req, res, pathname, query) {
       .sort();
     const oldestAt = timelineDates.length ? timelineDates[0] : null;
     const newestAt = timelineDates.length ? timelineDates[timelineDates.length - 1] : null;
-    if (before) {
+    if (!nearbyMode && before) {
       list = beforeId
         ? list.filter((m) => String(m.createdAt) < before ||
             (String(m.createdAt) === before && String(m.id) < beforeId))
         : list.filter((m) => String(m.createdAt) < before);      // 老客户端没传 id 时还按老规矩
-    } else if (at) {
+    } else if (!nearbyMode && at) {
       list = list.filter((m) => String(m.createdAt || '') <= at);
     }
-    const slice = list.slice(0, limit);
+    const slice = nearbyMode
+      ? nearbyRanked.slice(0, limit).map(
+          (row) => row.item.__source || row.item
+        )
+      : list.slice(0, limit);
     const feedProfileSliceMs = Date.now() - feedProfileStartedAt;
     const target = onlyUser ? memberProfile(findUser(onlyUser), user.id) : null;
     observeShardShadow('moments.list', {
@@ -29523,7 +29627,21 @@ async function handleApi(req, res, pathname, query) {
     });
     ok(res, {
       moments: (() => {
-        const moments = slice.map((m) => visibleMoment(m, user.id));
+        const moments = slice.map((m) => {
+          const out = visibleMoment(m, user.id);
+          const recommendation = nearbyRecommendationById.get(
+            String(m.id)
+          );
+          if (recommendation) {
+            out.nearbyKm = Math.round(
+              recommendation.distanceKm * 10
+            ) / 10;
+            out.nearbyReason = recommendation.reason;
+            out.nearbyScore = recommendation.score;
+            out.nearbyRecall = recommendation.channels;
+          }
+          return out;
+        });
         if (feedProfileEnabled) {
           console.log('[朋友圈读性能] ' + JSON.stringify({
             userId: user.id,
@@ -29538,17 +29656,21 @@ async function handleApi(req, res, pathname, query) {
         }
         return moments;
       })(),
-      hasMore: list.length > slice.length,
+      hasMore: nearbyMode ? false : list.length > slice.length,
       unread: momentUnread(user.id),
       /* 朋友圈「消息列表」的未读数（右上角小信封上的红点） */
       noticeUnread: momentNoticeUnread(user.id),
-      total: list.length,
+      total: nearbyMode ? nearbyRanked.length : list.length,
       oldestAt,
       newestAt,
       target,
       /* 看别人的朋友圈时把这个人的可见范围一起给客户端（all / 3d / 6m）——
          App 会用它显示「朋友仅展示最近三天的朋友圈」那句提示 */
-      range: (onlyUser && onlyUser !== user.id)
+      nearbyReady,
+      nearbyRadiusKm: nearbyMode ? nearbyRadiusKm : null,
+      range: nearbyMode
+        ? 'nearby'
+        : (onlyUser && onlyUser !== user.id)
         ? String(userPrivacy(findUser(onlyUser) || {}).momentsRange || 'all')
         : 'all'
     });
@@ -29619,6 +29741,16 @@ async function handleApi(req, res, pathname, query) {
       accepted: moments.length,
       ids: moments.map((moment) => moment.id)
     });
+  }
+
+  if (parts[0] === 'moments' && parts[1] === 'events'
+      && method === 'POST') {
+    const body = await readBody(req);
+    if (!Array.isArray(body.events) || !body.events.length) {
+      return fail(res, 422, '缺少附近动态反馈事件');
+    }
+    ok(res, momentNearbyRankingKernel.record(user.id, body.events));
+    return;
   }
 
   if (parts[0] === 'moments' && method === 'POST' && parts.length === 1) {

@@ -515,6 +515,12 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         fatalError("init(coder:) has not been implemented")
     }
 
+    func avatarFrameInWindow() -> CGRect? {
+        guard !avatarView.isHidden, avatarView.window != nil else { return nil }
+        let frame = avatarView.convert(avatarView.bounds, to: nil)
+        return frame.width > 1 && frame.height > 1 ? frame : nil
+    }
+
     override func prepareForReuse() {
         super.prepareForReuse()
         contentView.alpha = 1

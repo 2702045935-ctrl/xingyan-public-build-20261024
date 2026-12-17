@@ -2706,12 +2706,14 @@ struct ChatDetailView: View {
 
     @State private var focused = false
     @State private var showFullComposer = false
+    @Namespace private var composerMorph
     @State private var sendAfterFullComposer = false
     @StateObject private var composerBridge = ChatComposerBridge()
     @ObservedObject private var recentPhotos = RecentPhotoStore.shared
     @ObservedObject private var realtime = Realtime.shared
     @State private var lastRealtimeEventTick = 0
     @State private var stickerEffectPlayback: StickerEffectPlayback?
+    @State private var patStarlightPlayback: PatStarlightPlayback?
     @State private var stickerEffectSeenIDs: Set<String> = []
     @State private var stickerEffectSeenOrder: [String] = []
     @State private var stickerEffectSequence = 0
@@ -2782,6 +2784,7 @@ struct ChatDetailView: View {
     @State private var landscapeRequesterID = UUID().uuidString
     @State private var chatComposerOverlayHeight: CGFloat = 74
     @State private var pendingMediaProgress: [String: Double] = [:]
+    @State private var pendingTransferTasks: [String: Task<Void, Never>] = [:]
     @State private var sendProgress: Double = 0
     @State private var sendingFileName = ""
     @State private var sendingFileBytes = 0
@@ -4730,22 +4733,6 @@ struct ChatDetailView: View {
             BotCardView(chat: chat).environmentObject(app)
         }
         .fullScreenCover(item: $web) { SafariSheet(url: $0.url).ignoresSafeArea() }
-        .fullScreenCover(isPresented: $showFullComposer, onDismiss: {
-            guard sendAfterFullComposer else { return }
-            sendAfterFullComposer = false
-            if draftImages.isEmpty {
-                sendText()
-            } else {
-                sendDraftImages()
-            }
-        }) {
-            FullScreenComposerView(text: $input,
-                                   tint: Color(hex: 0x2F7FD8)) {
-                sendAfterFullComposer = true
-                showFullComposer = false
-            }
-        }
-
         .environment(\.openURL, OpenURLAction { url in
             if url.scheme == "http" || url.scheme == "https" {
                 ExternalLinkRouter.openWithFallback(url) { fallback in
@@ -4999,12 +4986,33 @@ struct ChatDetailView: View {
     var body: some View {
         AnyView(chatDetailCovers)
         .overlay {
-            if let playback = stickerEffectPlayback {
-                StickerEffectOverlay(playback: playback) { finished in
-                    guard stickerEffectPlayback?.id == finished else { return }
-                    stickerEffectPlayback = nil
+            ZStack {
+                if let playback = patStarlightPlayback {
+                    PatStarlightOverlay(playback: playback) { finished in
+                        guard patStarlightPlayback?.id == finished else { return }
+                        patStarlightPlayback = nil
+                    }
+                    .transition(.opacity)
                 }
-                .allowsHitTesting(false)
+                if let playback = stickerEffectPlayback {
+                    StickerEffectOverlay(playback: playback) { finished in
+                        guard stickerEffectPlayback?.id == finished else { return }
+                        stickerEffectPlayback = nil
+                    }
+                    .allowsHitTesting(false)
+                }
+                if showFullComposer {
+                    FullScreenComposerView(
+                        text: $input,
+                        bridge: composerBridge,
+                        tint: Color(hex: 0x2F7FD8),
+                        morphNamespace: composerMorph,
+                        onClose: { finishFullComposer(sendAfter: false) },
+                        onSend: { finishFullComposer(sendAfter: true) },
+                        onTapBounce: { animateComposerTapBounce() }
+                    )
+                    .zIndex(3)
+                }
             }
         }
         .task(id: chat.id) {
@@ -5012,6 +5020,7 @@ struct ChatDetailView: View {
             app.markChatReadLocally(chat.id)
             loadDeletedMessageIds()
             loadOutbox()
+            reconcileFileTransferOutbox()
             quietOfflineOutboxFailures()
             await load(initial: true)
             await refreshReceipts()
@@ -5124,6 +5133,17 @@ struct ChatDetailView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .chrisUIPrefsChanged)) { _ in
             chatTypographyRevision &+= 1
+        }
+        .onChange(of: pendingMediaProgress) { progressMap in
+            let center = FileTransferCenter.shared
+            for (id, value) in progressMap {
+                center.updateProgress(id, value: value)
+            }
+        }
+        .onReceive(
+            NotificationCenter.default.publisher(for: .chrisFileTransferCommand)
+        ) { note in
+            handleFileTransferCommand(note)
         }
         .onChange(of: realtime.connected) { connected in
             if connected {
@@ -5534,7 +5554,7 @@ struct ChatDetailView: View {
                 openAvatar(id)
             },
             onAvatarDoubleTap: { [self] id in
-                pat(id)
+                pat(id, anchorMessageID: item.id)
             },
             onOpenURL: { [self] url in
                 web = WebURL(url: url)
@@ -6524,6 +6544,13 @@ struct ChatDetailView: View {
             UIImpactFeedbackGenerator(
                 style: ev.patTo == myId ? .medium : .light
             ).impactOccurred()
+            if ev.patFrom != myId {
+                patStarlightPlayback = PatStarlightPlayback(
+                    from: avatarAnchor(for: ev.patFrom),
+                    to: avatarAnchor(for: ev.patTo),
+                    incoming: ev.patTo == myId
+                )
+            }
         }
 
         if ev.type == "burn", ev.chatId == chat.id, !ev.burnIds.isEmpty {
@@ -7169,6 +7196,160 @@ struct ChatDetailView: View {
         if changed { persistOutboxAfterFrame() }
     }
 
+    private func registerTransferJob(
+        _ pending: PendingMsg,
+        payload: PendingMediaPayload
+    ) {
+        guard payload.kind == "file"
+                || payload.kind == "image"
+                || payload.kind == "images"
+                || payload.kind == "video" else { return }
+
+        let fallbackName: String
+        switch payload.kind {
+        case "image", "images":
+            fallbackName = Tr("图片")
+        case "video":
+            fallbackName = Tr("视频")
+        default:
+            fallbackName = Tr("文件")
+        }
+        let pathName = payload.paths.first.map {
+            URL(fileURLWithPath: $0).lastPathComponent
+        } ?? ""
+        let name = payload.fileName.isEmpty
+            ? (pathName.isEmpty ? fallbackName : pathName)
+            : payload.fileName
+        var bytes = payload.byteCount
+        if bytes <= 0 {
+            bytes = payload.paths.prefix(12).reduce(0) { sum, path in
+                let values = try? URL(fileURLWithPath: path)
+                    .resourceValues(forKeys: [.fileSizeKey])
+                return sum + (values?.fileSize ?? 0)
+            }
+        }
+        FileTransferCenter.shared.register(
+            id: pending.id,
+            chatId: chat.id,
+            chatName: chat.name,
+            fileName: name,
+            mediaKind: payload.kind,
+            byteCount: bytes,
+            localPath: payload.paths.first ?? "",
+            remotePath: payload.remotePath ?? "",
+            phase: .preparing
+        )
+    }
+
+    private func reconcileFileTransferOutbox() {
+        let center = FileTransferCenter.shared
+        var changed = false
+        for pending in outbox where center.isCancelled(pending.id) {
+            pendingTransferTasks.removeValue(forKey: pending.id)?.cancel()
+            if let payload = PendingMediaPayload(json: pending.content) {
+                cleanupOptimisticMedia(payload)
+            }
+            pendingMediaProgress.removeValue(forKey: pending.id)
+            pendingMediaPreviews.removeValue(forKey: pending.id)
+            changed = true
+        }
+        if changed {
+            let held = center.heldIDs()
+            outbox.removeAll {
+                held.contains($0.id) && center.isCancelled($0.id)
+            }
+            persistOutboxAfterFrame()
+        }
+        for pending in outbox {
+            if let payload = PendingMediaPayload(json: pending.content) {
+                registerTransferJob(pending, payload: payload)
+            }
+        }
+        for id in center.takePendingResumeIDs(for: chat.id) {
+            resumePendingTransfer(id)
+        }
+    }
+
+    private func handleFileTransferCommand(_ note: Notification) {
+        guard let jobID = note.userInfo?["jobId"] as? String,
+              let action = note.userInfo?["action"] as? String,
+              let job = FileTransferCenter.shared.job(jobID),
+              job.chatId == chat.id else { return }
+        switch action {
+        case "pause":
+            pendingTransferTasks[jobID]?.cancel()
+            if let index = outbox.firstIndex(where: { $0.id == jobID }) {
+                outbox[index].sending = false
+                persistOutboxAfterFrame()
+            }
+        case "resume":
+            FileTransferCenter.shared.acknowledgeResume(jobID)
+            resumePendingTransfer(jobID)
+        case "cancel":
+            cancelPendingTransfer(jobID)
+        default:
+            break
+        }
+    }
+
+    private func resumePendingTransfer(_ id: String) {
+        let center = FileTransferCenter.shared
+        var pending: PendingMsg?
+        if let existing = outbox.first(where: { $0.id == id }) {
+            pending = existing
+        } else if let job = center.job(id), !job.localPath.isEmpty {
+            let media = PendingMediaPayload(
+                kind: job.mediaKind.isEmpty ? "file" : job.mediaKind,
+                paths: [job.localPath],
+                widths: [],
+                heights: [],
+                seconds: 0,
+                coverPath: job.localPath,
+                original: true,
+                fileName: job.fileName,
+                mime: UTType(filenameExtension:
+                    URL(fileURLWithPath: job.fileName).pathExtension
+                )?.preferredMIMEType ?? "application/octet-stream",
+                byteCount: job.byteCount,
+                remotePath: job.remotePath.isEmpty ? nil : job.remotePath
+            )
+            pending = PendingMsg(
+                id: id,
+                kind: media.kind,
+                content: media.json,
+                sending: true
+            )
+        }
+        guard let pending,
+              let payload = PendingMediaPayload(json: pending.content) else {
+            center.fail(id, reason: Tr("本地文件已失效"))
+            return
+        }
+        if let index = outbox.firstIndex(where: { $0.id == id }) {
+            outbox[index].sending = true
+            outbox[index].failed = false
+            outbox[index].failureReason = nil
+        } else {
+            outbox.append(pending)
+        }
+        pendingMediaProgress[id] = 0.02
+        persistOutboxAfterFrame()
+        startPendingMediaSend(pending, payload: payload)
+    }
+
+    private func cancelPendingTransfer(_ id: String) {
+        pendingTransferTasks.removeValue(forKey: id)?.cancel()
+        if let index = outbox.firstIndex(where: { $0.id == id }),
+           let payload = PendingMediaPayload(json: outbox[index].content) {
+            cleanupOptimisticMedia(payload)
+        }
+        outbox.removeAll { $0.id == id }
+        pendingMediaProgress.removeValue(forKey: id)
+        pendingMediaPreviews.removeValue(forKey: id)
+        persistOutboxAfterFrame()
+        rebuildIndex()
+    }
+
     private static func quoteDict(_ json: String?) -> [String: Any]? {
         guard let json = json, let d = json.data(using: .utf8),
               let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return nil }
@@ -7476,7 +7657,7 @@ struct ChatDetailView: View {
 
                    onOpenMiniApp: { g in app.launchMiniApp(g, returningTo: chat) },
                    onOpenVideo: { u in videoToPlay = u; videoPayload = message.body },
-                   onPat: { uid in pat(uid) },
+                   onPat: { uid in pat(uid, anchorMessageID: message.id) },
                    onTapRedPacket: { info in tapRedPacket(info) },
                    asrText: asrCache[message.id] ?? "",
                    asrBusy: asrBusy.contains(message.id),
@@ -7613,10 +7794,40 @@ struct ChatDetailView: View {
         })
     }
 
-    private func pat(_ userId: String) {
+    private func pat(_ userId: String, anchorMessageID: String? = nil) {
         guard !userId.isEmpty else { return }
         Realtime.shared.sendJSON(["type": "pat", "chatId": chat.id, "targetId": userId])
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        UIImpactFeedbackGenerator(style: .medium)
+            .impactOccurred(intensity: 0.78)
+        let target = anchorMessageID.flatMap(avatarPoint(for:))
+            ?? avatarAnchor(for: userId)
+        patStarlightPlayback = PatStarlightPlayback(
+            from: avatarAnchor(for: myId),
+            to: target,
+            incoming: false
+        )
+    }
+
+    private func avatarPoint(for itemID: String) -> CGPoint? {
+        guard let frame = nativeMessageController.avatarFrameInWindow(
+            for: itemID
+        ), frame.width > 1, frame.height > 1 else { return nil }
+        return CGPoint(x: frame.midX, y: frame.midY)
+    }
+
+    private func avatarAnchor(for userId: String) -> CGPoint? {
+        guard !userId.isEmpty else { return nil }
+        for message in messages.suffix(90).reversed() {
+            guard message.senderId == userId,
+                  !message.isRecalled,
+                  message.kindName != "pat",
+                  message.kindName != "system" else { continue }
+            let itemID = nativeMessageItemID(message)
+            if let point = avatarPoint(for: itemID) {
+                return point
+            }
+        }
+        return nil
     }
 
     private func startStarlight() {
@@ -8654,6 +8865,31 @@ struct ChatDetailView: View {
         }
     }
 
+    private func finishFullComposer(sendAfter: Bool) {
+        sendAfterFullComposer = sendAfter
+        withAnimation(
+            reduceMotion
+                ? nil
+                : .interactiveSpring(
+                    response: 0.46,
+                    dampingFraction: 0.86,
+                    blendDuration: 0.08
+                )
+        ) {
+            showFullComposer = false
+        }
+        guard sendAfter else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.30) {
+            guard sendAfterFullComposer else { return }
+            sendAfterFullComposer = false
+            if draftImages.isEmpty {
+                sendText()
+            } else {
+                sendDraftImages()
+            }
+        }
+    }
+
     private func animateVoiceHold(_ pressed: Bool) {
         guard !reduceMotion else {
             voiceHoldScale = 1
@@ -9174,7 +9410,17 @@ struct ChatDetailView: View {
                             UISelectionFeedbackGenerator().selectionChanged()
                             focused = false
                             panel = .none
-                            showFullComposer = true
+                            withAnimation(
+                                reduceMotion
+                                    ? nil
+                                    : .interactiveSpring(
+                                        response: 0.46,
+                                        dampingFraction: 0.86,
+                                        blendDuration: 0.08
+                                    )
+                            ) {
+                                showFullComposer = true
+                            }
                         } label: {
                             Image(systemName: "arrow.up.left.and.arrow.down.right")
                                 .font(.system(size: 12.5, weight: .semibold))
@@ -9315,6 +9561,11 @@ struct ChatDetailView: View {
                     ChatEmojiPanelMaterial(
                         shape: AnyShape(composerDockShape),
                         interactive: true
+                    )
+                    .matchedGeometryEffect(
+                        id: "composer-expanded-surface",
+                        in: composerMorph,
+                        isSource: !showFullComposer
                     )
                 }
                 .clipShape(composerDockShape)
@@ -10212,7 +10463,9 @@ struct ChatDetailView: View {
             // flight. Re-read the queue after every acknowledgement so rapid
             // sends drain immediately instead of waiting for another event.
             guard let p = outbox.first(where: {
-                !$0.sending && !attempted.contains($0.id)
+                !$0.sending
+                    && !attempted.contains($0.id)
+                    && !FileTransferCenter.shared.shouldHold($0.id)
             }) else { break }
             attempted.insert(p.id)
             guard let idx = outbox.firstIndex(where: { $0.id == p.id }) else { continue }
@@ -10312,13 +10565,20 @@ struct ChatDetailView: View {
 
     private func startPendingMediaSend(_ pending: PendingMsg,
                                        payload: PendingMediaPayload) {
-        Task { @MainActor in
+        let center = FileTransferCenter.shared
+        registerTransferJob(pending, payload: payload)
+        guard !center.isCancelled(pending.id) else { return }
+        center.begin(pending.id)
+        pendingMediaProgress[pending.id] = 0.02
+        pendingTransferTasks[pending.id]?.cancel()
+        let task = Task { @MainActor in
             var succeeded = false
             do {
                 let message = try await sendPendingMedia(
                     pending,
                     payload: payload
                 )
+                try Task.checkCancellation()
                 guard let message else {
                     throw APIError.message(Tr("服务器没有确认这条媒体消息"))
                 }
@@ -10332,8 +10592,19 @@ struct ChatDetailView: View {
                 cleanupOptimisticMedia(payload)
                 pendingMediaPreviews.removeValue(forKey: pending.id)
                 pendingMediaProgress.removeValue(forKey: pending.id)
+                center.complete(pending.id)
                 succeeded = true
             } catch {
+                if Task.isCancelled || center.shouldHold(pending.id) {
+                    if let index = outbox.firstIndex(where: {
+                        $0.id == pending.id
+                    }) {
+                        outbox[index].sending = false
+                    }
+                    pendingTransferTasks.removeValue(forKey: pending.id)
+                    persistOutboxAfterFrame()
+                    return
+                }
                 let networkError = error as NSError
                 let diagnostic = "\(networkError.domain)#\(networkError.code) "
                     + networkError.localizedDescription
@@ -10353,13 +10624,16 @@ struct ChatDetailView: View {
                 } else {
                     pendingMediaProgress[pending.id] = 0.02
                 }
+                center.fail(pending.id, reason: reason)
             }
+            pendingTransferTasks.removeValue(forKey: pending.id)
             persistOutboxAfterFrame()
             await app.loadChats()
             if succeeded {
                 await flushOutbox()
             }
         }
+        pendingTransferTasks[pending.id] = task
     }
 
     private func sendPendingMedia(_ pending: PendingMsg,
@@ -11384,6 +11658,7 @@ struct ChatDetailView: View {
                 content: optimistic.json
             )
         }
+        registerTransferJob(pending, payload: optimistic)
         followOwnSendUntil = Date().addingTimeInterval(5)
         persistOutboxAfterFrame()
         pinToBottomSoon(force: true)
@@ -11401,6 +11676,7 @@ struct ChatDetailView: View {
             ready.paths = [stagedPath]
             ready.coverPath = stagedPath
             commitOptimisticMedia(clientId, payload: ready)
+            registerTransferJob(pending, payload: ready)
             transfer?.prepare(name: name, bytes: sizeBytes)
             transfer?.upload(progress: 0.04)
         } catch {
@@ -11414,6 +11690,7 @@ struct ChatDetailView: View {
             pendingMediaProgress[clientId] = 0.02
             persistOutboxAfterFrame()
             transfer?.failed(reason)
+            FileTransferCenter.shared.fail(clientId, reason: reason)
             app.show(reason)
         }
     }

@@ -1502,6 +1502,12 @@ final class NativeMomentRowCell: UITableViewCell {
            !location.isEmpty {
             time += "  ·  " + location
         }
+        if let km = moment.nearbyKm, km.isFinite, km >= 0 {
+            let distance = km < 1
+                ? "\(max(1, Int((km * 1000).rounded()))) m"
+                : String(format: "%.1f km", km)
+            time += "  ·  " + Tr("附近") + " " + distance
+        }
         timeLabel.text = time
         self.actions = actions
     }
