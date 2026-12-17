@@ -59,39 +59,47 @@ require(
 require(
     "struct UnreadAggregateSheet: View" in SHEET
     and "app.chats.filter { $0.unreadCount > 0 }" in SHEET
-    and "LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders])" in SHEET
+    and "private func tvDisplay(" in SHEET
+    and "NativeChatList(" in SHEET
+    and "nativeRow: { chat in" in SHEET
+    and "private func aggregateRowConfiguration(" in SHEET
+    and "allowsContextMenu: false" in SHEET
+    and "registersScroll: false" in SHEET
+    and "height: { _ in NativeChatRowMetrics.rowHeight }" in SHEET
     and "private var aggregateNavigationBar: some View" in SHEET
     and "private func aggregateSectionHeader(" in SHEET
     and "UnreadAggregateVisual.canvas" in SHEET
-    and "UnreadAggregateVisual.rowBackground" in SHEET
-    and "static var rowBackground: Color { C.chatRowBg }" in SHEET
-    and "RoundedRectangle(" not in SHEET
-    and ".presentationDetents([.fraction(0.52), .large])" in SHEET
+    and "UnreadAggregateVisual.chassis" in SHEET
+    and "RoundedRectangle(cornerRadius: 30, style: .continuous)" in SHEET
+    and "RoundedRectangle(cornerRadius: 22, style: .continuous)" in SHEET
+    and "tray.full.fill" in SHEET
+    and "presentationCornerRadius(30)" in SHEET
+    and ".presentationDetents([.fraction(0.72), .large])" in SHEET
     and ".presentationDragIndicator(.visible)" in SHEET
-    and ".presentationBackgroundInteraction(\n                    .enabled(upThrough: .fraction(0.52))" in SHEET
-    and "UnreadBadgeText.value(chat.unreadCount)" in SHEET
-    and "Capsule().fill(C.red)" in SHEET
-    and "frame(minWidth: 18, minHeight: 18)" in SHEET
-    and "private func aggregateAvatar(" in SHEET
-    and "GroupAvatarMosaic(" in SHEET
-    and "chat.memberIds ?? []" in SHEET
-    and 'raw.contains("/uploads/group-")' in SHEET
-    and "app.contact(for: $0)?.avatarPath" in SHEET
-    and "group: isGroup" in SHEET
-    and "Avatar(\n                    path: chat.avatar ?? \"\"" not in SHEET
-    and "UnreadAggregateRowButtonStyle" in SHEET
-    and "configuration.isPressed" in SHEET
+    and ".presentationBackgroundInteraction(\n                    .enabled(upThrough: .fraction(0.72))" in SHEET
+    and "unread: chat.unreadCount" in SHEET
+    and "unreadMuted: chat.muted == true" in SHEET
+    and "avatarPaths: avatarPaths" in SHEET
+    and "groupPreviewTotal:" in SHEET
+    and "onOpen: { open(chat) }" in SHEET
+    and "aggregateRow(" not in SHEET
+    and "aggregateAvatar(" not in SHEET
     and "private func aggregatePreview(" in SHEET
-    and "C.red" in SHEET
     and "app.openChatViaList(selected)" in SHEET
     and "ChatUnreadKernel" not in SHEET
     and "markChatRead" not in SHEET
     and "await app.loadChats()" in SHEET,
-    "the aggregate must be a WeChat-style edge-to-edge unread list with a "
-    "plain navigation bar, pinned section summary and native row hierarchy, "
-    "without an inset floating card or read-state mutation",
+    "the aggregate must be a premium TV-framed notification center whose "
+    "screen reuses NativeChatList and NativeChatRowCell for unread chats "
+    "only, without custom simplified rows, context menus or read mutation",
 )
-for phrase in ["未读消息", "未读会话", "没有未读消息", "所有会话都已读完"]:
+for phrase in [
+    "通知中心",
+    "有通知的会话",
+    "只显示仍需查看的消息",
+    "没有未读消息",
+    "所有会话都已读完",
+]:
     require(
         '"' + phrase + '"' in L10N and '"' + phrase + '"' in RU,
         "unread aggregate copy must be localized: " + phrase,

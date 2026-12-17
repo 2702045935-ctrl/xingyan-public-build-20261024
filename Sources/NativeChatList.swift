@@ -185,6 +185,8 @@ where Item.ID: Hashable {
     let onApproachingEnd: () -> Void
     let onRefresh: () -> Void
     let allowInsertionDuringScroll: Bool
+    var allowsContextMenu = true
+    var registersScroll = true
     @ViewBuilder let row: (Item) -> Row
 
     func makeCoordinator() -> Coordinator {
@@ -197,6 +199,8 @@ where Item.ID: Hashable {
                     allowInsertionDuringScroll: allowInsertionDuringScroll,
                     height: height,
                     nativeRow: nativeRow,
+                    allowsContextMenu: allowsContextMenu,
+                    registersScroll: registersScroll,
                     row: row)
     }
 
@@ -227,7 +231,9 @@ where Item.ID: Hashable {
             table.bottomEdgeEffect.style = .hard
             table.bottomEdgeEffect.isHidden = true
         }
-        NativeChatListScrollRegistry.shared.chats = table
+        if context.coordinator.registersScroll {
+            NativeChatListScrollRegistry.shared.chats = table
+        }
         table.delegate = context.coordinator
         table.prefetchDataSource = context.coordinator
         table.register(NativeChatRowCell.self,
@@ -279,6 +285,8 @@ where Item.ID: Hashable {
         context.coordinator.row = row
         context.coordinator.height = height
         context.coordinator.nativeRow = nativeRow
+        context.coordinator.allowsContextMenu = allowsContextMenu
+        context.coordinator.registersScroll = registersScroll
         controller.tableView.overrideUserInterfaceStyle = dark ? .dark : .light
         if context.coordinator.dark != dark {
             context.coordinator.dark = dark
@@ -324,6 +332,8 @@ where Item.ID: Hashable {
         var onApproachingEnd: () -> Void
         var onRefresh: () -> Void
         var allowInsertionDuringScroll: Bool
+        var allowsContextMenu: Bool
+        var registersScroll: Bool
         weak var table: UITableView?
         var dataSource: UITableViewDiffableDataSource<Int, Item.ID>?
         private var order: [Item.ID] = []
@@ -350,6 +360,8 @@ where Item.ID: Hashable {
              allowInsertionDuringScroll: Bool,
              height: @escaping (Item) -> CGFloat,
              nativeRow: ((Item) -> NativeChatRowConfiguration?)?,
+             allowsContextMenu: Bool,
+             registersScroll: Bool,
              row: @escaping (Item) -> Row) {
             self.dark = dark
             self.onOffsetChange = onOffsetChange
@@ -358,6 +370,8 @@ where Item.ID: Hashable {
             self.onApproachingEnd = onApproachingEnd
             self.onRefresh = onRefresh
             self.allowInsertionDuringScroll = allowInsertionDuringScroll
+            self.allowsContextMenu = allowsContextMenu
+            self.registersScroll = registersScroll
             self.height = height
             self.nativeRow = nativeRow
             self.row = row
@@ -1016,12 +1030,13 @@ where Item.ID: Hashable {
             cell.contentView.layer.removeAllAnimations()
         }
 
-        func tableView(
-            _ tableView: UITableView,
-            contextMenuConfigurationForRowAt indexPath: IndexPath,
-            point: CGPoint
-        ) -> UIContextMenuConfiguration? {
-            guard let id = dataSource?.itemIdentifier(for: indexPath),
+    func tableView(
+        _ tableView: UITableView,
+        contextMenuConfigurationForRowAt indexPath: IndexPath,
+        point: CGPoint
+    ) -> UIContextMenuConfiguration? {
+        guard allowsContextMenu else { return nil }
+        guard let id = dataSource?.itemIdentifier(for: indexPath),
                   let entry = lookup[id],
                   let configuration = nativeRow?(entry) else { return nil }
             return UIContextMenuConfiguration(
