@@ -57,9 +57,9 @@ struct ChatDefaultWallpaper: View {
             } else if scheme == .light {
                 LinearGradient(
                     colors: [
-                        Color(hex: 0xFCFCFA),
-                        Color(hex: 0xF7F8F5),
-                        Color(hex: 0xEFF1EE)
+                        Color(hex: 0xFDFDFB),
+                        Color(hex: 0xF6F7F4),
+                        Color(hex: 0xEBEEEA)
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
@@ -67,8 +67,8 @@ struct ChatDefaultWallpaper: View {
 
                 RadialGradient(
                     colors: [
-                        Color.white.opacity(0.96),
-                        Color.white.opacity(0.34),
+                        Color.white.opacity(0.98),
+                        Color.white.opacity(0.40),
                         Color.clear
                     ],
                     center: UnitPoint(x: 0.14, y: 0.06),
@@ -78,7 +78,7 @@ struct ChatDefaultWallpaper: View {
 
                 RadialGradient(
                     colors: [
-                        Color(hex: 0xD9EAE6).opacity(0.40),
+                        Color(hex: 0xD7E7E4).opacity(0.52),
                         Color.clear
                     ],
                     center: UnitPoint(x: 0.92, y: 0.82),
@@ -88,7 +88,7 @@ struct ChatDefaultWallpaper: View {
 
                 RadialGradient(
                     colors: [
-                        Color(hex: 0xF8EFE3).opacity(0.30),
+                        Color(hex: 0xF6EBDD).opacity(0.38),
                         Color.clear
                     ],
                     center: UnitPoint(x: 0.12, y: 0.94),
@@ -98,9 +98,9 @@ struct ChatDefaultWallpaper: View {
 
                 LinearGradient(
                     colors: [
-                        Color.white.opacity(0.24),
+                        Color.white.opacity(0.32),
                         Color.clear,
-                        Color(hex: 0x5B665F).opacity(0.028)
+                        Color(hex: 0x56635D).opacity(0.045)
                     ],
                     startPoint: .top,
                     endPoint: .bottom
@@ -149,6 +149,9 @@ struct ChatDefaultWallpaper: View {
             }
 
                 ChatMaterialGrainOverlay()
+                if scheme == .light {
+                    ChatPaperFiberOverlay()
+                }
             }
             .ignoresSafeArea()
         }
@@ -180,6 +183,10 @@ struct ChatThemeBackdrop: View {
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
+                if !dark {
+                    ChatMaterialGrainOverlay()
+                    ChatPaperFiberOverlay()
+                }
             }
             .frame(width: geo.size.width, height: geo.size.height)
             .clipped()
@@ -227,9 +234,9 @@ struct ChatThemeBackdrop: View {
             } else {
                 LinearGradient(
                     colors: [
-                        Color(hex: 0xFCFCFA),
+                        Color(hex: 0xFDFDFB),
                         Color(hex: 0xF8F9F6),
-                        Color(hex: 0xF1F3EF)
+                        Color(hex: 0xEEF1ED)
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
@@ -238,7 +245,7 @@ struct ChatThemeBackdrop: View {
 
             RadialGradient(
                 colors: [
-                    Color(hex: 0x25D366).opacity(dark ? 0.040 : 0.032),
+                    Color(hex: 0x25D366).opacity(dark ? 0.040 : 0.044),
                     Color.clear
                 ],
                 center: dark
@@ -251,7 +258,7 @@ struct ChatThemeBackdrop: View {
 
             Canvas { context, canvas in
                 let ink = Color(hex: dark ? 0xB8C5BE : 0x5E6B60)
-                    .opacity(dark ? 0.030 : 0.026)
+                    .opacity(dark ? 0.030 : 0.034)
                 for row in 0..<7 {
                     for column in 0..<4 {
                         let x = CGFloat(column) * canvas.width / 3.35
@@ -305,8 +312,8 @@ struct ChatThemeBackdrop: View {
                 colors: dark
                     ? [Color.white.opacity(0.010), Color.clear]
                     : [
-                        Color.white.opacity(0.30),
-                        Color.white.opacity(0.06),
+                        Color.white.opacity(0.36),
+                        Color.white.opacity(0.08),
                         Color.clear
                     ],
                 startPoint: .topLeading,
@@ -1143,6 +1150,72 @@ struct ChatMaterialGrainOverlay: View {
                 .resizable(resizingMode: .tile)
                 .opacity(scheme == .dark ? 0.045 : 0.032)
                 .blendMode(.overlay)
+                .allowsHitTesting(false)
+        }
+    }
+}
+
+/// A tiny static paper-fibre tile adds tactile depth to the light wallpaper
+/// without a blur pass, animation, or per-frame work. The dark wallpaper keeps
+/// its approved clean black treatment and never renders this layer.
+private enum ChatPaperFiber {
+    static let texture: UIImage? = {
+        let side = 160
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = false
+        return UIGraphicsImageRenderer(
+            size: CGSize(width: side, height: side),
+            format: format
+        ).image { context in
+            var state: UInt64 = 0xA24BAED4963EE407
+            func next() -> UInt64 {
+                state ^= state << 13
+                state ^= state >> 7
+                state ^= state << 17
+                return state
+            }
+            let cg = context.cgContext
+            cg.setLineCap(.round)
+            for index in 0..<72 {
+                let x = CGFloat(next() % 160)
+                let y = CGFloat(next() % 160)
+                let length = CGFloat(7 + (next() % 24))
+                let angle = CGFloat(next() % 90) / 90 * 0.58 - 0.29
+                let bright = index % 3 != 0
+                let color = bright
+                    ? UIColor.white.withAlphaComponent(0.22)
+                    : UIColor.black.withAlphaComponent(0.052)
+                cg.setStrokeColor(color.cgColor)
+                cg.setLineWidth(bright ? 0.48 : 0.38)
+                cg.move(to: CGPoint(x: x, y: y))
+                cg.addLine(
+                    to: CGPoint(
+                        x: x + CGFloat(cos(Double(angle))) * length,
+                        y: y + CGFloat(sin(Double(angle))) * length
+                    )
+                )
+                cg.strokePath()
+            }
+            for _ in 0..<96 {
+                let x = CGFloat(next() % 160)
+                let y = CGFloat(next() % 160)
+                cg.setFillColor(
+                    UIColor.white.withAlphaComponent(0.16).cgColor
+                )
+                cg.fill(CGRect(x: x, y: y, width: 0.8, height: 0.8))
+            }
+        }
+    }()
+}
+
+struct ChatPaperFiberOverlay: View {
+    var body: some View {
+        if let texture = ChatPaperFiber.texture {
+            Image(uiImage: texture)
+                .resizable(resizingMode: .tile)
+                .opacity(0.32)
+                .blendMode(.softLight)
                 .allowsHitTesting(false)
         }
     }

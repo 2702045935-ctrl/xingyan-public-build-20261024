@@ -3686,44 +3686,15 @@ struct ChatDetailView: View {
                         VStack(spacing: 8) {
 
                             Button {
+                                UISelectionFeedbackGenerator().selectionChanged()
                                 userScrolledSinceEntry = true
                                 jumpToFirstUnread()
                             } label: {
-                                ZStack {
-                                    NativeMediaGlassSurface(
-                                        shape: AnyShape(Circle()),
-                                        interactive: true,
-                                        showsEdge: true,
-                                        tint: scheme == .dark
-                                            ? Color.black.opacity(0.36)
-                                            : nil
-                                    )
-                                        .frame(width: 34, height: 34)
-                                        .shadow(
-                                            color: Color.black.opacity(0.14),
-                                            radius: 7,
-                                            y: 3
-                                        )
-                                    Image(systemName: "chevron.up")
-                                        .font(.system(size: 14, weight: .semibold))
-                                        .foregroundStyle(C.label)
-                                        .frame(width: 34, height: 34)
-                                }
-                                .frame(width: 34, height: 34)
-                            }
-                            .buttonStyle(XDesignPressStyle())
-                            .accessibilityLabel(
-                                unreadMessageIds.isEmpty
-                                    ? Tr("向上翻一屏")
-                                    : Tr("跳到最早未读消息")
-                            )
-
-                            if messages.last != nil {
-                                Button {
-                                    userScrolledSinceEntry = true
-                                    nativeMessageController.scrollToBottom(animated: true)
-                                } label: {
-                                    ZStack(alignment: .topTrailing) {
+                                Image(systemName: "chevron.up")
+                                    .font(.system(size: 14, weight: .semibold))
+                                    .foregroundStyle(C.label)
+                                    .frame(width: 34, height: 34)
+                                    .background {
                                         NativeMediaGlassSurface(
                                             shape: AnyShape(Circle()),
                                             interactive: true,
@@ -3732,17 +3703,49 @@ struct ChatDetailView: View {
                                                 ? Color.black.opacity(0.36)
                                                 : nil
                                         )
-                                            .frame(width: 38, height: 38)
-                                            .shadow(
-                                                color: Color.black.opacity(0.18),
-                                                radius: 9,
-                                                y: 3
-                                            )
+                                        .frame(width: 34, height: 34)
+                                        .shadow(
+                                            color: Color.black.opacity(0.14),
+                                            radius: 7,
+                                            y: 3
+                                        )
+                                    }
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(XDesignPressStyle())
+                            .xHitExpansion(4)
+                            .accessibilityLabel(
+                                unreadMessageIds.isEmpty
+                                    ? Tr("向上翻一屏")
+                                    : Tr("跳到最早未读消息")
+                            )
 
+                            if messages.last != nil {
+                                Button {
+                                    UISelectionFeedbackGenerator()
+                                        .selectionChanged()
+                                    scrollToLatestConversation()
+                                } label: {
+                                    ZStack(alignment: .topTrailing) {
                                         Image(systemName: "chevron.down")
                                             .font(.system(size: 15.5, weight: .semibold))
                                             .foregroundStyle(C.label)
                                             .frame(width: 38, height: 38)
+                                            .background {
+                                                NativeMediaGlassSurface(
+                                                    shape: AnyShape(Circle()),
+                                                    interactive: true,
+                                                    showsEdge: true,
+                                                    tint: scheme == .dark
+                                                        ? Color.black.opacity(0.36)
+                                                        : nil
+                                                )
+                                                .shadow(
+                                                    color: Color.black.opacity(0.18),
+                                                    radius: 9,
+                                                    y: 3
+                                                )
+                                            }
 
                                         if unreadHere > 0 {
                                             RollingValueText(
@@ -3776,8 +3779,10 @@ struct ChatDetailView: View {
                                         }
                                     }
                                     .frame(width: 38, height: 38)
+                                    .contentShape(Rectangle())
                                 }
                                 .buttonStyle(XDesignPressStyle())
+                                .xHitExpansion(4)
                                 .accessibilityLabel(
                                     unreadHere > 0
                                         ? "\(unreadHere) \(Tr("条新消息"))"
@@ -6533,12 +6538,12 @@ struct ChatDetailView: View {
 
         if let first,
            messages.indices.contains(first.0) {
-            nativeMessageController.scrollToID(
+            let moved = nativeMessageController.scrollToID(
                 nativeMessageItemID(messages[first.0]),
                 at: .centeredVertically,
                 animated: true
             )
-            return
+            if moved { return }
         }
 
         guard let scroll = ChatScrollHandle.shared.scroll else { return }
@@ -6549,6 +6554,24 @@ struct ChatDetailView: View {
         )
         scroll.setContentOffset(
             CGPoint(x: scroll.contentOffset.x, y: target),
+            animated: true
+        )
+    }
+
+    private func scrollToLatestConversation() {
+        userScrolledSinceEntry = true
+        if nativeMessageController.scrollToBottom(animated: true) {
+            return
+        }
+        guard let scroll = ChatScrollHandle.shared.scroll else { return }
+        let minimumY = -scroll.adjustedContentInset.top
+        let maximumY = max(
+            minimumY,
+            scroll.contentSize.height - scroll.bounds.height
+                + scroll.adjustedContentInset.bottom
+        )
+        scroll.setContentOffset(
+            CGPoint(x: scroll.contentOffset.x, y: maximumY),
             animated: true
         )
     }

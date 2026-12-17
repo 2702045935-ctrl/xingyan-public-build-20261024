@@ -128,6 +128,21 @@ require(
     "message surfaces must stay opaque and stable across wallpaper and theme changes",
 )
 require(
+    "private func jumpToFirstUnread()" in CHAT
+    and "let moved = nativeMessageController.scrollToID(" in CHAT
+    and "if moved { return }" in CHAT
+    and "private func scrollToLatestConversation()" in CHAT
+    and "if nativeMessageController.scrollToBottom(animated: true)" in CHAT
+    and "scroll.contentSize.height - scroll.bounds.height" in CHAT
+    and 'Image(systemName: "chevron.up")\n                                    .font(.system(size: 14, weight: .semibold))'
+    in CHAT
+    and 'Image(systemName: "chevron.down")\n                                            .font(.system(size: 15.5, weight: .semibold))'
+    in CHAT
+    and ".xHitExpansion(4)" in CHAT,
+    "chat up/down controls must own a rectangular hit area, use the native "
+    "timeline first and fall back to direct scroll offsets when needed",
+)
+require(
     "python3 tools/verify-chat-message-system-layout.py" in WORKFLOW,
     "chat rich-text regression must run in the iOS gate",
 )
