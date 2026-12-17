@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+PANELS = (ROOT / "Sources" / "Panels.swift").read_text(encoding="utf-8")
 FIELD = (ROOT / "Sources" / "ChatComposerField.swift").read_text(
     encoding="utf-8"
 )
@@ -25,9 +26,8 @@ require(
     and "private var composerDockShape: RoundedRectangle" in CHAT
     and "shape: AnyShape(composerDockShape)" in COMPOSER
     and "shape: AnyShape(Circle())" in COMPOSER
-    and "struct ChatEmojiPanelMaterial" in (
-        ROOT / "Sources" / "Panels.swift"
-    ).read_text(encoding="utf-8")
+    and "struct ChatEmojiPanelMaterial" in PANELS
+    and "liquid: true" in PANELS
     and ".scaleEffect(focused ?" not in COMPOSER
     and "composerFocusScale * composerSendScale * voiceHoldScale" in COMPOSER
     and "@State private var voiceHoldScale: CGFloat = 1" in CHAT

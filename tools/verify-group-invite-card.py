@@ -31,19 +31,27 @@ require(
     and "cardType" in DESIGN
     and "struct GroupInviteCardBubble: View" in DESIGN
     and "WeChatMessageCard(width: ChatMessageSurface.cardWidth" in DESIGN
+    and "private var cardDetail: String" in DESIGN
+    and "GroupInviteAvatar(info: info, size: 56, radius: 13)" in DESIGN
     and "struct GroupInviteLandingView: View" in DESIGN
     and "API.shared.joinByInvite(code: invitationCode)" in DESIGN
     and "app.presentChatAfterCardDismissal" in CHAT,
-    "group invites need one shared card language and a real join page",
+    "group invites need one mainstream card language and a real join page",
 )
 require(
     'Tr("发送群邀请卡")' in INVITE
     and "ForwardPickerView(items: [inviteForwardItem])" in INVITE
     and "GroupInviteCardInfo(" in INVITE
+    and "private enum GroupInviteDelivery" in GROUP
+    and "preferredChatId: existingChat?.id" in GROUP
+    and "let concurrency = min(4, targets.count)" in GROUP
     and "API.shared.directChat(" in GROUP
     and 'kind: "card"' in GROUP
+    and "for attempt in 0..<2" in GROUP
+    and "clientId: clientId" in GROUP
     and "API.shared.addGroupMembers" not in GROUP,
-    "both share-by-card and friend invitation must send real invite cards",
+    "friend invitations must reuse cached direct chats, send real invite "
+    "cards with bounded retries, and never silently discard delivery errors",
 )
 require(
     "var groupInvite: GroupInviteCardInfo?" in CELL
@@ -69,6 +77,12 @@ require(
     and "o.cardType === 'group_invite'" in SERVER
     and "[群邀请]" in SERVER,
     "conversation previews must identify group invite cards instead of contacts",
+)
+require(
+    "let groupInviteControl = false" in SERVER
+    and "groupInviteControl = !!card && card.cardType === 'group_invite'" in SERVER
+    and "(body.kind || 'text') !== 'text' && !groupInviteControl" in SERVER,
+    "control-only group invite cards must not be blocked by media restrictions",
 )
 require(
     "py tools/verify-group-invite-card.py" in WORKFLOW

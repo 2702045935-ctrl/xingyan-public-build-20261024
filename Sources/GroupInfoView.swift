@@ -3058,7 +3058,29 @@ struct GroupAddMembersView: View {
     private func submit() {
         guard !picked.isEmpty, !busy else { return }
         busy = true
-        let targets = picked.compactMap { app.contact(for: $0) }
+        let contactMap = Dictionary(
+            app.contacts.map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let targets: [GroupInviteDelivery.Target] = picked.compactMap { id in
+            guard let user = contactMap[id] ?? app.contact(for: id) else {
+                return nil
+            }
+            let existingChat = app.chats.first { chat in
+                (chat.type ?? "direct") == "direct"
+                    && (chat.memberIds ?? []).contains(user.id)
+            }
+            return GroupInviteDelivery.Target(
+                userId: user.id,
+                userName: user.name,
+                preferredChatId: existingChat?.id
+            )
+        }
+        guard !targets.isEmpty else {
+            busy = false
+            app.show(Tr("没有可邀请的好友"))
+            return
+        }
         Task { @MainActor in
             let invite = await API.shared.groupInvite(chatId: chat.id)
             guard !invite.code.isEmpty else {
@@ -3082,39 +3104,118 @@ struct GroupAddMembersView: View {
                 inviteURL: invite.url
             )
             let content = info.jsonString
-            let delivered = await withTaskGroup(of: String?.self) { group in
-                for user in targets {
-                    group.addTask {
-                        do {
-                            let direct = try await API.shared.directChat(
-                                userId: user.id
-                            )
-                            let sent = try await API.shared.send(
-                                chatId: direct.id,
-                                kind: "card",
-                                content: content,
-                                clientId: UUID().uuidString.lowercased()
-                            )
-                            return sent == nil ? nil : user.name
-                        } catch {
-                            return nil
-                        }
-                    }
-                }
-                var names: [String] = []
-                for await name in group {
-                    if let name { names.append(name) }
-                }
-                return names
-            }
+            let outcomes = await GroupInviteDelivery.deliver(
+                targets: targets,
+                content: content
+            )
+            let delivered = outcomes
+                .filter { $0.error == nil }
+                .map(\.userName)
             busy = false
             guard !delivered.isEmpty else {
+                CrashCatcher.note(
+                    "群邀请",
+                    "发送失败：" + (outcomes.first?.error ?? "未知错误")
+                )
                 app.show(Tr("群邀请发送失败，请稍后重试"))
                 return
             }
             onDone(delivered)
             dismiss()
         }
+    }
+}
+
+private enum GroupInviteDelivery {
+    struct Target: Sendable {
+        let userId: String
+        let userName: String
+        let preferredChatId: String?
+    }
+
+    struct Outcome: Sendable {
+        let userId: String
+        let userName: String
+        let error: String?
+    }
+
+    static func deliver(
+        targets: [Target],
+        content: String
+    ) async -> [Outcome] {
+        guard !targets.isEmpty else { return [] }
+        let concurrency = min(4, targets.count)
+        return await withTaskGroup(of: Outcome.self) { group in
+            var nextIndex = 0
+            for _ in 0..<concurrency {
+                let target = targets[nextIndex]
+                nextIndex += 1
+                group.addTask {
+                    await deliverOne(target: target, content: content)
+                }
+            }
+            var outcomes: [Outcome] = []
+            outcomes.reserveCapacity(targets.count)
+            while let outcome = await group.next() {
+                outcomes.append(outcome)
+                if nextIndex < targets.count {
+                    let target = targets[nextIndex]
+                    nextIndex += 1
+                    group.addTask {
+                        await deliverOne(target: target, content: content)
+                    }
+                }
+            }
+            return outcomes
+        }
+    }
+
+    private static func deliverOne(
+        target: Target,
+        content: String
+    ) async -> Outcome {
+        let clientId = UUID().uuidString.lowercased()
+        var preferredChatId = target.preferredChatId
+        var lastError = "网络未确认送达"
+        for attempt in 0..<2 {
+            do {
+                let chatId: String
+                if let preferredChatId, !preferredChatId.isEmpty {
+                    chatId = preferredChatId
+                } else {
+                    chatId = try await API.shared.directChat(
+                        userId: target.userId
+                    ).id
+                }
+                if let sent = try await API.shared.send(
+                    chatId: chatId,
+                    kind: "card",
+                    content: content,
+                    clientId: clientId
+                ), !sent.id.isEmpty {
+                    return Outcome(
+                        userId: target.userId,
+                        userName: target.userName,
+                        error: nil
+                    )
+                }
+                lastError = "服务器没有确认邀请卡"
+            } catch {
+                lastError = (error as? LocalizedError)?.errorDescription
+                    ?? error.localizedDescription
+                // A cached direct conversation can be stale after reinstall or
+                // account repair. Re-resolve it on the single retry.
+                preferredChatId = nil
+            }
+            if attempt == 0 {
+                try? await Task.sleep(nanoseconds: 380_000_000)
+            }
+        }
+        return Outcome(
+            userId: target.userId,
+            userName: target.userName,
+            error: lastError
+        )
     }
 }
 

@@ -152,51 +152,47 @@ struct GroupInviteCardBubble: View {
     var body: some View {
         WeChatMessageCard(width: ChatMessageSurface.cardWidth, padding: 0) {
             VStack(spacing: 0) {
-                HStack(spacing: 10) {
-                    GroupInviteAvatar(info: info, size: 56, radius: 12)
-                    VStack(alignment: .leading, spacing: 3) {
+                HStack(alignment: .center, spacing: 12) {
+                    GroupInviteAvatar(info: info, size: 56, radius: 13)
+                    VStack(alignment: .leading, spacing: 4) {
                         Text(info.groupName)
-                            .font(pf(15, .semibold))
+                            .font(pf(16, .semibold))
                             .foregroundColor(C.label)
                             .lineLimit(2)
-                        Text(info.inviterLine)
-                            .font(pf(11.5))
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(cardDetail)
+                            .font(pf(12.5))
                             .foregroundColor(C.subLabel)
                             .lineLimit(1)
                     }
                     Spacer(minLength: 0)
                 }
-                .padding(12)
-                .frame(height: 82)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 13)
+                .frame(minHeight: 88)
 
                 Rectangle()
                     .fill(ChatMessageSurface.cardBorder.opacity(0.72))
                     .frame(height: 0.5)
 
-                HStack(spacing: 7) {
-                    Image(systemName: "person.badge.plus")
-                        .font(.system(size: 12, weight: .semibold))
+                HStack(spacing: 8) {
+                    Image(systemName: "person.3.fill")
+                        .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(GroupInviteVisual.accent)
-                        .frame(width: 24, height: 24)
-                        .background(
-                            GroupInviteVisual.accentSoft,
-                            in: RoundedRectangle(cornerRadius: 7,
-                                                  style: .continuous)
-                        )
                     Text(Tr("群聊邀请"))
-                        .font(pf(11.5, .semibold))
-                        .foregroundColor(C.subLabel)
+                        .font(pf(12, .medium))
+                        .foregroundColor(C.subLabel.opacity(0.94))
                     Spacer(minLength: 6)
                     Text(Tr("加入"))
-                        .font(pf(11, .semibold))
+                        .font(pf(11.5, .semibold))
                         .foregroundColor(GroupInviteVisual.accentDeep)
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 9.5, weight: .semibold))
-                        .foregroundColor(GroupInviteVisual.accent)
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundColor(GroupInviteVisual.accent.opacity(0.92))
                 }
-                .padding(.horizontal, 12)
-                .frame(height: 36)
-                .background(Color.primary.opacity(0.025))
+                .padding(.horizontal, 14)
+                .frame(height: 38)
+                .background(Color.primary.opacity(0.028))
             }
         }
         .accessibilityElement(children: .combine)
@@ -205,6 +201,14 @@ struct GroupInviteCardBubble: View {
                 .filter { !$0.isEmpty }
                 .joined(separator: "，")
         )
+    }
+
+    private var cardDetail: String {
+        let members = info.memberLine.trimmingCharacters(in: .whitespacesAndNewlines)
+        let inviter = info.inviterLine.trimmingCharacters(in: .whitespacesAndNewlines)
+        if members.isEmpty { return inviter }
+        if inviter.isEmpty { return members }
+        return members + " · " + inviter
     }
 }
 

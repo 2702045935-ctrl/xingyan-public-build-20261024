@@ -124,8 +124,8 @@ require(
 require(
     "GlassBackground(" not in PANELS
     and PANELS.count("NativeMediaGlassSurface(") >= 3
-    and "liquid: true" not in PANELS,
-    "emoji and attachment panels must use native system glass",
+    and "liquid: true" in PANELS,
+    "emoji panel and composer family must use native system glass",
 )
 require(
     "NativeMediaGlassSurface(" in NOTIFY

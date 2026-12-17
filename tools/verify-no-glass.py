@@ -46,9 +46,10 @@ require(
 )
 require(
     "liquid: true" in MALL
-    and SOURCES.count("liquid: true") == 1
-    and "liquid: true" not in SOURCE_FILES["Sources/Panels.swift"],
-    "only the mall floating capsule may opt into native Liquid Glass",
+    and "liquid: true" in SOURCE_FILES["Sources/Panels.swift"]
+    and SOURCES.count("liquid: true") == 2,
+    "only the mall floating capsule and chat composer family may opt into "
+    "native Liquid Glass",
 )
 require(
     "struct NativeFrostedHeaderMaterial" in NAV

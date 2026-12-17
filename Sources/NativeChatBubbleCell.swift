@@ -1002,13 +1002,32 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 }
             }
             if model.groupInvite != nil {
+                titleLabel.font = UIFontMetrics(forTextStyle: .subheadline)
+                    .scaledFont(for: .systemFont(ofSize: 16, weight: .semibold))
                 titleLabel.numberOfLines = 2
                 detailLabel.numberOfLines = 1
+                detailLabel.font = UIFontMetrics(forTextStyle: .footnote)
+                    .scaledFont(for: .systemFont(ofSize: 12.5, weight: .regular))
                 detailLabel.textColor = .secondaryLabel
+                if let invite = model.groupInvite {
+                    let members = invite.memberLine.trimmingCharacters(
+                        in: .whitespacesAndNewlines
+                    )
+                    let inviter = invite.inviterLine.trimmingCharacters(
+                        in: .whitespacesAndNewlines
+                    )
+                    detailLabel.text = [members, inviter]
+                        .filter { !$0.isEmpty }
+                        .joined(separator: " · ")
+                }
+                cardFooterLabel.font = UIFontMetrics(forTextStyle: .caption1)
+                    .scaledFont(for: .systemFont(ofSize: 12, weight: .medium))
+                cardFooterAction.font = UIFontMetrics(forTextStyle: .caption1)
+                    .scaledFont(for: .systemFont(ofSize: 11.5, weight: .semibold))
                 if !model.imagePath.isEmpty {
                     imageView.isHidden = false
                     imageView.contentMode = .scaleAspectFill
-                    imageView.layer.cornerRadius = 12
+                    imageView.layer.cornerRadius = 13
                     imageView.layer.cornerCurve = .continuous
                     imageView.backgroundColor = UIColor.secondarySystemFill
                     loadImage(model.imagePath)
@@ -1018,9 +1037,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                     iconView.tintColor = UIColor(GroupInviteVisual.accent)
                     iconView.layer.shadowOpacity = 0
                     iconView.layer.shadowColor = nil
-                    iconView.backgroundColor = UIColor(GroupInviteVisual.accent)
-                        .withAlphaComponent(0.12)
-                    iconView.layer.cornerRadius = 12
+                    iconView.backgroundColor = UIColor(GroupInviteVisual.accentSoft)
+                    iconView.layer.cornerRadius = 13
                     iconView.layer.cornerCurve = .continuous
                 }
             } else if !model.imagePath.isEmpty {
@@ -1377,7 +1395,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         case .card:
             chatRecordMetaLabel.frame = .zero
             if !model.footerTitle.isEmpty {
-                let footerHeight: CGFloat = 34
+                let footerHeight: CGFloat = model.groupInvite == nil ? 34 : 38
                 let contentHeight = max(1, bubbleView.bounds.height - footerHeight)
                 if model.chatRecord {
                     let recordFooterHeight: CGFloat = 38
@@ -1882,7 +1900,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                     ? 170
                     : (model.footerTitle.isEmpty
                     ? ((model.linkURL.isEmpty && model.latitude == nil) ? 64 : 90)
-                    : 118)
+                    : (model.groupInvite == nil ? 118 : 126))
             )
         case .pat:
             let attributed = nativeSystemText(

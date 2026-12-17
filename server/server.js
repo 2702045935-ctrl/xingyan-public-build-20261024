@@ -28253,14 +28253,22 @@ async function handleApi(req, res, pathname, query) {
     /* 风控：被临时限制的账号先挡住 */
     const rw = riskBlocked(user);
     if (rw) return fail(res, 429, '账号功能被临时限制，还有 ' + rw + ' 分钟（如有疑问请联系管理员）');
+    /* 文字炸弹（几千个换行 / 几千个一样的字）会让手机排版卡死，先洗一遍 */
+    let clean = (body.kind || 'text') === 'text' ? sanitizeText(body.content) : body.content;
     /* 图片 / 视频 / 文件：违规账号（或风控分偏高）一律发不出去 —— 用户要求
-       「和黄赌毒有关的文字、视频全都发不出来」，文字走敏感词，媒体走这条。 */
-    if ((body.kind || 'text') !== 'text') {
+       「和黄赌毒有关的文字、视频全都发不出来」，文字走敏感词，媒体走这条。
+       群邀请卡是纯控制消息，不携带媒体内容，不沿用媒体封禁。 */
+    let groupInviteControl = false;
+    if ((body.kind || 'text') === 'card') {
+      try {
+        const card = JSON.parse(String(clean || '{}'));
+        groupInviteControl = !!card && card.cardType === 'group_invite';
+      } catch (err) { }
+    }
+    if ((body.kind || 'text') !== 'text' && !groupInviteControl) {
       const mwhy = mediaBlockedReason(user);
       if (mwhy) return fail(res, 403, mwhy);
     }
-    /* 文字炸弹（几千个换行 / 几千个一样的字）会让手机排版卡死，先洗一遍 */
-    let clean = (body.kind || 'text') === 'text' ? sanitizeText(body.content) : body.content;
     if ((body.kind || 'text') === 'text') {
       const sameTo = noteTextSend(user.id, parts[1], clean);      // 群发检测
       if (sameTo >= 5) riskEvent(user, 'mass_send', { note: '同一内容发给了 ' + sameTo + ' 个会话' });

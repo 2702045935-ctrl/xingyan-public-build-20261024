@@ -35,14 +35,25 @@ require(
     "struct PlusDrawerSheet: View" in NATIVE_PLUS
     and "@ObservedObject var store: RecentPhotoStore" in NATIVE_PLUS
     and "ChatPlusPanelMaterial()" in NATIVE_PLUS
-    and "ChatPhotoAlbumGrid(" in NATIVE_PLUS
+    and "NativePlusAlbumPicker(" in NATIVE_PLUS
+    and "ChatPhotoAlbumGrid(" not in NATIVE_PLUS
+    and "struct NativePlusAlbumPicker: UIViewControllerRepresentable" in NATIVE_PLUS
+    and "PHPickerViewController(configuration: configuration)" in NATIVE_PLUS
+    and "configuration.filter = .images" in NATIVE_PLUS
+    and "configuration.selectionLimit = 1" in NATIVE_PLUS
+    and "configuration.preferredAssetRepresentationMode = .current" in NATIVE_PLUS
+    and "provider.loadDataRepresentation(forTypeIdentifier: type)" in NATIVE_PLUS
+    and "RemoteImage.downsampled(" in NATIVE_PLUS
+    and "maxSide: 2400" in NATIVE_PLUS
+    and "onCancel: { dismiss() }" in NATIVE_PLUS
     and "struct PlusDrawerPresentationModifier" in NATIVE_PLUS
     and ".presentationDetents([.fraction(0.52), .large])" in NATIVE_PLUS
     and ".presentationDragIndicator(.visible)" in NATIVE_PLUS
     and ".presentationBackground(Color.clear)" in NATIVE_PLUS
     and ".presentationBackgroundInteraction(" in NATIVE_PLUS
     and "NativePlusPanel(" in NATIVE_PLUS,
-    "the plus drawer must use native pull-up detents while preserving its original material",
+    "the plus drawer must reveal Apple's native PHPicker album while preserving "
+    "the native pull-up detents and original glass material",
 )
 require(
     "struct ChatPhotoAlbumGrid: View" in RECENT

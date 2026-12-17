@@ -1,5 +1,8 @@
 import SwiftUI
 import UIKit
+import Photos
+import PhotosUI
+import UniformTypeIdentifiers
 
 struct NativePlusPanel: UIViewRepresentable {
     let items: [PlusItem]
@@ -35,6 +38,7 @@ struct NativePlusPanel: UIViewRepresentable {
 /// sheet's detents and drag affordance while retaining the existing
 /// `ChatPlusPanelMaterial` glass surface.
 struct PlusDrawerSheet: View {
+    @Environment(\.dismiss) private var dismiss
     let items: [PlusItem]
     @ObservedObject var store: RecentPhotoStore
     let onTap: (PlusItem) -> Void
@@ -53,10 +57,9 @@ struct PlusDrawerSheet: View {
                 )
                 .frame(height: plusHeight)
 
-                ChatPhotoAlbumGrid(
-                    store: store,
+                NativePlusAlbumPicker(
                     onPick: onPickPhoto,
-                    onOpenLibrary: onOpenLibrary
+                    onCancel: { dismiss() }
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -72,6 +75,108 @@ struct PlusDrawerSheet: View {
             }
         }
         .modifier(PlusDrawerPresentationModifier())
+    }
+}
+
+/// System Photos picker embedded beneath the attachment shortcuts. It keeps
+/// the album browser, search, limited-library controls and iCloud delivery
+/// entirely in Apple's out-of-process PHPicker UI.
+struct NativePlusAlbumPicker: UIViewControllerRepresentable {
+    let onPick: (UIImage) -> Void
+    let onCancel: () -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onPick: onPick, onCancel: onCancel)
+    }
+
+    func makeUIViewController(context: Context) -> PHPickerViewController {
+        var configuration = PHPickerConfiguration()
+        configuration.filter = .images
+        configuration.selectionLimit = 1
+        configuration.preferredAssetRepresentationMode = .current
+        let picker = PHPickerViewController(configuration: configuration)
+        picker.delegate = context.coordinator
+        picker.view.backgroundColor = .clear
+        return picker
+    }
+
+    func updateUIViewController(_ controller: PHPickerViewController,
+                                context: Context) {
+        context.coordinator.onPick = onPick
+        context.coordinator.onCancel = onCancel
+    }
+
+    final class Coordinator: NSObject, PHPickerViewControllerDelegate {
+        var onPick: (UIImage) -> Void
+        var onCancel: () -> Void
+        private var loading = false
+
+        init(onPick: @escaping (UIImage) -> Void,
+             onCancel: @escaping () -> Void) {
+            self.onPick = onPick
+            self.onCancel = onCancel
+        }
+
+        func picker(_ picker: PHPickerViewController,
+                    didFinishPicking results: [PHPickerResult]) {
+            guard let result = results.first else {
+                onCancel()
+                return
+            }
+            guard !loading else { return }
+            loading = true
+            let provider = result.itemProvider
+            let type = provider.registeredTypeIdentifiers.first {
+                UTType($0)?.conforms(to: .image) == true
+            } ?? UTType.image.identifier
+            provider.loadDataRepresentation(forTypeIdentifier: type) {
+                [weak self] data, _ in
+                guard let self else { return }
+                if let data {
+                    DispatchQueue.global(qos: .userInitiated).async {
+                        let image = RemoteImage.downsampled(
+                            data,
+                            maxSide: 2400
+                        )
+                        DispatchQueue.main.async {
+                            self.loading = false
+                            if let image {
+                                self.onPick(image)
+                            } else {
+                                UIAccessibility.post(
+                                    notification: .announcement,
+                                    argument: Tr("照片读取失败")
+                                )
+                            }
+                        }
+                    }
+                    return
+                }
+                guard provider.canLoadObject(ofClass: UIImage.self) else {
+                    DispatchQueue.main.async {
+                        self.loading = false
+                        UIAccessibility.post(
+                            notification: .announcement,
+                            argument: Tr("照片读取失败")
+                        )
+                    }
+                    return
+                }
+                provider.loadObject(ofClass: UIImage.self) { object, _ in
+                    DispatchQueue.main.async {
+                        self.loading = false
+                        if let image = object as? UIImage {
+                            self.onPick(image)
+                        } else {
+                            UIAccessibility.post(
+                                notification: .announcement,
+                                argument: Tr("照片读取失败")
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
