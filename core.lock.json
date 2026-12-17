@@ -3,13 +3,13 @@
   "files": [
     {
       "path": "Sources/API.swift",
-      "size": 273813,
-      "sha256": "f2813e31f3241470e62fc832d4b2cfdc8bf7fb30dcf9100829710917fff05788"
+      "size": 274055,
+      "sha256": "93dc9bc5a3889752dd6644ae89beb5c0ba4e9a8e4b32a038498b1bbc5e06abb5"
     },
     {
       "path": "Sources/App.swift",
-      "size": 300980,
-      "sha256": "bce136b15aeb89fbb90d56e15ebc52a064572d5b3561b66145436bab597908f5"
+      "size": 301155,
+      "sha256": "ec1c78fb7f07fbb339d3b8a78651387185054343ccbb4f7673a9ffce271a9cb2"
     },
     {
       "path": "Sources/Realtime.swift",
@@ -68,8 +68,8 @@
     },
     {
       "path": "Sources/GroupInfoView.swift",
-      "size": 134881,
-      "sha256": "f490cfedaf8a31156abf4ed02b5c6e9a16836f4a1c767cbb8cef9ebd9159b567"
+      "size": 135019,
+      "sha256": "0644e6e38fd8b2394eefd7a339149e58a615bfeba002918a8963f54726756d93"
     },
     {
       "path": "Sources/OtherLogin.swift",

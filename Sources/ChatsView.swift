@@ -4259,7 +4259,8 @@ struct ChatsView: View {
             guard let finalPinned = app.finishPinnedTransition(
                 operation,
                 chatId: chat.id,
-                serverPinned: confirmed
+                serverPinned: confirmed?.pinned,
+                serverRevision: confirmed?.revision
             ) else { return }
             guard let confirmed else {
                 app.show(Tr("置顶设置失败"))

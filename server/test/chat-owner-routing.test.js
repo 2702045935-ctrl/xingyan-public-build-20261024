@@ -257,6 +257,7 @@ async function main() {
     }, null, 2));
     fs.writeFileSync(path.join(dataDir, 'users.json'), JSON.stringify({ users: [alice, bob] }));
     fs.writeFileSync(path.join(dataDir, 'security.json'), JSON.stringify({ sliderLogin: 0 }));
+    fs.writeFileSync(path.join(dataDir, 'ui.json'), JSON.stringify({ multiDevice: 1 }));
     fs.writeFileSync(path.join(dataDir, 'friendships.json'), JSON.stringify({
       friendships: [{
         id: 'f_chat_owner',
@@ -361,6 +362,55 @@ async function main() {
         + '\nbob-shard:\n' + servers[bobUserShard].logs.join('')
       );
     }
+    let expectedPinRevision = 0;
+    for (const pinned of [true, false, true]) {
+      expectedPinRevision += 1;
+      const pinResponse = await fetch(
+        servers[aliceUserShard].base + '/api/chats/' + chatId + '/pin',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-device-kind': 'phone',
+            Cookie: aliceLogin.cookie
+          },
+          body: JSON.stringify({ pinned })
+        }
+      );
+      const pinPayload = await pinResponse.json();
+      assert.strictEqual(pinResponse.status, 200, JSON.stringify(pinPayload));
+      assert.strictEqual(pinPayload.data && pinPayload.data.pinned, pinned,
+        'pin must follow the same owner route as every other chat mutation');
+      assert.strictEqual(
+        pinPayload.data && pinPayload.data.pinRevision,
+        expectedPinRevision,
+        'each accepted pin mutation must advance one monotonic revision'
+      );
+    }
+    const pinnedListResponse = await fetch(
+      servers[aliceUserShard].base + '/api/chats',
+      {
+        headers: {
+          'x-device-kind': 'phone',
+          Cookie: aliceLogin.cookie
+        }
+      }
+    );
+    const pinnedListPayload = await pinnedListResponse.json();
+    assert.strictEqual(pinnedListResponse.status, 200);
+    const pinnedListRow = (pinnedListPayload.data
+      && pinnedListPayload.data.chats || [])
+      .find((row) => row.id === chatId);
+    assert.strictEqual(
+      pinnedListRow?.pinned,
+      true,
+      'the final pin intent must be visible to the user-facing list'
+    );
+    assert.strictEqual(
+      pinnedListRow?.pinRevision,
+      expectedPinRevision,
+      'the list summary must carry the same monotonic pin revision'
+    );
     for (let index = 0; index < 20; index += 1) {
       aliceSocket.send(JSON.stringify({
         type: 'send', chatId, kind: 'text',

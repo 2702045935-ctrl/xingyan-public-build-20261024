@@ -12,12 +12,20 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "postShardJson(ownerTarget, '/__shard/chat-pin'" in SERVER,
-    "public chat pin requests must forward to the chat owner shard",
+    "if (user && parts[0] === 'chats' && parts[1] && parts.length >= 3\n"
+        "      && proxyChatHttpToOwner(req, res, parts[1])) {" in SERVER
+    and "if (!ownerTarget) return fail(res, 503, '会话归属暂时不可用');\n"
+        "    if (!isLocalClusterTarget(ownerTarget)) {\n"
+        "      const relayed = await postShardJson(ownerTarget, '/__shard/chat-pin'"
+    not in SERVER,
+    "chat pin requests must reuse the same one-hop owner proxy as every "
+    "other chat-scoped route instead of re-running dynamic discovery inside "
+    "the pin handler and rejecting all writes while ownership refreshes",
 )
 require(
     "parsed.pathname === '/__shard/chat-pin'" in SERVER
-    and "!isLocalClusterTarget(chatOwnerTarget(chatId))" in SERVER,
+    and "const ownerShard = chatRoutePlanEnforced && chatRoutePlan" in SERVER
+    and "ownerShard !== localShard" in SERVER,
     "owner shard must validate and persist chat pin state",
 )
 require(

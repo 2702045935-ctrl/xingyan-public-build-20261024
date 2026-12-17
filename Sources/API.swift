@@ -254,6 +254,7 @@ struct Chat: Codable, Identifiable, Hashable {
     var moodText: String?
     var unread: Int?
     var pinned: Bool?
+    var pinRevision: Int?
     var botRank: Int?
 
     var bot: String?
@@ -927,7 +928,15 @@ private struct ChatMembersPayload: Decodable {
     var nextCursor: Int?
     var hasMore: Bool?
 }
-private struct PinPayload: Decodable { var pinned: Bool?; var forced: Bool? }
+struct ChatPinResult: Equatable {
+    let pinned: Bool
+    let revision: Int
+}
+private struct PinPayload: Decodable {
+    var pinned: Bool?
+    var forced: Bool?
+    var pinRevision: Int?
+}
 private struct ChatInfoPayload: Decodable { var name: String?; var announce: String? }
 private struct MutePayload: Decodable { var muted: Bool? }
 private struct GroupActionPayload: Decodable { var memberCount: Int?; var left: Bool?; var dismissed: Bool? }
@@ -5598,10 +5607,13 @@ private struct StarredPayload: Decodable {
     }
 
     @discardableResult
-    func setPinned(chatId: String, pinned: Bool) async -> Bool? {
+    func setPinned(chatId: String, pinned: Bool) async -> ChatPinResult? {
         guard let p: PinPayload = try? await post("/api/chats/\(chatId)/pin",
                                                  ["pinned": pinned], as: PinPayload.self) else { return nil }
-        return p.pinned ?? pinned
+        return ChatPinResult(
+            pinned: p.pinned ?? pinned,
+            revision: max(0, p.pinRevision ?? 0)
+        )
     }
 
     @discardableResult

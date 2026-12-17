@@ -3042,11 +3042,13 @@ final class AppState: ObservableObject {
     @discardableResult
     func finishPinnedTransition(_ operation: PinnedPinOperation,
                                 chatId: String,
-                                serverPinned: Bool?) -> Bool? {
+                                serverPinned: Bool?,
+                                serverRevision: Int?) -> Bool? {
         guard let finalPinned = pinnedConversationState.settle(
             operation,
             chatId: chatId,
-            serverPinned: serverPinned
+            serverPinned: serverPinned,
+            serverRevision: serverRevision
         ) else { return nil }
         if let i = chats.firstIndex(where: { $0.id == chatId }) {
             chats[i].pinned = finalPinned
@@ -4006,6 +4008,7 @@ final class AppState: ObservableObject {
             if x.id != y.id { return false }
             if x.unreadCount != y.unreadCount { return false }
             if (x.pinned ?? false) != (y.pinned ?? false) { return false }
+            if (x.pinRevision ?? 0) != (y.pinRevision ?? 0) { return false }
             if (x.muted ?? false) != (y.muted ?? false) { return false }
 
             if (x.flagged ?? false) != (y.flagged ?? false) { return false }

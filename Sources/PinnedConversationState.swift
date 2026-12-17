@@ -16,21 +16,19 @@ struct PinnedPinOperation: Equatable {
 
 @MainActor
 final class PinnedConversationState {
-    private static let confirmedGrace: TimeInterval = 12
-
     private var userId = ""
     private var ranks: [String: Int] = [:]
     private var pending: [String: PinnedPinOperation] = [:]
-    private var confirmed: [String: Bool] = [:]
-    private var confirmedAt: [String: Date] = [:]
+    private var latestRevision: [String: Int] = [:]
+    private var latestServerPinned: [String: Bool] = [:]
 
     func bind(userId nextUserId: String) {
         guard userId != nextUserId else { return }
         guard !nextUserId.isEmpty else { return }
         userId = nextUserId
         pending.removeAll()
-        confirmed.removeAll()
-        confirmedAt.removeAll()
+        latestRevision.removeAll()
+        latestServerPinned.removeAll()
         guard !nextUserId.isEmpty,
               let data = UserDefaults.standard.data(
                 forKey: "chris.pinnedOrder." + nextUserId
@@ -50,8 +48,6 @@ final class PinnedConversationState {
                previousPinned: Bool) -> PinnedPinOperation? {
         guard desiredPinned != previousPinned else { return nil }
         guard pending[chatId] == nil else { return nil }
-        confirmed.removeValue(forKey: chatId)
-        confirmedAt.removeValue(forKey: chatId)
         let operation = PinnedPinOperation(
             id: UUID(),
             previousPinned: previousPinned,
@@ -66,18 +62,24 @@ final class PinnedConversationState {
         return operation
     }
 
-    func settle(_ operation: PinnedPinOperation,
-                chatId: String,
-                serverPinned: Bool?) -> Bool? {
+    func settle(
+        _ operation: PinnedPinOperation,
+        chatId: String,
+        serverPinned: Bool?,
+        serverRevision: Int?
+    ) -> Bool? {
         guard pending[chatId]?.id == operation.id else { return nil }
         pending.removeValue(forKey: chatId)
         let finalPinned = serverPinned ?? operation.previousPinned
         if serverPinned != nil {
-            confirmed[chatId] = finalPinned
-            confirmedAt[chatId] = Date()
-        } else {
-            confirmed.removeValue(forKey: chatId)
-            confirmedAt.removeValue(forKey: chatId)
+            // 兼容尚未返回 pinRevision 的旧服务端：本地生成一个
+            // 单调版本，仍能挡住本次确认前发出的旧快照。
+            let nextRevision = max(
+                serverRevision ?? 0,
+                (latestRevision[chatId] ?? 0) + 1
+            )
+            latestRevision[chatId] = nextRevision
+            latestServerPinned[chatId] = finalPinned
         }
         setRank(chatId: chatId,
                 pinned: finalPinned,
@@ -87,34 +89,38 @@ final class PinnedConversationState {
     }
 
     func applyingPending(to rows: [Chat], serverBacked: Bool = false) -> [Chat] {
-        guard !pending.isEmpty || !confirmed.isEmpty else { return rows }
+        _ = serverBacked
+        guard !pending.isEmpty || !latestRevision.isEmpty else { return rows }
         var resolved = rows
         var changed = false
-        let now = Date()
         for index in resolved.indices {
             let chatId = resolved[index].id
-            if let operation = pending[chatId],
-               resolved[index].pinned != operation.desiredPinned {
-                resolved[index].pinned = operation.desiredPinned
-                changed = true
-            }
-            if pending[chatId] != nil { continue }
-            guard let expected = confirmed[chatId] else { continue }
-            if resolved[index].pinned == expected {
-                if serverBacked {
-                    let stamp = confirmedAt[chatId] ?? .distantPast
-                    if now.timeIntervalSince(stamp) >= Self.confirmedGrace {
-                        confirmed.removeValue(forKey: chatId)
-                        confirmedAt.removeValue(forKey: chatId)
-                    }
+            if let operation = pending[chatId] {
+                if resolved[index].pinned != operation.desiredPinned {
+                    resolved[index].pinned = operation.desiredPinned
+                    changed = true
                 }
                 continue
             }
-            resolved[index].pinned = expected
-            if expected {
-                setRank(chatId: chatId, pinned: true, preserveExisting: true)
+            let incomingRevision = max(0, resolved[index].pinRevision ?? 0)
+            let knownRevision = latestRevision[chatId] ?? -1
+            if incomingRevision < knownRevision,
+               let stable = latestServerPinned[chatId] {
+                if resolved[index].pinned != stable {
+                    resolved[index].pinned = stable
+                    changed = true
+                }
+                if stable {
+                    setRank(
+                        chatId: chatId,
+                        pinned: true,
+                        preserveExisting: true
+                    )
+                }
+                continue
             }
-            changed = true
+            latestRevision[chatId] = incomingRevision
+            latestServerPinned[chatId] = resolved[index].pinned == true
         }
         if changed { persist() }
         return resolved
@@ -129,7 +135,7 @@ final class PinnedConversationState {
             changed = true
         }
         for row in rows where row.pinned != true && pending[row.id] == nil
-            && confirmed[row.id] != true {
+            && latestServerPinned[row.id] != true {
             if ranks.removeValue(forKey: row.id) != nil {
                 changed = true
             }

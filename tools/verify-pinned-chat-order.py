@@ -55,21 +55,23 @@ apply_block = STATE[
     STATE.index("func reconcilePinnedOrder")
 ]
 require(
-    "private var confirmed: [String: Bool] = [:]" in STATE
-    and "confirmed[chatId] = finalPinned" in STATE
-    and "private static let confirmedGrace: TimeInterval = 12" in STATE
-    and "confirmedAt[chatId] = Date()" in STATE
-    and STATE.count("confirmedAt.removeValue(forKey: chatId)") >= 3
-    and "guard let expected = confirmed[chatId] else { continue }" in STATE
-    and "resolved[index].pinned == expected" in STATE
-    and "if serverBacked {" in STATE,
-    "confirmed pin state must survive stale shard snapshots until the server "
-    "converges and for a bounded grace window, while pending intent always wins",
+    "private var latestRevision: [String: Int] = [:]" in STATE
+    and "private var latestServerPinned: [String: Bool] = [:]" in STATE
+    and "serverRevision: Int?" in STATE
+    and "let nextRevision = max(" in STATE
+    and "latestRevision[chatId] = nextRevision" in STATE
+    and "let incomingRevision = max(0, resolved[index].pinRevision ?? 0)" in STATE
+    and "let knownRevision = latestRevision[chatId] ?? -1" in STATE
+    and "if incomingRevision < knownRevision," in STATE
+    and "resolved[index].pinned = stable" in STATE
+    and "pinRevision" in (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8"),
+    "pin state must use a monotonic server revision so stale shard snapshots "
+    "can never overwrite a newer confirmed pin after an arbitrary time window",
 )
 require(
-    "if pending[chatId] != nil { continue }" in apply_block
-    and apply_block.index("if pending[chatId] != nil { continue }")
-    < apply_block.index("guard let expected = confirmed[chatId] else { continue }"),
+    "if let operation = pending[chatId] {" in apply_block
+    and apply_block.index("if let operation = pending[chatId] {")
+    < apply_block.index("let incomingRevision = max(0, resolved[index].pinRevision ?? 0)"),
     "a new pending pin or unpin must override any previous confirmed value",
 )
 require(

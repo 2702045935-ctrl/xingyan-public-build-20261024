@@ -9329,6 +9329,10 @@ function chatSummary(chat, forUserId, lastHint, summaryContext) {
       ? Math.max(0, Number(summaryContext.unreadCountOverride))
       : unreadCount(forUserId, chat, summaryContext),
     pinned: (chat.pinnedFor || []).includes(forUserId),
+    pinRevision: Math.max(
+      0,
+      Number(chat.pinRevisions && chat.pinRevisions[forUserId]) || 0
+    ),
     /* 消息免打扰（群屏蔽）：列表里显示小铃铛划掉，红点不弹 */
     muted: (chat.mutedFor || []).includes(forUserId),
     burn: !!chat.burn,                                    // CHRIS_BURN_V1 阅后即焚开关
@@ -9373,6 +9377,10 @@ function fanoutGroupSummary(chat, userId, message, summaryContext,
   }
   const unread = unreadCount(userId, chat, summaryContext);
   const pinned = common.pinnedFor.has(userId);
+  const pinRevision = Math.max(
+    0,
+    Number(chat.pinRevisions && chat.pinRevisions[userId]) || 0
+  );
   const muted = common.mutedFor.has(userId);
   const flagged = common.flaggedUnread.has(userId);
   const meMuted = common.muteMembers.has(userId);
@@ -9385,6 +9393,7 @@ function fanoutGroupSummary(chat, userId, message, summaryContext,
     preview,
     stickerPreview,
     pinned ? 1 : 0,
+    pinRevision,
     muted ? 1 : 0,
     flagged ? 1 : 0,
     meMuted ? 1 : 0
@@ -9422,6 +9431,7 @@ function fanoutGroupSummary(chat, userId, message, summaryContext,
     },
     unread,
     pinned,
+    pinRevision,
     muted,
     burn: !!chat.burn,
     flagged,
@@ -27671,19 +27681,10 @@ async function handleApi(req, res, pathname, query) {
   // 置顶 / 取消置顶会话（只对自己生效，QQ 右键菜单里的「置顶会话」）
   if (parts[0] === 'chats' && parts[2] === 'pin' && method === 'POST') {
     const chatId = str(parts[1], 80);
-    const ownerTarget = chatOwnerTarget(chatId);
     const body = await readBody(req);
-    if (!ownerTarget) return fail(res, 503, '会话归属暂时不可用');
-    if (!isLocalClusterTarget(ownerTarget)) {
-      const relayed = await postShardJson(ownerTarget, '/__shard/chat-pin', {
-        chatId,
-        userId: user.id,
-        pinned: body.pinned !== false
-      }, 2500);
-      const data = relayed.payload && relayed.payload.ok && relayed.payload.data;
-      if (!data) return fail(res, relayed.status || 502, '置顶链路暂时不可用');
-      return ok(res, data);
-    }
+    // 所有 /api/chats/:id/* 请求在 handleApi 入口已经统一转发到会话
+    // 所属分片；不能在这里再次查动态目录，否则目录短暂无 owner 时，
+    // 已读/静音等操作可回退本机，只有置顶会被错误地全量拒绝。
     refreshChatAccessStateFromDisk(false);
     const chat = db.chats.find((c) => c.id === chatId);
     if (!chat) return fail(res, 404, '会话不存在');
@@ -27698,6 +27699,13 @@ async function handleApi(req, res, pathname, query) {
       set.add(user.id);
     }
     chat.pinnedFor = Array.from(set);
+    const pinRevisions = Object.assign({}, chat.pinRevisions || {});
+    const pinRevision = Math.max(
+      0,
+      Number(pinRevisions[user.id]) || 0
+    ) + 1;
+    pinRevisions[user.id] = pinRevision;
+    chat.pinRevisions = pinRevisions;
     saveChats();
     observeShardShadow('chats.pin', {
       chatId: chat.id,
@@ -27705,7 +27713,11 @@ async function handleApi(req, res, pathname, query) {
       pinned: chat.pinnedFor.includes(user.id),
       eventId: uid('sh-pin')
     });
-    ok(res, { pinned: chat.pinnedFor.includes(user.id), forced: hasBot });
+    ok(res, {
+      pinned: chat.pinnedFor.includes(user.id),
+      forced: hasBot,
+      pinRevision
+    });
     return;
   }
 
@@ -31605,8 +31617,12 @@ async function handleHttpRequest(req, res) {
       const body = await readBody(req);
       const chatId = str(body.chatId, 80);
       const userId = str(body.userId, 80);
-      if (!chatId || !userId
-          || !isLocalClusterTarget(chatOwnerTarget(chatId))) {
+      const shardCount = Math.max(1, Number(process.env.SHARD_COUNT) || 1)
+      const ownerShard = chatRoutePlanEnforced && chatRoutePlan
+        ? chatOwnerShard(chatRoutePlan, chatId, shardCount)
+        : Number(process.env.SHARD_ID || 0)
+      const localShard = Number(process.env.SHARD_ID || 0)
+      if (!chatId || !userId || ownerShard !== localShard) {
         return fail(res, 422, '置顶会话不属于当前分片');
       }
       refreshChatAccessStateFromDisk(false);
@@ -31621,6 +31637,13 @@ async function handleHttpRequest(req, res) {
         set.delete(userId);
       }
       chat.pinnedFor = Array.from(set);
+      const pinRevisions = Object.assign({}, chat.pinRevisions || {});
+      const pinRevision = Math.max(
+        0,
+        Number(pinRevisions[userId]) || 0
+      ) + 1;
+      pinRevisions[userId] = pinRevision;
+      chat.pinRevisions = pinRevisions;
       saveChats();
       observeShardShadow('chats.pin', {
         chatId,
@@ -31628,7 +31651,11 @@ async function handleHttpRequest(req, res) {
         pinned: chat.pinnedFor.includes(userId),
         eventId: uid('sh-pin')
       });
-      return ok(res, { pinned: chat.pinnedFor.includes(userId), forced: hasBot });
+      return ok(res, {
+        pinned: chat.pinnedFor.includes(userId),
+        forced: hasBot,
+        pinRevision
+      });
     }
     if (parsed.pathname === '/__shard/message-recall') {
       if (req.method !== 'POST') return fail(res, 405, 'Method Not Allowed');

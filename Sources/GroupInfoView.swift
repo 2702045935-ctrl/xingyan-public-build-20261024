@@ -1338,7 +1338,8 @@ struct GroupInfoView: View {
                     guard let finalPinned = app.finishPinnedTransition(
                         operation,
                         chatId: chat.id,
-                        serverPinned: confirmed
+                        serverPinned: confirmed?.pinned,
+                        serverRevision: confirmed?.revision
                     ) else { return }
                     pinned = finalPinned
                     guard let confirmed else {
@@ -2622,7 +2623,8 @@ struct DirectChatInfoView: View {
                     guard let finalPinned = app.finishPinnedTransition(
                         operation,
                         chatId: chat.id,
-                        serverPinned: confirmed
+                        serverPinned: confirmed?.pinned,
+                        serverRevision: confirmed?.revision
                     ) else { return }
                     pinned = finalPinned
                     guard let confirmed else {
