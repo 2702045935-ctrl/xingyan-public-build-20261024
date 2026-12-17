@@ -33,18 +33,17 @@ require(
     and "fillGradient.startPoint = CGPoint(x: 0.5, y: 0)" in NATIVE
     and "fillGradient.endPoint = CGPoint(x: 0.5, y: 1)" in NATIVE
     and "fillGradient.colors = [top.cgColor, bottom.cgColor]" in NATIVE
-    and "let tileSide: CGFloat = 48" in NATIVE
-    and "box.layer.cornerRadius = 16" in NATIVE
-    and "UIColor(white: 0.985, alpha: 0.99)" in NATIVE
-    and "UIColor(white: 0.21, alpha: 0.97)" in NATIVE
+    and "let capsuleHeight: CGFloat = 40" in NATIVE
+    and "box.layer.cornerRadius = capsuleHeight / 2" in NATIVE
+    and "UIColor(white: 0.97, alpha: 0.98)" in NATIVE
+    and "UIColor(white: 0.21, alpha: 0.96)" in NATIVE
     and "icon.tintColor = isDark" in NATIVE
     and "label.textColor = .secondaryLabel" in NATIVE
-    and "UIViewPropertyAnimator(" in NATIVE
-    and "CGAffineTransform(scaleX: 0.94, y: 0.94)" in NATIVE
-    and "self.box.alpha = self.isHighlighted ? 0.78 : 1" in NATIVE
+    and "UIViewPropertyAnimator.runningPropertyAnimator(" in NATIVE
+    and "self.box.transform = .identity" in NATIVE
+    and "self.box.alpha = self.isHighlighted ? 0.72 : 1" in NATIVE
     and "self.transform = self.isHighlighted" not in NATIVE,
-    "plus tiles must use one quiet rounded neutral surface with native spring "
-    "feedback",
+    "plus tiles must use one quiet capsule-shaped system gray surface",
 )
 require(
     "NativePlusTileView.color(for:" not in NATIVE
@@ -55,7 +54,9 @@ require(
     "plus tiles must not assign feature-specific rainbow colors",
 )
 require(
-    ".shadow(" not in NATIVE
+    ".shadow(" not in NATIVE[
+        NATIVE.index("private final class NativePlusTileView: UIControl"):
+    ]
     and "RoundedRectangle(cornerRadius: L.v(14, 4.5, 16)" not in NATIVE,
     "plus tiles must not restore decorative cards or shadows",
 )

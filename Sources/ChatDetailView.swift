@@ -1659,6 +1659,8 @@ struct ChatDetailView: View {
     @State private var plusItems: [PlusItem] = []
     @State private var showPlusDrawer = false
     @State private var pendingPlusDrawerAction: PendingPlusDrawerAction?
+    @State private var plusDrawerHeight: CGFloat = 0
+    @State private var plusButtonDragging = false
     @State private var plusButtonDragGuardUntil = Date.distantPast
 
     @State private var showPickCard = false
@@ -4953,35 +4955,6 @@ struct ChatDetailView: View {
                 onPickAll: { pickMentionAll() }
             )
         }
-        .sheet(
-            isPresented: $showPlusDrawer,
-            onDismiss: { runPendingPlusDrawerAction() }
-        ) {
-            PlusDrawerSheet(
-                items: plusItems,
-                store: recentPhotos,
-                onTap: { item in
-                    pendingPlusDrawerAction = .item(item)
-                    showPlusDrawer = false
-                },
-                onLongPress: { item in
-                    guard (item.action ?? "").lowercased() == "camera" else {
-                        return false
-                    }
-                    pendingPlusDrawerAction = .longPress(item)
-                    showPlusDrawer = false
-                    return true
-                },
-                onPickPhoto: { image in
-                    pendingPlusDrawerAction = .pickPhoto(image)
-                    showPlusDrawer = false
-                },
-                onOpenLibrary: {
-                    pendingPlusDrawerAction = .openLibrary
-                    showPlusDrawer = false
-                }
-            )
-        }
     }
 
     var body: some View {
@@ -5013,6 +4986,41 @@ struct ChatDetailView: View {
                         onTapBounce: { animateComposerTapBounce() }
                     )
                     .zIndex(3)
+                }
+                if showPlusDrawer {
+                    PlusDrawerOverlay(
+                        height: $plusDrawerHeight,
+                        restingHeight: plusDrawerRestingHeight,
+                        expandedHeight: plusDrawerExpandedHeight,
+                        bottomInset: L.safeBottom,
+                        items: plusItems,
+                        store: recentPhotos,
+                        onTap: { item in
+                            pendingPlusDrawerAction = .item(item)
+                            closeComposerPlusDrawer(runPending: true)
+                        },
+                        onLongPress: { item in
+                            guard (item.action ?? "").lowercased()
+                                == "camera" else { return false }
+                            pendingPlusDrawerAction = .longPress(item)
+                            closeComposerPlusDrawer(runPending: true)
+                            return true
+                        },
+                        onPickPhoto: { image in
+                            pendingPlusDrawerAction = .pickPhoto(image)
+                            closeComposerPlusDrawer(runPending: true)
+                        },
+                        onOpenLibrary: {
+                            pendingPlusDrawerAction = .openLibrary
+                            closeComposerPlusDrawer(runPending: true)
+                        },
+                        onDismiss: {
+                            closeComposerPlusDrawer(runPending: false)
+                        }
+                    )
+                    .zIndex(4)
+                    .allowsHitTesting(!plusButtonDragging)
+                    .transition(.opacity)
                 }
             }
         }
@@ -8945,7 +8953,7 @@ struct ChatDetailView: View {
         if showPlusDrawer {
             UISelectionFeedbackGenerator().selectionChanged()
             pendingPlusDrawerAction = nil
-            showPlusDrawer = false
+            closeComposerPlusDrawer(runPending: false)
             return
         }
         openComposerPlusDrawer()
@@ -8956,15 +8964,68 @@ struct ChatDetailView: View {
         UISelectionFeedbackGenerator().selectionChanged()
         pendingPlusDrawerAction = nil
         panel = .none
+        plusButtonDragging = false
         if focused {
             focused = false
             DispatchQueue.main.async {
                 if !composerInputLocked {
-                    showPlusDrawer = true
+                    presentComposerPlusDrawer()
                 }
             }
         } else {
-            showPlusDrawer = true
+            presentComposerPlusDrawer()
+        }
+    }
+
+    private var plusDrawerRestingHeight: CGFloat {
+        let available = max(300, L.height - L.safeTop - 72)
+        return min(available, max(320, L.height * 0.52))
+    }
+
+    private var plusDrawerExpandedHeight: CGFloat {
+        let maximum = max(320, L.height - L.safeTop - 8)
+        return min(maximum, max(plusDrawerRestingHeight, L.height * 0.88))
+    }
+
+    private func presentComposerPlusDrawer() {
+        showPlusDrawer = true
+        plusDrawerHeight = 0
+        DispatchQueue.main.async {
+            withAnimation(
+                reduceMotion
+                    ? nil
+                    : .interactiveSpring(
+                        response: 0.44,
+                        dampingFraction: 0.88,
+                        blendDuration: 0.05
+                    )
+            ) {
+                plusDrawerHeight = plusDrawerRestingHeight
+            }
+        }
+    }
+
+    private func closeComposerPlusDrawer(runPending: Bool) {
+        plusButtonDragging = false
+        let delay = reduceMotion ? 0.02 : 0.24
+        withAnimation(
+            reduceMotion
+                ? nil
+                : .interactiveSpring(
+                    response: 0.34,
+                    dampingFraction: 0.90,
+                    blendDuration: 0.04
+                )
+        ) {
+            plusDrawerHeight = 0
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            if plusDrawerHeight < 1 {
+                showPlusDrawer = false
+            }
+            if runPending {
+                runPendingPlusDrawerAction()
+            }
         }
     }
 
@@ -9027,13 +9088,59 @@ struct ChatDetailView: View {
             height: ChatComposerMetrics.plusControlSide
         )
         .simultaneousGesture(
-            DragGesture(minimumDistance: 12)
+            DragGesture(minimumDistance: 8, coordinateSpace: .global)
+                .onChanged { value in
+                    let pull = -value.translation.height
+                    guard pull > 6, !composerInputLocked else { return }
+                    if !plusButtonDragging {
+                        guard !showPlusDrawer else { return }
+                        plusButtonDragging = true
+                        pendingPlusDrawerAction = nil
+                        panel = .none
+                        focused = false
+                        showPlusDrawer = true
+                        plusDrawerHeight = 0
+                    }
+                    plusDrawerHeight = min(
+                        plusDrawerRestingHeight,
+                        max(0, pull * 1.15)
+                    )
+                }
                 .onEnded { value in
-                    guard value.translation.height < -24,
-                          !showPlusDrawer else { return }
+                    guard plusButtonDragging else { return }
                     plusButtonDragGuardUntil = Date()
                         .addingTimeInterval(0.42)
-                    openComposerPlusDrawer()
+                    let projected = max(
+                        plusDrawerHeight,
+                        -value.predictedEndTranslation.height
+                    )
+                    if projected > plusDrawerRestingHeight * 0.38 {
+                        plusButtonDragging = false
+                        withAnimation(
+                            reduceMotion
+                                ? nil
+                                : .interactiveSpring(
+                                    response: 0.42,
+                                    dampingFraction: 0.88,
+                                    blendDuration: 0.04
+                                )
+                        ) {
+                            plusDrawerHeight = plusDrawerRestingHeight
+                        }
+                    } else {
+                        let delay = reduceMotion ? 0.02 : 0.22
+                        withAnimation(.easeOut(duration: 0.20)) {
+                            plusDrawerHeight = 0
+                        }
+                        DispatchQueue.main.asyncAfter(
+                            deadline: .now() + delay
+                        ) {
+                            if plusDrawerHeight < 1 {
+                                showPlusDrawer = false
+                            }
+                            plusButtonDragging = false
+                        }
+                    }
                 }
         )
         .xHitExpansion()
