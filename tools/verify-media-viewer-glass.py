@@ -91,7 +91,9 @@ require(
     and "onChromeVisibilityChange?(false)" in CORE
     and "TabView(selection: $index)" in CORE
     and ".tabViewStyle(.page(indexDisplayMode: .never))" in CORE
-    and "if let originalImage {\n                    Image(uiImage: originalImage)" in CORE
+    and "if let originalImage {" in CORE
+    and "Self.fittedSize(" in CORE
+    and ".frame(width: fitted.width, height: fitted.height)" in CORE
     and ".scaledToFit()" in CORE
     and "RemoteImage(path: path, mode: .fit, maxSide: 4096)" in CORE
     and ".task(id: path)" in CORE

@@ -39,6 +39,7 @@ require(
     and "if !expanded, !bodyText.isEmpty" in READER
     and "private var expandedReader" in READER
     and "Color(hex: 0x0C0C0E)" in READER
+    and "startsWithChromeVisible: true,\n            autoHideChrome: true" in READER
     and "onChromeVisibilityChange: { chromeVisible = $0 }" in READER
     and ".opacity(chromeVisible || expanded ? 1 : 0)" in READER,
     "opening the user's own moment image must enter reading mode directly "
@@ -48,10 +49,12 @@ require(
     "private var topReaderMask" not in READER
     and "LinearGradient(" not in READER
     and "readerPanel(maxHeight: panelHeight)" in READER
-    and "VStack(spacing: 0)" in READER
+    and "ZStack(alignment: .bottom)" in READER
+    and "return ZStack(alignment: .trailing)" in READER
+    and "photoPager\n\n            if chromeVisible || expanded" in READER
     and ".frame(maxWidth: .infinity, maxHeight: .infinity)" in READER,
-    "the photo must remain in an independent top pane without a dark "
-    "gradient or text laid over the image",
+    "the photo must keep the whole physical viewport as its base layer; "
+    "reading details may float above it but must never shrink or crop it",
 )
 require(
     "readerPanel(maxHeight: panelHeight)" in READER

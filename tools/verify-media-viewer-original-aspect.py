@@ -21,6 +21,10 @@ viewer = CORE[
 
 require(
     "Image(uiImage: originalImage)" in viewer
+    and "Self.fittedSize(" in viewer
+    and "min(\n            viewport.width / source.width,\n"
+        "            viewport.height / source.height\n"
+        "        )" in viewer
     and ".scaledToFit()" in viewer
     and ".interpolation(.high)" in viewer
     and ".antialiased(true)" in viewer

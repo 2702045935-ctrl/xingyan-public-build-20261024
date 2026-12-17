@@ -4043,11 +4043,16 @@ struct ZoomableRemoteImage: View {
         GeometryReader { geo in
             ZStack {
                 if let originalImage {
+                    let fitted = Self.fittedSize(
+                        for: originalImage.size,
+                        in: geo.size
+                    )
                     Image(uiImage: originalImage)
                         .interpolation(.high)
                         .antialiased(true)
                         .resizable()
                         .scaledToFit()
+                        .frame(width: fitted.width, height: fitted.height)
                         .frame(width: geo.size.width, height: geo.size.height)
                 } else {
                     RemoteImage(path: path, mode: .fit, maxSide: 4096)
@@ -4084,6 +4089,24 @@ struct ZoomableRemoteImage: View {
             guard !Task.isCancelled, let decoded else { return }
             originalImage = decoded
         }
+    }
+
+    private static func fittedSize(
+        for source: CGSize,
+        in viewport: CGSize
+    ) -> CGSize {
+        guard source.width > 0, source.height > 0,
+              viewport.width > 0, viewport.height > 0 else {
+            return viewport
+        }
+        let ratio = min(
+            viewport.width / source.width,
+            viewport.height / source.height
+        )
+        return CGSize(
+            width: max(1, source.width * ratio),
+            height: max(1, source.height * ratio)
+        )
     }
 }
 

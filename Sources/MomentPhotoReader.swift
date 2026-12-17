@@ -53,7 +53,7 @@ struct MomentPhotoReader: View {
                 if landscape {
                     landscapeReader(height: geo.size.height)
                 } else {
-                    VStack(spacing: 0) {
+                    ZStack(alignment: .bottom) {
                         photoPager
                         readerPanel(maxHeight: panelHeight)
                             .frame(
@@ -70,8 +70,12 @@ struct MomentPhotoReader: View {
                                     .fill(Color.white.opacity(0.07))
                                     .frame(height: 0.5)
                             }
+                            .frame(
+                                maxWidth: .infinity,
+                                alignment: .bottom
+                            )
+                            .zIndex(2)
                     }
-                    .ignoresSafeArea(edges: .bottom)
                 }
             }
             .animation(
@@ -95,7 +99,7 @@ struct MomentPhotoReader: View {
             startIndex: startIndex,
             showActions: true,
             startsWithChromeVisible: true,
-            autoHideChrome: false,
+            autoHideChrome: true,
             onLongPress: nil,
             onIndexChange: { index = $0 },
             onChromeVisibilityChange: { chromeVisible = $0 },
@@ -110,7 +114,7 @@ struct MomentPhotoReader: View {
             380,
             max(304, L.width * 0.40)
         )
-        return HStack(spacing: 0) {
+        return ZStack(alignment: .trailing) {
             photoPager
 
             if chromeVisible || expanded {
@@ -123,6 +127,11 @@ struct MomentPhotoReader: View {
                         width: panelWidth,
                         height: height + L.safeBottom,
                         alignment: .top
+                    )
+                    .frame(
+                        maxWidth: .infinity,
+                        maxHeight: .infinity,
+                        alignment: .trailing
                     )
                     .background(
                         Color(hex: 0x0C0C0E)
@@ -171,12 +180,12 @@ struct MomentPhotoReader: View {
                     .buttonStyle(ApplePhotoGlassPressStyle())
                     .padding(.trailing, 10)
                     .frame(maxHeight: .infinity, alignment: .center)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
                     .accessibilityLabel(Tr("阅读全文"))
                     .transition(.opacity)
                 }
             }
         }
-        .ignoresSafeArea(edges: .bottom)
     }
 
     private func readerPanel(
