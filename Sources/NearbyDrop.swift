@@ -37,6 +37,25 @@ enum NearbyDropPhase: Equatable {
     case connected
 }
 
+enum NearbyTransferDirection: Equatable {
+    case sending
+    case receiving
+}
+
+enum NearbyTransferState: Equatable {
+    case active
+    case completed
+    case failed
+}
+
+struct NearbyTransferItem: Identifiable, Equatable {
+    let id: UUID
+    let name: String
+    let direction: NearbyTransferDirection
+    var progress: Double
+    var state: NearbyTransferState
+}
+
 final class NearbyDropCenter: NSObject, ObservableObject {
     @Published private(set) var phase: NearbyDropPhase = .idle
     @Published private(set) var invite: NearbyDropInvite?
@@ -46,6 +65,19 @@ final class NearbyDropCenter: NSObject, ObservableObject {
     @Published private(set) var sending = 0
     @Published private(set) var receiving = 0
     @Published private(set) var transferProgress = 0.0
+    @Published private(set) var transfers: [NearbyTransferItem] = []
+    @Published var autoSaveMedia: Bool = {
+        let key = "xingyan.nearbyDrop.autoSaveMedia"
+        if UserDefaults.standard.object(forKey: key) == nil { return true }
+        return UserDefaults.standard.bool(forKey: key)
+    }() {
+        didSet {
+            UserDefaults.standard.set(
+                autoSaveMedia,
+                forKey: "xingyan.nearbyDrop.autoSaveMedia"
+            )
+        }
+    }
     var onChatBackupReceived: ((URL, String) -> Void)?
     var onChatBackupProgress: ((Double) -> Void)?
     var onChatBackupSent: ((String) -> Void)?
@@ -64,6 +96,9 @@ final class NearbyDropCenter: NSObject, ObservableObject {
     private var browseToken = UUID()
     private var tempFiles: [URL] = []
     private var progressTimer: Timer?
+    private var progressByTransfer: [UUID: Progress] = [:]
+    private var incomingTransferIDs: [String: UUID] = [:]
+    private var chatBackupTransferID: UUID?
 
     var isConnected: Bool { phase == .connected }
 
@@ -147,6 +182,10 @@ final class NearbyDropCenter: NSObject, ObservableObject {
         sending = 0
         receiving = 0
         transferProgress = 0
+        transfers = []
+        progressByTransfer.removeAll()
+        incomingTransferIDs.removeAll()
+        chatBackupTransferID = nil
     }
 
     private func makePeerID() -> MCPeerID {
@@ -232,6 +271,14 @@ final class NearbyDropCenter: NSObject, ObservableObject {
         let url = sendQueue.removeFirst()
         let name = UUID().uuidString.prefix(6) + "-" + url.lastPathComponent
         let chatBackup = isChatBackup(url)
+        let transferID = UUID()
+        upsertTransfer(
+            id: transferID,
+            name: url.lastPathComponent,
+            direction: .sending,
+            progress: 0,
+            state: .active
+        )
         status = chatBackup ? "正在传输聊天记录…" : "正在发送 \(url.lastPathComponent)…"
         let progress = s.sendResource(at: url, withName: name, toPeer: peer) { [weak self] error in
             guard let self else { return }
@@ -241,6 +288,7 @@ final class NearbyDropCenter: NSObject, ObservableObject {
                 if let error {
                     let message = "发送失败：" + error.localizedDescription
                     self.status = message
+                    self.finishTransfer(transferID, state: .failed)
                     if chatBackup {
                         self.finishChatBackupTransfer()
                         self.onChatBackupFailed?(message)
@@ -249,6 +297,7 @@ final class NearbyDropCenter: NSObject, ObservableObject {
                     self.sendQueue.removeAll()
                     return
                 }
+                self.finishTransfer(transferID, state: .completed)
                 self.sending = max(0, self.sending - 1)
                 self.addActivity("已发送 " + url.lastPathComponent)
                 if chatBackup {
@@ -259,37 +308,112 @@ final class NearbyDropCenter: NSObject, ObservableObject {
                 self.sendNext()
             }
         }
-        if chatBackup {
-            trackChatBackupProgress(progress)
-        }
+        trackTransfer(progress, id: transferID, chatBackup: chatBackup)
     }
 
     private func isChatBackup(_ url: URL) -> Bool {
         url.lastPathComponent.lowercased().contains(chatBackupMarker)
     }
 
-    private func trackChatBackupProgress(_ progress: Progress?) {
-        progressTimer?.invalidate()
-        transferProgress = 0
-        onChatBackupProgress?(0)
-        guard let progress else { return }
-        let timer = Timer(timeInterval: 0.2, repeats: true) { [weak self] _ in
-            guard let self else { return }
-            let value = min(max(progress.fractionCompleted, 0), 1)
-            self.transferProgress = value
-            self.onChatBackupProgress?(value)
-            if progress.isFinished || progress.isCancelled {
-                self.progressTimer?.invalidate()
-                self.progressTimer = nil
+    private func upsertTransfer(
+        id: UUID,
+        name: String,
+        direction: NearbyTransferDirection,
+        progress: Double,
+        state: NearbyTransferState
+    ) {
+        if let index = transfers.firstIndex(where: { $0.id == id }) {
+            transfers[index].progress = progress
+            transfers[index].state = state
+        } else {
+            transfers.insert(
+                NearbyTransferItem(
+                    id: id,
+                    name: name,
+                    direction: direction,
+                    progress: progress,
+                    state: state
+                ),
+                at: 0
+            )
+            if transfers.count > 8 {
+                transfers.removeLast(transfers.count - 8)
             }
+        }
+    }
+
+    private func finishTransfer(
+        _ id: UUID,
+        state: NearbyTransferState
+    ) {
+        progressByTransfer.removeValue(forKey: id)
+        if chatBackupTransferID == id {
+            chatBackupTransferID = nil
+        }
+        if let index = transfers.firstIndex(where: { $0.id == id }) {
+            transfers[index].progress = state == .completed
+                ? 1
+                : transfers[index].progress
+            transfers[index].state = state
+        }
+        if progressByTransfer.isEmpty {
+            progressTimer?.invalidate()
+            progressTimer = nil
+        }
+    }
+
+    private func trackTransfer(
+        _ progress: Progress?,
+        id: UUID,
+        chatBackup: Bool
+    ) {
+        guard let progress else { return }
+        progressByTransfer[id] = progress
+        if chatBackup {
+            chatBackupTransferID = id
+            transferProgress = 0
+            onChatBackupProgress?(0)
+        }
+        guard progressTimer == nil else { return }
+        let timer = Timer(timeInterval: 0.2, repeats: true) {
+            [weak self] _ in
+            self?.pollTransferProgress()
         }
         progressTimer = timer
         RunLoop.main.add(timer, forMode: .common)
     }
 
+    private func pollTransferProgress() {
+        var finished: [UUID] = []
+        for (id, progress) in progressByTransfer {
+            let value = min(max(progress.fractionCompleted, 0), 1)
+            if let index = transfers.firstIndex(where: { $0.id == id }) {
+                transfers[index].progress = value
+            }
+            if chatBackupTransferID == id {
+                transferProgress = value
+                onChatBackupProgress?(value)
+            }
+            if progress.isFinished || progress.isCancelled {
+                finished.append(id)
+            }
+        }
+        finished.forEach { progressByTransfer.removeValue(forKey: $0) }
+        if progressByTransfer.isEmpty {
+            progressTimer?.invalidate()
+            progressTimer = nil
+        }
+    }
+
     private func finishChatBackupTransfer() {
-        progressTimer?.invalidate()
-        progressTimer = nil
+        if let chatBackupTransferID {
+            progressByTransfer.removeValue(forKey: chatBackupTransferID)
+        }
+        chatBackupTransferID = nil
+        if progressByTransfer.isEmpty {
+            progressTimer?.invalidate()
+            progressTimer = nil
+        }
         transferProgress = 1
         onChatBackupProgress?(1)
     }
@@ -305,7 +429,11 @@ final class NearbyDropCenter: NSObject, ObservableObject {
         if activity.count > 8 { activity = Array(activity.prefix(8)) }
     }
 
-    private func saveReceived(_ temp: URL, name: String) {
+    private func saveReceived(
+        _ temp: URL,
+        name: String,
+        saveMediaToLibrary: Bool
+    ) {
         let fm = FileManager.default
         let docs = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
         let dir = docs.appendingPathComponent("面对面传输", isDirectory: true)
@@ -337,7 +465,7 @@ final class NearbyDropCenter: NSObject, ObservableObject {
         }
 
         let type = UTType(filenameExtension: ext)
-        if type?.conforms(to: .image) == true {
+        if saveMediaToLibrary, type?.conforms(to: .image) == true {
             if let image = UIImage(contentsOfFile: dst.path) {
                 PHPhotoLibrary.requestAuthorization(for: .addOnly) { state in
                     guard state == .authorized || state == .limited else { return }
@@ -346,7 +474,7 @@ final class NearbyDropCenter: NSObject, ObservableObject {
                     }
                 }
             }
-        } else if type?.conforms(to: .movie) == true {
+        } else if saveMediaToLibrary, type?.conforms(to: .movie) == true {
             PHPhotoLibrary.requestAuthorization(for: .addOnly) { state in
                 guard state == .authorized || state == .limited else { return }
                 PHPhotoLibrary.shared().performChanges {
@@ -462,12 +590,28 @@ extension NearbyDropCenter: MCSessionDelegate {
                  with progress: Progress) {
         DispatchQueue.main.async {
             self.receiving += 1
-            if resourceName.lowercased().contains(self.chatBackupMarker) {
+            let chatBackup = resourceName.lowercased().contains(
+                self.chatBackupMarker
+            )
+            let transferID = UUID()
+            self.incomingTransferIDs[resourceName] = transferID
+            self.upsertTransfer(
+                id: transferID,
+                name: URL(fileURLWithPath: resourceName).lastPathComponent,
+                direction: .receiving,
+                progress: 0,
+                state: .active
+            )
+            if chatBackup {
                 self.status = "正在接收聊天记录…"
-                self.trackChatBackupProgress(progress)
             } else {
                 self.status = "正在接收 " + resourceName
             }
+            self.trackTransfer(
+                progress,
+                id: transferID,
+                chatBackup: chatBackup
+            )
         }
     }
 
@@ -481,7 +625,15 @@ extension NearbyDropCenter: MCSessionDelegate {
                 self.receiving = max(0, self.receiving - 1)
                 let message = "接收失败：" + error.localizedDescription
                 self.status = message
-                if resourceName.lowercased().contains(self.chatBackupMarker) {
+                let chatBackup = resourceName.lowercased().contains(
+                    self.chatBackupMarker
+                )
+                if let id = self.incomingTransferIDs.removeValue(
+                    forKey: resourceName
+                ) {
+                    self.finishTransfer(id, state: .failed)
+                }
+                if chatBackup {
                     self.finishChatBackupTransfer()
                     self.onChatBackupFailed?(message)
                 }
@@ -493,18 +645,41 @@ extension NearbyDropCenter: MCSessionDelegate {
                 self.receiving = max(0, self.receiving - 1)
                 let message = "接收失败：没有收到完整文件"
                 self.status = message
-                if resourceName.lowercased().contains(self.chatBackupMarker) {
+                let chatBackup = resourceName.lowercased().contains(
+                    self.chatBackupMarker
+                )
+                if let id = self.incomingTransferIDs.removeValue(
+                    forKey: resourceName
+                ) {
+                    self.finishTransfer(id, state: .failed)
+                }
+                if chatBackup {
                     self.finishChatBackupTransfer()
                     self.onChatBackupFailed?(message)
                 }
             }
             return
         }
-        if resourceName.lowercased().contains(chatBackupMarker) {
-            DispatchQueue.main.async {
+        DispatchQueue.main.async {
+            let saveMediaToLibrary = self.autoSaveMedia
+            let chatBackup = resourceName.lowercased().contains(
+                self.chatBackupMarker
+            )
+            if let id = self.incomingTransferIDs.removeValue(
+                forKey: resourceName
+            ) {
+                self.finishTransfer(id, state: .completed)
+            }
+            if chatBackup {
                 self.finishChatBackupTransfer()
             }
+            DispatchQueue.global(qos: .userInitiated).async {
+                self.saveReceived(
+                    localURL,
+                    name: resourceName,
+                    saveMediaToLibrary: saveMediaToLibrary
+                )
+            }
         }
-        saveReceived(localURL, name: resourceName)
     }
 }

@@ -84,6 +84,10 @@ struct FaceToFaceFileSheet: View {
                 VStack(spacing: 16) {
                     statusCard
 
+                    if !drop.transfers.isEmpty {
+                        transferQueue
+                    }
+
                     if drop.isConnected {
                         connectedActions
                     } else {
@@ -94,6 +98,8 @@ struct FaceToFaceFileSheet: View {
                             searchingCard(invite)
                         }
                     }
+
+                    transferPreferences
 
                     instructions
 
@@ -217,6 +223,141 @@ struct FaceToFaceFileSheet: View {
         .frame(minHeight: 66)
         .background(C.cardBg)
         .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+    }
+
+    private var transferQueue: some View {
+        GroupCard {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack {
+                    Text(Tr("传输队列"))
+                        .font(pf(14, .semibold))
+                        .foregroundColor(C.label)
+                    Spacer(minLength: 8)
+                    Text(
+                        "\(drop.transfers.filter { $0.state == .active }.count) "
+                            + Tr("项进行中")
+                    )
+                    .font(pf(11.5, .medium))
+                    .foregroundColor(C.subLabel)
+                }
+                .padding(.bottom, 10)
+
+                ForEach(
+                    Array(drop.transfers.prefix(5).enumerated()),
+                    id: \.element.id
+                ) { index, item in
+                    VStack(alignment: .leading, spacing: 7) {
+                        HStack(spacing: 10) {
+                            Image(systemName: transferSymbol(item))
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundStyle(transferColor(item))
+                                .frame(width: 32, height: 32)
+                                .background(
+                                    transferColor(item).opacity(0.11),
+                                    in: Circle()
+                                )
+
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(item.name)
+                                    .font(pf(14.5, .medium))
+                                    .foregroundColor(C.label)
+                                    .lineLimit(1)
+                                    .truncationMode(.middle)
+                                Text(transferStatus(item))
+                                    .font(pf(11.5))
+                                    .foregroundColor(C.subLabel)
+                                    .lineLimit(1)
+                            }
+
+                            Spacer(minLength: 6)
+
+                            if item.state == .active {
+                                Text(
+                                    "\(Int(min(1, max(0, item.progress)) * 100))%"
+                                )
+                                .font(pf(12, .semibold))
+                                .foregroundColor(transferColor(item))
+                                .monospacedDigit()
+                            } else {
+                                Image(systemName: transferSymbol(item))
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundColor(transferColor(item))
+                            }
+                        }
+
+                        FileUploadProgressBar(
+                            progress: item.progress,
+                            tint: transferColor(item),
+                            height: 4
+                        )
+                    }
+                    .padding(.vertical, 10)
+
+                    if index < min(5, drop.transfers.count) - 1 {
+                        Rectangle()
+                            .fill(C.hairline.opacity(0.72))
+                            .frame(height: 0.5)
+                    }
+                }
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+        }
+    }
+
+    private var transferPreferences: some View {
+        GroupCard {
+            HStack(spacing: 12) {
+                Image(systemName: "photo.badge.arrow.down")
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundStyle(C.green)
+                    .frame(width: 34, height: 34)
+                    .background(C.green.opacity(0.11), in: Circle())
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(Tr("接收后自动存入相册"))
+                        .font(pf(15.5, .medium))
+                        .foregroundColor(C.label)
+                    Text(Tr("关闭后仍保存在星言的接收目录"))
+                        .font(pf(12))
+                        .foregroundColor(C.subLabel)
+                        .lineLimit(2)
+                }
+                Spacer(minLength: 8)
+                Toggle("", isOn: $drop.autoSaveMedia)
+                    .labelsHidden()
+                    .tint(C.green)
+                    .accessibilityLabel(Tr("接收后自动存入相册"))
+            }
+            .padding(.horizontal, 14)
+            .frame(minHeight: 64)
+        }
+    }
+
+    private func transferStatus(_ item: NearbyTransferItem) -> String {
+        switch (item.direction, item.state) {
+        case (.sending, .active): return Tr("正在发送")
+        case (.sending, .completed): return Tr("发送完成")
+        case (.sending, .failed): return Tr("发送失败")
+        case (.receiving, .active): return Tr("正在接收")
+        case (.receiving, .completed): return Tr("接收完成")
+        case (.receiving, .failed): return Tr("接收失败")
+        }
+    }
+
+    private func transferSymbol(_ item: NearbyTransferItem) -> String {
+        if item.state == .failed { return "exclamationmark.circle.fill" }
+        if item.state == .completed { return "checkmark.circle.fill" }
+        return item.direction == .sending
+            ? "arrow.up.circle.fill"
+            : "arrow.down.circle.fill"
+    }
+
+    private func transferColor(_ item: NearbyTransferItem) -> Color {
+        if item.state == .failed { return C.red }
+        if item.state == .completed { return C.green }
+        return item.direction == .sending
+            ? C.green
+            : Color(hex: 0x0A84FF)
     }
 
     private var hostQRCode: some View {

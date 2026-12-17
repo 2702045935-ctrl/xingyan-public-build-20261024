@@ -6,6 +6,12 @@ ROOT = Path(__file__).resolve().parents[1]
 VIEW = (ROOT / "Sources" / "ExternalFileInbox.swift").read_text(
     encoding="utf-8"
 )
+TRANSFER = (ROOT / "Sources" / "NearbyDrop.swift").read_text(
+    encoding="utf-8"
+)
+TRANSFER_VIEW = (ROOT / "Sources" / "QRSheets.swift").read_text(
+    encoding="utf-8"
+)
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -79,6 +85,33 @@ require(
     and "FileUploadProgressBar(progress: transferFraction" in VIEW
     and "API.shared.uploadBinaryFile(" in VIEW,
     "the restyled inbox must keep real batch upload and progress behavior",
+)
+require(
+    "private var transferPreferences" in VIEW
+    and "发送后清理收件箱" in VIEW
+    and "Toggle(\"\", isOn: $autoClearAfterSend)" in VIEW
+    and "closeKeepingFiles()" in VIEW
+    and "currentTransferName" in VIEW
+    and "FileUploadProgressBar(progress: transferFraction" in VIEW,
+    "the file inbox must expose a real transfer preference switch, current "
+    "file name and real batch progress instead of decorative controls",
+)
+require(
+    "struct NearbyTransferItem: Identifiable, Equatable" in TRANSFER
+    and "@Published private(set) var transfers: [NearbyTransferItem]" in TRANSFER
+    and "private func trackTransfer(" in TRANSFER
+    and "private func pollTransferProgress()" in TRANSFER
+    and "private var transferQueue: some View" in TRANSFER_VIEW
+    and "private var transferPreferences: some View" in TRANSFER_VIEW
+    and "ForEach(\n                    Array(drop.transfers.prefix(5).enumerated()),"
+    in TRANSFER_VIEW
+    and "FileUploadProgressBar(\n                            progress: item.progress"
+    in TRANSFER_VIEW
+    and "Toggle(\"\", isOn: $drop.autoSaveMedia)" in TRANSFER_VIEW
+    and "private func transferStatus(" in TRANSFER_VIEW
+    and "private func transferColor(" in TRANSFER_VIEW,
+    "nearby file transfer must use one live queue for both directions with "
+    "per-file progress, completion/failure states and a functional auto-save switch",
 )
 require(
     "python3 tools/verify-external-file-inbox.py" in WORKFLOW,

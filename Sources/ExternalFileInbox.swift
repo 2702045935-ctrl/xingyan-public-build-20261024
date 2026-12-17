@@ -87,6 +87,10 @@ final class ExternalFileInbox: ObservableObject {
         for item in old { try? FileManager.default.removeItem(at: item.local) }
     }
 
+    func closeKeepingFiles() {
+        present = false
+    }
+
     private static func safeName(_ raw: String) -> String {
         let decoded = raw.removingPercentEncoding ?? raw
         let bad = CharacterSet(charactersIn: "/\\:")
@@ -127,6 +131,9 @@ struct ExternalFileSendView: View {
     @State private var sending = false
     @State private var progress = ""
     @State private var transferFraction: Double = 0
+    @State private var currentTransferName = ""
+    @AppStorage("xingyan.externalInbox.autoClearAfterSend")
+    private var autoClearAfterSend = true
     @State private var operationError = ""
     @State private var forwardScrollTick = 0
     @State private var filePreview: FilePreviewData?
@@ -194,6 +201,8 @@ struct ExternalFileSendView: View {
                                 fileStrip
                                     .padding(.top, 12)
                                 actionRail
+                                    .padding(.top, 18)
+                                transferPreferences
                                     .padding(.top, 18)
 
                                 if forwardExpanded {
@@ -445,6 +454,47 @@ struct ExternalFileSendView: View {
                     .stroke(ShareSheetTheme.rule(scheme).opacity(0.62), lineWidth: 0.5)
             }
             .disabled(favoriteBusy || sending)
+        }
+    }
+
+    private var transferPreferences: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            sectionHeader(Tr("传输设置"))
+            HStack(spacing: 12) {
+                Image(systemName: "trash")
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundStyle(ShareSheetTheme.wechatGreen)
+                    .frame(width: 34, height: 34)
+                    .background(
+                        ShareSheetTheme.wechatGreen.opacity(0.11),
+                        in: Circle()
+                    )
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(Tr("发送后清理收件箱"))
+                        .font(pf(15.5, .medium))
+                        .foregroundStyle(ShareSheetTheme.ink(scheme))
+                    Text(Tr("关闭后保留源文件，方便再次发送"))
+                        .font(pf(12))
+                        .foregroundStyle(ShareSheetTheme.secondaryInk(scheme))
+                        .lineLimit(2)
+                }
+                Spacer(minLength: 8)
+                Toggle("", isOn: $autoClearAfterSend)
+                    .labelsHidden()
+                    .tint(ShareSheetTheme.wechatGreen)
+                    .accessibilityLabel(Tr("发送后清理收件箱"))
+            }
+            .padding(.horizontal, 14)
+            .frame(minHeight: 64)
+            .background(ShareSheetTheme.card(scheme))
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .stroke(
+                        ShareSheetTheme.rule(scheme).opacity(0.62),
+                        lineWidth: 0.5
+                    )
+            }
         }
     }
 
@@ -708,10 +758,26 @@ struct ExternalFileSendView: View {
                         ProgressView()
                             .controlSize(.mini)
                             .tint(ShareSheetTheme.wechatGreen)
-                        Text(progress)
-                            .font(pf(12.5))
-                            .foregroundStyle(ShareSheetTheme.secondaryInk(scheme))
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(
+                                currentTransferName.isEmpty
+                                    ? progress
+                                    : currentTransferName
+                            )
+                            .font(pf(12.5, .medium))
+                            .foregroundStyle(ShareSheetTheme.ink(scheme))
                             .lineLimit(1)
+                            .truncationMode(.middle)
+                            if !currentTransferName.isEmpty,
+                               !progress.isEmpty {
+                                Text(progress)
+                                    .font(pf(10.5))
+                                    .foregroundStyle(
+                                        ShareSheetTheme.secondaryInk(scheme)
+                                    )
+                                    .lineLimit(1)
+                            }
+                        }
                         Spacer(minLength: 0)
                         Text("\(Int(min(1, max(0, transferFraction)) * 100))%")
                             .font(pf(12, .medium))
@@ -917,6 +983,7 @@ struct ExternalFileSendView: View {
             var done = 0
             let count = max(1, inbox.files.count)
             for (index, item) in inbox.files.enumerated() {
+                currentTransferName = item.name
                 progress = FileUploadUX.batchUploading(done + 1,
                                                        of: inbox.files.count)
                 let bytes = (try? item.local.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
@@ -952,9 +1019,14 @@ struct ExternalFileSendView: View {
             }
             sending = false
             transferFraction = 0
+            currentTransferName = ""
             if operationError.isEmpty && done > 0 {
                 await app.loadChats()
-                inbox.finish()
+                if autoClearAfterSend {
+                    inbox.finish()
+                } else {
+                    inbox.closeKeepingFiles()
+                }
                 dismiss()
             }
         }
