@@ -3407,6 +3407,11 @@ struct ChatDetailView: View {
     private var needBurnSweep: Bool { burnOn || hasBurnMsg }
 
     private var backgroundPath: String {
+        if ChatThemeStore.shared.prefersBundledBackground(
+            chatId: chat.id
+        ) {
+            return ""
+        }
         let local = ChatBgStore.shared.get(chat.id)
         if !local.isEmpty, local != "auto" {
             return normalizedChatBackground(local)

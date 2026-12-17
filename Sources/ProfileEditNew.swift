@@ -210,6 +210,7 @@ struct ProfileEditView: View {
             }
 
             nativeBasicSection
+            nativeAccountSection
             nativeDetailsSection
             nativeContactSection
         }
@@ -549,27 +550,70 @@ struct ProfileEditView: View {
 
     private var profileIdentityHeader: some View {
         Button { showPhoto = true } label: {
-            VStack(spacing: 10) {
-                Avatar(
-                    path: avatarDisplayPath,
-                    size: 72,
-                    radius: UIConfig.avatarCircle ? 36 : 14,
-                    circle: UIConfig.avatarCircle,
-                    level: growth.shownLevel
-                )
+            VStack(spacing: 11) {
+                ZStack(alignment: .bottomTrailing) {
+                    Avatar(
+                        path: avatarDisplayPath,
+                        size: 112,
+                        radius: 56,
+                        circle: true,
+                        level: growth.shownLevel
+                    )
+                    .overlay {
+                        Circle()
+                            .stroke(
+                                Color(uiColor: .separator)
+                                    .opacity(0.46),
+                                lineWidth: 0.7
+                            )
+                    }
+
+                    ZStack {
+                        Circle()
+                            .fill(Color(uiColor: .secondarySystemGroupedBackground))
+                        Circle()
+                            .fill(C.green)
+                            .padding(3)
+                        if avatarBusy {
+                            ProgressView()
+                                .controlSize(.mini)
+                                .tint(.white)
+                        } else {
+                            Image(systemName: "camera.fill")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(.white)
+                        }
+                    }
+                    .frame(width: 34, height: 34)
+                    .shadow(color: .black.opacity(0.14), radius: 4, y: 2)
+                    .offset(x: 2, y: 2)
+                }
+
                 Text(app.me?.name ?? (nickname.isEmpty ? Tr("个人资料") : nickname))
-                    .nicknameStyle(.identity)
+                    .nicknameStyle(.profile)
                     .foregroundStyle(.primary)
                     .lineLimit(1)
-                Label(Tr("更换头像"), systemImage: "camera")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .minimumScaleFactor(0.82)
+
+                Text(
+                    (app.me?.username?.isEmpty == false)
+                        ? "@" + (app.me?.username ?? "")
+                        : Tr("点按头像更换")
+                )
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 8)
+            .padding(.top, 8)
+            .padding(.bottom, 12)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .listRowInsets(
+            EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0)
+        )
+        .listRowBackground(Color.clear)
         .accessibilityHint(Tr("选择新的头像"))
     }
 
@@ -589,31 +633,20 @@ struct ProfileEditView: View {
 
     private var nativeBasicSection: some View {
         Section {
-            LabeledContent(Tr("昵称")) {
-                TextField(Tr("请输入昵称"), text: $profile.form.nickname)
+            LabeledContent(Tr("姓名")) {
+                TextField(Tr("请输入姓名"), text: $profile.form.nickname)
                     .multilineTextAlignment(.trailing)
                     .textInputAutocapitalization(.never)
                     .submitLabel(.done)
                     .focused($focusedInput, equals: .nickname)
             }
 
-            Button {
-                showUsername = true
-            } label: {
-                nativeValueRow(
-                    Tr("星言号"),
-                    (app.me?.username?.isEmpty == false)
-                        ? (app.me?.username ?? "—") : "—"
-                )
-            }
-            .buttonStyle(.plain)
-
             VStack(alignment: .leading, spacing: 8) {
-                Text(Tr("个人介绍"))
-                    .font(.body)
+                Text(Tr("关于"))
+                    .font(.footnote)
                     .foregroundStyle(.primary)
                 TextField(
-                    Tr("介绍一下自己"),
+                    Tr("写点介绍，让大家更了解你"),
                     text: $profile.form.bio,
                     axis: .vertical
                 )
@@ -640,9 +673,38 @@ struct ProfileEditView: View {
                     }
             }
         } header: {
-            Text(Tr("基本信息"))
+            Text(Tr("个人信息"))
         } footer: {
-            Text(Tr("昵称最多 16 个字符，星语提示最多 10 个字。"))
+            Text(Tr("姓名最多 16 个字符，个人介绍最多 80 个字符。"))
+        }
+    }
+
+    private var nativeAccountSection: some View {
+        Section(Tr("账号与展示")) {
+            Button {
+                showUsername = true
+            } label: {
+                nativeValueRow(
+                    Tr("星言号"),
+                    (app.me?.username?.isEmpty == false)
+                        ? (app.me?.username ?? "—") : "—"
+                )
+            }
+            .buttonStyle(.plain)
+
+            LabeledContent(Tr("星语提示")) {
+                TextField(Tr("收到一束星光"), text: $profile.form.patText)
+                    .multilineTextAlignment(.trailing)
+                    .submitLabel(.done)
+                    .focused($focusedInput, equals: .patText)
+                    .onChange(of: patText) { value in
+                        if value.count > 10 {
+                            patText = String(value.prefix(10))
+                        }
+                    }
+            }
+        } footer: {
+            Text(Tr("星言号用于添加好友，星语提示最多 10 个字。"))
         }
     }
 

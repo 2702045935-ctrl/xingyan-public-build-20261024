@@ -29,9 +29,13 @@ require(
     and "let local = ChatBgStore.shared.get(chat.id)" in CHAT
     and "app.me?.chatBackgrounds?[chat.id]" in CHAT
     and "effectiveGlobalChatBackground(app.me?.chatBackground)" in CHAT
+    and "ChatThemeStore.shared.prefersBundledBackground(" in CHAT
+    and "func prefersBundledBackground(chatId: String) -> Bool" in THEME
+    and "return UserDefaults.standard.object(forKey: key(id)) != nil" in THEME
     and "ChatDefaultWallpaper(preset: ChatTheme.preset)" in CHAT,
-    "custom wallpapers must resolve local per-chat, then synced per-chat, then "
-    "global, then fall back to the complete theme canvas",
+    "an explicitly selected theme must show its bundled background before "
+    "legacy wallpapers, while choosing a wallpaper clears that selection and "
+    "restores local, synced and global wallpaper resolution",
 )
 require(
     "private var backgroundEffect: ChatBackgroundEffect" in CHAT

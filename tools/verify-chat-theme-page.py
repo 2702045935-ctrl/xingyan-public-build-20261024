@@ -68,11 +68,15 @@ require(
 )
 require(
     "private func select(_ preset: ChatAppearancePreset)" in THEME
+    and "let hasStoredSelection = store.hasExplicitSelection(" in THEME
+    and "guard selected != preset || !hasStoredSelection else { return }" in THEME
     and "store.set(preset, chatId: chatId)" in THEME
     and "UISelectionFeedbackGenerator().selectionChanged()" in THEME
     and "Button(Tr(\"完成\"))" in THEME
     and "store.selected(chatId: chatId)" in THEME,
-    "theme selection, persistence, feedback and dismissal must remain immediate",
+    "theme selection, persistence, feedback and dismissal must remain "
+    "immediate, and the already-visually-selected default must still commit "
+    "its bundled background over a saved wallpaper",
 )
 for raw, title, scene in (
     ("aurora", "极光", "auroraScene(size: size)"),

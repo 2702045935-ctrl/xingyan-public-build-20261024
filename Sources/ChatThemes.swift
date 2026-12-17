@@ -351,6 +351,14 @@ final class ChatThemeStore: ObservableObject {
         return UserDefaults.standard.object(forKey: key(id)) != nil
     }
 
+    /// 主题是有意选择的一套完整外观；旧的全局/单聊壁纸仍保留，
+    /// 但主题使用期间不能反过来盖住主题自带背景。
+    func prefersBundledBackground(chatId: String) -> Bool {
+        let id = chatId.isEmpty ? activeChatId : chatId
+        guard !id.isEmpty else { return false }
+        return UserDefaults.standard.object(forKey: key(id)) != nil
+    }
+
     private func loadPreset(_ chatId: String) -> ChatAppearancePreset {
         let raw = UserDefaults.standard.string(forKey: key(chatId)) ?? ""
         return ChatAppearancePreset(rawValue: raw) ?? .whatsapp
@@ -455,7 +463,10 @@ struct ChatThemePickerView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .disabled(selected == .whatsapp)
+                    .disabled(
+                        selected == .whatsapp
+                            && store.hasExplicitSelection(chatId: chatId)
+                    )
                     .accessibilityHint(Tr("恢复默认黑白主题"))
                 }
             }
@@ -477,7 +488,10 @@ struct ChatThemePickerView: View {
     }
 
     private func select(_ preset: ChatAppearancePreset) {
-        guard selected != preset else { return }
+        let hasStoredSelection = store.hasExplicitSelection(
+            chatId: chatId
+        )
+        guard selected != preset || !hasStoredSelection else { return }
         withAnimation(.spring(response: 0.28, dampingFraction: 0.90)) {
             previewPreset = preset
             store.set(preset, chatId: chatId)
