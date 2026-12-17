@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 from pathlib import Path
+import re
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -8,6 +9,12 @@ EFFECT = (ROOT / "Sources" / "StickerEffectOverlay.swift").read_text(
     encoding="utf-8"
 )
 ARTWORK = (ROOT / "Sources" / "XingyanEmojiArtwork.swift").read_text(
+    encoding="utf-8"
+)
+ORIGINAL = (
+    ROOT / "Sources" / "XingyanClassicEmojiRenderer.swift"
+).read_text(encoding="utf-8")
+CLASSIC = (ROOT / "Sources" / "ClassicEmoji.swift").read_text(
     encoding="utf-8"
 )
 PANELS = (ROOT / "Sources" / "Panels.swift").read_text(encoding="utf-8")
@@ -70,29 +77,45 @@ require(
     "enum XingyanEmojiArtwork" in ARTWORK
     and "static func isClassic(_ glyph: String) -> Bool" in ARTWORK
     and "ClassicEmojiSet.all.map" in ARTWORK
-    and "CIColorControls" in ARTWORK
-    and "CIHueAdjust" in ARTWORK
-    and "CIScreenBlendMode" in ARTWORK
-    and "CIRadialGradient" in ARTWORK
-    and "CIBlendWithAlphaMask" in ARTWORK
-    and "private static func addDepthShadow(" in ARTWORK
-    and "private struct Finish" in ARTWORK
+    and "ClassicEmojiOriginalRenderer.image(" in ARTWORK
+    and "private static func renderSystemFallback(" in ARTWORK
+    and "NSCache<NSString, UIImage>" in ARTWORK
+    and "totalCostLimit = 40 * 1024 * 1024" in ARTWORK
     and 'UIFont(name: "AppleColorEmoji"' in ARTWORK
-    and "renderScale = max(CGFloat(3), min(CGFloat(4)" in ARTWORK
-    and "CIMultiplyBlendMode" in ARTWORK
-    and "finish.highlight" in ARTWORK
-    and "finish.shade" in ARTWORK
-    and "format.scale = image.scale" in ARTWORK
-    and "alpha: 0.46" not in ARTWORK
-    and "CISharpenLuminance" not in ARTWORK
+    and "if kind == \"original\"" in ARTWORK
+    and "enum ClassicEmojiOriginalRenderer" in ORIGINAL
+    and "static func image(" in ORIGINAL
+    and "UIGraphicsImageRenderer" in ORIGINAL
+    and "static func facePath() -> UIBezierPath" in ORIGINAL
+    and "sculpted silhouettes" in ORIGINAL
+    and "private static func faceSpec(for glyph: String)" in ORIGINAL
+    and "private static func drawFace(" in ORIGINAL
+    and "private static func drawFlexedArm(" in ORIGINAL
+    and "private static func drawHeartArt(" in ORIGINAL
+    and "AppleColorEmoji" not in ORIGINAL
+    and "CIColorControls" not in ORIGINAL
+    and "CIHueAdjust" not in ORIGINAL
+    and "CISharpenLuminance" not in ORIGINAL
     and "XingyanEmojiArtwork.image(for: glyph, size: size)" in EFFECT
     and "if XingyanEmojiArtwork.isClassic(glyph)" in PANELS
     and "XingyanEmojiArtwork.image(" in PANELS
     and "XingyanEmojiArtwork.isClassic(trimmedBody)" in CHAT
     and "model.image = XingyanEmojiArtwork.image(" in CHAT
     and "XingyanEmojiArtwork.isClassic(\n                message.body.trimmingCharacters(in: .whitespacesAndNewlines)" in CHAT,
-    "the classic emoji pack must use the original clay finish in the panel, "
-    "native bubbles, SwiftUI fallback and native animation renderer",
+    "the classic first page, native bubbles, SwiftUI fallback and native "
+    "animation renderer must share one cached original vector artwork path",
+)
+classic_glyphs = {
+    glyph.replace("\ufe0f", "")
+    for glyph in re.findall(r'glyph:\s*"([^"]+)"', CLASSIC)
+}
+missing_original_glyphs = sorted(
+    glyph for glyph in classic_glyphs if f'"{glyph}"' not in ORIGINAL
+)
+require(
+    len(classic_glyphs) >= 100 and not missing_original_glyphs,
+    "every classic first-page glyph needs its own original silhouette entry; "
+    f"missing={missing_original_glyphs}",
 )
 require(
     "let origin: CGPoint?" in EFFECT
