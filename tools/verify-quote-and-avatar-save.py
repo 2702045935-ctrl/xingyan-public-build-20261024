@@ -29,6 +29,29 @@ require(
     and "case \"link\":\n                fullText = nativeReadableText(" in CHAT,
     "quote taps must open the original message without the bubble tap stealing the gesture",
 )
+quote_cover = CHAT[
+    CHAT.index(".fullScreenCover(item: $quoteInspect)"):
+    CHAT.index(".sheet(isPresented: $showStarTargets)")
+]
+quote_sheet = CHAT[
+    CHAT.index("struct QuoteInspectView: View"):
+    CHAT.index("enum MessageDeliveryState")
+]
+require(
+    ".fullScreenCover(item: $quoteInspect)" in CHAT
+    and ".sheet(item: $quoteInspect)" not in CHAT
+    and ".presentationDetents" not in quote_cover
+    and "GeometryReader { proxy in" in quote_sheet
+    and "let landscape = proxy.size.width > proxy.size.height" in quote_sheet
+    and "private func portraitLayout(" in quote_sheet
+    and "private func landscapeLayout(" in quote_sheet
+    and ".statusBarHidden(true)" in quote_sheet
+    and ".persistentSystemOverlays(.hidden)" in quote_sheet
+    and "private var topBar: some View" in quote_sheet
+    and "private var actions: some View" in quote_sheet,
+    "quoted messages must open on a responsive full-screen canvas instead "
+    "of a half-height modal sheet",
+)
 require(
     "quoteTextLabel.numberOfLines = 0" in BUBBLE
     and "quoteTextLabel.lineBreakMode = .byWordWrapping" in BUBBLE

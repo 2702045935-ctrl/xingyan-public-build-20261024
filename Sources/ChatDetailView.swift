@@ -4543,24 +4543,22 @@ struct ChatDetailView: View {
             }
             .environmentObject(app)
         }
-        .sheet(item: $quoteInspect) { item in
-            QuoteInspectSheet(
+        .fullScreenCover(item: $quoteInspect) { item in
+            QuoteInspectView(
                 quote: item.quote,
                 onOpenImage: { path in
                     quoteInspect = nil
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.36) {
                         openImage(path)
                     }
                 },
                 onJump: { id in
                     quoteInspect = nil
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.36) {
                         jumpToMessage(id)
                     }
                 }
             )
-            .presentationDetents([.medium, .large])
-            .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $showStarTargets) {
             StarTargetPicker(
@@ -13299,7 +13297,7 @@ private struct QuoteInspectItem: Identifiable {
     let quote: QuoteRef
 }
 
-struct QuoteInspectSheet: View {
+struct QuoteInspectView: View {
     let quote: QuoteRef
     let onOpenImage: (String) -> Void
     let onJump: (String) -> Void
@@ -13308,79 +13306,217 @@ struct QuoteInspectSheet: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
+        GeometryReader { proxy in
+            let landscape = proxy.size.width > proxy.size.height
+            ZStack {
+                backdrop
 
-            ScrollView(showsIndicators: false) {
-                quoteCard
-                .padding(.horizontal, 16)
-                .padding(.top, 2)
-                .padding(.bottom, 14)
+                ScrollView(.vertical, showsIndicators: false) {
+                    if landscape {
+                        landscapeLayout(proxy)
+                    } else {
+                        portraitLayout(proxy)
+                    }
+                }
+
+                VStack(spacing: 0) {
+                    topBar
+                    Spacer(minLength: 0)
+                    actions
+                        .frame(
+                            maxWidth: landscape
+                                ? min(720, max(520, proxy.size.width - 120))
+                                : 620
+                        )
+                        .frame(maxWidth: .infinity)
+                        .padding(.horizontal, landscape ? 24 : 16)
+                        .padding(.bottom, max(14, L.safeBottom))
+                }
             }
-
-            actions
-                .padding(.horizontal, 16)
-                .padding(.top, 10)
-                .padding(.bottom, max(14, L.safeBottom))
         }
-        .background {
-            LinearGradient(
-                colors: [
-                    Color(uiColor: .systemBackground),
-                    scheme == .dark
-                        ? Color(hex: 0x090A0A)
-                        : Color(uiColor: .secondarySystemBackground)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
+        .toolbar(.hidden, for: .navigationBar)
+        .statusBarHidden(true)
+        .persistentSystemOverlays(.hidden)
+        .accessibilityAction(.escape) {
+            dismiss()
         }
     }
 
-    private var header: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 1.5) {
+    private var backdrop: some View {
+        ZStack {
+            Color(
+                uiColor: scheme == .dark
+                    ? .systemBackground
+                    : .secondarySystemBackground
+            )
+            LinearGradient(
+                colors: scheme == .dark
+                    ? [
+                        Color(hex: 0x19332C).opacity(0.34),
+                        Color.clear
+                    ]
+                    : [
+                        Color(hex: 0xE2F3EC).opacity(0.72),
+                        Color.clear
+                    ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        }
+        .ignoresSafeArea()
+    }
+
+    private var topBar: some View {
+        ZStack {
+            HStack {
+                glassControl(
+                    symbol: "chevron.left",
+                    label: Tr("返回")
+                ) {
+                    dismiss()
+                }
+
+                Spacer(minLength: 0)
+
+                Text(quoteKindTitle)
+                    .font(systemTextFont(
+                        11.5,
+                        .semibold,
+                        relativeTo: .caption1
+                    ))
+                    .foregroundStyle(C.subLabel)
+                    .padding(.horizontal, 10)
+                    .frame(height: 30)
+                    .background {
+                        NativeMediaGlassSurface(
+                            shape: AnyShape(Capsule()),
+                            interactive: false,
+                            showsEdge: true,
+                            clear: true,
+                            tint: nil,
+                            liquid: true
+                        )
+                    }
+                    .accessibilityHidden(true)
+            }
+
+            VStack(spacing: 1) {
                 Text(Tr("引用内容"))
-                    .font(systemTextFont(17, .semibold,
-                                          relativeTo: .headline))
+                    .font(systemTextFont(
+                        16.5,
+                        .semibold,
+                        relativeTo: .headline
+                    ))
                     .foregroundStyle(C.label)
                 Text(quote.sender.isEmpty
                      ? Tr("原消息")
                      : quote.sender)
-                    .font(systemTextFont(12, .medium,
-                                          relativeTo: .caption1))
+                    .font(systemTextFont(
+                        11.5,
+                        .medium,
+                        relativeTo: .caption1
+                    ))
                     .foregroundStyle(C.subLabel)
                     .lineLimit(1)
+                    .frame(maxWidth: 210)
             }
-
-            Spacer(minLength: 8)
-
-            Button {
-                dismiss()
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 11.5, weight: .bold))
-                    .foregroundStyle(C.subLabel)
-                    .frame(width: 30, height: 30)
-                    .background(
-                        Color(uiColor: .tertiarySystemFill).opacity(0.82),
-                        in: Circle()
-                    )
-            }
-            .buttonStyle(XDesignPressStyle())
-            .accessibilityLabel(Tr("关闭"))
         }
         .padding(.horizontal, 16)
-        .padding(.top, 7)
-        .padding(.bottom, 10)
+        .padding(.top, max(8, L.safeTop + 4))
+        .padding(.bottom, 8)
     }
 
-    private var quoteImage: some View {
+    private func glassControl(
+        symbol: String,
+        label: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(C.label)
+                .frame(width: 40, height: 40)
+                .background {
+                    NativeMediaGlassSurface(
+                        shape: AnyShape(Circle()),
+                        interactive: true,
+                        showsEdge: true,
+                        clear: true,
+                        tint: nil,
+                        liquid: true
+                    )
+                }
+                .contentShape(Circle())
+        }
+        .buttonStyle(XDesignPressStyle(scale: 0.94))
+        .accessibilityLabel(label)
+    }
+
+    private func portraitLayout(_ proxy: GeometryProxy) -> some View {
+        quoteCard(
+            imageHeight: min(
+                340,
+                max(220, proxy.size.width * 0.56)
+            )
+        )
+        .frame(maxWidth: 560)
+        .frame(
+            maxWidth: .infinity,
+            minHeight: max(0, proxy.size.height - 176),
+            alignment: .center
+        )
+        .padding(.horizontal, 18)
+        .padding(.top, max(72, L.safeTop + 52))
+        .padding(.bottom, 104)
+    }
+
+    private func landscapeLayout(_ proxy: GeometryProxy) -> some View {
+        HStack(alignment: .center, spacing: 18) {
+            if !quote.thumbPath.isEmpty {
+                quoteImage(
+                    height: min(
+                        300,
+                        max(184, proxy.size.height - 196)
+                    )
+                )
+                .frame(
+                    width: min(
+                        380,
+                        max(250, proxy.size.width * 0.38)
+                    )
+                )
+                .clipShape(
+                    RoundedRectangle(cornerRadius: 20,
+                                     style: .continuous)
+                )
+                .shadow(
+                    color: Color.black.opacity(
+                        scheme == .dark ? 0.18 : 0.07
+                    ),
+                    radius: 16,
+                    y: 7
+                )
+            }
+
+            quoteTextCard
+                .frame(maxWidth: 430)
+        }
+        .frame(maxWidth: 820)
+        .frame(
+            maxWidth: .infinity,
+            minHeight: max(0, proxy.size.height - 126),
+            alignment: .center
+        )
+        .padding(.horizontal, max(28, proxy.size.width * 0.07))
+        .padding(.top, max(58, L.safeTop + 38))
+        .padding(.bottom, 94)
+    }
+
+    private func quoteImage(height: CGFloat) -> some View {
         ZStack(alignment: .bottomLeading) {
             RemoteImage(path: quote.thumbPath, mode: .fill, maxSide: 1200)
                 .frame(maxWidth: .infinity)
-                .frame(height: 196)
+                .frame(height: height)
                 .clipped()
 
             LinearGradient(
@@ -13410,59 +13546,13 @@ struct QuoteInspectSheet: View {
         .accessibilityAddTraits(.isButton)
     }
 
-    private var quoteCard: some View {
+    private func quoteCard(imageHeight: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if !quote.thumbPath.isEmpty {
-                quoteImage
+                quoteImage(height: imageHeight)
             }
 
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 7) {
-                    Image(systemName: quoteIcon)
-                        .font(.system(size: 10.5, weight: .semibold))
-                    Text(quote.sender.isEmpty ? Tr("原消息") : quote.sender)
-                        .font(systemTextFont(12.5, .semibold,
-                                              relativeTo: .caption1))
-                        .lineLimit(1)
-                    Spacer(minLength: 4)
-                    Text(quoteKindTitle)
-                        .font(systemTextFont(10.5, .medium,
-                                              relativeTo: .caption2))
-                        .foregroundStyle(C.subLabel)
-                        .padding(.horizontal, 7)
-                        .frame(height: 20)
-                        .background(
-                            Color.primary.opacity(
-                                scheme == .dark ? 0.075 : 0.045
-                            ),
-                            in: Capsule()
-                        )
-                }
-                .foregroundStyle(
-                    scheme == .dark
-                        ? Color(hex: 0x6DD9B5)
-                        : Color(hex: 0x16785D)
-                )
-
-                HStack(alignment: .top, spacing: 9) {
-                    RoundedRectangle(cornerRadius: 1.4,
-                                     style: .continuous)
-                        .fill(
-                            scheme == .dark
-                                ? Color(hex: 0x5ED5AE)
-                                : Color(hex: 0x238565)
-                        )
-                        .frame(width: 2.6, height: 34)
-
-                    Text(quote.summary.isEmpty ? Tr("[引用]") : quote.summary)
-                        .font(systemTextFont(15.5, .regular,
-                                              relativeTo: .body))
-                        .foregroundStyle(C.label)
-                        .lineSpacing(4)
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
+            quoteCopy
             .padding(.horizontal, 14)
             .padding(.vertical, 13)
         }
@@ -13493,6 +13583,101 @@ struct QuoteInspectSheet: View {
         )
     }
 
+    private var quoteTextCard: some View {
+        quoteCopy
+            .padding(.horizontal, 16)
+            .padding(.vertical, 15)
+            .background {
+                RoundedRectangle(cornerRadius: 20,
+                                 style: .continuous)
+                    .fill(
+                        scheme == .dark
+                            ? Color.white.opacity(0.065)
+                            : Color.white.opacity(0.95)
+                    )
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 20,
+                                         style: .continuous)
+                            .stroke(
+                                scheme == .dark
+                                    ? Color.white.opacity(0.10)
+                                    : Color.black.opacity(0.065),
+                                lineWidth: 0.6
+                            )
+                    }
+            }
+            .clipShape(
+                RoundedRectangle(cornerRadius: 20,
+                                 style: .continuous)
+            )
+            .shadow(
+                color: Color.black.opacity(
+                    scheme == .dark ? 0.16 : 0.055
+                ),
+                radius: 14,
+                y: 6
+            )
+    }
+
+    private var quoteCopy: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 7) {
+                Image(systemName: quoteIcon)
+                    .font(.system(size: 10.5, weight: .semibold))
+                Text(quote.sender.isEmpty ? Tr("原消息") : quote.sender)
+                    .font(systemTextFont(
+                        12.5,
+                        .semibold,
+                        relativeTo: .caption1
+                    ))
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                Text(quoteKindTitle)
+                    .font(systemTextFont(
+                        10.5,
+                        .medium,
+                        relativeTo: .caption2
+                    ))
+                    .foregroundStyle(C.subLabel)
+                    .padding(.horizontal, 7)
+                    .frame(height: 20)
+                    .background(
+                        Color.primary.opacity(
+                            scheme == .dark ? 0.075 : 0.045
+                        ),
+                        in: Capsule()
+                    )
+            }
+            .foregroundStyle(
+                scheme == .dark
+                    ? Color(hex: 0x6DD9B5)
+                    : Color(hex: 0x16785D)
+            )
+
+            HStack(alignment: .top, spacing: 10) {
+                RoundedRectangle(cornerRadius: 1.4,
+                                 style: .continuous)
+                    .fill(
+                        scheme == .dark
+                            ? Color(hex: 0x5ED5AE)
+                            : Color(hex: 0x238565)
+                    )
+                    .frame(width: 2.6, height: 38)
+
+                Text(quote.summary.isEmpty ? Tr("[引用]") : quote.summary)
+                    .font(systemTextFont(
+                        16.5,
+                        .regular,
+                        relativeTo: .body
+                    ))
+                    .foregroundStyle(C.label)
+                    .lineSpacing(5)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
     @ViewBuilder
     private var actions: some View {
         HStack(spacing: 10) {
@@ -13505,12 +13690,15 @@ struct QuoteInspectSheet: View {
                                               relativeTo: .body))
                         .foregroundStyle(C.label)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 44)
+                        .frame(height: 48)
                         .background(
-                            Color(uiColor: .tertiarySystemFill),
-                            in: RoundedRectangle(
-                                cornerRadius: 13,
-                                style: .continuous
+                            NativeMediaGlassSurface(
+                                shape: AnyShape(Capsule()),
+                                interactive: true,
+                                showsEdge: true,
+                                clear: true,
+                                tint: nil,
+                                liquid: true
                             )
                         )
                 }
@@ -13532,7 +13720,7 @@ struct QuoteInspectSheet: View {
                                ? .infinity : nil)
                         .padding(.horizontal, quote.thumbPath.isEmpty
                                  ? 0 : 16)
-                        .frame(height: 44)
+                        .frame(height: 48)
                         .background(
                             LinearGradient(
                                 colors: [
@@ -13543,7 +13731,7 @@ struct QuoteInspectSheet: View {
                                 endPoint: .bottomTrailing
                             ),
                             in: RoundedRectangle(
-                                cornerRadius: 13,
+                                cornerRadius: 24,
                                 style: .continuous
                             )
                         )
