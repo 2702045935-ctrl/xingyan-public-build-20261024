@@ -733,7 +733,7 @@ struct NativeTabDockGlassSurface: View {
                 Rectangle()
                     .fill(.ultraThinMaterial)
                 Rectangle()
-                    .fill(surface.opacity(scheme == .dark ? 0.16 : 0.08))
+                    .fill(surface.opacity(0.08))
             }
         }
     }
