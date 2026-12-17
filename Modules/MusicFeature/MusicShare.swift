@@ -1662,8 +1662,8 @@ public struct MusicCover: View {
                 )
                 RemoteImage(path: path,
                             icon: "music.note",
-                            placeholder: .clear,
-                            maxSide: pixelSide)
+                            maxSide: pixelSide,
+                            placeholder: .clear)
                     .frame(width: size, height: size)
                     .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
                     .id(path)
