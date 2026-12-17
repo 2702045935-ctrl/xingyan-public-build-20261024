@@ -31,22 +31,19 @@ require(
     "plus panel implementation must use the native collection view paging kernel",
 )
 require(
-    "box.backgroundColor = .clear" in NATIVE
-    and "box.layer.cornerCurve = .continuous" in NATIVE
-    and "fillGradient.startPoint = CGPoint(x: 0.5, y: 0)" in NATIVE
-    and "fillGradient.endPoint = CGPoint(x: 0.5, y: 1)" in NATIVE
-    and "fillGradient.colors = [top.cgColor, bottom.cgColor]" in NATIVE
-    and "let capsuleHeight: CGFloat = 40" in NATIVE
-    and "box.layer.cornerRadius = capsuleHeight / 2" in NATIVE
-    and "UIColor(white: 0.97, alpha: 0.98)" in NATIVE
-    and "UIColor(white: 0.21, alpha: 0.96)" in NATIVE
-    and "icon.tintColor = isDark" in NATIVE
-    and "label.textColor = .secondaryLabel" in NATIVE
+    "private static func tint(for action: String?) -> UIColor" in NATIVE
+    and "case \"photo\", \"chain\", \"link\":" in NATIVE
+    and "UIColor(red: 0.14, green: 0.52, blue: 0.91, alpha: 1)" in NATIVE
+    and "UIColor(red: 0.93, green: 0.25, blue: 0.48, alpha: 1)" in NATIVE
+    and "UIColor(red: 0.13, green: 0.79, blue: 0.63, alpha: 1)" in NATIVE
+    and "icon.tintColor = NativePlusTileView.tint(for: item.action)" in NATIVE
+    and "label.textColor = UIColor.label.withAlphaComponent(0.84)" in NATIVE
+    and "case \"photo\": return \"photo.fill\"" in NATIVE
     and "UIViewPropertyAnimator.runningPropertyAnimator(" in NATIVE
-    and "self.box.transform = .identity" in NATIVE
-    and "self.box.alpha = self.isHighlighted ? 0.72 : 1" in NATIVE
-    and "self.transform = self.isHighlighted" not in NATIVE,
-    "plus tiles must use one quiet capsule-shaped system gray surface",
+    and "self.transform = self.isHighlighted" in NATIVE
+    and "self.alpha = self.isHighlighted ? 0.72 : 1" in NATIVE,
+    "plus tiles must use WhatsApp-style colored symbols without a tile "
+    "background",
 )
 require(
     "NativePlusTileView.color(for:" not in NATIVE
@@ -54,7 +51,8 @@ require(
     and "0xFF8A73" not in NATIVE
     and "0x9F7AFF" not in NATIVE
     and "0xFFD34B" not in NATIVE,
-    "plus tiles must not assign feature-specific rainbow colors",
+    "plus tiles must use WhatsApp-style semantic symbol colors instead of "
+    "legacy decorative boxes",
 )
 require(
     ".shadow(" not in NATIVE[
@@ -64,7 +62,7 @@ require(
     "plus tiles must not restore decorative cards or shadows",
 )
 require(
-    "pointSize: L.v(24, 7.2, 27)" in NATIVE
+    "pointSize: L.v(26, 8, 29)" in NATIVE
     and "weight: .semibold" in NATIVE
     and "systemFont(ofSize: L.v(12.5, 3.8, 14), weight: .medium)" in NATIVE,
     "plus tile symbols must use the refined high-quality menu weight",

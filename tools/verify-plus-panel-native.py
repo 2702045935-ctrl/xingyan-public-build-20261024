@@ -73,15 +73,19 @@ drawer_end = NATIVE_PLUS.index(
 )
 drawer = NATIVE_PLUS[drawer_start:drawer_end]
 require(
-    drawer.index("NativePlusPanel(") < drawer.index("ChatPhotoAlbumGrid(")
-    and ".padding(.bottom, bottomInset)" in drawer
+    "ChatPhotoAlbumGrid(" in drawer
+    and "showsLibraryTile: false" in drawer
+    and "topInset: 32 + plusPanelHeight + 6" in drawer
+    and "drawerHeaderFade" in drawer
+    and ".allowsHitTesting(false)" in drawer
+    and drawer.index("ChatPhotoAlbumGrid(") < drawer.index("NativePlusPanel(")
     and "Color.black" in drawer
     and ".opacity(0.18 * reveal)" in drawer
     and ".clipShape(TopRounded(radius: 30))" in drawer
     and ".onTapGesture { onDismiss() }" in drawer
     and drawer.count("ChatPlusPanelMaterial()") == 1,
-    "the B2612170838 feature tray and album must live inside one pullable "
-    "drawer with a restrained scrim and one native glass surface",
+    "the feature tray must float over one continuous PhotoKit gallery "
+    "inside the pull drawer instead of stacking a second album block",
 )
 require(
     "@State private var plusDrawerMotion = PlusDrawerMotionModel()" in CHAT
@@ -106,11 +110,22 @@ require(
 )
 require(
     "struct ChatPhotoAlbumGrid: View" in RECENT
+    and "var showsLibraryTile = true" in RECENT
+    and "let count = min(8, max(3, Int(floor(usable / 110))))" in RECENT
     and "LazyVGrid(columns: columns, spacing: spacing)" in RECENT
     and "RecentAssetThumbnail(" in RECENT
     and "onOpenLibrary: onOpenLibrary" in RECENT
     and ".task { await store.loadIfNeeded(requestAccess: true) }" in RECENT,
-    "the drawer must reveal one bounded, cached native album grid",
+    "the drawer must reveal one adaptive, cached PhotoKit album grid",
+)
+require(
+    "private var fetchResult: PHFetchResult<PHAsset>?" in RECENT
+    and "private let pageSize = 120" in RECENT
+    and "func loadMoreIfNeeded(current asset: PHAsset)" in RECENT
+    and "result.enumerateObjects(in: range, options: [])" in RECENT
+    and "assets.append(contentsOf: page)" in RECENT,
+    "the embedded gallery must stay directly connected to the full photo "
+    "library and page in PHAsset batches",
 )
 require(
     "struct NativePanelResizeHandle: UIViewRepresentable" in PANELS
@@ -127,15 +142,13 @@ require(
     and "private final class NativePlusPagedGridLayout: UICollectionViewFlowLayout" in NATIVE_PLUS
     and "stride(from: 0, to: max(1, items.count), by: 8)" in NATIVE_PLUS
     and "let usable = max(1, width - gridPad * 2 - gridGap * 3)" in NATIVE_PLUS
-    and "box.backgroundColor = .clear" in NATIVE_PLUS
-    and "box.layer.cornerCurve = .continuous" in NATIVE_PLUS
-    and "let capsuleHeight: CGFloat = 40" in NATIVE_PLUS
-    and "box.layer.cornerRadius = capsuleHeight / 2" in NATIVE_PLUS
-    and "fillGradient.colors = [top.cgColor, bottom.cgColor]" in NATIVE_PLUS
-    and "UIColor(white: 0.97, alpha: 0.98)" in NATIVE_PLUS
-    and "UIColor(white: 0.21, alpha: 0.96)" in NATIVE_PLUS
-    and "icon.tintColor = isDark" in NATIVE_PLUS
-    and "label.textColor = .secondaryLabel" in NATIVE_PLUS
+    and "private static func tint(for action: String?) -> UIColor" in NATIVE_PLUS
+    and "case \"photo\", \"chain\", \"link\":" in NATIVE_PLUS
+    and "UIColor(red: 0.14, green: 0.52, blue: 0.91, alpha: 1)" in NATIVE_PLUS
+    and "UIColor(red: 0.93, green: 0.25, blue: 0.48, alpha: 1)" in NATIVE_PLUS
+    and "icon.tintColor = NativePlusTileView.tint(for: item.action)" in NATIVE_PLUS
+    and "label.textColor = UIColor.label.withAlphaComponent(0.84)" in NATIVE_PLUS
+    and "case \"photo\": return \"photo.fill\"" in NATIVE_PLUS
     and "collectionView.isPagingEnabled = true" in NATIVE_PLUS
     and "collectionView.decelerationRate = .fast" in NATIVE_PLUS
     and "collectionView.isPrefetchingEnabled = false" in NATIVE_PLUS
@@ -144,7 +157,8 @@ require(
     and "UIViewPropertyAnimator.runningPropertyAnimator(" in NATIVE_PLUS
     and "topInset + CGFloat(row) * (rowHeight + rowGap)" in NATIVE_PLUS
     and "struct PlusPanel: View" not in PANELS,
-    "the B2612170838 capsule grid must remain the drawer's feature tray",
+    "the 4x2 feature tray must use WhatsApp-style colored symbols without "
+    "decorative card capsules",
 )
 require(
     "RoundedRectangle(cornerRadius: L.v(14, 4.5, 16)" not in PANELS,
@@ -156,7 +170,7 @@ require(
     and "private func refreshPlusPanelConfig() async" in CHAT
     and '.task(id: "plus-panel-\\(chat.id)")' in CHAT
     and "items: plusItems," in CHAT
-    and "NativePlusPanel(\n                items: items," in NATIVE_PLUS,
+    and "NativePlusPanel(\n                    items: items," in NATIVE_PLUS,
     "the plus panel must stay prebuilt from local defaults and refresh in "
     "the background",
 )

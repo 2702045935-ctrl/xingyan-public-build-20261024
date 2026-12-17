@@ -15,10 +15,13 @@ final class RecentPhotoStore: NSObject, ObservableObject, PHPhotoLibraryChangeOb
     private let thumbCache = NSCache<NSString, UIImage>()
     private var loaded = false
     private var reloadTask: Task<Void, Never>?
+    private var fetchResult: PHFetchResult<PHAsset>?
+    private var nextAssetIndex = 0
+    private let pageSize = 120
 
     private override init() {
-        thumbCache.countLimit = 160
-        thumbCache.totalCostLimit = 32 * 1024 * 1024
+        thumbCache.countLimit = 360
+        thumbCache.totalCostLimit = 64 * 1024 * 1024
         super.init()
         PHPhotoLibrary.shared().register(self)
     }
@@ -117,6 +120,21 @@ final class RecentPhotoStore: NSObject, ObservableObject, PHPhotoLibraryChangeOb
         }
     }
 
+    /// 抽屉直接连着系统照片库。网格滑到页尾前一屏时再取下一批
+    /// PHAsset，初始只占一页元数据，不会因为图库很大而拖慢开抽屉。
+    func loadMoreIfNeeded(current asset: PHAsset) {
+        guard let result = fetchResult,
+              nextAssetIndex < result.count,
+              let index = assets.firstIndex(where: {
+                  $0.localIdentifier == asset.localIdentifier
+              }) else {
+            return
+        }
+        if index >= assets.count - 24 {
+            appendNextPage()
+        }
+    }
+
     nonisolated func photoLibraryDidChange(_ changeInstance: PHChange) {
         Task { @MainActor in
             reloadTask?.cancel()
@@ -129,27 +147,33 @@ final class RecentPhotoStore: NSObject, ObservableObject, PHPhotoLibraryChangeOb
     }
 
     private func reloadAssets() async {
-        let rows = await Task.detached(priority: .userInitiated) {
-            Self.fetchRecentAssets()
-        }.value
-        guard !Task.isCancelled else { return }
-        assets = rows
-    }
-
-    nonisolated private static func fetchRecentAssets() -> [PHAsset] {
         let options = PHFetchOptions()
         options.sortDescriptors = [
             NSSortDescriptor(key: "creationDate", ascending: false)
         ]
-        options.fetchLimit = 100
         let result = PHAsset.fetchAssets(with: .image, options: options)
-        var rows: [PHAsset] = []
-        rows.reserveCapacity(min(60, result.count))
-        result.enumerateObjects { asset, index, stop in
-            rows.append(asset)
-            if rows.count >= 60 || index + 1 >= result.count { stop.pointee = true }
+        fetchResult = result
+        nextAssetIndex = 0
+        assets = []
+        appendNextPage()
+    }
+
+    private func appendNextPage() {
+        guard let result = fetchResult else { return }
+        let total = result.count
+        guard nextAssetIndex < total else { return }
+        let upper = min(total, nextAssetIndex + pageSize)
+        let range = NSRange(
+            location: nextAssetIndex,
+            length: upper - nextAssetIndex
+        )
+        var page: [PHAsset] = []
+        page.reserveCapacity(range.length)
+        result.enumerateObjects(in: range, options: []) { asset, _, _ in
+            page.append(asset)
         }
-        return rows
+        nextAssetIndex = upper
+        assets.append(contentsOf: page)
     }
 }
 
@@ -287,108 +311,143 @@ struct ChatPhotoAlbumGrid: View {
     @ObservedObject var store: RecentPhotoStore
     let onPick: (UIImage) -> Void
     let onOpenLibrary: () -> Void
+    var topInset: CGFloat = 2
+    var bottomInset: CGFloat = 12
+    var showsLibraryTile = true
 
     @State private var loadingId = ""
     private let spacing: CGFloat = 2
     private let cornerRadius: CGFloat = 8
-    private let columns = Array(
-        repeating: GridItem(.flexible(), spacing: 2, alignment: .top),
-        count: 3
-    )
-
-    private var tileSide: CGFloat {
-        let usable = max(240, L.width - 16 - spacing * 2)
-        return usable / 3
-    }
 
     var body: some View {
-        ScrollView(.vertical, showsIndicators: false) {
-            LazyVGrid(columns: columns, spacing: spacing) {
-                Button(action: onOpenLibrary) {
-                    ZStack {
-                        RoundedRectangle(
-                            cornerRadius: cornerRadius,
-                            style: .continuous
-                        )
-                        .fill(Color.primary.opacity(0.065))
-                        VStack(spacing: 4) {
-                            Image(systemName: "photo.stack")
-                                .font(.system(size: 20, weight: .medium))
-                            Text(Tr("相册"))
-                                .font(.system(size: 10.5, weight: .medium))
-                        }
-                        .foregroundStyle(Color.primary.opacity(0.72))
+        GeometryReader { proxy in
+            let metrics = gridMetrics(width: proxy.size.width)
+            let columns = metrics.columns
+            ScrollView(.vertical, showsIndicators: false) {
+                LazyVGrid(columns: columns, spacing: spacing) {
+                    if showsLibraryTile {
+                        libraryTile(title: Tr("相册"),
+                                    symbol: "photo.stack")
                     }
-                    .aspectRatio(1, contentMode: .fit)
-                    .contentShape(
-                        RoundedRectangle(
-                            cornerRadius: cornerRadius,
-                            style: .continuous
-                        )
-                    )
-                }
-                .buttonStyle(XDesignPressStyle(scale: 0.97))
-                .accessibilityLabel(Tr("打开相册"))
 
-                if store.isLoading && store.assets.isEmpty {
-                    ForEach(0..<11, id: \.self) { _ in
-                        gridPlaceholder
-                    }
-                } else if store.assets.isEmpty {
-                    ForEach(0..<5, id: \.self) { _ in
-                        gridPlaceholder
-                    }
-                } else {
-                    ForEach(store.assets, id: \.localIdentifier) { asset in
-                        Button {
-                            guard loadingId.isEmpty else { return }
-                            loadingId = asset.localIdentifier
-                            Task {
-                                let image = await store.preview(for: asset)
-                                loadingId = ""
-                                if let image { onPick(image) }
+                    if store.isLoading && store.assets.isEmpty {
+                        ForEach(0..<11, id: \.self) { _ in
+                            gridPlaceholder
+                        }
+                    } else if store.assets.isEmpty {
+                        if !showsLibraryTile {
+                            libraryTile(
+                                title: Tr("从相册选择"),
+                                symbol: "photo.badge.plus"
+                            )
+                        }
+                        ForEach(0..<5, id: \.self) { _ in
+                            gridPlaceholder
+                        }
+                    } else {
+                        ForEach(store.assets, id: \.localIdentifier) { asset in
+                            Button {
+                                guard loadingId.isEmpty else { return }
+                                loadingId = asset.localIdentifier
+                                Task {
+                                    let image = await store.preview(for: asset)
+                                    loadingId = ""
+                                    if let image { onPick(image) }
+                                }
                             }
-                        } label: {
-                            ZStack {
-                                RecentAssetThumbnail(
-                                    asset: asset,
-                                    store: store,
-                                    side: tileSide
-                                )
-                                if loadingId == asset.localIdentifier {
+                            label: {
+                                ZStack {
+                                    RecentAssetThumbnail(
+                                        asset: asset,
+                                        store: store,
+                                        side: metrics.side
+                                    )
+                                    if loadingId == asset.localIdentifier {
+                                        RoundedRectangle(
+                                            cornerRadius: cornerRadius,
+                                            style: .continuous
+                                        )
+                                        .fill(Color.black.opacity(0.34))
+                                        ProgressView().tint(.white)
+                                    }
+                                }
+                                .aspectRatio(1, contentMode: .fit)
+                                .clipShape(
                                     RoundedRectangle(
                                         cornerRadius: cornerRadius,
                                         style: .continuous
                                     )
-                                    .fill(Color.black.opacity(0.34))
-                                    ProgressView().tint(.white)
-                                }
+                                )
+                                .contentShape(
+                                    RoundedRectangle(
+                                        cornerRadius: cornerRadius,
+                                        style: .continuous
+                                    )
+                                )
                             }
-                            .aspectRatio(1, contentMode: .fit)
-                            .clipShape(
-                                RoundedRectangle(
-                                    cornerRadius: cornerRadius,
-                                    style: .continuous
-                                )
-                            )
-                            .contentShape(
-                                RoundedRectangle(
-                                    cornerRadius: cornerRadius,
-                                    style: .continuous
-                                )
-                            )
+                            .buttonStyle(XDesignPressStyle(scale: 0.97))
+                            .accessibilityLabel(Tr("照片"))
                         }
-                        .buttonStyle(XDesignPressStyle(scale: 0.97))
-                        .accessibilityLabel(Tr("照片"))
                     }
                 }
+                .padding(.horizontal, 8)
+                .padding(.top, topInset)
+                .padding(.bottom, bottomInset)
             }
-            .padding(.horizontal, 8)
-            .padding(.top, 2)
-            .padding(.bottom, 12)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .task { await store.loadIfNeeded(requestAccess: true) }
+    }
+
+    private func gridMetrics(
+        width: CGFloat
+    ) -> (columns: [GridItem], side: CGFloat) {
+        let usable = max(1, width - 16)
+        let count = min(8, max(3, Int(floor(usable / 110))))
+        let columns = Array(
+            repeating: GridItem(
+                .flexible(minimum: 64),
+                spacing: spacing,
+                alignment: .top
+            ),
+            count: count
+        )
+        let side = max(
+            1,
+            (usable - spacing * CGFloat(count - 1)) / CGFloat(count)
+        )
+        return (columns, side)
+    }
+
+    private func libraryTile(
+        title: String,
+        symbol: String
+    ) -> some View {
+        Button(action: onOpenLibrary) {
+            ZStack {
+                RoundedRectangle(
+                    cornerRadius: cornerRadius,
+                    style: .continuous
+                )
+                .fill(Color.primary.opacity(0.065))
+                VStack(spacing: 4) {
+                    Image(systemName: symbol)
+                        .font(.system(size: 20, weight: .medium))
+                    Text(title)
+                        .font(.system(size: 10.5, weight: .medium))
+                }
+                .foregroundStyle(Color.primary.opacity(0.72))
+            }
+            .aspectRatio(1, contentMode: .fit)
+            .contentShape(
+                RoundedRectangle(
+                    cornerRadius: cornerRadius,
+                    style: .continuous
+                )
+            )
+        }
+        .buttonStyle(XDesignPressStyle(scale: 0.97))
+        .accessibilityLabel(Tr("打开相册"))
     }
 
     private var gridPlaceholder: some View {
@@ -430,6 +489,7 @@ private struct RecentAssetThumbnail: View {
         }
         .task(id: asset.localIdentifier) {
             image = await store.thumbnail(for: asset, side: side)
+            store.loadMoreIfNeeded(current: asset)
         }
     }
 }

@@ -428,35 +428,68 @@ struct PlusDrawerOverlay: View {
     }
 
     private var drawerSurface: some View {
-        VStack(spacing: 0) {
-            NativePlusDrawerDragHandle(
-                actions: drawerDragActions,
-                title: Tr("拖动附件面板"),
-                onTap: toggleDrawerDetent,
-                onAccessibilityStep: stepDrawerDetent
-            )
-            .frame(height: 32)
-
-            NativePlusPanel(
-                items: items,
-                onTap: onTap,
-                onLongPress: onLongPress,
-                dragActions: drawerDragActions
-            )
-            .frame(height: NativePlusPanel.requiredHeight(for: items))
-
+        ZStack(alignment: .top) {
             ChatPhotoAlbumGrid(
                 store: store,
                 onPick: onPickPhoto,
-                onOpenLibrary: onOpenLibrary
+                onOpenLibrary: onOpenLibrary,
+                topInset: 32 + plusPanelHeight + 6,
+                bottomInset: max(14, bottomInset + 18),
+                showsLibraryTile: false
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .padding(.bottom, bottomInset)
+
+            drawerHeaderFade
+
+            VStack(spacing: 0) {
+                NativePlusDrawerDragHandle(
+                    actions: drawerDragActions,
+                    title: Tr("拖动附件面板"),
+                    onTap: toggleDrawerDetent,
+                    onAccessibilityStep: stepDrawerDetent
+                )
+                .frame(height: 32)
+
+                NativePlusPanel(
+                    items: items,
+                    onTap: onTap,
+                    onLongPress: onLongPress,
+                    dragActions: drawerDragActions
+                )
+                .frame(height: plusPanelHeight)
+            }
+            .frame(maxWidth: .infinity, alignment: .top)
         }
         .background {
             ChatPlusPanelMaterial()
                 .ignoresSafeArea(edges: .bottom)
         }
+    }
+
+    private var plusPanelHeight: CGFloat {
+        NativePlusPanel.requiredHeight(for: items)
+    }
+
+    /// 功能区不是独立卡片，而是压在整张照片库上沿的一层柔焦过渡。
+    /// 照片网格从下面一直延伸，并可在固定功能区背后滚动。
+    private var drawerHeaderFade: some View {
+        LinearGradient(
+            stops: [
+                .init(color: drawerHeaderColor.opacity(0.98), location: 0),
+                .init(color: drawerHeaderColor.opacity(0.96), location: 0.64),
+                .init(color: drawerHeaderColor.opacity(0.82), location: 0.84),
+                .init(color: Color.clear, location: 1)
+            ],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+        .frame(height: 32 + plusPanelHeight + 30)
+        .frame(maxWidth: .infinity, alignment: .top)
+        .allowsHitTesting(false)
+    }
+
+    private var drawerHeaderColor: Color {
+        Color(uiColor: .systemBackground)
     }
 
     private var drawerDragActions: NativePlusDrawerDragActions {
@@ -1034,10 +1067,8 @@ private final class NativePlusTileView: UIControl {
     var onTap: (() -> Void)?
     var onLongPress: (() -> Void)?
     private let item: PlusItem
-    private let box = UIView()
     private let icon = UIImageView()
     private let label = UILabel()
-    private let fillGradient = CAGradientLayer()
     private let selectionFeedback = UISelectionFeedbackGenerator()
 
     init(item: PlusItem) {
@@ -1045,17 +1076,9 @@ private final class NativePlusTileView: UIControl {
         super.init(frame: .zero)
         backgroundColor = .clear
 
-        box.isUserInteractionEnabled = false
-        box.backgroundColor = .clear
-        box.layer.cornerCurve = .continuous
-        box.layer.insertSublayer(fillGradient, at: 0)
-        fillGradient.startPoint = CGPoint(x: 0.5, y: 0)
-        fillGradient.endPoint = CGPoint(x: 0.5, y: 1)
-        addSubview(box)
-
         icon.contentMode = .scaleAspectFit
         icon.preferredSymbolConfiguration = UIImage.SymbolConfiguration(
-            pointSize: L.v(24, 7.2, 27),
+            pointSize: L.v(26, 8, 29),
             weight: .semibold
         )
         icon.image = UIImage(systemName: NativePlusTileView.symbol(for: item.action))
@@ -1064,7 +1087,7 @@ private final class NativePlusTileView: UIControl {
 
         label.text = chatEntryLabel(item.label, action: item.action)
         label.font = .systemFont(ofSize: L.v(12.5, 3.8, 14), weight: .medium)
-        label.textColor = .secondaryLabel
+        label.textColor = UIColor.label.withAlphaComponent(0.84)
         label.textAlignment = .center
         label.lineBreakMode = .byTruncatingTail
         label.adjustsFontSizeToFitWidth = true
@@ -1072,7 +1095,7 @@ private final class NativePlusTileView: UIControl {
         label.isUserInteractionEnabled = false
         addSubview(label)
 
-        applyNeutralSurface()
+        applySymbolTint()
         alpha = item.enabled == false ? 0.45 : 1
         isAccessibilityElement = true
         accessibilityLabel = label.text
@@ -1090,35 +1113,19 @@ private final class NativePlusTileView: UIControl {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let tileGap = XDesign.Space.xs
-        let capsuleHeight: CGFloat = 40
-        let capsuleWidth = min(
-            max(54, capsuleHeight + 16),
-            max(54, bounds.width - 8)
+        let iconSide = min(
+            46,
+            max(38, bounds.width - 20)
         )
-        box.frame = CGRect(
-            x: (bounds.width - capsuleWidth) / 2,
-            y: 5,
-            width: capsuleWidth,
-            height: capsuleHeight
-        )
-        box.layer.cornerRadius = capsuleHeight / 2
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        fillGradient.frame = box.bounds
-        fillGradient.cornerRadius = box.layer.cornerRadius
-        fillGradient.cornerCurve = box.layer.cornerCurve
-        CATransaction.commit()
-        let iconSide: CGFloat = 23
         icon.frame = CGRect(
-            x: box.frame.midX - iconSide / 2,
-            y: box.frame.midY - iconSide / 2,
+            x: (bounds.width - iconSide) / 2,
+            y: 1,
             width: iconSide,
             height: iconSide
         )
         label.frame = CGRect(
             x: 2,
-            y: box.frame.maxY + tileGap,
+            y: icon.frame.maxY + 4,
             width: bounds.width - 4,
             height: 17
         )
@@ -1133,8 +1140,10 @@ private final class NativePlusTileView: UIControl {
                 delay: 0,
                 options: [.beginFromCurrentState, .allowUserInteraction]
             ) {
-                self.box.transform = .identity
-                self.box.alpha = self.isHighlighted ? 0.72 : 1
+                self.transform = self.isHighlighted
+                    ? CGAffineTransform(scaleX: 0.93, y: 0.93)
+                    : .identity
+                self.alpha = self.isHighlighted ? 0.72 : 1
             }
         }
     }
@@ -1166,14 +1175,14 @@ private final class NativePlusTileView: UIControl {
 
     private static func symbol(for action: String?) -> String {
         switch (action ?? "").lowercased() {
-        case "photo": return "photo.on.rectangle.angled"
+        case "photo": return "photo.fill"
         case "camera": return "camera.fill"
         case "video", "videocall": return "video.fill"
         case "voice", "voicecall": return "phone.fill"
         case "location": return "location.fill"
         case "liveshare": return "location.circle.fill"
         case "file": return "doc.fill"
-        case "card", "contact": return "person.crop.rectangle"
+        case "card", "contact": return "person.crop.circle.fill"
         case "redpacket": return "envelope.fill"
         case "transfer": return "arrow.left.arrow.right"
         case "gift": return "gift.fill"
@@ -1189,6 +1198,33 @@ private final class NativePlusTileView: UIControl {
         }
     }
 
+    private static func tint(for action: String?) -> UIColor {
+        switch (action ?? "").lowercased() {
+        case "photo", "chain", "link":
+            return UIColor(red: 0.14, green: 0.52, blue: 0.91, alpha: 1)
+        case "camera":
+            return UIColor(red: 0.93, green: 0.25, blue: 0.48, alpha: 1)
+        case "location", "liveshare", "voice", "voicecall":
+            return UIColor(red: 0.13, green: 0.79, blue: 0.63, alpha: 1)
+        case "card", "contact":
+            return UIColor(red: 0.11, green: 0.63, blue: 0.86, alpha: 1)
+        case "file", "screenshare", "screen":
+            return UIColor(red: 0.51, green: 0.42, blue: 0.97, alpha: 1)
+        case "vote", "favorite", "star", "starlight":
+            return UIColor(red: 0.97, green: 0.77, blue: 0.32, alpha: 1)
+        case "video", "videocall", "transfer", "coupon":
+            return UIColor(red: 0.98, green: 0.48, blue: 0.22, alpha: 1)
+        case "redpacket", "gift":
+            return UIColor(red: 0.94, green: 0.28, blue: 0.40, alpha: 1)
+        case "music":
+            return UIColor(red: 0.91, green: 0.30, blue: 0.55, alpha: 1)
+        case "feedback":
+            return UIColor(red: 0.43, green: 0.55, blue: 1.0, alpha: 1)
+        default:
+            return UIColor(red: 0.14, green: 0.52, blue: 0.91, alpha: 1)
+        }
+    }
+
     override func traitCollectionDidChange(
         _ previousTraitCollection: UITraitCollection?
     ) {
@@ -1197,26 +1233,10 @@ private final class NativePlusTileView: UIControl {
             != previousTraitCollection?.userInterfaceStyle else {
             return
         }
-        applyNeutralSurface()
+        applySymbolTint()
     }
 
-    private func applyNeutralSurface() {
-        let isDark = traitCollection.userInterfaceStyle == .dark
-        let top = isDark
-            ? UIColor(white: 0.30, alpha: 0.96)
-            : UIColor(white: 0.97, alpha: 0.98)
-        let bottom = isDark
-            ? UIColor(white: 0.21, alpha: 0.96)
-            : UIColor(white: 0.86, alpha: 0.98)
-        fillGradient.colors = [top.cgColor, bottom.cgColor]
-        box.layer.borderWidth = 0.5
-        box.layer.borderColor = (
-            isDark
-                ? UIColor.white.withAlphaComponent(0.10)
-                : UIColor.black.withAlphaComponent(0.06)
-        ).cgColor
-        icon.tintColor = isDark
-            ? UIColor.white.withAlphaComponent(0.88)
-            : UIColor(white: 0.18, alpha: 0.88)
+    private func applySymbolTint() {
+        icon.tintColor = NativePlusTileView.tint(for: item.action)
     }
 }
