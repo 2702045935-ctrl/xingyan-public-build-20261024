@@ -26,15 +26,21 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "static var width: CGFloat = {" in CORE
-    and "L.width = geo.size.width" in APP
-    and ".onChange(of: geo.size.width) { w in L.width = w }" in APP
+    "static var width: CGFloat {" in CORE
+    and "static var width: CGFloat = {" not in CORE
+    and "L.width = geo.size.width" not in APP
+    and ".onChange(of: geo.size.width) { w in L.width = w }" not in APP
+    and "private static var activeWindow: UIWindow?" in CORE
+    and "$0.activationState == .foregroundActive" in CORE
+    and "scene?.windows.first(where: { $0.isKeyWindow })" in CORE
+    and "static var safeTop: CGFloat {\n        activeWindow?.safeAreaInsets.top" in CORE
+    and "static var safeBottom: CGFloat {\n        max(0, activeWindow?.safeAreaInsets.bottom" in CORE
     and "static var referenceWidth: CGFloat { min(width, height) }" in CORE
     and "static var compactPhone: Bool { referenceWidth <= 375 }" in CORE
     and "min(max(lo, referenceWidth * vw / 100), hi)" in CORE
     and "referenceWidth >= 398 && referenceWidth <= 425" in CORE,
-    "layout width must update from the root geometry on every rotation while "
-    "optical scale follows the device's short side",
+    "layout width and safe areas must come live from the active foreground "
+    "window on every rotation while optical scale follows the short side",
 )
 require(
     "static func setChatListLandscape(_ enabled: Bool)" in PUSH
@@ -70,10 +76,16 @@ require(
 require(
     "let full = L.height" in CHATS
     and "UIScreen.main.bounds.height" not in CHATS
+    and "chatsContentMaxWidth" not in CHATS
+    and "chatsContentSideInset" not in CHATS
+    and ".frame(maxWidth: .infinity)\n        .frame(height: chatsHeaderH)" in CHATS
+    and ".frame(maxWidth: .infinity)\n        .frame(height: chatsSearchH)" in CHATS
+    and "// 顶栏交互层必须高于其下方的分隔线、筛选条和透明占位。" in CHATS
+    and ".zIndex(4)" in CHATS
     and "let widthChanged = collection.bounds.width > 1" in TIMELINE
     and "collection.collectionViewLayout.invalidateLayout()" in TIMELINE,
-    "conversation list metrics and the native timeline must reflow after "
-    "every rotation without keeping portrait dimensions",
+    "conversation chrome must fill the live safe viewport and keep the "
+    "interactive header above decorative overlays after every rotation",
 )
 require(
     "guard L.width > L.height else { return 240 }" in MEDIA

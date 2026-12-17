@@ -4643,10 +4643,8 @@ struct RootView: View {
 
             .background(C.pageBg.ignoresSafeArea())
             .onAppear {
-                L.width = geo.size.width
                 app.syncWindowAppearance()
             }
-            .onChange(of: geo.size.width) { w in L.width = w }
         }
         .font(pf(17))
         .modifier(ThemedScrollIndicators())

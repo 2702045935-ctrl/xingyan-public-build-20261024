@@ -1198,8 +1198,6 @@ struct ChatsView: View {
     @State private var chatFilter: ChatFilter = .all
     @State private var cachedSnapshot = ChatFilterSnapshot(list: [], unreadCounts: [:])
     @Namespace private var filterSelectionNS
-    private var chatsContentMaxWidth: CGFloat { L.width }
-    private var chatsContentSideInset: CGFloat { 0 }
     private var chatFilterH: CGFloat { 42 }
     private var chatsHeaderH: CGFloat { 44 }
     private var chatsSearchH: CGFloat { 36 }
@@ -1997,7 +1995,6 @@ struct ChatsView: View {
             }
         }
         .padding(.horizontal, 12)
-        .frame(maxWidth: chatsContentMaxWidth)
         .frame(maxWidth: .infinity)
         .frame(height: chatsHeaderH)
         .offset(y: -13)
@@ -2058,7 +2055,6 @@ struct ChatsView: View {
         .buttonStyle(ChatSearchPressStyle())
         .accessibilityLabel(Tr("搜索"))
         .padding(.horizontal, 12)
-        .frame(maxWidth: chatsContentMaxWidth)
         .frame(maxWidth: .infinity)
         .frame(height: chatsSearchH)
         .offset(y: -6)
@@ -3588,6 +3584,9 @@ struct ChatsView: View {
 
                     Spacer(minLength: 0)
                 }
+                // 顶栏交互层必须高于其下方的分隔线、筛选条和透明占位。
+                // 横屏时尤其不能让全宽透明层盖住右上角菜单的 UIKit 命中区。
+                .zIndex(4)
 
                 VStack(spacing: 0) {
                     Color.clear
@@ -3611,7 +3610,6 @@ struct ChatsView: View {
                         }
                     if chatFilterVisible {
                         chatFilterBar(unreadCounts: snapshot.unreadCounts)
-                            .frame(maxWidth: chatsContentMaxWidth)
                             .frame(maxWidth: .infinity)
                             .offset(y: filterHidden ? -chatFilterH : 0)
                             .opacity(filterHidden ? 0 : 1)

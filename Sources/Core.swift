@@ -253,15 +253,25 @@ enum UIConfig {
 
 enum L {
 
-    static var width: CGFloat = {
-        if let w = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?
-            .windows.first?.bounds.width, w > 0 { return w }
+    /// 布局尺寸必须随前台窗口旋转实时读取。使用启动时的固定宽度，会让
+    /// 横屏页面继续按竖屏宽度排版，并把标题栏按钮留在错误的位置。
+    private static var activeWindow: UIWindow? {
+        let scenes = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+        let scene = scenes.first {
+            $0.activationState == .foregroundActive
+        } ?? scenes.first
+        return scene?.windows.first(where: { $0.isKeyWindow })
+            ?? scene?.windows.first
+    }
+
+    static var width: CGFloat {
+        if let w = activeWindow?.bounds.width, w > 0 { return w }
         return UIScreen.main.bounds.width
-    }()
+    }
 
     static var height: CGFloat {
-        if let h = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?
-            .windows.first?.bounds.height, h > 0 { return h }
+        if let h = activeWindow?.bounds.height, h > 0 { return h }
         return UIScreen.main.bounds.height
     }
 
@@ -282,12 +292,10 @@ enum L {
     static func o(_ key: String, _ def: CGFloat) -> CGFloat { UIConfig.num(key, def) }
 
     static var safeTop: CGFloat {
-        (UIApplication.shared.connectedScenes.first as? UIWindowScene)?
-            .windows.first?.safeAreaInsets.top ?? 20
+        activeWindow?.safeAreaInsets.top ?? 20
     }
     static var safeBottom: CGFloat {
-        max(0, (UIApplication.shared.connectedScenes.first as? UIWindowScene)?
-            .windows.first?.safeAreaInsets.bottom ?? 0)
+        max(0, activeWindow?.safeAreaInsets.bottom ?? 0)
     }
 
     static var navH: CGFloat {
