@@ -8,6 +8,21 @@ APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
 MAIN = (ROOT / "Sources" / "MainTab.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
+WORLD = (ROOT / "Sources" / "StarWorldSystemView.swift").read_text(
+    encoding="utf-8"
+)
+DISCOVER = (ROOT / "Sources" / "DiscoverView.swift").read_text(
+    encoding="utf-8"
+)
+READER = (ROOT / "Sources" / "MomentPhotoReader.swift").read_text(
+    encoding="utf-8"
+)
+MEDIA_BUBBLES = (ROOT / "Sources" / "ChatMediaBubbles.swift").read_text(
+    encoding="utf-8"
+)
+VIDEO_FEED = (ROOT / "Modules" / "VideoFeature" / "FeedView.swift").read_text(
+    encoding="utf-8"
+)
 MEDIA = (ROOT / "Sources" / "ChatMediaBubbles.swift").read_text(
     encoding="utf-8"
 )
@@ -35,6 +50,8 @@ require(
     and "scene?.windows.first(where: { $0.isKeyWindow })" in CORE
     and "static var safeTop: CGFloat {\n        activeWindow?.safeAreaInsets.top" in CORE
     and "static var safeBottom: CGFloat {\n        max(0, activeWindow?.safeAreaInsets.bottom" in CORE
+    and "static var safeLeft: CGFloat {\n        max(0, activeWindow?.safeAreaInsets.left" in CORE
+    and "static var safeRight: CGFloat {\n        max(0, activeWindow?.safeAreaInsets.right" in CORE
     and "static var referenceWidth: CGFloat { min(width, height) }" in CORE
     and "static var compactPhone: Bool { referenceWidth <= 375 }" in CORE
     and "min(max(lo, referenceWidth * vw / 100), hi)" in CORE
@@ -43,25 +60,27 @@ require(
     "window on every rotation while optical scale follows the short side",
 )
 require(
-    "static func setChatListLandscape(_ enabled: Bool)" in PUSH
-    and 'updateLandscapeRequest("chatList", enabled: enabled)' in PUSH
+    "static func setRootLandscape(_ enabled: Bool)" in PUSH
+    and 'updateLandscapeRequest("root", enabled: enabled)' in PUSH
     and "static func setChatDetailLandscape(_ requesterID: String" in PUSH
     and 'updateLandscapeRequest("chatDetail:" + requesterID' in PUSH
+    and "static func setMomentsLandscape(_ requesterID: String" in PUSH
+    and 'updateLandscapeRequest("moments:" + requesterID' in PUSH
     and "let allowed = !landscapeRequesters.isEmpty" in PUSH
     and "[.portrait, .landscapeLeft, .landscapeRight]" in PUSH,
-    "conversation list and chat detail must share the coordinated native "
-    "orientation requester pool",
+    "root list/world surfaces and chat detail must share the coordinated "
+    "native orientation requester pool",
 )
 require(
-    "private var chatListLandscapeActive: Bool" in MAIN
-    and "private var chatListLandscapeSignature: String" in MAIN
-    and "private func syncChatListLandscape()" in MAIN
-    and "PushCenter.setChatListLandscape(chatListLandscapeActive)" in MAIN
-    and ".onChange(of: chatListLandscapeSignature)" in MAIN
-    and "PushCenter.setChatListLandscape(false)" in MAIN
-    and "tab == 0" in MAIN,
-    "the conversation list must allow landscape only while it is the active "
-    "root surface and release it when another module takes over",
+    "private var rootLandscapeActive: Bool" in MAIN
+    and "private var rootLandscapeSignature: String" in MAIN
+    and "private func syncRootLandscape()" in MAIN
+    and "PushCenter.setRootLandscape(rootLandscapeActive)" in MAIN
+    and ".onChange(of: rootLandscapeSignature)" in MAIN
+    and "PushCenter.setRootLandscape(false)" in MAIN
+    and "(tab == 0 || tab == 3)" in MAIN,
+    "conversation list and world must allow landscape while active at the "
+    "root and keep that capability across their own navigation stacks",
 )
 require(
     "@State private var landscapeRequesterID = UUID().uuidString" in CHAT
@@ -72,6 +91,61 @@ require(
     and "if onFloatingBack == nil {" in CHAT,
     "full-screen chat must request landscape for its own lifetime while the "
     "floating PiP keeps its separate lifecycle",
+)
+require(
+    "private var isLandscapeViewport: Bool" in WORLD
+    and "private var portraitWorldContent: some View" in WORLD
+    and "private var landscapeWorldContent: some View" in WORLD
+    and "// 横屏采用 iPad 式双栏：左侧固定动态入口，右侧为高密度自适应图标组。" in WORLD
+    and "private var landscapeMomentsCard: some View" in WORLD
+    and "GridItem(.adaptive(minimum: 70, maximum: 108), spacing: 8)" in WORLD
+    and "isLandscapeViewport ? .inline : .large" in WORLD,
+    "the world hub must request landscape only while active and switch to "
+    "an iPad-style two-pane dashboard with an adaptive app grid",
+)
+require(
+    "PushCenter.setMomentsLandscape(" in DISCOVER
+    and "PushCenter.setMomentsLandscape(\n                landscapeRequesterID,\n                enabled: false\n            )" in DISCOVER
+    and "private var isLandscapeMomentLayout: Bool" in DISCOVER
+    and "private var landscapeMomentRailWidth: CGFloat" in DISCOVER
+    and "private func momentNativeFeed(\n        landscape: Bool\n    )" in DISCOVER
+    and "private var landscapeMomentProfileRail: some View" in DISCOVER
+    and "private var landscapeAlbumStrip: some View" in DISCOVER
+    and "isLandscapeMomentLayout\n                    ? landscapeMomentRailWidth\n                    : 0" in DISCOVER
+    and "? MomentTimeCompass.height + 6" in DISCOVER,
+    "moments must switch to an iPad-style fixed cover/profile rail and a "
+    "native feed column while preserving the portrait cover header",
+)
+require(
+    "let landscape = geo.size.width > geo.size.height" in READER
+    and "landscapeReader(height: geo.size.height)" in READER
+    and "private func landscapeReader(height: CGFloat)" in READER
+    and "readerPanel(\n                        maxHeight: max(160, height - 22),\n                        landscape: true\n                    )" in READER
+    and ".rotationEffect(.degrees(-90))" in READER,
+    "the moments photo reader must switch from a bottom pane to an "
+    "iPad-style side detail rail in landscape",
+)
+require(
+    "let landscape = geo.size.width > geo.size.height" in MEDIA_BUBBLES
+    and "private var videoLandscapeActionBar: some View" in MEDIA_BUBBLES
+    and "videoLandscapeActionBar" in MEDIA_BUBBLES
+    and "maxWidth: min(\n                                        520," in MEDIA_BUBBLES
+    and "PlayerLayerView(player: player)" not in MEDIA_BUBBLES,
+    "the opened video player must move actions into a side rail and keep "
+    "the scrubber compact enough for the landscape viewport",
+)
+require(
+    "let landscape = geo.size.width > geo.size.height" in VIDEO_FEED
+    and "ZStack(alignment: landscape ? .trailing : .bottom)" in VIDEO_FEED
+    and "width: landscape ? panelWidth : nil" in VIDEO_FEED
+    and "videoGravity: L.width > L.height" in VIDEO_FEED
+    and "? .resizeAspect" in VIDEO_FEED
+    and ": .resizeAspectFill" in VIDEO_FEED
+    and "v.playerLayer.videoGravity = videoGravity" in VIDEO_FEED
+    and ".padding(.leading, max(6, L.safeLeft + 6))" in VIDEO_FEED
+    and ".padding(.trailing, max(6, L.safeRight + 6))" in VIDEO_FEED,
+    "world video playback must use aspect-fit in landscape, respect both "
+    "side safe areas, and turn comments into a right-side iPad panel",
 )
 require(
     "let full = L.height" in CHATS

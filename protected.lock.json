@@ -28,8 +28,8 @@
     },
     {
       "path": "Sources/ChatMediaBubbles.swift",
-      "size": 43374,
-      "sha256": "551c149345a8bdd64c0a18ef1160fcd08aea9a91c0f18fe90087d664489ec3d6"
+      "size": 46114,
+      "sha256": "0c6e257101ac8a5830f5b28ad6b7225e3d58ac352da9251f23d3cd90eab7742c"
     },
     {
       "path": "Sources/ChatStressFixture.swift",
@@ -68,8 +68,8 @@
     },
     {
       "path": "Sources/DiscoverView.swift",
-      "size": 270714,
-      "sha256": "70dafd008aeac7022d6a98d857acca26d9ed21a972547802c0837aed2ac4be67"
+      "size": 281247,
+      "sha256": "db45001570a1a40e21e82580a96065d52490f7bdffc75606266c4824eabb1311"
     },
     {
       "path": "Sources/MomentMediaLayout.swift",

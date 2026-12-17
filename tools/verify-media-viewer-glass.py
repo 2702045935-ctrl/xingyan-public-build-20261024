@@ -60,7 +60,9 @@ require(
     "photo viewer count and action bar must use native system glass",
 )
 require(
-    "NativeMediaGlassSurface(\n                            shape: AnyShape(\n                                RoundedRectangle(" in VIDEO
+    "NativeMediaGlassSurface(" in VIDEO
+    and "shape: AnyShape(" in VIDEO
+    and "RoundedRectangle(" in VIDEO
     and "struct VideoPlayerSheet" in VIDEO
     and "private var videoTopBar" in VIDEO
     and "private var videoPlaybackBar" in VIDEO

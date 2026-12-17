@@ -297,6 +297,12 @@ enum L {
     static var safeBottom: CGFloat {
         max(0, activeWindow?.safeAreaInsets.bottom ?? 0)
     }
+    static var safeLeft: CGFloat {
+        max(0, activeWindow?.safeAreaInsets.left ?? 0)
+    }
+    static var safeRight: CGFloat {
+        max(0, activeWindow?.safeAreaInsets.right ?? 0)
+    }
 
     static var navH: CGFloat {
         let def: CGFloat = compactPhone ? 42
@@ -381,7 +387,11 @@ enum L {
     static var chatFontSize: CGFloat { o("chatFontSize", 17) }
     static var msgTimeSize: CGFloat { o("msgTimeSize", 12.5) }
 
-    static var coverH: CGFloat { o("coverH", 380) }
+    static var coverH: CGFloat {
+        let configured = o("coverH", 380)
+        guard width > height else { return configured }
+        return min(configured, max(176, height * 0.48))
+    }
     static var coverAvatar: CGFloat { v(52, 17.1, 72) }
     static var momentPadH: CGFloat { o("momentPadH", 22) }
     static var momentAvatar: CGFloat { o("momentAvatar", 44) }
@@ -4345,7 +4355,8 @@ struct PhotoPager: View {
                 Spacer(minLength: 0)
             }
         }
-        .padding(.horizontal, 10)
+        .padding(.leading, max(10, L.safeLeft + 10))
+        .padding(.trailing, max(10, L.safeRight + 10))
         .padding(.top, max(6, L.safeTop + 4))
         .padding(.bottom, 12)
         .background {
@@ -4391,7 +4402,8 @@ struct PhotoPager: View {
             NativeMediaGlassSurface()
         }
         .frame(maxWidth: 278)
-        .padding(.horizontal, 20)
+        .padding(.leading, max(20, L.safeLeft + 20))
+        .padding(.trailing, max(20, L.safeRight + 20))
         .padding(.bottom, max(10, L.safeBottom + 4))
         .background(alignment: .bottom) {
             LinearGradient(

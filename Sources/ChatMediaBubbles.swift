@@ -345,73 +345,106 @@ struct VideoPlayerSheet: View {
     @State private var lastHaptic = 0.0
 
     var body: some View {
-        ZStack {
-            Color.black
-                .ignoresSafeArea()
-                .onTapGesture { toggleControls() }
-            if let p = player {
-                PiPHostView(player: p, box: pip)
+        GeometryReader { geo in
+            let landscape = geo.size.width > geo.size.height
+            ZStack {
+                Color.black
                     .ignoresSafeArea()
                     .onTapGesture { toggleControls() }
-            }
-
-            if pip.active {
-                Color.black.ignoresSafeArea()
-                VStack(spacing: 10) {
-                    Image(systemName: "pip.fill")
-                        .font(.system(size: 34))
-                        .foregroundColor(.white.opacity(0.85))
-                    Text(Tr("正在画中画播放"))
-                        .font(pf(14)).foregroundColor(.white.opacity(0.8))
-                    Text(Tr("点左上角按钮收回这一页"))
-                        .font(pf(12)).foregroundColor(.white.opacity(0.55))
+                if let p = player {
+                    PiPHostView(player: p, box: pip)
+                        .ignoresSafeArea()
+                        .onTapGesture { toggleControls() }
                 }
-                .allowsHitTesting(false)
-            }
-            if !note.isEmpty {
-                Text(note)
-                    .font(pf(14))
-                    .foregroundColor(.white.opacity(0.9))
-                    .multilineTextAlignment(.center)
-                    .padding(14)
-                    .background {
-                        NativeMediaGlassSurface(
-                            shape: AnyShape(
-                                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            )
-                        )
-                    }
-                    .padding(30)
-            }
 
-            if controls && !pip.active {
-                Button(action: togglePlayback) {
-                    Image(systemName: playing ? "pause.fill" : "play.fill")
-                        .font(.system(size: 26, weight: .semibold))
-                        .foregroundColor(.white)
-                        .frame(width: 64, height: 64)
-                        .contentShape(Circle())
-                        .background { NativeMediaGlassCircleBackground() }
-                }
-                .buttonStyle(ApplePhotoGlassPressStyle())
-                .transition(.scale(scale: 0.86).combined(with: .opacity))
-                .accessibilityLabel(Text(playing ? Tr("暂停") : Tr("播放")))
-            }
-
-            VStack(spacing: 0) {
-                videoTopBar
-                    .opacity(controls ? 1 : 0)
-                    .allowsHitTesting(controls)
-
-                Spacer(minLength: 0)
-
-                if controls {
+                if pip.active {
+                    Color.black.ignoresSafeArea()
                     VStack(spacing: 10) {
-                        videoPlaybackBar
-                        videoActionBar
+                        Image(systemName: "pip.fill")
+                            .font(.system(size: 34))
+                            .foregroundColor(.white.opacity(0.85))
+                        Text(Tr("正在画中画播放"))
+                            .font(pf(14)).foregroundColor(.white.opacity(0.8))
+                        Text(Tr("点左上角按钮收回这一页"))
+                            .font(pf(12)).foregroundColor(.white.opacity(0.55))
                     }
-                    .padding(.bottom, max(10, L.safeBottom + 4))
-                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+                    .allowsHitTesting(false)
+                }
+                if !note.isEmpty {
+                    Text(note)
+                        .font(pf(14))
+                        .foregroundColor(.white.opacity(0.9))
+                        .multilineTextAlignment(.center)
+                        .padding(14)
+                        .background {
+                            NativeMediaGlassSurface(
+                                shape: AnyShape(
+                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                )
+                            )
+                        }
+                        .padding(30)
+                }
+
+                if controls && !pip.active {
+                    Button(action: togglePlayback) {
+                        Image(systemName: playing ? "pause.fill" : "play.fill")
+                            .font(.system(size: 26, weight: .semibold))
+                            .foregroundColor(.white)
+                            .frame(width: 64, height: 64)
+                            .contentShape(Circle())
+                            .background { NativeMediaGlassCircleBackground() }
+                    }
+                    .buttonStyle(ApplePhotoGlassPressStyle())
+                    .transition(.scale(scale: 0.86).combined(with: .opacity))
+                    .accessibilityLabel(Text(playing ? Tr("暂停") : Tr("播放")))
+                }
+
+                if controls && !pip.active && landscape {
+                    HStack(spacing: 0) {
+                        Spacer(minLength: 0)
+                        videoLandscapeActionBar
+                    }
+                    .padding(.trailing, max(10, L.safeRight + 8))
+                    .frame(maxHeight: .infinity, alignment: .center)
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+                }
+
+                VStack(spacing: 0) {
+                    videoTopBar
+                        .opacity(controls ? 1 : 0)
+                        .allowsHitTesting(controls)
+
+                    Spacer(minLength: 0)
+
+                    if controls {
+                        if landscape {
+                            videoPlaybackBar
+                                .frame(
+                                    maxWidth: min(
+                                        520,
+                                        max(320, geo.size.width * 0.54)
+                                    )
+                                )
+                                .padding(.bottom, max(12, L.safeBottom + 8))
+                                .transition(
+                                    .opacity.combined(
+                                        with: .move(edge: .bottom)
+                                    )
+                                )
+                        } else {
+                            VStack(spacing: 10) {
+                                videoPlaybackBar
+                                videoActionBar
+                            }
+                            .padding(.bottom, max(10, L.safeBottom + 4))
+                            .transition(
+                                .opacity.combined(
+                                    with: .move(edge: .bottom)
+                                )
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -480,6 +513,8 @@ struct VideoPlayerSheet: View {
             .accessibilityLabel(pip.active ? Tr("退出画中画") : Tr("画中画"))
         }
         .padding(.horizontal, 10)
+        .padding(.leading, max(0, L.safeLeft))
+        .padding(.trailing, max(0, L.safeRight))
         .padding(.top, max(6, L.safeTop + 2))
         .padding(.bottom, 12)
         .background {
@@ -570,6 +605,34 @@ struct VideoPlayerSheet: View {
                 endPoint: .bottom
             )
             .ignoresSafeArea(edges: .bottom)
+        }
+    }
+
+    /// 横屏时操作收进右侧悬浮坞，把底部留给画面和进度条。
+    private var videoLandscapeActionBar: some View {
+        VStack(spacing: 2) {
+            action("转发", "arrowshape.turn.up.right") { showForward = true }
+            action(
+                saving ? "保存中" : "保存",
+                saving ? "hourglass" : "arrow.down.to.line"
+            ) {
+                saveVideo()
+            }
+            .disabled(saving)
+            action("分享", "square.and.arrow.up") { showShare = true }
+        }
+        .padding(.vertical, 5)
+        .frame(width: 54, height: 162)
+        .background {
+            NativeMediaGlassSurface(
+                shape: AnyShape(
+                    RoundedRectangle(
+                        cornerRadius: 27,
+                        style: .continuous
+                    )
+                ),
+                interactive: true
+            )
         }
     }
 

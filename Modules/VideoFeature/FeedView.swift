@@ -463,7 +463,8 @@ public struct ChannelsView: View {
                     .accessibilityLabel(Tr("发布视频"))
                 }
             }
-            .padding(.horizontal, 6)
+            .padding(.leading, max(6, L.safeLeft + 6))
+            .padding(.trailing, max(6, L.safeRight + 6))
             .padding(.top, L.safeTop + 2)
             Spacer()
         }
@@ -565,7 +566,12 @@ public struct ChannelsView: View {
 
     private func commentOverlay(_ item: FeedItem) -> some View {
         GeometryReader { geo in
-            ZStack(alignment: .bottom) {
+            let landscape = geo.size.width > geo.size.height
+            let panelWidth = min(
+                400,
+                max(320, geo.size.width * 0.42)
+            )
+            ZStack(alignment: landscape ? .trailing : .bottom) {
                 Color.black.opacity(0.20)
                     .ignoresSafeArea()
                     .contentShape(Rectangle())
@@ -591,21 +597,23 @@ public struct ChannelsView: View {
                                 .lineLimit(1)
                         }
                         Spacer()
-                        Button {
-                            withAnimation(.spring(response: 0.28, dampingFraction: 0.88)) {
-                                commentsExpanded.toggle()
+                        if !landscape {
+                            Button {
+                                withAnimation(.spring(response: 0.28, dampingFraction: 0.88)) {
+                                    commentsExpanded.toggle()
+                                }
+                            } label: {
+                                Image(systemName: commentsExpanded
+                                      ? "arrow.down.right.and.arrow.up.left"
+                                      : "arrow.up.left.and.arrow.down.right")
+                                    .font(.system(size: 14, weight: .semibold))
+                                    .foregroundColor(.white)
+                                    .frame(width: 34, height: 34)
+                                    .background(Color.white.opacity(0.10), in: Circle())
                             }
-                        } label: {
-                            Image(systemName: commentsExpanded
-                                  ? "arrow.down.right.and.arrow.up.left"
-                                  : "arrow.up.left.and.arrow.down.right")
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundColor(.white)
-                                .frame(width: 34, height: 34)
-                                .background(Color.white.opacity(0.10), in: Circle())
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(commentsExpanded ? Tr("收评论") : Tr("展开评论"))
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(commentsExpanded ? Tr("收评论") : Tr("展开评论"))
                         Button { closeComments() } label: {
                             Image(systemName: "xmark")
                                 .font(.system(size: 14, weight: .semibold))
@@ -693,17 +701,37 @@ public struct ChannelsView: View {
                     .padding(.bottom, max(10, L.safeBottom + 4))
                     .background(C.floatingSurface)
                 }
-                .frame(height: commentsExpanded ? geo.size.height * 0.86 : geo.size.height * 0.62)
+                .frame(
+                    width: landscape ? panelWidth : nil,
+                    height: landscape
+                        ? geo.size.height + L.safeBottom
+                        : (
+                            commentsExpanded
+                                ? geo.size.height * 0.86
+                                : geo.size.height * 0.62
+                        )
+                )
                 .background(Color.black.opacity(0.96))
-                .clipShape(TopRounded(radius: 24))
+                .clipShape(
+                    landscape
+                        ? AnyShape(
+                            RoundedRectangle(
+                                cornerRadius: 22,
+                                style: .continuous
+                            )
+                        )
+                        : AnyShape(TopRounded(radius: 24))
+                )
                 .overlay(alignment: .top) {
                     Rectangle()
                         .fill(Color.white.opacity(0.08))
                         .frame(height: 0.5)
                 }
+                .padding(.trailing, landscape ? L.safeRight : 0)
                 .gesture(
                     DragGesture(minimumDistance: 12)
                         .onEnded { value in
+                            guard !landscape else { return }
                             if value.translation.height > 70 {
                                 if commentsExpanded {
                                     withAnimation(.spring(response: 0.28, dampingFraction: 0.88)) {
@@ -1506,7 +1534,12 @@ struct FeedCell: View {
                     )
             }
             if let p = player {
-                PlayerSurface(player: p)
+                PlayerSurface(
+                    player: p,
+                    videoGravity: L.width > L.height
+                        ? .resizeAspect
+                        : .resizeAspectFill
+                )
             }
             if loadingVideo {
                 ProgressView().tint(.white)
@@ -1527,7 +1560,7 @@ struct FeedCell: View {
                     Spacer()
                     rightRail
                 }
-                .padding(.trailing, 8)
+                .padding(.trailing, max(8, L.safeRight + 8))
                 .padding(.bottom, L.safeBottom + 94)
             }
 
@@ -1546,7 +1579,13 @@ struct FeedCell: View {
                 .foregroundColor(.white.opacity(0.9))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 16)
+            .padding(.leading, max(16, L.safeLeft + 16))
+            .padding(
+                .trailing,
+                L.width > L.height
+                    ? max(76, L.safeRight + 76)
+                    : max(16, L.safeRight + 16)
+            )
             .padding(.bottom, max(style.padBottom ?? 28, L.safeBottom + 30))
         }
         .scaleEffect(videoScale, anchor: .top)
@@ -1861,17 +1900,19 @@ struct FeedPlayerSheet: View {
 
 struct PlayerSurface: UIViewRepresentable {
     let player: AVPlayer
+    var videoGravity: AVLayerVideoGravity = .resizeAspectFill
 
     func makeUIView(context: Context) -> PlayerView {
         let v = PlayerView()
         v.backgroundColor = .black
         v.playerLayer.player = player
-        v.playerLayer.videoGravity = .resizeAspectFill
+        v.playerLayer.videoGravity = videoGravity
         return v
     }
 
     func updateUIView(_ v: PlayerView, context: Context) {
         v.playerLayer.player = player
+        v.playerLayer.videoGravity = videoGravity
     }
 
     static func dismantleUIView(_ uiView: PlayerView, coordinator: ()) {

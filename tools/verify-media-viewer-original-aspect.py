@@ -65,7 +65,7 @@ require(
     "video playback must request the highest source quality and native screen scale",
 )
 require(
-    "PiPHostView(player: p, box: pip)\n                    .ignoresSafeArea()" in
+    "PiPHostView(player: p, box: pip)\n                        .ignoresSafeArea()" in
     (ROOT / "Sources" / "ChatMediaBubbles.swift").read_text(encoding="utf-8"),
     "the aspect-fit video layer must remain full screen",
 )

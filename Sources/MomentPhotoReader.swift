@@ -43,43 +43,36 @@ struct MomentPhotoReader: View {
 
     var body: some View {
         GeometryReader { geo in
+            let landscape = geo.size.width > geo.size.height
             let expandedHeight = min(360, geo.size.height * 0.44)
             let collapsedHeight = min(126, geo.size.height * 0.20)
             let panelHeight = expanded ? expandedHeight : collapsedHeight
             ZStack {
                 Color(hex: 0x0C0C0E).ignoresSafeArea()
 
-                VStack(spacing: 0) {
-                    PhotoPager(
-                        paths: images,
-                        startIndex: startIndex,
-                        showActions: true,
-                        startsWithChromeVisible: true,
-                        autoHideChrome: false,
-                        onLongPress: nil,
-                        onIndexChange: { index = $0 },
-                        onChromeVisibilityChange: { chromeVisible = $0 },
-                        onClose: onClose
-                    )
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-                    readerPanel(maxHeight: panelHeight)
-                        .frame(
-                            width: nil,
-                            height: panelHeight + L.safeBottom,
-                            alignment: .bottom
-                        )
-                        .background(
-                            Color(hex: 0x0C0C0E)
-                                .ignoresSafeArea(edges: .bottom)
-                        )
-                        .overlay(alignment: .top) {
-                            Rectangle()
-                                .fill(Color.white.opacity(0.07))
-                                .frame(height: 0.5)
-                        }
-                }
+                if landscape {
+                    landscapeReader(height: geo.size.height)
+                } else {
+                    VStack(spacing: 0) {
+                        photoPager
+                        readerPanel(maxHeight: panelHeight)
+                            .frame(
+                                width: nil,
+                                height: panelHeight + L.safeBottom,
+                                alignment: .bottom
+                            )
+                            .background(
+                                Color(hex: 0x0C0C0E)
+                                    .ignoresSafeArea(edges: .bottom)
+                            )
+                            .overlay(alignment: .top) {
+                                Rectangle()
+                                    .fill(Color.white.opacity(0.07))
+                                    .frame(height: 0.5)
+                            }
+                    }
                     .ignoresSafeArea(edges: .bottom)
+                }
             }
             .animation(
                 reduceMotion ? nil : .easeInOut(duration: 0.22),
@@ -96,7 +89,100 @@ struct MomentPhotoReader: View {
         }
     }
 
-    private func readerPanel(maxHeight: CGFloat) -> some View {
+    private var photoPager: some View {
+        PhotoPager(
+            paths: images,
+            startIndex: startIndex,
+            showActions: true,
+            startsWithChromeVisible: true,
+            autoHideChrome: false,
+            onLongPress: nil,
+            onIndexChange: { index = $0 },
+            onChromeVisibilityChange: { chromeVisible = $0 },
+            onClose: onClose
+        )
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// 横屏采用 iPad 式左右分栏：照片占主区，阅读信息收进右侧详情栏。
+    private func landscapeReader(height: CGFloat) -> some View {
+        let panelWidth = min(
+            380,
+            max(304, L.width * 0.40)
+        )
+        return HStack(spacing: 0) {
+            photoPager
+
+            if chromeVisible || expanded {
+                if expanded {
+                    readerPanel(
+                        maxHeight: max(160, height - 22),
+                        landscape: true
+                    )
+                    .frame(
+                        width: panelWidth,
+                        height: height + L.safeBottom,
+                        alignment: .top
+                    )
+                    .background(
+                        Color(hex: 0x0C0C0E)
+                            .ignoresSafeArea(edges: .bottom)
+                    )
+                    .overlay(alignment: .leading) {
+                        Rectangle()
+                            .fill(Color.white.opacity(0.07))
+                            .frame(width: 0.5)
+                    }
+                    .transition(
+                        .move(edge: .trailing)
+                            .combined(with: .opacity)
+                    )
+                } else {
+                    Button {
+                        withAnimation(
+                            .easeOut(duration: reduceMotion ? 0.01 : 0.2)
+                        ) {
+                            expanded = true
+                        }
+                    } label: {
+                        VStack(spacing: 10) {
+                            Image(systemName: "chevron.left")
+                                .font(.system(size: 12, weight: .semibold))
+                            Text(Tr("阅读全文"))
+                                .font(pfStyled(size: 11.5, weight: .medium))
+                                .rotationEffect(.degrees(-90))
+                                .fixedSize()
+                        }
+                        .foregroundStyle(.white.opacity(0.78))
+                        .frame(width: 46, height: 176)
+                        .background(
+                            NativeMediaGlassSurface(
+                                shape: AnyShape(
+                                    RoundedRectangle(
+                                        cornerRadius: 18,
+                                        style: .continuous
+                                    )
+                                ),
+                                interactive: true
+                            )
+                        )
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(ApplePhotoGlassPressStyle())
+                    .padding(.trailing, 10)
+                    .frame(maxHeight: .infinity, alignment: .center)
+                    .accessibilityLabel(Tr("阅读全文"))
+                    .transition(.opacity)
+                }
+            }
+        }
+        .ignoresSafeArea(edges: .bottom)
+    }
+
+    private func readerPanel(
+        maxHeight: CGFloat,
+        landscape: Bool = false
+    ) -> some View {
         VStack(spacing: 0) {
             readerHandle
 
@@ -131,7 +217,11 @@ struct MomentPhotoReader: View {
         }
         .background(Color(hex: 0x0C0C0E))
         .opacity(chromeVisible || expanded ? 1 : 0)
-        .offset(y: chromeVisible || expanded ? 0 : 26)
+        .offset(
+            y: landscape || chromeVisible || expanded
+                ? 0
+                : 26
+        )
         .allowsHitTesting(chromeVisible || expanded)
     }
 

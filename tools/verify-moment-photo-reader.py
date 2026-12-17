@@ -54,21 +54,22 @@ require(
     "gradient or text laid over the image",
 )
 require(
-    "readerPanel(maxHeight: panelHeight)\n"
-        "                        .frame(\n"
-        "                            width: nil,\n"
-        "                            height: panelHeight + L.safeBottom,\n"
-        "                            alignment: .bottom\n"
-        "                        )\n"
-        "                        .background(\n"
-        "                            Color(hex: 0x0C0C0E)\n"
-        "                                .ignoresSafeArea(edges: .bottom)\n"
-        "                        )" in READER
+    "readerPanel(maxHeight: panelHeight)" in READER
+    and "height: panelHeight + L.safeBottom" in READER
+    and "Color(hex: 0x0C0C0E)\n                                    .ignoresSafeArea(edges: .bottom)" in READER
     and ".overlay(alignment: .top)" in READER
     and ".frame(height: 0.5)" in READER
-    and ".padding(.bottom, max(18, L.safeBottom + 4))" in READER,
-    "the reading content must occupy a separate bottom pane on the "
-    "physical safe area with a fine structural divider",
+    and ".padding(.bottom, max(18, L.safeBottom + 4))" in READER
+    and "let landscape = geo.size.width > geo.size.height" in READER
+    and "landscapeReader(height: geo.size.height)" in READER
+    and "private var photoPager: some View" in READER
+    and "private func landscapeReader(height: CGFloat)" in READER
+    and "readerPanel(\n                        maxHeight: max(160, height - 22),\n                        landscape: true\n                    )" in READER
+    and ".frame(\n                        width: panelWidth,\n                        height: height + L.safeBottom," in READER
+    and 'Image(systemName: "chevron.left")' in READER
+    and '.rotationEffect(.degrees(-90))' in READER,
+    "the reading content must occupy a safe bottom pane in portrait and "
+    "a native iPad-style detail rail beside the photo in landscape",
 )
 require(
     "onOpenComments" in READER

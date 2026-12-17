@@ -20,7 +20,7 @@ require(
     and "private var personalAlbumPhotos: [String]" in VIEW
     and "private var personalAlbumPhotoCount: Int" in VIEW
     and "private var personalAlbumShelf: some View" in VIEW
-    and "if mineOnly {\n                        personalAlbumShelf" in VIEW,
+    and "if mineOnly {\n                            personalAlbumShelf" in VIEW,
     "the personal moments header must stay isolated to my-page moments",
 )
 require(
@@ -33,9 +33,14 @@ require(
     "the album hierarchy must remain quiet, low contrast and image led",
 )
 require(
-    "headerHeight: L.coverH\n                + personalAlbumHeaderHeight" in VIEW
-    and "collapseOffset: L.coverH\n                + personalAlbumHeaderHeight" in VIEW,
-    "the album shelf must be measured by the virtual feed header",
+    "let portraitHeaderHeight = L.coverH\n            + personalAlbumHeaderHeight" in VIEW
+    and "let portraitCollapseOffset = L.coverH\n            + personalAlbumHeaderHeight\n            - 52" in VIEW
+    and "headerHeight: feedHeaderHeight" in VIEW
+    and "collapseOffset: collapseOffset" in VIEW
+    and "private var landscapeMomentProfileRail: some View" in VIEW
+    and "private var landscapeAlbumStrip: some View" in VIEW,
+    "the album shelf must be measured by the portrait virtual feed header "
+    "and move into the iPad-style landscape profile rail",
 )
 require(
     "python3 tools/verify-personal-moments-album.py" in WORKFLOW,

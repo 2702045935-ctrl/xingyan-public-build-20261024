@@ -399,42 +399,19 @@ struct StarWorldSystemView: View {
     var body: some View {
         NavigationStack(path: $navigationPath) {
             ScrollView {
-                LazyVStack(spacing: 0) {
-                    worldSectionTitle(Tr("动态"))
-                    momentsRow
-                        .padding(.horizontal, 16)
-
-                    Color.clear.frame(height: 14)
-                    worldSectionTitle(Tr("探索"))
-
-                    StarWorldGroupSurface {
-                        VStack(spacing: 0) {
-                            worldGridSection(
-                                title: Tr("内容与现场"),
-                                routes: contentRoutes
-                            )
-                            worldGroupRule
-                            worldGridSection(
-                                title: Tr("发现"),
-                                routes: discoveryRoutes
-                            )
-                            worldGroupRule
-                            worldGridSection(
-                                title: Tr("服务与工具"),
-                                routes: serviceRoutes
-                            )
-                        }
-                    }
-                    .padding(.horizontal, 16)
-
-                    Color.clear.frame(height: 112)
+                if isLandscapeViewport {
+                    landscapeWorldContent
+                } else {
+                    portraitWorldContent
                 }
             }
             .scrollIndicators(.hidden)
             .background(C.pageBg)
             .background(C.pageBg.ignoresSafeArea())
             .navigationTitle(Tr("世界"))
-            .navigationBarTitleDisplayMode(.large)
+            .navigationBarTitleDisplayMode(
+                isLandscapeViewport ? .inline : .large
+            )
             .toolbar {
                 if !embedded {
                     ToolbarItem(placement: .topBarLeading) {
@@ -535,7 +512,206 @@ struct StarWorldSystemView: View {
         MusicSheet.shared.open(track)
     }
 
-    private func worldSectionTitle(_ title: String) -> some View {
+    private var isLandscapeViewport: Bool {
+        L.width > L.height
+    }
+
+    private var landscapeWorldRailWidth: CGFloat {
+        min(300, max(238, L.width * 0.34))
+    }
+
+    private var landscapeWorldColumns: [GridItem] {
+        [GridItem(.adaptive(minimum: 70, maximum: 108), spacing: 8)]
+    }
+
+    /// 竖屏保持原有微信式单栏信息架构。
+    private var portraitWorldContent: some View {
+        LazyVStack(spacing: 0) {
+            worldSectionTitle(Tr("动态"))
+            momentsRow
+                .padding(.horizontal, 16)
+
+            Color.clear.frame(height: 14)
+            worldSectionTitle(Tr("探索"))
+
+            StarWorldGroupSurface {
+                VStack(spacing: 0) {
+                    worldGridSection(
+                        title: Tr("内容与现场"),
+                        routes: contentRoutes
+                    )
+                    worldGroupRule
+                    worldGridSection(
+                        title: Tr("发现"),
+                        routes: discoveryRoutes
+                    )
+                    worldGroupRule
+                    worldGridSection(
+                        title: Tr("服务与工具"),
+                        routes: serviceRoutes
+                    )
+                }
+            }
+            .padding(.horizontal, 16)
+
+            Color.clear.frame(height: 112)
+        }
+    }
+
+    /// 横屏采用 iPad 式双栏：左侧固定动态入口，右侧为高密度自适应图标组。
+    private var landscapeWorldContent: some View {
+        HStack(alignment: .top, spacing: 18) {
+            VStack(alignment: .leading, spacing: 10) {
+                worldSectionTitle(Tr("动态"), horizontalPadding: 0)
+                landscapeMomentsCard
+            }
+            .frame(
+                width: landscapeWorldRailWidth,
+                alignment: .topLeading
+            )
+
+            VStack(alignment: .leading, spacing: 10) {
+                worldSectionTitle(Tr("探索"), horizontalPadding: 0)
+                StarWorldGroupSurface {
+                    VStack(spacing: 0) {
+                        landscapeWorldGridSection(
+                            title: Tr("内容与现场"),
+                            routes: contentRoutes
+                        )
+                        worldGroupRule
+                        landscapeWorldGridSection(
+                            title: Tr("发现"),
+                            routes: discoveryRoutes
+                        )
+                        worldGroupRule
+                        landscapeWorldGridSection(
+                            title: Tr("服务与工具"),
+                            routes: serviceRoutes
+                        )
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+        }
+        .padding(.horizontal, 18)
+        .padding(.top, 8)
+        .padding(.bottom, max(22, L.safeBottom + 16))
+    }
+
+    private var landscapeMomentsCard: some View {
+        let cardHeight = min(220, max(148, L.height * 0.44))
+        return StarWorldGroupSurface {
+            NavigationLink(value: StarWorldRoute.moments) {
+                ZStack(alignment: .bottomLeading) {
+                    if latestMomentImage.isEmpty {
+                        LinearGradient(
+                            colors: [
+                                Color(hex: 0x1677FF),
+                                Color(hex: 0x5AB7FF)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    } else {
+                        RemoteImage(
+                            path: latestMomentImage,
+                            mode: .fill,
+                            maxSide: 720
+                        )
+                    }
+
+                    LinearGradient(
+                        colors: [
+                            Color.black.opacity(0.03),
+                            Color.black.opacity(0.68)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+
+                    VStack(alignment: .leading, spacing: 7) {
+                        HStack {
+                            StarWorldRouteIcon(
+                                symbol: StarWorldRoute.moments.symbol,
+                                tint: Color.white.opacity(0.22),
+                                preview: "",
+                                size: 42,
+                                glyphScale: StarWorldRoute.moments.glyphScale
+                            )
+                            Spacer(minLength: 8)
+                            if app.moments.count > 0 {
+                                Text(UnreadBadgeText.value(app.moments.count))
+                                    .font(systemTextFont(
+                                        10.5,
+                                        .bold,
+                                        relativeTo: .caption2
+                                    ))
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 7)
+                                    .frame(minHeight: 22)
+                                    .background(
+                                        Capsule().fill(ChatNotificationVisual.color)
+                                    )
+                            }
+                        }
+
+                        Spacer(minLength: 0)
+
+                        Text(Tr("生活圈"))
+                            .font(systemTextFont(
+                                19,
+                                .semibold,
+                                relativeTo: .headline
+                            ))
+                            .foregroundStyle(.white)
+                        Text(momentSummary)
+                            .font(systemTextFont(
+                                12.5,
+                                .regular,
+                                relativeTo: .footnote
+                            ))
+                            .foregroundStyle(.white.opacity(0.84))
+                            .lineLimit(2)
+                    }
+                    .padding(14)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: cardHeight)
+                .clipped()
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(XDesignPressStyle(scale: 0.985))
+            .accessibilityLabel(Tr("打开生活圈"))
+        }
+    }
+
+    private func landscapeWorldGridSection(
+        title: String,
+        routes: [StarWorldRoute]
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 11) {
+            Text(title)
+                .font(systemTextFont(13, .semibold, relativeTo: .subheadline))
+                .foregroundStyle(C.subLabel)
+                .tracking(0.14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityAddTraits(.isHeader)
+
+            LazyVGrid(columns: landscapeWorldColumns, spacing: 11) {
+                ForEach(routes) { item in
+                    worldGridLink(item)
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+    }
+
+    private func worldSectionTitle(
+        _ title: String,
+        horizontalPadding: CGFloat = 20
+    ) -> some View {
         HStack(spacing: 9) {
             Text(title)
                 .font(systemTextFont(13, .semibold, relativeTo: .footnote))
@@ -545,7 +721,7 @@ struct StarWorldSystemView: View {
                 .fill(C.hairline.opacity(0.72))
                 .frame(height: 0.5)
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, horizontalPadding)
         .frame(height: 32)
         .accessibilityAddTraits(.isHeader)
     }

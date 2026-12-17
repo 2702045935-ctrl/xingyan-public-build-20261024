@@ -2587,6 +2587,7 @@ struct MomentsView: View {
     var target: User? = nil
 
     var mineOnly: Bool = false
+    @State private var landscapeRequesterID = UUID().uuidString
 
     private var feedUserId: String? { mineOnly ? app.me?.id : target?.id }
 
@@ -2890,6 +2891,10 @@ struct MomentsView: View {
     private var momentsLifecycle: some View {
         momentsCanvas
         .onAppear {
+            PushCenter.setMomentsLandscape(
+                landscapeRequesterID,
+                enabled: true
+            )
             sentinelGone = false
             solid = false
             momentsScrollActive = false
@@ -2910,6 +2915,10 @@ struct MomentsView: View {
             }
         }
         .onDisappear {
+            PushCenter.setMomentsLandscape(
+                landscapeRequesterID,
+                enabled: false
+            )
             momentPrefetchTask?.cancel()
             momentTimeJumpTask?.cancel()
             momentNoticePeekTask?.cancel()
@@ -3240,19 +3249,63 @@ struct MomentsView: View {
         }
     }
 
+    private var isLandscapeMomentLayout: Bool {
+        L.width > L.height
+    }
+
+    private var landscapeMomentRailWidth: CGFloat {
+        min(340, max(264, L.width * 0.34))
+    }
+
     private var momentsTimeline: some View {
-        NativeMomentFeed(
+        ZStack(alignment: .leading) {
+            momentNativeFeed(
+                landscape: isLandscapeMomentLayout
+            )
+            .padding(
+                .leading,
+                isLandscapeMomentLayout
+                    ? landscapeMomentRailWidth
+                    : 0
+            )
+
+            if isLandscapeMomentLayout {
+                landscapeMomentProfileRail
+                    .frame(width: landscapeMomentRailWidth)
+                    .transition(.opacity)
+            }
+        }
+        .background(momentsBackground)
+        .ignoresSafeArea(edges: .top)
+        .task(id: pullY > 0 || pulling) {
+            await monitorMomentPull()
+        }
+    }
+
+    private func momentNativeFeed(
+        landscape: Bool
+    ) -> some View {
+        let landscapeTopInset = L.navH + 10
+        let portraitHeaderHeight = L.coverH
+            + personalAlbumHeaderHeight
+        let portraitCollapseOffset = L.coverH
+            + personalAlbumHeaderHeight
+            - 52
+        let feedHeaderHeight = landscape
+            ? landscapeTopInset
+            : portraitHeaderHeight
+        let collapseOffset = landscape
+            ? MomentTimeCompass.height + 6
+            : portraitCollapseOffset
+        return NativeMomentFeed(
             moments: displayedMoments,
             revision: momentFeedRevision,
             dark: scheme == .dark,
             mineOnly: mineOnly,
             dayKey: "\(Lang.code)-\(scheme)-\(app.contacts.count)",
-            headerHeight: L.coverH
-                + personalAlbumHeaderHeight
-                + (coverLocked ? coverLockPull : 0),
-            collapseOffset: L.coverH
-                + personalAlbumHeaderHeight
-                - 52,
+            headerHeight: feedHeaderHeight
+                + (landscape ? 0 : (coverLocked ? coverLockPull : 0)),
+            collapseOffset: collapseOffset,
             onScrollActive: handleMomentScrollActive,
             onCollapseChange: handleMomentCollapse,
             onPullChange: handleMomentPullChange,
@@ -3281,19 +3334,257 @@ struct MomentsView: View {
             },
             scrollRequest: momentScrollRequest,
             header: { extra in
-                VStack(spacing: 0) {
-                    coverView(coverLocked ? coverLockPull : extra)
-                    if mineOnly {
-                        personalAlbumShelf
+                if landscape {
+                    Color.clear
+                        .frame(height: landscapeTopInset + extra)
+                } else {
+                    VStack(spacing: 0) {
+                        coverView(coverLocked ? coverLockPull : extra)
+                        if mineOnly {
+                            personalAlbumShelf
+                        }
                     }
                 }
             }
         )
-        .background(momentsBackground)
-        .ignoresSafeArea(edges: .top)
-        .task(id: pullY > 0 || pulling) {
-            await monitorMomentPull()
+    }
+
+    private var landscapeMomentProfileRail: some View {
+        let coverHeight = min(
+            224,
+            max(
+                142,
+                L.height
+                    - L.safeTop
+                    - L.safeBottom
+                    - L.navH
+                    - 126
+            )
+        )
+        let cardWidth = max(
+            1,
+            landscapeMomentRailWidth - 24
+        )
+        return ScrollView(.vertical, showsIndicators: false) {
+            VStack(spacing: 10) {
+                ZStack(alignment: .bottomLeading) {
+                    landscapeMomentCoverVisual(
+                        width: cardWidth,
+                        height: coverHeight
+                    )
+
+                    LinearGradient(
+                        colors: [
+                            Color.black.opacity(0.02),
+                            Color.black.opacity(0.72)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+
+                    HStack(spacing: 10) {
+                        Avatar(
+                            path: owner?.avatarPath ?? "",
+                            size: 44,
+                            radius: 9
+                        )
+                        .overlay {
+                            RoundedRectangle(
+                                cornerRadius: 9,
+                                style: .continuous
+                            )
+                            .stroke(
+                                Color.white.opacity(0.58),
+                                lineWidth: 0.8
+                            )
+                        }
+
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(owner?.name ?? Tr("星言用户"))
+                                .font(pf(16, .semibold))
+                                .foregroundStyle(.white)
+                                .lineLimit(1)
+                            if let sign = signature {
+                                Text(sign)
+                                    .font(pf(11.5, .regular))
+                                    .foregroundStyle(.white.opacity(0.82))
+                                    .lineLimit(2)
+                            }
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(12)
+                }
+                .frame(width: cardWidth, height: coverHeight)
+                .clipShape(
+                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                )
+                .overlay {
+                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .stroke(Color.white.opacity(0.20), lineWidth: 0.7)
+                }
+                .shadow(color: Color.black.opacity(0.12), radius: 12, y: 5)
+
+                HStack(spacing: 8) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("\(displayedMoments.count) " + Tr("条动态"))
+                            .font(pf(12.5, .semibold))
+                            .foregroundStyle(C.label)
+                        Text("\(personalAlbumPhotoCount) " + Tr("张照片"))
+                            .font(pf(11, .regular))
+                            .foregroundStyle(C.subLabel)
+                    }
+
+                    Spacer(minLength: 4)
+
+                    if coverEditable {
+                        Button {
+                            coverSheet = .source
+                        } label: {
+                            Text(Tr("换封面"))
+                                .font(pf(11.5, .semibold))
+                                .foregroundStyle(C.label)
+                                .padding(.horizontal, 10)
+                                .frame(height: 30)
+                                .background(
+                                    C.controlSurface,
+                                    in: Capsule(style: .continuous)
+                                )
+                                .overlay {
+                                    Capsule(style: .continuous)
+                                        .stroke(C.hairline, lineWidth: 0.6)
+                                }
+                        }
+                        .buttonStyle(XDesignPressStyle(scale: 0.96))
+                    }
+                }
+                .padding(.horizontal, 4)
+
+                if mineOnly {
+                    landscapeAlbumStrip
+                }
+
+            }
+            .padding(.horizontal, 12)
+            .padding(.top, L.safeTop + L.navH + 7)
+            .padding(.bottom, max(10, L.safeBottom))
+            .frame(maxWidth: .infinity, alignment: .top)
         }
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(C.momentsBg)
+        .overlay(alignment: .trailing) {
+            Rectangle()
+                .fill(C.hairline.opacity(0.72))
+                .frame(width: 0.5)
+        }
+    }
+
+    @ViewBuilder
+    private func landscapeMomentCoverVisual(
+        width: CGFloat,
+        height: CGFloat
+    ) -> some View {
+        if let coverAsset = coverVideoAsset {
+            MomentCoverVideoView(
+                asset: coverAsset,
+                active: scenePhase == .active,
+                playsAudio: coverLocked,
+                poster: cover,
+                posterImage: coverPreview
+            )
+            .frame(width: width, height: height)
+            .clipped()
+            .id("landscape-cover-video-\(coverVideo)-\(coverVideoURL?.path ?? "")")
+        } else if let coverPreview {
+            Image(uiImage: coverPreview)
+                .resizable()
+                .interpolation(.high)
+                .antialiased(true)
+                .scaledToFill()
+                .frame(width: width, height: height)
+                .clipped()
+        } else if !cover.isEmpty {
+            RemoteImage(
+                path: cover,
+                icon: "photo",
+                mode: .fill,
+                maxSide: 1800
+            )
+            .frame(width: width, height: height)
+            .clipped()
+        } else if UIImage(named: "moments-cover") != nil {
+            Image("moments-cover")
+                .resizable()
+                .interpolation(.high)
+                .antialiased(true)
+                .scaledToFill()
+                .frame(width: width, height: height)
+                .clipped()
+        } else {
+            LinearGradient(
+                colors: [
+                    Color(hex: 0x0D3B66),
+                    Color(hex: 0x1D6FB8),
+                    Color(hex: 0x0099FF)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            .frame(width: width, height: height)
+        }
+    }
+
+    private var landscapeAlbumStrip: some View {
+        let gap: CGFloat = 5
+        let side = min(
+            54,
+            max(
+                1,
+                (
+                    landscapeMomentRailWidth
+                        - 24
+                        - gap * 3
+                ) / 4
+            )
+        )
+        return HStack(spacing: gap) {
+            ForEach(0..<4, id: \.self) { index in
+                Group {
+                    if personalAlbumPhotos.indices.contains(index) {
+                        RemoteImage(
+                            path: personalAlbumPhotos[index],
+                            icon: "photo",
+                            mode: .fill,
+                            maxSide: 360
+                        )
+                    } else {
+                        Color.dyn(0xF2F2F7, 0x202020)
+                            .overlay {
+                                Image(systemName: "photo")
+                                    .font(
+                                        .system(
+                                            size: 11,
+                                            weight: .regular
+                                        )
+                                    )
+                                    .foregroundStyle(
+                                        C.subLabel.opacity(0.34)
+                                    )
+                            }
+                    }
+                }
+                .frame(width: side, height: side)
+                .clipped()
+                .clipShape(
+                    RoundedRectangle(
+                        cornerRadius: 8,
+                        style: .continuous
+                    )
+                )
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityHidden(true)
     }
 
     private func handleMomentScrollActive(_ active: Bool) {
@@ -4264,6 +4555,12 @@ struct MomentsView: View {
                 dark: momentsIsDark,
                 onSelect: selectMomentTime,
                 onOpenCalendar: openMomentCalendar
+            )
+            .padding(
+                .leading,
+                isLandscapeMomentLayout
+                    ? landscapeMomentRailWidth
+                    : 0
             )
             .frame(height: solid ? MomentTimeCompass.height : 0)
             .clipped()
