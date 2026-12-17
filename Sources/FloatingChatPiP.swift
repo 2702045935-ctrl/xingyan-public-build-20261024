@@ -76,7 +76,7 @@ struct FloatingChatPiP: View {
             metrics.full,
             max(140, baseHeight - expandedDragTranslation)
         )
-        let handleHeight: CGFloat = 22
+        let handleHeight: CGFloat = 28
         let contentHeight = max(120, liveHeight - handleHeight)
         let size = CGSize(
             width: proxy.size.width,
@@ -86,6 +86,13 @@ struct FloatingChatPiP: View {
         return VStack(spacing: 0) {
             expandedGrabber
                 .frame(height: handleHeight)
+                .contentShape(Rectangle())
+                .highPriorityGesture(
+                    expandedResizeGesture(
+                        metrics: metrics,
+                        baseHeight: baseHeight
+                    )
+                )
             ChatDetailView(
                 chat: chat,
                 initialMessages: app.prefetched[chat.id] ?? [],
@@ -108,12 +115,6 @@ struct FloatingChatPiP: View {
             x: proxy.size.width / 2,
             y: proxy.size.height - size.height / 2
         )
-        .simultaneousGesture(
-            expandedResizeGesture(
-                metrics: metrics,
-                baseHeight: baseHeight
-            )
-        )
         .accessibilityLabel(Tr("悬浮会话"))
     }
 
@@ -125,23 +126,23 @@ struct FloatingChatPiP: View {
         }
         .frame(maxWidth: .infinity)
         .contentShape(Rectangle())
-        .accessibilityHidden(true)
+        .accessibilityElement()
+        .accessibilityLabel(Tr("调整悬浮会话高度"))
+        .accessibilityHint(Tr("向上拖动放大，向下拖动缩小"))
     }
 
     private func expandedResizeGesture(
         metrics: ExpandedMetrics,
         baseHeight: CGFloat
     ) -> some Gesture {
-        DragGesture(minimumDistance: 14)
+        DragGesture(minimumDistance: 1)
             .onChanged { value in
-                guard value.startLocation.y < 92,
-                      abs(value.translation.height)
+                guard abs(value.translation.height)
                         >= abs(value.translation.width) else { return }
                 expandedDragTranslation = value.translation.height
             }
             .onEnded { value in
-                guard value.startLocation.y < 92,
-                      abs(value.translation.height)
+                guard abs(value.translation.height)
                         >= abs(value.translation.width) else {
                     expandedDragTranslation = 0
                     return

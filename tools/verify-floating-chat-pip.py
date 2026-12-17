@@ -110,9 +110,20 @@ require(
     and "expandedToFull = shouldFull" in FLOATING
     and "splitFraction = Double(" in FLOATING
     and "app.minimizeFloatingChat()" in FLOATING
-    and "Capsule(style: .continuous)" in FLOATING,
-    "notification PiP must support a continuous native top/bottom split "
-    "ratio, full-height drag and pull-down minimize",
+    and "Capsule(style: .continuous)" in FLOATING
+    and "let handleHeight: CGFloat = 28" in FLOATING
+    and "expandedGrabber\n"
+        "                .frame(height: handleHeight)\n"
+        "                .contentShape(Rectangle())\n"
+        "                .highPriorityGesture(\n"
+        "                    expandedResizeGesture(" in FLOATING
+    and "DragGesture(minimumDistance: 1)" in FLOATING
+    and "value.startLocation.y < 92" not in FLOATING
+    and ".simultaneousGesture(\n            expandedResizeGesture(" not in FLOATING
+    and 'Tr("调整悬浮会话高度")' in FLOATING,
+    "notification PiP must bind continuous top/bottom resizing directly to "
+    "one enlarged full-width native drag handle so the embedded chat scroll "
+    "cannot steal the gesture",
 )
 require(
     "private func resetSplitForPresentation()" in FLOATING
