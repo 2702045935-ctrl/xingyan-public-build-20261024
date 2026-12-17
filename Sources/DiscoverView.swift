@@ -2014,14 +2014,31 @@ private final class MomentTimeCompassControl: UIControl {
               let context = UIGraphicsGetCurrentContext() else { return }
         let centerX = bounds.midX
         let baseY = bounds.height - 8
-        let ink = dark ? UIColor.white : UIColor.label
-        let accent = UIColor(hex: 0xFFD60A)
+        let ink = dark
+            ? UIColor.white.withAlphaComponent(0.72)
+            : UIColor(hex: 0x6B6862)
+        let selectedInk = dark
+            ? UIColor.white.withAlphaComponent(0.96)
+            : UIColor(hex: 0x22211F)
+        let accent = dark
+            ? UIColor(hex: 0xF7D45A)
+            : UIColor(hex: 0xE2BA43)
+        func rgba(_ color: UIColor) -> (CGFloat, CGFloat, CGFloat, CGFloat) {
+            var r: CGFloat = 0
+            var g: CGFloat = 0
+            var b: CGFloat = 0
+            var a: CGFloat = 0
+            color.getRed(&r, green: &g, blue: &b, alpha: &a)
+            return (r, g, b, a)
+        }
+        let inkRGBA = rgba(ink)
+        let accentRGBA = rgba(accent)
         let first = max(0, Int(floor(displayIndex)) - 6)
         let last = min(marks.count - 1, Int(ceil(displayIndex)) + 6)
         guard first <= last else { return }
 
         context.setLineCap(.round)
-        context.setStrokeColor(ink.withAlphaComponent(dark ? 0.12 : 0.10).cgColor)
+        context.setStrokeColor(ink.withAlphaComponent(dark ? 0.11 : 0.10).cgColor)
         context.setLineWidth(0.5)
         context.move(to: CGPoint(x: 0, y: baseY))
         context.addLine(to: CGPoint(x: bounds.maxX, y: baseY))
@@ -2032,19 +2049,21 @@ private final class MomentTimeCompassControl: UIControl {
             let distance = abs(CGFloat(index) - displayIndex)
             let x = centerX + (CGFloat(index) - displayIndex)
                 * Self.markSpacing
-            let selected = distance < 0.5
-            let alpha = selected
-                ? 1.0
-                : max(0.10, 0.34 - distance * 0.055)
-            let tickHeight: CGFloat = selected
-                ? 10
-                : (mark.isMonthStart ? 6 : 3)
-
-            context.setStrokeColor(
-                (selected ? accent : ink)
-                    .withAlphaComponent(alpha).cgColor
+            let focus = min(1, max(0, 1 - distance))
+            let baseAlpha = max(0.075, 0.30 - distance * 0.042)
+            let alpha = min(1, baseAlpha + focus * 0.70)
+            let tickHeight: CGFloat = (
+                mark.isMonthStart ? 5.4 : 2.8
+            ) + focus * (mark.isMonthStart ? 4.0 : 6.6)
+            let tick = UIColor(
+                red: inkRGBA.0 + (accentRGBA.0 - inkRGBA.0) * focus,
+                green: inkRGBA.1 + (accentRGBA.1 - inkRGBA.1) * focus,
+                blue: inkRGBA.2 + (accentRGBA.2 - inkRGBA.2) * focus,
+                alpha: alpha
             )
-            context.setLineWidth(selected ? 1.8 : 0.7)
+
+            context.setStrokeColor(tick.cgColor)
+            context.setLineWidth(0.65 + focus * 0.95)
             context.move(to: CGPoint(x: x, y: baseY))
             context.addLine(to: CGPoint(
                 x: x,
@@ -2060,22 +2079,31 @@ private final class MomentTimeCompassControl: UIControl {
         let text = (mark.month + mark.day) as NSString
         let attributes: [NSAttributedString.Key: Any] = [
             .font: Self.selectedDateFont,
-            .foregroundColor: accent
+            .foregroundColor: selectedInk
         ]
         let textSize = text.size(withAttributes: attributes)
+        let pillWidth = max(66, textSize.width + 24)
         let pill = CGRect(
-            x: centerX - textSize.width / 2 - 10,
+            x: centerX - pillWidth / 2,
             y: 1,
-            width: textSize.width + 20,
-            height: 27
+            width: pillWidth,
+            height: 28
         )
         let path = UIBezierPath(
             roundedRect: pill,
             cornerRadius: pill.height / 2
         )
-        context.setFillColor(accent.withAlphaComponent(dark ? 0.11 : 0.09).cgColor)
+        context.setFillColor(
+            (dark
+             ? UIColor(white: 1, alpha: 0.075)
+             : UIColor(hex: 0xF7F3E8).withAlphaComponent(0.94)).cgColor
+        )
         context.addPath(path.cgPath)
         context.fillPath()
+        context.setStrokeColor(accent.withAlphaComponent(dark ? 0.28 : 0.24).cgColor)
+        context.setLineWidth(0.6)
+        context.addPath(path.cgPath)
+        context.strokePath()
         text.draw(
             at: CGPoint(
                 x: centerX - textSize.width / 2,
@@ -3434,13 +3462,10 @@ struct MomentsView: View {
         .padding(.horizontal, 16)
         .padding(.top, 17)
         .padding(.bottom, 18)
-        .background(C.cardBg)
-        .overlay(alignment: .top) {
-            Rectangle()
-                .fill(C.hairline.opacity(0.60))
-                .frame(height: 0.5)
-                .padding(.horizontal, 16)
-        }
+        // The cover, personal shelf and feed are one continuous page surface.
+        // Do not add a second card background or hairline here: stacked edges
+        // read like offset sheets of paper in both appearances.
+        .background(C.momentsBg)
     }
 
     private func coverView(_ extra: CGFloat) -> some View {
@@ -4045,6 +4070,70 @@ struct MomentsView: View {
         app.show(Tr("正在发布，完成后即可操作"))
     }
 
+    private var momentsPublishButton: some View {
+        Button {
+            openComposer()
+        } label: {
+            ZStack {
+                NativeMediaGlassSurface(
+                    shape: AnyShape(Circle()),
+                    interactive: true,
+                    showsEdge: true,
+                    clear: true,
+                    tint: solid
+                        ? nil
+                        : (momentsIsDark
+                           ? Color.black.opacity(0.18)
+                           : Color.white.opacity(0.12)),
+                    liquid: true
+                )
+                Image(systemName: "camera.fill")
+                    .font(.system(size: 16, weight: .semibold))
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(solid ? C.label : Color.white)
+                    .shadow(
+                        color: solid ? .clear : Color.black.opacity(0.38),
+                        radius: 1.5,
+                        x: 0,
+                        y: 0.7
+                    )
+            }
+            .frame(width: 38, height: 38)
+            .overlay {
+                Circle()
+                    .stroke(
+                        Color.white.opacity(
+                            solid
+                                ? (momentsIsDark ? 0.08 : 0)
+                                : 0.24
+                        ),
+                        lineWidth: 0.6
+                    )
+            }
+            .shadow(
+                color: Color.black.opacity(
+                    solid
+                        ? (momentsIsDark ? 0.18 : 0.06)
+                        : 0.18
+                ),
+                radius: solid ? 8 : 10,
+                x: 0,
+                y: solid ? 4 : 5
+            )
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(XDesignPressStyle(scale: 0.94))
+        .highPriorityGesture(
+            LongPressGesture(minimumDuration: 0.45, maximumDistance: 26)
+                .onEnded { _ in
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    showVideoShoot = true
+                }
+        )
+        .accessibilityLabel(Tr("发动态"))
+    }
+
     private var momentStressStatus: String? {
         guard MomentStressFixture.isActive else { return nil }
         return "虚拟滚动 · \(MomentStressFixture.count)"
@@ -4157,16 +4246,8 @@ struct MomentsView: View {
                     value: app.momentNoticeUnread
                 )
 
-                SVGIcon(markup: I.camera, size: 26, color: solid ? C.label : .white)
-                    .frame(width: 44, height: 44)
-                    .shadow(color: solid ? .clear : Color.black.opacity(0.55), radius: 2, x: 0, y: 1)
-                    .contentShape(Rectangle())
-                    .onTapGesture { openComposer() }
-                    .onLongPressGesture(minimumDuration: 0.45, maximumDistance: 26) {
-                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                        showVideoShoot = true
-                    }
-                .padding(.trailing, 6)
+                momentsPublishButton
+                    .padding(.trailing, 6)
                 .contentShape(Rectangle())
             }
         }

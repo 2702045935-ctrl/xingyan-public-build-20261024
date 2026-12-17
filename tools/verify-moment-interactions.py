@@ -87,13 +87,16 @@ require(
     in NAV
     and "NativeFrostedHeaderMaterial()\n                                .opacity(0.96)"
     in NAV
-    and "activeBaseOpacity ?? (scheme == .dark ? 0.50 : 0.72)" in NAV
-    and "base.opacity(scheme == .dark ? 0.24 : 0.42)" in NAV
+    and "Color(hex: 0x19191B)" in NAV
+    and "Color(hex: 0xFAF9F6)" in NAV
+    and "Color(hex: 0x171719)" in NAV
+    and "Color(hex: 0xF3F1EC)" in NAV
+    and "location: 0.56" in NAV
     and "base.opacity(scheme == .dark ? 0.10 : 0.06)" not in NAV
     and "ScrollActiveGlassMask(base: momentsBackground, active: solid)"
     in DISCOVER,
-    "the moments scroll mask must use stronger native material in light mode "
-    "while preserving the dark ultra-thin tint",
+    "the moments scroll mask must use the warm neutral native material in "
+    "light mode and the restrained 151517 progression in dark mode",
 )
 require(
     "enum MomentSemanticColor" in CORE
@@ -132,6 +135,35 @@ require(
     ],
     "moments pull-to-refresh must use a quiet timeline-to-now state "
     "with restrained, non-spring motion",
+)
+require(
+    "private var momentsPublishButton: some View" in DISCOVER
+    and "NativeMediaGlassSurface(" in DISCOVER[
+        DISCOVER.index("private var momentsPublishButton"):
+        DISCOVER.index("private var momentStressStatus")
+    ]
+    and "liquid: true" in DISCOVER[
+        DISCOVER.index("private var momentsPublishButton"):
+        DISCOVER.index("private var momentStressStatus")
+    ]
+    and "XDesignPressStyle(scale: 0.94)" in DISCOVER
+    and "LongPressGesture(minimumDuration: 0.45, maximumDistance: 26)"
+    in DISCOVER
+    and "showVideoShoot = true" in DISCOVER
+    and 'accessibilityLabel(Tr("发动态"))' in DISCOVER,
+    "Moments publishing must be a real native-glass button with press "
+    "feedback and long-press video capture",
+)
+require(
+    "let selectedInk = dark" in DISCOVER
+    and "UIColor(hex: 0xE2BA43)" in DISCOVER
+    and "UIColor(hex: 0xF7D45A)" in DISCOVER
+    and "let focus = min(1, max(0, 1 - distance))" in DISCOVER
+    and "let pillWidth = max(66, textSize.width + 24)" in DISCOVER
+    and "UIColor(hex: 0xF7F3E8)" in DISCOVER
+    and "UIColor(white: 1, alpha: 0.075)" in DISCOVER,
+    "the time compass must keep yellow only on the active focus while the "
+    "date pill stays neutral and readable in both appearances",
 )
 require(
     "python3 tools/verify-moment-interactions.py" in WORKFLOW,

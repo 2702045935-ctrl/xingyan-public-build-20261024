@@ -19,8 +19,8 @@ require(
     "private var gameWorldBackdrop: some View" in VIEW
     and "private let pageBg = Color(hex: 0x090B12)" in VIEW
     and "private let ink = Color.white.opacity(0.96)" in VIEW
-    and ".background(.ultraThinMaterial, in: Circle())" in VIEW
-    and ".ultraThinMaterial" in VIEW,
+    and "NativeMediaGlassSurface(" in VIEW
+    and ".ultraThinMaterial" not in VIEW,
     "the game center must render as a dark world with glass navigation and "
     "atmospheric depth",
 )

@@ -19,7 +19,7 @@ enum StickerFullscreenEffect: String, Equatable {
 
     var duration: TimeInterval {
         switch self {
-        case .bomb: return 1.68
+        case .bomb: return 1.86
         case .firework: return 2.0
         case .confetti: return 2.0
         case .hearts: return 1.75
@@ -1037,7 +1037,7 @@ private final class StickerEffectStageView: UIView {
         to center: CGPoint,
         token: UUID
     ) {
-        let side: CGFloat = 76
+        let side: CGFloat = 80
         let bomb = CALayer()
         bomb.bounds = CGRect(x: 0, y: 0, width: side, height: side)
         bomb.position = start
@@ -1051,7 +1051,7 @@ private final class StickerEffectStageView: UIView {
 
         let apex = CGPoint(
             x: center.x + (start.x - center.x) * 0.34,
-            y: min(start.y, center.y) - 86
+            y: min(start.y, center.y) - 100
         )
         let move = CAKeyframeAnimation(keyPath: "position")
         move.values = [
@@ -1071,14 +1071,14 @@ private final class StickerEffectStageView: UIView {
         move.isRemovedOnCompletion = false
 
         let scale = CAKeyframeAnimation(keyPath: "transform.scale")
-        scale.values = [0.30, 0.80, 1.22, 1.44, 1.56]
+        scale.values = [0.30, 0.86, 1.28, 1.50, 1.62]
         scale.keyTimes = [0, 0.24, 0.60, 0.86, 1]
         scale.duration = 0.42
         scale.fillMode = .both
         scale.isRemovedOnCompletion = false
 
         let rotate = CAKeyframeAnimation(keyPath: "transform.rotation")
-        rotate.values = [-0.30, 0.04, 0.30, -0.10, 0]
+        rotate.values = [-0.36, 0.05, 0.34, -0.12, 0]
         rotate.keyTimes = [0, 0.24, 0.58, 0.84, 1]
         rotate.duration = 0.42
         rotate.fillMode = .both
@@ -1117,7 +1117,7 @@ private final class StickerEffectStageView: UIView {
     }
 
     private func explodeBomb(at center: CGPoint, token: UUID) {
-        addVeil(strength: 0.34, duration: 1.1)
+        addVeil(strength: 0.50, duration: 1.24)
 
         let flash = CAGradientLayer()
         flash.type = .radial
@@ -1126,24 +1126,25 @@ private final class StickerEffectStageView: UIView {
         flash.endPoint = CGPoint(x: 1, y: 1)
         flash.colors = [
             UIColor.white.cgColor,
-            UIColor(hex: 0xFFF3B0).cgColor,
-            UIColor(hex: 0xFF8B1F).cgColor,
+            UIColor(hex: 0xFFF4C4).cgColor,
+            UIColor(hex: 0xFFA12E).cgColor,
+            UIColor(hex: 0xFF4A1C).withAlphaComponent(0.76).cgColor,
             UIColor.clear.cgColor
         ]
-        flash.locations = [0, 0.16, 0.50, 1]
+        flash.locations = [0, 0.14, 0.38, 0.64, 1]
         flash.opacity = 0
         let flashScale = CABasicAnimation(keyPath: "transform.scale")
         flashScale.fromValue = 0.06
-        flashScale.toValue = 2.0
-        flashScale.duration = 0.62
+        flashScale.toValue = 2.46
+        flashScale.duration = 0.72
         flashScale.timingFunction = CAMediaTimingFunction(name: .easeOut)
         flashScale.fillMode = .both
         flashScale.isRemovedOnCompletion = false
         flash.add(flashScale, forKey: "bomb.flash.scale")
         let flashFade = CAKeyframeAnimation(keyPath: "opacity")
-        flashFade.values = [0, 1, 0.9, 0]
-        flashFade.keyTimes = [0, 0.08, 0.24, 1]
-        flashFade.duration = 0.68
+        flashFade.values = [0, 1, 0.96, 0.48, 0]
+        flashFade.keyTimes = [0, 0.06, 0.17, 0.44, 1]
+        flashFade.duration = 0.86
         flashFade.fillMode = .both
         flashFade.isRemovedOnCompletion = false
         flash.add(flashFade, forKey: "bomb.flash.opacity")
@@ -1157,24 +1158,55 @@ private final class StickerEffectStageView: UIView {
         ).cgPath
         ring.fillColor = UIColor.clear.cgColor
         ring.strokeColor = UIColor(hex: 0xFFF1B5).withAlphaComponent(0.9).cgColor
-        ring.lineWidth = 7
+        ring.lineWidth = 9
         ring.opacity = 0
         let ringScale = CABasicAnimation(keyPath: "transform.scale")
         ringScale.fromValue = 0.12
-        ringScale.toValue = 2.7
-        ringScale.duration = 0.54
+        ringScale.toValue = 3.12
+        ringScale.duration = 0.64
         ringScale.timingFunction = CAMediaTimingFunction(name: .easeOut)
         ringScale.fillMode = .both
         ringScale.isRemovedOnCompletion = false
         ring.add(ringScale, forKey: "bomb.ring.scale")
         let ringFade = CAKeyframeAnimation(keyPath: "opacity")
-        ringFade.values = [0, 0.95, 0.55, 0]
-        ringFade.keyTimes = [0, 0.08, 0.42, 1]
-        ringFade.duration = 0.56
+        ringFade.values = [0, 1, 0.74, 0]
+        ringFade.keyTimes = [0, 0.07, 0.38, 1]
+        ringFade.duration = 0.68
         ringFade.fillMode = .both
         ringFade.isRemovedOnCompletion = false
         ring.add(ringFade, forKey: "bomb.ring.opacity")
         addLayer(ring)
+
+        let shock = CAShapeLayer()
+        shock.bounds = CGRect(x: 0, y: 0, width: 160, height: 160)
+        shock.position = center
+        shock.path = UIBezierPath(
+            ovalIn: CGRect(x: 8, y: 8, width: 144, height: 144)
+        ).cgPath
+        shock.fillColor = UIColor.clear.cgColor
+        shock.strokeColor = UIColor(hex: 0xFF7B27).withAlphaComponent(0.88).cgColor
+        shock.lineWidth = 4
+        shock.opacity = 0
+        shock.shadowColor = UIColor(hex: 0xFF7B27).cgColor
+        shock.shadowOpacity = 0.72
+        shock.shadowRadius = 12
+        shock.shadowOffset = .zero
+        let shockScale = CABasicAnimation(keyPath: "transform.scale")
+        shockScale.fromValue = 0.22
+        shockScale.toValue = 2.35
+        shockScale.duration = 0.70
+        shockScale.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        shockScale.fillMode = .both
+        shockScale.isRemovedOnCompletion = false
+        shock.add(shockScale, forKey: "bomb.shock.scale")
+        let shockFade = CAKeyframeAnimation(keyPath: "opacity")
+        shockFade.values = [0, 0.96, 0.52, 0]
+        shockFade.keyTimes = [0, 0.10, 0.42, 1]
+        shockFade.duration = 0.74
+        shockFade.fillMode = .both
+        shockFade.isRemovedOnCompletion = false
+        shock.add(shockFade, forKey: "bomb.shock.opacity")
+        addLayer(shock)
 
         let emitter = makeEmitter()
         emitter.emitterShape = .point
@@ -1196,7 +1228,7 @@ private final class StickerEffectStageView: UIView {
             alphaSpeed: -1.45,
             spin: 2.4,
             spinRange: 5,
-            yAcceleration: 330
+            yAcceleration: 360
         )
         let ember = particleCell(
             content: StickerParticleArt.glow,
@@ -1213,7 +1245,7 @@ private final class StickerEffectStageView: UIView {
             alphaSpeed: -1.55,
             spin: 1.8,
             spinRange: 4,
-            yAcceleration: 280
+            yAcceleration: 310
         )
         emitter.emitterCells = [gold, ember]
         addEmitter(
@@ -1227,22 +1259,57 @@ private final class StickerEffectStageView: UIView {
             emitter.birthRate = 0
         }
 
+        let smokeEmitter = makeEmitter()
+        smokeEmitter.renderMode = .unordered
+        smokeEmitter.emitterShape = .point
+        smokeEmitter.emitterMode = .outline
+        smokeEmitter.frame = bounds
+        smokeEmitter.emitterPosition = center
+        smokeEmitter.emitterSize = CGSize(width: 8, height: 8)
+        let smoke = particleCell(
+            content: StickerParticleArt.glow,
+            color: UIColor(white: 0.16, alpha: 0.76),
+            birthRate: 190,
+            lifetime: 1.26,
+            velocity: 132,
+            velocityRange: 82,
+            emissionLongitude: 0,
+            emissionRange: .pi * 2,
+            scale: 0.62,
+            scaleRange: 0.34,
+            scaleSpeed: 0.22,
+            alphaSpeed: -0.56,
+            spin: 0.8,
+            spinRange: 1.8,
+            yAcceleration: -58
+        )
+        smokeEmitter.emitterCells = [smoke]
+        addLayer(smokeEmitter)
+        schedule(after: 0.10, token: token) {
+            smokeEmitter.birthRate = 0
+        }
+
         let shakeX = CAKeyframeAnimation(keyPath: "transform.translation.x")
-        shakeX.values = [0, -8, 7, -5, 4, -2, 0]
-        shakeX.duration = 0.38
+        shakeX.values = [0, -15, 12, -9, 6, -3, 2, 0]
+        shakeX.duration = 0.52
         shakeX.timingFunction = CAMediaTimingFunction(name: .easeOut)
         layer.add(shakeX, forKey: "sticker.shake.x")
 
         let shakeY = CAKeyframeAnimation(keyPath: "transform.translation.y")
-        shakeY.values = [0, 4, -4, 3, -2, 1, 0]
-        shakeY.duration = 0.38
+        shakeY.values = [0, 7, -6, 4, -3, 2, -1, 0]
+        shakeY.duration = 0.52
         shakeY.timingFunction = CAMediaTimingFunction(name: .easeOut)
         layer.add(shakeY, forKey: "sticker.shake.y")
 
         let heavy = UIImpactFeedbackGenerator(style: .heavy)
         heavy.prepare()
         heavy.impactOccurred(intensity: 1)
-        schedule(after: 0.20, token: token) {
+        schedule(after: 0.14, token: token) {
+            let rigid = UIImpactFeedbackGenerator(style: .rigid)
+            rigid.prepare()
+            rigid.impactOccurred(intensity: 0.88)
+        }
+        schedule(after: 0.30, token: token) {
             SystemHaptics.medium()
         }
     }
@@ -2301,6 +2368,10 @@ private final class StickerEffectStageView: UIView {
         let dx = (origin?.x ?? center.x) - center.x
         let dy = (origin?.y ?? center.y) - center.y
         let accent = emojiAccent(effect.motion)
+        addEmojiAmbientBloom(
+            accent: accent,
+            duration: effect.duration
+        )
         if effect.motion == .solar {
             addSolarHalo(
                 center: center,
@@ -2324,32 +2395,32 @@ private final class StickerEffectStageView: UIView {
                 accent: accent
             )
         } else if !effect.glyph.isEmpty {
-            var side: CGFloat = 96
-            var glowOpacity: Float = 0.20
-            var glowRadius: CGFloat = 9
+            var side: CGFloat = 104
+            var glowOpacity: Float = 0.30
+            var glowRadius: CGFloat = 12
             switch effect.motion {
             case .flip:
-                side = 104
+                side = 110
             case .lunar:
-                side = 100
-                glowOpacity = 0.30
-                glowRadius = 13
-            case .solar:
-                side = 104
+                side = 108
                 glowOpacity = 0.34
                 glowRadius = 14
+            case .solar:
+                side = 112
+                glowOpacity = 0.38
+                glowRadius = 15
             case .slash:
-                side = 94
-                glowOpacity = 0.16
-                glowRadius = 7
-            case .heartbreak:
                 side = 102
                 glowOpacity = 0.24
                 glowRadius = 10
-            case .cold:
-                side = 100
-                glowOpacity = 0.28
+            case .heartbreak:
+                side = 108
+                glowOpacity = 0.30
                 glowRadius = 12
+            case .cold:
+                side = 108
+                glowOpacity = 0.34
+                glowRadius = 14
             default:
                 break
             }
@@ -2386,14 +2457,14 @@ private final class StickerEffectStageView: UIView {
             addLayer(glyphLayer)
         } else {
             let glow = CALayer()
-            let side: CGFloat = 118
+            let side: CGFloat = 126
             glow.bounds = CGRect(x: 0, y: 0, width: side, height: side)
             glow.position = center
             glow.contents = StickerParticleArt.glow
             glow.contentsGravity = .resizeAspect
             glow.shadowColor = accent.cgColor
-            glow.shadowOpacity = 0.42
-            glow.shadowRadius = 14
+            glow.shadowOpacity = 0.50
+            glow.shadowRadius = 16
             glow.shadowOffset = .zero
             let scale = CAKeyframeAnimation(keyPath: "transform.scale")
             scale.values = [0.32, 1.12, 0.96, 0.86]
@@ -2437,7 +2508,7 @@ private final class StickerEffectStageView: UIView {
                 duration: effect.duration
             )
         } else {
-            let ringSize: CGFloat = min(176, max(128, bounds.width * 0.38))
+            let ringSize: CGFloat = min(190, max(136, bounds.width * 0.40))
             let ring = CAShapeLayer()
             ring.bounds = CGRect(x: 0, y: 0, width: ringSize, height: ringSize)
             ring.position = center
@@ -2450,14 +2521,14 @@ private final class StickerEffectStageView: UIView {
                 )
             ).cgPath
             ring.fillColor = UIColor.clear.cgColor
-            ring.strokeColor = accent.withAlphaComponent(0.58).cgColor
-            ring.lineWidth = 2.4
+            ring.strokeColor = accent.withAlphaComponent(0.66).cgColor
+            ring.lineWidth = 2.2
             ring.opacity = 0
             let ringScale = CAKeyframeAnimation(keyPath: "transform.scale")
-            ringScale.values = [0.46, 1.02, 1.18]
+            ringScale.values = [0.58, 1.0, 1.14]
             ringScale.keyTimes = [0, 0.50, 1]
             let ringFade = CAKeyframeAnimation(keyPath: "opacity")
-            ringFade.values = [0, 0.70, 0]
+            ringFade.values = [0, 0.78, 0]
             ringFade.keyTimes = [0, 0.22, 1]
             let ringGroup = CAAnimationGroup()
             ringGroup.animations = [ringScale, ringFade]
@@ -2476,68 +2547,123 @@ private final class StickerEffectStageView: UIView {
         emitter.emitterSize = CGSize(width: 1, height: 1)
         emitter.birthRate = 1
         var particleContent = StickerParticleArt.spark
-        var particleBirthRate: Float = 30
-        var particleLifetime: Float = 0.56
-        var particleVelocity: CGFloat = 52
-        var particleVelocityRange: CGFloat = 28
+        var particleBirthRate: Float = 38
+        var particleLifetime: Float = 0.64
+        var particleVelocity: CGFloat = 82
+        var particleVelocityRange: CGFloat = 42
         var particleLongitude: CGFloat = 0
         var particleLongitudeRange: CGFloat = .pi * 2
-        var particleScale: CGFloat = 0.17
+        var particleScale: CGFloat = 0.18
         var particleScaleRange: CGFloat = 0.10
         var particleSpin: CGFloat = 1.4
-        var particleYAcceleration: CGFloat = 8
+        var particleYAcceleration: CGFloat = 22
         switch effect.motion {
+        case .bounce:
+            particleContent = StickerParticleArt.star
+            particleBirthRate = 40
+            particleLifetime = 0.66
+            particleVelocity = 76
+            particleVelocityRange = 40
+            particleScale = 0.16
+            particleScaleRange = 0.09
+            particleSpin = 1.1
+            particleYAcceleration = 24
+        case .swing:
+            particleBirthRate = 38
+            particleLifetime = 0.58
+            particleVelocity = 88
+            particleVelocityRange = 46
+            particleScale = 0.17
+            particleSpin = 2.6
+            particleYAcceleration = 16
+        case .drift:
+            particleContent = StickerParticleArt.heart
+            particleBirthRate = 42
+            particleLifetime = 0.78
+            particleVelocity = 66
+            particleVelocityRange = 38
+            particleScale = 0.15
+            particleScaleRange = 0.08
+            particleSpin = 0.7
+            particleYAcceleration = -12
+        case .drop:
+            particleContent = StickerParticleArt.bubble
+            particleBirthRate = 34
+            particleLifetime = 0.72
+            particleVelocity = 58
+            particleVelocityRange = 32
+            particleScale = 0.18
+            particleScaleRange = 0.10
+            particleYAcceleration = -8
+        case .sparkle:
+            particleContent = StickerParticleArt.star
+            particleBirthRate = 40
+            particleLifetime = 0.68
+            particleVelocity = 72
+            particleVelocityRange = 38
+            particleScale = 0.15
+            particleScaleRange = 0.08
+            particleYAcceleration = 8
+        case .flip:
+            particleContent = StickerParticleArt.confetti
+            particleBirthRate = 42
+            particleLifetime = 0.70
+            particleVelocity = 92
+            particleVelocityRange = 40
+            particleScale = 0.17
+            particleScaleRange = 0.09
+            particleSpin = 2.8
+            particleYAcceleration = 42
         case .lunar:
             particleContent = StickerParticleArt.star
-            particleBirthRate = 24
-            particleLifetime = 0.72
-            particleVelocity = 38
-            particleVelocityRange = 20
+            particleBirthRate = 34
+            particleLifetime = 0.78
+            particleVelocity = 58
+            particleVelocityRange = 30
             particleScale = 0.16
             particleScaleRange = 0.09
             particleSpin = 0.8
-            particleYAcceleration = -7
+            particleYAcceleration = -10
         case .solar:
-            particleBirthRate = 36
-            particleLifetime = 0.50
-            particleVelocity = 68
-            particleVelocityRange = 34
+            particleBirthRate = 46
+            particleLifetime = 0.60
+            particleVelocity = 86
+            particleVelocityRange = 40
             particleScale = 0.19
             particleScaleRange = 0.10
             particleSpin = 1.8
-            particleYAcceleration = -10
+            particleYAcceleration = -26
         case .slash:
-            particleBirthRate = 26
-            particleLifetime = 0.40
-            particleVelocity = 92
-            particleVelocityRange = 36
+            particleBirthRate = 36
+            particleLifetime = 0.48
+            particleVelocity = 108
+            particleVelocityRange = 42
             particleLongitude = -0.78
             particleLongitudeRange = 0.72
-            particleScale = 0.16
-            particleScaleRange = 0.08
+            particleScale = 0.17
+            particleScaleRange = 0.09
             particleSpin = 2.4
-            particleYAcceleration = 26
+            particleYAcceleration = 36
         case .heartbreak:
-            particleBirthRate = 24
-            particleLifetime = 0.56
-            particleVelocity = 52
-            particleVelocityRange = 24
-            particleScale = 0.15
-            particleScaleRange = 0.08
-            particleSpin = 1.6
-            particleYAcceleration = 34
-        case .cold:
-            particleContent = StickerParticleArt.snowflake
-            particleBirthRate = 20
-            particleLifetime = 0.78
-            particleVelocity = 30
-            particleVelocityRange = 18
+            particleContent = StickerParticleArt.heart
+            particleBirthRate = 34
+            particleLifetime = 0.66
+            particleVelocity = 68
+            particleVelocityRange = 34
             particleScale = 0.14
             particleScaleRange = 0.08
+            particleSpin = 1.6
+            particleYAcceleration = 44
+        case .cold:
+            particleContent = StickerParticleArt.snowflake
+            particleBirthRate = 30
+            particleLifetime = 0.84
+            particleVelocity = 54
+            particleVelocityRange = 28
+            particleScale = 0.15
+            particleScaleRange = 0.09
             particleSpin = 0.7
-            particleYAcceleration = -5
-        default:
-            break
+            particleYAcceleration = -10
         }
         emitter.emitterCells = [
             particleCell(
@@ -2712,6 +2838,39 @@ private final class StickerEffectStageView: UIView {
         group.isRemovedOnCompletion = false
         flash.add(group, forKey: "heartbreak.crack")
         addLayer(flash)
+    }
+
+    /// A restrained full-screen atmospheric response for every single emoji.
+    /// It is one cached radial gradient layer, so the reaction reads across
+    /// the whole chat without pushing the glyph into an exaggerated jump.
+    private func addEmojiAmbientBloom(accent: UIColor,
+                                     duration: TimeInterval) {
+        let bloom = CAGradientLayer()
+        bloom.type = .radial
+        bloom.frame = bounds
+        bloom.startPoint = CGPoint(x: 0.5, y: 0.5)
+        bloom.endPoint = CGPoint(x: 1.0, y: 1.0)
+        bloom.colors = [
+            accent.withAlphaComponent(0.20).cgColor,
+            accent.withAlphaComponent(0.07).cgColor,
+            UIColor.clear.cgColor
+        ]
+        bloom.locations = [0, 0.42, 1]
+        bloom.opacity = 0
+
+        let scale = CAKeyframeAnimation(keyPath: "transform.scale")
+        scale.values = [0.24, 1.0, 1.32]
+        scale.keyTimes = [0, 0.36, 1]
+        let fade = CAKeyframeAnimation(keyPath: "opacity")
+        fade.values = [0, 0.70, 0.30, 0]
+        fade.keyTimes = [0, 0.16, 0.62, 1]
+        let group = CAAnimationGroup()
+        group.animations = [scale, fade]
+        group.duration = duration * 0.96
+        group.fillMode = .both
+        group.isRemovedOnCompletion = false
+        bloom.add(group, forKey: "emoji.ambient.bloom")
+        addLayer(bloom)
     }
 
     private func addColdHalo(center: CGPoint,
@@ -3035,97 +3194,97 @@ private final class StickerEffectStageView: UIView {
         switch motion {
         case .bounce:
             animation.values = [
-                NSValue(caTransform3D: emojiTransform(scale: 0.42, x: dx, y: dy + 8)),
-                NSValue(caTransform3D: emojiTransform(scale: 1.10, x: dx * 0.56, y: dy * 0.56 - 8)),
-                NSValue(caTransform3D: emojiTransform(scale: 0.96, x: dx * 0.18, y: dy * 0.18 - 18)),
-                NSValue(caTransform3D: emojiTransform(scale: 1.0, x: dx * 0.05, y: dy * 0.05 - 10)),
-                NSValue(caTransform3D: emojiTransform(scale: 0.98, y: 0))
+                NSValue(caTransform3D: emojiTransform(scale: 0.62, x: dx, y: dy + 6)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.05, x: dx * 0.56, y: dy * 0.56 - 5)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.99, x: dx * 0.18, y: dy * 0.18 - 11)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.01, x: dx * 0.05, y: dy * 0.05 - 6)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.0, y: 0))
             ]
             animation.keyTimes = [0, 0.22, 0.44, 0.68, 1]
         case .swing:
             animation.values = [
-                NSValue(caTransform3D: emojiTransform(scale: 0.50, x: dx, y: dy, rotation: -0.12)),
-                NSValue(caTransform3D: emojiTransform(scale: 1.08, x: dx * 0.44, y: dy * 0.44, rotation: 0.15)),
-                NSValue(caTransform3D: emojiTransform(scale: 0.98, x: dx * 0.14, y: dy * 0.14, rotation: -0.10)),
-                NSValue(caTransform3D: emojiTransform(scale: 1.0, x: dx * 0.04, y: dy * 0.04, rotation: 0.035)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.64, x: dx, y: dy, rotation: -0.10)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.05, x: dx * 0.44, y: dy * 0.44, rotation: 0.12)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.99, x: dx * 0.14, y: dy * 0.14, rotation: -0.08)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.0, x: dx * 0.04, y: dy * 0.04, rotation: 0.028)),
                 NSValue(caTransform3D: emojiTransform(scale: 1.0, rotation: 0))
             ]
             animation.keyTimes = [0, 0.24, 0.48, 0.74, 1]
         case .drift:
             animation.values = [
-                NSValue(caTransform3D: emojiTransform(scale: 0.48, x: dx, y: dy + 12)),
-                NSValue(caTransform3D: emojiTransform(scale: 1.06, x: dx * 0.52, y: dy * 0.52 - 2)),
-                NSValue(caTransform3D: emojiTransform(scale: 1.0, x: dx * 0.16, y: dy * 0.16 - 18)),
-                NSValue(caTransform3D: emojiTransform(scale: 0.94, y: -34))
+                NSValue(caTransform3D: emojiTransform(scale: 0.64, x: dx, y: dy + 8)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.04, x: dx * 0.52, y: dy * 0.52 - 1)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.0, x: dx * 0.16, y: dy * 0.16 - 10)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.97, y: -18))
             ]
             animation.keyTimes = [0, 0.26, 0.68, 1]
         case .drop:
             animation.values = [
-                NSValue(caTransform3D: emojiTransform(scale: 0.60, x: dx, y: dy - 8)),
-                NSValue(caTransform3D: emojiTransform(scale: 1.08, x: dx * 0.46, y: dy * 0.46 + 4)),
-                NSValue(caTransform3D: emojiTransform(scale: 0.97, x: dx * 0.12, y: dy * 0.12 - 3)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.68, x: dx, y: dy - 5)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.04, x: dx * 0.46, y: dy * 0.46 + 3)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.99, x: dx * 0.12, y: dy * 0.12 - 2)),
                 NSValue(caTransform3D: emojiTransform(scale: 1.0, y: 0))
             ]
             animation.keyTimes = [0, 0.38, 0.64, 1]
         case .sparkle:
             animation.values = [
-                NSValue(caTransform3D: emojiTransform(scale: 0.42, x: dx, y: dy, rotation: -0.10)),
-                NSValue(caTransform3D: emojiTransform(scale: 1.12, x: dx * 0.46, y: dy * 0.46, rotation: 0.04)),
-                NSValue(caTransform3D: emojiTransform(scale: 0.94, x: dx * 0.14, y: dy * 0.14, rotation: 0.12)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.60, x: dx, y: dy, rotation: -0.08)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.06, x: dx * 0.46, y: dy * 0.46, rotation: 0.04)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.98, x: dx * 0.14, y: dy * 0.14, rotation: 0.09)),
                 NSValue(caTransform3D: emojiTransform(scale: 1.0, rotation: 0))
             ]
             animation.keyTimes = [0, 0.26, 0.58, 1]
         case .flip:
             animation.values = [
-                NSValue(caTransform3D: emojiTransform(scale: 0.50, x: dx, y: dy, flip: 0.15)),
-                NSValue(caTransform3D: emojiTransform(scale: 1.04, x: dx * 0.42, y: dy * 0.42 - 6, flip: 0.42)),
-                NSValue(caTransform3D: emojiTransform(scale: 1.0, x: dx * 0.12, y: dy * 0.12 - 4, flip: -0.26)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.60, x: dx, y: dy, flip: 0.18)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.04, x: dx * 0.42, y: dy * 0.42 - 4, flip: 0.44)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.0, x: dx * 0.12, y: dy * 0.12 - 3, flip: -0.24)),
                 NSValue(caTransform3D: emojiTransform(scale: 1.0, flip: 0))
             ]
             animation.keyTimes = [0, 0.28, 0.62, 1]
         case .lunar:
             animation.values = [
-                NSValue(caTransform3D: emojiTransform(scale: 0.44, x: dx, y: dy + 10, rotation: -0.32)),
-                NSValue(caTransform3D: emojiTransform(scale: 1.08, x: dx * 0.52, y: dy * 0.52 - 6, rotation: 0.14)),
-                NSValue(caTransform3D: emojiTransform(scale: 0.98, x: dx * 0.16, y: dy * 0.16 - 18, rotation: -0.06)),
-                NSValue(caTransform3D: emojiTransform(scale: 1.0, x: dx * 0.05, y: dy * 0.05 - 25, rotation: 0.025)),
-                NSValue(caTransform3D: emojiTransform(scale: 0.96, y: -28, rotation: 0))
+                NSValue(caTransform3D: emojiTransform(scale: 0.62, x: dx, y: dy + 6, rotation: -0.24)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.04, x: dx * 0.52, y: dy * 0.52 - 4, rotation: 0.10)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.99, x: dx * 0.16, y: dy * 0.16 - 10, rotation: -0.04)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.0, x: dx * 0.05, y: dy * 0.05 - 14, rotation: 0.02)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.98, y: -16, rotation: 0))
             ]
             animation.keyTimes = [0, 0.24, 0.52, 0.76, 1]
         case .solar:
             animation.values = [
-                NSValue(caTransform3D: emojiTransform(scale: 0.38, x: dx, y: dy, rotation: -0.35)),
-                NSValue(caTransform3D: emojiTransform(scale: 1.14, x: dx * 0.50, y: dy * 0.50 - 6, rotation: 0.10)),
-                NSValue(caTransform3D: emojiTransform(scale: 0.98, x: dx * 0.16, y: dy * 0.16 - 14, rotation: 0.22)),
-                NSValue(caTransform3D: emojiTransform(scale: 1.04, x: dx * 0.05, y: dy * 0.05 - 18, rotation: 0.12)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.58, x: dx, y: dy, rotation: -0.26)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.06, x: dx * 0.50, y: dy * 0.50 - 4, rotation: 0.08)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.99, x: dx * 0.16, y: dy * 0.16 - 9, rotation: 0.16)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.02, x: dx * 0.05, y: dy * 0.05 - 11, rotation: 0.08)),
                 NSValue(caTransform3D: emojiTransform(scale: 1.0, rotation: 0))
             ]
             animation.keyTimes = [0, 0.24, 0.52, 0.74, 1]
         case .slash:
             animation.values = [
-                NSValue(caTransform3D: emojiTransform(scale: 0.44, x: dx, y: dy + 6, rotation: -1.15)),
-                NSValue(caTransform3D: emojiTransform(scale: 1.10, x: dx * 0.38, y: dy * 0.38 - 8, rotation: 0.62)),
-                NSValue(caTransform3D: emojiTransform(scale: 0.98, x: dx * 0.12, y: dy * 0.12 - 4, rotation: -0.18)),
-                NSValue(caTransform3D: emojiTransform(scale: 1.03, x: dx * 0.04, y: dy * 0.04, rotation: 0.06)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.60, x: dx, y: dy + 4, rotation: -0.95)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.05, x: dx * 0.38, y: dy * 0.38 - 6, rotation: 0.52)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.99, x: dx * 0.12, y: dy * 0.12 - 3, rotation: -0.14)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.01, x: dx * 0.04, y: dy * 0.04, rotation: 0.05)),
                 NSValue(caTransform3D: emojiTransform(scale: 1.0, rotation: 0))
             ]
             animation.keyTimes = [0, 0.26, 0.52, 0.76, 1]
         case .heartbreak:
             animation.values = [
-                NSValue(caTransform3D: emojiTransform(scale: 0.44, x: dx, y: dy)),
-                NSValue(caTransform3D: emojiTransform(scale: 1.10, x: dx * 0.50, y: dy * 0.50 - 6)),
-                NSValue(caTransform3D: emojiTransform(scale: 1.05, x: dx * 0.20, y: dy * 0.20 - 10)),
-                NSValue(caTransform3D: emojiTransform(scale: 0.99, y: 10, rotation: 0.10)),
-                NSValue(caTransform3D: emojiTransform(scale: 0.88, y: 52, rotation: 0.22))
+                NSValue(caTransform3D: emojiTransform(scale: 0.62, x: dx, y: dy)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.06, x: dx * 0.50, y: dy * 0.50 - 4)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.02, x: dx * 0.20, y: dy * 0.20 - 6)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.98, y: 8, rotation: 0.08)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.90, y: 46, rotation: 0.20))
             ]
             animation.keyTimes = [0, 0.24, 0.42, 0.64, 1]
         case .cold:
             animation.values = [
-                NSValue(caTransform3D: emojiTransform(scale: 0.44, x: dx, y: dy, rotation: -0.08)),
-                NSValue(caTransform3D: emojiTransform(scale: 1.08, x: dx * 0.50, y: dy * 0.50 - 4, rotation: 0.085)),
-                NSValue(caTransform3D: emojiTransform(scale: 1.0, x: -6, y: -4, rotation: -0.075)),
-                NSValue(caTransform3D: emojiTransform(scale: 1.0, x: 5, y: -5, rotation: 0.05)),
-                NSValue(caTransform3D: emojiTransform(scale: 0.96, y: -10, rotation: 0))
+                NSValue(caTransform3D: emojiTransform(scale: 0.62, x: dx, y: dy, rotation: -0.06)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.04, x: dx * 0.50, y: dy * 0.50 - 3, rotation: 0.065)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.0, x: -4, y: -3, rotation: -0.055)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.0, x: 4, y: -4, rotation: 0.04)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.98, y: -8, rotation: 0))
             ]
             animation.keyTimes = [0, 0.24, 0.48, 0.72, 1]
         }

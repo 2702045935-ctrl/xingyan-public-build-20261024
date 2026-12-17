@@ -838,6 +838,7 @@ struct NativeMediaGlassSurface: View {
                 MusicGlassMaterial(
                     dark: scheme == .dark,
                     clear: clear,
+                    interactive: interactive,
                     tint: tint
                 )
                 .clipShape(shape)
@@ -845,7 +846,7 @@ struct NativeMediaGlassSurface: View {
             if scheme == .dark {
                 shape.fill(
                     Color(hex: 0x080A0C)
-                        .opacity(reduce ? 0.86 : 0.26)
+                        .opacity(reduce ? 0.86 : 0.12)
                 )
             }
         }
@@ -872,26 +873,85 @@ struct NativeMediaGlassSurface: View {
 private struct MusicGlassMaterial: UIViewRepresentable {
     let dark: Bool
     let clear: Bool
+    let interactive: Bool
     let tint: Color?
 
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+
     func makeUIView(context: Context) -> UIVisualEffectView {
-        let view = UIVisualEffectView(effect: effect)
+        let view = UIVisualEffectView(effect: nil)
         view.isUserInteractionEnabled = false
-        view.overrideUserInterfaceStyle = dark ? .dark : .light
+        updateUIView(view, context: context)
         return view
     }
 
     func updateUIView(_ view: UIVisualEffectView, context: Context) {
+        let tintColor = tint.map { UIColor($0) }
+        guard context.coordinator.needsUpdate(
+            dark: dark,
+            clear: clear,
+            interactive: interactive,
+            tint: tintColor
+        ) else { return }
         view.effect = effect
         view.overrideUserInterfaceStyle = dark ? .dark : .light
+        context.coordinator.record(
+            dark: dark,
+            clear: clear,
+            interactive: interactive,
+            tint: tintColor
+        )
     }
 
     private var effect: UIVisualEffect {
-        UIBlurEffect(
+        if #available(iOS 26.0, *) {
+            let glass = UIGlassEffect(style: clear ? .clear : .regular)
+            glass.isInteractive = interactive
+            glass.tintColor = tint.map { UIColor($0) }
+            return glass
+        }
+        return UIBlurEffect(
             style: dark
                 ? (clear ? .systemUltraThinMaterialDark : .systemThinMaterialDark)
                 : (clear ? .systemUltraThinMaterialLight : .systemThinMaterialLight)
         )
+    }
+
+    final class Coordinator {
+        private var dark: Bool?
+        private var clear: Bool?
+        private var interactive: Bool?
+        private var tint: UIColor?
+
+        func needsUpdate(dark: Bool,
+                         clear: Bool,
+                         interactive: Bool,
+                         tint: UIColor?) -> Bool {
+            self.dark != dark
+                || self.clear != clear
+                || self.interactive != interactive
+                || !sameColor(self.tint, tint)
+        }
+
+        func record(dark: Bool,
+                    clear: Bool,
+                    interactive: Bool,
+                    tint: UIColor?) {
+            self.dark = dark
+            self.clear = clear
+            self.interactive = interactive
+            self.tint = tint
+        }
+
+        private func sameColor(_ lhs: UIColor?, _ rhs: UIColor?) -> Bool {
+            switch (lhs, rhs) {
+            case (nil, nil): return true
+            case let (lhs?, rhs?): return lhs.isEqual(rhs)
+            default: return false
+            }
+        }
     }
 }
 

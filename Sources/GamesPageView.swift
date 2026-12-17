@@ -235,9 +235,12 @@ struct GamesPageView: View {
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundColor(ink)
                     .frame(width: 38, height: 38)
-                    .background(.ultraThinMaterial, in: Circle())
-                    .overlay {
-                        Circle().stroke(Color.white.opacity(0.12), lineWidth: 0.6)
+                    .background {
+                        NativeMediaGlassSurface(
+                            shape: AnyShape(Circle()),
+                            interactive: true,
+                            showsEdge: true
+                        )
                     }
             }
             .buttonStyle(.plain)
@@ -263,7 +266,13 @@ struct GamesPageView: View {
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundColor(ink)
                         .frame(width: 38, height: 38)
-                        .background(.ultraThinMaterial, in: Circle())
+                        .background {
+                            NativeMediaGlassSurface(
+                                shape: AnyShape(Circle()),
+                                interactive: true,
+                                showsEdge: true
+                            )
+                        }
                 }
                 .buttonStyle(.plain)
             }
@@ -500,9 +509,12 @@ struct GamesPageView: View {
                 .foregroundColor(.white)
                 .padding(.horizontal, 10)
                 .frame(height: 24)
-                .background(.ultraThinMaterial, in: Capsule())
-                .overlay {
-                    Capsule().stroke(Color.white.opacity(0.15), lineWidth: 0.5)
+                .background {
+                    NativeMediaGlassSurface(
+                        shape: AnyShape(Capsule(style: .continuous)),
+                        interactive: false,
+                        showsEdge: true
+                    )
                 }
                 .padding(15)
         }
@@ -532,9 +544,13 @@ struct GamesPageView: View {
                             .padding(.leading, 6)
                             .padding(.trailing, 13)
                             .frame(height: 44)
-                            .background(.ultraThinMaterial, in: Capsule())
-                            .overlay(Capsule().stroke(Color.white.opacity(0.13),
-                                                       lineWidth: 0.5))
+                            .background {
+                                NativeMediaGlassSurface(
+                                    shape: AnyShape(Capsule(style: .continuous)),
+                                    interactive: true,
+                                    showsEdge: true
+                                )
+                            }
                         }
                         .buttonStyle(.plain)
                     }
@@ -578,12 +594,13 @@ struct GamesPageView: View {
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(.ultraThinMaterial)
-                    .overlay {
+                NativeMediaGlassSurface(
+                    shape: AnyShape(
                         RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .stroke(Color.white.opacity(0.12), lineWidth: 0.6)
-                    }
+                    ),
+                    interactive: true,
+                    showsEdge: true
+                )
             }
         }
         .buttonStyle(.plain)

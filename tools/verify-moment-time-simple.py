@@ -26,8 +26,9 @@ require(
 )
 require(
     "let text = (mark.month + mark.day) as NSString" in VIEW
-    and "width: textSize.width + 20" in VIEW
-    and "height: 27" in VIEW
+    and "let pillWidth = max(66, textSize.width + 24)" in VIEW
+    and "width: pillWidth" in VIEW
+    and "height: 28" in VIEW
     and "Text(Tr(\"选择日期\"))" in VIEW
     and "Button(Tr(\"完成\"))" in VIEW
     and ".presentationDetents([.height(330)])" in VIEW,

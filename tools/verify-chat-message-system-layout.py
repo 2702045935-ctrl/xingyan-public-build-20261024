@@ -93,7 +93,7 @@ require(
     "name available from the native profile interaction",
 )
 require(
-    CHAT.count("NativeMediaGlassSurface") <= 6
+    CHAT.count("NativeMediaGlassSurface") <= 8
     and "NativeGlassControlMaterial()" in CHAT
     and "ChatMediaCardMetrics.radius" in CHAT,
     "per-row timestamps and media controls must use the lightweight system chrome",

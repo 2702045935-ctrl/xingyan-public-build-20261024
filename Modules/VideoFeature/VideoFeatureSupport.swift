@@ -819,20 +819,122 @@ struct NativeMediaGlassSurface: View {
     var tint: Color?
 
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceTransparency) private var reduce
 
     var body: some View {
-        ZStack {
-            shape.fill(.ultraThinMaterial)
+        Group {
+            if reduce {
+                shape.fill(Color(uiColor: .secondarySystemBackground))
+            } else {
+                VideoGlassMaterial(
+                    interactive: interactive,
+                    dark: scheme == .dark,
+                    clear: clear,
+                    tint: tint
+                )
+                .clipShape(shape)
+            }
             if scheme == .dark {
-                shape.fill(Color(hex: 0x080A0C).opacity(0.26))
+                shape.fill(Color(hex: 0x080A0C).opacity(0.12))
             }
         }
         .overlay {
             if showsEdge {
-                shape.stroke(Color.white.opacity(0.18), lineWidth: 0.7)
+                shape.stroke(
+                    scheme == .dark
+                        ? Color.white.opacity(0.18)
+                        : Color.black.opacity(0.07),
+                    lineWidth: 0.6
+                )
             }
         }
         .allowsHitTesting(false)
+    }
+}
+
+private struct VideoGlassMaterial: UIViewRepresentable {
+    let interactive: Bool
+    let dark: Bool
+    let clear: Bool
+    let tint: Color?
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+
+    func makeUIView(context: Context) -> UIVisualEffectView {
+        let view = UIVisualEffectView(effect: nil)
+        view.isUserInteractionEnabled = false
+        updateUIView(view, context: context)
+        return view
+    }
+
+    func updateUIView(_ view: UIVisualEffectView,
+                      context: Context) {
+        let tintColor = tint.map { UIColor($0) }
+        guard context.coordinator.needsUpdate(
+            interactive: interactive,
+            dark: dark,
+            clear: clear,
+            tint: tintColor
+        ) else { return }
+        view.effect = effect
+        view.overrideUserInterfaceStyle = dark ? .dark : .light
+        context.coordinator.record(
+            interactive: interactive,
+            dark: dark,
+            clear: clear,
+            tint: tintColor
+        )
+    }
+
+    private var effect: UIVisualEffect {
+        if #available(iOS 26.0, *) {
+            let glass = UIGlassEffect(style: clear ? .clear : .regular)
+            glass.isInteractive = interactive
+            glass.tintColor = tint.map { UIColor($0) }
+            return glass
+        }
+        return UIBlurEffect(
+            style: dark
+                ? (clear ? .systemUltraThinMaterialDark : .systemThinMaterialDark)
+                : (clear ? .systemUltraThinMaterialLight : .systemThinMaterialLight)
+        )
+    }
+
+    final class Coordinator {
+        private var interactive: Bool?
+        private var dark: Bool?
+        private var clear: Bool?
+        private var tint: UIColor?
+
+        func needsUpdate(interactive: Bool,
+                         dark: Bool,
+                         clear: Bool,
+                         tint: UIColor?) -> Bool {
+            self.interactive != interactive
+                || self.dark != dark
+                || self.clear != clear
+                || !sameColor(self.tint, tint)
+        }
+
+        func record(interactive: Bool,
+                    dark: Bool,
+                    clear: Bool,
+                    tint: UIColor?) {
+            self.interactive = interactive
+            self.dark = dark
+            self.clear = clear
+            self.tint = tint
+        }
+
+        private func sameColor(_ lhs: UIColor?, _ rhs: UIColor?) -> Bool {
+            switch (lhs, rhs) {
+            case (nil, nil): return true
+            case let (lhs?, rhs?): return lhs.isEqual(rhs)
+            default: return false
+            }
+        }
     }
 }
 

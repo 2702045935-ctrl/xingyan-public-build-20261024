@@ -3189,8 +3189,12 @@ struct ChatDetailView: View {
     private var needBurnSweep: Bool { burnOn || hasBurnMsg }
 
     private var backgroundPath: String {
-        // 壁纸入口暂时下线；完整主题独占聊天画布，旧设备里的残留壁纸也不再覆盖主题。
-        return ""
+        let local = ChatBgStore.shared.get(chat.id)
+        if !local.isEmpty, local != "auto" {
+            return normalizedChatBackground(local)
+        }
+        let global = effectiveGlobalChatBackground(app.me?.chatBackground)
+        return global == "auto" ? "" : normalizedChatBackground(global)
     }
 
     private var usesPlainDefaultChatChrome: Bool {
@@ -3198,7 +3202,7 @@ struct ChatDetailView: View {
     }
 
     private var backgroundEffect: ChatBackgroundEffect {
-        scheme == .dark ? .blackBlur : .original
+        chatBg.effect(chatId: chat.id)
     }
 
     private var resolvedBackgroundEffect: ChatBackgroundEffect {
@@ -3656,18 +3660,12 @@ struct ChatDetailView: View {
                                 jumpToFirstUnread()
                             } label: {
                                 ZStack {
-                                    Circle()
-                                        .fill(.ultraThinMaterial)
+                                    NativeMediaGlassSurface(
+                                        shape: AnyShape(Circle()),
+                                        interactive: true,
+                                        showsEdge: true
+                                    )
                                         .frame(width: 34, height: 34)
-                                        .overlay {
-                                            Circle()
-                                                .strokeBorder(
-                                                    Color.white.opacity(
-                                                        scheme == .dark ? 0.14 : 0.62
-                                                    ),
-                                                    lineWidth: 0.6
-                                                )
-                                        }
                                         .shadow(
                                             color: Color.black.opacity(0.14),
                                             radius: 7,
@@ -3693,18 +3691,12 @@ struct ChatDetailView: View {
                                     nativeMessageController.scrollToBottom(animated: true)
                                 } label: {
                                     ZStack(alignment: .topTrailing) {
-                                        Circle()
-                                            .fill(.ultraThinMaterial)
+                                        NativeMediaGlassSurface(
+                                            shape: AnyShape(Circle()),
+                                            interactive: true,
+                                            showsEdge: true
+                                        )
                                             .frame(width: 38, height: 38)
-                                            .overlay {
-                                                Circle()
-                                                    .strokeBorder(
-                                                        Color.white.opacity(
-                                                            scheme == .dark ? 0.16 : 0.66
-                                                        ),
-                                                        lineWidth: 0.6
-                                                    )
-                                            }
                                             .shadow(
                                                 color: Color.black.opacity(0.18),
                                                 radius: 9,
@@ -6899,9 +6891,6 @@ struct ChatDetailView: View {
                             .id(backgroundPath + "#" + resolvedBackgroundEffect.rawValue)
                     }
                     wallpaperEffectOverlay
-                    if resolvedBackgroundEffect == .original {
-                        wallpaperAtmosphere
-                    }
                 }
             }
         }
@@ -6909,29 +6898,59 @@ struct ChatDetailView: View {
 
     @ViewBuilder
     private var wallpaperEffectOverlay: some View {
-        switch resolvedBackgroundEffect {
-        case .blackBlur:
-            ZStack {
-                Color(hex: 0x090A09).opacity(0.075)
-                LinearGradient(
-                    colors: [Color.white.opacity(0.008), Color.clear],
-                    startPoint: .top,
-                    endPoint: .center
-                )
+        ZStack {
+            wallpaperReadabilityVeil
+            switch resolvedBackgroundEffect {
+            case .blackBlur:
+                ZStack {
+                    Color(hex: 0x090A09).opacity(0.075)
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.008), Color.clear],
+                        startPoint: .top,
+                        endPoint: .center
+                    )
+                }
+            case .whiteBlur:
+                ZStack {
+                    Color.white.opacity(0.055)
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.03), Color.clear],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                }
+            case .auto, .original:
+                Color.clear
             }
-            .ignoresSafeArea()
-        case .whiteBlur:
-            ZStack {
-                Color.white.opacity(0.055)
-                LinearGradient(
-                    colors: [Color.white.opacity(0.03), Color.clear],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-            }
-            .ignoresSafeArea()
-        case .auto, .original:
-            Color.clear
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+    }
+
+    /// Wallpaper stays visible through the full-height canvas, but a static
+    /// contrast veil keeps timestamp, system text and composer ink legible in
+    /// both appearances. It is a single GPU layer and never updates per frame.
+    private var wallpaperReadabilityVeil: some View {
+        let dark = scheme == .dark
+        let luminance = backgroundLuminance ?? (dark ? 0.18 : 0.78)
+        let darkVeil = dark
+            ? (luminance > 0.72 ? 0.12 : 0.035)
+            : 0.0
+        let lightVeil = dark
+            ? 0.0
+            : (luminance < 0.30 ? 0.16 : 0.02)
+        return ZStack {
+            Color.black.opacity(darkVeil)
+            Color.white.opacity(lightVeil)
+            LinearGradient(
+                colors: [
+                    Color.black.opacity(dark ? 0.055 : 0),
+                    Color.clear,
+                    Color.black.opacity(dark ? 0.065 : 0)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
         }
     }
 

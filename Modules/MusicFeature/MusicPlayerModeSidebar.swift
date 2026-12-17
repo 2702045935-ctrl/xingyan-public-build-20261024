@@ -279,9 +279,11 @@ struct MusicPlayerModeSidebar: View {
                 endPoint: .bottomTrailing
             )
 
-            Rectangle()
-                .fill(.ultraThinMaterial)
-                .opacity(scheme == .dark ? 0.24 : 0.32)
+            NativeMediaGlassSurface(
+                shape: AnyShape(Rectangle()),
+                interactive: false,
+                showsEdge: false
+            )
 
             RadialGradient(
                 colors: [

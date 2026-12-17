@@ -77,7 +77,8 @@ require(
     and "if openChat?.id == chat.id" in APP
     and 'floatingChat.anchorVersion' in FLOATING
     and "let size = CGSize(width: 152, height: 86)" in FLOATING
-    and ".fill(.regularMaterial)" in FLOATING
+    and "NativeMediaGlassSurface(" in FLOATING
+    and "interactive: true" in FLOATING
     and "let preview = (chat.lastMessage?.preview ?? \"\")" in FLOATING
     and "Text(chat.name)" in FLOATING
     and "matchedGeometryEffect(" in FLOATING
@@ -94,8 +95,8 @@ require(
     and "bottomLeadingRadius: 0" in FLOATING
     and "bottomTrailingRadius: 0" in FLOATING
     and "storedY = 0.26" in FLOATING,
-    "notification PiP must rise from the bottom edge to about half height "
-    "with rounded top corners and a flush bottom edge",
+    "notification PiP must use native glass and rise from the bottom edge "
+    "to about half height with rounded top corners and a flush bottom edge",
 )
 require(
     "@State private var expandedToFull = false" in FLOATING

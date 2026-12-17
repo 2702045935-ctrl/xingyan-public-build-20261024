@@ -185,7 +185,7 @@ require(
     and "|| reduceMotion" in PLAYER
     and "|| !surfaceMotionActive" in PLAYER
     and "MusicLyricsCache.shared.lines" in PLAYER
-    and ".fill(.ultraThinMaterial)" in PLAYER
+    and "NativeMediaGlassSurface(" in PLAYER
     and 'Tr("翻到歌词")' in PLAYER
     and "MusicPlayer.shared.next()" in PLAYER
     and "MusicPlayer.shared.prev()" in PLAYER
@@ -319,7 +319,8 @@ require(
     and "L.safeTop" in SIDEBAR
     and 'Image(systemName: "checkmark")' in SIDEBAR
     and "Text(\"\\(MusicListeningModes.all.count)\")" in SIDEBAR
-    and "Rectangle()\n                .fill(.ultraThinMaterial)" in SIDEBAR,
+    and "NativeMediaGlassSurface(" in SIDEBAR
+    and "shape: AnyShape(Rectangle())" in SIDEBAR,
     "the mode sidebar must use adaptive platform typography, safe-area spacing, "
     "native material and a clear selected state",
 )

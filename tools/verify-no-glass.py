@@ -12,9 +12,12 @@ SOURCES = "\n".join(SOURCE_FILES.values())
 MUSIC = SOURCE_FILES["Modules/MusicFeature/MusicShare.swift"]
 CHAT = SOURCE_FILES["Sources/ChatDetailView.swift"]
 NAV = SOURCE_FILES["Sources/NavGlass.swift"]
+MUSIC_SUPPORT = SOURCE_FILES["Modules/MusicFeature/MusicFeatureSupport.swift"]
+VIDEO_SUPPORT = SOURCE_FILES["Modules/VideoFeature/VideoFeatureSupport.swift"]
 TAB = SOURCE_FILES["Sources/NativeTabBar.swift"]
 ICONS = SOURCE_FILES["Sources/Icons.swift"]
 MALL = SOURCE_FILES["Sources/MallNative.swift"]
+DISCOVER = SOURCE_FILES["Sources/DiscoverView.swift"]
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -30,26 +33,30 @@ require(
     "SwiftUI convenience glass must not bypass the native glass kernel",
 )
 require(
-    SOURCES.count("UIGlassEffect(") == 1
+    SOURCES.count("UIGlassEffect(") == 3
     and "if liquid, #available(iOS 26.0, *)" in NAV
     and "let glass = UIGlassEffect(style: clear ? .clear : .regular)" in NAV
     and "glass.isInteractive = interactive" in NAV
     and "glass.tintColor = tint" in NAV
+    and "UIGlassEffect(" in MUSIC_SUPPORT
+    and "UIGlassEffect(" in VIDEO_SUPPORT
     and "struct NativeMediaGlassMaterial" in NAV
     and "UIBlurEffect(style: dark" in NAV
     and "var clear = false" in NAV
+    and "var liquid = true" in NAV
     and "struct NativeMediaGlassSurface" in NAV
     and "NativeMediaGlassSurface(" in CHAT
     and "NativeMediaGlassSurface(" in MUSIC,
     "system Liquid Glass must stay centralized inside the native effect "
-    "kernel while all default surfaces keep UIBlurEffect",
+    "kernel, defaulting to UIGlassEffect on iOS 26 with UIBlurEffect fallback",
 )
 require(
     "liquid: true" in MALL
     and "liquid: true" in SOURCE_FILES["Sources/Panels.swift"]
-    and SOURCES.count("liquid: true") == 2,
-    "only the mall floating capsule and chat composer family may opt into "
-    "native Liquid Glass",
+    and "liquid: true" in DISCOVER
+    and SOURCES.count("liquid: true") == 3,
+    "only the mall floating capsule, chat composer family and Moments publish "
+    "control may opt into native Liquid Glass",
 )
 require(
     "struct NativeFrostedHeaderMaterial" in NAV

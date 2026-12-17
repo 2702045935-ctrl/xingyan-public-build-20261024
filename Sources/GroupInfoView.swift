@@ -3051,7 +3051,13 @@ struct GroupAddMembersView: View {
             .padding(.horizontal, 16)
             .padding(.top, 10)
             .padding(.bottom, max(8, L.safeBottom * 0.34))
-            .background(.ultraThinMaterial)
+            .background {
+                NativeMediaGlassSurface(
+                    shape: AnyShape(Rectangle()),
+                    showsEdge: false
+                )
+                .ignoresSafeArea(edges: .bottom)
+            }
         }
     }
 

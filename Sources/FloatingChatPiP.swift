@@ -221,8 +221,13 @@ struct FloatingChatPiP: View {
             app.floatingChatExpanded = true
         } label: {
             ZStack(alignment: .topTrailing) {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(.regularMaterial)
+                NativeMediaGlassSurface(
+                    shape: AnyShape(
+                        RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    ),
+                    interactive: true,
+                    showsEdge: true
+                )
 
                 HStack(spacing: 10) {
                     Avatar(

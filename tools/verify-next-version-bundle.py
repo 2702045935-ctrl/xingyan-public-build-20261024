@@ -75,11 +75,11 @@ require(
 )
 require(
     "let size = CGSize(width: 152, height: 86)" in FLOATING
-    and ".fill(.regularMaterial)" in FLOATING
+    and "NativeMediaGlassSurface(" in FLOATING
     and "path: chat.avatar ?? \"\"" in FLOATING
     and "Text(chat.name)" in FLOATING
     and "app.floatingChatExpanded = true" in FLOATING,
-    "the floating conversation preview must use the native material card",
+    "the floating conversation preview must use the native glass card",
 )
 require(
     "canStartPictureInPictureAutomaticallyFromInline = true" in PIP

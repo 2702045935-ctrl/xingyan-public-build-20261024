@@ -28,7 +28,10 @@ enum ChatBackgroundEffect: String, CaseIterable, Identifiable {
     }
 
     func resolved(for scheme: ColorScheme) -> ChatBackgroundEffect {
-        self == .auto ? (scheme == .dark ? .blackBlur : .whiteBlur) : self
+        // Preserve the user's image quality by default. The composer already
+        // adapts ink and adds a restrained contrast veil, so "auto" must not
+        // wash the whole wallpaper into a blurry substitute.
+        self == .auto ? .original : self
     }
 }
 
@@ -207,7 +210,7 @@ struct ChatBackgroundSheet: View {
     }
 
     private var selectedEffect: ChatBackgroundEffect {
-        scheme == .dark ? .blackBlur : .original
+        store.effect(chatId: chatId)
     }
 
     var body: some View {

@@ -7067,7 +7067,13 @@ struct CountryPickerView: View {
                     lastRailIndex = -1
                 }
         )
-        .background(.thinMaterial, in: Capsule())
+        .background {
+            NativeMediaGlassSurface(
+                shape: AnyShape(Capsule(style: .continuous)),
+                interactive: true,
+                showsEdge: true
+            )
+        }
         .padding(.trailing, 2)
         .zIndex(20)
     }

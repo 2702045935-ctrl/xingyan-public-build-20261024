@@ -49,6 +49,16 @@ require(
     and "momentProfileFooterHeight" not in cover,
     "cover artwork must restore the 11/20 single-layer height and crop",
 )
+shelf_start = DISCOVER.index("private var personalAlbumShelf")
+shelf_end = DISCOVER.index("private func coverView", shelf_start)
+shelf = DISCOVER[shelf_start:shelf_end]
+require(
+    ".background(C.momentsBg)" in shelf
+    and ".overlay(alignment: .top)" not in shelf
+    and "stacked edges" in shelf,
+    "the cover, personal shelf and feed must share one continuous page "
+    "surface without stacked card edges or inverted arcs",
+)
 require(
     'Text(Tr("生活圈"))' not in cover
     and "Color.black.opacity(0.22)" in cover

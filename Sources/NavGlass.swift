@@ -146,7 +146,7 @@ func nativeSystemGlassEffect(interactive: Bool,
                              dark: Bool,
                              clear: Bool = false,
                              tint: UIColor? = nil,
-                             liquid: Bool = false) -> UIVisualEffect {
+                             liquid: Bool = true) -> UIVisualEffect {
     if liquid, #available(iOS 26.0, *) {
         let glass = UIGlassEffect(style: clear ? .clear : .regular)
         glass.isInteractive = interactive
@@ -169,7 +169,7 @@ struct NativeMediaGlassMaterial: UIViewRepresentable {
     var interactive = false
     var clear = false
     var tint: Color? = nil
-    var liquid = false
+    var liquid = true
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -278,7 +278,7 @@ struct NativeMediaGlassSurface: View {
     var clear = false
     var tint: Color? = nil
     var veilStrength: Double = 0.26
-    var liquid = false
+    var liquid = true
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -294,8 +294,9 @@ struct NativeMediaGlassSurface: View {
         return false
     }
 
-    /// Liquid Glass is opt-in for the mall dock only. Every other surface keeps
-    /// the restrained native frosted material without fake highlights.
+    /// Every glass control uses Apple's real Liquid Glass on iOS 26 and newer.
+    /// Older systems use the native UIBlurEffect material; scrolling masks and
+    /// frosted navigation chrome remain separate blur-only surfaces.
     private var materialSurface: some View {
         Group {
             if reduceTransparency {
@@ -687,13 +688,27 @@ struct ScrollActiveGlassMask: View {
                     }
                     LinearGradient(
                         stops: [
-                            .init(color: base.opacity(
-                                activeBaseOpacity ?? (scheme == .dark ? 0.50 : 0.72)
+                            .init(color: (
+                                scheme == .dark
+                                    ? Color(hex: 0x19191B)
+                                    : Color(hex: 0xFAF9F6)
+                            ).opacity(
+                                activeBaseOpacity
+                                    ?? (scheme == .dark ? 0.90 : 0.92)
                             ),
                                   location: 0),
-                            .init(color: base.opacity(scheme == .dark ? 0.24 : 0.42),
-                                  location: 0.64),
-                            .init(color: .clear, location: 1)
+                            .init(color: (
+                                scheme == .dark
+                                    ? Color(hex: 0x171719)
+                                    : Color(hex: 0xF3F1EC)
+                            ).opacity(scheme == .dark ? 0.70 : 0.76),
+                                  location: 0.56),
+                            .init(color: (
+                                scheme == .dark
+                                    ? Color(hex: 0x151517)
+                                    : Color(hex: 0xF2F2F7)
+                            ).opacity(0),
+                                  location: 1)
                         ],
                         startPoint: .top,
                         endPoint: .bottom)

@@ -97,7 +97,13 @@ struct HarmonyLoginView: View {
                     }
                     .padding(.horizontal, 20)
                     .frame(height: 44)
-                    .background(.regularMaterial)
+                    .background {
+                        NativeMediaGlassSurface(
+                            shape: AnyShape(Capsule(style: .continuous)),
+                            interactive: false,
+                            showsEdge: true
+                        )
+                    }
                     .clipShape(Capsule())
                     .shadow(color: .black.opacity(0.12), radius: 16, y: 7)
                 }

@@ -31,10 +31,10 @@ require(
     and "UIBlurEffect(style: dark" in NAV
     and "struct NativeMediaGlassSurface: View" in NAV
     and "var shape: AnyShape = AnyShape(Capsule(style: .continuous))" in NAV
-    and "var liquid = false" in NAV
+    and "var liquid = true" in NAV
     and "glassEffect(" not in NAV
     and "struct NativeMediaGlassCircleBackground" in NAV,
-    "viewer controls must share one native system frosted component",
+    "viewer controls must share one native system glass component",
 )
 legacy_material = NAV[
     NAV.index("private var usesLiquidGlass"):
@@ -48,8 +48,8 @@ require(
     and "UIGlassEffect(" not in legacy_material
     and "LinearGradient(" not in legacy_material
     and "Color(hex: 0x080A0C)" not in legacy_material,
-    "media and general controls stay on native frosted UIBlurEffect while "
-    "only the opt-in mall capsule may request system Liquid Glass",
+    "media and general controls must resolve to native UIGlassEffect on "
+    "iOS 26 and newer while older systems fall back to UIBlurEffect",
 )
 require(
     CORE.count("NativeMediaGlassSurface()") >= 2

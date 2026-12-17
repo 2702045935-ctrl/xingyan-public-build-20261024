@@ -4892,22 +4892,12 @@ private struct MusicPresenceSeal: View {
                 .blur(radius: 12)
                 .drawingGroup()
 
-            Circle()
-                .fill(.ultraThinMaterial)
+            NativeMediaGlassSurface(
+                shape: AnyShape(Circle()),
+                interactive: true,
+                showsEdge: true
+            )
                 .frame(width: 42, height: 42)
-                .overlay {
-                    Circle()
-                        .stroke(
-                            LinearGradient(
-                                colors: [Color.white.opacity(0.58),
-                                         jade.opacity(0.72),
-                                         Color.white.opacity(0.12)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            lineWidth: 0.8
-                        )
-                }
 
             TimelineView(
                 .animation(
@@ -6183,8 +6173,13 @@ public struct MusicPlayingView: View {
                 .padding(18)
                 .frame(width: side, height: side)
                 .background {
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .fill(.ultraThinMaterial)
+                    NativeMediaGlassSurface(
+                        shape: AnyShape(
+                            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        ),
+                        interactive: false,
+                        showsEdge: true
+                    )
                 }
                 .opacity(flipped ? 1 : 0)
                 .rotation3DEffect(.degrees(flipped ? 0 : 90),
@@ -6880,9 +6875,14 @@ public struct MusicPlayingView: View {
                 )
             }
 
-            RoundedRectangle(cornerRadius: corner, style: .continuous)
-                .fill(.ultraThinMaterial)
-                .opacity(scheme == .dark ? 0.38 : 0.44)
+            NativeMediaGlassSurface(
+                shape: AnyShape(
+                    RoundedRectangle(cornerRadius: corner, style: .continuous)
+                ),
+                interactive: false,
+                showsEdge: false,
+                clear: true
+            )
 
             LinearGradient(
                 colors: scheme == .dark
@@ -6964,8 +6964,13 @@ public struct MusicPlayingView: View {
                     .font(.system(size: 12.5, weight: .semibold))
                     .foregroundColor(.white.opacity(0.88))
                     .frame(width: 34, height: 34)
-                    .background(.ultraThinMaterial, in: Circle())
-                    .overlay(Circle().stroke(.white.opacity(0.18), lineWidth: 0.6))
+                    .background {
+                        NativeMediaGlassSurface(
+                            shape: AnyShape(Circle()),
+                            interactive: true,
+                            showsEdge: true
+                        )
+                    }
             }
             .buttonStyle(.plain)
             .padding(12)
