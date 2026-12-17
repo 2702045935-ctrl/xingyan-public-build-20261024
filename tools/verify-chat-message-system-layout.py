@@ -94,7 +94,7 @@ require(
     "name available from the native profile interaction",
 )
 require(
-    CHAT.count("NativeMediaGlassSurface") <= 10
+    CHAT.count("NativeMediaGlassSurface") <= 14
     and "NativeGlassControlMaterial()" in CHAT
     and "ChatMediaCardMetrics.radius" in CHAT,
     "per-row timestamps and media controls must use the lightweight system chrome",
@@ -135,11 +135,14 @@ require(
     and "private func scrollToLatestConversation()" in CHAT
     and "if nativeMessageController.scrollToBottom(animated: true)" in CHAT
     and "scroll.contentSize.height - scroll.bounds.height" in CHAT
-    and 'Image(systemName: "chevron.up")\n                                    .font(.system(size: 14, weight: .semibold))'
+    and 'Image(systemName: "chevron.up")\n                                    .font(.system(size: 15, weight: .semibold))'
     in CHAT
-    and 'Image(systemName: "chevron.down")\n                                            .font(.system(size: 15.5, weight: .semibold))'
+    and 'Image(systemName: "chevron.down")\n                                            .font(.system(size: 15, weight: .semibold))'
     in CHAT
-    and ".xHitExpansion(4)" in CHAT,
+    and "ChatChromeMetrics.floatingControl" in CHAT
+    and "ChatChromeMetrics.hitTarget" in CHAT
+    and ".xHitExpansion(\n                                (ChatChromeMetrics.hitTarget"
+    in CHAT,
     "chat up/down controls must own a rectangular hit area, use the native "
     "timeline first and fall back to direct scroll offsets when needed",
 )

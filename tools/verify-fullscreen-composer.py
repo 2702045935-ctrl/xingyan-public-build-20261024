@@ -39,7 +39,8 @@ require(
     and "private func sendNow(strongHaptic: Bool)" in FIELD
     and "sendDragActive" in FIELD
     and "private var isSendArmed: Bool" in FIELD
-    and "onTapBounce: onTapBounce" in FIELD
+    and "tapBounce.pulse(reduceMotion: reduceMotion)" in FIELD
+    and "ComposerTapBounceModifier(" in FIELD
     and "private var editorShape: RoundedRectangle" in FIELD
     and 'id: "composer-expanded-surface"' in FIELD
     and "isSource: true" in FIELD,

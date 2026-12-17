@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+CHAT_FLAT = " ".join(CHAT.split())
 PANELS = (ROOT / "Sources" / "Panels.swift").read_text(encoding="utf-8")
 FIELD = (ROOT / "Sources" / "ChatComposerField.swift").read_text(
     encoding="utf-8"
@@ -29,7 +30,10 @@ require(
     and "struct ChatEmojiPanelMaterial" in PANELS
     and "liquid: true" in PANELS
     and ".scaleEffect(focused ?" not in COMPOSER
-    and "composerFocusScale * composerSendScale * voiceHoldScale" in COMPOSER
+    and "ComposerTapBounceModifier(" in COMPOSER
+    and "baseScale: composerFocusScale" in COMPOSER
+    and "* composerSendScale" in COMPOSER
+    and "* voiceHoldScale" in COMPOSER
     and "@State private var voiceHoldScale: CGFloat = 1" in CHAT
     and "private func animateVoiceHold(_ pressed: Bool)" in CHAT
     and ".clipShape(composerDockShape)" in COMPOSER
@@ -64,6 +68,16 @@ require(
     and ".overlay(alignment: .top) {\n                    Rectangle()" not in COMPOSER,
     "the floating composer must rebound as one glass surface without a "
     "persistent zoom",
+)
+require(
+    "context.coordinator.syncFirstResponder(view)" in FIELD
+    and "func syncFirstResponder(_ view: UITextView)" in FIELD
+    and "guard !focusSyncScheduled else { return }" in FIELD
+    and "if showPlusDrawer { pendingPlusDrawerAction = nil "
+        "closeComposerPlusDrawer( runPending: false )"
+    in CHAT_FLAT,
+    "tap-to-focus must coalesce first-responder updates and close any open "
+    "attachment drawer before the keyboard transaction begins",
 )
 require(
     ".blendMode(.overlay)" not in CHAT

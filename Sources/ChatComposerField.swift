@@ -4,25 +4,13 @@ import UIKit
 final class ComposerTextView: UITextView {
     var onLayout: (() -> Void)?
     var onTapBounce: (() -> Void)?
-    private var tapBounceRecognizer: UITapGestureRecognizer?
 
-    override func didMoveToWindow() {
-        super.didMoveToWindow()
-        guard window != nil, tapBounceRecognizer == nil else { return }
-        let tap = UITapGestureRecognizer(
-            target: self,
-            action: #selector(handleTapBounce(_:))
-        )
-        tap.cancelsTouchesInView = false
-        tap.delaysTouchesBegan = false
-        tap.delaysTouchesEnded = false
-        tap.delegate = self
-        addGestureRecognizer(tap)
-        tapBounceRecognizer = tap
-    }
-
-    @objc private func handleTapBounce(_ recognizer: UITapGestureRecognizer) {
-        guard recognizer.state == .ended, isUserInteractionEnabled else { return }
+    override func touchesBegan(
+        _ touches: Set<UITouch>,
+        with event: UIEvent?
+    ) {
+        super.touchesBegan(touches, with: event)
+        guard isUserInteractionEnabled else { return }
         onTapBounce?()
     }
 
@@ -50,15 +38,6 @@ final class ComposerTextView: UITextView {
     }
 }
 
-extension ComposerTextView: UIGestureRecognizerDelegate {
-    func gestureRecognizer(
-        _ gestureRecognizer: UIGestureRecognizer,
-        shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
-    ) -> Bool {
-        true
-    }
-}
-
 func chatComposerUIFont(_ size: CGFloat = 17) -> UIFont {
     let scaled = max(9, (size * fontScale * CareMode.scale).rounded())
     return .systemFont(ofSize: scaled, weight: .regular)
@@ -78,6 +57,52 @@ private func composerTypingAttributes(
     ]
 }
 
+final class ComposerTapBounceController: ObservableObject {
+    @Published private(set) var scale: CGFloat = 1
+    private var resetTask: Task<Void, Never>?
+
+    deinit {
+        resetTask?.cancel()
+    }
+
+    func pulse(reduceMotion: Bool) {
+        resetTask?.cancel()
+        guard !reduceMotion else {
+            scale = 1
+            return
+        }
+        withAnimation(.easeOut(duration: 0.045)) {
+            scale = 0.935
+        }
+        resetTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 45_000_000)
+            guard !Task.isCancelled, let self else { return }
+            withAnimation(
+                .interactiveSpring(
+                    response: 0.42,
+                    dampingFraction: 0.28,
+                    blendDuration: 0.015
+                )
+            ) {
+                self.scale = 1
+            }
+        }
+    }
+}
+
+struct ComposerTapBounceModifier: ViewModifier {
+    @ObservedObject var controller: ComposerTapBounceController
+    let baseScale: CGFloat
+    let reduceMotion: Bool
+
+    func body(content: Content) -> some View {
+        content.scaleEffect(
+            baseScale * (reduceMotion ? 1 : controller.scale),
+            anchor: .bottom
+        )
+    }
+}
+
 struct FullScreenComposerView: View {
     @Binding var text: String
     let bridge: ChatComposerBridge
@@ -85,7 +110,6 @@ struct FullScreenComposerView: View {
     let morphNamespace: Namespace.ID
     let onClose: () -> Void
     let onSend: () -> Void
-    let onTapBounce: () -> Void
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -94,6 +118,7 @@ struct FullScreenComposerView: View {
     @State private var chromeTask: Task<Void, Never>?
     @State private var pull = CGFloat.zero
     @State private var sendDragActive = false
+    @State private var tapBounce = ComposerTapBounceController()
 
     private var trimmed: String {
         text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -182,7 +207,9 @@ struct FullScreenComposerView: View {
                 maxHeight: 10_000,
                 onHeightChange: { _ in },
                 onBeginEditing: { revealChrome() },
-                onTapBounce: onTapBounce,
+                onTapBounce: {
+                    tapBounce.pulse(reduceMotion: reduceMotion)
+                },
                 onScroll: handleScroll
             )
                 .padding(.horizontal, 22)
@@ -426,6 +453,13 @@ struct FullScreenComposerView: View {
                     .padding(.top, 10)
 
                 editor
+                    .modifier(
+                        ComposerTapBounceModifier(
+                            controller: tapBounce,
+                            baseScale: 1,
+                            reduceMotion: reduceMotion
+                        )
+                    )
                     .padding(.horizontal, 16)
 
                 footer
@@ -620,17 +654,7 @@ struct ChatComposerTextField: UIViewRepresentable {
             color: textColor
         )
 
-        if focused && !view.isFirstResponder {
-            DispatchQueue.main.async {
-                guard self.focused, !view.isFirstResponder else { return }
-                view.becomeFirstResponder()
-            }
-        } else if !focused && view.isFirstResponder {
-            DispatchQueue.main.async {
-                guard !self.focused, view.isFirstResponder else { return }
-                view.resignFirstResponder()
-            }
-        }
+        context.coordinator.syncFirstResponder(view)
 
         context.coordinator.reportHeight(view)
     }
@@ -638,9 +662,29 @@ struct ChatComposerTextField: UIViewRepresentable {
     final class Coordinator: NSObject, UITextViewDelegate {
         var parent: ChatComposerTextField
         private var lastHeight: CGFloat = 0
+        private var focusSyncScheduled = false
 
         init(parent: ChatComposerTextField) {
             self.parent = parent
+        }
+
+        /// SwiftUI can call `updateUIView` many times during one keyboard
+        /// transition. Coalesce first-responder requests so tap-to-focus can
+        /// never enqueue an unbounded chain of `becomeFirstResponder` calls.
+        func syncFirstResponder(_ view: UITextView) {
+            guard !focusSyncScheduled else { return }
+            focusSyncScheduled = true
+            DispatchQueue.main.async { [weak self, weak view] in
+                guard let self, let view else { return }
+                self.focusSyncScheduled = false
+                if self.parent.focused {
+                    if !view.isFirstResponder {
+                        view.becomeFirstResponder()
+                    }
+                } else if view.isFirstResponder {
+                    view.resignFirstResponder()
+                }
+            }
         }
 
         @objc func textChanged(_ view: UITextView) {

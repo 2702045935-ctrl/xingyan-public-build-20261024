@@ -21,12 +21,12 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "static let runGap: CGFloat = 17" in CHAT
-    and "static let senderChangeGap: CGFloat = 18" in CHAT
+    "static let runGap: CGFloat = 6" in CHAT
+    and "static let senderChangeGap: CGFloat = 14" in CHAT
     and "static let systemGap: CGFloat = 20" in CHAT
     and "static let metadataGap: CGFloat = 4" in CHAT
-    and "static let timeGapTop: CGFloat = 26" in CHAT
-    and "static let timeGapBottom: CGFloat = 20" in CHAT
+    and "static let timeGapTop: CGFloat = 24" in CHAT
+    and "static let timeGapBottom: CGFloat = 18" in CHAT
     and "static let avatarGap: CGFloat = 9" in CHAT
     and "static let outerInset: CGFloat = 16" in CHAT,
     "adjacent messages, sender changes and system rows need one stable rhythm",
@@ -37,8 +37,8 @@ require(
     and "floor(min(available, base * requestedScale))" in SURFACE
     and "static var maxBubbleWidth: CGFloat" in CHAT
     and "UIFontMetrics(forTextStyle: .body)" in CHAT
-    and "let wechatBaseline = min(292, max(220, L.width * 0.68))" in CHAT
-    and "return min(available, max(220, wechatBaseline * requestedScale))" in CHAT
+    and "let baseline = min(324, max(236, L.width * 0.72))" in CHAT
+    and "return min(available, max(220, baseline * requestedScale))" in CHAT
     and "static let cardPadding: CGFloat = 12" in SURFACE
     and "static let cardRadius: CGFloat = 14" in SURFACE
     and ".aspectRatio(1.91, contentMode: .fit)" in CHAT,
@@ -80,7 +80,7 @@ require(
     and "case .file:" in BUBBLE
     and "case .card:" in BUBBLE
     and "let quoteHeight = Self.quoteHeight(" in BUBBLE
-    and "paragraph.paragraphSpacing = 5" in BUBBLE
+    and "let paragraph = ChatFeedMetrics.bodyParagraphStyle" in BUBBLE
     and "normalizedChatParagraphs(expanded)" in CHAT
     and "imageView.frame = bubbleView.bounds" in BUBBLE
     and "mediaMetaLabel.frame = CGRect(" in BUBBLE
@@ -135,7 +135,7 @@ require(
 require(
     "private static func nativeSystemText(" in BUBBLE
     and "let attributed = nativeSystemText(" in BUBBLE
-    and "background: isPat ? resolvedPatSurface : .clear" in BUBBLE
+    and "clearGlass ? .white : resolvedPatSurface" in BUBBLE
     and "([\"邀请\", \"加入了群聊\", \"加入\", \"已成为朋友\"" in BUBBLE
     and "([\"移出\", \"退出\", \"踢出\", \"撤回\"]," in BUBBLE
     and "([\"解散\", \"删除\", \"拉黑\", \"黑名单\"], .systemRed)" in BUBBLE
@@ -207,7 +207,7 @@ require(
 require(
     "private func updateEdgeFade(_ scroll: UIScrollView, active: Bool)" in NATIVE
     and "updateEdgeBlurVisibility(scroll, active: active)" in NATIVE
-    and "private func updateViewportFeather(_ collection: UICollectionView)" in NATIVE
+    and "private func updateViewportFeather(\n            _ collection: UICollectionView,\n            active: Bool,\n            direction: Int\n        )" in NATIVE
     and "edgeFeather.locations = [0, 0.014, 0.07, 0.88, 0.986, 1]" in NATIVE
     and "updateEdgeFade(scrollView, active: active)" in NATIVE
     and "UIAccessibility.isReduceMotionEnabled" in NATIVE

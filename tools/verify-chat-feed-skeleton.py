@@ -5,6 +5,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 CHAT_FLAT = " ".join(CHAT.split())
+BUBBLE = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(
+    encoding="utf-8"
+)
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -17,8 +20,8 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "enum ChatFeedMetrics" in CHAT
-    and "static let runGap: CGFloat = 17" in CHAT
-    and "static let senderChangeGap: CGFloat = 18" in CHAT
+    and "static let runGap: CGFloat = 6" in CHAT
+    and "static let senderChangeGap: CGFloat = 14" in CHAT
     and "static let systemGap: CGFloat = 20" in CHAT
     and "static let metadataGap: CGFloat = 4" in CHAT
     and "static let statusGap: CGFloat = 3" in CHAT
@@ -57,6 +60,22 @@ require(
     and "ChatFeedMetrics.textHorizontalPadding" in CHAT
     and "ChatFeedMetrics.textVerticalPadding" in CHAT,
     "text-like messages must not retain their own padding implementation",
+)
+require(
+    "var bottomGap: CGFloat = ChatFeedMetrics.runGap" in BUBBLE
+    and "let paragraph = ChatFeedMetrics.bodyParagraphStyle" in BUBBLE
+    and ".font: ChatFeedMetrics.bodyFont" in BUBBLE
+    and "ChatFeedMetrics.minimumBubbleHeight" in BUBBLE
+    and "ChatFeedMetrics.senderHeight" in BUBBLE
+    and "ChatFeedMetrics.statusGap" in BUBBLE
+    and "ChatFeedMetrics.quoteImageReserve" in BUBBLE
+    and "ChatFeedMetrics.quoteHorizontalPadding" in BUBBLE
+    and "ChatFeedMetrics.bubbleRadius" in BUBBLE
+    and "ChatFeedMetrics.compactBubbleRadius" in BUBBLE
+    and "ChatFeedMetrics.timeHorizontalPadding" in BUBBLE
+    and "ChatFeedMetrics.timeGapTop" in BUBBLE,
+    "native rows, quote cards, timestamps, status rows and radii must consume "
+    "the shared ChatFeedMetrics scale instead of local literals",
 )
 require(
     "python3 tools/verify-chat-feed-skeleton.py" in WORKFLOW,

@@ -19,17 +19,22 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "private enum ChatComposerMetrics" in CHAT
-    and "static let textFieldMinHeight: CGFloat = 36" in CHAT
-    and "static let controlSide: CGFloat = 34" in CHAT
-    and "static let plusControlSide: CGFloat = 36" in CHAT
+    "private enum ChatChromeMetrics" in CHAT
+    and "static let hitTarget: CGFloat = 44" in CHAT
+    and "static let headerControl: CGFloat = 44" in CHAT
+    and "static let floatingControl: CGFloat = 36" in CHAT
+    and "static let composerVisual: CGFloat = 36" in CHAT
+    and "private enum ChatComposerMetrics" in CHAT
+    and "static let textFieldMinHeight: CGFloat = ChatChromeMetrics.composerVisual" in CHAT
+    and "static let controlSide: CGFloat = ChatChromeMetrics.composerVisual" in CHAT
+    and "static let plusControlSide: CGFloat = ChatChromeMetrics.composerVisual" in CHAT
     and "static let rowSpacing: CGFloat = 8" in CHAT
     and "static let innerHorizontalPadding: CGFloat = 4" in CHAT
     and "static let innerVerticalPadding: CGFloat = 0" in CHAT
     and "static let outerHorizontalPadding: CGFloat = 8" in CHAT
-    and "static let outerVerticalPadding: CGFloat = 6" in CHAT,
-    "the Messages-style composer must use a 36pt input capsule, 36pt "
-    "standalone plus control, 8pt spacing and 6pt outer vertical inset",
+    and "static let outerVerticalPadding: CGFloat = 8" in CHAT,
+    "the Messages-style composer must use the shared 36pt visual control "
+    "size with 44pt hit targets and one 8pt spacing/outer inset grid",
 )
 require(
     "private struct FiveBarVoiceGlyph: View" in CHAT
@@ -64,22 +69,26 @@ require(
     and "composerSendScale = 0.915" in CHAT
     and "dampingFraction: 0.26" in CHAT
     and "response: 0.50" in CHAT
-    and "composerTapScale * composerFocusScale * composerSendScale * voiceHoldScale"
-    in CHAT,
+    and "ComposerTapBounceModifier(" in CHAT
+    and "baseScale: composerFocusScale" in CHAT
+    and "* composerSendScale" in CHAT
+    and "* voiceHoldScale" in CHAT,
     "the whole glass composer must use a short compression and native spring "
     "rebound on focus, blur, voice hold and send",
 )
 require(
-    "@State private var composerTapScale: CGFloat = 1" in CHAT
+    "@State private var composerTapBounce = ComposerTapBounceController()" in CHAT
     and "private func animateComposerTapBounce()" in CHAT
-    and "composerTapScale = 0.935" in CHAT
+    and "composerTapBounce.pulse(reduceMotion: reduceMotion)" in CHAT
     and "response: 0.42" in CHAT
     and "dampingFraction: 0.28" in CHAT
     and "onTapBounce: {" in CHAT
     and "animateComposerTapBounce()" in CHAT
-    and "UITapGestureRecognizer(" in FIELD
-    and "tap.cancelsTouchesInView = false" in FIELD
-    and "shouldRecognizeSimultaneouslyWith" in FIELD
+    and "final class ComposerTapBounceController: ObservableObject" in FIELD
+    and "struct ComposerTapBounceModifier: ViewModifier" in FIELD
+    and "override func touchesBegan(" in FIELD
+    and "super.touchesBegan(touches, with: event)" in FIELD
+    and "UITapGestureRecognizer(" not in FIELD
     and "onTapBounce?()" in FIELD,
     "every tap inside the native text field must retrigger a bounded glass "
     "composer compression and spring without blocking cursor or selection",
@@ -99,8 +108,8 @@ require(
     and "composerPlusControl" in composer_body
     and "NativeMediaGlassSurface(" not in composer_body
     and ".scaleEffect(focused ?" not in composer_body
-    and "composerTapScale * composerFocusScale * composerSendScale * voiceHoldScale"
-    in composer_body
+    and "ComposerTapBounceModifier(" in composer_body
+    and "controller: composerTapBounce" in composer_body
     and "NativeComposerFrostedMaterial()" not in composer_body
     and 'Image(systemName: "arrow.up")' in composer_body
     and "composerDockShape.stroke(" not in composer_body,
@@ -140,15 +149,11 @@ require(
     and ".symbolRenderingMode(.monochrome)" in plus_icon
     and "RemoteImage" not in plus_icon
     and "app.plusButton" not in plus_icon
-    and "private struct NativeSystemGlassPlusButton: UIViewRepresentable" in CHAT
-    and "UIButton.Configuration.glass()" in CHAT
-    and "configuration.cornerStyle = .capsule" in CHAT
-    and "NativeSystemGlassPlusButton(\n                active: showPlusDrawer"
-    in CHAT
-    and "if #available(iOS 26.0, *)" in CHAT,
-    "the standalone plus glyph must use the native SF Symbol plus instead "
-    "of a configurable remote image, and iOS 26 must render the control "
-    "through the native UIButton glass configuration",
+    and "NativePlusPullGestureSurface(" in plus_button
+    and "allowsHitTesting(false)" in plus_button
+    and "ChatEmojiPanelMaterial(" in plus_button,
+    "the standalone plus glyph must use the native SF Symbol plus with a "
+    "native pull gesture surface over the shared glass material",
 )
 require(
     "return .systemFont(ofSize: scaled, weight: .regular)" in FIELD

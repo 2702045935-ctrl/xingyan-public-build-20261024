@@ -136,34 +136,129 @@ enum ChatFeedMetrics {
         )
         let available = max(
             220,
-            L.width - L.msgPad * 2 - avatarSize - avatarGap - 8
+            L.width - outerInset * 2 - avatarSize - avatarGap
         )
-        let wechatBaseline = min(292, max(220, L.width * 0.68))
-        return min(available, max(220, wechatBaseline * requestedScale))
+        let baseline = min(324, max(236, L.width * 0.72))
+        return min(available, max(220, baseline * requestedScale))
     }
-    static let runGap: CGFloat = 17
-    static let senderChangeGap: CGFloat = 18
+    static let runGap: CGFloat = 6
+    static let senderChangeGap: CGFloat = 14
     static let systemGap: CGFloat = 20
+    static let terminalGap: CGFloat = 4
     static let metadataGap: CGFloat = 4
     static let statusGap: CGFloat = 3
-    static let timeGapTop: CGFloat = 26
-    static let timeGapBottom: CGFloat = 20
+    static let statusHeight: CGFloat = 14
+    static let failedStatusHeight: CGFloat = 27
+    static let asrGap: CGFloat = 6
+    static let asrHeight: CGFloat = 48
+    static let selectionSide: CGFloat = 24
+    static let selectionInsetX: CGFloat = 5
+    static let selectionInsetY: CGFloat = 8
+    static let senderNameInset: CGFloat = 3
+    static let senderHeight: CGFloat = 18
+    static let timeGapTop: CGFloat = 24
+    static let timeGapBottom: CGFloat = 18
+    static let timeHorizontalPadding: CGFloat = 10
+    static let timeVerticalPadding: CGFloat = 4
     static let textHorizontalPadding: CGFloat = 13
     static let textVerticalPadding: CGFloat = 10
+    static let minimumBubbleHeight: CGFloat = 41
+    static let bubbleRadius: CGFloat = 18
+    static let compactBubbleRadius: CGFloat = 16
+    static let bubbleContentInset: CGFloat = 13
+    static let quoteHorizontalPadding: CGFloat = 10
+    static let quoteTrailingPadding: CGFloat = 8
+    static let quoteVerticalPadding: CGFloat = 9
+    static let quoteSenderGap: CGFloat = 2
+    static let quoteImageWidth: CGFloat = 46
+    static let quoteImageHeight: CGFloat = 42
+    static let quoteImageTrailingGap: CGFloat = 16
+    static let quoteImageInset: CGFloat = 8
+    static let quoteAccentWidth: CGFloat = 2.6
+    static let quoteAccentInset: CGFloat = 8
+    static let quoteBodyGap: CGFloat = 7
+    static let quoteMinimumHeight: CGFloat = 58
+    static let quoteThumbMinimumHeight: CGFloat = 62
+    static let quoteImageReserve: CGFloat = 62
     static let paragraphLineHeight: CGFloat = 21
     static let paragraphLineSpacing: CGFloat = 0
     static let paragraphSpacing: CGFloat = 5
+
+    static var bodyFont: UIFont {
+        UIFontMetrics(forTextStyle: .body).scaledFont(
+            for: .systemFont(ofSize: 16, weight: .regular)
+        )
+    }
+
+    static var bodyEmphasisFont: UIFont {
+        UIFontMetrics(forTextStyle: .body).scaledFont(
+            for: .systemFont(ofSize: 16, weight: .semibold)
+        )
+    }
+
+    static var senderFont: UIFont {
+        UIFontMetrics(forTextStyle: .caption1).scaledFont(
+            for: .systemFont(ofSize: 12, weight: .medium)
+        )
+    }
+
+    static var timeFont: UIFont {
+        UIFontMetrics(forTextStyle: .caption1).scaledFont(
+            for: .systemFont(ofSize: 12, weight: .medium)
+        )
+    }
+
+    static var quoteSenderFont: UIFont {
+        UIFontMetrics(forTextStyle: .caption1).scaledFont(
+            for: .systemFont(ofSize: 12, weight: .semibold)
+        )
+    }
+
+    static var quoteBodyFont: UIFont {
+        UIFontMetrics(forTextStyle: .footnote).scaledFont(
+            for: .systemFont(ofSize: 12.5, weight: .regular)
+        )
+    }
+
+    static var bodyParagraphStyle: NSParagraphStyle {
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.minimumLineHeight = paragraphLineHeight
+        paragraph.maximumLineHeight = paragraphLineHeight
+        paragraph.lineSpacing = paragraphLineSpacing
+        paragraph.paragraphSpacing = paragraphSpacing
+        paragraph.paragraphSpacingBefore = 0
+        paragraph.hyphenationFactor = 0
+        paragraph.lineBreakMode = .byWordWrapping
+        paragraph.alignment = .natural
+        return paragraph
+    }
+}
+
+/// 聊天页系统级控件尺度：4pt 微调、8pt 间距、16pt 页面边距，
+/// 所有可点击控件的命中区域都不小于 44pt。
+private enum ChatChromeMetrics {
+    static let hitTarget: CGFloat = 44
+    static let headerControl: CGFloat = 44
+    static let headerSpacing: CGFloat = 8
+    static let headerHorizontalInset: CGFloat = 16
+    static let headerCenterMaxWidth: CGFloat = 220
+    static let headerAvatar: CGFloat = 32
+    static let floatingControl: CGFloat = 36
+    static let floatingSpacing: CGFloat = 8
+    static let floatingTrailingInset: CGFloat = 12
+    static let composerVisual: CGFloat = 36
+    static let composerHitExpansion: CGFloat = 4
 }
 
 private enum ChatComposerMetrics {
-    static let textFieldMinHeight: CGFloat = 36
-    static let controlSide: CGFloat = 34
-    static let plusControlSide: CGFloat = 36
+    static let textFieldMinHeight: CGFloat = ChatChromeMetrics.composerVisual
+    static let controlSide: CGFloat = ChatChromeMetrics.composerVisual
+    static let plusControlSide: CGFloat = ChatChromeMetrics.composerVisual
     static let rowSpacing: CGFloat = 8
     static let innerHorizontalPadding: CGFloat = 4
     static let innerVerticalPadding: CGFloat = 0
     static let outerHorizontalPadding: CGFloat = 8
-    static let outerVerticalPadding: CGFloat = 6
+    static let outerVerticalPadding: CGFloat = 8
 }
 
 private func normalizedChatParagraphs(_ raw: String) -> String {
@@ -398,20 +493,12 @@ private final class NativeChatTextCell: UICollectionViewCell {
         )
         let textWidth = max(1, maxBubble
             - ChatFeedMetrics.textHorizontalPadding * 2)
-        let paragraph = NSMutableParagraphStyle()
-        paragraph.lineBreakMode = .byWordWrapping
-        paragraph.minimumLineHeight = ChatFeedMetrics.paragraphLineHeight
-        paragraph.maximumLineHeight = ChatFeedMetrics.paragraphLineHeight
-        paragraph.lineSpacing = ChatFeedMetrics.paragraphLineSpacing
-        paragraph.paragraphSpacing = ChatFeedMetrics.paragraphSpacing
-        paragraph.paragraphSpacingBefore = 0
-        paragraph.hyphenationFactor = 0
-        paragraph.alignment = .natural
+        let paragraph = ChatFeedMetrics.bodyParagraphStyle
         let textRect = (presentation.text as NSString).boundingRect(
             with: CGSize(width: textWidth, height: .greatestFiniteMagnitude),
             options: [.usesLineFragmentOrigin, .usesFontLeading],
             attributes: [
-                .font: pfUIFont(L.chatFontSize),
+                .font: ChatFeedMetrics.bodyFont,
                 .paragraphStyle: paragraph
             ],
             context: nil
@@ -422,12 +509,16 @@ private final class NativeChatTextCell: UICollectionViewCell {
                 + ChatFeedMetrics.textHorizontalPadding * 2)
         )
         let bubbleHeight = max(
-            41,
+            ChatFeedMetrics.minimumBubbleHeight,
             ceil(textRect.height) + ChatFeedMetrics.textVerticalPadding * 2
         )
         let nameHeight: CGFloat = presentation.senderName.isEmpty
             ? 0
-            : ceil(pfUIFont(12, .medium).lineHeight) + ChatFeedMetrics.metadataGap
+            : max(
+                ChatFeedMetrics.senderHeight,
+                ceil(ChatFeedMetrics.senderFont.lineHeight)
+                    + ChatFeedMetrics.metadataGap
+            )
         let contentHeight = nameHeight + bubbleHeight
         let totalHeight = max(avatarSize, contentHeight) + presentation.bottomGap
         let avatarX = presentation.mine
@@ -446,7 +537,7 @@ private final class NativeChatTextCell: UICollectionViewCell {
                 height: avatarSize
             ),
             nameFrame: CGRect(
-                x: bubbleX + 3,
+                x: bubbleX + ChatFeedMetrics.senderNameInset,
                 y: 0,
                 width: max(1, min(maxBubble, bubbleWidth + 90)),
                 height: max(0, nameHeight - ChatFeedMetrics.metadataGap)
@@ -1027,7 +1118,10 @@ private struct FullScreenTextReader: View {
             Image(systemName: symbol)
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(ink)
-                .frame(width: 40, height: 40)
+                .frame(
+                    width: ChatChromeMetrics.headerControl,
+                    height: ChatChromeMetrics.headerControl
+                )
                 .background {
                     NativeMediaGlassSurface(
                         shape: AnyShape(Circle()),
@@ -1244,7 +1338,10 @@ private struct ChatHeaderMoreGlyph: View {
                     .frame(width: 3.4, height: 3.4)
             }
         }
-        .frame(width: 44, height: 44)
+        .frame(
+            width: ChatChromeMetrics.headerControl,
+            height: ChatChromeMetrics.headerControl
+        )
         .contentShape(Rectangle())
         .accessibilityHidden(true)
     }
@@ -1644,8 +1741,7 @@ struct ChatDetailView: View {
     @State private var inputBoxHeight: CGFloat = 39
     @State private var composerFocusScale: CGFloat = 1
     @State private var composerFocusBounceTask: Task<Void, Never>?
-    @State private var composerTapScale: CGFloat = 1
-    @State private var composerTapBounceTask: Task<Void, Never>?
+    @State private var composerTapBounce = ComposerTapBounceController()
     @State private var composerSendScale: CGFloat = 1
     @State private var composerSendBounceTask: Task<Void, Never>?
     @State private var voiceHoldScale: CGFloat = 1
@@ -3021,16 +3117,22 @@ struct ChatDetailView: View {
                navAvatarPath.isEmpty || navAvatarPath.contains("/uploads/group-") {
                 GroupAvatarMosaic(chatId: liveChat.id,
                                   memberIds: liveChat.memberIds ?? [],
-                                  size: 38, radius: 19,
+                                  size: ChatChromeMetrics.headerAvatar,
+                                  radius: ChatChromeMetrics.headerAvatar / 2,
                                   sphereIntensity: 1.45)
             } else {
-                Avatar(path: navAvatarPath, size: 38, radius: 19,
+                Avatar(path: navAvatarPath,
+                       size: ChatChromeMetrics.headerAvatar,
+                       radius: ChatChromeMetrics.headerAvatar / 2,
                        circle: true, group: isGroup,
                        fallbackName: liveChat.title ?? "",
                        sphere: true, sphereIntensity: 1.45)
             }
         }
-        .frame(width: 38, height: 38)
+        .frame(
+            width: ChatChromeMetrics.headerAvatar,
+            height: ChatChromeMetrics.headerAvatar
+        )
         .shadow(color: Color.black.opacity(0.26), radius: 3, y: 1.4)
         .overlay(alignment: .bottomTrailing) {
             if navAvatarOnline {
@@ -3053,7 +3155,10 @@ struct ChatDetailView: View {
             && !loadingAllGroupHistory ? liveGroupMemberCount : 0
         let displayTitle = groupCount > 0 ? "\(title)（\(groupCount)）" : title
 
-        return ChatHeaderNavigationLayout(spacing: 8, centerMaxWidth: 220) {
+        return ChatHeaderNavigationLayout(
+            spacing: ChatChromeMetrics.headerSpacing,
+            centerMaxWidth: ChatChromeMetrics.headerCenterMaxWidth
+        ) {
             if let back = navBackAction {
                 ChatHeaderGlassGroup(
                     lightInk: topBarUsesLightInk,
@@ -3064,7 +3169,10 @@ struct ChatDetailView: View {
                             Image(systemName: "chevron.left")
                                 .font(.system(size: 18.5, weight: .semibold))
                                 .foregroundStyle(adaptiveTopInk)
-                                .frame(width: 44, height: 44)
+                                .frame(
+                                    width: ChatChromeMetrics.headerControl,
+                                    height: ChatChromeMetrics.headerControl
+                                )
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(
@@ -3083,7 +3191,10 @@ struct ChatDetailView: View {
                     }
                 }
             } else {
-                Color.clear.frame(width: 44, height: 44)
+                Color.clear.frame(
+                    width: ChatChromeMetrics.headerControl,
+                    height: ChatChromeMetrics.headerControl
+                )
             }
 
             ChatHeaderGlassGroup(lightInk: topBarUsesLightInk) {
@@ -3092,8 +3203,10 @@ struct ChatDetailView: View {
                 } label: {
                     HStack(spacing: 7) {
                         whatsAppChatAvatar
-                            .scaleEffect(0.84)
-                            .frame(width: 32, height: 32)
+                            .frame(
+                                width: ChatChromeMetrics.headerAvatar,
+                                height: ChatChromeMetrics.headerAvatar
+                            )
 
                         VStack(alignment: .leading, spacing: 0.5) {
                             HStack(alignment: .firstTextBaseline, spacing: 3) {
@@ -3138,7 +3251,7 @@ struct ChatDetailView: View {
                         }
                     }
                     .padding(.horizontal, 8)
-                    .frame(height: 44)
+                    .frame(height: ChatChromeMetrics.headerControl)
                     .contentShape(Capsule())
                 }
                 .buttonStyle(
@@ -3156,7 +3269,10 @@ struct ChatDetailView: View {
                             Image(systemName: "video")
                                 .font(.system(size: 17.5, weight: .medium))
                                 .foregroundStyle(adaptiveTopInk)
-                                .frame(width: 44, height: 44)
+                                .frame(
+                                    width: ChatChromeMetrics.headerControl,
+                                    height: ChatChromeMetrics.headerControl
+                                )
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(
@@ -3170,7 +3286,10 @@ struct ChatDetailView: View {
                             Image(systemName: "phone")
                                 .font(.system(size: 17.5, weight: .medium))
                                 .foregroundStyle(adaptiveTopInk)
-                                .frame(width: 44, height: 44)
+                                .frame(
+                                    width: ChatChromeMetrics.headerControl,
+                                    height: ChatChromeMetrics.headerControl
+                                )
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(
@@ -3223,7 +3342,7 @@ struct ChatDetailView: View {
         }
         .shadow(color: adaptiveTopGlyphShadow, radius: 0.9, x: 0, y: 0.35)
         .frame(maxWidth: .infinity)
-        .padding(.horizontal, 16)
+        .padding(.horizontal, ChatChromeMetrics.headerHorizontalInset)
         .frame(height: L.navH)
         .environment(
             \.colorScheme,
@@ -3250,7 +3369,10 @@ struct ChatDetailView: View {
                         Text(Tr("取消"))
                             .font(pf(15.5))
                             .foregroundColor(adaptiveTopInk)
-                            .frame(width: 52, height: 36)
+                            .frame(
+                                minWidth: 56,
+                                minHeight: ChatChromeMetrics.hitTarget
+                            )
                     }
                     .buttonStyle(XDesignPressStyle())
                 }
@@ -3917,7 +4039,9 @@ struct ChatDetailView: View {
                     Spacer(minLength: 0)
                     HStack {
                         Spacer(minLength: 0)
-                        VStack(spacing: 8) {
+                        VStack(
+                            spacing: ChatChromeMetrics.floatingSpacing
+                        ) {
 
                             Button {
                                 UISelectionFeedbackGenerator().selectionChanged()
@@ -3925,9 +4049,12 @@ struct ChatDetailView: View {
                                 jumpToFirstUnread()
                             } label: {
                                 Image(systemName: "chevron.up")
-                                    .font(.system(size: 14, weight: .semibold))
+                                    .font(.system(size: 15, weight: .semibold))
                                     .foregroundStyle(C.label)
-                                    .frame(width: 34, height: 34)
+                                    .frame(
+                                        width: ChatChromeMetrics.floatingControl,
+                                        height: ChatChromeMetrics.floatingControl
+                                    )
                                     .background {
                                         NativeMediaGlassSurface(
                                             shape: AnyShape(Circle()),
@@ -3937,17 +4064,25 @@ struct ChatDetailView: View {
                                                 ? Color.black.opacity(0.36)
                                                 : nil
                                         )
-                                        .frame(width: 34, height: 34)
+                                        .frame(
+                                            width: ChatChromeMetrics.floatingControl,
+                                            height: ChatChromeMetrics.floatingControl
+                                        )
                                         .shadow(
-                                            color: Color.black.opacity(0.14),
-                                            radius: 7,
+                                            color: Color.black.opacity(
+                                                scheme == .dark ? 0.24 : 0.14
+                                            ),
+                                            radius: 8,
                                             y: 3
                                         )
                                     }
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(XDesignPressStyle())
-                            .xHitExpansion(4)
+                            .xHitExpansion(
+                                (ChatChromeMetrics.hitTarget
+                                    - ChatChromeMetrics.floatingControl) / 2
+                            )
                             .accessibilityLabel(
                                 unreadMessageIds.isEmpty
                                     ? Tr("向上翻一屏")
@@ -3962,9 +4097,12 @@ struct ChatDetailView: View {
                                 } label: {
                                     ZStack(alignment: .topTrailing) {
                                         Image(systemName: "chevron.down")
-                                            .font(.system(size: 15.5, weight: .semibold))
+                                            .font(.system(size: 15, weight: .semibold))
                                             .foregroundStyle(C.label)
-                                            .frame(width: 38, height: 38)
+                                            .frame(
+                                                width: ChatChromeMetrics.floatingControl,
+                                                height: ChatChromeMetrics.floatingControl
+                                            )
                                             .background {
                                                 NativeMediaGlassSurface(
                                                     shape: AnyShape(Circle()),
@@ -3975,8 +4113,12 @@ struct ChatDetailView: View {
                                                         : nil
                                                 )
                                                 .shadow(
-                                                    color: Color.black.opacity(0.18),
-                                                    radius: 9,
+                                                    color: Color.black.opacity(
+                                                        scheme == .dark
+                                                            ? 0.24
+                                                            : 0.14
+                                                    ),
+                                                    radius: 8,
                                                     y: 3
                                                 )
                                             }
@@ -4012,11 +4154,17 @@ struct ChatDetailView: View {
                                                 .offset(x: 6, y: -5)
                                         }
                                     }
-                                    .frame(width: 38, height: 38)
+                                    .frame(
+                                        width: ChatChromeMetrics.floatingControl,
+                                        height: ChatChromeMetrics.floatingControl
+                                    )
                                     .contentShape(Rectangle())
                                 }
                                 .buttonStyle(XDesignPressStyle())
-                                .xHitExpansion(4)
+                                .xHitExpansion(
+                                    (ChatChromeMetrics.hitTarget
+                                        - ChatChromeMetrics.floatingControl) / 2
+                                )
                                 .accessibilityLabel(
                                     unreadHere > 0
                                         ? "\(unreadHere) \(Tr("条新消息"))"
@@ -4024,7 +4172,10 @@ struct ChatDetailView: View {
                                 )
                             }
                         }
-                        .padding(.trailing, 12)
+                        .padding(
+                            .trailing,
+                            ChatChromeMetrics.floatingTrailingInset
+                        )
                         .padding(.bottom, chatFloatingControlBottomInset)
                     }
                 }
@@ -5037,8 +5188,7 @@ struct ChatDetailView: View {
                         tint: Color(hex: 0x2F7FD8),
                         morphNamespace: composerMorph,
                         onClose: { finishFullComposer(sendAfter: false) },
-                        onSend: { finishFullComposer(sendAfter: true) },
-                        onTapBounce: { animateComposerTapBounce() }
+                        onSend: { finishFullComposer(sendAfter: true) }
                     )
                     .zIndex(3)
                 }
@@ -8025,7 +8175,9 @@ struct ChatDetailView: View {
     private func gapAfter(_ message: Message) -> CGFloat {
         guard let i = indexOf(message) else { return ChatFeedMetrics.senderChangeGap }
         guard i + 1 < messages.count else {
-            return outbox.isEmpty ? 4 : ChatFeedMetrics.runGap
+            return outbox.isEmpty
+                ? ChatFeedMetrics.terminalGap
+                : ChatFeedMetrics.runGap
         }
         let next = messages[i + 1]
         if showTime(for: next) { return 0 }
@@ -8091,21 +8243,19 @@ struct ChatDetailView: View {
                 }
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
+                    HStack(spacing: 8) {
                         ForEach(chips) { c in
                             quickChip(c)
-                                .frame(width: 52)
+                                .frame(width: 56)
                         }
                     }
-                    .padding(.horizontal, 2)
+                    .padding(.horizontal, 8)
                 }
             }
         }
-        .padding(.horizontal, 7)
-        .padding(.vertical, 5)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
         .frame(maxWidth: .infinity)
-        .padding(.horizontal, 2)
-        .padding(.vertical, 2)
     }
 
     private var quickChips: [QuickChip] {
@@ -8153,7 +8303,7 @@ struct ChatDetailView: View {
                         : Color.clear,
                         radius: 1.2, x: 0, y: 0.8)
                 .frame(maxWidth: .infinity)
-                .frame(height: 42)
+                .frame(height: ChatChromeMetrics.hitTarget)
                 .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
         .frame(maxWidth: .infinity)
@@ -8833,6 +8983,7 @@ struct ChatDetailView: View {
                                 .background(Circle().fill(Color.black.opacity(0.62)))
                         }
                         .buttonStyle(XDesignPressStyle())
+                        .xHitExpansion(13)
                         .padding(3)
                         .accessibilityLabel(Tr("移除这张照片"))
                     }
@@ -8879,27 +9030,7 @@ struct ChatDetailView: View {
     }
 
     private func animateComposerTapBounce() {
-        composerTapBounceTask?.cancel()
-        guard !reduceMotion else {
-            composerTapScale = 1
-            return
-        }
-        composerTapBounceTask = Task { @MainActor in
-            withAnimation(.easeOut(duration: 0.045)) {
-                composerTapScale = 0.935
-            }
-            try? await Task.sleep(nanoseconds: 45_000_000)
-            guard !Task.isCancelled else { return }
-            withAnimation(
-                .interactiveSpring(
-                    response: 0.42,
-                    dampingFraction: 0.28,
-                    blendDuration: 0.015
-                )
-            ) {
-                composerTapScale = 1
-            }
-        }
+        composerTapBounce.pulse(reduceMotion: reduceMotion)
     }
 
     private func finishFullComposer(sendAfter: Bool) {
@@ -9221,10 +9352,11 @@ struct ChatDetailView: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(XDesignPressStyle())
+                    .xHitExpansion(10)
                 }
                 .padding(.leading, 12)
                 .padding(.trailing, 6)
-                .frame(height: 36)
+                .frame(height: ChatChromeMetrics.hitTarget)
                 .background(ChatTheme.panel)
                 .contentShape(Rectangle())
                 .onTapGesture {
@@ -9550,7 +9682,15 @@ struct ChatDetailView: View {
                                                       inputBoxHeight = height
                                                   }
                                               },
-                                              onBeginEditing: { panel = .none },
+                                              onBeginEditing: {
+                                                  panel = .none
+                                                  if showPlusDrawer {
+                                                      pendingPlusDrawerAction = nil
+                                                      closeComposerPlusDrawer(
+                                                          runPending: false
+                                                      )
+                                                  }
+                                              },
                                               onTapBounce: {
                                                   animateComposerTapBounce()
                                               })
@@ -9758,9 +9898,14 @@ struct ChatDetailView: View {
                     )
                 }
                 .clipShape(composerDockShape)
-                .scaleEffect(
-                    composerTapScale * composerFocusScale * composerSendScale * voiceHoldScale,
-                    anchor: .bottom
+                .modifier(
+                    ComposerTapBounceModifier(
+                        controller: composerTapBounce,
+                        baseScale: composerFocusScale
+                            * composerSendScale
+                            * voiceHoldScale,
+                        reduceMotion: reduceMotion
+                    )
                 )
             }
             .padding(.horizontal, ChatComposerMetrics.outerHorizontalPadding)
@@ -10059,6 +10204,7 @@ struct ChatDetailView: View {
                     )
             }
             .buttonStyle(XDesignPressStyle())
+            .xHitExpansion(10)
             .accessibilityLabel(Tr("取消引用"))
         }
         .padding(.leading, 8)
@@ -13441,7 +13587,10 @@ struct QuoteInspectView: View {
             Image(systemName: symbol)
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(C.label)
-                .frame(width: 40, height: 40)
+                .frame(
+                    width: ChatChromeMetrics.headerControl,
+                    height: ChatChromeMetrics.headerControl
+                )
                 .background {
                     NativeMediaGlassSurface(
                         shape: AnyShape(Circle()),

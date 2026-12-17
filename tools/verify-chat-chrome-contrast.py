@@ -25,7 +25,8 @@ require(
     and "var prominent = false" in CHAT
     and "showsEdge: true,\n                    clear: !prominent" in CHAT
     and "lightInk: topBarUsesLightInk,\n                    prominent: true" in CHAT
-    and "tint: lightInk\n                        ? Color(hex: 0x111813).opacity(0.09)" in CHAT
+    and "tint: scheme == .dark\n                        ? Color.black.opacity(prominent ? 0.36 : 0.29)" in CHAT
+    and "Color(hex: 0x111813).opacity(0.09)" in CHAT
     and "ChatTopGlassBackdrop" not in CHAT
     and "ChatImmersiveEdgeMask" not in CHAT
     and "ChatMaterialGrainOverlay()" not in CHAT,
@@ -86,8 +87,9 @@ header = CHAT.split("private var whatsAppChatHeader: some View", 1)[1].split(
     "private var chatTopNavigation: AnyView", 1
 )[0]
 require(
-    "return ChatHeaderNavigationLayout(spacing: 8, centerMaxWidth: 220)"
-    in header
+    "return ChatHeaderNavigationLayout(" in header
+    and "spacing: ChatChromeMetrics.headerSpacing" in header
+    and "centerMaxWidth: ChatChromeMetrics.headerCenterMaxWidth" in header
     and "private struct ChatHeaderNavigationLayout: Layout" in CHAT
     and "let idealCenterX = (size.width - center.width) / 2" in CHAT
     and "let minimumCenterX = leading.width + spacing" in CHAT

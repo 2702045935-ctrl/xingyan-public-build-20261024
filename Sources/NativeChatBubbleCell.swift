@@ -55,7 +55,7 @@ struct NativeChatBubbleModel {
     var asrText = ""
     var asrBusy = false
     var voicePlaying = false
-    var bottomGap: CGFloat = 17
+    var bottomGap: CGFloat = ChatFeedMetrics.runGap
     var chatRecord = false
     var chatRecordSource = ""
     var groupInvite: GroupInviteCardInfo?
@@ -192,7 +192,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         timeMaterialView.layer.cornerCurve = .continuous
         timeMaterialView.layer.borderWidth = 0.5
 
-        nameLabel.font = .systemFont(ofSize: 12, weight: .medium)
+        nameLabel.font = ChatFeedMetrics.senderFont
         nameLabel.numberOfLines = 0
         nameLabel.lineBreakMode = .byCharWrapping
 
@@ -225,13 +225,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             weight: .bold
         )
         quoteGlyph.isHidden = true
-        quoteSenderLabel.font = UIFontMetrics(forTextStyle: .caption1).scaledFont(
-            for: .systemFont(ofSize: 12, weight: .semibold)
-        )
+        quoteSenderLabel.font = ChatFeedMetrics.quoteSenderFont
         quoteSenderLabel.numberOfLines = 1
-        quoteTextLabel.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(
-            for: .systemFont(ofSize: 12.5, weight: .regular)
-        )
+        quoteTextLabel.font = ChatFeedMetrics.quoteBodyFont
         quoteTextLabel.numberOfLines = 0
         quoteTextLabel.lineBreakMode = .byWordWrapping
         quoteImageView.contentMode = .scaleAspectFill
@@ -364,9 +360,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         cardFooter.addSubview(cardFooterLabel)
         cardFooter.addSubview(cardFooterAction)
         cardFooter.addSubview(cardFooterChevron)
-        titleLabel.font = UIFontMetrics(forTextStyle: .body).scaledFont(
-            for: .systemFont(ofSize: 16, weight: .regular)
-        )
+        titleLabel.font = ChatFeedMetrics.bodyFont
         titleLabel.adjustsFontForContentSizeCategory = true
         titleLabel.numberOfLines = 0
         chatRecordMetaLabel.font = UIFontMetrics(forTextStyle: .caption1)
@@ -581,12 +575,14 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         if previousTraitCollection?.preferredContentSizeCategory
             != traitCollection.preferredContentSizeCategory {
             timeLabel.font = Self.timeFont
-            quoteSenderLabel.font = UIFontMetrics(forTextStyle: .caption1).scaledFont(
-                for: .systemFont(ofSize: 12, weight: .semibold)
-            )
-            quoteTextLabel.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(
-                for: .systemFont(ofSize: 12.5, weight: .regular)
-            )
+            nameLabel.font = ChatFeedMetrics.senderFont
+            quoteSenderLabel.font = ChatFeedMetrics.quoteSenderFont
+            quoteTextLabel.font = ChatFeedMetrics.quoteBodyFont
+            titleLabel.font = ChatFeedMetrics.bodyFont
+            detailLabel.font = UIFontMetrics(forTextStyle: .caption1)
+                .scaledFont(
+                    for: .systemFont(ofSize: 11.5, weight: .regular)
+                )
             setNeedsLayout()
         }
         if previousTraitCollection?.userInterfaceStyle
@@ -806,9 +802,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         titleLabel.text = model.title
         detailLabel.attributedText = nil
         detailLabel.text = model.detail
-        titleLabel.font = UIFontMetrics(forTextStyle: .body).scaledFont(
-            for: .systemFont(ofSize: 16, weight: .regular)
-        )
+        titleLabel.font = ChatFeedMetrics.bodyFont
         titleLabel.numberOfLines = 0
         detailLabel.font = UIFontMetrics(forTextStyle: .caption1).scaledFont(
             for: .systemFont(ofSize: 11.5, weight: .regular)
@@ -1331,7 +1325,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             ? bubbleView.bounds.height / 2
             : (model.style == .card
                 ? (model.chatRecord ? 16 : ChatMessageSurface.cardRadius)
-                : (model.style == .text || model.style == .media ? 18 : 16))
+                : (model.style == .text || model.style == .media
+                    ? ChatFeedMetrics.bubbleRadius
+                    : ChatFeedMetrics.compactBubbleRadius))
         let path = UIBezierPath(
             roundedRect: bubbleView.bounds,
             cornerRadius: min(radius, bubbleView.bounds.height / 2)
@@ -1377,8 +1373,11 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             ]
         }
 
-        let inset: CGFloat = 12
-        let inner = bubbleView.bounds.insetBy(dx: inset, dy: 10)
+        let inset = ChatFeedMetrics.bubbleContentInset
+        let inner = bubbleView.bounds.insetBy(
+            dx: inset,
+            dy: ChatFeedMetrics.textVerticalPadding
+        )
         switch model.style {
         case .text:
             let quoteHeight = Self.quoteHeight(
@@ -1388,18 +1387,23 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             if quoteHeight > 0 {
                 quoteContainer.frame = CGRect(
                     x: inset,
-                    y: 10,
+                    y: ChatFeedMetrics.textVerticalPadding,
                     width: max(1, bubbleView.bounds.width - inset * 2),
                     height: quoteHeight
                 )
                 layoutQuote()
                 bodyTextView.frame = CGRect(
                     x: inset,
-                    y: 10 + quoteHeight + 7,
+                    y: ChatFeedMetrics.textVerticalPadding
+                        + quoteHeight
+                        + ChatFeedMetrics.quoteBodyGap,
                     width: max(1, bubbleView.bounds.width - inset * 2),
                     height: max(
                         1,
-                        bubbleView.bounds.height - 20 - quoteHeight - 7
+                        bubbleView.bounds.height
+                            - ChatFeedMetrics.textVerticalPadding * 2
+                            - quoteHeight
+                            - ChatFeedMetrics.quoteBodyGap
                     )
                 )
             } else {
@@ -1746,40 +1750,56 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         guard bounds.width > 0, bounds.height > 0 else { return }
         quoteAccent.frame = CGRect(
             x: 0,
-            y: 8,
-            width: 2.6,
-            height: max(1, bounds.height - 16)
+            y: ChatFeedMetrics.quoteAccentInset,
+            width: ChatFeedMetrics.quoteAccentWidth,
+            height: max(
+                1,
+                bounds.height - ChatFeedMetrics.quoteAccentInset * 2
+            )
         )
         let imageVisible = !quoteImageView.isHidden
-        let imageWidth: CGFloat = 46
-        let imageHeight: CGFloat = 42
-        let trailingReserve = imageVisible ? imageWidth + 16 : 0
+        let imageWidth = ChatFeedMetrics.quoteImageWidth
+        let imageHeight = ChatFeedMetrics.quoteImageHeight
+        let trailingReserve = imageVisible
+            ? imageWidth + ChatFeedMetrics.quoteImageTrailingGap
+            : 0
         quoteImageView.frame = imageVisible
             ? CGRect(
-                x: bounds.width - imageWidth - 8,
+                x: bounds.width - imageWidth
+                    - ChatFeedMetrics.quoteImageInset,
                 y: (bounds.height - imageHeight) / 2,
                 width: imageWidth,
                 height: imageHeight
             )
             : .zero
         quoteGlyph.frame = .zero
-        let textX: CGFloat = 10
+        let textX = ChatFeedMetrics.quoteHorizontalPadding
         let textWidth = max(
             1,
-            bounds.width - textX - 8 - trailingReserve
+            bounds.width - textX
+                - ChatFeedMetrics.quoteTrailingPadding
+                - trailingReserve
         )
         let senderHeight = ceil(quoteSenderLabel.font.lineHeight)
+        let textY = ChatFeedMetrics.quoteVerticalPadding
+            + senderHeight
+            + ChatFeedMetrics.quoteSenderGap
         quoteSenderLabel.frame = CGRect(
             x: textX,
-            y: 9,
+            y: ChatFeedMetrics.quoteVerticalPadding,
             width: textWidth,
             height: senderHeight
         )
         quoteTextLabel.frame = CGRect(
             x: textX,
-            y: quoteSenderLabel.frame.maxY + 2,
+            y: textY,
             width: textWidth,
-            height: max(1, bounds.height - quoteSenderLabel.frame.maxY - 10)
+            height: max(
+                1,
+                bounds.height
+                    - textY
+                    - ChatFeedMetrics.quoteVerticalPadding
+            )
         )
     }
 
@@ -1800,22 +1820,25 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     }
 
     private static var timeFont: UIFont {
-        UIFontMetrics(forTextStyle: .caption1).scaledFont(
-            for: .systemFont(ofSize: 12, weight: .medium)
-        )
+        ChatFeedMetrics.timeFont
     }
 
     private static func quoteHeight(_ model: NativeChatBubbleModel,
                                     width: CGFloat) -> CGFloat {
         guard let quote = model.quote else { return 0 }
-        let sender = UIFontMetrics(forTextStyle: .caption1).scaledFont(
-            for: .systemFont(ofSize: 12, weight: .semibold)
+        let sender = ChatFeedMetrics.quoteSenderFont
+        let body = ChatFeedMetrics.quoteBodyFont
+        let imageReserve = quote.thumbPath.isEmpty
+            ? 0
+            : ChatFeedMetrics.quoteImageReserve
+        let textWidth = max(
+            80,
+            width
+                - ChatFeedMetrics.bubbleContentInset * 2
+                - ChatFeedMetrics.quoteHorizontalPadding
+                - ChatFeedMetrics.quoteTrailingPadding
+                - imageReserve
         )
-        let body = UIFontMetrics(forTextStyle: .footnote).scaledFont(
-            for: .systemFont(ofSize: 12.5, weight: .regular)
-        )
-        let imageReserve: CGFloat = quote.thumbPath.isEmpty ? 0 : 54
-        let textWidth = max(80, width - 42 - imageReserve)
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineBreakMode = .byWordWrapping
         paragraph.alignment = .natural
@@ -1833,8 +1856,18 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             ],
             context: nil
         )
-        let content = ceil(sender.lineHeight + 2 + rect.height + 18)
-        return max(quote.thumbPath.isEmpty ? 58 : 62, content)
+        let content = ceil(
+            sender.lineHeight
+                + ChatFeedMetrics.quoteSenderGap
+                + rect.height
+                + ChatFeedMetrics.quoteVerticalPadding * 2
+        )
+        return max(
+            quote.thumbPath.isEmpty
+                ? ChatFeedMetrics.quoteMinimumHeight
+                : ChatFeedMetrics.quoteThumbMinimumHeight,
+            content
+        )
     }
 
     private static func timeMetrics() -> (
@@ -1844,16 +1877,14 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         topGap: CGFloat,
         bottomGap: CGFloat
     ) {
-        let metrics = UIFontMetrics(forTextStyle: .caption1)
-        let font = metrics.scaledFont(
-            for: .systemFont(ofSize: 12, weight: .medium)
-        )
+        let font = ChatFeedMetrics.timeFont
         return (
             font,
-            ceil(font.lineHeight) + metrics.scaledValue(for: 8),
-            metrics.scaledValue(for: 10),
-            metrics.scaledValue(for: 26),
-            metrics.scaledValue(for: 20)
+            ceil(font.lineHeight)
+                + ChatFeedMetrics.timeVerticalPadding * 2,
+            ChatFeedMetrics.timeHorizontalPadding,
+            ChatFeedMetrics.timeGapTop,
+            ChatFeedMetrics.timeGapBottom
         )
     }
 
@@ -1914,7 +1945,12 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 systemFrame: systemFrame,
                 bubbleFrame: bubbleFrame,
                 selectionFrame: model.selectionMode
-                    ? CGRect(x: 5, y: 8, width: 24, height: 24)
+                    ? CGRect(
+                        x: ChatFeedMetrics.selectionInsetX,
+                        y: ChatFeedMetrics.selectionInsetY,
+                        width: ChatFeedMetrics.selectionSide,
+                        height: ChatFeedMetrics.selectionSide
+                    )
                     : .zero,
                 statusFrame: .zero,
                 asrFrame: .zero
@@ -1946,7 +1982,12 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 systemFrame: systemFrame,
                 bubbleFrame: .zero,
                 selectionFrame: model.selectionMode
-                    ? CGRect(x: 5, y: 8, width: 24, height: 24)
+                    ? CGRect(
+                        x: ChatFeedMetrics.selectionInsetX,
+                        y: ChatFeedMetrics.selectionInsetY,
+                        width: ChatFeedMetrics.selectionSide,
+                        height: ChatFeedMetrics.selectionSide
+                    )
                     : .zero,
                 statusFrame: .zero,
                 asrFrame: .zero
@@ -1972,32 +2013,27 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                     height: .greatestFiniteMagnitude
                 ),
                 options: [.usesLineFragmentOrigin, .usesFontLeading],
-                attributes: [.font: UIFont.systemFont(
-                    ofSize: 12,
-                    weight: .medium
-                )],
+                attributes: [.font: ChatFeedMetrics.senderFont],
                 context: nil
             )
-            nameHeight = max(18, ceil(measured.height))
+            nameHeight = max(
+                ChatFeedMetrics.senderHeight,
+                ceil(measured.height) + ChatFeedMetrics.metadataGap
+            )
         }
         let bubbleY = y + nameHeight
         let bubbleSize: CGSize
         switch model.style {
         case .text:
-            let paragraph = NSMutableParagraphStyle()
-            paragraph.lineSpacing = 2
-            paragraph.paragraphSpacing = 5
-            paragraph.paragraphSpacingBefore = 0
-            paragraph.hyphenationFactor = 0
-            paragraph.lineBreakMode = .byWordWrapping
+            let paragraph = ChatFeedMetrics.bodyParagraphStyle
             let rect = (model.title as NSString).boundingRect(
-                with: CGSize(width: maxBubble - 24,
+                with: CGSize(
+                    width: maxBubble
+                        - ChatFeedMetrics.textHorizontalPadding * 2,
                              height: .greatestFiniteMagnitude),
                 options: [.usesLineFragmentOrigin, .usesFontLeading],
                 attributes: [
-                    .font: UIFontMetrics(forTextStyle: .body).scaledFont(
-                        for: .systemFont(ofSize: 16, weight: .regular)
-                    ),
+                    .font: ChatFeedMetrics.bodyFont,
                     .paragraphStyle: paragraph
                 ],
                 context: nil
@@ -2005,10 +2041,21 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             let quoteBlock = quoteHeight(model, width: maxBubble)
             let textBubbleWidth = quoteBlock > 0
                 ? maxBubble
-                : min(maxBubble, max(44, ceil(rect.width) + 24))
+                : min(
+                    maxBubble,
+                    max(
+                        44,
+                        ceil(rect.width)
+                            + ChatFeedMetrics.textHorizontalPadding * 2
+                    )
+                )
             bubbleSize = CGSize(
                 width: textBubbleWidth,
-                height: max(40, ceil(rect.height) + 20)
+                height: max(
+                    ChatFeedMetrics.minimumBubbleHeight,
+                    ceil(rect.height)
+                        + ChatFeedMetrics.textVerticalPadding * 2
+                )
                     + (quoteBlock > 0 ? quoteBlock + 7 : 0)
             )
         case .media:
@@ -2074,10 +2121,10 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             height: avatarSide
         )
         let nameFrame = CGRect(
-            x: bubbleX + 2,
+            x: bubbleX + ChatFeedMetrics.senderNameInset,
             y: y,
             width: max(1, nameWidth),
-            height: nameHeight
+            height: max(0, nameHeight - ChatFeedMetrics.metadataGap)
         )
         let bubbleFrame = CGRect(
             x: bubbleX,
@@ -2088,30 +2135,41 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         let hasStatus = !model.deliveryText.isEmpty || model.failed
         let hasASR = !model.asrText.isEmpty || model.asrBusy
         let statusHeight: CGFloat = hasStatus
-            ? (model.failed ? 28 : 15)
+            ? (model.failed
+                ? ChatFeedMetrics.failedStatusHeight
+                : ChatFeedMetrics.statusHeight)
             : 0
-        let asrHeight: CGFloat = hasASR ? 48 : 0
+        let asrHeight: CGFloat = hasASR ? ChatFeedMetrics.asrHeight : 0
+        let statusGap = hasStatus ? ChatFeedMetrics.statusGap : 0
+        let asrGap: CGFloat = hasASR ? ChatFeedMetrics.asrGap : 0
         let statusFrame = hasStatus
             ? CGRect(
                 x: model.mine ? bubbleFrame.minX : bubbleFrame.minX,
-                y: bubbleFrame.maxY + 1,
+                y: bubbleFrame.maxY + statusGap,
                 width: bubbleFrame.width,
-                height: model.failed ? 27 : 14
+                height: statusHeight
             )
             : .zero
         let asrFrame = hasASR
             ? CGRect(
                 x: bubbleFrame.minX,
-                y: bubbleFrame.maxY + statusHeight + 6,
+                y: bubbleFrame.maxY + statusGap
+                    + statusHeight + asrGap,
                 width: bubbleFrame.width,
                 height: asrHeight
             )
             : .zero
         let contentHeight = nameHeight + bubbleSize.height
-            + statusHeight + (hasASR ? asrHeight + 6 : 0)
+            + statusGap + statusHeight
+            + (hasASR ? asrGap + asrHeight : 0)
         let height = max(avatarSide, contentHeight) + model.bottomGap
         let selectionFrame = model.selectionMode
-            ? CGRect(x: 5, y: y + 8, width: 24, height: 24)
+            ? CGRect(
+                x: ChatFeedMetrics.selectionInsetX,
+                y: y + ChatFeedMetrics.selectionInsetY,
+                width: ChatFeedMetrics.selectionSide,
+                height: ChatFeedMetrics.selectionSide
+            )
             : .zero
         return Layout(
             height: ceil(y + height),
@@ -2129,21 +2187,12 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private func nativeBodyText(_ model: NativeChatBubbleModel,
                                 color: UIColor,
                                 linkColor: UIColor) -> NSAttributedString {
-        let baseFont = UIFontMetrics(forTextStyle: .body).scaledFont(
-            for: .systemFont(ofSize: 16, weight: .regular)
-        )
-        let mentionFont = UIFontMetrics(forTextStyle: .body).scaledFont(
-            for: .systemFont(ofSize: 16, weight: .semibold)
-        )
+        let baseFont = ChatFeedMetrics.bodyFont
+        let mentionFont = ChatFeedMetrics.bodyEmphasisFont
         let monoFont = UIFontMetrics(forTextStyle: .body).scaledFont(
             for: .monospacedSystemFont(ofSize: 15, weight: .regular)
         )
-        let paragraph = NSMutableParagraphStyle()
-        paragraph.lineSpacing = 2
-        paragraph.paragraphSpacing = 5
-        paragraph.paragraphSpacingBefore = 0
-        paragraph.hyphenationFactor = 0
-        paragraph.lineBreakMode = .byWordWrapping
+        let paragraph = ChatFeedMetrics.bodyParagraphStyle
         let base: [NSAttributedString.Key: Any] = [
             .font: baseFont,
             .foregroundColor: color,
