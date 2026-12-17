@@ -309,6 +309,8 @@ private struct AccountSidebarPanel: View {
     @ObservedObject private var realtime = Realtime.shared
     @ObservedObject private var musicLibrary = MusicLibrary.shared
     @ObservedObject private var musicPlayer = MusicPlayer.shared
+    @ObservedObject private var chatBg = ChatBgStore.shared
+    @ObservedObject private var chatTheme = ChatThemeStore.shared
 
     let active: Bool
     let onClose: () -> Void
@@ -350,7 +352,14 @@ private struct AccountSidebarPanel: View {
     private var panelTint: Color {
         scheme == .dark
             ? Color.black.opacity(0.42)
-            : Color(hex: 0xF7F6F1).opacity(0.82)
+            : Color(hex: 0xF7F6F1).opacity(0.72)
+    }
+    private var sidebarWallpaperPath: String {
+        let value = effectiveGlobalChatBackground(app.me?.chatBackground)
+        if value.isEmpty || value == "auto" {
+            return effectiveDefaultChatBackground(app.defaultChatBackground)
+        }
+        return normalizedChatBackground(value)
     }
     private var cardFill: Color {
         scheme == .dark
@@ -378,6 +387,25 @@ private struct AccountSidebarPanel: View {
             startPoint: .topLeading,
             endPoint: .bottomTrailing
         )
+    }
+
+    @ViewBuilder
+    private var sidebarWallpaperGhost: some View {
+        let path = sidebarWallpaperPath
+        if let solid = renderedChatBackgroundSolidColor(
+            path,
+            dark: scheme == .dark
+        ) {
+            solid
+        } else if !path.isEmpty {
+            ChatWallpaperEffectImage(
+                path: path,
+                effect: scheme == .dark ? .blackBlur : .whiteBlur,
+                renderSize: CGSize(width: 960, height: 1800)
+            )
+        } else {
+            ChatDefaultWallpaper(preset: chatTheme.selected())
+        }
     }
 
     private var accountLine: String {
@@ -475,14 +503,32 @@ private struct AccountSidebarPanel: View {
         .padding(.top, max(4, L.safeTop))
         .padding(.bottom, max(4, L.safeBottom))
         .background {
-            if scheme == .dark {
-                Color.black
-            } else {
-                ZStack {
+            ZStack {
+                if scheme == .dark {
+                    Color.black
+                } else {
                     NativeGlassHeaderMaterial(forcedDark: false)
-                    Rectangle().fill(panelColorGlow)
-                    panelTint
                 }
+                Rectangle().fill(panelColorGlow)
+                panelTint
+                sidebarWallpaperGhost
+                    .opacity(scheme == .dark ? 0.22 : 0.18)
+                    .saturation(scheme == .dark ? 0.62 : 0.72)
+                    .contrast(scheme == .dark ? 0.92 : 0.94)
+                    .allowsHitTesting(false)
+                LinearGradient(
+                    colors: [
+                        scheme == .dark
+                            ? Color.black.opacity(0.08)
+                            : Color.white.opacity(0.10),
+                        Color.clear,
+                        scheme == .dark
+                            ? Color.black.opacity(0.18)
+                            : Color(hex: 0xE8E5DE).opacity(0.08)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
             }
         }
         .clipShape(AccountSidebarShape())

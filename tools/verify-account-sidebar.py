@@ -112,13 +112,20 @@ require(
     "private struct AccountSidebarFlowLight" not in SIDEBAR
     and ".repeatForever(autoreverses: true)" not in SIDEBAR
     and "NativeMediaGlassSurface(" not in SIDEBAR
-    and "if scheme == .dark {\n                Color.black" in SIDEBAR
+    and "if scheme == .dark {\n                    Color.black" in SIDEBAR
     and "NativeGlassHeaderMaterial(forcedDark: false)" in SIDEBAR
     and "Rectangle().fill(panelColorGlow)" in SIDEBAR
     and "panelTint" in SIDEBAR
+    and "sidebarWallpaperGhost" in SIDEBAR
+    and "ChatWallpaperEffectImage(" in SIDEBAR
+    and "renderSize: CGSize(width: 960, height: 1800)" in SIDEBAR
+    and ".opacity(scheme == .dark ? 0.22 : 0.18)" in SIDEBAR
+    and ".saturation(scheme == .dark ? 0.62 : 0.72)" in SIDEBAR
+    and ".contrast(scheme == .dark ? 0.92 : 0.94)" in SIDEBAR
     and "active: isOpen" in SIDEBAR
     and "level: active ? max(0, app.me?.qqLevel ?? 0) : 0" in SIDEBAR,
-    "dark sidebar must use pure black while light keeps the lightweight material",
+    "the sidebar must keep its black/light material base while embedding the "
+    "global wallpaper as a low-contrast cached depth layer",
 )
 require(
     ".frame(width: 28, height: 28)" in SIDEBAR

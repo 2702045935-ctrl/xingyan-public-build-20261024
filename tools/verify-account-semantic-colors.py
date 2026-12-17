@@ -100,8 +100,11 @@ require(
     "while keeping restrained per-category atmosphere",
 )
 require(
-    "if scheme == .dark {\n                Color.black" in SIDEBAR,
-    "semantic color unification must not change the dark sidebar background",
+    "if scheme == .dark {\n                    Color.black" in SIDEBAR
+    and "sidebarWallpaperGhost" in SIDEBAR
+    and ".saturation(scheme == .dark ? 0.62 : 0.72)" in SIDEBAR,
+    "semantic color unification must keep the dark sidebar base while the "
+    "wallpaper stays a restrained embedded depth layer",
 )
 require(
     "python3 tools/verify-account-semantic-colors.py" in WORKFLOW,
