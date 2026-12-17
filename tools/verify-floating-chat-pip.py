@@ -86,7 +86,7 @@ require(
     and ".accessibilityValue(chat.name)" in FLOATING
     and "proxy.size.height * 0.50" in FLOATING
     and "let halfHeight = proxy.size.height * 0.50" in FLOATING
-    and "let height = min(max(280, halfHeight), 560)" in FLOATING
+    and "let height = min(max(260, halfHeight), max(220, proxy.size.height - 120))" in FLOATING
     and "y: proxy.size.height - size.height / 2" in FLOATING
     and "UnevenRoundedRectangle(" in FLOATING
     and "topLeadingRadius: 28" in FLOATING
@@ -102,6 +102,8 @@ require(
     and "private func expandedMetrics(in proxy: GeometryProxy)" in FLOATING
     and "private func expandedResizeGesture(" in FLOATING
     and "private var expandedGrabber: some View" in FLOATING
+    and "expandedToFull.toggle()" in FLOATING
+    and ".onTapGesture {" in FLOATING
     and "let shouldMinimize = predictedHeight < metrics.half - 90" in FLOATING
     and "expandedToFull = targetFull" in FLOATING
     and "app.minimizeFloatingChat()" in FLOATING

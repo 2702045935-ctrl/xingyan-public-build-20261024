@@ -79,6 +79,20 @@ struct FloatingChatPiP: View {
         return VStack(spacing: 0) {
             expandedGrabber
                 .frame(height: handleHeight)
+                .onTapGesture {
+                    UIImpactFeedbackGenerator(style: .light)
+                        .impactOccurred(intensity: 0.72)
+                    withAnimation(
+                        .interactiveSpring(
+                            response: 0.34,
+                            dampingFraction: 0.86,
+                            blendDuration: 0.04
+                        )
+                    ) {
+                        expandedToFull.toggle()
+                        expandedDragTranslation = 0
+                    }
+                }
             ChatDetailView(
                 chat: chat,
                 initialMessages: app.prefetched[chat.id] ?? [],
@@ -312,13 +326,14 @@ struct FloatingChatPiP: View {
     }
 
     private struct ExpandedMetrics {
+        /// Bottom-half split mode followed by the immersive full-height mode.
         let half: CGFloat
         let full: CGFloat
     }
 
     private func expandedMetrics(in proxy: GeometryProxy) -> ExpandedMetrics {
         let halfHeight = proxy.size.height * 0.50
-        let height = min(max(280, halfHeight), 560)
+        let height = min(max(260, halfHeight), max(220, proxy.size.height - 120))
         let portrait = proxy.size.height >= proxy.size.width
         let topClearance = portrait ? max(56, L.safeTop + 12) : 12
         let maxHeight = min(
