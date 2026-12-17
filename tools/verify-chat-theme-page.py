@@ -103,6 +103,27 @@ require(
     "the liquid-glass theme must be achromatic and fully transparent while "
     "keeping black ink and its own clear fixed-light canvas",
 )
+liquid_scene_start = SCENE.index("private func liquidGlassScene(size: CGSize)")
+liquid_scene_end = SCENE.index(
+    "private func whatsappScene(size: CGSize)",
+    liquid_scene_start,
+)
+liquid_scene = SCENE[liquid_scene_start:liquid_scene_end]
+require(
+    "Color(hex: 0xEDF4F7)" in liquid_scene
+    and "Color(hex: 0xBFDDEB)" in liquid_scene
+    and "private func liquidRibbon(" in SCENE
+    and "private func liquidPane(" in SCENE
+    and "context.drawLayer" in SCENE
+    and "Color(hex: 0xC7E2F0)" in liquid_scene
+    and "Color(hex: 0xD9D7F0)" in liquid_scene
+    and "ChatThemeBackdrop(preset: preset)" in THEME
+    and ".blur(" not in liquid_scene
+    and "TimelineView" not in liquid_scene,
+    "the liquid-glass chat and theme preview must share one static optical "
+    "glass background with transparent ribbons, glass panes and fine specular "
+    "edges, without runtime blur",
+)
 require(
     CHAT.count("return mine\n            ?") >= 5
     and "        mine\n            ? ChatTheme.mineInk" not in CHAT

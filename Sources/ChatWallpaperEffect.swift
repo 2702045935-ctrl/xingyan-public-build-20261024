@@ -226,15 +226,15 @@ struct ChatThemeBackdrop: View {
         }
     }
 
-    /// Achromatic clear-glass scene. The theme always keeps a bright neutral
-    /// canvas because its bubbles and composer both use black ink.
+    /// 无色液态玻璃场景。聊天页和主题预览共用这一张画布：以高明度冷白
+    /// 玻璃为底，叠加低饱和折射带、透明玻璃片和细高光，不启动运行时模糊。
     private func liquidGlassScene(size: CGSize) -> some View {
         ZStack {
             LinearGradient(
                 colors: [
-                    Color(hex: 0xFCFCFB),
-                    Color(hex: 0xF0F3F2),
-                    Color(hex: 0xF7F8F7)
+                    Color(hex: 0xFCFEFE),
+                    Color(hex: 0xEDF4F7),
+                    Color(hex: 0xF8FAFC)
                 ],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
@@ -243,56 +243,282 @@ struct ChatThemeBackdrop: View {
             RadialGradient(
                 colors: [
                     Color.white.opacity(0.94),
-                    Color.white.opacity(0.28),
+                    Color.white.opacity(0.40),
                     Color.clear
                 ],
                 center: UnitPoint(x: 0.16, y: 0.08),
                 startRadius: 2,
-                endRadius: max(size.width, size.height) * 0.72
+                endRadius: max(size.width, size.height) * 0.76
             )
 
             RadialGradient(
                 colors: [
-                    Color(hex: 0xDDE3E1).opacity(0.42),
+                    Color(hex: 0xBFDDEB).opacity(0.30),
                     Color.clear
                 ],
-                center: UnitPoint(x: 0.92, y: 0.82),
+                center: UnitPoint(x: 0.90, y: 0.76),
                 startRadius: 8,
-                endRadius: max(size.width, size.height) * 0.70
+                endRadius: max(size.width, size.height) * 0.74
+            )
+
+            RadialGradient(
+                colors: [
+                    Color(hex: 0xDDDDF2).opacity(0.18),
+                    Color.clear
+                ],
+                center: UnitPoint(x: 0.22, y: 0.54),
+                startRadius: 20,
+                endRadius: max(size.width, size.height) * 0.54
             )
 
             Canvas { context, canvas in
-                for index in 0..<5 {
-                    let width = canvas.width * (0.92 + CGFloat(index) * 0.18)
-                    let height = width * (0.44 + CGFloat(index % 2) * 0.08)
+                let width = canvas.width
+                let height = canvas.height
+                let unit = max(width, height)
+
+                let upperRibbon = Path { path in
+                    path.move(to: CGPoint(x: -0.08 * width,
+                                          y: 0.22 * height))
+                    path.addCurve(
+                        to: CGPoint(x: 0.58 * width,
+                                    y: 0.07 * height),
+                        control1: CGPoint(x: 0.16 * width,
+                                          y: -0.02 * height),
+                        control2: CGPoint(x: 0.43 * width,
+                                          y: 0.17 * height)
+                    )
+                    path.addCurve(
+                        to: CGPoint(x: 1.07 * width,
+                                    y: 0.34 * height),
+                        control1: CGPoint(x: 0.75 * width,
+                                          y: -0.02 * height),
+                        control2: CGPoint(x: 0.94 * width,
+                                          y: 0.18 * height)
+                    )
+                    path.addCurve(
+                        to: CGPoint(x: 0.50 * width,
+                                    y: 0.36 * height),
+                        control1: CGPoint(x: 0.90 * width,
+                                          y: 0.46 * height),
+                        control2: CGPoint(x: 0.72 * width,
+                                          y: 0.29 * height)
+                    )
+                    path.addCurve(
+                        to: CGPoint(x: -0.08 * width,
+                                    y: 0.22 * height),
+                        control1: CGPoint(x: 0.28 * width,
+                                          y: 0.44 * height),
+                        control2: CGPoint(x: 0.16 * width,
+                                          y: 0.36 * height)
+                    )
+                    path.closeSubpath()
+                }
+                liquidRibbon(
+                    upperRibbon,
+                    from: CGPoint(x: 0, y: 0),
+                    to: CGPoint(x: width, y: height * 0.44),
+                    in: &context
+                )
+
+                let lowerRibbon = Path { path in
+                    path.move(to: CGPoint(x: -0.10 * width,
+                                          y: 0.78 * height))
+                    path.addCurve(
+                        to: CGPoint(x: 0.50 * width,
+                                    y: 0.62 * height),
+                        control1: CGPoint(x: 0.15 * width,
+                                          y: 0.94 * height),
+                        control2: CGPoint(x: 0.31 * width,
+                                          y: 0.60 * height)
+                    )
+                    path.addCurve(
+                        to: CGPoint(x: 1.08 * width,
+                                    y: 0.73 * height),
+                        control1: CGPoint(x: 0.68 * width,
+                                          y: 0.65 * height),
+                        control2: CGPoint(x: 0.88 * width,
+                                          y: 0.82 * height)
+                    )
+                    path.addCurve(
+                        to: CGPoint(x: 0.48 * width,
+                                    y: 0.89 * height),
+                        control1: CGPoint(x: 0.90 * width,
+                                          y: 0.88 * height),
+                        control2: CGPoint(x: 0.68 * width,
+                                          y: 0.80 * height)
+                    )
+                    path.addCurve(
+                        to: CGPoint(x: -0.10 * width,
+                                    y: 0.78 * height),
+                        control1: CGPoint(x: 0.24 * width,
+                                          y: 0.99 * height),
+                        control2: CGPoint(x: 0.10 * width,
+                                          y: 0.88 * height)
+                    )
+                    path.closeSubpath()
+                }
+                liquidRibbon(
+                    lowerRibbon,
+                    from: CGPoint(x: width,
+                                  y: height * 0.58),
+                    to: CGPoint(x: 0, y: height),
+                    in: &context
+                )
+
+                liquidPane(
+                    center: CGPoint(x: width * 0.78,
+                                    y: height * 0.22),
+                    size: CGSize(
+                        width: width * 0.36,
+                        height: unit * 0.18
+                    ),
+                    angle: -17,
+                    tint: Color(hex: 0xC7E2F0),
+                    in: &context
+                )
+
+                liquidPane(
+                    center: CGPoint(x: width * 0.20,
+                                    y: height * 0.70),
+                    size: CGSize(
+                        width: width * 0.30,
+                        height: unit * 0.15
+                    ),
+                    angle: 15,
+                    tint: Color(hex: 0xD9D7F0),
+                    in: &context
+                )
+
+                for index in 0..<6 {
+                    let side = unit * (0.34 + CGFloat(index) * 0.075)
                     let rect = CGRect(
-                        x: canvas.width * 0.08 - CGFloat(index) * 34,
-                        y: canvas.height * (0.13 + CGFloat(index) * 0.17),
-                        width: width,
-                        height: height
+                        x: width * 0.55 - side * 0.5
+                            + CGFloat(index % 3) * 18,
+                        y: height * 0.36 - side * 0.42
+                            + CGFloat(index) * 20,
+                        width: side,
+                        height: side
                     )
                     context.stroke(
                         Path(ellipseIn: rect),
                         with: .color(
                             index.isMultiple(of: 2)
-                                ? Color.white.opacity(0.42)
-                                : Color.black.opacity(0.035)
+                                ? Color.white.opacity(0.34)
+                                : Color(hex: 0x78909D).opacity(0.055)
                         ),
-                        lineWidth: index.isMultiple(of: 2) ? 1.1 : 0.72
+                        lineWidth: index.isMultiple(of: 2) ? 0.9 : 0.6
                     )
                 }
             }
+            .allowsHitTesting(false)
 
             LinearGradient(
                 colors: [
-                    Color.white.opacity(0.38),
-                    Color.clear,
-                    Color.black.opacity(0.025)
+                    Color.white.opacity(0.30),
+                    Color.white.opacity(0.04),
+                    Color(hex: 0x708895).opacity(0.025)
                 ],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
+            .allowsHitTesting(false)
+        }
+    }
 
+    private func liquidRibbon(
+        _ path: Path,
+        from startPoint: CGPoint,
+        to endPoint: CGPoint,
+        in context: inout GraphicsContext
+    ) {
+        context.fill(
+            path,
+            with: .linearGradient(
+                Gradient(colors: [
+                    Color.white.opacity(0.66),
+                    Color(hex: 0xD5ECF6).opacity(0.28),
+                    Color.white.opacity(0.08),
+                    Color.clear
+                ]),
+                startPoint: startPoint,
+                endPoint: endPoint
+            )
+        )
+        context.stroke(
+            path,
+            with: .linearGradient(
+                Gradient(colors: [
+                    Color.white.opacity(0.94),
+                    Color.white.opacity(0.24),
+                    Color(hex: 0x78909D).opacity(0.11)
+                ]),
+                startPoint: startPoint,
+                endPoint: endPoint
+            ),
+            lineWidth: 0.9
+        )
+    }
+
+    private func liquidPane(
+        center: CGPoint,
+        size paneSize: CGSize,
+        angle: Double,
+        tint: Color,
+        in context: inout GraphicsContext
+    ) {
+        context.drawLayer { layer in
+            layer.translateBy(x: center.x, y: center.y)
+            layer.rotate(by: .degrees(angle))
+            let rect = CGRect(
+                x: -paneSize.width / 2,
+                y: -paneSize.height / 2,
+                width: paneSize.width,
+                height: paneSize.height
+            )
+            let pane = RoundedRectangle(
+                cornerRadius: min(
+                    paneSize.width,
+                    paneSize.height
+                ) * 0.34,
+                style: .continuous
+            ).path(in: rect)
+            layer.fill(
+                pane,
+                with: .linearGradient(
+                    Gradient(colors: [
+                        Color.white.opacity(0.54),
+                        tint.opacity(0.19),
+                        Color.white.opacity(0.06)
+                    ]),
+                    startPoint: CGPoint(
+                        x: rect.minX,
+                        y: rect.minY
+                    ),
+                    endPoint: CGPoint(
+                        x: rect.maxX,
+                        y: rect.maxY
+                    )
+                )
+            )
+            layer.stroke(
+                pane,
+                with: .linearGradient(
+                    Gradient(colors: [
+                        Color.white.opacity(0.96),
+                        Color.white.opacity(0.24),
+                        Color(hex: 0x6F8793).opacity(0.12)
+                    ]),
+                    startPoint: CGPoint(
+                        x: rect.minX,
+                        y: rect.minY
+                    ),
+                    endPoint: CGPoint(
+                        x: rect.maxX,
+                        y: rect.maxY
+                    )
+                ),
+                lineWidth: 1
+            )
         }
     }
 
