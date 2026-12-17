@@ -47,7 +47,7 @@ require(
     and "maxSide: 2400" in NATIVE_PLUS
     and "onCancel: { dismiss() }" in NATIVE_PLUS
     and "struct PlusDrawerPresentationModifier" in NATIVE_PLUS
-    and ".presentationDetents([.fraction(0.52), .large])" in NATIVE_PLUS
+    and ".presentationDetents([.fraction(0.44), .large])" in NATIVE_PLUS
     and ".presentationDragIndicator(.visible)" in NATIVE_PLUS
     and ".presentationBackground(Color.clear)" in NATIVE_PLUS
     and ".presentationBackgroundInteraction(" in NATIVE_PLUS

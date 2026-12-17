@@ -185,7 +185,7 @@ private struct PlusDrawerPresentationModifier: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 16.4, *) {
             content
-                .presentationDetents([.fraction(0.52), .large])
+                .presentationDetents([.fraction(0.44), .large])
                 .presentationDragIndicator(.visible)
                 .presentationBackground(Color.clear)
                 .presentationBackgroundInteraction(
