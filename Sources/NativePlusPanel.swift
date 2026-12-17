@@ -10,16 +10,19 @@ struct NativePlusPanel: UIViewRepresentable {
     let onLongPress: ((PlusItem) -> Bool)?
 
     static func requiredHeight(for items: [PlusItem]) -> CGFloat {
-        let rows = CGFloat(max(1, Int(ceil(Double(min(items.count, 8)) / 4.0))))
-        let tileHeight = XDesign.Layout.plusTile
-        let tileGap = XDesign.Space.xs
-        let gridPad = XDesign.Space.md
-        let gridGap = XDesign.Space.sm
-        let dotsHeight = L.v(22, 6, 26)
+        let rows = CGFloat(max(
+            1,
+            Int(ceil(
+                Double(min(items.count, 8))
+                    / Double(NativePlusPanelMetrics.columns)
+            ))
+        ))
+        let gridPad = NativePlusPanelMetrics.gridPadding
+        let gridGap = NativePlusPanelMetrics.rowGap
         let needed = gridPad * 2
-            + rows * (tileHeight + tileGap + 28)
+            + rows * NativePlusPanelMetrics.rowHeight
             + max(0, rows - 1) * gridGap
-            + dotsHeight
+            + NativePlusPanelMetrics.dotsHeight
         return max(panelH, needed)
     }
 
@@ -39,6 +42,7 @@ struct NativePlusPanel: UIViewRepresentable {
 /// `ChatPlusPanelMaterial` glass surface.
 struct PlusDrawerSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
     let items: [PlusItem]
     @ObservedObject var store: RecentPhotoStore
     let onTap: (PlusItem) -> Void
@@ -49,25 +53,96 @@ struct PlusDrawerSheet: View {
     var body: some View {
         GeometryReader { proxy in
             let plusHeight = NativePlusPanel.requiredHeight(for: items)
-            VStack(spacing: 0) {
+            let landscape = proxy.size.width > proxy.size.height
+            let topInset: CGFloat = 12
+            let safeBottom = max(0, proxy.safeAreaInsets.bottom)
+            let contentHeight = max(
+                1,
+                proxy.size.height - topInset - safeBottom
+            )
+            let railWidth = min(
+                324,
+                max(248, proxy.size.width * 0.36)
+            )
+            ZStack(
+                alignment: landscape ? .trailing : .bottom
+            ) {
+                // 相册铺满同一张玻璃，缩进只给功能浮层让出触摸区，
+                // 不创建第二个背景，也不产生独立分区。
+                NativePlusAlbumPicker(
+                    onPick: onPickPhoto,
+                    onCancel: { dismiss() }
+                )
+                .frame(
+                    width: proxy.size.width,
+                    height: contentHeight
+                )
+
+                if landscape {
+                    LinearGradient(
+                        stops: [
+                            .init(color: .clear, location: 0),
+                            .init(
+                                color: bottomFade.opacity(0.72),
+                                location: 0.45
+                            ),
+                            .init(
+                                color: bottomFade.opacity(0.96),
+                                location: 1
+                            )
+                        ],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                    .frame(width: railWidth + 46)
+                    .frame(maxHeight: .infinity)
+                    .allowsHitTesting(false)
+                } else {
+                    LinearGradient(
+                        stops: [
+                            .init(color: .clear, location: 0),
+                            .init(
+                                color: bottomFade.opacity(0.72),
+                                location: 0.42
+                            ),
+                            .init(
+                                color: bottomFade.opacity(0.96),
+                                location: 1
+                            )
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .frame(height: plusHeight + 36)
+                    .frame(maxWidth: .infinity)
+                    .allowsHitTesting(false)
+                }
+
                 NativePlusPanel(
                     items: items,
                     onTap: onTap,
                     onLongPress: onLongPress
                 )
-                .frame(height: plusHeight)
-
-                NativePlusAlbumPicker(
-                    onPick: onPickPhoto,
-                    onCancel: { dismiss() }
+                .frame(
+                    width: landscape ? railWidth : nil,
+                    height: landscape ? contentHeight : plusHeight
                 )
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .frame(
+                    maxWidth: landscape ? nil : .infinity,
+                    alignment: landscape ? .trailing : .bottom
+                )
             }
-            .padding(.top, 18)
+            .frame(
+                width: proxy.size.width,
+                height: contentHeight,
+                alignment: landscape ? .trailing : .bottom
+            )
+            .padding(.top, topInset)
+            .padding(.bottom, safeBottom)
             .frame(
                 width: proxy.size.width,
                 height: proxy.size.height,
-                alignment: .top
+                alignment: .center
             )
             .background {
                 ChatPlusPanelMaterial()
@@ -75,6 +150,14 @@ struct PlusDrawerSheet: View {
             }
         }
         .modifier(PlusDrawerPresentationModifier())
+    }
+
+    private var bottomFade: Color {
+        Color(
+            uiColor: scheme == .dark
+                ? .systemBackground
+                : .secondarySystemBackground
+        )
     }
 }
 
@@ -209,16 +292,45 @@ struct NativePlusAlbumPicker: UIViewControllerRepresentable {
     }
 }
 
+private enum NativePlusPanelMetrics {
+    static let columns = 4
+    static let gridPadding = XDesign.Space.xs
+    static let rowGap = XDesign.Space.xs
+    static let rowLabelSpace: CGFloat = 22
+
+    static var rowHeight: CGFloat {
+        XDesign.Layout.plusTile + XDesign.Space.xs + rowLabelSpace
+    }
+
+    static var dotsHeight: CGFloat {
+        L.v(20, 5.6, 24)
+    }
+}
+
 private struct PlusDrawerPresentationModifier: ViewModifier {
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    private var detents: Set<PresentationDetent> {
+        verticalSizeClass == .compact
+            ? [.fraction(0.72), .large]
+            : [.fraction(0.44), .large]
+    }
+
+    private var backgroundInteractionLimit: PresentationDetent {
+        verticalSizeClass == .compact
+            ? .fraction(0.78)
+            : .fraction(0.52)
+    }
+
     @ViewBuilder
     func body(content: Content) -> some View {
         if #available(iOS 16.4, *) {
             content
-                .presentationDetents([.fraction(0.44), .large])
+                .presentationDetents(detents)
                 .presentationDragIndicator(.visible)
                 .presentationBackground(Color.clear)
                 .presentationBackgroundInteraction(
-                    .enabled(upThrough: .fraction(0.52))
+                    .enabled(upThrough: backgroundInteractionLimit)
                 )
                 .presentationCornerRadius(XDesign.Radius.sheet + 2)
         } else {
@@ -232,7 +344,6 @@ private struct PlusDrawerPresentationModifier: ViewModifier {
 final class NativePlusPanelView: UIView, UICollectionViewDataSource, UICollectionViewDelegate {
     private let collectionView: UICollectionView
     private let dots = UIStackView()
-    private let hairline = UIView()
     private var items: [PlusItem] = []
     private var pages: [[PlusItem]] = []
     private var onTap: ((PlusItem) -> Void)?
@@ -272,9 +383,6 @@ final class NativePlusPanelView: UIView, UICollectionViewDataSource, UICollectio
         dots.distribution = .fill
         dots.spacing = L.v(5, 1.6, 7)
         addSubview(dots)
-
-        hairline.backgroundColor = UIColor(C.hairline).withAlphaComponent(0.55)
-        addSubview(hairline)
     }
 
     required init?(coder: NSCoder) {
@@ -293,13 +401,7 @@ final class NativePlusPanelView: UIView, UICollectionViewDataSource, UICollectio
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        hairline.frame = CGRect(
-            x: 18,
-            y: max(0, bounds.height - 0.5),
-            width: max(0, bounds.width - 36),
-            height: 0.5
-        )
-        let dotsHeight = L.v(22, 6, 26)
+        let dotsHeight = NativePlusPanelMetrics.dotsHeight
         collectionView.frame = CGRect(
             x: 0,
             y: 0,
@@ -488,7 +590,7 @@ private final class NativePlusCollectionCell: UICollectionViewCell {
 
 private final class NativePlusPagedGridLayout: UICollectionViewFlowLayout {
     private let itemsPerPage = 8
-    private let columns = 4
+    private let columns = NativePlusPanelMetrics.columns
 
     override init() {
         super.init()
@@ -535,12 +637,10 @@ private final class NativePlusPagedGridLayout: UICollectionViewFlowLayout {
         let attributes = UICollectionViewLayoutAttributes(forCellWith: indexPath)
         let width = max(1, collectionView.bounds.width)
         let count = max(1, collectionView.numberOfItems(inSection: 0))
-        let gridPad = XDesign.Space.md
-        let gridGap = XDesign.Space.sm
-        let rowGap = XDesign.Space.sm
-        let tileGap = XDesign.Space.xs
-        let tileHeight = XDesign.Layout.plusTile
-        let rowHeight = tileHeight + tileGap + 28
+        let gridPad = NativePlusPanelMetrics.gridPadding
+        let gridGap = XDesign.Space.xs
+        let rowGap = NativePlusPanelMetrics.rowGap
+        let rowHeight = NativePlusPanelMetrics.rowHeight
         let rows = max(
             1,
             Int(ceil(Double(min(count, itemsPerPage)) / Double(columns)))
@@ -551,8 +651,13 @@ private final class NativePlusPagedGridLayout: UICollectionViewFlowLayout {
             gridPad,
             (collectionView.bounds.height - contentHeight) / 2
         )
-        let usable = max(1, width - gridPad * 2 - gridGap * 3)
-        let tileWidth = usable / 4
+        let usable = max(
+            1,
+            width
+                - gridPad * 2
+                - gridGap * CGFloat(max(0, columns - 1))
+        )
+        let tileWidth = usable / CGFloat(columns)
         let page = indexPath.item / itemsPerPage
         let local = indexPath.item % itemsPerPage
         let row = local / columns

@@ -51,13 +51,40 @@ require(
     and "picker.view.backgroundColor = .clear" in NATIVE_PLUS
     and "onCancel: { dismiss() }" in NATIVE_PLUS
     and "struct PlusDrawerPresentationModifier" in NATIVE_PLUS
-    and ".presentationDetents([.fraction(0.44), .large])" in NATIVE_PLUS
+    and "private var detents: Set<PresentationDetent>" in NATIVE_PLUS
+    and "[.fraction(0.72), .large]" in NATIVE_PLUS
+    and "[.fraction(0.44), .large]" in NATIVE_PLUS
+    and ".presentationDetents(detents)" in NATIVE_PLUS
     and ".presentationDragIndicator(.visible)" in NATIVE_PLUS
     and ".presentationBackground(Color.clear)" in NATIVE_PLUS
     and ".presentationBackgroundInteraction(" in NATIVE_PLUS
+    and ".enabled(upThrough: backgroundInteractionLimit)" in NATIVE_PLUS
     and "NativePlusPanel(" in NATIVE_PLUS,
     "the plus drawer must reveal Apple's native PHPicker album while preserving "
     "the native pull-up detents and original glass material",
+)
+drawer_start = NATIVE_PLUS.index("struct PlusDrawerSheet: View")
+drawer_end = NATIVE_PLUS.index(
+    "/// System Photos picker embedded beneath",
+    drawer_start,
+)
+drawer = NATIVE_PLUS[drawer_start:drawer_end]
+require(
+    "ZStack(\n                alignment: landscape ? .trailing : .bottom\n            )"
+    in drawer
+    and drawer.index("NativePlusAlbumPicker(")
+    < drawer.index("NativePlusPanel(")
+    and ".padding(.bottom, safeBottom)" in drawer
+    and "LinearGradient(" in drawer
+    and ".allowsHitTesting(false)" in drawer
+    and ".blur(" not in drawer
+    and drawer.count("ChatPlusPanelMaterial()") == 1
+    and "hairline" not in NATIVE_PLUS
+    and "Rectangle()" not in drawer,
+    "the plus drawer must be one continuous glass surface: PHPicker fills the "
+    "canvas while a cheap non-blur gradient joins the attachment grid floating "
+    "over it at the bottom in portrait and on the side in landscape, without "
+    "a second glass surface or split line",
 )
 require(
     "struct ChatPhotoAlbumGrid: View" in RECENT
@@ -89,7 +116,7 @@ require(
     and "final class NativePlusPanelView: UIView, UICollectionViewDataSource, UICollectionViewDelegate" in NATIVE_PLUS
     and "private final class NativePlusPagedGridLayout: UICollectionViewFlowLayout" in NATIVE_PLUS
     and "stride(from: 0, to: max(1, items.count), by: 8)" in NATIVE_PLUS
-    and "let usable = max(1, width - gridPad * 2 - gridGap * 3)" in NATIVE_PLUS
+    and "gridGap * CGFloat(max(0, columns - 1))" in NATIVE_PLUS
     and "box.backgroundColor = .clear" in NATIVE_PLUS
     and "box.layer.cornerCurve = .continuous" in NATIVE_PLUS
     and "let tileSide: CGFloat = 48" in NATIVE_PLUS
@@ -123,7 +150,8 @@ require(
     and "private func refreshPlusPanelConfig() async" in CHAT
     and '.task(id: "plus-panel-\\(chat.id)")' in CHAT
     and "PlusDrawerSheet(\n                items: plusItems" in CHAT
-    and "NativePlusPanel(\n                    items: items," in NATIVE_PLUS,
+    and NATIVE_PLUS.count("NativePlusPanel(") >= 1
+    and "items: items," in NATIVE_PLUS,
     "the plus panel must be prebuilt from local defaults and refreshed in the background",
 )
 require(
