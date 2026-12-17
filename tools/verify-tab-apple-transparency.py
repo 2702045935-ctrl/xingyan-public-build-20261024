@@ -135,10 +135,15 @@ require(
 require(
     ".frame(height: SolidNativeTabBar.standardHeight + L.safeBottom)" in DOCK
     and ".offset(y: L.safeBottom)" not in DOCK
-    and "if rootTabBarVisible {\n                rootTabBar\n                    .zIndex(20)\n            }"
+    and "if rootTabBarVisible {\n"
+        "                rootTabBar\n"
+        "                    .padding(.leading, L.safeLeft)\n"
+        "                    .padding(.trailing, L.safeRight)\n"
+        "                    .zIndex(20)\n"
+        "            }"
     in MAIN
     and ".background(C.pageBg.ignoresSafeArea())\n"
-        "        .ignoresSafeArea(edges: .bottom)\n"
+        "        .ignoresSafeArea(edges: [.horizontal, .bottom])\n"
         "        .overlay(alignment: .top)" in MAIN
     and ".safeAreaInset(edge: .bottom, spacing: 0)" not in MAIN
     and ".clipShape(Capsule(style: .continuous))" not in DOCK

@@ -72,8 +72,11 @@ require(
     and "let side = L.tabIcon" in tab
     and "static let standardHeight: CGFloat = 49" in tab
     and "NativeTabBar.standardHeight + L.safeBottom" in main
-    and "rootTabBar\n                    .zIndex(20)" in main
-    and ".ignoresSafeArea(edges: .bottom)" in main
+    and "rootTabBar\n"
+        "                    .padding(.leading, L.safeLeft)\n"
+        "                    .padding(.trailing, L.safeRight)\n"
+        "                    .zIndex(20)" in main
+    and ".ignoresSafeArea(edges: [.horizontal, .bottom])" in main
     and "context.scaleBy(" in tab
     and "NativeTabDockGlassSurface" in tab
     and "XDesign.Layout.plusTile" in plus

@@ -3275,7 +3275,9 @@ struct MomentsView: View {
                     .transition(.opacity)
             }
         }
-        .background(momentsBackground)
+        .padding(.leading, L.safeLeft)
+        .padding(.trailing, L.safeRight)
+        .background(momentsBackground.ignoresSafeArea(edges: .horizontal))
         .ignoresSafeArea(edges: .top)
         .task(id: pullY > 0 || pulling) {
             await monitorMomentPull()
@@ -4548,6 +4550,8 @@ struct MomentsView: View {
     private var navBar: some View {
         VStack(spacing: 0) {
             momentsNavigationControls
+                .padding(.leading, L.safeLeft)
+                .padding(.trailing, L.safeRight)
 
             MomentTimeCompass(
                 marks: momentTimeMarks,
@@ -4558,10 +4562,12 @@ struct MomentsView: View {
             )
             .padding(
                 .leading,
-                isLandscapeMomentLayout
-                    ? landscapeMomentRailWidth
-                    : 0
+                L.safeLeft
+                    + (isLandscapeMomentLayout
+                        ? landscapeMomentRailWidth
+                        : 0)
             )
+            .padding(.trailing, L.safeRight)
             .frame(height: solid ? MomentTimeCompass.height : 0)
             .clipped()
             .opacity(solid && !momentTimeMarks.isEmpty ? 1 : 0)

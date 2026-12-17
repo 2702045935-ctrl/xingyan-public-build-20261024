@@ -32,7 +32,7 @@ require(
     and "contactsAccessibilityScale" in VIEW
     and "private var contactRowHeight: CGFloat" in VIEW
     and ".frame(height: contactRowHeight)" in VIEW
-    and ".padding(.leading, 68)" in VIEW,
+    and ".padding(.leading, L.safeLeft + 68)" in VIEW,
     "contact rows must use the adaptive 40pt avatar and compact 56pt rhythm",
 )
 require(
@@ -50,7 +50,9 @@ require(
 require(
     "ZStack(alignment: .top)" in VIEW
     and "Color.clear\n                                    .frame(height: contactsHeaderHeight)" in VIEW
-    and "contactsSearchBar\n                                    .padding(.horizontal, 12)" in VIEW
+    and "contactsSearchBar\n"
+        "                                    .padding(.leading, max(12, L.safeLeft + 12))\n"
+        "                                    .padding(.trailing, max(12, L.safeRight + 12))" in VIEW
     and ".safeAreaInset(edge: .top, spacing: 0)" not in VIEW,
     "contacts search must participate in the native list so it scrolls into the mask",
 )
@@ -67,7 +69,7 @@ require(
     "nativeQuickIcon(item, size: utilityIconSize)" in VIEW
     and "40 * min(1.18, contactsAccessibilityScale)" in VIEW
     and ".frame(height: utilityRowHeight)" in VIEW
-    and ".padding(.leading, 69)" in VIEW,
+    and ".padding(.leading, L.safeLeft + 69)" in VIEW,
     "contact utility rows must share the 40pt icon and 69pt text column",
 )
 require(

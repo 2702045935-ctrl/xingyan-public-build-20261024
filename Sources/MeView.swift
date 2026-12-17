@@ -646,7 +646,8 @@ struct MeView: View {
                 landscapeGroupsArea
                     .frame(maxWidth: .infinity, alignment: .top)
             }
-            .padding(.horizontal, 18)
+            .padding(.leading, max(18, L.safeLeft + 18))
+            .padding(.trailing, max(18, L.safeRight + 18))
             .padding(.top, 10)
             .padding(.bottom, L.tabH + L.safeBottom + 20)
         }

@@ -8,6 +8,15 @@ APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
 MAIN = (ROOT / "Sources" / "MainTab.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
+CHAT_ROW = (ROOT / "Sources" / "NativeChatRowCell.swift").read_text(
+    encoding="utf-8"
+)
+CONTACTS = (ROOT / "Sources" / "ContactsView.swift").read_text(
+    encoding="utf-8"
+)
+STRESS_CONTACTS = (
+    ROOT / "Sources" / "NativeStressContactList.swift"
+).read_text(encoding="utf-8")
 WORLD = (ROOT / "Sources" / "StarWorldSystemView.swift").read_text(
     encoding="utf-8"
 )
@@ -82,9 +91,10 @@ require(
     and "PushCenter.setRootLandscape(rootLandscapeActive)" in MAIN
     and ".onChange(of: rootLandscapeSignature)" in MAIN
     and "PushCenter.setRootLandscape(false)" in MAIN
-    and "(tab == 0 || tab == 3 || tab == 4)" in MAIN,
-    "conversation list, world and Me must allow landscape while active at the "
-    "root and keep that capability across their own navigation stacks",
+    and "(tab == 0 || tab == 1 || tab == 3 || tab == 4)" in MAIN,
+    "conversation list, contacts, world and Me must allow landscape while "
+    "active at the root and keep that capability across their own navigation "
+    "stacks",
 )
 require(
     "@State private var landscapeRequesterID = UUID().uuidString" in CHAT
@@ -174,6 +184,39 @@ require(
     "world video playback must resolve live foreground-window side safe "
     "areas, use aspect-fit in landscape, and turn comments into a right-side "
     "iPad panel",
+)
+require(
+    ".ignoresSafeArea(edges: [.horizontal, .bottom])" in MAIN
+    and "rootTabBar\n"
+        "                    .padding(.leading, L.safeLeft)\n"
+        "                    .padding(.trailing, L.safeRight)" in MAIN
+    and ".padding(.leading, L.safeLeft)" in CHATS
+    and ".padding(.trailing, L.safeRight)" in CHATS
+    and ".padding(.leading, max(12, L.safeLeft + 12))" in CHATS
+    and ".padding(.trailing, max(12, L.safeRight + 12))" in CHATS
+    and "override func layoutSubviews()" in CHAT_ROW
+    and "let safe = window?.safeAreaInsets ?? .zero" in CHAT_ROW
+    and "avatarLeadingConstraint?.constant = leading" in CHAT_ROW
+    and "previewTrailingConstraint?.constant = -trailing" in CHAT_ROW
+    and "timeTrailingConstraint?.constant = -trailing" in CHAT_ROW
+    and "dividerLeadingConstraint?.constant = dividerLeading" in CHAT_ROW
+    and ".padding(.leading, max(16, L.safeLeft + 16))" in CONTACTS
+    and ".padding(.trailing, max(16, L.safeRight + 16))" in CONTACTS
+    and ".padding(.trailing, L.safeRight)" in CONTACTS
+    and "override func layoutSubviews()" in STRESS_CONTACTS
+    and "let safe = window?.safeAreaInsets ?? .zero" in STRESS_CONTACTS
+    and "labelLeadingConstraint?.constant = 16 + max(0, safe.left)" in STRESS_CONTACTS
+    and "labelTrailingConstraint?.constant = -12 - max(0, safe.right)" in STRESS_CONTACTS
+    and ".padding(.leading, max(18, L.safeLeft + 18))" in WORLD
+    and ".padding(.trailing, max(18, L.safeRight + 18))" in WORLD
+    and ".padding(.leading, max(18, L.safeLeft + 18))" in ME
+    and ".padding(.trailing, max(18, L.safeRight + 18))" in ME
+    and "L.safeLeft\n"
+        "                    + (isLandscapeMomentLayout" in DISCOVER
+    and ".padding(.trailing, L.safeRight)" in DISCOVER,
+    "landscape chrome must fill the physical viewport while foreground rows "
+    "and controls inset only by the live window safe area; no whole-page "
+    "horizontal gutter is allowed",
 )
 require(
     "let full = L.height" in CHATS

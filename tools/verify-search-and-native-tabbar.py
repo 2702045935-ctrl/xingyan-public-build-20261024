@@ -23,8 +23,10 @@ search_block = CHATS[
     CHATS.index("private var chatsHeaderBackdrop", CHATS.index("private var chatsSearchBar"))
 ]
 require(
-    ".padding(.horizontal, 12)" in search_block,
-    "conversation search field must use the tighter 12pt side inset",
+    ".padding(.leading, max(12, L.safeLeft + 12))" in search_block
+    and ".padding(.trailing, max(12, L.safeRight + 12))" in search_block,
+    "conversation search field must use the tighter 12pt inset beyond the "
+    "live window safe area",
 )
 require(
     "Capsule(style: .continuous)" in search_block
@@ -74,9 +76,14 @@ require(
         TAB.index("struct NativeTabBar", TAB.index("struct SolidNativeTabBar"))
     ]
     and "FloatingNativeTabBar" not in MAIN
-    and "if rootTabBarVisible {\n                rootTabBar\n                    .zIndex(20)\n            }"
+    and "if rootTabBarVisible {\n"
+        "                rootTabBar\n"
+        "                    .padding(.leading, L.safeLeft)\n"
+        "                    .padding(.trailing, L.safeRight)\n"
+        "                    .zIndex(20)\n"
+        "            }"
     in MAIN
-    and ".ignoresSafeArea(edges: .bottom)" in MAIN
+    and ".ignoresSafeArea(edges: [.horizontal, .bottom])" in MAIN
     and "surface: C.tabBg" in MAIN
     and "let surface: Color" in TAB
     and "NativeTabDockGlassSurface(surface: surface)" in TAB

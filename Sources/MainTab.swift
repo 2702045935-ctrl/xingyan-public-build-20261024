@@ -77,7 +77,7 @@ struct MainTabView: View {
     }
 
     private var rootLandscapeActive: Bool {
-        (tab == 0 || tab == 3 || tab == 4)
+        (tab == 0 || tab == 1 || tab == 3 || tab == 4)
             && app.openMiniApp == nil
             && app.scanWebURL == nil
             && app.nearbyDropInvite == nil
@@ -152,12 +152,14 @@ struct MainTabView: View {
             // Liquid Glass samples rows scrolling underneath it, like App Store.
             if rootTabBarVisible {
                 rootTabBar
+                    .padding(.leading, L.safeLeft)
+                    .padding(.trailing, L.safeRight)
                     .zIndex(20)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(C.pageBg.ignoresSafeArea())
-        .ignoresSafeArea(edges: .bottom)
+        .ignoresSafeArea(edges: [.horizontal, .bottom])
         .overlay(alignment: .top) {
             if rootTabBarVisible {
                 StatusBarTapScrollTop()

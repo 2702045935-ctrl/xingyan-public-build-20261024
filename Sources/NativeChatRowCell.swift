@@ -244,6 +244,9 @@ final class NativeChatRowCell: UITableViewCell {
     private var accessibilitySignature = ""
     private var timeMinWidthConstraint: NSLayoutConstraint?
     private var previewTrailingConstraint: NSLayoutConstraint?
+    private var timeTrailingConstraint: NSLayoutConstraint?
+    private var avatarLeadingConstraint: NSLayoutConstraint?
+    private var dividerLeadingConstraint: NSLayoutConstraint?
     private var previewLeadingConstraint: NSLayoutConstraint?
     private var previewStickerLeadingConstraint: NSLayoutConstraint?
     private var unreadWidthConstraint: NSLayoutConstraint?
@@ -264,6 +267,18 @@ final class NativeChatRowCell: UITableViewCell {
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
         setupViews()
+    }
+
+    override func layoutSubviews() {
+        let safe = window?.safeAreaInsets ?? .zero
+        let leading = rowLeading + max(0, safe.left)
+        let trailing = rowTrailing + max(0, safe.right)
+        avatarLeadingConstraint?.constant = leading
+        previewTrailingConstraint?.constant = -trailing
+        timeTrailingConstraint?.constant = -trailing
+        dividerLeadingConstraint?.constant = dividerLeading
+            + max(0, safe.left)
+        super.layoutSubviews()
     }
 
     required init?(coder: NSCoder) {
@@ -718,6 +733,21 @@ final class NativeChatRowCell: UITableViewCell {
             constant: -rowTrailing
         )
         previewTrailingConstraint = previewTrailing
+        let timeTrailing = timeLabel.trailingAnchor.constraint(
+            equalTo: foreground.trailingAnchor,
+            constant: -rowTrailing
+        )
+        timeTrailingConstraint = timeTrailing
+        let avatarLeading = avatarView.leadingAnchor.constraint(
+            equalTo: foreground.leadingAnchor,
+            constant: rowLeading
+        )
+        avatarLeadingConstraint = avatarLeading
+        let dividerLeadingConstraintValue = divider.leadingAnchor.constraint(
+            equalTo: foreground.leadingAnchor,
+            constant: self.dividerLeading
+        )
+        dividerLeadingConstraint = dividerLeadingConstraintValue
         let titleToTime = titleRow.trailingAnchor.constraint(
             equalTo: timeLabel.leadingAnchor,
             constant: -8
@@ -747,8 +777,7 @@ final class NativeChatRowCell: UITableViewCell {
             foreground.topAnchor.constraint(equalTo: contentView.topAnchor),
             foreground.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
 
-            avatarView.leadingAnchor.constraint(equalTo: foreground.leadingAnchor,
-                                               constant: rowLeading),
+            avatarLeading,
             avatarView.centerYAnchor.constraint(equalTo: foreground.centerYAnchor),
             avatarView.widthAnchor.constraint(equalToConstant: avatarSize),
             avatarView.heightAnchor.constraint(equalToConstant: avatarSize),
@@ -776,8 +805,7 @@ final class NativeChatRowCell: UITableViewCell {
             previewLabel.heightAnchor.constraint(greaterThanOrEqualToConstant: 19),
             previewTrailing,
 
-            timeLabel.trailingAnchor.constraint(equalTo: foreground.trailingAnchor,
-                                                constant: -rowTrailing),
+            timeTrailing,
             timeLabel.firstBaselineAnchor.constraint(
                 equalTo: titleLabel.firstBaselineAnchor
             ),
@@ -802,8 +830,7 @@ final class NativeChatRowCell: UITableViewCell {
             unreadBell.widthAnchor.constraint(equalToConstant: 16),
             unreadBell.heightAnchor.constraint(equalToConstant: 16),
 
-            divider.leadingAnchor.constraint(equalTo: foreground.leadingAnchor,
-                                             constant: dividerLeading),
+            dividerLeadingConstraintValue,
             divider.trailingAnchor.constraint(equalTo: foreground.trailingAnchor),
             divider.bottomAnchor.constraint(equalTo: foreground.bottomAnchor),
             divider.heightAnchor.constraint(equalToConstant: 0.5)

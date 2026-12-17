@@ -1618,6 +1618,8 @@ struct ChatsView: View {
                 .frame(minWidth: geo.size.width, alignment: .leading)
             }
         }
+        .padding(.leading, L.safeLeft)
+        .padding(.trailing, L.safeRight)
         .padding(.top, 7)
         .padding(.bottom, 5)
         .frame(height: chatFilterH)
@@ -1994,7 +1996,8 @@ struct ChatsView: View {
                 .frame(width: 44, height: 44)
             }
         }
-        .padding(.horizontal, 12)
+        .padding(.leading, max(12, L.safeLeft + 12))
+        .padding(.trailing, max(12, L.safeRight + 12))
         .frame(maxWidth: .infinity)
         .frame(height: chatsHeaderH)
         .offset(y: -13)
@@ -2054,7 +2057,8 @@ struct ChatsView: View {
         }
         .buttonStyle(ChatSearchPressStyle())
         .accessibilityLabel(Tr("搜索"))
-        .padding(.horizontal, 12)
+        .padding(.leading, max(12, L.safeLeft + 12))
+        .padding(.trailing, max(12, L.safeRight + 12))
         .frame(maxWidth: .infinity)
         .frame(height: chatsSearchH)
         .offset(y: -6)

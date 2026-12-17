@@ -593,7 +593,8 @@ struct StarWorldSystemView: View {
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
         }
-        .padding(.horizontal, 18)
+        .padding(.leading, max(18, L.safeLeft + 18))
+        .padding(.trailing, max(18, L.safeRight + 18))
         .padding(.top, 8)
         .padding(.bottom, max(22, L.safeBottom + 16))
     }

@@ -325,6 +325,8 @@ private final class NativeStressContactHeader: UICollectionReusableView {
     static let reuseIdentifier = "NativeStressContactHeader"
 
     private let label = UILabel()
+    private var labelLeadingConstraint: NSLayoutConstraint?
+    private var labelTrailingConstraint: NSLayoutConstraint?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -333,11 +335,19 @@ private final class NativeStressContactHeader: UICollectionReusableView {
         label.font = pfUIFont(13, .semibold)
         label.textColor = UIColor(C.subLabel)
         addSubview(label)
+        let leading = label.leadingAnchor.constraint(
+            equalTo: leadingAnchor,
+            constant: 16
+        )
+        let trailing = label.trailingAnchor.constraint(
+            lessThanOrEqualTo: trailingAnchor,
+            constant: -12
+        )
+        labelLeadingConstraint = leading
+        labelTrailingConstraint = trailing
         NSLayoutConstraint.activate([
-            label.leadingAnchor.constraint(equalTo: leadingAnchor,
-                                           constant: 16),
-            label.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor,
-                                            constant: -12),
+            leading,
+            trailing,
             label.centerYAnchor.constraint(equalTo: centerYAnchor)
         ])
     }
@@ -348,5 +358,12 @@ private final class NativeStressContactHeader: UICollectionReusableView {
 
     func setTitle(_ title: String) {
         label.text = title
+    }
+
+    override func layoutSubviews() {
+        let safe = window?.safeAreaInsets ?? .zero
+        labelLeadingConstraint?.constant = 16 + max(0, safe.left)
+        labelTrailingConstraint?.constant = -12 - max(0, safe.right)
+        super.layoutSubviews()
     }
 }

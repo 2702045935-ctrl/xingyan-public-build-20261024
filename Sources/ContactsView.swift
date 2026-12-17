@@ -349,7 +349,8 @@ private var funcs: [(String, String, Color, String)] {
                 AnyView(
                     VStack(spacing: 0) {
                         contactsSearchBar
-                            .padding(.horizontal, 12)
+                            .padding(.leading, max(12, L.safeLeft + 12))
+                            .padding(.trailing, max(12, L.safeRight + 12))
                             .padding(.top, 6)
                             .padding(.bottom, 10)
                         funcStrip
@@ -451,7 +452,8 @@ private var funcs: [(String, String, Color, String)] {
                 plusButton
             }
         }
-        .padding(.horizontal, 16)
+        .padding(.leading, max(16, L.safeLeft + 16))
+        .padding(.trailing, max(16, L.safeRight + 16))
         .frame(height: contactsHeaderHeight)
         .offset(y: -16)
     }
@@ -549,7 +551,8 @@ private var funcs: [(String, String, Color, String)] {
                                     .frame(height: contactsHeaderHeight)
 
                                 contactsSearchBar
-                                    .padding(.horizontal, 12)
+                                    .padding(.leading, max(12, L.safeLeft + 12))
+                                    .padding(.trailing, max(12, L.safeRight + 12))
                                     .padding(.top, 6)
                                     .padding(.bottom, 10)
 
@@ -606,7 +609,8 @@ private var funcs: [(String, String, Color, String)] {
                                                  .accessibilityAddTraits(.isHeader)
                                             Spacer(minLength: 0)
                                         }
-                                        .padding(.leading, 16)
+                                        .padding(.leading, max(16, L.safeLeft + 16))
+                                        .padding(.trailing, L.safeRight)
                                         .frame(height: sectionHeaderHeight)
                                         .background(contactsCanvas)
                                         .id("letter-\(section.letter)")
@@ -670,6 +674,7 @@ private var funcs: [(String, String, Color, String)] {
                                      activeContactLetter = letter
                                  }
                              )
+                            .padding(.trailing, L.safeRight)
                             .frame(maxHeight: .infinity, alignment: .center)
                         }
 
@@ -839,7 +844,7 @@ private var funcs: [(String, String, Color, String)] {
                     Rectangle()
                         .fill(contactsRule)
                         .frame(height: 0.5)
-                        .padding(.leading, 69)
+                        .padding(.leading, L.safeLeft + 69)
                 }
             }
         }
@@ -869,8 +874,8 @@ private var funcs: [(String, String, Color, String)] {
                         .background(Capsule().fill(ChatNotificationVisual.color))
                 }
             }
-            .padding(.leading, 16)
-            .padding(.trailing, 18)
+            .padding(.leading, max(16, L.safeLeft + 16))
+            .padding(.trailing, max(18, L.safeRight + 18))
             .frame(height: utilityRowHeight)
             .background(Color.clear)
             .contentShape(Rectangle())
@@ -934,7 +939,8 @@ private var funcs: [(String, String, Color, String)] {
                         .stroke(contactsRule.opacity(0.55), lineWidth: 0.5)
                 }
         }
-        .padding(.horizontal, 12)
+        .padding(.leading, max(12, L.safeLeft + 12))
+        .padding(.trailing, max(12, L.safeRight + 12))
         .padding(.bottom, 8)
     }
 
@@ -1105,15 +1111,15 @@ private var funcs: [(String, String, Color, String)] {
                     .frame(width: 14, height: 14)
             }
         }
-        .padding(.leading, 16)
-        .padding(.trailing, 28)
+        .padding(.leading, max(16, L.safeLeft + 16))
+        .padding(.trailing, max(28, L.safeRight + 28))
         .frame(height: contactRowHeight)
         .background(contactsRowFill)
         .overlay(alignment: .bottom) {
             Rectangle()
                 .fill(contactsRule)
                 .frame(height: 0.5)
-                .padding(.leading, 68)
+                .padding(.leading, L.safeLeft + 68)
         }
         .contentShape(Rectangle())
     }
