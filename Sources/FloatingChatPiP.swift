@@ -10,6 +10,8 @@ struct FloatingChatPiP: View {
     @AppStorage("floatingChat.ny") private var storedY = 0.30
     @AppStorage("floatingChat.anchorVersion") private var anchorVersion = 0
     @State private var dragOffset: CGSize = .zero
+    @State private var expandedToFull = false
+    @State private var expandedDragTranslation: CGFloat = 0
     @Namespace private var pipTransition
 
     private var chat: Chat? {
@@ -39,14 +41,33 @@ struct FloatingChatPiP: View {
                 storedY = 0.26
                 anchorVersion = 2
             }
+            .onChange(of: app.floatingChatExpanded) { expanded in
+                if !expanded {
+                    expandedToFull = false
+                    expandedDragTranslation = 0
+                    dragOffset = .zero
+                }
+            }
+            .onChange(of: app.floatingChat?.id) { _ in
+                expandedToFull = false
+                expandedDragTranslation = 0
+                dragOffset = .zero
+            }
         }
     }
 
     private func expanded(chat: Chat, in proxy: GeometryProxy) -> some View {
-        let size = expandedSize(in: proxy)
-        let center = CGPoint(
-            x: proxy.size.width / 2,
-            y: proxy.size.height - size.height / 2
+        let metrics = expandedMetrics(in: proxy)
+        let baseHeight = expandedToFull ? metrics.full : metrics.half
+        let liveHeight = min(
+            metrics.full,
+            max(140, baseHeight - expandedDragTranslation)
+        )
+        let handleHeight: CGFloat = 22
+        let contentHeight = max(120, liveHeight - handleHeight)
+        let size = CGSize(
+            width: min(proxy.size.width, 520),
+            height: liveHeight
         )
         let shape = UnevenRoundedRectangle(
             topLeadingRadius: 28,
@@ -55,13 +76,18 @@ struct FloatingChatPiP: View {
             topTrailingRadius: 28,
             style: .continuous
         )
-        return ChatDetailView(
-            chat: chat,
-            initialMessages: app.prefetched[chat.id] ?? [],
-            onFloatingBack: { app.closeFloatingChat() }
-        )
-        .environmentObject(app)
-        .preferredColorScheme(app.preferredScheme)
+        return VStack(spacing: 0) {
+            expandedGrabber
+                .frame(height: handleHeight)
+            ChatDetailView(
+                chat: chat,
+                initialMessages: app.prefetched[chat.id] ?? [],
+                onFloatingBack: { app.closeFloatingChat() }
+            )
+            .environmentObject(app)
+            .preferredColorScheme(app.preferredScheme)
+            .frame(width: size.width, height: contentHeight)
+        }
         .frame(width: size.width, height: size.height)
         .background(defaultChatCanvasColor())
         .clipShape(shape)
@@ -79,43 +105,85 @@ struct FloatingChatPiP: View {
         )
         .matchedGeometryEffect(id: "floating-chat-pip", in: pipTransition)
         .position(
-            x: center.x + dragOffset.width,
-            y: center.y + dragOffset.height
+            x: proxy.size.width / 2,
+            y: proxy.size.height - size.height / 2
         )
         .simultaneousGesture(
-            DragGesture(minimumDistance: 16)
-                .onChanged { value in
-                    guard value.startLocation.y < 92 else { return }
-                    guard abs(value.translation.height)
-                            >= abs(value.translation.width) else { return }
-                    dragOffset = CGSize(
-                        width: 0,
-                        height: max(0, value.translation.height)
-                    )
-                }
-                .onEnded { value in
-                    guard value.startLocation.y < 92 else {
-                        dragOffset = .zero
-                        return
-                    }
-                    if value.translation.height > 74,
-                       abs(value.translation.height) > abs(value.translation.width) {
-                        dragOffset = .zero
-                        app.minimizeFloatingChat()
-                    } else {
-                        withAnimation(
-                            .interactiveSpring(
-                                response: 0.30,
-                                dampingFraction: 0.84,
-                                blendDuration: 0.04
-                            )
-                        ) {
-                            dragOffset = .zero
-                        }
-                    }
-                }
+            expandedResizeGesture(
+                metrics: metrics,
+                baseHeight: baseHeight
+            )
         )
         .accessibilityLabel(Tr("悬浮会话"))
+    }
+
+    private var expandedGrabber: some View {
+        ZStack {
+            Capsule(style: .continuous)
+                .fill(Color.primary.opacity(0.24))
+                .frame(width: 38, height: 5)
+        }
+        .frame(maxWidth: .infinity)
+        .contentShape(Rectangle())
+        .accessibilityHidden(true)
+    }
+
+    private func expandedResizeGesture(
+        metrics: ExpandedMetrics,
+        baseHeight: CGFloat
+    ) -> some Gesture {
+        DragGesture(minimumDistance: 14)
+            .onChanged { value in
+                guard value.startLocation.y < 92,
+                      abs(value.translation.height)
+                        >= abs(value.translation.width) else { return }
+                expandedDragTranslation = value.translation.height
+            }
+            .onEnded { value in
+                guard value.startLocation.y < 92,
+                      abs(value.translation.height)
+                        >= abs(value.translation.width) else {
+                    expandedDragTranslation = 0
+                    return
+                }
+                let predictedHeight = baseHeight - value.predictedEndTranslation.height
+                let midpoint = (metrics.half + metrics.full) / 2
+                let shouldMinimize = predictedHeight < metrics.half - 90
+                    || (baseHeight <= metrics.half + 1
+                        && value.translation.height > 110
+                        && value.predictedEndTranslation.height > 160)
+                if shouldMinimize {
+                    expandedDragTranslation = 0
+                    withAnimation(
+                        .interactiveSpring(
+                            response: 0.30,
+                            dampingFraction: 0.88
+                        )
+                    ) {
+                        expandedToFull = false
+                    }
+                    UIImpactFeedbackGenerator(style: .soft)
+                        .impactOccurred(intensity: 0.72)
+                    app.minimizeFloatingChat()
+                    return
+                }
+                let targetFull = predictedHeight > midpoint
+                let detentChanged = targetFull != expandedToFull
+                if detentChanged {
+                    UIImpactFeedbackGenerator(style: .light)
+                        .impactOccurred(intensity: 0.72)
+                }
+                withAnimation(
+                    .interactiveSpring(
+                        response: 0.34,
+                        dampingFraction: 0.86,
+                        blendDuration: 0.04
+                    )
+                ) {
+                    expandedToFull = targetFull
+                    expandedDragTranslation = 0
+                }
+            }
     }
 
     private func minimized(chat: Chat, in proxy: GeometryProxy) -> some View {
@@ -243,11 +311,21 @@ struct FloatingChatPiP: View {
         .accessibilityValue(chat.name)
     }
 
-    private func expandedSize(in proxy: GeometryProxy) -> CGSize {
-        let width = min(proxy.size.width, 520)
+    private struct ExpandedMetrics {
+        let half: CGFloat
+        let full: CGFloat
+    }
+
+    private func expandedMetrics(in proxy: GeometryProxy) -> ExpandedMetrics {
         let halfHeight = proxy.size.height * 0.50
         let height = min(max(280, halfHeight), 560)
-        return CGSize(width: width, height: height)
+        let portrait = proxy.size.height >= proxy.size.width
+        let topClearance = portrait ? max(56, L.safeTop + 12) : 12
+        let maxHeight = min(
+            840,
+            max(height, proxy.size.height - topClearance)
+        )
+        return ExpandedMetrics(half: height, full: maxHeight)
     }
 
     private func resolvedCenter(

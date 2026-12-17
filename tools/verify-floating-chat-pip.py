@@ -97,6 +97,19 @@ require(
     "with rounded top corners and a flush bottom edge",
 )
 require(
+    "@State private var expandedToFull = false" in FLOATING
+    and "@State private var expandedDragTranslation: CGFloat = 0" in FLOATING
+    and "private func expandedMetrics(in proxy: GeometryProxy)" in FLOATING
+    and "private func expandedResizeGesture(" in FLOATING
+    and "private var expandedGrabber: some View" in FLOATING
+    and "let shouldMinimize = predictedHeight < metrics.half - 90" in FLOATING
+    and "expandedToFull = targetFull" in FLOATING
+    and "app.minimizeFloatingChat()" in FLOATING
+    and "Capsule(style: .continuous)" in FLOATING,
+    "notification PiP must drag between half and full detents and pull down "
+    "to minimize like the aggregate drawer",
+)
+require(
     "if let cached = app.chats.first(where: { $0.id == chatId })" in MAIN
     and "app.presentFloatingChat(cached)\n                    return" in MAIN
     and MAIN.index("app.presentFloatingChat(cached)")
