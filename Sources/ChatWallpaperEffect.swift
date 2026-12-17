@@ -226,15 +226,16 @@ struct ChatThemeBackdrop: View {
         }
     }
 
-    /// 无色液态玻璃场景。聊天页和主题预览共用这一张画布：以高明度冷白
-    /// 玻璃为底，叠加低饱和折射带、透明玻璃片和细高光，不启动运行时模糊。
+    /// 无色液态玻璃场景。聊天页和主题预览共用这一张画布：保持高明度
+    /// 冷白底，但让折射带、玻璃片和边缘高光有足够明暗差，透明气泡才会
+    /// 真正“透”出背后的纹理；全程静态绘制，不启动运行时模糊。
     private func liquidGlassScene(size: CGSize) -> some View {
         ZStack {
             LinearGradient(
                 colors: [
-                    Color(hex: 0xFCFEFE),
-                    Color(hex: 0xDCEAF1),
-                    Color(hex: 0xF8FAFC)
+                    Color(hex: 0xF9FCFD),
+                    Color(hex: 0xCDE4EE),
+                    Color(hex: 0xF1F7FA)
                 ],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
@@ -242,8 +243,8 @@ struct ChatThemeBackdrop: View {
 
             RadialGradient(
                 colors: [
-                    Color.white.opacity(0.94),
-                    Color.white.opacity(0.40),
+                    Color.white.opacity(0.72),
+                    Color.white.opacity(0.24),
                     Color.clear
                 ],
                 center: UnitPoint(x: 0.16, y: 0.08),
@@ -253,7 +254,7 @@ struct ChatThemeBackdrop: View {
 
             RadialGradient(
                 colors: [
-                    Color(hex: 0xA9CFDF).opacity(0.44),
+                    Color(hex: 0x7FC4DC).opacity(0.42),
                     Color.clear
                 ],
                 center: UnitPoint(x: 0.90, y: 0.76),
@@ -263,7 +264,7 @@ struct ChatThemeBackdrop: View {
 
             RadialGradient(
                 colors: [
-                    Color(hex: 0xC9C7E8).opacity(0.28),
+                    Color(hex: 0xB9B5EC).opacity(0.30),
                     Color.clear
                 ],
                 center: UnitPoint(x: 0.22, y: 0.54),
@@ -317,7 +318,7 @@ struct ChatThemeBackdrop: View {
                     upperRibbon,
                     from: CGPoint(x: 0, y: 0),
                     to: CGPoint(x: width, y: height * 0.44),
-                    tint: Color(hex: 0xB8DDEB),
+                    tint: Color(hex: 0x8ACCE3),
                     in: &context
                 )
 
@@ -363,7 +364,7 @@ struct ChatThemeBackdrop: View {
                     from: CGPoint(x: width,
                                   y: height * 0.58),
                     to: CGPoint(x: 0, y: height),
-                    tint: Color(hex: 0xCFC9EA),
+                    tint: Color(hex: 0xB9B2EA),
                     in: &context
                 )
 
@@ -375,7 +376,7 @@ struct ChatThemeBackdrop: View {
                         height: unit * 0.18
                     ),
                     angle: -17,
-                    tint: Color(hex: 0xA9D2E6),
+                    tint: Color(hex: 0x82C8E2),
                     in: &context
                 )
 
@@ -387,7 +388,7 @@ struct ChatThemeBackdrop: View {
                         height: unit * 0.15
                     ),
                     angle: 15,
-                    tint: Color(hex: 0xC4C0E5),
+                    tint: Color(hex: 0xB2A9E8),
                     in: &context
                 )
 
@@ -405,8 +406,8 @@ struct ChatThemeBackdrop: View {
                         Path(ellipseIn: rect),
                         with: .color(
                             index.isMultiple(of: 2)
-                                ? Color.white.opacity(0.44)
-                                : Color(hex: 0x6F8996).opacity(0.085)
+                                ? Color.white.opacity(0.52)
+                                : Color(hex: 0x4F778A).opacity(0.11)
                         ),
                         lineWidth: index.isMultiple(of: 2) ? 0.9 : 0.6
                     )
@@ -416,9 +417,9 @@ struct ChatThemeBackdrop: View {
 
             LinearGradient(
                 colors: [
-                    Color.white.opacity(0.30),
-                    Color.white.opacity(0.04),
-                    Color(hex: 0x708895).opacity(0.025)
+                    Color.white.opacity(0.14),
+                    Color.white.opacity(0.02),
+                    Color(hex: 0x5E7E8D).opacity(0.03)
                 ],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
@@ -1417,9 +1418,9 @@ final class ChatWallpaperEffectRenderer {
         }
         guard let input = CIImage(image: cropped) else { return nil }
 
-        // 只做一次预处理的柔化，让复杂壁纸变成低频玻璃衬底，而不是在
-        // 聊天时持续采样或给每一条消息重复加模糊。
-        let radius = max(8, min(18, target.width * 0.012))
+        // 只做一次轻度预处理：保留壁纸的纹理与折射层次，避免把任意
+        // 图片压成一层发灰的奶白底；聊天时不再做任何运行时模糊。
+        let radius = max(4, min(10, target.width * 0.0075))
         let softened = input
             .clampedToExtent()
             .applyingFilter("CIGaussianBlur", parameters: [
@@ -1429,23 +1430,23 @@ final class ChatWallpaperEffectRenderer {
         let neutral = softened.applyingFilter(
             "CIColorControls",
             parameters: [
-                kCIInputSaturationKey: 0.30,
-                kCIInputContrastKey: 0.88,
-                kCIInputBrightnessKey: 0.04
+                kCIInputSaturationKey: 0.52,
+                kCIInputContrastKey: 0.94,
+                kCIInputBrightnessKey: 0.02
             ]
         )
 
-        // 压到约 62%–98% 的冷白区间：黑字始终清楚，同时保留足够明暗
-        // 变化让透明气泡出现真实的折射、边缘和层次。
+        // 把亮度托到约 50%–98%：黑字对比度仍然充足，又保留原图一半
+        // 以上的纹理信息，透明玻璃气泡能透出真实明暗，而不是全屏泛白。
         let glass = neutral.applyingFilter(
             "CIColorMatrix",
             parameters: [
-                "inputRVector": CIVector(x: 0.42, y: 0, z: 0, w: 0),
-                "inputGVector": CIVector(x: 0, y: 0.42, z: 0, w: 0),
-                "inputBVector": CIVector(x: 0, y: 0, z: 0.42, w: 0),
+                "inputRVector": CIVector(x: 0.52, y: 0, z: 0, w: 0),
+                "inputGVector": CIVector(x: 0, y: 0.52, z: 0, w: 0),
+                "inputBVector": CIVector(x: 0, y: 0, z: 0.52, w: 0),
                 "inputAVector": CIVector(x: 0, y: 0, z: 0, w: 1),
-                "inputBiasVector": CIVector(x: 0.58, y: 0.61,
-                                            z: 0.64, w: 0)
+                "inputBiasVector": CIVector(x: 0.46, y: 0.48,
+                                            z: 0.50, w: 0)
             ]
         )
         guard let cg = context.createCGImage(glass, from: input.extent) else {
@@ -1531,16 +1532,16 @@ struct ChatLiquidGlassWallpaperImage: View {
 
                 LinearGradient(
                     colors: [
-                        Color.white.opacity(0.22),
-                        Color.white.opacity(0.03),
-                        Color(hex: 0x7895A2).opacity(0.025)
+                        Color.white.opacity(0.12),
+                        Color.white.opacity(0.015),
+                        Color(hex: 0x7895A2).opacity(0.02)
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
                 RadialGradient(
                     colors: [
-                        Color.white.opacity(0.20),
+                        Color.white.opacity(0.10),
                         Color.clear
                     ],
                     center: UnitPoint(x: 0.18, y: 0.10),

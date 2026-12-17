@@ -133,8 +133,9 @@ require(
     "func liquidGlassImage(path: String" in SCENE
     and "private static func renderLiquidGlass(" in SCENE
     and "wallpaper-liquid-glass:" in SCENE
-    and '"inputBiasVector": CIVector(x: 0.58, y: 0.61,' in SCENE
-    and '"inputRVector": CIVector(x: 0.42, y: 0, z: 0, w: 0)' in SCENE
+    and '"inputBiasVector": CIVector(x: 0.46, y: 0.48,' in SCENE
+    and '"inputRVector": CIVector(x: 0.52, y: 0, z: 0, w: 0)' in SCENE
+    and "kCIInputSaturationKey: 0.52" in SCENE
     and "struct ChatLiquidGlassWallpaperImage: View" in SCENE
     and "struct ChatLiquidGlassBackdrop: View" in SCENE
     and "if path.isEmpty || chatBackgroundSolidColor(path) != nil" in SCENE

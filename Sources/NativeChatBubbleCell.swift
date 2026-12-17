@@ -1207,25 +1207,27 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     }
 
     private func applyTimeMaterial(dark inputDark: Bool) {
-        let dark = ChatTheme.usesClearGlass ? false : inputDark
+        let clearGlass = ChatTheme.usesClearGlass
+        let dark = clearGlass ? false : inputDark
         let reduced = UIAccessibility.isReduceTransparencyEnabled
-        timeLabel.textColor = ChatTheme.usesClearGlass
+        timeLabel.textColor = clearGlass
             ? UIColor(hex: 0x0A0B0C).withAlphaComponent(0.52)
             : .secondaryLabel
         timeMaterialView.overrideUserInterfaceStyle = dark ? .dark : .light
-        timeMaterialView.effect = reduced
+        timeMaterialView.effect = (clearGlass || reduced)
             ? nil
             : UIBlurEffect(style: dark
                 ? .systemUltraThinMaterialDark
                 : .systemUltraThinMaterialLight)
-        timeMaterialView.backgroundColor = reduced
-            ? UIColor(C.controlSurface)
-            : .clear
-        timeMaterialView.layer.borderColor = (
-            dark
+        timeMaterialView.backgroundColor = clearGlass
+            ? .clear
+            : (reduced ? UIColor(C.controlSurface) : .clear)
+        timeMaterialView.layer.borderWidth = clearGlass ? 0 : 0.5
+        timeMaterialView.layer.borderColor = clearGlass
+            ? UIColor.clear.cgColor
+            : (dark
                 ? UIColor.white.withAlphaComponent(0.10)
-                : UIColor.black.withAlphaComponent(0.07)
-        ).cgColor
+                : UIColor.black.withAlphaComponent(0.07)).cgColor
     }
 
     override func layoutSubviews() {
@@ -1292,7 +1294,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         }
         let dark = traitCollection.userInterfaceStyle == .dark
         let subtleBubbleBorder: UIColor = glassActive
-            ? UIColor.black.withAlphaComponent(0.075)
+            ? UIColor.black.withAlphaComponent(0.05)
             : (model.mine
                 ? UIColor.black.withAlphaComponent(dark ? 0.12 : 0.055)
                 : (dark
@@ -1348,17 +1350,16 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             || model.style == .audio
             || model.style == .file
             || model.style == .card
-        bubbleSheenLayer.isHidden = !(usesSurfacePolish || glassActive)
-        if usesSurfacePolish || glassActive {
+        // 液态玻璃气泡直接复用输入框的原生 clear glass。额外的白色
+        // 高光层会让它变成磨砂塑料，也会和输入框出现两套材质。
+        bubbleSheenLayer.isHidden = glassActive || !usesSurfacePolish
+        if usesSurfacePolish && !glassActive {
             bubbleSheenLayer.frame = bubbleView.bounds
             bubbleSheenMask.frame = bubbleView.bounds
             bubbleSheenMask.path = path.cgPath
             let highlight: UIColor
             let shade: UIColor
-            if glassActive {
-                highlight = UIColor.white.withAlphaComponent(0.34)
-                shade = UIColor.black.withAlphaComponent(0.035)
-            } else if model.mine {
+            if model.mine {
                 highlight = UIColor.white.withAlphaComponent(dark ? 0.10 : 0.13)
                 shade = UIColor.black.withAlphaComponent(dark ? 0.06 : 0.03)
             } else if dark {

@@ -114,13 +114,13 @@ liquid_scene_end = SCENE.index(
 )
 liquid_scene = SCENE[liquid_scene_start:liquid_scene_end]
 require(
-    "Color(hex: 0xDCEAF1)" in liquid_scene
-    and "Color(hex: 0xA9CFDF)" in liquid_scene
+    "Color(hex: 0xCDE4EE)" in liquid_scene
+    and "Color(hex: 0x7FC4DC)" in liquid_scene
     and "private func liquidRibbon(" in SCENE
     and "private func liquidPane(" in SCENE
     and "context.drawLayer" in SCENE
-    and "Color(hex: 0xA9D2E6)" in liquid_scene
-    and "Color(hex: 0xC4C0E5)" in liquid_scene
+    and "Color(hex: 0x82C8E2)" in liquid_scene
+    and "Color(hex: 0xB2A9E8)" in liquid_scene
     and "Color(hex: 0x111315).opacity(0.68)" in THEME
     and "Color(hex: 0x151719).opacity(0.66)" in THEME
     and "Color(hex: 0x111315).opacity(0.68)" in CHAT
@@ -150,6 +150,31 @@ require(
     and "let alreadyConfigured = bubbleShowsGlass" in CELL,
     "every native message bubble must reuse one native clear-glass effect "
     "from the shared glass kernel without per-frame blur work",
+)
+require(
+    "@Environment(\\.colorScheme) private var systemScheme" in CHAT
+    and "ChatTheme.usesClearGlass ? .light : systemScheme" in CHAT
+    and ".environment(\\.colorScheme, scheme)" in CHAT
+    and "AccountSidebarOverlay" in (
+        ROOT / "Sources" / "AccountSidebarView.swift"
+    ).read_text(encoding="utf-8")
+    and "chatTheme.selected() == .liquidGlass ? .light : scheme" in (
+        ROOT / "Sources" / "AccountSidebarView.swift"
+    ).read_text(encoding="utf-8"),
+    "the liquid-glass theme must resolve a fixed light optical canvas across "
+    "the chat and sidebar in system dark mode",
+)
+require(
+    "bubbleSheenLayer.isHidden = glassActive || !usesSurfacePolish" in CELL
+    and "if usesSurfacePolish && !glassActive" in CELL
+    and "timeMaterialView.effect = (clearGlass || reduced)" in CELL
+    and "timeMaterialView.backgroundColor = clearGlass" in CELL
+    and "kCIInputSaturationKey: 0.52" in SCENE
+    and "CIVector(x: 0.52, y: 0, z: 0, w: 0)" in SCENE
+    and "Color.white.opacity(0.12)" in SCENE,
+    "liquid-glass surfaces must stay genuinely transparent: no milky sheen "
+    "on bubbles, no separate blur pill on timestamps, and no washed-out "
+    "wallpaper substrate",
 )
 require(
     "liquidGlassTheme" in PANELS

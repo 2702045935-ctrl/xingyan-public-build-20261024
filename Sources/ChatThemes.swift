@@ -697,7 +697,20 @@ private struct ChatThemePreviewChat: View {
                 .foregroundStyle(preset.previewMessageInk)
                 .padding(.horizontal, 13)
                 .frame(height: 48)
-                .background(.ultraThinMaterial)
+                .background {
+                    if preset == .liquidGlass {
+                        NativeMediaGlassSurface(
+                            shape: AnyShape(Rectangle()),
+                            interactive: false,
+                            showsEdge: false,
+                            clear: true,
+                            tint: nil
+                        )
+                        .environment(\.colorScheme, .light)
+                    } else {
+                        Rectangle().fill(.ultraThinMaterial)
+                    }
+                }
 
                 VStack(spacing: 9) {
                     Text(Tr("今天 14:32"))
@@ -860,7 +873,13 @@ private struct ChatThemeMiniature: View {
                 .foregroundStyle(preset.previewMessageInk)
                 .padding(.horizontal, 6)
                 .frame(height: 18)
-                .background(.ultraThinMaterial)
+                .background {
+                    if preset == .liquidGlass {
+                        Rectangle().fill(Color.white.opacity(0.22))
+                    } else {
+                        Rectangle().fill(.ultraThinMaterial)
+                    }
+                }
 
                 VStack(spacing: 5) {
                     Text("14:32")

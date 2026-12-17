@@ -1614,7 +1614,10 @@ struct ChatDetailView: View {
 
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorScheme) private var systemScheme
+    private var scheme: ColorScheme {
+        ChatTheme.usesClearGlass ? .light : systemScheme
+    }
     @State private var chatTypographyRevision = 0
 
     @State private var messages: [Message] = []
@@ -5010,6 +5013,7 @@ struct ChatDetailView: View {
 
     var body: some View {
         AnyView(chatDetailCovers)
+        .environment(\.colorScheme, scheme)
         .overlay {
             ZStack {
                 if let playback = patStarlightPlayback {
@@ -13303,7 +13307,10 @@ struct QuoteInspectView: View {
     let onJump: (String) -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorScheme) private var systemScheme
+    private var scheme: ColorScheme {
+        ChatTheme.usesClearGlass ? .light : systemScheme
+    }
 
     var body: some View {
         GeometryReader { proxy in
@@ -13393,8 +13400,7 @@ struct QuoteInspectView: View {
                             interactive: false,
                             showsEdge: true,
                             clear: true,
-                            tint: nil,
-                            liquid: true
+                            tint: nil
                         )
                     }
                     .accessibilityHidden(true)
@@ -13442,8 +13448,7 @@ struct QuoteInspectView: View {
                         interactive: true,
                         showsEdge: true,
                         clear: true,
-                        tint: nil,
-                        liquid: true
+                        tint: nil
                     )
                 }
                 .contentShape(Circle())
@@ -13697,8 +13702,7 @@ struct QuoteInspectView: View {
                                 interactive: true,
                                 showsEdge: true,
                                 clear: true,
-                                tint: nil,
-                                liquid: true
+                                tint: nil
                             )
                         )
                 }
