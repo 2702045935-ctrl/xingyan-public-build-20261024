@@ -15,6 +15,11 @@ struct MsgMenuBox: View {
 
     @Environment(\.colorScheme) private var scheme
     private var ink: Color { scheme == .dark ? Color(hex: 0xEDEDED) : Color(hex: 0x1A1A1A) }
+    private var trayTint: Color? {
+        scheme == .dark
+            ? nil
+            : Color(hex: 0xDDEBE5).opacity(0.42)
+    }
 
     static let itemW: CGFloat = 56
     static let itemH: CGFloat = 68
@@ -75,7 +80,8 @@ struct MsgMenuBox: View {
                 shape: AnyShape(
                     RoundedRectangle(cornerRadius: 20, style: .continuous)
                 ),
-                interactive: false
+                interactive: false,
+                tint: trayTint
             )
         }
         .overlay {

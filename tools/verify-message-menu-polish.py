@@ -17,11 +17,15 @@ def require(condition: bool, message: str) -> None:
 require(
     "struct MsgMenuBox" in MENU
     and "NativeMediaGlassSurface(" in MENU
+    and "private var trayTint: Color?" in MENU
+    and "scheme == .dark\n            ? nil\n            : Color(hex: 0xDDEBE5).opacity(0.42)" in MENU
+    and "tint: trayTint" in MENU
     and "RoundedRectangle(cornerRadius: 20, style: .continuous)" in MENU
     and "func accent(for action: MsgAction) -> Color" in MENU
     and "action.danger" in MENU
     and "radius: 20, y: 8" in MENU,
-    "long-press message menu must use the native premium action tray",
+    "long-press message menu must use the native premium action tray with "
+    "a restrained light-only acrylic tint while dark mode stays neutral",
 )
 require(
     "itemH: CGFloat = 68" in MENU
