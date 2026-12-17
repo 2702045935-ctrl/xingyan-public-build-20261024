@@ -31,15 +31,23 @@ require(
     and "@EnvironmentObject private var app: AppState" in SWITCH
     and 'app.setAppearance(isDark ? "light" : "dark")' in SWITCH
     and "UIImpactFeedbackGenerator(style: .light)" in SWITCH
-    and 'Image(systemName: "sun.max.fill")' in SWITCH
-    and 'Image(systemName: "moon.stars.fill")' in SWITCH
+    and '"moon.stars.fill" : "sun.max.fill"' in SWITCH
+    and "Image(systemName: symbolName)" in SWITCH
+    and "@ViewBuilder\n    private var activeSymbol" in SWITCH
+    and ".contentTransition(.symbolEffect(.replace))" in SWITCH
+    and ".symbolEffect(.bounce, value: isDark)" in SWITCH
     and "RadialGradient(" in SWITCH
     and "LinearGradient(" in SWITCH
     and "Capsule(style: .continuous)" in SWITCH
-    and ".offset(x: isDark ? 16 : -16)" in SWITCH
+    and "private var orbOffset: CGFloat" in SWITCH
+    and "isDark ? 10 : -10" in SWITCH
+    and ".offset(x: orbOffset)" in SWITCH
+    and ".frame(width: 56, height: 36)" in SWITCH
+    and "HStack(spacing: 0)" not in SWITCH
     and ".interactiveSpring(" in SWITCH
     and "withAnimation(" not in SWITCH,
-    "the sidebar must expose one textured sun/moon switch with immediate theme commit and native motion",
+    "the sidebar must expose one celestial switch whose single orb morphs "
+    "between the active sun and moon symbols with native motion",
 )
 require(
     "SidebarThemeSwitch()" in TOPBAR

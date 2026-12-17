@@ -73,6 +73,30 @@ private struct SidebarThemeSwitch: View {
         return systemScheme == .dark
     }
 
+    private var symbolName: String {
+        isDark ? "moon.stars.fill" : "sun.max.fill"
+    }
+
+    private var orbOffset: CGFloat {
+        isDark ? 10 : -10
+    }
+
+    private var symbolInk: Color {
+        isDark ? Color(hex: 0x172033) : Color(hex: 0x754A12)
+    }
+
+    @ViewBuilder
+    private var activeSymbol: some View {
+        if #available(iOS 17.0, *) {
+            Image(systemName: symbolName)
+                .contentTransition(.symbolEffect(.replace))
+                .symbolEffect(.bounce, value: isDark)
+        } else {
+            Image(systemName: symbolName)
+                .rotationEffect(.degrees(isDark ? 8 : -8))
+        }
+    }
+
     var body: some View {
         Button {
             UIImpactFeedbackGenerator(style: .light)
@@ -89,6 +113,17 @@ private struct SidebarThemeSwitch: View {
                             : Color.black.opacity(0.10),
                         lineWidth: 0.6
                     )
+
+                Circle()
+                    .fill(
+                        isDark
+                            ? Color(hex: 0x8EAEFF)
+                            : Color(hex: 0xFFD45C)
+                    )
+                    .frame(width: 29, height: 29)
+                    .blur(radius: 3.5)
+                    .opacity(isDark ? 0.30 : 0.42)
+                    .offset(x: orbOffset)
 
                 Circle()
                     .fill(orbGradient)
@@ -112,8 +147,14 @@ private struct SidebarThemeSwitch: View {
                         Circle()
                             .strokeBorder(
                                 Color.white.opacity(isDark ? 0.50 : 0.34),
-                                lineWidth: 0.7
-                            )
+                            lineWidth: 0.7
+                        )
+                    }
+                    .overlay {
+                        activeSymbol
+                            .font(.system(size: 14.5, weight: .semibold))
+                            .foregroundStyle(symbolInk)
+                            .frame(width: 28, height: 28)
                     }
                     .shadow(
                         color: isDark
@@ -122,30 +163,9 @@ private struct SidebarThemeSwitch: View {
                         radius: 4,
                         y: 2
                     )
-                    .offset(x: isDark ? 16 : -16)
-
-                HStack(spacing: 0) {
-                    Image(systemName: "sun.max.fill")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(
-                            isDark
-                                ? Color.white.opacity(0.26)
-                                : Color(hex: 0x754A12)
-                        )
-                        .frame(width: 28, height: 28)
-                    Spacer(minLength: 0)
-                    Image(systemName: "moon.stars.fill")
-                        .font(.system(size: 13.5, weight: .semibold))
-                        .foregroundStyle(
-                            isDark
-                                ? Color(hex: 0x172033)
-                                : Color(hex: 0x758196).opacity(0.70)
-                        )
-                        .frame(width: 28, height: 28)
-                }
-                .padding(.horizontal, 4)
+                    .offset(x: orbOffset)
             }
-            .frame(width: 68, height: 36)
+            .frame(width: 56, height: 36)
             .contentShape(Capsule(style: .continuous))
         }
         .buttonStyle(SidebarThemeSwitchPressStyle(reduceMotion: reduceMotion))
@@ -153,8 +173,8 @@ private struct SidebarThemeSwitch: View {
             reduceMotion
                 ? nil
                 : .interactiveSpring(
-                    response: 0.34,
-                    dampingFraction: 0.82,
+                    response: 0.40,
+                    dampingFraction: 0.72,
                     blendDuration: 0.08
                 ),
             value: isDark
