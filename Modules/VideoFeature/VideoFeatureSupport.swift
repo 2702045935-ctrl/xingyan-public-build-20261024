@@ -381,24 +381,38 @@ enum UIConfig {
 }
 
 enum L {
+    private static var activeWindow: UIWindow? {
+        let scenes = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+        let scene = scenes.first {
+            $0.activationState == .foregroundActive
+        } ?? scenes.first
+        return scene?.windows.first(where: { $0.isKeyWindow })
+            ?? scene?.windows.first
+    }
+
     static var width: CGFloat {
-        (UIApplication.shared.connectedScenes.first as? UIWindowScene)?
-            .windows.first?.bounds.width ?? UIScreen.main.bounds.width
+        activeWindow?.bounds.width ?? UIScreen.main.bounds.width
     }
 
     static var height: CGFloat {
-        (UIApplication.shared.connectedScenes.first as? UIWindowScene)?
-            .windows.first?.bounds.height ?? UIScreen.main.bounds.height
+        activeWindow?.bounds.height ?? UIScreen.main.bounds.height
     }
 
     static var safeTop: CGFloat {
-        (UIApplication.shared.connectedScenes.first as? UIWindowScene)?
-            .windows.first?.safeAreaInsets.top ?? 20
+        activeWindow?.safeAreaInsets.top ?? 20
     }
 
     static var safeBottom: CGFloat {
-        (UIApplication.shared.connectedScenes.first as? UIWindowScene)?
-            .windows.first?.safeAreaInsets.bottom ?? 0
+        max(0, activeWindow?.safeAreaInsets.bottom ?? 0)
+    }
+
+    static var safeLeft: CGFloat {
+        max(0, activeWindow?.safeAreaInsets.left ?? 0)
+    }
+
+    static var safeRight: CGFloat {
+        max(0, activeWindow?.safeAreaInsets.right ?? 0)
     }
 
     static var navH: CGFloat { 48 }

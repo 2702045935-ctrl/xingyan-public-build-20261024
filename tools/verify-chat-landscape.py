@@ -23,6 +23,9 @@ MEDIA_BUBBLES = (ROOT / "Sources" / "ChatMediaBubbles.swift").read_text(
 VIDEO_FEED = (ROOT / "Modules" / "VideoFeature" / "FeedView.swift").read_text(
     encoding="utf-8"
 )
+VIDEO_SUPPORT = (
+    ROOT / "Modules" / "VideoFeature" / "VideoFeatureSupport.swift"
+).read_text(encoding="utf-8")
 MEDIA = (ROOT / "Sources" / "ChatMediaBubbles.swift").read_text(
     encoding="utf-8"
 )
@@ -135,7 +138,11 @@ require(
     "the scrubber compact enough for the landscape viewport",
 )
 require(
-    "let landscape = geo.size.width > geo.size.height" in VIDEO_FEED
+    "private static var activeWindow: UIWindow?" in VIDEO_SUPPORT
+    and "$0.activationState == .foregroundActive" in VIDEO_SUPPORT
+    and "static var safeLeft: CGFloat" in VIDEO_SUPPORT
+    and "static var safeRight: CGFloat" in VIDEO_SUPPORT
+    and "let landscape = geo.size.width > geo.size.height" in VIDEO_FEED
     and "ZStack(alignment: landscape ? .trailing : .bottom)" in VIDEO_FEED
     and "width: landscape ? panelWidth : nil" in VIDEO_FEED
     and "videoGravity: L.width > L.height" in VIDEO_FEED
@@ -144,8 +151,9 @@ require(
     and "v.playerLayer.videoGravity = videoGravity" in VIDEO_FEED
     and ".padding(.leading, max(6, L.safeLeft + 6))" in VIDEO_FEED
     and ".padding(.trailing, max(6, L.safeRight + 6))" in VIDEO_FEED,
-    "world video playback must use aspect-fit in landscape, respect both "
-    "side safe areas, and turn comments into a right-side iPad panel",
+    "world video playback must resolve live foreground-window side safe "
+    "areas, use aspect-fit in landscape, and turn comments into a right-side "
+    "iPad panel",
 )
 require(
     "let full = L.height" in CHATS
