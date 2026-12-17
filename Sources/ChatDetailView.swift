@@ -2564,6 +2564,7 @@ struct ChatDetailView: View {
     @State private var sendingVideoURL: URL?
     @State private var pendingMediaPreviews: [String: [UIImage]] = [:]
     @State private var chatHeaderOverlayHeight: CGFloat = L.navH
+    @State private var landscapeRequesterID = UUID().uuidString
     @State private var chatComposerOverlayHeight: CGFloat = 74
     @State private var pendingMediaProgress: [String: Double] = [:]
     @State private var sendProgress: Double = 0
@@ -4780,6 +4781,12 @@ struct ChatDetailView: View {
             await runMessageTurbulenceIfNeeded()
         }
         .onDisappear {
+            if onFloatingBack == nil {
+                PushCenter.setChatDetailLandscape(
+                    landscapeRequesterID,
+                    enabled: false
+                )
+            }
             if pendingVoiceURL != nil { discardPendingVoice() }
         }
 
@@ -5075,6 +5082,12 @@ struct ChatDetailView: View {
             if atBottomNow { nativeMessageController.scrollToBottom(animated: false) }
         }
         .onAppear {
+            if onFloatingBack == nil {
+                PushCenter.setChatDetailLandscape(
+                    landscapeRequesterID,
+                    enabled: true
+                )
+            }
             seedUnreadMessageIDsIfNeeded()
             if let target = ChatSearchJump.consume(chatId: chat.id) {
                 handleSearchJump(target)
@@ -8175,7 +8188,10 @@ struct ChatDetailView: View {
     }
 
     private var composerMaxHeight: CGFloat {
-        min(156, max(112, L.height * 0.20))
+        if L.width > L.height {
+            return min(92, max(64, L.height * 0.22))
+        }
+        return min(156, max(112, L.height * 0.20))
     }
 
     private var chatFloatingComposerClearance: CGFloat {

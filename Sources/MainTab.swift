@@ -76,6 +76,34 @@ struct MainTabView: View {
             && tab != 2
     }
 
+    private var chatListLandscapeActive: Bool {
+        tab == 0
+            && app.openMiniApp == nil
+            && app.scanWebURL == nil
+            && app.nearbyDropInvite == nil
+            && !musicSheet.open
+            && !mallSheet.open
+            && !shortcutScannerPresented
+            && !showAccountSidebar
+    }
+
+    private var chatListLandscapeSignature: String {
+        [
+            String(tab),
+            app.openMiniApp == nil ? "1" : "0",
+            app.scanWebURL == nil ? "1" : "0",
+            app.nearbyDropInvite == nil ? "1" : "0",
+            musicSheet.open ? "1" : "0",
+            mallSheet.open ? "1" : "0",
+            shortcutScannerPresented ? "1" : "0",
+            showAccountSidebar ? "1" : "0"
+        ].joined(separator: "|")
+    }
+
+    private func syncChatListLandscape() {
+        PushCenter.setChatListLandscape(chatListLandscapeActive)
+    }
+
     private var ambientMotionAllowed: Bool {
         scenePhase == .active
             && !reduceMotion
@@ -502,9 +530,16 @@ struct MainTabView: View {
             }
             .environment(\.surfaceMotionActive, ambientMotionAllowed)
             .onAppear {
+                syncChatListLandscape()
                 CrashCatcher.note("启动", "7 主界面出现")
                 HomeShortcutCenter.refreshShortcuts()
                 consumeHomeShortcutIfActive()
+            }
+            .onChange(of: chatListLandscapeSignature) { _ in
+                syncChatListLandscape()
+            }
+            .onDisappear {
+                PushCenter.setChatListLandscape(false)
             }
     }
 

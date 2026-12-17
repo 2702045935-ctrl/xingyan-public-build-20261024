@@ -2143,7 +2143,7 @@ struct ChatsView: View {
 
     private var floorReveal: CGFloat {
 
-        let full = UIScreen.main.bounds.height
+        let full = L.height
 
         let top = max(240, full)
         if floorUp { return top }

@@ -253,11 +253,11 @@ enum UIConfig {
 
 enum L {
 
-    static var width: CGFloat = {
+    static var width: CGFloat {
         if let w = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?
             .windows.first?.bounds.width, w > 0 { return w }
         return UIScreen.main.bounds.width
-    }()
+    }
 
     static var height: CGFloat {
         if let h = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?
@@ -265,7 +265,9 @@ enum L {
         return UIScreen.main.bounds.height
     }
 
-    static var compactPhone: Bool { width <= 375 || height <= 700 }
+    static var referenceWidth: CGFloat { min(width, height) }
+
+    static var compactPhone: Bool { referenceWidth <= 375 }
 
     static var iOS27OrLater: Bool {
         ProcessInfo.processInfo.isOperatingSystemAtLeast(
@@ -274,7 +276,7 @@ enum L {
     }
 
     static func v(_ lo: CGFloat, _ vw: CGFloat, _ hi: CGFloat) -> CGFloat {
-        min(max(lo, width * vw / 100), hi)
+        min(max(lo, referenceWidth * vw / 100), hi)
     }
 
     static func o(_ key: String, _ def: CGFloat) -> CGFloat { UIConfig.num(key, def) }
@@ -290,7 +292,8 @@ enum L {
 
     static var navH: CGFloat {
         let def: CGFloat = compactPhone ? 42
-            : ((width >= 398 && width <= 425) ? 48 : v(42, 11.4, 50))
+            : ((referenceWidth >= 398 && referenceWidth <= 425)
+                ? 48 : v(42, 11.4, 50))
         return o("navH", def)
     }
     static var tabH: CGFloat { o("tabH", 49) }
@@ -359,7 +362,9 @@ enum L {
 
     static var msgLineSpacing: CGFloat { o("msgLineSpacing", 5) }
 
-    static var bubbleMaxW: CGFloat { o("bubbleMaxW", min(324, max(252, width * 0.73))) }
+    static var bubbleMaxW: CGFloat {
+        o("bubbleMaxW", min(324, max(252, referenceWidth * 0.73)))
+    }
     static var composerH: CGFloat { o("composerH", 56) }
     static var composerIconBox: CGFloat { o("composerIconBox", 33) }
     static var composerIcon: CGFloat { o("composerIcon", 28) }

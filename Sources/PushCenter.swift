@@ -228,6 +228,16 @@ final class PushCenter: NSObject, ObservableObject, UIApplicationDelegate, UNUse
     }
 
     @MainActor
+    static func setChatListLandscape(_ enabled: Bool) {
+        updateLandscapeRequest("chatList", enabled: enabled)
+    }
+
+    @MainActor
+    static func setChatDetailLandscape(_ requesterID: String, enabled: Bool) {
+        updateLandscapeRequest("chatDetail:" + requesterID, enabled: enabled)
+    }
+
+    @MainActor
     static func setMusicLandscape(_ enabled: Bool) {
         updateLandscapeRequest("music", enabled: enabled)
     }

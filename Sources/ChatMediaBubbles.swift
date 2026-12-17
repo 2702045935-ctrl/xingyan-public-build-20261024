@@ -25,7 +25,12 @@ enum ChatMediaBubbleSizing {
     static let landscapeBounds = CGSize(width: 240, height: 180)
     static let squareBounds = CGSize(width: 200, height: 200)
     static let portraitBounds = CGSize(width: 180, height: 240)
-    static let maximumHeight: CGFloat = 240
+    static var maximumHeight: CGFloat {
+        // Landscape WhatsApp keeps media inside the short viewport instead of
+        // forcing the user to scroll past a fixed portrait-height photo.
+        guard L.width > L.height else { return 240 }
+        return min(200, max(132, L.height - 166))
+    }
 
     static func size(for source: CGSize?,
                      fallback: CGSize = squareBounds) -> CGSize {
