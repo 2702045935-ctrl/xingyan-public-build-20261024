@@ -18,8 +18,8 @@
     },
     {
       "path": "Sources/ChatBackgroundSheet.swift",
-      "size": 39038,
-      "sha256": "2abfd79507588ff3805d2ba6d21f02163d2315f9399e124d8da0909152a7d24c"
+      "size": 57613,
+      "sha256": "1b62d7c3fa5ac5b5a6e64acaec501e5f600c1758b5dc239dcd60be622b635770"
     },
     {
       "path": "Sources/ChatComposerField.swift",

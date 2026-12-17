@@ -271,7 +271,11 @@ struct ChatBackgroundSheet: View {
     }
 
     var body: some View {
-        standardBody
+        if inChat || modal {
+            premiumBody
+        } else {
+            standardBody
+        }
     }
 
     private var standardBody: some View {
@@ -403,6 +407,506 @@ struct ChatBackgroundSheet: View {
             }
         }
         .tint(.accentColor)
+    }
+
+    private var premiumBody: some View {
+        ScrollView(.vertical, showsIndicators: false) {
+            VStack(spacing: 18) {
+                premiumHeroPreview
+                premiumQuickActions
+
+                if busy {
+                    HStack(spacing: 9) {
+                        ProgressView()
+                            .controlSize(.small)
+                        Text(Tr("正在更新壁纸…"))
+                            .font(pfStyled(size: 12.5, weight: .medium))
+                            .foregroundStyle(.secondary)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 14)
+                    .frame(height: 44)
+                    .background(C.cardBg)
+                    .clipShape(
+                        RoundedRectangle(cornerRadius: 15, style: .continuous)
+                    )
+                }
+
+                premiumSectionTitle(Tr("壁纸来源"))
+                premiumSourceCard
+
+                premiumSectionTitle(Tr("纯色"))
+                HStack(spacing: 12) {
+                    ForEach(shownPresets, id: \.path) { item in
+                        wallpaperSwatch(item)
+                    }
+                }
+
+                premiumSectionTitle(Tr("显示效果"))
+                premiumEffectGrid
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 10)
+            .padding(.bottom, max(28, L.safeBottom + 20))
+        }
+        .background(premiumPageBackground.ignoresSafeArea())
+        .navigationTitle(Tr("更换壁纸"))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if modal {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 13, weight: .semibold))
+                    }
+                    .accessibilityLabel(Tr("关闭"))
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(Tr("完成")) { dismiss() }
+                        .fontWeight(.semibold)
+                }
+            }
+        }
+        .sheet(isPresented: $picking) {
+            PhotoPicker(
+                maxSide: chatWallpaperDecodeSide(),
+                onPreviewPick: beginComposingPreview,
+                onPick: beginComposing
+            )
+        }
+        .fullScreenCover(isPresented: $showingComposer) {
+            if let image = composingImage {
+                WallpaperCropView(
+                    image: image,
+                    originalImage: composingSource,
+                    onCancel: {
+                        showingComposer = false
+                        composingImage = nil
+                        composingSource = nil
+                    },
+                    onApply: { rendered in
+                        showingComposer = false
+                        composingImage = nil
+                        composingSource = nil
+                        upload(rendered)
+                    }
+                )
+            }
+        }
+        .tint(.accentColor)
+    }
+
+    private var premiumPageBackground: some View {
+        ZStack {
+            C.pageBg
+            LinearGradient(
+                colors: [
+                    C.green.opacity(scheme == .dark ? 0.075 : 0.045),
+                    Color.clear
+                ],
+                startPoint: .topLeading,
+                endPoint: .center
+            )
+        }
+    }
+
+    private var premiumHeroPreview: some View {
+        let effect = selectedEffect.resolved(for: scheme)
+        return ZStack {
+            wallpaperArtwork(path: immersivePath, effect: effect)
+
+            LinearGradient(
+                colors: [
+                    Color.black.opacity(0.10),
+                    Color.clear,
+                    Color.black.opacity(0.46)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+
+            VStack(spacing: 10) {
+                HStack(spacing: 8) {
+                    premiumGlassBadge(
+                        symbol: "eye.fill",
+                        title: Tr("实时预览")
+                    )
+                    Spacer(minLength: 8)
+                    premiumGlassBadge(
+                        symbol: selectedEffect.symbol,
+                        title: Tr(selectedEffect.title)
+                    )
+                }
+
+                Spacer(minLength: 10)
+
+                HStack(alignment: .bottom) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(Tr("今天也换上了喜欢的背景。"))
+                            .font(pfStyled(size: 13.5, weight: .medium))
+                            .foregroundStyle(Color(hex: 0x17211D))
+                        Text("09:41")
+                            .font(pfStyled(size: 9.5, weight: .medium))
+                            .foregroundStyle(Color(hex: 0x68716D))
+                    }
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 8)
+                    .background(
+                        Color.white.opacity(0.95),
+                        in: RoundedRectangle(
+                            cornerRadius: 12,
+                            style: .continuous
+                        )
+                    )
+                    Spacer(minLength: 58)
+                }
+
+                HStack(alignment: .bottom) {
+                    Spacer(minLength: 68)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(Tr("聊天层次更舒服了。"))
+                            .font(pfStyled(size: 13.5, weight: .medium))
+                            .foregroundStyle(.white)
+                        Text("09:42")
+                            .font(pfStyled(size: 9.5, weight: .medium))
+                            .foregroundStyle(.white.opacity(0.72))
+                    }
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 8)
+                    .background(
+                        Color(hex: 0x0C7A70),
+                        in: RoundedRectangle(
+                            cornerRadius: 12,
+                            style: .continuous
+                        )
+                    )
+                }
+
+                HStack {
+                    premiumGlassBadge(
+                        symbol: "photo.on.rectangle.angled",
+                        title: currentWallpaperLabel
+                    )
+                    Spacer(minLength: 0)
+                }
+            }
+            .padding(15)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 286)
+        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .stroke(
+                    scheme == .dark
+                        ? Color.white.opacity(0.11)
+                        : Color.black.opacity(0.08),
+                    lineWidth: 0.7
+                )
+        }
+        .shadow(
+            color: Color.black.opacity(scheme == .dark ? 0.30 : 0.12),
+            radius: 20,
+            y: 10
+        )
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Tr("壁纸实时预览"))
+    }
+
+    private func premiumGlassBadge(symbol: String,
+                                   title: String) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: symbol)
+                .font(.system(size: 11.5, weight: .semibold))
+            Text(title)
+                .font(pfStyled(size: 11.5, weight: .semibold))
+                .lineLimit(1)
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 10)
+        .frame(height: 30)
+        .background {
+            NativeMediaGlassSurface(
+                shape: AnyShape(Capsule()),
+                interactive: false,
+                showsEdge: true
+            )
+        }
+    }
+
+    private var currentWallpaperLabel: String {
+        let value = normalizedChatBackground(current)
+        if current == "auto" {
+            return inChat ? Tr("跟随全局背景") : Tr("自动背景")
+        }
+        switch value {
+        case "solid:white": return Tr("纯白")
+        case "solid:black": return Tr("深空黑")
+        default:
+            if value.hasPrefix("local-") || value.hasPrefix("/uploads/") {
+                return Tr("我的壁纸")
+            }
+            return Tr("默认壁纸")
+        }
+    }
+
+    @ViewBuilder
+    private func wallpaperArtwork(path: String,
+                                  effect: ChatBackgroundEffect) -> some View {
+        if let solid = renderedChatBackgroundSolidColor(
+            path,
+            dark: scheme == .dark
+        ) {
+            solid
+        } else if !path.isEmpty {
+            if effect == .original {
+                RemoteImage(
+                    path: path,
+                    mode: .fill,
+                    maxSide: chatWallpaperDecodeSide(),
+                    usesWallpaperCache: true
+                )
+            } else {
+                ChatWallpaperEffectImage(path: path, effect: effect)
+            }
+        } else {
+            ChatDefaultWallpaper()
+        }
+    }
+
+    private var premiumQuickActions: some View {
+        HStack(spacing: 12) {
+            premiumActionTile(
+                symbol: "photo.on.rectangle.angled",
+                title: Tr("从相册选择"),
+                detail: Tr("原图无损 · 本机优先"),
+                emphasized: true
+            ) {
+                picking = true
+            }
+            premiumActionTile(
+                symbol: "arrow.counterclockwise",
+                title: Tr("恢复默认"),
+                detail: Tr("星言全景壁纸"),
+                emphasized: false
+            ) {
+                pick(defaultWallpaperPath.isEmpty
+                     ? "auto"
+                     : defaultWallpaperPath)
+            }
+        }
+        .disabled(busy)
+    }
+
+    private func premiumActionTile(symbol: String,
+                                   title: String,
+                                   detail: String,
+                                   emphasized: Bool,
+                                   action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 11) {
+                Image(systemName: symbol)
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(emphasized ? Color.white : C.label)
+                    .frame(width: 40, height: 40)
+                    .background {
+                        RoundedRectangle(
+                            cornerRadius: 13,
+                            style: .continuous
+                        )
+                        .fill(
+                            emphasized
+                                ? C.green
+                                : Color.primary.opacity(0.065)
+                        )
+                    }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title)
+                        .font(pfStyled(size: 15, weight: .semibold))
+                        .foregroundStyle(C.label)
+                        .lineLimit(1)
+                    Text(detail)
+                        .font(pfStyled(size: 11.5, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(13)
+            .background(C.cardBg)
+            .clipShape(
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .stroke(
+                        emphasized
+                            ? C.green.opacity(0.18)
+                            : Color.primary.opacity(0.075),
+                        lineWidth: 0.7
+                    )
+            }
+            .contentShape(
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+            )
+        }
+        .buttonStyle(XDesignPressStyle(scale: 0.975))
+    }
+
+    private func premiumSectionTitle(_ title: String) -> some View {
+        Text(title)
+            .font(pfStyled(size: 12.5, weight: .semibold))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 4)
+            .padding(.top, 2)
+    }
+
+    private var premiumSourceCard: some View {
+        VStack(spacing: 0) {
+            premiumSourceRow(
+                symbol: "photo.on.rectangle.angled",
+                title: Tr("默认壁纸"),
+                subtitle: Tr("星言全景壁纸，上下连续"),
+                selected: usingDefaultWallpaper
+            ) {
+                pick(defaultWallpaperPath.isEmpty
+                     ? "auto"
+                     : defaultWallpaperPath)
+            }
+
+            if inChat {
+                Rectangle()
+                    .fill(Color.primary.opacity(0.065))
+                    .frame(height: 0.6)
+                    .padding(.leading, 58)
+                premiumSourceRow(
+                    symbol: "arrow.triangle.2.circlepath",
+                    title: Tr("使用全局背景"),
+                    subtitle: Tr("跟随聊天背景设置自动变化"),
+                    selected: current == "auto"
+                ) {
+                    pick("auto")
+                }
+            }
+        }
+        .background(C.cardBg)
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .stroke(Color.primary.opacity(0.075), lineWidth: 0.7)
+        }
+        .disabled(busy)
+    }
+
+    private func premiumSourceRow(symbol: String,
+                                  title: String,
+                                  subtitle: String,
+                                  selected: Bool,
+                                  action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: symbol)
+                    .font(.system(size: 15.5, weight: .semibold))
+                    .foregroundStyle(C.green)
+                    .frame(width: 34, height: 34)
+                    .background(
+                        C.green.opacity(scheme == .dark ? 0.18 : 0.10),
+                        in: RoundedRectangle(
+                            cornerRadius: 10,
+                            style: .continuous
+                        )
+                    )
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(pfStyled(size: 15.5, weight: .medium))
+                        .foregroundStyle(C.label)
+                    Text(subtitle)
+                        .font(pfStyled(size: 11.5, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 8)
+
+                if selected {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundStyle(C.green)
+                        .symbolRenderingMode(.hierarchical)
+                } else {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.tertiary)
+                }
+            }
+            .padding(.horizontal, 14)
+            .frame(minHeight: 64)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(XDesignPressStyle(scale: 0.99))
+    }
+
+    private var premiumEffectGrid: some View {
+        let columns = Array(
+            repeating: GridItem(.flexible(), spacing: 8),
+            count: 4
+        )
+        return LazyVGrid(columns: columns, spacing: 8) {
+            ForEach(ChatBackgroundEffect.allCases) { effect in
+                let selected = selectedEffect == effect
+                Button {
+                    UISelectionFeedbackGenerator().selectionChanged()
+                    store.setEffect(effect, chatId: chatId)
+                } label: {
+                    VStack(spacing: 7) {
+                        Image(systemName: effect.symbol)
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(selected ? C.green : C.subLabel)
+                        Text(Tr(effect.title))
+                            .font(pfStyled(size: 11.5, weight: .medium))
+                            .foregroundStyle(selected ? C.label : C.subLabel)
+                            .lineLimit(1)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 74)
+                    .background {
+                        RoundedRectangle(
+                            cornerRadius: 16,
+                            style: .continuous
+                        )
+                        .fill(
+                            selected
+                                ? C.green.opacity(scheme == .dark ? 0.22 : 0.11)
+                                : Color.primary.opacity(0.045)
+                        )
+                    }
+                    .overlay {
+                        RoundedRectangle(
+                            cornerRadius: 16,
+                            style: .continuous
+                        )
+                        .stroke(
+                            selected
+                                ? C.green.opacity(0.62)
+                                : Color.primary.opacity(0.07),
+                            lineWidth: selected ? 1.2 : 0.6
+                        )
+                    }
+                    .contentShape(
+                        RoundedRectangle(
+                            cornerRadius: 16,
+                            style: .continuous
+                        )
+                    )
+                }
+                .buttonStyle(XDesignPressStyle(scale: 0.96))
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
     }
 
     private func wallpaperChoiceRow(symbol: String,

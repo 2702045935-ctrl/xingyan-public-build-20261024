@@ -264,7 +264,12 @@ final class NativePlusPanelView: UIView, UICollectionViewDataSource, UICollectio
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        hairline.frame = CGRect(x: 0, y: 0, width: bounds.width, height: 0.5)
+        hairline.frame = CGRect(
+            x: 0,
+            y: max(0, bounds.height - 0.5),
+            width: bounds.width,
+            height: 0.5
+        )
         let dotsHeight = L.v(22, 6, 26)
         collectionView.frame = CGRect(
             x: 0,
@@ -624,25 +629,21 @@ private final class NativePlusTileView: UIControl {
     override func layoutSubviews() {
         super.layoutSubviews()
         let tileGap = XDesign.Space.xs
-        let capsuleHeight: CGFloat = 40
-        let capsuleWidth = min(
-            max(54, capsuleHeight + 16),
-            max(54, bounds.width - 8)
-        )
+        let tileSide: CGFloat = 48
         box.frame = CGRect(
-            x: (bounds.width - capsuleWidth) / 2,
-            y: 5,
-            width: capsuleWidth,
-            height: capsuleHeight
+            x: (bounds.width - tileSide) / 2,
+            y: 4,
+            width: tileSide,
+            height: tileSide
         )
-        box.layer.cornerRadius = capsuleHeight / 2
+        box.layer.cornerRadius = 16
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         fillGradient.frame = box.bounds
         fillGradient.cornerRadius = box.layer.cornerRadius
         fillGradient.cornerCurve = box.layer.cornerCurve
         CATransaction.commit()
-        let iconSide: CGFloat = 23
+        let iconSide: CGFloat = 21
         icon.frame = CGRect(
             x: box.frame.midX - iconSide / 2,
             y: box.frame.midY - iconSide / 2,
@@ -659,16 +660,16 @@ private final class NativePlusTileView: UIControl {
 
     override var isHighlighted: Bool {
         didSet {
-            UIViewPropertyAnimator.runningPropertyAnimator(
-                withDuration: isHighlighted
-                    ? XDesign.Motion.press
-                    : 0.16,
-                delay: 0,
-                options: [.beginFromCurrentState, .allowUserInteraction]
+            let animator = UIViewPropertyAnimator(
+                duration: isHighlighted ? 0.12 : 0.30,
+                dampingRatio: isHighlighted ? 0.90 : 0.68
             ) {
-                self.box.transform = .identity
-                self.box.alpha = self.isHighlighted ? 0.72 : 1
+                self.box.transform = self.isHighlighted
+                    ? CGAffineTransform(scaleX: 0.94, y: 0.94)
+                    : .identity
+                self.box.alpha = self.isHighlighted ? 0.78 : 1
             }
+            animator.startAnimation()
         }
     }
 
@@ -736,20 +737,20 @@ private final class NativePlusTileView: UIControl {
     private func applyNeutralSurface() {
         let isDark = traitCollection.userInterfaceStyle == .dark
         let top = isDark
-            ? UIColor(white: 0.30, alpha: 0.96)
-            : UIColor(white: 0.97, alpha: 0.98)
+            ? UIColor(white: 0.29, alpha: 0.97)
+            : UIColor(white: 0.985, alpha: 0.99)
         let bottom = isDark
-            ? UIColor(white: 0.21, alpha: 0.96)
-            : UIColor(white: 0.86, alpha: 0.98)
+            ? UIColor(white: 0.21, alpha: 0.97)
+            : UIColor(white: 0.91, alpha: 0.99)
         fillGradient.colors = [top.cgColor, bottom.cgColor]
-        box.layer.borderWidth = 0.5
+        box.layer.borderWidth = 0.6
         box.layer.borderColor = (
             isDark
-                ? UIColor.white.withAlphaComponent(0.10)
-                : UIColor.black.withAlphaComponent(0.06)
+                ? UIColor.white.withAlphaComponent(0.11)
+                : UIColor.black.withAlphaComponent(0.055)
         ).cgColor
         icon.tintColor = isDark
-            ? UIColor.white.withAlphaComponent(0.88)
-            : UIColor(white: 0.18, alpha: 0.88)
+            ? UIColor.white.withAlphaComponent(0.90)
+            : UIColor(white: 0.17, alpha: 0.90)
     }
 }

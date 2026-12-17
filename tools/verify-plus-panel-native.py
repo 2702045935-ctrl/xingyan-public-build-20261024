@@ -88,11 +88,11 @@ require(
     and "let usable = max(1, width - gridPad * 2 - gridGap * 3)" in NATIVE_PLUS
     and "box.backgroundColor = .clear" in NATIVE_PLUS
     and "box.layer.cornerCurve = .continuous" in NATIVE_PLUS
-    and "let capsuleHeight: CGFloat = 40" in NATIVE_PLUS
-    and "box.layer.cornerRadius = capsuleHeight / 2" in NATIVE_PLUS
+    and "let tileSide: CGFloat = 48" in NATIVE_PLUS
+    and "box.layer.cornerRadius = 16" in NATIVE_PLUS
     and "fillGradient.colors = [top.cgColor, bottom.cgColor]" in NATIVE_PLUS
-    and "UIColor(white: 0.97, alpha: 0.98)" in NATIVE_PLUS
-    and "UIColor(white: 0.21, alpha: 0.96)" in NATIVE_PLUS
+    and "UIColor(white: 0.985, alpha: 0.99)" in NATIVE_PLUS
+    and "UIColor(white: 0.21, alpha: 0.97)" in NATIVE_PLUS
     and "icon.tintColor = isDark" in NATIVE_PLUS
     and "label.textColor = .secondaryLabel" in NATIVE_PLUS
     and "collectionView.isPagingEnabled = true" in NATIVE_PLUS
@@ -101,10 +101,13 @@ require(
     and "if abs(lastLayoutWidth - bounds.width) > 0.5" in NATIVE_PLUS
     and "let firstPage = max(0, Int(floor(rect.minX / width)))" in NATIVE_PLUS
     and "UISelectionFeedbackGenerator()" in NATIVE_PLUS
-    and "UIViewPropertyAnimator.runningPropertyAnimator(" in NATIVE_PLUS
+    and "UIViewPropertyAnimator(" in NATIVE_PLUS
+    and "CGAffineTransform(scaleX: 0.94, y: 0.94)" in NATIVE_PLUS
+    and "dampingRatio: isHighlighted ? 0.90 : 0.68" in NATIVE_PLUS
     and "topInset + CGFloat(row) * (rowHeight + rowGap)" in NATIVE_PLUS
     and "struct PlusPanel: View" not in PANELS,
-    "plus panel must keep one neutral capsule grid that recenters while resized",
+    "plus panel must keep one WhatsApp-style neutral rounded-tile grid that "
+    "recenters while resized and uses native spring press feedback",
 )
 require(
     "RoundedRectangle(cornerRadius: L.v(14, 4.5, 16)" not in PANELS,

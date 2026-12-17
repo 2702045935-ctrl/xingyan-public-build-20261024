@@ -80,6 +80,18 @@ require(
     "and applied wallpapers must stay pinned for immediate local display",
 )
 require(
+    "private var premiumBody: some View" in BACKGROUND
+    and "premiumHeroPreview" in BACKGROUND
+    and "premiumQuickActions" in BACKGROUND
+    and "premiumSourceCard" in BACKGROUND
+    and "premiumEffectGrid" in BACKGROUND
+    and 'ForEach(ChatBackgroundEffect.allCases)' in BACKGROUND
+    and 'navigationTitle(Tr("更换壁纸"))' in BACKGROUND
+    and "NativeMediaGlassSurface(" in BACKGROUND,
+    "the in-chat wallpaper picker must use the immersive preview, quick "
+    "actions, grouped source card, effect grid and native glass controls",
+)
+require(
     "case aurora" in THEME
     and "case porcelain" in THEME
     and "case olive" in THEME
