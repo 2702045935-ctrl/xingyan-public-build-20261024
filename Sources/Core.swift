@@ -1437,6 +1437,23 @@ final class ImageStore {
     /// tiles. It paints from memory/disk first, otherwise downloads once and
     /// fans the decoded image out to every waiting cell.
     func loadImage(_ path: String, maxSide: CGFloat = 720) async -> UIImage? {
+        if path.hasPrefix("data:") {
+            let stable = ImageCacheKey.stablePath(path)
+            if let hit = get(stable) { return hit }
+            guard let comma = path.firstIndex(of: ",") else { return nil }
+            let payload = String(path[path.index(after: comma)...])
+                .split(separator: "#", maxSplits: 1,
+                       omittingEmptySubsequences: false).first.map(String.init) ?? ""
+            guard let data = Data(
+                base64Encoded: payload,
+                options: .ignoreUnknownCharacters
+            ) else { return nil }
+            let image = await Task.detached(priority: .userInitiated) {
+                RemoteImage.downsampled(data, maxSide: maxSide)
+            }.value
+            if let image { put(stable, image) }
+            return image
+        }
         let stable = ImageCacheKey.stablePath(path)
         guard !stable.isEmpty else { return nil }
         if let hit = getBestAvailable(path) { return hit }
@@ -1482,6 +1499,7 @@ final class ImageStore {
     }
 
     func prefetchImage(_ path: String, maxSide: CGFloat = 720) {
+        guard !path.hasPrefix("data:") else { return }
         let stable = ImageCacheKey.stablePath(path)
         guard !stable.isEmpty, getBestAvailable(path) == nil else { return }
         lock.lock()

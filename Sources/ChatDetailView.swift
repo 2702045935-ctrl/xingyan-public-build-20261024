@@ -5565,7 +5565,10 @@ struct ChatDetailView: View {
             model.sticker = nativeLooksLikeSticker(path: path, pixel: pixel)
             model.imageSize = nativeMediaSize(pixel, sticker: model.sticker)
         case "images":
-            let paths = (object["paths"] as? [String]) ?? []
+            let listed = (object["paths"] as? [String]) ?? []
+            let fallbackPath = message.imagePath
+            let paths = listed.isEmpty && !fallbackPath.isEmpty
+                ? [fallbackPath] : listed
             model.style = .media
             model.imagePath = paths.first ?? ""
             model.galleryPaths = paths
@@ -11569,9 +11572,11 @@ struct ChatDetailView: View {
             var seen = Set<String>()
 
             func add(_ raw: String) {
-                let path = ImageCacheKey.stablePath(raw)
-                guard !path.isEmpty, seen.insert(path).inserted else { return }
-                paths.append(path)
+                let value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+                let key = ImageCacheKey.stablePath(value)
+                guard !value.isEmpty, !key.isEmpty,
+                      seen.insert(key).inserted else { return }
+                paths.append(value)
             }
 
             for message in recent.reversed() {
@@ -11583,7 +11588,7 @@ struct ChatDetailView: View {
                        let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                        let list = object["paths"] as? [String] {
                         for path in list.prefix(6) { add(path) }
-                    }
+                    } else { add(message.imagePath) }
                 case "video":
                     if let data = message.body.data(using: .utf8),
                        let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -11619,9 +11624,11 @@ struct ChatDetailView: View {
         var paths: [String] = []
         var seen = Set<String>()
         func add(_ raw: String) {
-            let path = ImageCacheKey.stablePath(raw)
-            guard !path.isEmpty, seen.insert(path).inserted else { return }
-            paths.append(path)
+            let value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            let key = ImageCacheKey.stablePath(value)
+            guard !value.isEmpty, !key.isEmpty,
+                  seen.insert(key).inserted else { return }
+            paths.append(value)
         }
 
         for row in rows[lower...upper] {
@@ -11643,7 +11650,7 @@ struct ChatDetailView: View {
                    ) as? [String: Any],
                    let list = object["paths"] as? [String] {
                     for path in list.prefix(9) { add(path) }
-                }
+                } else { add(message.imagePath) }
             case "video":
                 if let cover = Self.firstJSONString(message.body, key: "cover") {
                     add(cover)

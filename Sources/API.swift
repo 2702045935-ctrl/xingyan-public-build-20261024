@@ -401,11 +401,47 @@ struct AITTSResult: Decodable {
 }
 
 func imageRefPath(_ content: String) -> String {
-    let b = content
-    guard b.hasPrefix("{"), let d = b.data(using: .utf8),
-          let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
-          let u = o["url"] as? String, !u.isEmpty else { return b }
-    return u
+    var b = content.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !b.isEmpty else { return "" }
+    if b.contains("\\/") {
+        b = b.replacingOccurrences(of: "\\/", with: "/")
+    }
+    if b.hasPrefix("\""),
+       let d = b.data(using: .utf8),
+       let decoded = try? JSONDecoder().decode(String.self, from: d),
+       !decoded.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        b = decoded.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    if b.hasPrefix("{"),
+       let d = b.data(using: .utf8),
+       let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] {
+        for key in ["url", "image", "path", "src", "cover"] {
+            if let u = o[key] as? String {
+                let clean = u.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !clean.isEmpty { return clean }
+            }
+        }
+        if let paths = o["paths"] as? [String],
+           let first = paths.first(where: {
+               !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+           }) {
+            return first.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+    }
+    if let decoded = b.removingPercentEncoding,
+       decoded != b,
+       decoded.contains("/uploads/") {
+        b = decoded
+    }
+    if let range = b.range(of: "/uploads/") {
+        let tail = String(b[range.lowerBound...])
+        let end = tail.firstIndex(where: {
+            $0 == "\"" || $0 == "\\" || $0.isWhitespace
+        }) ?? tail.endIndex
+        let candidate = String(tail[..<end])
+        if !candidate.isEmpty { return candidate }
+    }
+    return b
 }
 
 struct QuoteRef: Codable, Hashable {
@@ -2001,6 +2037,12 @@ final class API {
         mediaUploadBase,
         "https://u.598218.xyz:8443"
     ]
+    /// Older packages uploaded to the legacy direct origins. They are only
+    /// contacted as read fallbacks when the current origins miss a file.
+    static let legacyMediaReadBases = [
+        "https://43.242.194.89:5443",
+        "https://u.598218.xyz:5443"
+    ]
 
     private(set) var token: String = ""
 
@@ -2396,7 +2438,7 @@ final class API {
         let relative = String(url.path[range.lowerBound...])
         let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.query
         var out: [URL] = []
-        for base in API.directUploadBases {
+        for base in API.directUploadBases + API.legacyMediaReadBases {
             guard var components = URLComponents(string: base) else { continue }
             components.path = relative
             components.query = query

@@ -2281,10 +2281,18 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             imageView.image = cachedChatThumbnail(for: key)
         }
         Task {
-            guard let image = await ImageStore.shared.loadImage(
+            var image = await ImageStore.shared.loadImage(
                 path,
                 maxSide: 720
-            ) else { return }
+            )
+            if image == nil, !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 450_000_000)
+                image = await ImageStore.shared.loadImage(
+                    path,
+                    maxSide: 720
+                )
+            }
+            guard let image else { return }
             await MainActor.run {
                 guard self.imageToken == token,
                       self.requestedImage == key else { return }

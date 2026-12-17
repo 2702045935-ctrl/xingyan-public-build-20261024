@@ -1411,6 +1411,34 @@ function realNameOf(u) {
   return '*'.repeat(Math.min(s.length - 1, 6)) + s.slice(-1);
 }
 
+function trustedUploadTransportHost(hostname) {
+  const host = String(hostname || '').toLowerCase();
+  if (!host) return false;
+  const configured = mediaBaseUrl();
+  if (configured) {
+    try {
+      if (new URL(configured).hostname.toLowerCase() === host) return true;
+    } catch (err) { /* ignore invalid admin config */ }
+  }
+  const known = new Set([
+    '43.242.194.89',
+    'u.598218.xyz',
+    'mail.xingyanmail.site',
+    'aa.x8iu.com',
+    '103.233.254.147',
+    '206.187.208.79',
+    'localhost',
+    '127.0.0.1'
+  ]);
+  const publicHost = String(process.env.PUBLIC_HOST || '')
+    .replace(/^https?:\/\//i, '')
+    .split('/')[0]
+    .split(':')[0]
+    .toLowerCase();
+  if (publicHost) known.add(publicHost);
+  return known.has(host);
+}
+
 /* 用户能填的「图片地址」只允许：本站上传的文件、空、auto（聊天背景），
    以及很小的 data:image（1×1 那种）。外链一律不收 —— 防追踪像素、防混合内容。 */
 function safeImageRef(v) {
@@ -1418,19 +1446,22 @@ function safeImageRef(v) {
   if (!s) return '';
   if (s === 'auto') return 'auto';
   if (/^\/uploads\/[A-Za-z0-9._-]+(\?[^\s"']*)?$/.test(s)) return s.split('?')[0];
-  /* Older clients can echo the signed absolute URL returned by the outbound
-     media-origin rewrite. Accept only that configured origin's canonical
-     /uploads path; arbitrary external image hosts still stay blocked. */
+  /* Older clients can echo the absolute signed URL returned by a media origin.
+     Accept known app origins or any absolute URL carrying a valid upload
+     signature, then canonicalize it back to /uploads/<name>. */
   if (/^https?:\/\//i.test(s)) {
-    const configured = mediaBaseUrl();
-    if (configured) {
-      try {
-        const wanted = new URL(configured);
-        const incoming = new URL(s);
-        const m = /^\/uploads\/([A-Za-z0-9._-]+)$/.exec(incoming.pathname);
-        if (m && incoming.host === wanted.host) return '/uploads/' + m[1];
-      } catch (err) { /* Invalid absolute URL is rejected below. */ }
-    }
+    try {
+      const incoming = new URL(s);
+      const m = /^\/uploads\/([A-Za-z0-9._-]+)$/.exec(incoming.pathname);
+      if (m && (
+        trustedUploadTransportHost(incoming.hostname)
+        || uploadSigOk(
+          m[1],
+          incoming.searchParams.get('e'),
+          incoming.searchParams.get('s')
+        )
+      )) return '/uploads/' + m[1];
+    } catch (err) { /* Invalid absolute URL is rejected below. */ }
   }
   /* 客户端内置/后台下发的聊天壁纸。只允许扁平文件名，不接受目录穿越。 */
   if (/^\/bg\/[A-Za-z0-9._-]+$/.test(s) && s.indexOf('..') < 0) return s;
@@ -13800,6 +13831,19 @@ function deliverMessage(user, chatId, kind, content, clientId, mentionHint, medi
     const v = safeImageRef(body);
     if (v === null) return { error: '图片地址不合法' };
     body = v;
+  }
+  if (type === 'images') {
+    let o = null;
+    try { o = JSON.parse(body); } catch (err) { o = null; }
+    const paths = o && Array.isArray(o.paths) ? o.paths : null;
+    if (!paths || !paths.length) return { error: '图片地址不合法' };
+    const clean = [];
+    for (const one of paths) {
+      const v = safeImageRef(String(one == null ? '' : one));
+      if (v === null) return { error: '图片地址不合法' };
+      clean.push(v);
+    }
+    body = JSON.stringify(Object.assign({}, o, { paths: clean }));
   }
   /* 链接卡片（AI 发的「点外卖 / 买东西」）：只收自家格式，网址必须是 http(s) */
   if (type === 'link') {

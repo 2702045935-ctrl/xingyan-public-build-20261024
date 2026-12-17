@@ -87,6 +87,18 @@ require(
     "signed media-origin upload replies must be canonicalized before send",
 )
 require(
+    "static let legacyMediaReadBases = [" in API
+    and '"https://43.242.194.89:5443"' in API
+    and "for base in API.directUploadBases + API.legacyMediaReadBases" in API
+    and "function trustedUploadTransportHost" in SERVER
+    and "uploadSigOk(" in SERVER
+    and "if (type === 'images')" in SERVER
+    and 'if b.contains("\\\\/")' in API
+    and 'for key in ["url", "image", "path", "src", "cover"]' in API,
+    "received images must keep legacy media origins, resign old absolute "
+    "upload URLs and parse old image envelopes",
+)
+require(
     "uploadProgress = min(0.97, from + normalized * (to - from))" in FEED
     and 'Tr("服务器确认中…")' in FEED
     and "pendingVideoPath = uploaded" in FEED
