@@ -213,10 +213,14 @@ require(
     and ".padding(.trailing, max(18, L.safeRight + 18))" in ME
     and "L.safeLeft\n"
         "                    + (isLandscapeMomentLayout" in DISCOVER
-    and ".padding(.trailing, L.safeRight)" in DISCOVER,
+    and ".padding(.trailing, L.safeRight)" in DISCOVER
+    and "solid && !isLandscapeMomentLayout ? 1 : 0" in DISCOVER
+    and ".animation(.easeOut(duration: 0.22),\n"
+        "                   value: isLandscapeMomentLayout)" in DISCOVER,
     "landscape chrome must fill the physical viewport while foreground rows "
     "and controls inset only by the live window safe area; no whole-page "
-    "horizontal gutter is allowed",
+    "horizontal gutter is allowed, and the Moments scroll mask must fade "
+    "fully out in the landscape two-pane layout",
 )
 require(
     "let full = L.height" in CHATS

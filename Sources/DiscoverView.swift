@@ -4576,10 +4576,14 @@ struct MomentsView: View {
         .frame(maxWidth: .infinity)
         .background {
             ScrollActiveGlassMask(base: momentsBackground, active: solid)
-                .opacity(solid ? 1 : 0)
+                .opacity(
+                    solid && !isLandscapeMomentLayout ? 1 : 0
+                )
                 .ignoresSafeArea(edges: .top)
         }
         .animation(.easeOut(duration: 0.18), value: solid)
+        .animation(.easeOut(duration: 0.22),
+                   value: isLandscapeMomentLayout)
         .zIndex(25)
         .allowsHitTesting(true)
     }
