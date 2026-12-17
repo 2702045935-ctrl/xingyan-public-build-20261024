@@ -3,6 +3,8 @@ import UIKit
 import MediaPlayer
 import AVFoundation
 
+private let musicNowPlayingArtworkCache = NSCache<NSString, UIImage>()
+
 @MainActor
 public final class MusicDockState: ObservableObject {
     public static let shared = MusicDockState()
@@ -106,13 +108,6 @@ public struct MiniPlayerBall: View {
     @State private var dx: CGFloat = 0
     @State private var dy: CGFloat = 0
     @State private var dragging = false
-    @State private var coverRotation: Double = 0
-
-    private static let rotationTimer = Timer.publish(
-        every: 1.0 / 30.0,
-        on: .main,
-        in: .common
-    ).autoconnect()
 
     private var dia: CGFloat { max(42, min(76, UIConfig.num("miniBallSize", 54))) }
     private var on: Bool { UIConfig.num("miniBallOn", 1) > 0 }
@@ -164,12 +159,6 @@ public struct MiniPlayerBall: View {
                 .highPriorityGesture(drag(w: w, h: h))
                 .position(x: cx, y: cy)
         }
-        .onReceive(Self.rotationTimer) { _ in
-            guard showing, player.playing,
-                  !reduceMotion, !dragging else { return }
-            coverRotation = (coverRotation + 2.4)
-                .truncatingRemainder(dividingBy: 360)
-        }
         .ignoresSafeArea()
         .opacity(showing ? 1 : 0)
         .allowsHitTesting(showing)
@@ -179,33 +168,12 @@ public struct MiniPlayerBall: View {
 
     private var ball: some View {
         ZStack {
-            ZStack {
-                MusicCover(
-                    path: player.current?.cover ?? "",
-                    size: dia,
-                    radius: dia / 2,
-                    seed: player.current?.artworkSeed ?? ""
-                )
-                .overlay {
-                    Circle().stroke(Color.white.opacity(0.9),
-                                    lineWidth: 1)
-                }
-
-                Circle()
-                    .trim(from: 0,
-                          to: max(0.02, min(1, player.progress)))
-                    .stroke(
-                        C.green,
-                        style: StrokeStyle(
-                            lineWidth: 2.5,
-                            lineCap: .round
-                        )
-                    )
-                    .rotationEffect(.degrees(-90))
-                    .frame(width: dia - 1.5,
-                           height: dia - 1.5)
-            }
-            .rotationEffect(.degrees(coverRotation))
+            MusicBallCoverProgress(
+                path: player.current?.cover ?? "",
+                seed: player.current?.artworkSeed ?? "",
+                size: dia,
+                active: showing && !dragging
+            )
 
             MusicPlayButton(playing: player.playing,
                             loading: !player.loadingId.isEmpty && player.loadingId == (player.current?.id ?? ""),
@@ -263,6 +231,70 @@ public struct MiniPlayerBall: View {
                 }
                 dragging = false
             }
+    }
+}
+
+/// 只让唱片封面和进度环进入动画时间线。旧的 30fps Timer 会驱动整个
+/// 悬浮球重新求值；现在静态玻璃、按钮和拖拽坐标不再跟着时钟重绘。
+private struct MusicBallCoverProgress: View {
+    let path: String
+    let seed: String
+    let size: CGFloat
+    let active: Bool
+    @ObservedObject private var player = MusicPlayer.shared
+    @ObservedObject private var clock = MusicPlaybackClock.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.surfaceMotionActive) private var surfaceMotionActive
+
+    var body: some View {
+        TimelineView(
+            .animation(
+                minimumInterval: 1.0 / 24.0,
+                paused: !active
+                    || !player.playing
+                    || reduceMotion
+                    || !surfaceMotionActive
+            )
+        ) { timeline in
+            let angle = timeline.date
+                .timeIntervalSinceReferenceDate * 54
+            ZStack {
+                MusicCover(
+                    path: path,
+                    size: size,
+                    radius: size / 2,
+                    seed: seed
+                )
+                .overlay {
+                    Circle().stroke(
+                        Color.white.opacity(0.9),
+                        lineWidth: 1
+                    )
+                }
+
+                Circle()
+                    .trim(
+                        from: 0,
+                        to: max(0.02, min(1, clock.progress))
+                    )
+                    .stroke(
+                        C.green,
+                        style: StrokeStyle(
+                            lineWidth: 2.5,
+                            lineCap: .round
+                        )
+                    )
+                    .rotationEffect(.degrees(-90))
+                    .frame(
+                        width: size - 1.5,
+                        height: size - 1.5
+                    )
+            }
+            .rotationEffect(
+                .degrees(angle.truncatingRemainder(dividingBy: 360))
+            )
+        }
+        .frame(width: size, height: size)
     }
 }
 
@@ -461,8 +493,14 @@ extension MusicPlayer {
     }
 
     static func cachedArtwork(_ t: MusicTrack) -> UIImage? {
+        let key = t.id as NSString
+        if let hit = musicNowPlayingArtworkCache.object(forKey: key) {
+            return hit
+        }
         guard let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return nil }
         let p = caches.appendingPathComponent("musiccover").appendingPathComponent("\(t.id)")
-        return UIImage(contentsOfFile: p.path)
+        guard let image = UIImage(contentsOfFile: p.path) else { return nil }
+        musicNowPlayingArtworkCache.setObject(image, forKey: key)
+        return image
     }
 }

@@ -181,7 +181,7 @@ require(
     and "lyricsViewport" in portrait
     and "artworkPanel" not in portrait
     and "private struct SmoothLyricWindow: View" in PLAYER
-    and "minimumInterval: 1.0 / 24.0" in PLAYER
+    and "minimumInterval: 1.0 / 20.0" in PLAYER
     and "|| reduceMotion" in PLAYER
     and "|| !surfaceMotionActive" in PLAYER
     and "MusicLyricsCache.shared.lines" in PLAYER
@@ -205,7 +205,7 @@ require(
     and "chromeButtonFill" in queue
     and "MusicArtTimeline(" in PLAYER
     and "Canvas(opaque: false, rendersAsynchronously: true)" in PLAYER
-    and "onCommit: { value in\n                    MusicPlayer.shared.seek(value)" in PLAYER
+    and "onCommit: { value in\n                    player.seek(value)" in PLAYER
     and 'Image(systemName: player.playing\n                              ? "pause.fill" : "play.fill")' in PLAYER
     and 'Image(systemName: "backward.end.fill")' in PLAYER
     and 'Image(systemName: "forward.end.fill")' in PLAYER,
@@ -225,7 +225,7 @@ require(
     and ".opacity(0.76)" in ambient
     and ambient.count(".mask {") >= 1
     and "detail-\\(ambientCover)" not in ambient
-    and "maxSide: 480" in ambient
+    and "maxSide: 220" in ambient
     and "duration: 14" not in ambient
     and "repeatForever" not in ambient
     and "player.level" not in ambient
@@ -266,7 +266,7 @@ require(
 )
 require(
     "func prewarm(_ track: MusicTrack)" in PLAYER
-    and "RemoteImage.downsampled(data, maxSide: 720)" in PLAYER
+    and "RemoteImage.downsampled(data, maxSide: 160)" in PLAYER
     and "MusicArtworkPaletteStore.shared.prewarm(t)" in PLAYER
     and "MusicArtworkPaletteStore.shared.prewarm(next)" in PLAYER
     and "guard let url = API.shared.assetURL(t.url) else { return }\n        current = t" in PLAYER
@@ -280,7 +280,7 @@ require(
     and ".animation(.easeOut(duration: 0.28), value: palette.key)" in PLAYER
     and ".id(path)" in PLAYER
     and ".id(cover)" in PLAYER
-    and "maxSide: 480" in PLAYER
+    and "maxSide: 220" in PLAYER
     and ".blur(radius: 46, opaque: false)" in PLAYER
     and "await Task.detached(priority: .utility) {\n                ImageStore.shared.diskWrite(cacheKey, data)"
     in PLAYER
@@ -295,7 +295,7 @@ require(
 require(
     "let catalog = Array(tracks.prefix(3_000))" in PLAYER
     and "var remaining = Array(ranked.prefix(480))" in PLAYER
-    and "minimumInterval: 1.0 / 24.0" in PLAYER
+    and "minimumInterval: 1.0 / 20.0" in PLAYER
     and ".drawingGroup()" in PLAYER[
         PLAYER.index("private struct MusicPresenceSeal"):
         PLAYER.index("private struct MusicTransportOrbit")
@@ -380,6 +380,24 @@ require(
     and ".ignoresSafeArea(.container, edges: .horizontal)" in PLAYER,
     "music must expose designed like, comment and share actions, persist "
     "comments and fill the landscape width without safe-area rails",
+)
+require(
+    "final class MusicPlaybackClock: ObservableObject" in PLAYER
+    and "@Published private(set) var snapshot = MusicPlaybackClockSnapshot()"
+    in PLAYER
+    and "@Published public private(set) var progress" not in PLAYER
+    and "@Published public private(set) var seconds" not in PLAYER
+    and "private func updatePlaybackPosition(" in PLAYER
+    and "RunLoop.main.add(next, forMode: .common)" in PLAYER
+    and "s - syncedSecond >= 15" in PLAYER
+    and "private struct MusicProgressControl: View" in PLAYER
+    and "private struct MusicHomeLyricPreview: View" in PLAYER
+    and "private struct MusicBallCoverProgress: View" in BALL
+    and "musicNowPlayingArtworkCache" in BALL
+    and "MusicPlaybackClock.shared" in PLAYER,
+    "high-frequency playback progress must be isolated from the full player "
+    "and lists, stay alive in common run-loop mode, throttle lock-screen "
+    "updates and cache now-playing artwork",
 )
 require(
     "python3 tools/verify-music-kernel.py" in WORKFLOW,

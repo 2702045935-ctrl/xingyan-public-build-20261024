@@ -111,7 +111,12 @@ public final class SystemMusicKernel: ObservableObject {
         if duration.isFinite, duration > 0 { self.duration = duration }
         self.playing = playing
         if state != .interrupted, state != .recovering, currentTrack != nil {
-            state = playing ? .playing : (userPaused ? .paused : state)
+            let nextState: MusicKernelState = playing
+                ? .playing
+                : (userPaused ? .paused : state)
+            if state != nextState {
+                state = nextState
+            }
         }
         report(force: force)
     }

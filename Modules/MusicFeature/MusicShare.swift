@@ -576,7 +576,6 @@ private struct KaraokeLyricText: View {
                             endPoint: .trailing
                         )
                     )
-                    .shadow(color: activeColor.opacity(0.20), radius: 4)
                     .mask(alignment: .leading) {
                         LinearGradient(
                             stops: [
@@ -620,6 +619,7 @@ private struct SmoothLyricWindow: View {
     var onSeek: (Double) -> Void
 
     @ObservedObject private var player = MusicPlayer.shared
+    @ObservedObject private var clock = MusicPlaybackClock.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.surfaceMotionActive) private var surfaceMotionActive
     @State private var anchorSeconds: Double = 0
@@ -629,7 +629,7 @@ private struct SmoothLyricWindow: View {
         GeometryReader { geo in
             TimelineView(
                 .animation(
-                    minimumInterval: 1.0 / 24.0,
+                    minimumInterval: 1.0 / 20.0,
                     paused: !player.playing
                         || !active
                         || reduceMotion
@@ -686,10 +686,10 @@ private struct SmoothLyricWindow: View {
         }
         .clipped()
         .onAppear {
-            anchorSeconds = player.seconds
+            anchorSeconds = clock.seconds
             anchorDate = Date()
         }
-        .onChange(of: player.seconds) { value in
+        .onChange(of: clock.seconds) { value in
             anchorSeconds = value
             anchorDate = Date()
         }
@@ -777,6 +777,40 @@ enum MusicLyrics {
     }
 }
 
+/// 首页只让两行歌词响应播放时钟，不把整张推荐页纳入 0.5 秒刷新。
+private struct MusicHomeLyricPreview: View {
+    let lines: [MusicLyricLine]
+    let isCurrent: Bool
+    @ObservedObject private var clock = MusicPlaybackClock.shared
+
+    var body: some View {
+        let index = MusicLyrics.current(
+            lines,
+            at: isCurrent ? clock.seconds : 0
+        )
+        let current = lines.indices.contains(index)
+            ? lines[index].text
+            : ""
+        let next = lines.indices.contains(index + 1)
+            ? lines[index + 1].text
+            : ""
+        if !current.isEmpty {
+            VStack(alignment: .leading, spacing: 5) {
+                Text(current)
+                    .font(pfStyled(size: 16.5, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                Text(next.isEmpty ? " " : next)
+                    .font(pfStyled(size: 13.5, weight: .regular))
+                    .foregroundStyle(.white.opacity(0.62))
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.bottom, 18)
+        }
+    }
+}
+
 struct MusicLyricsView: View {
     let track: MusicTrack?
 
@@ -792,17 +826,6 @@ struct MusicLyricsView: View {
             duration: player.total
         )
     }
-    private var cur: Int { MusicLyrics.current(lines, at: player.seconds) }
-    private var activeProgress: CGFloat {
-        guard lines.indices.contains(cur) else { return 0 }
-        let start = lines[cur].time
-        let end = lines.indices.contains(cur + 1)
-            ? lines[cur + 1].time
-            : min(player.total, start + 5)
-        let span = max(0.35, end - start)
-        return CGFloat(min(max((player.seconds - start) / span, 0), 1))
-    }
-
     private func seekTo(_ t: Double) {
         guard player.total > 1 else { return }
         player.seek(min(max(0, t / player.total), 1))
@@ -892,6 +915,33 @@ public struct MusicCardInfo {
     }
 }
 
+struct MusicPlaybackClockSnapshot: Equatable {
+    var seconds: Double = 0
+    var progress: Double = 0
+}
+
+/// 播放进度单独拆成轻量 ObservableObject，避免 0.5 秒一次的时钟更新让
+/// 整个全屏播放页、列表和背景材质一起失效。只有真正显示进度的小视图
+/// 观察它。
+@MainActor
+final class MusicPlaybackClock: ObservableObject {
+    static let shared = MusicPlaybackClock()
+
+    @Published private(set) var snapshot = MusicPlaybackClockSnapshot()
+
+    var seconds: Double { snapshot.seconds }
+    var progress: Double { snapshot.progress }
+
+    func update(seconds: Double, progress: Double) {
+        let next = MusicPlaybackClockSnapshot(
+            seconds: max(0, seconds),
+            progress: min(1, max(0, progress))
+        )
+        guard next != snapshot else { return }
+        snapshot = next
+    }
+}
+
 @MainActor
 public final class MusicPlayer: NSObject, ObservableObject,
                                 AVAudioPlayerDelegate, SystemMusicHost {
@@ -900,8 +950,8 @@ public final class MusicPlayer: NSObject, ObservableObject,
     @Published public private(set) var current: MusicTrack?
 
     @Published public var playing = false
-    @Published public private(set) var progress: Double = 0
-    @Published public private(set) var seconds: Double = 0
+    public private(set) var progress: Double = 0
+    public private(set) var seconds: Double = 0
     @Published public private(set) var total: Double = 0
     @Published public private(set) var loadingId = ""
     @Published public private(set) var level: CGFloat = 0
@@ -921,6 +971,8 @@ public final class MusicPlayer: NSObject, ObservableObject,
     private var remoteReady = false
 
     private var syncedSecond: Int = -1
+    private var syncedTotal: Double = 0
+    private let playbackClock = MusicPlaybackClock.shared
 
     private var listenedSeconds: Double = 0
 
@@ -932,6 +984,17 @@ public final class MusicPlayer: NSObject, ObservableObject,
         super.init()
         kernel.attach(self)
         installAudioLifecycleObservers()
+    }
+
+    private func updatePlaybackPosition(seconds nextSeconds: Double? = nil,
+                                        progress nextProgress: Double? = nil) {
+        if let nextSeconds, nextSeconds.isFinite {
+            seconds = max(0, nextSeconds)
+        }
+        if let nextProgress, nextProgress.isFinite {
+            progress = min(1, max(0, nextProgress))
+        }
+        playbackClock.update(seconds: seconds, progress: progress)
     }
 
     public func applyLike(id: String, myId: String, liked: Bool, count: Int) {
@@ -1117,8 +1180,7 @@ public final class MusicPlayer: NSObject, ObservableObject,
             p.play()
             p.rate = rate
             playing = true
-            seconds = 0
-            progress = 0
+            updatePlaybackPosition(seconds: 0, progress: 0)
             total = p.duration
             startTimer()
             syncNowPlaying()
@@ -1146,8 +1208,7 @@ public final class MusicPlayer: NSObject, ObservableObject,
         watchEnd(p)
         playing = true
         loadingId = ""
-        seconds = 0
-        progress = 0
+        updatePlaybackPosition(seconds: 0, progress: 0)
         total = 0
         p.play()
         p.rate = rate
@@ -1173,8 +1234,10 @@ public final class MusicPlayer: NSObject, ObservableObject,
             guard let (tmp, resp) = try? await API.shared.session.download(for: req),
                   !((resp as? HTTPURLResponse).map { $0.statusCode >= 400 } ?? false),
                   let local = self.localURL(t) else { return }
-            try? FileManager.default.removeItem(at: local)
-            try? FileManager.default.moveItem(at: tmp, to: local)
+            _ = await Task.detached(priority: .utility) {
+                try? FileManager.default.removeItem(at: local)
+                try? FileManager.default.moveItem(at: tmp, to: local)
+            }.value
         }
     }
 
@@ -1206,8 +1269,12 @@ public final class MusicPlayer: NSObject, ObservableObject,
                 await MainActor.run {
                     self.loadingId = ""
                     self.cache[t.id] = data
-                    if let local = self.localURL(t) { try? data.write(to: local, options: .atomic) }
                     self.start(data: data, track: t)
+                }
+                if let local = self.localURL(t) {
+                    _ = await Task.detached(priority: .utility) {
+                        try? data.write(to: local, options: .atomic)
+                    }.value
                 }
             } catch {
                 await MainActor.run {
@@ -1230,8 +1297,7 @@ public final class MusicPlayer: NSObject, ObservableObject,
         player?.play()
         player?.rate = rate
         playing = true
-        seconds = 0
-        progress = 0
+        updatePlaybackPosition(seconds: 0, progress: 0)
         total = player?.duration ?? 0
         startTimer()
         syncNowPlaying()
@@ -1261,8 +1327,7 @@ public final class MusicPlayer: NSObject, ObservableObject,
         playing = false
         level = 0
         current = nil
-        progress = 0
-        seconds = 0
+        updatePlaybackPosition(seconds: 0, progress: 0)
         total = 0
         listenedSeconds = 0
         stopTimer()
@@ -1277,8 +1342,7 @@ public final class MusicPlayer: NSObject, ObservableObject,
         if let p = player, p.duration > 0 {
             let v = r * p.duration
             p.currentTime = v
-            seconds = v
-            progress = r
+            updatePlaybackPosition(seconds: v, progress: r)
             kernel.update(position: seconds, duration: total, playing: playing, force: true)
             kernel.seek()
             syncNowPlaying()
@@ -1289,8 +1353,7 @@ public final class MusicPlayer: NSObject, ObservableObject,
             let v = r * total
             st.seek(to: CMTime(seconds: v, preferredTimescale: 600),
                     toleranceBefore: .zero, toleranceAfter: .zero)
-            seconds = v
-            progress = r
+            updatePlaybackPosition(seconds: v, progress: r)
             kernel.update(position: seconds, duration: total, playing: playing, force: true)
             kernel.seek()
             syncNowPlaying()
@@ -1299,9 +1362,13 @@ public final class MusicPlayer: NSObject, ObservableObject,
 
     func startTimer() {
         stopTimer()
-        timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
-            Task { @MainActor in self.tick() }
+        let next = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.tick()
+            }
         }
+        RunLoop.main.add(next, forMode: .common)
+        timer = next
     }
     func stopTimer() { timer?.invalidate(); timer = nil }
     func tick() {
@@ -1314,38 +1381,43 @@ public final class MusicPlayer: NSObject, ObservableObject,
             pause()
             return
         }
+        let nextSeconds: Double
+        let nextProgress: Double
         if let p = player {
-            let nextSeconds = p.currentTime
             let nextTotal = p.duration
-            let nextProgress = nextTotal > 0
+            nextSeconds = p.currentTime
+            nextProgress = nextTotal > 0
                 ? min(1, nextSeconds / nextTotal)
                 : 0
-            if abs(nextSeconds - seconds) > 0.01 { seconds = nextSeconds }
             if abs(nextTotal - total) > 0.01 { total = nextTotal }
-            if abs(nextProgress - progress) > 0.0005 {
-                progress = nextProgress
-            }
         } else if let st = stream {
 
             let cur = CMTimeGetSeconds(st.currentTime())
             let dur = CMTimeGetSeconds(st.currentItem?.duration ?? .invalid)
-            let nextSeconds = cur.isFinite ? max(0, cur) : 0
-            if abs(nextSeconds - seconds) > 0.01 { seconds = nextSeconds }
+            nextSeconds = cur.isFinite ? max(0, cur) : 0
             if dur.isFinite, dur > 0, abs(dur - total) > 0.01 {
                 total = dur
             }
-            let nextProgress = (dur.isFinite && dur > 0)
+            nextProgress = (dur.isFinite && dur > 0)
                 ? min(1, max(0, nextSeconds / dur))
                 : 0
-            if abs(nextProgress - progress) > 0.0005 {
-                progress = nextProgress
-            }
         } else {
             return
         }
+        updatePlaybackPosition(
+            seconds: nextSeconds,
+            progress: nextProgress
+        )
 
         let s = Int(seconds)
-        if s != syncedSecond { syncedSecond = s; syncNowPlaying() }
+        let totalChanged = abs(total - syncedTotal) > 0.05
+        if syncedSecond < 0
+            || totalChanged
+            || s - syncedSecond >= 15 {
+            syncedSecond = s
+            syncedTotal = total
+            syncNowPlaying()
+        }
         kernel.update(position: seconds, duration: total, playing: playing)
     }
 
@@ -1365,8 +1437,7 @@ public final class MusicPlayer: NSObject, ObservableObject,
         refreshAdaptiveRecommendations()
         playing = false
         level = 0
-        progress = 0
-        seconds = 0
+        updatePlaybackPosition(seconds: 0, progress: 0)
         stopTimer()
         kernel.finish()
         syncNowPlaying()
@@ -1461,8 +1532,14 @@ public final class MusicPlayer: NSObject, ObservableObject,
             guard let (temporary, response) = try? await API.shared.session.download(for: request),
                   !((response as? HTTPURLResponse).map { $0.statusCode >= 400 } ?? false),
                   let self else { return }
-            try? FileManager.default.removeItem(at: local)
-            if (try? FileManager.default.moveItem(at: temporary, to: local)) != nil {
+            let moved = await Task.detached(priority: .utility) {
+                try? FileManager.default.removeItem(at: local)
+                return (try? FileManager.default.moveItem(
+                    at: temporary,
+                    to: local
+                )) != nil
+            }.value
+            if moved {
                 self.prefetchedTracks.insert(next.id)
             }
             self.prefetchTasks.removeValue(forKey: next.id)
@@ -1576,9 +1653,17 @@ public struct MusicCover: View {
                                 size: size,
                                 radius: radius)
             if !path.isEmpty {
+                let pixelSide = min(
+                    1_400,
+                    max(
+                        160,
+                        ceil(size * UIScreen.main.scale)
+                    )
+                )
                 RemoteImage(path: path,
                             icon: "music.note",
-                            placeholder: .clear)
+                            placeholder: .clear,
+                            maxSide: pixelSide)
                     .frame(width: size, height: size)
                     .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
                     .id(path)
@@ -2894,9 +2979,6 @@ public struct ListenView: View {
                 lead.lyrics ?? "",
                 duration: isCurrent ? player.total : 0
             )
-            let lyricIndex = MusicLyrics.current(lyrics, at: isCurrent ? player.seconds : 0)
-            let currentLyric = lyrics.indices.contains(lyricIndex) ? lyrics[lyricIndex].text : ""
-            let nextLyric = lyrics.indices.contains(lyricIndex + 1) ? lyrics[lyricIndex + 1].text : ""
 
             Button {
                 MusicPlayer.shared.setQueue(isAdmin ? tracks : queue(for: copyVoice.mode))
@@ -2940,20 +3022,10 @@ public struct ListenView: View {
 
                         Spacer(minLength: 24)
 
-                        if !currentLyric.isEmpty {
-                            VStack(alignment: .leading, spacing: 5) {
-                                Text(currentLyric)
-                                    .font(pfStyled(size: 16.5, weight: .semibold))
-                                    .foregroundStyle(.white)
-                                    .lineLimit(1)
-                                Text(nextLyric.isEmpty ? " " : nextLyric)
-                                    .font(pfStyled(size: 13.5, weight: .regular))
-                                    .foregroundStyle(.white.opacity(0.62))
-                                    .lineLimit(1)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.bottom, 18)
-                        }
+                        MusicHomeLyricPreview(
+                            lines: lyrics,
+                            isCurrent: isCurrent
+                        )
 
                         HStack(alignment: .bottom, spacing: 18) {
                             VStack(alignment: .leading, spacing: 7) {
@@ -5170,7 +5242,7 @@ private final class MusicArtworkPaletteStore: ObservableObject {
                 return
             }
             let decoded = await Task.detached(priority: .userInitiated) {
-                RemoteImage.downsampled(data, maxSide: 720)
+                RemoteImage.downsampled(data, maxSide: 160)
             }.value
             guard let self else { return }
             self.warming.remove(key)
@@ -5230,7 +5302,7 @@ private struct FullPlayerAmbient: View {
                     RemoteImage(
                         path: ambientCover,
                         mode: .fill,
-                        maxSide: 480,
+                        maxSide: 220,
                         onLoaded: { image in
                             palettes.analyze(key: ambientPaletteKey,
                                              image: image)
@@ -5568,6 +5640,67 @@ private struct MusicArtTimeline: View {
     }
 }
 
+/// 进度条与时间文本独立观察轻量播放时钟，避免全屏播放器每 0.5 秒重绘。
+private struct MusicProgressControl: View {
+    let compact: Bool
+    let tint: Color
+    let glow: Color
+    let ink: Color
+    let secondaryInk: Color
+
+    @ObservedObject private var player = MusicPlayer.shared
+    @ObservedObject private var clock = MusicPlaybackClock.shared
+    @State private var dragging = false
+    @State private var dragValue: Double = 0
+
+    var body: some View {
+        VStack(spacing: compact ? 2 : 4) {
+            MusicArtTimeline(
+                progress: clock.progress,
+                tint: tint,
+                glow: glow,
+                ink: ink,
+                onPreview: { value in
+                    if !dragging {
+                        dragValue = clock.progress
+                        dragging = true
+                    }
+                    dragValue = value
+                },
+                onCommit: { value in
+                    player.seek(value)
+                    dragging = false
+                }
+            )
+            .frame(height: compact ? 31 : 38)
+            .padding(.horizontal, 2)
+
+            HStack {
+                Text(
+                    musicTime(
+                        dragging
+                            ? dragValue * player.total
+                            : clock.seconds
+                    )
+                )
+                .foregroundColor(ink.opacity(0.72))
+                Spacer()
+                Text(musicTime(player.total))
+                    .foregroundColor(secondaryInk)
+            }
+            .font(
+                pfStyled(
+                    size: compact ? 13 : 14,
+                    weight: .medium,
+                    design: .monospaced
+                )
+            )
+            .padding(.horizontal, 1)
+        }
+        .animation(.linear(duration: 0.22), value: clock.progress)
+    }
+}
+
 public struct MusicPlayingView: View {
     @ObservedObject private var app = MusicSessionState.shared
     @ObservedObject private var player = MusicPlayer.shared
@@ -5579,8 +5712,6 @@ public struct MusicPlayingView: View {
     var onExit: (() -> Void)? = nil
     var onModeChange: ((CopyMode) -> Void)? = nil
     var onSearch: (() -> Void)? = nil
-    @State private var dragging = false
-    @State private var dragValue: Double = 0
     @State private var songSwipeY: CGFloat = 0
     @State private var songSwipeOpacity: Double = 1
 
@@ -5637,20 +5768,6 @@ public struct MusicPlayingView: View {
             duration: player.total
         )
     }
-    private var lyricIndex: Int {
-        let index = MusicLyrics.current(lyricLines, at: player.seconds)
-        return index < 0 ? 0 : index
-    }
-    private var currentLyricProgress: CGFloat {
-        guard lyricLines.indices.contains(lyricIndex) else { return 0 }
-        let start = lyricLines[lyricIndex].time
-        let end = lyricLines.indices.contains(lyricIndex + 1)
-            ? lyricLines[lyricIndex + 1].time
-            : min(player.total, start + 5)
-        let span = max(0.35, end - start)
-        return CGFloat(min(max((player.seconds - start) / span, 0), 1))
-    }
-
     private func closeMe() {
         PushCenter.setMusicLandscape(false)
         MusicSheet.shared.close()
@@ -6578,40 +6695,13 @@ public struct MusicPlayingView: View {
     }
 
     private func progressBlock(compact: Bool) -> some View {
-        VStack(spacing: compact ? 2 : 4) {
-            MusicArtTimeline(
-                progress: player.progress,
-                tint: palette.highlight,
-                glow: palette.primary,
-                ink: chromeInk,
-                onPreview: { value in
-                    if !dragging {
-                        dragValue = player.progress
-                        dragging = true
-                    }
-                    dragValue = value
-                },
-                onCommit: { value in
-                    MusicPlayer.shared.seek(value)
-                    dragging = false
-                }
-            )
-            .frame(height: compact ? 31 : 38)
-            .padding(.horizontal, 2)
-
-            HStack {
-                Text(musicTime(dragging ? dragValue * player.total : player.seconds))
-                    .foregroundColor(chromeInk.opacity(0.72))
-                Spacer()
-                Text(musicTime(player.total))
-                    .foregroundColor(chromeSecondary)
-            }
-            .font(pfStyled(size: compact ? 13 : 14,
-                          weight: .medium,
-                          design: .monospaced))
-            .padding(.horizontal, 1)
-        }
-        .animation(.linear(duration: 0.22), value: player.progress)
+        MusicProgressControl(
+            compact: compact,
+            tint: palette.highlight,
+            glow: palette.primary,
+            ink: chromeInk,
+            secondaryInk: chromeSecondary
+        )
     }
 
     private func transportControls(playSize: CGFloat) -> some View {
@@ -6755,10 +6845,10 @@ public struct MusicPlayingView: View {
         let corner = max(24, min(32, width * 0.075))
         return ZStack {
             if let cover = t?.cover, !cover.isEmpty {
-                RemoteImage(path: cover, mode: .fill, maxSide: 1200)
+                RemoteImage(path: cover, mode: .fill, maxSide: 280)
                     .frame(width: width, height: height)
                     .scaleEffect(1.12)
-                    .blur(radius: 28, opaque: false)
+                    .blur(radius: 26, opaque: false)
                     .saturation(scheme == .dark ? 1.32 : 1.46)
                     .id(cover)
             } else {
@@ -6856,10 +6946,10 @@ public struct MusicPlayingView: View {
         let corner = max(24, min(32, width * 0.075))
         return ZStack(alignment: .bottomTrailing) {
             if let cover = t?.cover, !cover.isEmpty {
-                RemoteImage(path: cover, mode: .fill, maxSide: 900)
+                RemoteImage(path: cover, mode: .fill, maxSide: 240)
                     .frame(width: width, height: height)
                     .scaleEffect(1.18)
-                    .blur(radius: 34, opaque: false)
+                    .blur(radius: 28, opaque: false)
                     .saturation(scheme == .dark ? 1.24 : 1.48)
                     .brightness(scheme == .dark ? 0 : 0.035)
                     .id(cover)

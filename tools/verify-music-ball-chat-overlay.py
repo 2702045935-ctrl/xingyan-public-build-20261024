@@ -38,12 +38,17 @@ require(
 )
 require(
     '@Environment(\\.accessibilityReduceMotion) private var reduceMotion' in BALL
-    and "private static let rotationTimer = Timer.publish(" in BALL
-    and "guard showing, player.playing," in BALL
-    and "!reduceMotion, !dragging else { return }" in BALL
-    and ".rotationEffect(.degrees(coverRotation))" in BALL
-    and "every: 1.0 / 30.0" in BALL,
-    "the floating music disc must rotate only while playing and honor Reduce Motion",
+    and "private struct MusicBallCoverProgress: View" in BALL
+    and "minimumInterval: 1.0 / 24.0" in BALL
+    and "private static let rotationTimer = Timer.publish(" not in BALL
+    and "coverRotation = (coverRotation + 2.4)" not in BALL
+    and "@ObservedObject private var clock = MusicPlaybackClock.shared" in BALL
+    and ".rotationEffect(\n                .degrees(angle.truncatingRemainder(dividingBy: 360))"
+    in BALL
+    and "|| reduceMotion" in BALL
+    and "|| !surfaceMotionActive" in BALL,
+    "the floating music disc must rotate inside one isolated TimelineView only "
+    "while playing, honor Reduce Motion and stop redrawing the whole ball",
 )
 
 print("music-ball-chat-overlay: passed")

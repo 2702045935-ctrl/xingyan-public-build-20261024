@@ -43,7 +43,7 @@ require(
     and "Canvas(opaque: false, rendersAsynchronously: true)" in MUSIC
     and "context.drawLayer" in MUSIC
     and ".shadow(color: glow.opacity(0.72)" in MUSIC
-    and "onCommit: { value in\n                    MusicPlayer.shared.seek(value)" in MUSIC
+    and "onCommit: { value in\n                    player.seek(value)" in MUSIC
     and "NativeMediaGlassSurface(" in MUSIC
     and "shape: AnyShape(Circle())" in MUSIC,
     "music progress and actions must use the artwork timeline and real glass controls",

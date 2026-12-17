@@ -103,8 +103,8 @@
     },
     {
       "path": "Modules/MusicFeature/SystemMusicKernel.swift",
-      "size": 10349,
-      "sha256": "cd59ea315ca054e529f3ecec90bcf265e4ee8d4b6b4a2e1b8f9f0601700f71fc"
+      "size": 10491,
+      "sha256": "d5335c916079b352bb787abe2d43569f7ad9905d7bd49c285469f158dd1954bc"
     },
     {
       "path": "Sources/MultiImageMosaic.swift",
