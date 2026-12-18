@@ -173,9 +173,20 @@ require(
     "lazy sticker assets must have a bounded local disk cache",
 )
 require(
+    "enum StickerAssetSource" in CATALOG_SWIFT
+    and 'normalized.hasPrefix("/emoji/")' in CATALOG_SWIFT
+    and "API.mediaUploadBase + normalized" in CATALOG_SWIFT
+    and "StickerAssetSource.candidates(for: path)" in CATALOG_SWIFT
+    and "let candidates = StickerAssetSource.candidates(for: url)" in PANELS
+    and "for candidate in candidates" in PANELS
+    and "guard let u = API.shared.assetURL(url)" not in PANELS,
+    "catalog emoji assets must use the direct media origin before the public "
+    "ingress so installed pack contents never disappear",
+)
+require(
     "ProgressView()" in PANELS
     and "for attempt in 0..<2" in PANELS
-    and "AppLog.error(\n                        \"表情加载\"" in PANELS
+    and "AppLog.error(\n                            \"表情加载\"" in PANELS
     and 'Image(systemName: "photo.badge.exclamationmark")' in PANELS,
     "sticker thumbnails must retry and never fail into an unexplained blank cell",
 )

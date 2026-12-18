@@ -20,6 +20,27 @@ struct StickerCategory: Decodable, Hashable, Identifiable {
     var name: String
 }
 
+/// Keeps sticker assets on the media origin even when the public API ingress
+/// does not expose `/emoji/`. Bundled covers stay local; every other catalog
+/// asset is tried on the media origin first, then through the normal API route.
+enum StickerAssetSource {
+    static func candidates(for rawPath: String) -> [URL] {
+        guard !rawPath.isEmpty else { return [] }
+        guard let resolved = API.shared.assetURL(rawPath) else { return [] }
+        if resolved.isFileURL { return [resolved] }
+
+        let normalized = rawPath.hasPrefix("/") ? rawPath : "/" + rawPath
+        var urls: [URL] = []
+        if normalized.hasPrefix("/emoji/"),
+           let direct = URL(string: API.mediaUploadBase + normalized),
+           direct != resolved {
+            urls.append(direct)
+        }
+        urls.append(resolved)
+        return urls
+    }
+}
+
 private struct StickerCatalogPayload: Decodable {
     var version: Int?
     var categories: [StickerCategory]?
@@ -198,9 +219,7 @@ final class StickerPackDownloader: ObservableObject {
             await withTaskGroup(of: Bool.self) { group in
                 for path in batch {
                     group.addTask {
-                        let direct = URL(string: "https://43.242.194.89:8443" + path)
-                        let publicURL = API.shared.assetURL(path)
-                        for url in [direct, publicURL].compactMap({ $0 }) {
+                        for url in StickerAssetSource.candidates(for: path) {
                             if let data = try? await API.shared.assetData(url),
                                !data.isEmpty {
                                 StickerDiskCache.shared.store(data, for: path)

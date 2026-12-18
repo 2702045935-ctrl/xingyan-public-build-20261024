@@ -70,8 +70,9 @@ require(
 require(
     "final class StickerPackDownloader" in CATALOG
     and "let batchSize = 8" in CATALOG
-    and '"https://43.242.194.89:8443" + path' in CATALOG
-    and "for url in [direct, publicURL]" in CATALOG
+    and "enum StickerAssetSource" in CATALOG
+    and "API.mediaUploadBase + normalized" in CATALOG
+    and "StickerAssetSource.candidates(for: path)" in CATALOG
     and "UIImage(data: data)" not in CATALOG
     and "StickerDiskCache.shared.store(data, for: path)" in CATALOG
     and "return !failed && completed == paths.count" in CATALOG

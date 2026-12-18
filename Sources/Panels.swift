@@ -513,11 +513,12 @@ struct StickerThumb: View {
                 image = cached
                 return
             }
-            guard let u = API.shared.assetURL(url) else {
+            let candidates = StickerAssetSource.candidates(for: url)
+            guard !candidates.isEmpty else {
                 failed = true
                 return
             }
-            if !u.isFileURL,
+            if candidates.contains(where: { !$0.isFileURL }),
                let cachedData = await Task.detached(priority: .utility, operation: {
                    StickerDiskCache.shared.data(for: url)
                }).value,
@@ -530,29 +531,31 @@ struct StickerThumb: View {
                 return
             }
             for attempt in 0..<2 {
-                do {
-                    let data = try await API.shared.assetData(u)
-                    if let img = await StickerImageCache.decodeAsync(
-                        data,
-                        animated: isAnimated
-                    ) {
-                        StickerImageCache.shared.put(url, img, animated: isAnimated)
-                        if !u.isFileURL {
-                            Task.detached(priority: .utility) {
-                                StickerDiskCache.shared.store(data, for: url)
+                for candidate in candidates {
+                    do {
+                        let data = try await API.shared.assetData(candidate)
+                        if let img = await StickerImageCache.decodeAsync(
+                            data,
+                            animated: isAnimated
+                        ) {
+                            StickerImageCache.shared.put(url, img, animated: isAnimated)
+                            if !candidate.isFileURL {
+                                Task.detached(priority: .utility) {
+                                    StickerDiskCache.shared.store(data, for: url)
+                                }
                             }
+                            image = img
+                            failed = false
+                            return
                         }
-                        image = img
-                        failed = false
-                        return
+                        StickerDiskCache.shared.remove(for: url)
+                        AppLog.error("表情加载", "图片解码失败 \(candidate)")
+                    } catch {
+                        AppLog.error(
+                            "表情加载",
+                            "第 \(attempt + 1) 次失败 \(candidate)：\(error.localizedDescription)"
+                        )
                     }
-                    StickerDiskCache.shared.remove(for: url)
-                    AppLog.error("表情加载", "图片解码失败 \(url)")
-                } catch {
-                    AppLog.error(
-                        "表情加载",
-                        "第 \(attempt + 1) 次失败 \(url)：\(error.localizedDescription)"
-                    )
                 }
                 if attempt == 0 {
                     try? await Task.sleep(nanoseconds: 450_000_000)
