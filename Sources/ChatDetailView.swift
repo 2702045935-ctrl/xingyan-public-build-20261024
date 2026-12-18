@@ -120,7 +120,7 @@ enum ChatTheme {
     static let groupSenderNameOnLight = Color.dyn(0x17191C, 0x171A18)
     static let groupSenderNameOnDark = Color.dyn(0xEDF1EE, 0xEDF1EE)
     static var secondaryOnMine: Color { preset.mineSecondaryInk }
-    static let timeInk = Color.dyn(0x888C93, 0x8E8E93)
+    static let timeInk = Color.dyn(0x62666D, 0xAEAEB2)
     static var composerBg: Color { preset.panel }
     static let separator = Color.dyn(0xE2E2E7, 0x38383A)
     static var link: Color {

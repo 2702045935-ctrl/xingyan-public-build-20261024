@@ -4,6 +4,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+CELL = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(
+    encoding="utf-8"
+)
 PANELS = (ROOT / "Sources" / "Panels.swift").read_text(encoding="utf-8")
 NATIVE_LIST = (ROOT / "Sources" / "NativeStaticList.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
@@ -111,6 +114,17 @@ require(
 require(
     "python3 tools/verify-chat-chrome-contrast.py" in WORKFLOW,
     "chat chrome contrast regression must run in the iOS gate",
+)
+require(
+    "static let timeInk = Color.dyn(0x62666D, 0xAEAEB2)" in CHAT
+    and CELL.count("UIColor(ChatTheme.secondary)") >= 8
+    and "timeLabel.textColor = clearGlass\n"
+        "            ? UIColor(hex: 0x0A0B0C).withAlphaComponent(0.52)\n"
+        "            : UIColor(ChatTheme.secondary)" in CELL
+    and "secondaryLabel" not in CELL
+    and "tertiaryLabel" not in CELL,
+    "chat timestamps, delivery states, sender names and secondary card copy "
+    "must use the readable theme secondary ink instead of faint system labels",
 )
 
 print("chat-chrome-contrast: passed")

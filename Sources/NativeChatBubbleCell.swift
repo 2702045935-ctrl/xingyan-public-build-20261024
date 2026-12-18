@@ -381,12 +381,12 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         cardFooterLabel.font = UIFontMetrics(forTextStyle: .caption1).scaledFont(
             for: .systemFont(ofSize: 11.5, weight: .medium)
         )
-        cardFooterLabel.textColor = .secondaryLabel
+        cardFooterLabel.textColor = UIColor(ChatTheme.secondary)
         cardFooterLabel.numberOfLines = 1
         cardFooterAction.font = UIFontMetrics(forTextStyle: .caption1).scaledFont(
             for: .systemFont(ofSize: 10.5, weight: .regular)
         )
-        cardFooterAction.textColor = .tertiaryLabel
+        cardFooterAction.textColor = UIColor(ChatTheme.secondary)
         cardFooterAction.textAlignment = .right
         cardFooterAction.numberOfLines = 1
         cardFooterChevron.image = UIImage(systemName: "chevron.right")
@@ -404,7 +404,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         chatRecordMetaLabel.font = UIFontMetrics(forTextStyle: .caption1)
             .scaledFont(for: .systemFont(ofSize: 11.5, weight: .medium))
         chatRecordMetaLabel.adjustsFontForContentSizeCategory = true
-        chatRecordMetaLabel.textColor = .secondaryLabel
+        chatRecordMetaLabel.textColor = UIColor(ChatTheme.secondary)
         chatRecordMetaLabel.numberOfLines = 1
         chatRecordMetaLabel.lineBreakMode = .byTruncatingTail
         chatRecordMetaLabel.isHidden = true
@@ -688,7 +688,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         timeMaterialView.isHidden = timeLabel.isHidden
         timeLabel.textColor = clearGlass
             ? UIColor(hex: 0x0A0B0C).withAlphaComponent(0.52)
-            : .secondaryLabel
+            : UIColor(ChatTheme.secondary)
         timeLabel.backgroundColor = .clear
         applyTimeMaterial(dark: clearGlass ? false : dark)
 
@@ -696,9 +696,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         nameLabel.isHidden = model.senderName.isEmpty || !model.showsSenderName
         nameLabel.textColor = clearGlass
             ? UIColor(hex: 0x0A0B0C).withAlphaComponent(0.58)
-            : (dark
-                ? UIColor.white.withAlphaComponent(0.62)
-                : UIColor(hex: 0x8A8A8E))
+            : UIColor(ChatTheme.secondary)
 
         avatarView.configure(
             paths: [model.avatarPath],
@@ -740,15 +738,17 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         let secondary = systemCard
             ? (clearGlass
                 ? UIColor(hex: 0x111315).withAlphaComponent(0.58)
-                : UIColor.secondaryLabel)
+                : UIColor(ChatTheme.secondary))
             : (clearGlass
                 ? UIColor(hex: 0x111315).withAlphaComponent(0.58)
                 : (model.mine
                     ? UIColor(ChatTheme.secondaryOnMine)
-                    : UIColor.secondaryLabel))
+                    : UIColor(ChatTheme.secondary)))
         titleLabel.textColor = primary
         detailLabel.textColor = secondary
-        systemLabel.textColor = .secondaryLabel
+        systemLabel.textColor = clearGlass
+            ? UIColor(hex: 0x111315).withAlphaComponent(0.58)
+            : UIColor(ChatTheme.secondary)
 
         bubbleView.isHidden = model.style == .system
         applyBubbleGlass(
@@ -791,7 +791,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         cardFooterAction.clipsToBounds = false
         cardFooterAction.textAlignment = .right
         cardFooterAction.textColor = model.groupInvite == nil
-            ? .tertiaryLabel
+            ? UIColor(ChatTheme.secondary)
             : UIColor(GroupInviteVisual.accentDeep)
         chatRecordMetaLabel.isHidden = true
         chatRecordMetaLabel.text = nil
@@ -831,7 +831,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             ? .systemRed
             : (clearGlass
                 ? UIColor(hex: 0x0A0B0C).withAlphaComponent(0.52)
-                : .tertiaryLabel)
+                : UIColor(ChatTheme.secondary))
         statusLabel.isHidden = statusLabel.text?.isEmpty != false
         asrLabel.text = model.asrBusy
             ? Tr("正在识别…")
@@ -840,7 +840,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             ? (model.asrBusy
                 ? UIColor(hex: 0x111315).withAlphaComponent(0.58)
                 : UIColor(hex: 0x0A0B0C))
-            : (model.asrBusy ? .secondaryLabel : .label)
+            : (model.asrBusy ? UIColor(ChatTheme.secondary) : .label)
         asrLabel.isHidden = asrLabel.text?.isEmpty != false
         imageView.contentMode = model.sticker ? .scaleAspectFit : .scaleAspectFill
         imageView.layer.cornerRadius = model.sticker ? 0 : 12
@@ -951,7 +951,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                     ? UIColor(hex: 0x111315).withAlphaComponent(0.58)
                     : (model.mine
                         ? UIColor(ChatTheme.secondaryOnMine)
-                        : UIColor.secondaryLabel)
+                        : UIColor(ChatTheme.secondary))
                 quoteImageView.isHidden = quote.thumbPath.isEmpty
                 quoteImageView.layer.borderColor = UIColor.black
                     .withAlphaComponent(0.08).cgColor
@@ -1099,7 +1099,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 detailLabel.numberOfLines = 3
                 detailLabel.font = UIFontMetrics(forTextStyle: .footnote)
                     .scaledFont(for: .systemFont(ofSize: 12.5, weight: .regular))
-                detailLabel.textColor = .secondaryLabel
+                detailLabel.textColor = UIColor(ChatTheme.secondary)
                 detailLabel.attributedText = Self.chatRecordPreviewText(
                     model.detail,
                     primary: primary,
@@ -1144,7 +1144,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 detailLabel.numberOfLines = 1
                 detailLabel.font = UIFontMetrics(forTextStyle: .footnote)
                     .scaledFont(for: .systemFont(ofSize: 12.5, weight: .regular))
-                detailLabel.textColor = .secondaryLabel
+                detailLabel.textColor = UIColor(ChatTheme.secondary)
                 if let invite = model.groupInvite {
                     let members = invite.memberLine.trimmingCharacters(
                         in: .whitespacesAndNewlines
@@ -1292,7 +1292,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         let hidden = timeMaterialView.isHidden
         timeLabel.textColor = clearGlass
             ? UIColor(hex: 0x0A0B0C).withAlphaComponent(0.52)
-            : .secondaryLabel
+            : UIColor(ChatTheme.secondary)
         if timeMaterialApplied,
            timeMaterialHidden == hidden,
            timeMaterialClear == clearGlass,
@@ -2359,7 +2359,11 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 accent: UIColor(hex: 0x0A0B0C)
             )
             : patPalette(on: background)
-        let baseColor: UIColor = pat ? palette.ink : .secondaryLabel
+        let baseColor: UIColor = pat
+            ? palette.ink
+            : (ChatTheme.usesClearGlass
+                ? UIColor(hex: 0x111315).withAlphaComponent(0.58)
+                : UIColor(ChatTheme.secondary))
         let attributed = NSMutableAttributedString(
             string: text,
             attributes: [
