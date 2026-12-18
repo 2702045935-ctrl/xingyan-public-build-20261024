@@ -51,15 +51,14 @@ require(
     "Me rows must stay compact while keeping breathing room above the tab bar",
 )
 require(
-    "StarPayMoneyIcon(size: 29)" in ME
-    and 'let money = item.action == "pay" || item.action == "paycode"' in ME
-    and "struct StarPayMoneyIcon" in (
-        ROOT / "Sources" / "StarPayMoneyIcon.swift"
-    ).read_text(encoding="utf-8"),
-    "the StarPay row must use the dedicated high-saturation gold money icon",
+    "StarPayMoneyIcon(size: 29)" not in ME
+    and "MeLineIcon(symbol: symbol, colors: colors)" in ME
+    and 'case "pay", "paycode", "bills": return blue' in ME,
+    "the StarPay entry must use the same Apple-style filled tile icon language "
+    "as every other Me row",
 )
 require(
-    'case "favorites": return "book.closed"' in ME
+    'case "favorites": return "book.closed.fill"' in ME
     and "NotesBookGlyph(size: 29)" not in ME
     and 'notes: item.action == "favorites"' not in ME,
     "the Notes entry must use the same unified thin-line icon set as the "
@@ -78,14 +77,15 @@ require(
     and "private struct MeLineIcon: View" in ME
     and "MeLineGlyph.symbol(\n            action: item.action,\n            label: item.label\n        )" in ME
     and "MeLineIcon(symbol: symbol, colors: colors)" in ME
-    and "Image(systemName: outlineSymbol)" in ME
-    and ".font(.system(size: 20, weight: .regular))" in ME
+    and "Image(systemName: symbol)" in ME
+    and ".font(.system(size: 13.5, weight: .semibold))" in ME
     and ".symbolRenderingMode(.monochrome)" in ME
-    and "Color.primary.opacity(scheme == .dark ? 0.07 : 0.045)" in ME
+    and ".foregroundStyle(.white)" in ME
+    and ".frame(width: 28, height: 28)" in ME
+    and "RoundedRectangle(cornerRadius: 7, style: .continuous)" in ME
     and ".fill(\n                                LinearGradient(" not in ME,
-    "the Me page rows must use the unified thin-line icon set instead of "
-    "colored gradient square icons while preserving the notes book and "
-    "StarPay icons",
+    "the Me page rows must use one Apple Settings-style filled white glyph "
+    "on a solid 28pt tinted continuous tile without gradients or glossy coin art",
 )
 require(
     "nativeStat(value:" not in ME,

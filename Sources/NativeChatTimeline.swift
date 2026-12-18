@@ -821,6 +821,13 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
 
         func apply(_ next: [Item], animated: Bool) {
             guard let collection, let dataSource else { return }
+            let widthChanged = collection.bounds.width > 1
+                && abs(collection.bounds.width - width) > 0.5
+            if widthChanged {
+                width = collection.bounds.width
+                rowSizes.removeAll()
+                collection.collectionViewLayout.invalidateLayout()
+            }
             var seen = Set<Item.ID>()
             let unique = next.filter { seen.insert($0.id).inserted }
             let nextOrder = unique.map(\.id)
@@ -879,6 +886,10 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             }
             guard nextOrder != order || nextSignatures != signatures else {
                 pending = nil
+                if widthChanged {
+                    collection.layoutIfNeeded()
+                    collection.visibleCells.forEach { $0.setNeedsLayout() }
+                }
                 return
             }
 
@@ -902,12 +913,6 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                 signatures[$0] != nextSignatures[$0]
             }
             rowSizes.remove(changed)
-            let widthChanged = collection.bounds.width > 1
-                && abs(collection.bounds.width - width) > 0.5
-            if widthChanged {
-                width = collection.bounds.width
-                rowSizes.removeAll()
-            }
 
             let knownOld = order
             let nextLookup = Dictionary(

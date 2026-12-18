@@ -63,18 +63,19 @@ require(
     and "private enum MeLineGlyph" in ME
     and "private struct MeLineIcon: View" in ME
     and "MeLineIcon(symbol: symbol, colors: colors)" in ME
-    and "Image(systemName: outlineSymbol)" in ME
-    and ".font(.system(size: 20, weight: .regular))" in ME
+    and "Image(systemName: symbol)" in ME
+    and ".font(.system(size: 13.5, weight: .semibold))" in ME
     and ".symbolRenderingMode(.monochrome)" in ME
-    and ".frame(width: 30, height: 30)" in ME
+    and ".foregroundStyle(.white)" in ME
+    and ".frame(width: 28, height: 28)" in ME
     and "private enum MeVisual" in ME
     and "static func colors(for action: String?) -> [Color]" in ME
     and "colors: MeVisual.colors(for: item.action)" in ME
     and "colors: MeVisual.violet" in ME
     and "Color(hexString: item.color" not in ME
     and "LinearGradient(" not in ROW_ICON,
-    "me section labels and row symbols must use the unified thin-line "
-    "native icon hierarchy without gradient square tiles",
+    "me section labels and row symbols must use the unified Apple Settings "
+    "filled-glyph tile hierarchy",
 )
 
 print("me-native: passed")

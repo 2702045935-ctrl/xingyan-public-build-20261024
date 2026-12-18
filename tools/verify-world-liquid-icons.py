@@ -14,44 +14,33 @@ WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
 
 def require(condition: bool, message: str) -> None:
     if not condition:
-        raise SystemExit("world liquid icon verification failed: " + message)
+        raise SystemExit("world native icon verification failed: " + message)
 
 
+icon_start = WORLD.index("private struct StarWorldRouteIcon: View")
+icon_end = WORLD.index("private enum StarWorldRoute", icon_start)
+ICON = WORLD[icon_start:icon_end]
 require(
-    "private struct StarWorldRouteIconSurface: View" in WORLD
-    and "private struct StarWorldRouteIcon: View" in WORLD
-    and "private var iconShape: RoundedRectangle" in WORLD
-    and "RoundedRectangle(cornerRadius: size * 0.225, style: .continuous)" in WORLD
-    and "LinearGradient(" in WORLD
-    and "RadialGradient(" in WORLD
-    and "shape.fill(tint)" in WORLD
-    and "var glyphScale: CGFloat = 0.48" in WORLD,
-    "world entries must share one Apple-style app-icon master",
+    "private var iconShape: RoundedRectangle" in ICON
+    and "RoundedRectangle(cornerRadius: size * 0.235, style: .continuous)" in ICON
+    and "iconShape.fill(tint)" in ICON
+    and "Image(systemName: symbol)" in ICON
+    and ".symbolRenderingMode(.monochrome)" in ICON
+    and ".foregroundStyle(.white)" in ICON
+    and ".frame(width: size, height: size)" in ICON
+    and ".clipShape(iconShape)" in ICON
+    and "StarWorldRouteIconSurface(" not in WORLD
+    and "RemoteImage(path: preview" not in ICON
+    and "LinearGradient(" not in ICON
+    and "RadialGradient(" not in ICON
+    and ".shadow(" not in ICON
+    and "var glyphScale: CGFloat = 0.48" in ICON,
+    "world entries must use one Apple Settings-style white filled glyph on "
+    "a flat tinted rounded tile without glossy preview artwork",
 )
 require(
-    "center: UnitPoint(x: 0.24, y: 0.16)" in WORLD,
-    "app-icon surface must place one fixed off-axis specular highlight",
-)
-require(
-    "shape.stroke(" in WORLD and ".clipShape(shape)" in WORLD,
-    "app-icon surface must carry a bevelled Apple-style rim",
-)
-require(
-    ".shadow(color: .white.opacity(preview.isEmpty ? 0.18 : 0.10)" in WORLD,
-    "the glyph must keep a restrained top light edge",
-)
-require(
-    ".init(color: Color.white.opacity(0.10), location: 0)" in WORLD,
-    "preview artwork must receive the shared Apple-icon material",
-)
-require(
-    "RemoteImage(path: preview, mode: .fill, maxSide: 180)" in WORLD
-    and "Image(systemName: symbol)\n"
-        "                .font(.system(size: size * glyphScale" in WORLD
-    and WORLD.index("RemoteImage(path: preview") < WORLD.index("Image(systemName: symbol)")
-    and "musicPlayer.current?.cover" in WORLD
+    "musicPlayer.current?.cover" in WORLD
     and "musicLibrary.recents.first?.cover" in WORLD
-    and "if musicPlayer.playing,\n               let cover = musicPlayer.current?.cover" in WORLD
     and "seedCachedPreviews()" in WORLD
     and "API.shared.cachedMiniApps()" in WORLD
     and "API.shared.cachedMusicTracks()" in WORLD
@@ -66,39 +55,35 @@ require(
     and "next[.news] = news.cover" in WORLD
     and "nextText[.music] = track.title + \" · \" + track.artistText" in WORLD
     and "mall.products.first(where:" in WORLD,
-    "Apple app icons must still reveal real content from each destination",
+    "native world entries must keep the content previews, live music badge "
+    "and destination telemetry behind the flat icon system",
 )
 require(
-    "preview: previewPath(item)" in WORLD
-    and "if preview.isEmpty {\n                StarWorldRouteIconSurface(" in WORLD
-    and "StarWorldRouteIconSurface(" in WORLD
+    "private var portraitWorldList: some View {\n        List {" in WORLD
+    and ".listStyle(.insetGrouped)" in WORLD
+    and ".scrollContentBackground(.hidden)" in WORLD
+    and "private func worldListLink(_ item: StarWorldRoute)" in WORLD
+    and "private func worldListRow(_ item: StarWorldRoute)" in WORLD
+    and "worldListLink(item)" in WORLD
+    and "private func landscapeWorldGridSection(" in WORLD
     and "NativeMediaGlassSurface" not in WORLD
     and "circular: item == .music" not in WORLD
     and "spinning: item == .music" not in WORLD,
-    "every world entry must use the same square app-icon language",
+    "portrait world must use a native grouped list while landscape keeps "
+    "the restrained adaptive grid with the same flat icon language",
 )
 require(
-    "if item == .music {" in WORLD
-    and "case .music: ListenView()" in WORLD
+    WORLD.count("if item == .music {") >= 2
+    and "case .music:\n            ListenView()" in WORLD
     and "ListenView(onLeave: { dismiss() })" not in WORLD
     and "if sendMode {\n            libraryBody" in MUSIC
-    and "} else {\n            playerOnlyBody" in MUSIC
-    and "sendMode || player.current == nil" not in MUSIC,
+    and "playerOnlyBody" in MUSIC
+    and "private var sendMode = false" in MUSIC,
     "the main music row must enter the full player directly while send mode keeps picking",
 )
 require(
     "python3 tools/verify-world-liquid-icons.py" in WORKFLOW,
-    "world liquid icon regression must run in the iOS gate",
-)
-require(
-    "private struct StarWorldGroupSurface<Content: View>: View" in WORLD
-    and "worldGridSection(" in WORLD
-    and "worldGroupRule" in WORLD
-    and "LazyVGrid(columns: worldColumns, spacing: 16)" in WORLD
-    and WORLD.count("GridItem(.flexible(), spacing: 8)") == 4
-    and "worldGridLink(item)" in WORLD
-    and "private func worldGridTile(" in WORLD,
-    "the active world page must use one clean four-column grouped surface",
+    "world icon regression must run in the iOS gate",
 )
 
 print("world-icon-performance: passed")

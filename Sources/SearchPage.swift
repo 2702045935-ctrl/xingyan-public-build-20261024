@@ -714,7 +714,9 @@ struct SearchPage: View {
                     }
                 }
                 .ignoresSafeArea(.keyboard, edges: .bottom)
-                .allowsHitTesting(voiceBall && kbHeight > 1)
+                .allowsHitTesting(
+                    voiceBall && kbHeight > 1 && !inputMethodChanging
+                )
                 .animation(.easeOut(duration: 0.22), value: kbHeight)
             }
         }
@@ -805,9 +807,11 @@ struct SearchPage: View {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 18, weight: .medium))
                     .foregroundStyle(C.label)
-                    .frame(width: 38, height: 44)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(Tr("返回"))
 
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
@@ -843,7 +847,10 @@ struct SearchPage: View {
             Button(Tr("取消")) { dismiss() }
                 .font(pfStyled(size: 14.5, weight: .regular))
                 .foregroundStyle(C.label)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
                 .buttonStyle(.plain)
+                .accessibilityLabel(Tr("取消"))
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 6)

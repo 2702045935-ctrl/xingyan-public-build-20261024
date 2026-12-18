@@ -152,19 +152,15 @@ private struct NotesBookGlyph: View {
 private enum MeLineGlyph {
     static func symbol(action: String?, label: String) -> String {
         switch (action ?? "").lowercased() {
-        case "moments": return "camera.aperture"
-        case "works", "channels": return "play.rectangle"
-        case "cards": return "creditcard"
-        case "shop": return "bag"
+        case "moments": return "camera.fill"
+        case "works", "channels": return "play.rectangle.fill"
+        case "cards": return "creditcard.fill"
+        case "shop": return "bag.fill"
         case "service": return "headphones"
-        case "settings": return "gearshape"
-        case "stickers": return "face.smiling"
-        case "favorites": return "book.closed"
-        default:
-            let symbol = RowIcon.sf(action: action, label: label)
-            return symbol.hasSuffix(".fill")
-                ? String(symbol.dropLast(5))
-                : symbol
+        case "settings": return "gearshape.fill"
+        case "stickers": return "face.smiling.fill"
+        case "favorites": return "book.closed.fill"
+        default: return RowIcon.sf(action: action, label: label)
         }
     }
 }
@@ -175,30 +171,21 @@ private struct MeLineIcon: View {
 
     @Environment(\.colorScheme) private var scheme
 
-    private var outlineSymbol: String {
-        symbol.hasSuffix(".fill")
-            ? String(symbol.dropLast(5))
-            : symbol
-    }
-
-    private var lineColor: Color {
-        if scheme == .dark {
-            return colors.first ?? Color(hex: 0xF2F2F4)
-        }
-        return colors.last ?? Color(hex: 0x343840)
+    private var tileColor: Color {
+        scheme == .dark
+            ? (colors.first ?? Color(hex: 0x8E8E93))
+            : (colors.last ?? Color(hex: 0x8E8E93))
     }
 
     var body: some View {
-        Image(systemName: outlineSymbol)
-            .font(.system(size: 20, weight: .regular))
+        Image(systemName: symbol)
+            .font(.system(size: 13.5, weight: .semibold))
             .symbolRenderingMode(.monochrome)
-            .foregroundStyle(lineColor.opacity(scheme == .dark ? 0.94 : 0.88))
-            .frame(width: 30, height: 30)
+            .foregroundStyle(.white)
+            .frame(width: 28, height: 28)
             .background(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(
-                        Color.primary.opacity(scheme == .dark ? 0.07 : 0.045)
-                    )
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .fill(tileColor)
             )
             .accessibilityHidden(true)
     }
@@ -416,12 +403,10 @@ struct MeView: View {
             action: item.action,
             label: item.label
         )
-        let money = item.action == "pay" || item.action == "paycode"
         return nativeSettingsIconRow(
             meEntryLabel(item),
             symbol: symbol,
-            colors: MeVisual.colors(for: item.action),
-            money: money
+            colors: MeVisual.colors(for: item.action)
         )
     }
 
@@ -433,8 +418,7 @@ struct MeView: View {
     private func nativeSettingsIconRow(
         _ title: String,
         symbol: String,
-        colors: [Color],
-        money: Bool = false
+        colors: [Color]
     ) -> some View {
         Label {
             Text(title)
@@ -442,11 +426,7 @@ struct MeView: View {
                 .foregroundStyle(.primary)
                 .lineLimit(1)
         } icon: {
-            if money {
-                StarPayMoneyIcon(size: 29)
-            } else {
-                MeLineIcon(symbol: symbol, colors: colors)
-            }
+            MeLineIcon(symbol: symbol, colors: colors)
         }
     }
 

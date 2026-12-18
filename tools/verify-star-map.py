@@ -35,16 +35,21 @@ require(
     and ".navigationBarTitleDisplayMode(\n                isLandscapeViewport ? .inline : .large\n            )" in WORLD
     and ".toolbar {" in WORLD
     and ".toolbar(.hidden, for: .navigationBar)" not in WORLD
-    and 'worldSectionTitle(Tr("动态"))' in WORLD
-    and 'worldSectionTitle(Tr("探索"))' in WORLD
+    and "private var portraitWorldList: some View {\n        List {" in WORLD
+    and ".listStyle(.insetGrouped)" in WORLD
+    and ".scrollContentBackground(.hidden)" in WORLD
+    and 'worldListSectionHeader(Tr("内容与现场"))' in WORLD
+    and 'worldListSectionHeader(Tr("发现"))' in WORLD
+    and 'worldListSectionHeader(Tr("服务与工具"))' in WORLD
+    and "private var landscapeWorldContent: some View" in WORLD
     and "StarWorldGroupSurface" in WORLD
-    and "LazyVGrid(columns: worldColumns" in WORLD
-    and "worldGridSection(" in WORLD
+    and "LazyVGrid(columns: landscapeWorldColumns" in WORLD
     and ".navigationDestination(for: StarWorldRoute.self)" in WORLD
     and ".navigationDestination(item: $route)" not in WORLD
     and "NavigationLink(value: StarWorldRoute.search)" in WORLD
     and "NavigationStack(path: $navigationPath) {" in WORLD,
-    "the world tab must use the immersive grouped app-grid hub",
+    "the world tab must use a native inset-grouped list in portrait and a "
+    "kept two-pane adaptive grid in landscape",
 )
 require(
     all(marker not in WORLD for marker in (

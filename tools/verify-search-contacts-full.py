@@ -59,21 +59,38 @@ require(
 )
 require(
     "private var searchVoiceDock: some View" in PAGE
-    and "let capsuleWidth = min(178, max(156, L.width * 0.44))" in PAGE
-    and ".frame(width: capsuleWidth, height: 44)" in PAGE
+    and "let idleWidth = min(178, max(156, L.width * 0.44))" in PAGE
+    and "let listeningWidth = min(226, max(190, L.width * 0.55))" in PAGE
+    and ".frame(width: capsuleWidth, height: 46)" in PAGE
     and "SearchVoiceHalfArcShape()" in PAGE
     and ".trim(from: 0, to: arcProgress)" in PAGE
     and "Circle().fill(xhsField.opacity(0.96))" in PAGE
     and "HStack(spacing: 0)" in PAGE
     and 'Text(Tr("语音搜索"))' not in PAGE
     and "private var holdToTalkGesture: some Gesture" in PAGE
-    and 'Text(voiceCancel\n                     ? Tr("松开取消")' in PAGE
+    and '? Tr("松开取消")' in PAGE
     and "dictation.start { value in" in PAGE
     and "dictation.stop()" in PAGE
-    and "value.translation.height < -54" in PAGE
+    and "let shouldCancel = lift >= 64" in PAGE
     and ".safeAreaInset(edge: .bottom, spacing: 0)" in PAGE,
     "the search keyboard must expose one compact centered hold-to-talk capsule "
     "with half-arc voice feedback and a quiet keyboard switch",
+)
+header = PAGE[
+    PAGE.index("private var xhsSearchHeader"):
+    PAGE.index("private var searchVoiceDock")
+]
+require(
+    ".frame(width: 44, height: 44)" in header
+    and ".contentShape(Rectangle())" in header
+    and '.accessibilityLabel(Tr("返回"))' in header
+    and ".frame(minWidth: 44, minHeight: 44)" in header
+    and '.accessibilityLabel(Tr("取消"))' in header
+    and ".allowsHitTesting(\n"
+        "                    voiceBall && kbHeight > 1 && !inputMethodChanging\n"
+        "                )" in PAGE,
+    "search back and cancel controls must expose full 44pt hit targets and "
+    "the hidden voice overlay must not intercept taps during input switches",
 )
 require(
     "@State private var historyExpanded = false" in PAGE
