@@ -13,14 +13,24 @@ func normalizedConversationLine(_ input: String, limit: Int = 96) -> String {
 
 private enum ChatListVisual {
     static var rowHeight: CGFloat { NativeChatRowMetrics.rowHeight }
-    static let rowLeading: CGFloat = 16
+    static let rowLeading = NativeChatRowMetrics.rowLeading
+    static let rowTrailing = NativeChatRowMetrics.rowTrailing
+    static var contentLeading: CGFloat {
+        NativeChatRowMetrics.rowLeading + L.safeLeft
+    }
+    static var contentTrailing: CGFloat {
+        NativeChatRowMetrics.rowTrailing + L.safeRight
+    }
+    static var contentDividerLeading: CGFloat {
+        NativeChatRowMetrics.dividerLeading + L.safeLeft
+    }
     static let headerLeading: CGFloat = 12
-    static let trailing: CGFloat = 16
-    static let minimumTimeWidth: CGFloat = 52
-    static let avatarSize: CGFloat = 48
-    static let avatarGap: CGFloat = 12
-    static let dividerLeading: CGFloat = 76
-    static let previewFontSize: CGFloat = 14
+    static let trailing = NativeChatRowMetrics.rowTrailing
+    static let minimumTimeWidth = NativeChatRowMetrics.timeRailWidth
+    static let avatarSize = NativeChatRowMetrics.avatarSize
+    static let avatarGap = NativeChatRowMetrics.avatarGap
+    static let dividerLeading = NativeChatRowMetrics.dividerLeading
+    static let previewFontSize = NativeChatRowMetrics.previewFontSize
 
     static let ink = Color.dyn(0x000000, 0xF2F2F4)
     static let iconInk = Color.dyn(0x3C3C43, 0xAEAEB2)
@@ -367,8 +377,8 @@ struct ChatRow: View, Equatable {
             avatarBlock
             textColumn
         }
-        .padding(.leading, ChatListVisual.rowLeading)
-        .padding(.trailing, ChatListVisual.trailing)
+        .padding(.leading, ChatListVisual.contentLeading)
+        .padding(.trailing, ChatListVisual.contentTrailing)
         .frame(height: ChatListVisual.rowHeight)
         .contentShape(Rectangle())
         .task { await loadPeerIfNeeded() }
@@ -448,7 +458,11 @@ struct ChatRow: View, Equatable {
     private var textColumn: some View {
         ChatListTextColumn {
             Text(displayTitle)
-                .font(systemTextFont(17, .medium, relativeTo: .headline))
+                .font(NativeChatRowMetrics.swiftFont(
+                    NativeChatRowMetrics.titleFontSize,
+                    weight: .medium,
+                    textStyle: .headline
+                ))
                 .foregroundStyle(ChatListVisual.ink)
                 .lineLimit(1)
                 .truncationMode(.tail)
@@ -461,7 +475,11 @@ struct ChatRow: View, Equatable {
                 .fixedSize()
         } subtitle: {
             mentionPreview
-                .font(systemTextFont(14, .regular, relativeTo: .body))
+                .font(NativeChatRowMetrics.swiftFont(
+                    ChatListVisual.previewFontSize,
+                    weight: .regular,
+                    textStyle: .body
+                ))
                 .lineLimit(1)
                 .truncationMode(.tail)
         } meta: {
@@ -1198,7 +1216,7 @@ struct ChatsView: View {
     @State private var chatFilter: ChatFilter = .all
     @State private var cachedSnapshot = ChatFilterSnapshot(list: [], unreadCounts: [:])
     @Namespace private var filterSelectionNS
-    private var chatFilterH: CGFloat { 42 }
+    private var chatFilterH: CGFloat { 44 }
     private var chatsHeaderH: CGFloat { 44 }
     private var chatsSearchH: CGFloat { 36 }
     private var chatFilterVisible: Bool { UIConfig.num("chatsOrbitFilter", 0) > 0 }
@@ -1600,7 +1618,7 @@ struct ChatsView: View {
                             .foregroundStyle(chatFilter == item
                                              ? ChatListVisual.selectedChipInk
                                              : ChatListVisual.chipInk)
-                            .frame(width: itemWidth - 2, height: 31)
+                            .frame(width: itemWidth - 2, height: 32)
                             .background {
                                 if chatFilter == item {
                                     Capsule()
@@ -1620,8 +1638,8 @@ struct ChatsView: View {
         }
         .padding(.leading, L.safeLeft)
         .padding(.trailing, L.safeRight)
-        .padding(.top, 7)
-        .padding(.bottom, 5)
+        .padding(.top, 6)
+        .padding(.bottom, 6)
         .frame(height: chatFilterH)
         .background(chatsTopFill.ignoresSafeArea(edges: .horizontal))
         .zIndex(2)
@@ -1705,7 +1723,11 @@ struct ChatsView: View {
                 .frame(width: ChatListVisual.minimumTimeWidth)
         } else {
             content()
-                .font(systemTextFont(12, .regular, relativeTo: .footnote))
+                .font(NativeChatRowMetrics.swiftFont(
+                    NativeChatRowMetrics.timeFontSize,
+                    weight: .regular,
+                    textStyle: .footnote
+                ))
                 .foregroundStyle(ChatListVisual.timeInk)
                 .lineLimit(1)
                 .minimumScaleFactor(0.86)
@@ -2568,10 +2590,10 @@ struct ChatsView: View {
 
                     ChatListTextColumn {
                         Text(officialRowName)
-                            .font(systemTextFont(
-                                17,
-                                .semibold,
-                                relativeTo: .headline
+                            .font(NativeChatRowMetrics.swiftFont(
+                                NativeChatRowMetrics.titleFontSize,
+                                weight: .semibold,
+                                textStyle: .headline
                             ))
                             .foregroundStyle(
                                 chatsIsDark ? Color(hex: 0xFAFAFC) : ChatListVisual.ink
@@ -2586,9 +2608,11 @@ struct ChatsView: View {
                             .lineLimit(1)
                     } subtitle: {
                         Text(officialRowSubtitle)
-                            .font(systemTextFont(ChatListVisual.previewFontSize,
-                                                 .regular,
-                                                 relativeTo: .body))
+                            .font(NativeChatRowMetrics.swiftFont(
+                                ChatListVisual.previewFontSize,
+                                weight: .regular,
+                                textStyle: .body
+                            ))
                             .foregroundStyle(ChatListVisual.conversationPreviewInk)
                             .lineLimit(1)
                     } meta: {
@@ -2597,8 +2621,8 @@ struct ChatsView: View {
                         }
                     }
                 }
-                .padding(.leading, ChatListVisual.rowLeading)
-                .padding(.trailing, ChatListVisual.trailing)
+                .padding(.leading, ChatListVisual.contentLeading)
+                .padding(.trailing, ChatListVisual.contentTrailing)
                 .frame(height: ChatListVisual.rowHeight)
                 .background(chatsRowFill)
                 .contentShape(Rectangle())
@@ -2606,7 +2630,7 @@ struct ChatsView: View {
                     Rectangle()
                         .fill(chatsRule)
                         .frame(height: 0.5)
-                        .padding(.leading, ChatListVisual.dividerLeading)
+                        .padding(.leading, ChatListVisual.contentDividerLeading)
                 }
             }
             .buttonStyle(XDesignPressStyle())
@@ -2681,15 +2705,21 @@ struct ChatsView: View {
 
                 ChatListTextColumn {
                     Text(Tr("订阅号消息"))
-                        .font(systemTextFont(17, .semibold, relativeTo: .headline))
+                        .font(NativeChatRowMetrics.swiftFont(
+                            NativeChatRowMetrics.titleFontSize,
+                            weight: .semibold,
+                            textStyle: .headline
+                        ))
                         .foregroundStyle(ChatListVisual.ink)
                         .lineLimit(1)
                 } subtitle: {
                     Text("\(officialAccounts.digestAccounts.count) "
                          + Tr("个订阅号"))
-                        .font(systemTextFont(ChatListVisual.previewFontSize,
-                                             .regular,
-                                             relativeTo: .body))
+                        .font(NativeChatRowMetrics.swiftFont(
+                            ChatListVisual.previewFontSize,
+                            weight: .regular,
+                            textStyle: .body
+                        ))
                         .foregroundStyle(ChatListVisual.conversationPreviewInk)
                         .lineLimit(1)
                 } meta: {
@@ -2698,8 +2728,8 @@ struct ChatsView: View {
                     }
                 }
             }
-            .padding(.leading, ChatListVisual.rowLeading)
-            .padding(.trailing, ChatListVisual.trailing)
+            .padding(.leading, ChatListVisual.contentLeading)
+            .padding(.trailing, ChatListVisual.contentTrailing)
             .frame(height: ChatListVisual.rowHeight)
             .background(chatsRowFill)
             .contentShape(Rectangle())
@@ -2707,7 +2737,7 @@ struct ChatsView: View {
                 Rectangle()
                     .fill(chatsRule)
                     .frame(height: 0.5)
-                    .padding(.leading, ChatListVisual.dividerLeading)
+                    .padding(.leading, ChatListVisual.contentDividerLeading)
             }
         }
         .buttonStyle(XDesignPressStyle())
@@ -2776,12 +2806,9 @@ struct ChatsView: View {
         ].joined(separator: "|")
     }
 
-    /// 运维账号可单独放大应用字体；支付行必须跟着字号长高，不能把预览裁掉。
+    /// 支付行跟随统一会话行高，不再单独重复缩放字号。
     private var payOfficialConversationRowHeight: CGFloat {
-        max(
-            ChatListVisual.rowHeight,
-            ceil(ChatListVisual.rowHeight * max(1, fontScale))
-        )
+        ChatListVisual.rowHeight
     }
 
     private var payOfficialConversationRow: some View {
@@ -2826,10 +2853,10 @@ struct ChatsView: View {
                            spacing: NativeChatRowMetrics.titlePreviewSpacing) {
                         HStack(spacing: 5) {
                             Text(payOfficialRowName)
-                                .font(systemTextFont(
-                                    17,
-                                    .semibold,
-                                    relativeTo: .headline
+                                .font(NativeChatRowMetrics.swiftFont(
+                                    NativeChatRowMetrics.titleFontSize,
+                                    weight: .semibold,
+                                    textStyle: .headline
                                 ))
                                 .foregroundStyle(ChatListVisual.ink)
                                 .lineLimit(1)
@@ -2838,9 +2865,11 @@ struct ChatsView: View {
                                 .foregroundStyle(PayVisual.tint)
                         }
                         Text(payOfficialConversationPreview)
-                            .font(systemTextFont(ChatListVisual.previewFontSize,
-                                                 .regular,
-                                                 relativeTo: .body))
+                            .font(NativeChatRowMetrics.swiftFont(
+                                ChatListVisual.previewFontSize,
+                                weight: .regular,
+                                textStyle: .body
+                            ))
                             .foregroundStyle(ChatListVisual.conversationPreviewInk)
                             .lineLimit(1)
                     }
@@ -2851,16 +2880,16 @@ struct ChatsView: View {
                         Text(payOfficialConversationTime)
                     }
                 }
-                .padding(.leading, ChatListVisual.rowLeading)
-                .padding(.trailing, ChatListVisual.trailing)
+                .padding(.leading, ChatListVisual.contentLeading)
+                .padding(.trailing, ChatListVisual.contentTrailing)
                 .frame(height: payOfficialConversationRowHeight)
                 .background(chatsRowFill)
                 .contentShape(Rectangle())
                 .overlay(alignment: .bottom) {
-                    Rectangle()
-                        .fill(chatsRule)
-                        .frame(height: 0.5)
-                        .padding(.leading, ChatListVisual.dividerLeading)
+                Rectangle()
+                    .fill(chatsRule)
+                    .frame(height: 0.5)
+                    .padding(.leading, ChatListVisual.contentDividerLeading)
                 }
             }
             .buttonStyle(XDesignPressStyle())
@@ -2937,14 +2966,20 @@ struct ChatsView: View {
 
                     ChatListTextColumn {
                         Text(weatherRowName)
-                            .font(systemTextFont(17, .semibold, relativeTo: .headline))
+                            .font(NativeChatRowMetrics.swiftFont(
+                                NativeChatRowMetrics.titleFontSize,
+                                weight: .semibold,
+                                textStyle: .headline
+                            ))
                             .foregroundStyle(ChatListVisual.ink)
                             .lineLimit(1)
                     } subtitle: {
                         Text(weatherRowSubtitle)
-                            .font(systemTextFont(ChatListVisual.previewFontSize,
-                                                 .regular,
-                                                 relativeTo: .body))
+                            .font(NativeChatRowMetrics.swiftFont(
+                                ChatListVisual.previewFontSize,
+                                weight: .regular,
+                                textStyle: .body
+                            ))
                             .foregroundStyle(ChatListVisual.conversationPreviewInk)
                             .lineLimit(1)
                     } meta: {
@@ -2953,8 +2988,8 @@ struct ChatsView: View {
                         }
                     }
                 }
-                .padding(.leading, ChatListVisual.rowLeading)
-                .padding(.trailing, ChatListVisual.trailing)
+                .padding(.leading, ChatListVisual.contentLeading)
+                .padding(.trailing, ChatListVisual.contentTrailing)
                 .frame(height: ChatListVisual.rowHeight)
                 .background(chatsRowFill)
                 .contentShape(Rectangle())
@@ -2962,7 +2997,7 @@ struct ChatsView: View {
                     Rectangle()
                         .fill(chatsRule)
                         .frame(height: 0.5)
-                        .padding(.leading, ChatListVisual.dividerLeading)
+                        .padding(.leading, ChatListVisual.contentDividerLeading)
                 }
             }
             .buttonStyle(XDesignPressStyle())

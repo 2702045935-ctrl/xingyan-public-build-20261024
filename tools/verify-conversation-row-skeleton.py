@@ -14,23 +14,30 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "NativeChatRowMetrics.rowHeight" in CHATS
-    and "rowLeading: CGFloat = 16" in CHATS
-    and "trailing: CGFloat = 16" in CHATS
-    and "avatarSize: CGFloat = 48" in CHATS
-    and "avatarGap: CGFloat = 12" in CHATS
-    and "dividerLeading: CGFloat = 76" in CHATS,
+    and "static let rowLeading = NativeChatRowMetrics.rowLeading" in CHATS
+    and "static let trailing = NativeChatRowMetrics.rowTrailing" in CHATS
+    and "static let avatarSize = NativeChatRowMetrics.avatarSize" in CHATS
+    and "static let avatarGap = NativeChatRowMetrics.avatarGap" in CHATS
+    and "static let dividerLeading = NativeChatRowMetrics.dividerLeading" in CHATS
+    and "static var contentLeading: CGFloat" in CHATS
+    and "NativeChatRowMetrics.rowLeading + L.safeLeft" in CHATS
+    and "NativeChatRowMetrics.rowTrailing + L.safeRight" in CHATS
+    and "NativeChatRowMetrics.dividerLeading + L.safeLeft" in CHATS,
     "SwiftUI and native built-in rows must share one horizontal skeleton",
 )
 require(
-    CHATS.count("systemTextFont(ChatListVisual.previewFontSize") == 4
-    and "static let previewFontSize: CGFloat = 14" in CHATS,
-    "all built-in conversation previews must use the native 14pt token",
+    CHATS.count("NativeChatRowMetrics.swiftFont(") >= 11
+    and "static let previewFontSize = NativeChatRowMetrics.previewFontSize" in CHATS
+    and "static let previewFontSize: CGFloat = 14" in NATIVE,
+    "all built-in conversation previews must use the shared 14pt token",
 )
 require(
-    NATIVE.count("private let rowLeading: CGFloat = 16") == 1
-    and NATIVE.count("private let rowTrailing: CGFloat = 16") == 1
-    and NATIVE.count("private let avatarGap: CGFloat = 12") == 1
-    and NATIVE.count("private let dividerLeading: CGFloat = 76") == 1,
+    NATIVE.count("private let rowLeading = NativeChatRowMetrics.rowLeading") == 1
+    and NATIVE.count("private let rowTrailing = NativeChatRowMetrics.rowTrailing") == 1
+    and NATIVE.count("private let avatarGap = NativeChatRowMetrics.avatarGap") == 1
+    and NATIVE.count(
+        "private let dividerLeading = NativeChatRowMetrics.dividerLeading"
+    ) == 1,
     "native conversation rows must retain the locked skeleton",
 )
 require(

@@ -5,6 +5,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
 NATIVE = (ROOT / "Sources" / "NativeChatRowCell.swift").read_text(encoding="utf-8")
+NATIVE_LIST = (ROOT / "Sources" / "NativeChatList.swift").read_text(
+    encoding="utf-8"
+)
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -16,9 +19,9 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "static let trailing: CGFloat = 16" in CHATS
-    and "static let minimumTimeWidth: CGFloat = 52" in CHATS
-    and "private let rowTrailing: CGFloat = 16" in NATIVE,
+    "static let trailing = NativeChatRowMetrics.rowTrailing" in CHATS
+    and "static let minimumTimeWidth = NativeChatRowMetrics.timeRailWidth" in CHATS
+    and "private let rowTrailing = NativeChatRowMetrics.rowTrailing" in NATIVE,
     "native and SwiftUI conversation rows must share the WeChat metadata grid",
 )
 require(
@@ -81,20 +84,37 @@ require(
     and ".fixedSize(horizontal: false, vertical: true)" in pay_row
     and ".frame(height: payOfficialConversationRowHeight)" in pay_row
     and "private var payOfficialConversationRowHeight: CGFloat" in CHATS
-    and "ceil(ChatListVisual.rowHeight * max(1, fontScale))" in CHATS
+    and "private var payOfficialConversationRowHeight: CGFloat {\n        ChatListVisual.rowHeight\n    }"
+    in CHATS
     and "case .pay:\n            return payOfficialConversationRowHeight" in CHATS,
     "the payment conversation row must keep its two-line title and preview "
     "column visible beside the time rail, including enlarged admin fonts",
 )
 require(
-    "NativeChatRowMetrics.font(\n            17," in NATIVE
-    and "NativeChatRowMetrics.font(14," in NATIVE
+    "static let titleFontSize: CGFloat = 17" in NATIVE
+    and "static let previewFontSize: CGFloat = 14" in NATIVE
+    and "static let timeFontSize: CGFloat = 12" in NATIVE
+    and "static var titleFont: UIFont" in NATIVE
+    and "font(titleFontSize, weight: .medium, textStyle: .headline)" in NATIVE
+    and "static var previewFont: UIFont" in NATIVE
+    and "font(previewFontSize, weight: .regular, textStyle: .body)" in NATIVE
+    and "static var timeFont: UIFont" in NATIVE
+    and "font(timeFontSize, weight: .regular, textStyle: .footnote)" in NATIVE
+    and "let preferred = max(9, size * AppFontPrefs.scale * CareMode.scale)" in NATIVE
+    and "min(scaled, preferred * dynamicTypeCap).rounded()" in NATIVE
+    and "private static var cachedFonts: [String: UIFont]" in NATIVE
+    and "if let cached = cachedFonts[key]" in NATIVE
+    and "static func invalidateScaleCache()" in NATIVE
+    and "NativeChatRowMetrics.invalidateScaleCache()" in NATIVE_LIST
+    and "static func swiftFont(" in NATIVE
+    and CHATS.count("NativeChatRowMetrics.swiftFont(") >= 11
     and "static let titlePreviewSpacing: CGFloat = 5" in NATIVE
     and "static func baselineConstants(" in NATIVE
-    and "let top = max(0, (rowHeight - stackHeight) * 0.5)" in NATIVE
+    and "let top = max(rowVerticalPadding, (rowHeight - stackHeight) * 0.5)" in NATIVE
     and "titleBaselineConstraint?.constant = baselines.title" in NATIVE
     and "previewBaselineConstraint?.constant = baselines.preview" in NATIVE
-    and "max(72, (72 + (combinedScale - 1) * 34).rounded())" in NATIVE
+    and "let textStack = ceil(" in NATIVE
+    and "return max(baseRowHeight, textStack + rowVerticalPadding * 2)" in NATIVE
     and "titleLabel.firstBaselineAnchor.constraint(" in NATIVE
     and "previewLabel.firstBaselineAnchor.constraint(" in NATIVE
     and "constant: NativeChatRowMetrics.titleBaseline" in NATIVE
@@ -104,7 +124,7 @@ require(
     and "let showsSecondaryBadges = configuration.unread == 0" in NATIVE
     and "paragraph.lineBreakMode = .byTruncatingTail" in NATIVE
     and "previewLabel.clipsToBounds = true" in NATIVE
-    and "private let avatarGap: CGFloat = 12" in NATIVE
+    and "private let avatarGap = NativeChatRowMetrics.avatarGap" in NATIVE
     and "UILayoutGuide()" not in NATIVE,
     "conversation rows must match WeChat's 72pt rhythm with fixed text baselines",
 )
@@ -133,6 +153,7 @@ require(
 require(
     "private func chatListMetaSlot" in CHATS
     and CHATS.count("chatListMetaSlot {") >= 3
+    and "NativeChatRowMetrics.swiftFont(" in CHATS
     and ".frame(minWidth: ChatListVisual.minimumTimeWidth, alignment: .trailing)" in CHATS,
     "special conversation rows must use the adaptive trailing metadata slot",
 )

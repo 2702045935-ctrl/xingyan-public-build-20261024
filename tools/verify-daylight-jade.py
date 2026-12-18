@@ -40,7 +40,7 @@ require(
     "chatsIsDark ? Color(hex: 0x151517) : chatsTopFill" in CHATS
     and "base: chatsChromeFill" in CHATS
     and "private var chatsHeaderBackdrop: some View" in CHATS
-    and "chatsIsDark\n            ? C.chatRowBg" in CHATS
+    and "chatsIsDark\n            ? C.searchBg" in CHATS
     and "Color(uiColor: .secondarySystemGroupedBackground)" in CHATS
     and "? UIColor(hex: isDark ? 0x42D98B : 0x1F8F5F)" in CHATS
     and "isDark ? UIColor(hex: 0x9C9CA1) : .secondaryLabel" in CHATS
@@ -48,7 +48,8 @@ require(
     "conversation surfaces must share the Apple Messages dark hierarchy",
 )
 require(
-    "NativeChatRowMetrics.font(\n            17," in ROW
+    "static var titleFont: UIFont" in ROW
+    and "font(titleFontSize, weight: .medium, textStyle: .headline)" in ROW
     and "textStyle: .headline" in ROW,
     "conversation title must use the shared Apple nickname optical rhythm",
 )

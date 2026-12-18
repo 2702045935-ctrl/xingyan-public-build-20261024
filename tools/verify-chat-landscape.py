@@ -194,6 +194,12 @@ require(
     and ".padding(.trailing, L.safeRight)" in CHATS
     and ".padding(.leading, max(12, L.safeLeft + 12))" in CHATS
     and ".padding(.trailing, max(12, L.safeRight + 12))" in CHATS
+    and "static var contentLeading: CGFloat" in CHATS
+    and "static var contentTrailing: CGFloat" in CHATS
+    and "static var contentDividerLeading: CGFloat" in CHATS
+    and CHATS.count(".padding(.leading, ChatListVisual.contentLeading)") == 5
+    and CHATS.count(".padding(.trailing, ChatListVisual.contentTrailing)") == 5
+    and CHATS.count(".padding(.leading, ChatListVisual.contentDividerLeading)") == 4
     and "override func layoutSubviews()" in CHAT_ROW
     and "let safe = window?.safeAreaInsets ?? .zero" in CHAT_ROW
     and "avatarLeadingConstraint?.constant = leading" in CHAT_ROW

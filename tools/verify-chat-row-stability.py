@@ -65,7 +65,9 @@ require(
     and "private func restoreViewport(" in LIST
     and "UIView.performWithoutAnimation" in LIST
     and "titleRowHeightConstraint?.constant = NativeChatRowMetrics.titleRowHeight" in CELL
-    and "titleFont: NativeChatRowMetrics.font(" in CELL,
+    and "let resolvedTitleFont = titleLabel.font ?? NativeChatRowMetrics.titleFont" in CELL
+    and "titleFont: resolvedTitleFont" in CELL
+    and "previewFont: NativeChatRowMetrics.previewFont" in CELL,
     "content updates must refresh visible rows in place while reorders restore "
     "the viewport inside the same frame",
 )

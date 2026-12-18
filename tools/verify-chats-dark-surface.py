@@ -65,7 +65,7 @@ require(
     "reused native rows must clear old text and render on an opaque surface",
 )
 require(
-    "chatsIsDark\n            ? C.chatRowBg" in CHATS
+    "chatsIsDark\n            ? C.searchBg" in CHATS
     and "Color(uiColor: .secondarySystemGroupedBackground)" in CHATS
     and "Color(hex: 0x8E8E93) : Color(uiColor: .secondaryLabel)" in CHATS
     and "chatsIsDark\n            ? C.hairline.opacity(0.38)\n            : Color.black.opacity(0.045)" in CHATS
@@ -157,11 +157,11 @@ require(
     "dark conversation search and menu controls must use highlight white",
 )
 require(
-    "static let avatarSize: CGFloat = 48" in CHATS
-    and "static let avatarGap: CGFloat = 12" in CHATS
-    and "max(72, (72 + (combinedScale - 1) * 34).rounded())" in ROW
-    and "? .semibold" in ROW
-    and ": (configuration.isLight ? .medium : .regular)" in ROW
+    "static let avatarSize = NativeChatRowMetrics.avatarSize" in CHATS
+    and "static let avatarGap = NativeChatRowMetrics.avatarGap" in CHATS
+    and "return max(baseRowHeight, textStack + rowVerticalPadding * 2)" in ROW
+    and "? NativeChatRowMetrics.titleEmphasisFont" in ROW
+    and ": NativeChatRowMetrics.titleFont" in ROW
     and "textStyle: .headline" in ROW,
     "conversation rows must use the tighter avatar grid and one medium title weight",
 )
