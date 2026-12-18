@@ -47,113 +47,13 @@ struct ChatDefaultWallpaper: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        if preset == .whatsapp && scheme == .dark {
-            Color(hex: 0x151517)
-                .ignoresSafeArea()
-        } else {
-            ZStack {
-            if let preset {
-                ChatThemeBackdrop(preset: preset)
-            } else if scheme == .light {
-                LinearGradient(
-                    colors: [
-                        Color(hex: 0xFDFDFB),
-                        Color(hex: 0xF6F7F4),
-                        Color(hex: 0xEBEEEA)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-
-                RadialGradient(
-                    colors: [
-                        Color.white.opacity(0.98),
-                        Color.white.opacity(0.40),
-                        Color.clear
-                    ],
-                    center: UnitPoint(x: 0.14, y: 0.06),
-                    startRadius: 2,
-                    endRadius: 430
-                )
-
-                RadialGradient(
-                    colors: [
-                        Color(hex: 0xD7E7E4).opacity(0.52),
-                        Color.clear
-                    ],
-                    center: UnitPoint(x: 0.92, y: 0.82),
-                    startRadius: 8,
-                    endRadius: 430
-                )
-
-                RadialGradient(
-                    colors: [
-                        Color(hex: 0xF6EBDD).opacity(0.38),
-                        Color.clear
-                    ],
-                    center: UnitPoint(x: 0.12, y: 0.94),
-                    startRadius: 8,
-                    endRadius: 360
-                )
-
-                LinearGradient(
-                    colors: [
-                        Color.white.opacity(0.32),
-                        Color.clear,
-                        Color(hex: 0x56635D).opacity(0.045)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-            } else {
-                LinearGradient(
-                    colors: [
-                        Color(hex: 0x050505),
-                        Color.black,
-                        Color.black
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-
-                RadialGradient(
-                    colors: [
-                        Color.white.opacity(0.022),
-                        Color.white.opacity(0.008),
-                        Color.clear
-                    ],
-                    center: UnitPoint(x: 0.15, y: 0.06),
-                    startRadius: 2,
-                    endRadius: 520
-                )
-
-                RadialGradient(
-                    colors: [
-                        Color(hex: 0x8E8E93).opacity(0.020),
-                        Color.clear
-                    ],
-                    center: UnitPoint(x: 0.92, y: 0.84),
-                    startRadius: 4,
-                    endRadius: 430
-                )
-
-                LinearGradient(
-                    colors: [
-                        Color.white.opacity(0.012),
-                        Color.clear,
-                        Color.black.opacity(0.10)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
+        ZStack {
+            ChatThemeBackdrop(preset: preset ?? .whatsapp)
+            if scheme == .dark {
+                ChatMaterialGrainOverlay()
             }
-
-                if scheme == .dark {
-                    ChatMaterialGrainOverlay()
-                }
-            }
-            .ignoresSafeArea()
         }
+        .ignoresSafeArea()
     }
 }
 
@@ -165,9 +65,6 @@ struct ChatThemeBackdrop: View {
 
     private var dark: Bool {
         scheme == .dark && preset != .liquidGlass
-    }
-    private var conversationCanvas: Color {
-        dark ? Color(hex: 0x151517) : C.luminousCanvas
     }
 
     var body: some View {
@@ -527,97 +424,91 @@ struct ChatThemeBackdrop: View {
     }
 
     private func whatsappScene(size: CGSize) -> some View {
+        let reach = max(size.width, size.height)
         ZStack {
             if dark {
-                conversationCanvas
-            } else {
                 LinearGradient(
                     colors: [
-                        Color(hex: 0xFDFDFB),
-                        Color(hex: 0xF8F9F6),
-                        Color(hex: 0xEEF1ED)
+                        Color(hex: 0x07080A),
+                        Color(hex: 0x0D0F12),
+                        Color(hex: 0x171A1F)
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
-            }
 
-            RadialGradient(
-                colors: [
-                    Color(hex: 0x25D366).opacity(dark ? 0.040 : 0.044),
-                    Color.clear
-                ],
-                center: dark
-                    ? UnitPoint(x: 0.86, y: 0.10)
-                    : UnitPoint(x: 0.90, y: 0.14),
-                startRadius: dark ? 2 : 10,
-                endRadius: max(size.width, size.height)
-                    * (dark ? 0.66 : 0.72)
-            )
-
-            Canvas { context, canvas in
-                let ink = Color(hex: dark ? 0xB8C5BE : 0x5E6B60)
-                    .opacity(dark ? 0.030 : 0.034)
-                for row in 0..<7 {
-                    for column in 0..<4 {
-                        let x = CGFloat(column) * canvas.width / 3.35
-                            + CGFloat((row % 2) * 38) - 18
-                        let y = CGFloat(row) * canvas.height / 6.3
-                            + CGFloat(column % 2) * 23
-
-                        var curl = Path()
-                        curl.move(to: CGPoint(x: x - 20, y: y + 4))
-                        curl.addCurve(
-                            to: CGPoint(x: x + 9, y: y - 7),
-                            control1: CGPoint(x: x - 8, y: y - 18),
-                            control2: CGPoint(x: x + 18, y: y + 13)
-                        )
-                        context.stroke(curl, with: .color(ink), lineWidth: 0.72)
-
-                        var loop = Path()
-                        loop.addEllipse(in: CGRect(
-                            x: x + 15,
-                            y: y + 17,
-                            width: 12,
-                            height: 7
-                        ))
-                        context.stroke(loop, with: .color(ink.opacity(0.72)),
-                                       lineWidth: 0.62)
-
-                        if (row + column).isMultiple(of: 3) {
-                            var spark = Path()
-                            let center = CGPoint(x: x + 42, y: y + 8)
-                            spark.move(to: CGPoint(x: center.x, y: center.y - 3.5))
-                            spark.addLine(to: CGPoint(x: center.x + 1, y: center.y - 1))
-                            spark.addLine(to: CGPoint(x: center.x + 3.5, y: center.y))
-                            spark.addLine(to: CGPoint(x: center.x + 1, y: center.y + 1))
-                            spark.addLine(to: CGPoint(x: center.x, y: center.y + 3.5))
-                            spark.addLine(to: CGPoint(x: center.x - 1, y: center.y + 1))
-                            spark.addLine(to: CGPoint(x: center.x - 3.5, y: center.y))
-                            spark.addLine(to: CGPoint(x: center.x - 1, y: center.y - 1))
-                            spark.closeSubpath()
-                            context.stroke(
-                                spark,
-                                with: .color(ink.opacity(0.58)),
-                                lineWidth: 0.58
-                            )
-                        }
-                    }
-                }
-            }
-            .opacity(0.92)
-
-            LinearGradient(
-                colors: dark
-                    ? [Color.white.opacity(0.010), Color.clear]
-                    : [
-                        Color.white.opacity(0.36),
-                        Color.white.opacity(0.08),
+                RadialGradient(
+                    colors: [
+                        Color.white.opacity(0.085),
+                        Color.white.opacity(0.018),
                         Color.clear
                     ],
-                startPoint: .topLeading,
-                endPoint: .center
-            )
+                    center: UnitPoint(x: 0.16, y: 0.08),
+                    startRadius: 2,
+                    endRadius: reach * 0.72
+                )
+
+                RadialGradient(
+                    colors: [
+                        Color(hex: 0x91A8BE).opacity(0.075),
+                        Color.clear
+                    ],
+                    center: UnitPoint(x: 0.92, y: 0.80),
+                    startRadius: 8,
+                    endRadius: reach * 0.68
+                )
+
+                LinearGradient(
+                    colors: [
+                        Color.white.opacity(0.036),
+                        Color.clear,
+                        Color.black.opacity(0.20)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            } else {
+                LinearGradient(
+                    colors: [
+                        Color(hex: 0xFFFFFF),
+                        Color(hex: 0xFAFCFD),
+                        Color(hex: 0xEDF2F6)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+
+                RadialGradient(
+                    colors: [
+                        Color.white.opacity(0.98),
+                        Color.white.opacity(0.46),
+                        Color.clear
+                    ],
+                    center: UnitPoint(x: 0.16, y: 0.06),
+                    startRadius: 2,
+                    endRadius: reach * 0.74
+                )
+
+                RadialGradient(
+                    colors: [
+                        Color(hex: 0xB9C9D7).opacity(0.22),
+                        Color.clear
+                    ],
+                    center: UnitPoint(x: 0.92, y: 0.82),
+                    startRadius: 8,
+                    endRadius: reach * 0.68
+                )
+
+                LinearGradient(
+                    colors: [
+                        Color.white.opacity(0.76),
+                        Color.white.opacity(0.14),
+                        Color.clear
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .center
+                )
+            }
         }
     }
 

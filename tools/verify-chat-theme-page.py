@@ -50,14 +50,19 @@ require(
     "theme depth must use one restrained static edge without animated effects",
 )
 require(
-    "dark ? Color(hex: 0x151517) : C.luminousCanvas" in SCENE
-    and "preset == .whatsapp && scheme == .dark" in (
-        ROOT / "Sources" / "ChatWallpaperEffect.swift"
-    ).read_text(encoding="utf-8")
-    and "case .whatsapp: return Color.dyn(0xFFFFFF, 0x151517)" in THEME
-    and "case .whatsapp: return Color.dyn(0xF1EADF, 0x151517)" in THEME
-    and "Color.dyn(0xEFEAE2, 0x151517)" in BACKGROUND,
-    "the default dark chat canvas, preview and fallback must all use #151517",
+    "private func whatsappScene(size: CGSize) -> some View" in SCENE
+    and "Color(hex: 0xFFFFFF)" in SCENE
+    and "Color(hex: 0xFAFCFD)" in SCENE
+    and "Color(hex: 0xEDF2F6)" in SCENE
+    and "Color(hex: 0x07080A)" in SCENE
+    and "Color(hex: 0x0D0F12)" in SCENE
+    and "Color(hex: 0x171A1F)" in SCENE
+    and "ChatThemeBackdrop(preset: preset ?? .whatsapp)" in SCENE
+    and "case .whatsapp: return Color.dyn(0xF8FAFC, 0x0B0C0F)" in THEME
+    and "case .whatsapp: return Color.dyn(0xF5F8FB, 0x0C0E11)" in THEME
+    and "Color.dyn(0xF8FAFC, 0x0B0C0F)" in BACKGROUND,
+    "the default black-and-white chat must share one luminous white and "
+    "luminous black scene with its preview and fallback",
 )
 require(
     "frame(width: 214, height: 408)" not in THEME

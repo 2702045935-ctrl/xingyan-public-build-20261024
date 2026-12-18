@@ -112,22 +112,25 @@ require(
 )
 require(
     'case .whatsapp: return Tr("黑白")' in THEME
-    and "case .whatsapp: return Color.dyn(0xFFFFFF, 0x151517)" in THEME
-    and "preset == .whatsapp && scheme == .dark" in SCENE
-    and "Color(hex: 0x151517)" in SCENE
+    and "case .whatsapp: return Color.dyn(0xF8FAFC, 0x0B0C0F)" in THEME
+    and "ChatThemeBackdrop(preset: preset ?? .whatsapp)" in SCENE
+    and "private func whatsappScene(size: CGSize) -> some View" in SCENE
+    and "Color(hex: 0x07080A)" in SCENE
     and "0xEFEAE2" not in THEME,
-    "the default light canvas stays white and the dark canvas stays #151517",
+    "the basic black-and-white theme must use the luminous white/black "
+    "canvas instead of a flat fallback",
 )
 require(
-    "Color(hex: 0xFDFDFB)" in SCENE
-    and "Color(hex: 0xF8F9F6)" in SCENE
-    and "Color(hex: 0xEEF1ED)" in SCENE
-    and "Color(hex: 0xD7E7E4).opacity(0.52)" in SCENE
-    and "Color(hex: 0x25D366).opacity(dark ? 0.040 : 0.044)" in SCENE
+    "Color(hex: 0xFFFFFF)" in SCENE
+    and "Color(hex: 0xFAFCFD)" in SCENE
+    and "Color(hex: 0xEDF2F6)" in SCENE
+    and "Color(hex: 0xB9C9D7).opacity(0.22)" in SCENE
+    and "Color(hex: 0x91A8BE).opacity(0.075)" in SCENE
+    and "Color(hex: 0x25D366).opacity(dark ? 0.040 : 0.044)" not in SCENE
     and "ChatPaperFiber" not in SCENE
     and "Color.white.opacity(dark ? 0.024 : 0.035)" in SCENE
     and "if resolved == .blackBlur {\n                    ChatMaterialGrainOverlay()" in SCENE
-    and "if scheme == .dark {\n                    ChatMaterialGrainOverlay()" in SCENE,
+    and "if scheme == .dark {\n                ChatMaterialGrainOverlay()" in SCENE,
     "light wallpapers must stay clear without paper-fibre, grain or a white "
     "wash while explicit blur and the approved dark treatment keep their depth",
 )

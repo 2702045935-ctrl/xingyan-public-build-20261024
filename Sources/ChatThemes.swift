@@ -63,7 +63,7 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
 
     var subtitle: String {
         switch self {
-        case .whatsapp: return Tr("原生黑白画布与绿色收发层级")
+        case .whatsapp: return Tr("光感黑白画布与墨蓝收发层级")
         case .liquidGlass: return Tr("无色全透明玻璃气泡，与输入框同源")
         case .aurora: return Tr("青绿流光与深空紫，浅深都有玻璃层次")
         case .porcelain: return Tr("冷白瓷面与石墨气泡，克制的系统级层次")
@@ -159,7 +159,7 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
 
     var canvas: Color {
         switch self {
-        case .whatsapp: return Color.dyn(0xFFFFFF, 0x151517)
+        case .whatsapp: return Color.dyn(0xF8FAFC, 0x0B0C0F)
         case .liquidGlass: return Color(hex: 0xF1F4F2)
         case .aurora: return Color.dyn(0xF1F8F7, 0x191919)
         case .porcelain: return Color.dyn(0xF1F3F4, 0x191919)
@@ -199,7 +199,7 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
 
     var previewBackground: Color {
         switch self {
-        case .whatsapp: return Color.dyn(0xF1EADF, 0x151517)
+        case .whatsapp: return Color.dyn(0xF5F8FB, 0x0C0E11)
         case .liquidGlass: return Color(hex: 0xEEF3F1)
         case .aurora: return Color.dyn(0xEEF6F3, 0x171D1B)
         case .porcelain: return Color.dyn(0xF2F4F5, 0x17191B)
