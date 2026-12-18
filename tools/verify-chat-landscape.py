@@ -153,10 +153,11 @@ require(
     "let landscape = geo.size.width > geo.size.height" in READER
     and "landscapeReader(height: geo.size.height)" in READER
     and "private func landscapeReader(height: CGFloat)" in READER
-    and "readerPanel(\n                        maxHeight: max(160, height - 22),\n                        landscape: true\n                    )" in READER
-    and ".rotationEffect(.degrees(-90))" in READER,
-    "the moments photo reader must switch from a bottom pane to an "
-    "iPad-style side detail rail in landscape",
+    and "return readerPanel(landscape: true)\n            .frame(width: panelWidth, height: panelHeight)" in READER
+    and "alignment: .trailing" in READER
+    and "maxWidth: .infinity, maxHeight: .infinity" in READER,
+    "the moments photo reader must keep the full landscape photo and offer "
+    "reading as an optional trailing overlay",
 )
 require(
     "let landscape = geo.size.width > geo.size.height" in MEDIA_BUBBLES

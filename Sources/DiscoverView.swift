@@ -2548,6 +2548,27 @@ private struct MomentNoticePeekCard: View {
     }
 }
 
+private func stableMomentLikes(
+    _ likes: [MomentLike],
+    isFriend: (String) -> Bool
+) -> [MomentLike] {
+    var seen = Set<String>()
+    var friends: [MomentLike] = []
+    var others: [MomentLike] = []
+    for like in likes {
+        let key = like.userId?.isEmpty == false
+            ? like.userId!
+            : (like.nickname ?? UUID().uuidString)
+        guard seen.insert(key).inserted else { continue }
+        if isFriend(like.userId ?? "") {
+            friends.append(like)
+        } else {
+            others.append(like)
+        }
+    }
+    return friends + others
+}
+
 struct MomentsView: View {
     private enum FeedScope: String {
         case friends
@@ -6812,12 +6833,13 @@ struct MomentsView: View {
             completion(Tr("正在发布，完成后即可操作"))
             return
         }
+        applyMomentLikeLocally(id: moment.id, desired: desired)
         Task { @MainActor in
             if let err = await API.shared.likeMoment(id: moment.id) {
+                applyMomentLikeLocally(id: moment.id, desired: !desired)
                 app.show(err)
                 completion(err)
             } else {
-                applyMomentLikeLocally(id: moment.id, desired: desired)
                 recordMomentFeedback(
                     desired ? "like" : "unlike",
                     moment: moment
@@ -6831,7 +6853,9 @@ struct MomentsView: View {
                                     desired: Bool) -> Moment {
         var next = moment
         let myId = app.me?.id ?? ""
-        var likes = next.likes ?? []
+        var likes = stableMomentLikes(next.likes ?? []) {
+            app.contact(for: $0) != nil
+        }
         if desired {
             if !myId.isEmpty,
                !likes.contains(where: { $0.userId == myId }) {
@@ -7257,15 +7281,19 @@ struct MomentGroupPage: View {
                 app.contact(for: id) != nil
             },
             like: { moment, desired, completion in
+                applyMomentLikeLocally(
+                    id: moment.id,
+                    desired: desired
+                )
                 Task { @MainActor in
                     if let error = await API.shared.likeMoment(id: moment.id) {
+                        applyMomentLikeLocally(
+                            id: moment.id,
+                            desired: !desired
+                        )
                         app.show(error)
                         completion(error)
                     } else {
-                        applyMomentLikeLocally(
-                            id: moment.id,
-                            desired: desired
-                        )
                         completion(nil)
                     }
                 }
@@ -7278,7 +7306,9 @@ struct MomentGroupPage: View {
                                     desired: Bool) -> Moment {
         var next = moment
         let myId = app.me?.id ?? ""
-        var likes = next.likes ?? []
+        var likes = stableMomentLikes(next.likes ?? []) {
+            app.contact(for: $0) != nil
+        }
         if desired {
             if !myId.isEmpty,
                !likes.contains(where: { $0.userId == myId }) {

@@ -34,25 +34,34 @@ require(
 )
 require(
     "var contentHeightChanged: ((Moment) -> Void)? = nil" in CARD
-    and "actions.contentHeightChanged?(moment)" in CARD
+    and "actions.contentHeightChanged?(effective)" in CARD
     and "private func actions(for table: UITableView) -> NativeMomentActions" in FEED
-    and "self.invalidateRowHeight(for: moment.id)" in FEED
-    and "table.beginUpdates()\n                        table.endUpdates()" in FEED,
+    and 'let rowID = "moment:\\(moment.id)"' in FEED
+    and "self.rowMomentOverrides[rowID] = moment" in FEED
+    and "self.invalidateRowHeight(for: rowID)" in FEED
+    and "rowMomentOverrides[item.id]" in FEED
+    and "table.beginUpdates()\n                    table.endUpdates()" in FEED,
     "a like that reveals the social row must invalidate the cached row height "
     "without compressing the post content upward",
 )
 require(
-    "configureActions(moment, actions: actions)\n            actions.like(moment, desired)"
+    "let effective = effectiveMoment(moment, liked: desired, actions: actions)"
     in CARD
-    and "if error != nil {\n                    self.optimisticLiked = base"
-    in CARD
-    and "} else {\n                    self.refreshLikePresentation(moment, actions: actions)\n                    actions.contentHeightChanged?(moment)"
-    in CARD,
-    "liking must switch only the heart immediately and defer social-row "
-    "layout changes until the server confirms",
+    and "configureActions(effective, actions: actions)" in CARD
+    and "refreshLikePresentation(effective, actions: actions)" in CARD
+    and "actions.contentHeightChanged?(effective)" in CARD
+    and "private func sendLike(" in CARD
+    and "queuedLikeDesired = desired" in CARD
+    and "self.confirmedLiked = desired" in CARD
+    and "self.optimisticLiked = self.confirmedLiked" in CARD
+    and "self.configureActions(restored, actions: actions)" in CARD,
+    "liking must update the heart, avatars and summary immediately, serialize "
+    "rapid taps and restore the confirmed state on failure",
 )
 require(
-    "applyMomentLikeLocally(id: moment.id, desired: desired)" in DISCOVER
+    "applyMomentLikeLocally(id: moment.id, desired: desired)\n        Task { @MainActor in"
+    in DISCOVER
+    and "applyMomentLikeLocally(id: moment.id, desired: !desired)" in DISCOVER
     and DISCOVER.count("applyMomentLikeLocally(") >= 4
     and "onLikeChanged?(id, desired)" in DISCOVER
     and "completion(nil)\n                    }\n                    await app.loadMoments()"

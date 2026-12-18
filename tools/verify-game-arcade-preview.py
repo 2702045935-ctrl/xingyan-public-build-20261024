@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 GAMES = (ROOT / "Sources" / "GamesPageView.swift").read_text(encoding="utf-8")
+API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -48,6 +49,16 @@ require(
 require(
     "python3 tools/verify-game-arcade-preview.py" in WORKFLOW,
     "game arcade preview regression must run in the iOS gate",
+)
+require(
+    "private func legacyMiniApps(" in API
+    and "MiniAppsListPayload" in API
+    and "base: API.publicIngressBase" in API
+    and "guard phase == .active,\n                  list.isEmpty,\n                  !loading"
+    in GAMES
+    and "if !fresh.isEmpty || games.isEmpty {" in GAMES,
+    "the game hall must fall back across legacy and public catalog "
+    "endpoints and refresh when an empty hall returns to foreground",
 )
 
 print("game-arcade-preview: passed")

@@ -34,9 +34,12 @@ require(
     "stress contacts must not be replaced by a server refresh",
 )
 require(
-    "let next: CGFloat = y > 8 ? 1 : 0" in CONTACTS
-    and "let next = y > 8 ? y : 0" not in CONTACTS,
-    "contact scrolling must notify SwiftUI only when crossing the top-chrome edge",
+    "private func updateContactsScrollMask" not in CONTACTS
+    and "navScrolled" not in CONTACTS
+    and "NativeTopScrollObserver(onScrollViewReady: { scroll in" in CONTACTS
+    and "NativeTopScrollRegistry.shared.contacts = scroll" in CONTACTS,
+    "contacts must keep a stable same-base header without a toggled mask "
+    "state that can flicker",
 )
 require(
     "avatar: StressAvatarFixture.path(index)" in FIXTURE

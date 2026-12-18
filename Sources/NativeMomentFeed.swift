@@ -298,6 +298,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         )
         private var rowHeightCache: [String: CGFloat] = [:]
         private var rowHeightWidth: CGFloat = 0
+        private var rowMomentOverrides: [String: Moment] = [:]
 
         private(set) var items: [NativeMomentFeedItem] = []
         private var sourceMomentCount = 0
@@ -695,6 +696,11 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                 guard items[index].id == id else { return }
                 guard items[index].moment != moment else { continue }
                 let previous = items[index]
+                if let override = rowMomentOverrides[id],
+                   override.likedByMe == moment.likedByMe,
+                   (override.likes?.count ?? 0) == (moment.likes?.count ?? 0) {
+                    rowMomentOverrides.removeValue(forKey: id)
+                }
                 items[index] = NativeMomentFeedItem(
                     id: id,
                     moment: moment,
@@ -802,17 +808,19 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         }
 
         private func virtualItem(at index: Int) -> NativeMomentFeedItem? {
-            let moment: Moment
+            let sourceMoment: Moment
             if let virtualMomentAt {
                 guard index >= 0, index < max(0, virtualMomentCount ?? 0),
                       let value = virtualMomentAt(index) else { return nil }
-                moment = value
+                sourceMoment = value
             } else {
                 guard virtualMoments.indices.contains(index) else { return nil }
-                moment = virtualMoments[index]
+                sourceMoment = virtualMoments[index]
             }
+            let id = "moment:\(sourceMoment.id)"
+            let moment = rowMomentOverrides[id] ?? sourceMoment
             return NativeMomentFeedItem(
-                id: "moment:\(moment.id)",
+                id: id,
                 moment: moment,
                 dayText: virtualDayText(for: moment),
                 isFirst: index == 0,
@@ -928,6 +936,22 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             let expanded = expandedMomentIDs.contains(item.id)
                 ? "expanded"
                 : "collapsed"
+            let moment = rowMomentOverrides[item.id] ?? item.moment
+            let likes = moment.likes ?? []
+            let comments = moment.comments ?? []
+            let likeNames = likes.prefix(3).map {
+                $0.nickname ?? ""
+            }.joined(separator: ",")
+            let social = [
+                String(likes.count),
+                moment.likedByMe == true ? "1" : "0",
+                likeNames,
+                String(comments.count),
+                String(comments.reduce(0) {
+                    $0 + ($1.nickname?.count ?? 0)
+                        + ($1.content?.count ?? 0)
+                })
+            ].joined(separator: "|")
             let footer = item.isLast
                 ? [footerText ?? "", footerWaiting ? "waiting" : "ready"]
                     .joined(separator: "|")
@@ -937,12 +961,22 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                 expanded,
                 item.isFirst ? "first" : "row",
                 item.isLast ? "last" : "row",
+                social,
                 footer
             ].joined(separator: "|")
         }
 
         private func measuredHeight(for item: NativeMomentFeedItem,
                                     width: CGFloat) -> CGFloat {
+            let effective = rowMomentOverrides[item.id].map {
+                NativeMomentFeedItem(
+                    id: item.id,
+                    moment: $0,
+                    dayText: item.dayText,
+                    isFirst: item.isFirst,
+                    isLast: item.isLast
+                )
+            } ?? item
             sizingCell.bounds = CGRect(x: 0, y: 0, width: width, height: 4_096)
             sizingCell.contentView.bounds = CGRect(
                 x: 0,
@@ -952,7 +986,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             )
             UIView.performWithoutAnimation {
                 sizingCell.configure(
-                    item: item,
+                    item: effective,
                     actions: actions,
                     stressText: item.isFirst ? stressText : nil,
                     footerText: item.isLast ? footerText : nil,
@@ -985,12 +1019,12 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             var live = actions
             live.contentHeightChanged = { [weak self, weak table] moment in
                 guard let self, let table else { return }
-                DispatchQueue.main.async {
-                    self.invalidateRowHeight(for: moment.id)
-                    UIView.performWithoutAnimation {
-                        table.beginUpdates()
-                        table.endUpdates()
-                    }
+                let rowID = "moment:\(moment.id)"
+                self.rowMomentOverrides[rowID] = moment
+                self.invalidateRowHeight(for: rowID)
+                UIView.performWithoutAnimation {
+                    table.beginUpdates()
+                    table.endUpdates()
                 }
             }
             return live
@@ -998,6 +1032,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
 
         private func invalidateAllRowHeights() {
             rowHeightCache.removeAll(keepingCapacity: true)
+            rowMomentOverrides.removeAll(keepingCapacity: true)
         }
 
         func refreshFooterIfNeeded() {

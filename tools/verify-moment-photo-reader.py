@@ -34,50 +34,55 @@ require(
     "original copy in the reading content",
 )
 require(
-    "private var readerHandle" in READER
-    and "@State private var expanded = true" in READER
-    and "if !expanded, !bodyText.isEmpty" in READER
-    and "private var expandedReader" in READER
+    "private func readerHeader" in READER
+    and "@State private var readerPresented = false" in READER
+    and "@State private var readerExpanded = false" in READER
+    and "@State private var readerDrag = CGSize.zero" in READER
     and "Color(hex: 0x0C0C0E)" in READER
     and "startsWithChromeVisible: true,\n            autoHideChrome: true" in READER
-    and "onChromeVisibilityChange: { chromeVisible = $0 }" in READER
-    and ".opacity(chromeVisible || expanded ? 1 : 0)" in READER,
-    "opening the user's own moment image must enter reading mode directly "
-    "while still allowing the reader to collapse",
+    and "onOpenDetails: { openReader() }" in READER
+    and "readerEntryOverlay" not in READER
+    and "onChromeVisibilityChange" not in READER,
+    "personal moment photos must open cleanly with Apple Photos chrome and "
+    "reader mode must stay explicitly optional",
 )
 require(
-    "private var topReaderMask" not in READER
-    and "LinearGradient(" not in READER
-    and "readerPanel(maxHeight: panelHeight)" in READER
-    and "ZStack(alignment: .bottom)" in READER
-    and "return ZStack(alignment: .trailing)" in READER
-    and "photoPager\n\n            if chromeVisible || expanded" in READER
+    "private var readerShape: RoundedRectangle" in READER
+    and "private var readerSurface: some View" in READER
+    and ".fill(.ultraThinMaterial)" in READER
+    and "Color(hex: 0x0C0C0E).opacity(0.72)" in READER
+    and "private func readerPanel(landscape: Bool)" in READER
+    and "private var identityRow" in READER
+    and "private var actionRow" in READER
+    and "private func readerDragGesture(landscape: Bool) -> some Gesture" in READER
+    and ".simultaneousGesture(readerDragGesture(landscape: landscape))" in READER
+    and "Color(hex: 0x0C0C0E).ignoresSafeArea()\n                photoPager" in READER
     and ".frame(maxWidth: .infinity, maxHeight: .infinity)" in READER,
-    "the photo must keep the whole physical viewport as its base layer; "
-    "reading details may float above it but must never shrink or crop it",
+    "the reading surface must use a native translucent card without "
+    "cropping or squeezing the photo",
 )
 require(
-    "readerPanel(maxHeight: panelHeight)" in READER
-    and "height: panelHeight + L.safeBottom" in READER
-    and "Color(hex: 0x0C0C0E)\n                                    .ignoresSafeArea(edges: .bottom)" in READER
-    and ".overlay(alignment: .top)" in READER
-    and ".frame(height: 0.5)" in READER
-    and ".padding(.bottom, max(18, L.safeBottom + 4))" in READER
+    "private func portraitReader(height: CGFloat)" in READER
+    and "let compactHeight = min(330, max(240, height * 0.40))" in READER
+    and "let expandedHeight = min(560, max(compactHeight, height * 0.72))" in READER
+    and "return readerPanel(landscape: false)\n            .frame(height: panelHeight)" in READER
+    and ".padding(.horizontal, 8)" in READER
     and "let landscape = geo.size.width > geo.size.height" in READER
     and "landscapeReader(height: geo.size.height)" in READER
-    and "private var photoPager: some View" in READER
     and "private func landscapeReader(height: CGFloat)" in READER
-    and "readerPanel(\n                        maxHeight: max(160, height - 22),\n                        landscape: true\n                    )" in READER
-    and ".frame(\n                        width: panelWidth,\n                        height: height + L.safeBottom," in READER
-    and 'Image(systemName: "chevron.left")' in READER
-    and '.rotationEffect(.degrees(-90))' in READER,
-    "the reading content must occupy a safe bottom pane in portrait and "
-    "a native iPad-style detail rail beside the photo in landscape",
+    and "return readerPanel(landscape: true)\n            .frame(width: panelWidth, height: panelHeight)" in READER
+    and "alignment: .trailing" in READER
+    and ".padding(.trailing, max(8, L.safeRight + 8))" in READER,
+    "portrait reading must be a compact floating drawer and landscape "
+    "reading an optional trailing overlay while the photo stays full-screen",
 )
 require(
     "onOpenComments" in READER
     and "onOpenLikes(likes)" in READER
-    and "showingLiked" in READER,
+    and "showingLiked" in READER
+    and "var onOpenDetails: (() -> Void)? = nil" in CORE
+    and 'barButton(Tr("阅读模式"), "info.circle")' in CORE
+    and ".frame(maxWidth: onOpenDetails == nil ? 278 : 350)" in CORE,
     "photo reading surface must keep comments, likes and like state interactive",
 )
 require(

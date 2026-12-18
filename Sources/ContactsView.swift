@@ -208,7 +208,6 @@ struct ContactsView: View {
     @State private var initialLoading = false
 
     @State private var showSearch = false
-    @State private var navScrolled: CGFloat = 0
     @ObservedObject private var realtime = RealtimeLinkState.shared
 
     @State private var starIds: [String] = []
@@ -428,11 +427,6 @@ private var funcs: [(String, String, Color, String)] {
         )
     }
 
-    private func updateContactsScrollMask(_ y: CGFloat) {
-        let next: CGFloat = y > 8 ? 1 : 0
-        if navScrolled != next { navScrolled = next }
-    }
-
     private func contactDetailLine(_ label: String, _ value: String) -> String {
         if Lang.isRussian { return "\(Tr(label)): \(value)" }
         if Lang.isEnglish { return "\(Tr(label)): \(value)" }
@@ -516,12 +510,7 @@ private var funcs: [(String, String, Color, String)] {
 
                     .background {
                         ZStack {
-                            NativeTopGlassMask(
-                                active: navScrolled > 0,
-                                base: contactsCanvas,
-                                baseFrosted: usesDarkContacts,
-                                matchesBaseSurface: true
-                            )
+                            contactsCanvas
                             if #available(iOS 26.0, *) {
                                 NativeScrollEdgeElementBridge(
                                     scrollView: { NativeTopScrollRegistry.shared.contacts }
@@ -646,11 +635,9 @@ private var funcs: [(String, String, Color, String)] {
                             }
                             .background(contactsCanvas)
                             .background {
-                                NativeTopScrollObserver { y in
-                                    updateContactsScrollMask(y)
-                                } onScrollViewReady: { scroll in
+                                NativeTopScrollObserver(onScrollViewReady: { scroll in
                                     NativeTopScrollRegistry.shared.contacts = scroll
-                                }
+                                })
                             }
                             .refreshable { await app.loadContacts() }
                         }

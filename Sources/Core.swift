@@ -4266,6 +4266,7 @@ struct PhotoPager: View {
     var onLongPress: (() -> Void)? = nil
     var onIndexChange: ((Int) -> Void)? = nil
     var onChromeVisibilityChange: ((Bool) -> Void)? = nil
+    var onOpenDetails: (() -> Void)? = nil
     var onClose: () -> Void
 
     @EnvironmentObject private var app: AppState
@@ -4418,13 +4419,18 @@ struct PhotoPager: View {
             barButton(Tr("分享"), "square.and.arrow.up") { shareCurrent() }
             barButton(saved ? Tr("已保存") : Tr("保存"),
                       saved ? "checkmark" : "arrow.down.to.line") { save(index) }
+            if let onOpenDetails {
+                barButton(Tr("阅读模式"), "info.circle") {
+                    onOpenDetails()
+                }
+            }
         }
         .padding(.horizontal, 6)
         .frame(height: 54)
         .background {
             NativeMediaGlassSurface()
         }
-        .frame(maxWidth: 278)
+        .frame(maxWidth: onOpenDetails == nil ? 278 : 350)
         .padding(.leading, max(20, L.safeLeft + 20))
         .padding(.trailing, max(20, L.safeRight + 20))
         .padding(.bottom, max(10, L.safeBottom + 4))

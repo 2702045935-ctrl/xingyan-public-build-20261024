@@ -558,17 +558,22 @@ struct NativeScrollEdgeElementBridge: UIViewRepresentable {
 /// SwiftUI 的 GeometryReader 偏好值在隐藏原生导航栏的页面里偶尔不会随滚动刷新。
 /// 顶栏玻璃直接观察实际的 UIScrollView，保证三个主页面使用同一条可靠状态。
 struct NativeTopScrollObserver: UIViewRepresentable {
-    var onChange: (CGFloat) -> Void
+    var onChange: ((CGFloat) -> Void)? = nil
     var onScrollViewReady: ((UIScrollView) -> Void)? = nil
 
     final class Coordinator {
         weak var scroll: UIScrollView?
         var observation: NSKeyValueObservation?
         var retries = 80
-        var onChange: (CGFloat) -> Void = { _ in }
+        var onChange: ((CGFloat) -> Void)? = nil
         var onScrollViewReady: ((UIScrollView) -> Void)? = nil
 
         func attach(_ view: UIView) {
+            if let scroll, scroll.window != nil {
+                observeIfNeeded()
+                publish(scroll)
+                return
+            }
             guard let scroll = Self.findScroll(view) else {
                 guard retries > 0 else { return }
                 retries -= 1
@@ -578,10 +583,6 @@ struct NativeTopScrollObserver: UIViewRepresentable {
                 }
                 return
             }
-            if self.scroll === scroll {
-                onChange(max(0, scroll.contentOffset.y))
-                return
-            }
             observation = nil
             self.scroll = scroll
             onScrollViewReady?(scroll)
@@ -589,11 +590,31 @@ struct NativeTopScrollObserver: UIViewRepresentable {
                 scroll,
                 fingerprint: "top-scroll-observer"
             )
+            observeIfNeeded()
+            publish(scroll)
+        }
+
+        func observeIfNeeded() {
+            guard observation == nil,
+                  onChange != nil,
+                  let scroll,
+                  scroll.window != nil else { return }
             observation = scroll.observe(\.contentOffset, options: [.new]) {
                 [weak self] scroll, _ in
-                self?.onChange(max(0, scroll.contentOffset.y))
+                self?.publish(scroll)
             }
-            onChange(max(0, scroll.contentOffset.y))
+        }
+
+        private func publish(_ scroll: UIScrollView) {
+            guard onChange != nil else { return }
+            let y = max(0, scroll.contentOffset.y)
+            if Thread.isMainThread {
+                onChange?(y)
+            } else {
+                DispatchQueue.main.async { [weak self] in
+                    self?.onChange?(y)
+                }
+            }
         }
 
         private static func findScroll(_ view: UIView) -> UIScrollView? {

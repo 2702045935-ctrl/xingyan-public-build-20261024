@@ -725,6 +725,7 @@ private struct LivePayload: Decodable { var rooms: [LiveRoom] }
 private struct LiveJoinPayload: Decodable { var watching: Int? }
 private struct LiveLikePayload: Decodable { var likes: Int? }
 private struct GamesPayload: Decodable { var items: [MiniGame] }
+private struct MiniAppsListPayload: Decodable { var items: [MiniApp]? }
 
 struct MiniGame: Decodable, Identifiable, Hashable {
     var id: String
@@ -2578,8 +2579,10 @@ final class API {
     var diagCandidates: [String] { candidates }
 
     private func request(_ method: String, _ path: String, body: [String: Any]? = nil,
-                         timeout: TimeInterval = 12, retried: Bool = false) async throws -> Any {
-        guard let url = URL(string: base + path) else {
+                         timeout: TimeInterval = 12, retried: Bool = false,
+                         base overrideBase: String? = nil) async throws -> Any {
+        let requestBase = overrideBase ?? base
+        guard let url = URL(string: requestBase + path) else {
             throw APIError.message("服务器地址不正确")
         }
         let requestToken = token
@@ -2612,8 +2615,17 @@ final class API {
             offline = false
         } catch {
 
-            if !retried, API.isConnectivity(error), rotateEndpoint() {
-                return try await request(method, path, body: body, timeout: timeout, retried: true)
+            if overrideBase == nil,
+               !retried,
+               API.isConnectivity(error),
+               rotateEndpoint() {
+                return try await request(
+                    method,
+                    path,
+                    body: body,
+                    timeout: timeout,
+                    retried: true
+                )
             }
             if API.isConnectivity(error) { offline = true }
             if !requestToken.isEmpty {
@@ -4683,7 +4695,50 @@ private struct StarredPayload: Decodable {
             APICatalogCache.save(all, key: cacheKey)
             return all
         }
+        let legacy = await legacyMiniApps(kind: kind)
+        if !legacy.isEmpty {
+            APICatalogCache.save(legacy, key: cacheKey)
+            return legacy
+        }
+        if base != API.publicIngressBase {
+            let publicApps = await legacyMiniApps(
+                kind: kind,
+                base: API.publicIngressBase
+            )
+            if !publicApps.isEmpty {
+                APICatalogCache.save(publicApps, key: cacheKey)
+                return publicApps
+            }
+        }
         return APICatalogCache.load(MiniApp.self, key: cacheKey)
+    }
+
+    private func legacyMiniApps(
+        kind: String,
+        base overrideBase: String? = nil
+    ) async -> [MiniApp] {
+        let cleanKind = kind.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        let encoded = cleanKind.addingPercentEncoding(
+            withAllowedCharacters: .urlQueryAllowed
+        ) ?? ""
+        let path = "/api/miniapps"
+            + (cleanKind.isEmpty ? "" : "?kind=\(encoded)")
+        guard let any = try? await request(
+            "GET",
+            path,
+            base: overrideBase
+        ),
+        let payload = try? decode(any, as: MiniAppsListPayload.self)
+        else { return [] }
+        let items = payload.items ?? []
+        guard !cleanKind.isEmpty else { return items }
+        return items.filter {
+            ($0.kind ?? "mini").trimmingCharacters(
+                in: .whitespacesAndNewlines
+            ) == cleanKind
+        }
     }
 
     func miniAppsPage(kind: String = "",

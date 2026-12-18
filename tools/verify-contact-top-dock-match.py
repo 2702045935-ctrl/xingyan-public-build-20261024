@@ -20,19 +20,17 @@ require(
     and "private var dockBackground: some View {\n"
         "        NativeTabDockGlassSurface(surface: surface)\n"
         "    }" in DOCK
-    and "Rectangle()\n                    .fill(.ultraThinMaterial)" in DOCK
-    and "surface.opacity(scheme == .dark ? 0.16 : 0.08)" in DOCK,
+    and ".fill(.ultraThinMaterial)" in DOCK
+    and ".fill(surface.opacity(0.08))" in DOCK,
     "the bottom dock must remain the shared native material source",
 )
 require(
-    "NativeTopGlassMask(" in CONTACTS
-    and "active: navScrolled > 0" in CONTACTS
-    and "base: contactsCanvas" in CONTACTS
-    and "baseFrosted: usesDarkContacts" in CONTACTS
-    and "matchesBaseSurface: true" in CONTACTS
+    "NativeTopGlassMask(" not in CONTACTS
+    and "contactsCanvas\n                            if #available(iOS 26.0, *) {"
+    in CONTACTS
+    and "navScrolled" not in CONTACTS
     and "NativeTabDockGlassSurface(surface: contactsTopFill)" not in CONTACTS,
-    "the contacts top mask must retain the December 15 same-base hierarchy "
-    "without flattening the title/search layer",
+    "the contacts header must stay on one stable same-base surface",
 )
 require(
     "python3 tools/verify-contact-top-dock-match.py" in WORKFLOW,

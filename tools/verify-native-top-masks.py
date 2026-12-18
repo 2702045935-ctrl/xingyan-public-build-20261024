@@ -101,13 +101,12 @@ require(
     and "chatTopHeader\n                        .background" in CHATS,
     "resting search must stay at the legacy position while the mask activates only after scrolling",
 )
-require("NativeTopGlassMask(" in CONTACTS
-        and "active: navScrolled > 0" in CONTACTS
-        and "base: contactsCanvas" in CONTACTS
-        and "baseFrosted: usesDarkContacts" in CONTACTS
-        and "private func updateContactsScrollMask" in CONTACTS
-        and "let next: CGFloat = y > 8 ? 1 : 0" in CONTACTS
-        and "NativeTopScrollObserver" in CONTACTS
+require("NativeTopGlassMask(" not in CONTACTS
+        and "private func updateContactsScrollMask" not in CONTACTS
+        and "navScrolled" not in CONTACTS
+        and "ZStack {\n                            contactsCanvas\n                            if #available(iOS 26.0, *) {"
+        in CONTACTS
+        and "NativeTopScrollObserver(onScrollViewReady: { scroll in" in CONTACTS
         and "NativeScrollEdgeElementBridge(" in CONTACTS
         and ".saturation(0.30)" in CONTACTS
         and ".brightness(-0.16)" in CONTACTS
@@ -119,13 +118,17 @@ require("NativeTopGlassMask(" in CONTACTS
         and "topScrollTracking($navScrolled" not in CONTACTS
         and "TopGlassBar(" not in CONTACTS
         and "TopGlassLine(" not in CONTACTS,
-    "contacts must retain its single native top mask hierarchy")
+    "contacts must keep one stable same-base header surface without a "
+    "scroll-driven mask toggle")
 require(
     "guard let window = view.window else { return nil }" in NAV
     and "let reference = view.convert(view.bounds, to: window)" in NAV
     and "func isEffectivelyVisible(_ candidate: UIView) -> Bool" in NAV
     and "let overlap = frame.intersection(reference)" in NAV
-    and "inspect(window)" in NAV,
+    and "inspect(window)" in NAV
+    and "if let scroll, scroll.window != nil {\n                observeIfNeeded()\n                publish(scroll)"
+    in NAV
+    and "private func publish(_ scroll: UIScrollView)" in NAV,
     "native background observers must bind the visible scroll view spatially aligned with the observer",
 )
 require("NativeTopGlassMask(active: navScrolled > 0," in DISCOVER

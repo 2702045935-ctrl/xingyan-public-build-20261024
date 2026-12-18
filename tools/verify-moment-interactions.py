@@ -39,18 +39,21 @@ def require(condition: bool, message: str) -> None:
 require(
     "private var likeInFlight = false" in CELL
     and "private var likeGeneration = 0" in CELL
-    and "guard let moment, !likeInFlight else { return }" in CELL
+    and "private var queuedLikeDesired: Bool?" in CELL
+    and "private func sendLike(" in CELL
     and "actions.like(moment, desired)" in CELL
-    and "self.optimisticLiked = base" in CELL,
+    and "guard let self, self.likeGeneration == generation" in CELL
+    and "self.optimisticLiked = self.confirmedLiked" in CELL,
     "feed likes need one in-flight mutation, a generation token and failure rollback",
 )
 require(
     "private func refreshLikePresentation(" in CELL
-    and "refreshLikePresentation(moment, actions: actions)" in LIKE_ACTION
+    and "refreshLikePresentation(effective, actions: actions)" in LIKE_ACTION
     and "configureSocial(moment, actions: actions)" not in LIKE_ACTION
     and "CATransition" not in CELL
     and "let previousMomentID = moment?.id" in CELL
-    and "optimisticLiked = item.moment.likedByMe == pendingLike" in CELL,
+    and "if item.moment.likedByMe == pendingLike,\n                   !likeInFlight,\n                   queuedLikeDesired == nil"
+    in CELL,
     "likes must update their own surface without rebuilding comment text "
     "or dropping an optimistic state during a slower feed reload",
 )

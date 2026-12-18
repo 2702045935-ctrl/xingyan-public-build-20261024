@@ -197,6 +197,12 @@ struct GamesPageView: View {
             isVisible = true
             GameRuntimeWarmup.warm()
         }
+        .onChange(of: scenePhase) { phase in
+            guard phase == .active,
+                  list.isEmpty,
+                  !loading else { return }
+            Task { await loadGames() }
+        }
         .onDisappear { isVisible = false }
         .navigationDestination(isPresented: $showDetail) {
             if let g = detail {
@@ -302,7 +308,9 @@ struct GamesPageView: View {
             await API.shared.loadEndpointList()
             fresh = await API.shared.miniApps(kind: "game")
         }
-        games = fresh
+        if !fresh.isEmpty || games.isEmpty {
+            games = fresh
+        }
         loading = false
     }
 

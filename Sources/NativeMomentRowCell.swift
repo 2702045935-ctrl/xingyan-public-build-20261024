@@ -892,6 +892,8 @@ final class NativeMomentRowCell: UITableViewCell {
     private var socialRuleHeightConstraint: NSLayoutConstraint!
     private var optimisticLiked: Bool?
     private var likeInFlight = false
+    private var confirmedLiked = false
+    private var queuedLikeDesired: Bool?
     private var likeGeneration = 0
     private var likeAvatarPaths: [Int: String] = [:]
     private let likeHaptic = UIImpactFeedbackGenerator(style: .light)
@@ -930,6 +932,7 @@ final class NativeMomentRowCell: UITableViewCell {
         actions = nil
         optimisticLiked = nil
         likeInFlight = false
+        queuedLikeDesired = nil
         likeGeneration &+= 1
         likeAvatarPaths.removeAll(keepingCapacity: true)
         bodyView.attributedText = nil
@@ -968,12 +971,26 @@ final class NativeMomentRowCell: UITableViewCell {
         self.actions = actions
         self.bodyExpanded = bodyExpanded
         self.onToggleBodyExpanded = onToggleBodyExpanded
-        if previousMomentID == item.moment.id, let pendingLike {
-            optimisticLiked = item.moment.likedByMe == pendingLike
-                ? nil
-                : pendingLike
-        } else {
+        let sameMoment = previousMomentID == item.moment.id
+        if !sameMoment {
+            confirmedLiked = item.moment.likedByMe == true
             optimisticLiked = nil
+            likeInFlight = false
+            queuedLikeDesired = nil
+            likeGeneration &+= 1
+        } else {
+            if !likeInFlight, queuedLikeDesired == nil {
+                confirmedLiked = item.moment.likedByMe == true
+            }
+            if let pendingLike {
+                if item.moment.likedByMe == pendingLike,
+                   !likeInFlight,
+                   queuedLikeDesired == nil {
+                    optimisticLiked = nil
+                } else {
+                    optimisticLiked = pendingLike
+                }
+            }
         }
         backgroundColor = UIColor(C.momentsBg)
         contentView.backgroundColor = UIColor(C.momentsBg)
@@ -2155,9 +2172,10 @@ final class NativeMomentRowCell: UITableViewCell {
     }
 
     private func displayedLikes(_ moment: Moment,
-                                actions: NativeMomentActions) -> [MomentLike] {
+                                actions: NativeMomentActions,
+                                likedOverride: Bool? = nil) -> [MomentLike] {
         let serverLiked = moment.likedByMe == true
-        let liked = optimisticLiked ?? serverLiked
+        let liked = likedOverride ?? optimisticLiked ?? serverLiked
         var likes = stableOrderedLikes(moment.likes ?? [], actions: actions)
         let myId = actions.currentUser()?.id ?? ""
         guard !myId.isEmpty else { return likes }
@@ -2176,6 +2194,19 @@ final class NativeMomentRowCell: UITableViewCell {
             likes.removeAll { $0.userId == myId }
         }
         return likes
+    }
+
+    private func effectiveMoment(_ moment: Moment,
+                                 liked: Bool,
+                                 actions: NativeMomentActions) -> Moment {
+        var next = moment
+        next.likes = displayedLikes(
+            moment,
+            actions: actions,
+            likedOverride: liked
+        )
+        next.likedByMe = liked
+        return next
     }
 
     private func likeSummary(_ likes: [MomentLike], moment: Moment) -> String {
@@ -2291,31 +2322,61 @@ final class NativeMomentRowCell: UITableViewCell {
     }
 
     @objc private func toggleLike() {
-        guard let moment, !likeInFlight else { return }
-        let base = optimisticLiked ?? (moment.likedByMe == true)
+        guard let moment, let actions else { return }
+        let base = optimisticLiked ?? confirmedLiked
         let desired = !base
-        likeInFlight = true
-        likeGeneration &+= 1
-        let generation = likeGeneration
         optimisticLiked = desired
         if desired {
             likeHaptic.prepare()
             likeHaptic.impactOccurred()
         }
-        if let actions {
-            configureActions(moment, actions: actions)
-            actions.like(moment, desired) { [weak self] error in
-                guard let self, self.likeGeneration == generation else {
-                    return
-                }
-                self.likeInFlight = false
-                if error != nil {
-                    self.optimisticLiked = base
-                    self.configureActions(moment, actions: actions)
-                } else {
-                    self.refreshLikePresentation(moment, actions: actions)
-                    actions.contentHeightChanged?(moment)
-                }
+        let effective = effectiveMoment(moment, liked: desired, actions: actions)
+        configureActions(effective, actions: actions)
+        refreshLikePresentation(effective, actions: actions)
+        actions.contentHeightChanged?(effective)
+        if likeInFlight {
+            queuedLikeDesired = desired
+            return
+        }
+        sendLike(moment, desired: desired, actions: actions)
+    }
+
+    private func sendLike(_ moment: Moment,
+                          desired: Bool,
+                          actions: NativeMomentActions) {
+        likeInFlight = true
+        likeGeneration &+= 1
+        let generation = likeGeneration
+        actions.like(moment, desired) { [weak self] error in
+            guard let self, self.likeGeneration == generation else {
+                return
+            }
+            self.likeInFlight = false
+            if error != nil {
+                self.queuedLikeDesired = nil
+                self.optimisticLiked = self.confirmedLiked
+                let restored = self.effectiveMoment(
+                    self.moment ?? moment,
+                    liked: self.confirmedLiked,
+                    actions: actions
+                )
+                self.configureActions(restored, actions: actions)
+                self.refreshLikePresentation(restored, actions: actions)
+                actions.contentHeightChanged?(restored)
+                return
+            }
+            self.confirmedLiked = desired
+            guard let queued = self.queuedLikeDesired else {
+                return
+            }
+            self.queuedLikeDesired = nil
+            self.optimisticLiked = queued
+            if queued != self.confirmedLiked {
+                self.sendLike(
+                    self.moment ?? moment,
+                    desired: queued,
+                    actions: actions
+                )
             }
         }
     }

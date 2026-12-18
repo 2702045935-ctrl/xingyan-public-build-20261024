@@ -9,8 +9,9 @@ struct MomentPhotoReader: View {
     let onClose: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var chromeVisible = false
-    @State private var expanded = true
+    @State private var readerPresented = false
+    @State private var readerExpanded = false
+    @State private var readerDrag = CGSize.zero
     @State private var index = 0
     @State private var likedOverride: Bool?
 
@@ -40,53 +41,46 @@ struct MomentPhotoReader: View {
         if likedOverride == server { return base }
         return max(0, base + (likedOverride ? 1 : -1))
     }
+    private var panelAnimation: Animation {
+        reduceMotion
+            ? .linear(duration: 0.01)
+            : .spring(response: 0.34, dampingFraction: 0.86)
+    }
+    private var readerShape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: 28, style: .continuous)
+    }
+    private var readerSurface: some View {
+        ZStack {
+            readerShape
+                .fill(.ultraThinMaterial)
+            readerShape
+                .fill(Color(hex: 0x0C0C0E).opacity(0.72))
+        }
+        .environment(\.colorScheme, .dark)
+        .overlay {
+            readerShape
+                .stroke(Color.white.opacity(0.10), lineWidth: 0.6)
+        }
+        .shadow(color: Color.black.opacity(0.42), radius: 26, y: 10)
+    }
 
     var body: some View {
         GeometryReader { geo in
             let landscape = geo.size.width > geo.size.height
-            let expandedHeight = min(360, geo.size.height * 0.44)
-            let collapsedHeight = min(126, geo.size.height * 0.20)
-            let panelHeight = expanded ? expandedHeight : collapsedHeight
             ZStack {
                 Color(hex: 0x0C0C0E).ignoresSafeArea()
+                photoPager
 
-                if landscape {
-                    landscapeReader(height: geo.size.height)
-                } else {
-                    ZStack(alignment: .bottom) {
-                        photoPager
-                        readerPanel(maxHeight: panelHeight)
-                            .frame(
-                                width: nil,
-                                height: panelHeight + L.safeBottom,
-                                alignment: .bottom
-                            )
-                            .background(
-                                Color(hex: 0x0C0C0E)
-                                    .ignoresSafeArea(edges: .bottom)
-                            )
-                            .overlay(alignment: .top) {
-                                Rectangle()
-                                    .fill(Color.white.opacity(0.07))
-                                    .frame(height: 0.5)
-                            }
-                            .frame(
-                                maxWidth: .infinity,
-                                alignment: .bottom
-                            )
-                            .zIndex(2)
+                if readerPresented {
+                    if landscape {
+                        landscapeReader(height: geo.size.height)
+                    } else {
+                        portraitReader(height: geo.size.height)
                     }
                 }
             }
-            .animation(
-                reduceMotion ? nil : .easeInOut(duration: 0.22),
-                value: expanded
-            )
-        }
-        .onChange(of: chromeVisible) { visible in
-            withAnimation(.easeOut(duration: reduceMotion ? 0.01 : 0.18)) {
-                expanded = visible
-            }
+            .animation(panelAnimation, value: readerPresented)
+            .animation(panelAnimation, value: readerExpanded)
         }
         .onChange(of: moment.likedByMe) { _ in
             likedOverride = nil
@@ -102,260 +96,325 @@ struct MomentPhotoReader: View {
             autoHideChrome: true,
             onLongPress: nil,
             onIndexChange: { index = $0 },
-            onChromeVisibilityChange: { chromeVisible = $0 },
+            onOpenDetails: { openReader() },
             onClose: onClose
         )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    /// 横屏采用 iPad 式左右分栏：照片占主区，阅读信息收进右侧详情栏。
-    private func landscapeReader(height: CGFloat) -> some View {
-        let panelWidth = min(
-            380,
-            max(304, L.width * 0.40)
-        )
-        return ZStack(alignment: .trailing) {
-            photoPager
+    private func portraitReader(height: CGFloat) -> some View {
+        let compactHeight = min(330, max(240, height * 0.40))
+        let expandedHeight = min(560, max(compactHeight, height * 0.72))
+        let panelHeight = readerExpanded ? expandedHeight : compactHeight
+        return readerPanel(landscape: false)
+            .frame(height: panelHeight)
+            .padding(.horizontal, 8)
+            .padding(.bottom, max(8, L.safeBottom + 4))
+            .offset(
+                y: readerExpanded
+                    ? max(0, readerDrag.height)
+                    : min(160, max(-56, readerDrag.height))
+            )
+            .opacity(
+                1 - min(
+                    0.22,
+                    max(0, readerDrag.height) / 420
+                )
+            )
+            .frame(
+                maxWidth: .infinity,
+                maxHeight: .infinity,
+                alignment: .bottom
+            )
+            .transition(
+                .move(edge: .bottom)
+                    .combined(with: .opacity)
+            )
+            .zIndex(4)
+    }
 
-            if chromeVisible || expanded {
-                if expanded {
-                    readerPanel(
-                        maxHeight: max(160, height - 22),
-                        landscape: true
-                    )
-                    .frame(
-                        width: panelWidth,
-                        height: height + L.safeBottom,
-                        alignment: .top
-                    )
-                    .frame(
-                        maxWidth: .infinity,
-                        maxHeight: .infinity,
-                        alignment: .trailing
-                    )
-                    .background(
-                        Color(hex: 0x0C0C0E)
-                            .ignoresSafeArea(edges: .bottom)
-                    )
-                    .overlay(alignment: .leading) {
-                        Rectangle()
-                            .fill(Color.white.opacity(0.07))
-                            .frame(width: 0.5)
+    private func landscapeReader(height: CGFloat) -> some View {
+        let panelWidth = min(380, max(304, L.width * 0.38))
+        let panelHeight = max(
+            220,
+            height - max(8, L.safeTop + 4) - max(8, L.safeBottom + 4)
+        )
+        return readerPanel(landscape: true)
+            .frame(width: panelWidth, height: panelHeight)
+            .padding(.top, max(8, L.safeTop + 4))
+            .padding(.bottom, max(8, L.safeBottom + 4))
+            .padding(.trailing, max(8, L.safeRight + 8))
+            .offset(x: max(0, readerDrag.width))
+            .opacity(
+                1 - min(
+                    0.22,
+                    max(0, readerDrag.width) / 360
+                )
+            )
+            .frame(
+                maxWidth: .infinity,
+                maxHeight: .infinity,
+                alignment: .trailing
+            )
+            .transition(
+                .move(edge: .trailing)
+                    .combined(with: .opacity)
+            )
+            .zIndex(4)
+    }
+
+    private func readerPanel(landscape: Bool) -> some View {
+        VStack(spacing: 0) {
+            readerHeader(landscape: landscape)
+            Rectangle()
+                .fill(Color.white.opacity(0.08))
+                .frame(height: 0.5)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    identityRow
+                    if !bodyText.isEmpty {
+                        Text(RichText.linkified(bodyText))
+                            .font(pfStyled(size: 17, weight: .regular))
+                            .foregroundStyle(.white.opacity(0.92))
+                            .lineSpacing(5)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .textSelection(.enabled)
                     }
-                    .transition(
-                        .move(edge: .trailing)
-                            .combined(with: .opacity)
+                    actionRow
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 16)
+                .padding(.bottom, 18)
+            }
+            .scrollIndicators(.hidden)
+        }
+        .background(readerSurface)
+        .clipShape(readerShape)
+        .contentShape(readerShape)
+    }
+
+    private func readerDragGesture(landscape: Bool) -> some Gesture {
+        DragGesture(minimumDistance: 8)
+            .onChanged { value in
+                if landscape {
+                    readerDrag = CGSize(
+                        width: max(0, value.translation.width),
+                        height: 0
                     )
                 } else {
-                    Button {
-                        withAnimation(
-                            .easeOut(duration: reduceMotion ? 0.01 : 0.2)
-                        ) {
-                            expanded = true
-                        }
-                    } label: {
-                        VStack(spacing: 10) {
-                            Image(systemName: "chevron.left")
-                                .font(.system(size: 12, weight: .semibold))
-                            Text(Tr("阅读全文"))
-                                .font(pfStyled(size: 11.5, weight: .medium))
-                                .rotationEffect(.degrees(-90))
-                                .fixedSize()
-                        }
-                        .foregroundStyle(.white.opacity(0.78))
-                        .frame(width: 46, height: 176)
-                        .background(
-                            NativeMediaGlassSurface(
-                                shape: AnyShape(
-                                    RoundedRectangle(
-                                        cornerRadius: 18,
-                                        style: .continuous
-                                    )
-                                ),
-                                interactive: true
-                            )
-                        )
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(ApplePhotoGlassPressStyle())
-                    .padding(.trailing, 10)
-                    .frame(maxHeight: .infinity, alignment: .center)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                    .accessibilityLabel(Tr("阅读全文"))
-                    .transition(.opacity)
-                }
-            }
-        }
-    }
-
-    private func readerPanel(
-        maxHeight: CGFloat,
-        landscape: Bool = false
-    ) -> some View {
-        VStack(spacing: 0) {
-            readerHandle
-
-            if !createdAtText.isEmpty {
-                HStack {
-                    Text(createdAtText)
-                        .font(pfStyled(size: 11.5, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.48))
-                        .lineLimit(1)
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, 22)
-                .padding(.bottom, expanded ? 8 : 4)
-            }
-
-            if !expanded, !bodyText.isEmpty {
-                HStack(spacing: 8) {
-                    Text(RichText.linkified(bodyText))
-                        .font(pfStyled(size: 14, weight: .regular))
-                        .foregroundStyle(.white.opacity(0.88))
-                        .lineSpacing(3)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.leading)
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, 22)
-                .padding(.bottom, 13)
-            } else {
-                expandedReader
-                    .frame(maxHeight: maxHeight)
-            }
-        }
-        .background(Color(hex: 0x0C0C0E))
-        .opacity(chromeVisible || expanded ? 1 : 0)
-        .offset(
-            y: landscape || chromeVisible || expanded
-                ? 0
-                : 26
-        )
-        .allowsHitTesting(chromeVisible || expanded)
-    }
-
-    private var readerHandle: some View {
-        Button {
-            withAnimation(.easeOut(duration: reduceMotion ? 0.01 : 0.2)) {
-                expanded.toggle()
-            }
-        } label: {
-            VStack(spacing: 8) {
-                Capsule(style: .continuous)
-                    .fill(Color.white.opacity(0.34))
-                    .frame(width: 34, height: 4)
-                HStack(spacing: 6) {
-                    Text(expanded ? Tr("收起阅读") : Tr("阅读全文"))
-                        .font(pfStyled(size: 11.5, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.70))
-                    Image(systemName: expanded ? "chevron.down" : "chevron.up")
-                        .font(.system(size: 9.5, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.48))
-                }
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.top, 9)
-            .padding(.bottom, 8)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(expanded ? Tr("收起阅读") : Tr("阅读全文"))
-    }
-
-    private var expandedReader: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(spacing: 10) {
-                    Avatar(
-                        path: moment.author?.avatarPath ?? "",
-                        size: 34,
-                        radius: 17,
-                        circle: true
+                    readerDrag = CGSize(
+                        width: 0,
+                        height: value.translation.height
                     )
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(moment.author?.name ?? "")
-                            .font(pfStyled(size: 14.5, weight: .medium))
-                            .foregroundStyle(.white.opacity(0.94))
-                        if let location = moment.location,
-                           !location.trimmingCharacters(
-                            in: .whitespacesAndNewlines
-                           ).isEmpty {
-                            Text(location)
-                                .font(pfStyled(size: 11, weight: .regular))
-                                .foregroundStyle(.white.opacity(0.42))
-                        }
-                    }
-                    Spacer(minLength: 0)
-                }
-
-                if !bodyText.isEmpty {
-                    Text(RichText.linkified(bodyText))
-                        .font(pfStyled(size: 17, weight: .regular))
-                        .foregroundStyle(.white.opacity(0.92))
-                        .lineSpacing(5)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .textSelection(.enabled)
-                }
-
-                HStack(spacing: 22) {
-                    Button {
-                        let next = !showingLiked
-                        likedOverride = next
-                        onToggleLike(next)
-                    } label: {
-                        HStack(spacing: 5) {
-                            Image(systemName: showingLiked ? "heart.fill" : "heart")
-                                .font(.system(size: 16, weight: .medium))
-                                .foregroundStyle(
-                                    showingLiked
-                                        ? Color(hex: 0xFF5A73)
-                                        : .white.opacity(0.62)
-                                )
-                            if showingLikeCount > 0 {
-                                Text("\(showingLikeCount)")
-                                    .font(pfStyled(size: 11.5, weight: .medium))
-                                    .foregroundStyle(.white.opacity(0.54))
-                            }
-                        }
-                        .frame(height: 32)
-                    }
-                    .buttonStyle(.plain)
-
-                    Button(action: onOpenComments) {
-                        HStack(spacing: 5) {
-                            Image(systemName: "bubble.right")
-                                .font(.system(size: 15.5, weight: .medium))
-                            if !(moment.comments ?? []).isEmpty {
-                                Text("\((moment.comments ?? []).count)")
-                                    .font(pfStyled(size: 11.5, weight: .medium))
-                            }
-                        }
-                        .foregroundStyle(.white.opacity(0.62))
-                        .frame(height: 32)
-                    }
-                    .buttonStyle(.plain)
-
-                    Button { onOpenLikes(likes) } label: {
-                        Image(systemName: "person.2")
-                            .font(.system(size: 15, weight: .medium))
-                            .foregroundStyle(.white.opacity(0.54))
-                            .frame(width: 34, height: 32)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Tr("查看点赞"))
-
-                    Spacer(minLength: 0)
-
-                    Text(images.count > 1 ? "\(index + 1) / \(images.count)" : "")
-                        .font(pfStyled(size: 10.5, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.34))
-                        .monospacedDigit()
                 }
             }
-            .padding(.horizontal, 22)
-            .padding(.top, 4)
-            .padding(.bottom, max(18, L.safeBottom + 4))
+            .onEnded { value in
+                if landscape {
+                    if value.translation.width > 84 {
+                        closeReader()
+                    } else {
+                        withAnimation(panelAnimation) {
+                            readerDrag = .zero
+                        }
+                    }
+                    return
+                }
+                if value.translation.height > 88 {
+                    if readerExpanded {
+                        withAnimation(panelAnimation) {
+                            readerExpanded = false
+                            readerDrag = .zero
+                        }
+                    } else {
+                        closeReader()
+                    }
+                } else if value.translation.height < -56,
+                          !readerExpanded {
+                    withAnimation(panelAnimation) {
+                        readerExpanded = true
+                        readerDrag = .zero
+                    }
+                } else {
+                    withAnimation(panelAnimation) {
+                        readerDrag = .zero
+                    }
+                }
+            }
+    }
+
+    private func readerHeader(landscape: Bool) -> some View {
+        HStack(spacing: 10) {
+            Color.clear
+                .frame(width: 30, height: 30)
+            Spacer(minLength: 0)
+            if landscape {
+                Capsule(style: .continuous)
+                    .fill(Color.white.opacity(0.36))
+                    .frame(width: 36, height: 4)
+            } else {
+                Button {
+                    withAnimation(panelAnimation) {
+                        readerExpanded.toggle()
+                    }
+                } label: {
+                    VStack(spacing: 4) {
+                        Capsule(style: .continuous)
+                            .fill(Color.white.opacity(0.36))
+                            .frame(width: 36, height: 4)
+                        Image(
+                            systemName: readerExpanded
+                                ? "chevron.down" : "chevron.up"
+                        )
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(.white.opacity(0.46))
+                    }
+                    .frame(width: 72, height: 30)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(
+                    readerExpanded ? Tr("收起") : Tr("更多")
+                )
+            }
+            Spacer(minLength: 0)
+            Button {
+                closeReader()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(.white.opacity(0.76))
+                    .frame(width: 30, height: 30)
+                    .background {
+                        Circle()
+                            .fill(Color.white.opacity(0.09))
+                    }
+            }
+            .buttonStyle(ApplePhotoGlassPressStyle())
+            .accessibilityLabel(Tr("关闭"))
         }
-        .scrollIndicators(.hidden)
+        .padding(.horizontal, 14)
+        .padding(.top, 8)
+        .padding(.bottom, 6)
+        .simultaneousGesture(readerDragGesture(landscape: landscape))
+    }
+
+    private var identityRow: some View {
+        HStack(alignment: .center, spacing: 11) {
+            Avatar(
+                path: moment.author?.avatarPath ?? "",
+                size: 36,
+                radius: 18,
+                circle: true
+            )
+            VStack(alignment: .leading, spacing: 3) {
+                Text(moment.author?.name ?? "")
+                    .font(pfStyled(size: 15.5, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.95))
+                    .lineLimit(1)
+                HStack(spacing: 7) {
+                    if !createdAtText.isEmpty {
+                        Text(createdAtText)
+                            .font(pfStyled(size: 11.5, weight: .medium))
+                            .foregroundStyle(.white.opacity(0.50))
+                            .lineLimit(1)
+                    }
+                    if let location = moment.location,
+                       !location.trimmingCharacters(
+                        in: .whitespacesAndNewlines
+                       ).isEmpty {
+                        Circle()
+                            .fill(Color.white.opacity(0.24))
+                            .frame(width: 2.5, height: 2.5)
+                        Text(location)
+                            .font(pfStyled(size: 11.5, weight: .regular))
+                            .foregroundStyle(.white.opacity(0.46))
+                            .lineLimit(1)
+                    }
+                }
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    private var actionRow: some View {
+        VStack(spacing: 14) {
+            Rectangle()
+                .fill(Color.white.opacity(0.08))
+                .frame(height: 0.5)
+            HStack(spacing: 22) {
+                Button {
+                    let next = !showingLiked
+                    likedOverride = next
+                    onToggleLike(next)
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: showingLiked ? "heart.fill" : "heart")
+                            .font(.system(size: 16, weight: .medium))
+                            .foregroundStyle(
+                                showingLiked
+                                    ? Color(hex: 0xFF5A73)
+                                    : Color.white.opacity(0.64)
+                            )
+                        if showingLikeCount > 0 {
+                            Text("\(showingLikeCount)")
+                                .font(pfStyled(size: 11.5, weight: .medium))
+                                .foregroundStyle(.white.opacity(0.58))
+                        }
+                    }
+                    .frame(height: 32)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Tr("赞"))
+
+                Button(action: onOpenComments) {
+                    HStack(spacing: 5) {
+                        Image(systemName: "bubble.right")
+                            .font(.system(size: 15.5, weight: .medium))
+                        if !(moment.comments ?? []).isEmpty {
+                            Text("\((moment.comments ?? []).count)")
+                                .font(pfStyled(size: 11.5, weight: .medium))
+                        }
+                    }
+                    .foregroundStyle(.white.opacity(0.64))
+                    .frame(height: 32)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Tr("评论"))
+
+                Button {
+                    onOpenLikes(likes)
+                } label: {
+                    Image(systemName: "person.2")
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.56))
+                        .frame(width: 34, height: 32)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Tr("查看点赞"))
+
+                Spacer(minLength: 0)
+
+                Text(images.count > 1 ? "\(index + 1) / \(images.count)" : "")
+                    .font(pfStyled(size: 10.5, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.38))
+                    .monospacedDigit()
+            }
+        }
+    }
+
+    private func openReader() {
+        withAnimation(panelAnimation) {
+            readerDrag = .zero
+            readerExpanded = false
+            readerPresented = true
+        }
+    }
+
+    private func closeReader() {
+        withAnimation(panelAnimation) {
+            readerDrag = .zero
+            readerPresented = false
+            readerExpanded = false
+        }
     }
 }
