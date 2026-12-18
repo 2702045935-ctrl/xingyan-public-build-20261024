@@ -166,7 +166,6 @@ struct GroupInfoView: View {
     @State private var showComplaint = false
     @State private var activeGroupTool: GroupToolKind?
 
-    @State private var showGroupTheme = false
     @State private var showChatBackground = false
     @State private var showQR = false
 
@@ -322,11 +321,6 @@ struct GroupInfoView: View {
             }
         }
         .navigationDestination(isPresented: $showSearch) { ChatSearchView(chat: chat) }
-        .fullScreenCover(isPresented: $showGroupTheme, onDismiss: {
-            ChatThemeStore.shared.refresh(chat.id)
-        }) {
-            ChatThemePickerView(chatId: chat.id)
-        }
         .fullScreenCover(isPresented: $showChatBackground) {
             NavigationStack {
                 ChatBackgroundSheet(chatId: chat.id, modal: true)
@@ -956,32 +950,32 @@ struct GroupInfoView: View {
         switch item.id {
         case "hero":
             groupImmersiveHero
-                .padding(.horizontal, 12)
+                .padding(.horizontal, ChatInfoLayout.pageInset)
                 .padding(.top, 8)
         case "settings-title":
             ChatInfoSectionTitle(text: Tr("群聊设置"))
-                .padding(.horizontal, 14)
+                .padding(.horizontal, ChatInfoLayout.pageInset)
         case "info":
-            infoCard.padding(.horizontal, 14)
+            infoCard.padding(.horizontal, ChatInfoLayout.pageInset)
         case "chat-settings-title":
             ChatInfoSectionTitle(text: Tr("聊天设置"))
-                .padding(.horizontal, 14)
+                .padding(.horizontal, ChatInfoLayout.pageInset)
         case "switches":
-            switchCard.padding(.horizontal, 14)
+            switchCard.padding(.horizontal, ChatInfoLayout.pageInset)
         case "tools-title":
             ChatInfoSectionTitle(text: Tr("群工具"))
-                .padding(.horizontal, 14)
+                .padding(.horizontal, ChatInfoLayout.pageInset)
         case "tools":
-            groupToolCard.padding(.horizontal, 14)
+            groupToolCard.padding(.horizontal, ChatInfoLayout.pageInset)
         case "actions-title":
             ChatInfoSectionTitle(text: Tr("操作"))
-                .padding(.horizontal, 14)
+                .padding(.horizontal, ChatInfoLayout.pageInset)
         case "danger":
             VStack(spacing: 0) {
                 dangerCard
                 Color.clear.frame(height: 30)
             }
-            .padding(.horizontal, 14)
+            .padding(.horizontal, ChatInfoLayout.pageInset)
         default:
             EmptyView()
         }
@@ -990,11 +984,11 @@ struct GroupInfoView: View {
     private var groupImmersiveHero: some View {
         VStack(spacing: 0) {
             headCard
-                .padding(.horizontal, 16)
+                .padding(.horizontal, ChatInfoLayout.contentInset)
                 .padding(.top, 16)
                 .padding(.bottom, 14)
 
-            HairLine(inset: 16)
+            HairLine(inset: ChatInfoLayout.contentInset)
 
             VStack(spacing: 0) {
                 HStack(spacing: 8) {
@@ -1014,7 +1008,7 @@ struct GroupInfoView: View {
                         }
                     }
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, ChatInfoLayout.contentInset)
                 .padding(.top, 14)
                 .padding(.bottom, 4)
 
@@ -1023,7 +1017,10 @@ struct GroupInfoView: View {
             .padding(.bottom, 8)
         }
         .background {
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
+            RoundedRectangle(
+                cornerRadius: ChatInfoLayout.cardRadius,
+                style: .continuous
+            )
                 .fill(
                     LinearGradient(
                         colors: [
@@ -1036,7 +1033,10 @@ struct GroupInfoView: View {
                 )
         }
         .overlay {
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
+            RoundedRectangle(
+                cornerRadius: ChatInfoLayout.cardRadius,
+                style: .continuous
+            )
                 .stroke(C.hairline.opacity(0.56), lineWidth: 0.6)
         }
         .shadow(
@@ -1047,7 +1047,7 @@ struct GroupInfoView: View {
     }
 
     private var headCard: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 12) {
             Group {
                 let avatarPath = (chat.avatar ?? "")
                     .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1056,20 +1056,23 @@ struct GroupInfoView: View {
                     GroupAvatarMosaic(
                         chatId: chat.id,
                         memberIds: chat.memberIds ?? members.map(\.id),
-                        size: 72,
-                        radius: 22
+                        size: ChatInfoLayout.heroAvatarSize,
+                        radius: ChatInfoLayout.heroAvatarRadius
                     )
                 } else {
                     Avatar(
                         path: avatarPath,
-                        size: 72,
-                        radius: 22,
+                        size: ChatInfoLayout.heroAvatarSize,
+                        radius: ChatInfoLayout.heroAvatarRadius,
                         group: true
                     )
                 }
             }
             .overlay {
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                RoundedRectangle(
+                    cornerRadius: ChatInfoLayout.heroAvatarRadius,
+                    style: .continuous
+                )
                     .stroke(Color.primary.opacity(0.07), lineWidth: 0.6)
             }
 
@@ -1184,43 +1187,20 @@ struct GroupInfoView: View {
                     }
 
                     if max(memberCount, members.count) > 20 {
-                        VStack(spacing: 6) {
-                            Button {
-                                showAllMembers = true
-                            } label: {
-                                ZStack {
-                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                        .fill(Color.dyn(0xF2F2F2, 0x2C2C31))
-                                        .frame(width: 52, height: 52)
-                                    Text(Tr("更多"))
-                                        .font(pf(11.5, .medium))
-                                        .foregroundColor(C.subLabel)
-                                }
-                            }
-                            .buttonStyle(MenuPressStyle())
-                            Text(Tr("更多群成员"))
-                                .font(pf(10.5))
-                                .foregroundColor(C.subLabel)
-                                .lineLimit(1)
+                        memberActionTile(
+                            symbol: "ellipsis",
+                            title: Tr("更多")
+                        ) {
+                            showAllMembers = true
                         }
-                        .frame(maxWidth: .infinity)
                     }
 
-                    VStack(spacing: 6) {
-                        Button { showAdd = true } label: {
-                            ZStack {
-                                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                    .stroke(C.hairline, lineWidth: 1)
-                                    .frame(width: 52, height: 52)
-                                Text(Tr("添加"))
-                                    .font(pf(11.5, .medium))
-                                    .foregroundColor(C.subLabel)
-                            }
-                        }
-                        .buttonStyle(MenuPressStyle())
-                        Text(Tr("成员")).font(pf(10.5)).foregroundColor(C.subLabel)
+                    memberActionTile(
+                        symbol: "plus",
+                        title: Tr("添加")
+                    ) {
+                        showAdd = true
                     }
-                    .frame(maxWidth: .infinity)
                 }
                 .padding(.horizontal, 12)
                 .padding(.top, 16)
@@ -1229,6 +1209,34 @@ struct GroupInfoView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.clear)
+    }
+
+    private func memberActionTile(
+        symbol: String,
+        title: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        VStack(spacing: 6) {
+            Button(action: action) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(Color.dyn(0xF2F2F2, 0x2C2C31))
+                    Image(systemName: symbol)
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundColor(C.subLabel)
+                }
+                .frame(width: 52, height: 52)
+            }
+            .buttonStyle(MenuPressStyle())
+            .accessibilityLabel(title)
+
+            Text(title)
+                .font(pf(11))
+                .foregroundColor(C.subLabel)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity)
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private var infoCard: some View {
@@ -1245,7 +1253,7 @@ struct GroupInfoView: View {
                 announceDraft = announce
                 showAnnounce = true
             }
-            ChatInfoDivider(inset: 58)
+            ChatInfoDivider(inset: ChatInfoLayout.dividerInset)
             ChatInfoTextRow(title: Tr("群主"), value: ownerName,
                             symbol: "crown.fill",
                             symbolTint: AppSemanticColor.warning) { }
@@ -1277,8 +1285,8 @@ struct GroupInfoView: View {
                     .truncationMode(.middle)
             }
         }
-        .padding(.horizontal, 16)
-        .frame(minHeight: 54)
+        .padding(.horizontal, ChatInfoLayout.contentInset)
+        .frame(minHeight: ChatInfoLayout.rowMinHeight)
         .contentShape(Rectangle())
         .onTapGesture {
             guard isOwner else {
@@ -1307,8 +1315,8 @@ struct GroupInfoView: View {
                 .focused($inlineField, equals: .alias)
                 .onSubmit { saveAlias() }
         }
-        .padding(.horizontal, 16)
-        .frame(minHeight: 54)
+        .padding(.horizontal, ChatInfoLayout.contentInset)
+        .frame(minHeight: ChatInfoLayout.rowMinHeight)
         .contentShape(Rectangle())
         .onTapGesture {
             aliasDraft = myAlias
@@ -1350,7 +1358,7 @@ struct GroupInfoView: View {
                 }
             }
             if isOwner {
-                ChatInfoDivider(inset: 58)
+                ChatInfoDivider(inset: ChatInfoLayout.dividerInset)
                 ChatInfoToggleRow(title: Tr("全员禁言"),
                                   subtitle: muteAll ? Tr("已开启，群里只有你能发言") : nil,
                                    isOn: muteAll,
@@ -1374,7 +1382,7 @@ struct GroupInfoView: View {
                     }
                 }
             }
-            ChatInfoDivider(inset: 58)
+            ChatInfoDivider(inset: ChatInfoLayout.dividerInset)
             ChatInfoToggleRow(title: Tr("消息免打扰"),
                               subtitle: muted ? Tr("这个群来消息不响也不弹") : nil,
                                isOn: muted,
@@ -1405,31 +1413,28 @@ struct GroupInfoView: View {
             GroupCard {
                 ChatInfoTextRow(title: Tr("查找聊天记录"), symbol: "magnifyingglass",
                                 symbolTint: AppSemanticColor.accent) { showSearch = true }
-                ChatInfoDivider(inset: 58)
+                ChatInfoDivider(inset: ChatInfoLayout.dividerInset)
                 ChatInfoTextRow(title: Tr("更换壁纸"),
                                 subtitle: Tr("为这个群聊单独设置壁纸"),
                                 symbol: "photo.on.rectangle.angled",
                                 symbolTint: AppSemanticColor.accent) {
                     showChatBackground = true
                 }
-                ChatInfoDivider(inset: 58)
-                ChatInfoTextRow(title: Tr("聊天主题"), symbol: "paintpalette.fill",
-                                symbolTint: AppSemanticColor.accent) { showGroupTheme = true }
-                ChatInfoDivider(inset: 58)
+                ChatInfoDivider(inset: ChatInfoLayout.dividerInset)
                 ChatInfoTextRow(title: Tr("群语音通话"),
                                 symbol: "phone.fill",
                                 symbolTint: AppSemanticColor.accent) {
                     CallCenter.shared.startGroupCall(chatId: chat.id, title: liveChat.name)
                     dismiss()
                 }
-                ChatInfoDivider(inset: 58)
+                ChatInfoDivider(inset: ChatInfoLayout.dividerInset)
                 ChatInfoTextRow(title: Tr("群视频通话"),
                                 symbol: "video.fill",
                                 symbolTint: AppSemanticColor.accent) {
                     CallCenter.shared.startGroupCall(chatId: chat.id, title: liveChat.name, video: true)
                     dismiss()
                 }
-                ChatInfoDivider(inset: 58)
+                ChatInfoDivider(inset: ChatInfoLayout.dividerInset)
                 ChatInfoTextRow(title: Tr("投诉群聊"),
                                 symbol: "exclamationmark.shield.fill",
                                 symbolTint: AppSemanticColor.danger) {
@@ -1477,12 +1482,18 @@ struct GroupInfoView: View {
                 .accessibilityLabel(tool.title)
             }
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, ChatInfoLayout.contentInset)
         .padding(.vertical, 16)
         .background(C.cardBg)
-        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .clipShape(RoundedRectangle(
+            cornerRadius: ChatInfoLayout.cardRadius,
+            style: .continuous
+        ))
         .overlay {
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
+            RoundedRectangle(
+                cornerRadius: ChatInfoLayout.cardRadius,
+                style: .continuous
+            )
                 .stroke(C.hairline.opacity(0.72), lineWidth: 0.6)
         }
     }
@@ -2289,7 +2300,6 @@ struct DirectChatInfoView: View {
     @State private var showSearch = false
     @State private var showCard = false
 
-    @State private var showChatTheme = false
     @State private var showChatBackground = false
     @State private var friendMeta: API.FriendMeta?
     @State private var confirmBlock = false
@@ -2308,7 +2318,7 @@ struct DirectChatInfoView: View {
             NavBar(title: Tr("聊天信息"), back: { dismiss() })
             if chat.sysTeam == true {
                 sysQuickBar
-                    .padding(.horizontal, 14)
+                    .padding(.horizontal, ChatInfoLayout.pageInset)
                     .padding(.top, 8)
                     .padding(.bottom, 2)
             }
@@ -2438,11 +2448,6 @@ struct DirectChatInfoView: View {
                 DeleteAccountView().environmentObject(app)
             }
         }
-        .fullScreenCover(isPresented: $showChatTheme, onDismiss: {
-            ChatThemeStore.shared.refresh(chat.id)
-        }) {
-            ChatThemePickerView(chatId: chat.id)
-        }
         .fullScreenCover(isPresented: $showChatBackground) {
             NavigationStack {
                 ChatBackgroundSheet(chatId: chat.id, modal: true)
@@ -2489,37 +2494,37 @@ struct DirectChatInfoView: View {
         switch item.id {
         case "peer":
             peerCard
-                .padding(.horizontal, 16)
-                .padding(.top, 6)
+                .padding(.horizontal, ChatInfoLayout.pageInset)
+                .padding(.top, 8)
         case "relationship":
             if chat.sysTeam != true,
                peer?.banned == true || isBlocked {
                 relationshipStatusCard
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, ChatInfoLayout.pageInset)
             }
         case "team-intro":
             teamSimpleIntro
-                .padding(.horizontal, 16)
+                .padding(.horizontal, ChatInfoLayout.pageInset)
                 .padding(.bottom, 26)
         case "chat-settings-title":
             ChatInfoSectionTitle(text: Tr("聊天设置"))
-                .padding(.horizontal, 16)
+                .padding(.horizontal, ChatInfoLayout.pageInset)
         case "switches":
-            switchCard.padding(.horizontal, 16)
+            switchCard.padding(.horizontal, ChatInfoLayout.pageInset)
         case "chat-tools-title":
             ChatInfoSectionTitle(text: Tr("聊天工具"))
-                .padding(.horizontal, 16)
+                .padding(.horizontal, ChatInfoLayout.pageInset)
         case "tools":
-            toolCard.padding(.horizontal, 16)
+            toolCard.padding(.horizontal, ChatInfoLayout.pageInset)
         case "other-title":
             ChatInfoSectionTitle(text: Tr("其他"))
-                .padding(.horizontal, 16)
+                .padding(.horizontal, ChatInfoLayout.pageInset)
         case "danger":
             VStack(spacing: 0) {
                 dangerCard
                 Color.clear.frame(height: 26)
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, ChatInfoLayout.pageInset)
         default:
             EmptyView()
         }
@@ -2567,36 +2572,45 @@ struct DirectChatInfoView: View {
         } label: {
             GroupCard {
                 HStack(spacing: 12) {
-                Avatar(path: peer?.avatarPath ?? "", size: 68, radius: 16, level: peer?.qqLevel ?? 0)
-                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    Avatar(
+                        path: peer?.avatarPath ?? "",
+                        size: ChatInfoLayout.heroAvatarSize,
+                        radius: ChatInfoLayout.heroAvatarRadius,
+                        level: peer?.qqLevel ?? 0
+                    )
+                    .overlay {
+                        RoundedRectangle(
+                            cornerRadius: ChatInfoLayout.heroAvatarRadius,
+                            style: .continuous
+                        )
                         .stroke(
                             AppSemanticColor.divider.opacity(0.72),
                             lineWidth: 0.7
-                        ))
-                VStack(alignment: .leading, spacing: 6) {
+                        )
+                    }
+                    VStack(alignment: .leading, spacing: 6) {
                         Text(peer?.name ?? chat.name)
                             .nicknameStyle(.profile)
                             .foregroundColor(C.label)
                             .lineLimit(1)
-                    if let un = peer?.username, !un.isEmpty {
-                        Text(Tr("星言号") + "：" + un)
-                            .font(pf(12.5))
-                            .foregroundColor(C.subLabel)
-                            .lineLimit(1)
-
-                            .copyOnLongPress(un) { app.show($0) }
+                        if let un = peer?.username, !un.isEmpty {
+                            Text(Tr("星言号") + "：" + un)
+                                .font(pf(12.5))
+                                .foregroundColor(C.subLabel)
+                                .lineLimit(1)
+                                .copyOnLongPress(un) { app.show($0) }
+                        }
+                    }
+                    Spacer(minLength: 0)
+                    if peer != nil {
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(C.subLabel.opacity(0.65))
                     }
                 }
-                Spacer(minLength: 0)
-                if peer != nil {
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(C.subLabel.opacity(0.65))
-                }
-            }
-            .contentShape(Rectangle())
-            .padding(.horizontal, 16)
-            .padding(.vertical, 16)
+                .contentShape(Rectangle())
+                .padding(.horizontal, ChatInfoLayout.contentInset)
+                .padding(.vertical, ChatInfoLayout.contentInset)
             }
         }
         .buttonStyle(MenuPressStyle())
@@ -2634,7 +2648,7 @@ struct DirectChatInfoView: View {
                     await app.loadChats()
                 }
             }
-            ChatInfoDivider()
+            ChatInfoDivider(inset: ChatInfoLayout.dividerInset)
             ChatInfoToggleRow(title: Tr("消息免打扰"),
                               subtitle: muted ? Tr("这个人来消息不响也不弹") : nil,
                               isOn: muted,
@@ -2669,11 +2683,17 @@ struct DirectChatInfoView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
+        .padding(ChatInfoLayout.contentInset)
         .background(ChatInfoCardTint.direct)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .clipShape(RoundedRectangle(
+            cornerRadius: ChatInfoLayout.cardRadius,
+            style: .continuous
+        ))
         .overlay {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            RoundedRectangle(
+                cornerRadius: ChatInfoLayout.cardRadius,
+                style: .continuous
+            )
                 .stroke(
                     AppSemanticColor.divider.opacity(0.65),
                     lineWidth: 0.6
@@ -2711,7 +2731,10 @@ struct DirectChatInfoView: View {
                 Image(systemName: symbol)
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(AppSemanticColor.accent)
-                    .frame(width: 30, height: 30)
+                    .frame(
+                        width: ChatInfoLayout.iconTileSize,
+                        height: ChatInfoLayout.iconTileSize
+                    )
                     .background(
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
                             .fill(AppSemanticColor.accentSoft)
@@ -2732,9 +2755,15 @@ struct DirectChatInfoView: View {
             .frame(maxWidth: .infinity)
             .frame(height: 64)
             .background(ChatInfoCardTint.direct)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .clipShape(RoundedRectangle(
+                cornerRadius: ChatInfoLayout.cardRadius,
+                style: .continuous
+            ))
             .overlay {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                RoundedRectangle(
+                    cornerRadius: ChatInfoLayout.cardRadius,
+                    style: .continuous
+                )
                     .stroke(
                         AppSemanticColor.divider.opacity(0.65),
                         lineWidth: 0.6
@@ -2773,22 +2802,19 @@ struct DirectChatInfoView: View {
         GroupCard {
             ChatInfoTextRow(title: Tr("语音通话"), symbol: "phone.fill",
                             symbolTint: AppSemanticColor.accent) { start(video: false) }
-            ChatInfoDivider(inset: 58)
+            ChatInfoDivider(inset: ChatInfoLayout.dividerInset)
             ChatInfoTextRow(title: Tr("视频通话"), symbol: "video.fill",
                             symbolTint: AppSemanticColor.accent) { start(video: true) }
-            ChatInfoDivider(inset: 58)
+            ChatInfoDivider(inset: ChatInfoLayout.dividerInset)
             ChatInfoTextRow(title: Tr("查找聊天记录"), symbol: "magnifyingglass",
                             symbolTint: AppSemanticColor.accent) { showSearch = true }
-            ChatInfoDivider(inset: 58)
+            ChatInfoDivider(inset: ChatInfoLayout.dividerInset)
             ChatInfoTextRow(title: Tr("更换壁纸"),
                             subtitle: Tr("为这个聊天单独设置壁纸"),
                             symbol: "photo.on.rectangle.angled",
                             symbolTint: AppSemanticColor.accent) {
                 showChatBackground = true
             }
-            ChatInfoDivider(inset: 58)
-            ChatInfoTextRow(title: Tr("聊天主题"), symbol: "paintpalette.fill",
-                            symbolTint: AppSemanticColor.accent) { showChatTheme = true }
         }
     }
 
@@ -2813,7 +2839,7 @@ struct DirectChatInfoView: View {
                         ) { confirmBlock = true }
                     }
                     if peer?.relation == "friend" {
-                        ChatInfoDivider(inset: 58)
+                        ChatInfoDivider(inset: ChatInfoLayout.dividerInset)
                         safetyActionRow(
                             symbol: "person.badge.minus",
                             title: Tr("删除好友"),
@@ -2821,10 +2847,10 @@ struct DirectChatInfoView: View {
                             destructive: true
                         ) { confirmRemove = true }
                     }
-                    ChatInfoDivider(inset: 58)
+                    ChatInfoDivider(inset: ChatInfoLayout.dividerInset)
                 }
                 ChatInfoDangerRow(title: Tr("清空聊天记录")) { clearHistory() }
-                ChatInfoDivider(inset: 16)
+                ChatInfoDivider(inset: ChatInfoLayout.contentInset)
                 ChatInfoDangerRow(title: Tr("删除该聊天")) { deleteChat() }
             }
         }
@@ -2842,7 +2868,10 @@ struct DirectChatInfoView: View {
                 Image(systemName: symbol)
                     .font(.system(size: 14.5, weight: .semibold))
                     .foregroundColor(tint)
-                    .frame(width: 30, height: 30)
+                    .frame(
+                        width: ChatInfoLayout.iconTileSize,
+                        height: ChatInfoLayout.iconTileSize
+                    )
                     .background(
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
                             .fill(tint.opacity(0.10))
@@ -2858,7 +2887,7 @@ struct DirectChatInfoView: View {
                 }
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, ChatInfoLayout.contentInset)
             .padding(.vertical, 12)
             .contentShape(Rectangle())
         }
@@ -3264,7 +3293,7 @@ private struct ChatInfoSectionTitle: View {
             .foregroundColor(C.subLabel.opacity(0.92))
             .tracking(0.15)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 4)
+            .padding(.horizontal, ChatInfoLayout.contentInset)
             .padding(.top, 18)
             .padding(.bottom, 6)
     }
@@ -3286,7 +3315,10 @@ private struct ChatInfoTextRow: View {
                     Image(systemName: symbol)
                         .font(.system(size: 14.5, weight: .semibold))
                         .foregroundStyle(symbolTint)
-                        .frame(width: 30, height: 30)
+                        .frame(
+                            width: ChatInfoLayout.iconTileSize,
+                            height: ChatInfoLayout.iconTileSize
+                        )
                         .background(
                             RoundedRectangle(
                                 cornerRadius: 8,
@@ -3322,8 +3354,8 @@ private struct ChatInfoTextRow: View {
                         .foregroundColor(C.subLabel.opacity(0.50))
                 }
             }
-            .padding(.horizontal, 16)
-            .frame(minHeight: 54)
+            .padding(.horizontal, ChatInfoLayout.contentInset)
+            .frame(minHeight: ChatInfoLayout.rowMinHeight)
             .contentShape(Rectangle())
         }
         .buttonStyle(MenuPressStyle())
@@ -3344,7 +3376,10 @@ private struct ChatInfoToggleRow: View {
                 Image(systemName: symbol)
                     .font(.system(size: 14.5, weight: .semibold))
                     .foregroundStyle(symbolTint)
-                    .frame(width: 30, height: 30)
+                    .frame(
+                        width: ChatInfoLayout.iconTileSize,
+                        height: ChatInfoLayout.iconTileSize
+                    )
                     .background(
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
                             .fill(symbolTint.opacity(0.10))
@@ -3366,13 +3401,13 @@ private struct ChatInfoToggleRow: View {
                 .labelsHidden()
                 .tint(AppSemanticColor.accent)
         }
-        .padding(.horizontal, 16)
-        .frame(minHeight: 54)
+        .padding(.horizontal, ChatInfoLayout.contentInset)
+        .frame(minHeight: ChatInfoLayout.rowMinHeight)
     }
 }
 
 private struct ChatInfoDivider: View {
-    var inset: CGFloat = 16
+    var inset: CGFloat = ChatInfoLayout.contentInset
     var body: some View { HairLine(inset: inset) }
 }
 
@@ -3403,7 +3438,7 @@ private struct ChatInfoDangerRow: View {
                 .font(pf(16, .medium))
                 .foregroundColor(AppSemanticColor.danger)
                 .frame(maxWidth: .infinity)
-                .frame(height: 54)
+                .frame(height: ChatInfoLayout.rowMinHeight)
                 .contentShape(Rectangle())
         }
         .buttonStyle(MenuPressStyle())

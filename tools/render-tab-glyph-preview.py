@@ -63,10 +63,10 @@ def glyph(draw: ImageDraw.ImageDraw, index: int, origin: tuple[int, int],
             draw.arc(box(13.8, 10.8, 7.4, 16), 180, 360, fill=color, width=fine)
 
     elif index == 2:
-        draw.rounded_rectangle(box(2.5, 4.5, 20, 16), 5.1 * scale,
+        draw.rounded_rectangle(box(5.6, 2.3, 13.8, 20.4), 4.6 * scale,
                                fill=color if selected else None,
                                outline=None if selected else color, width=width)
-        play = [p(10.4, 9), p(10.4, 16), p(16.2, 12.5)]
+        play = [p(10.3, 8.7), p(10.3, 16.4), p(16.0, 12.5)]
         draw.polygon(play, fill=cut if selected else color)
 
     elif index == 3:

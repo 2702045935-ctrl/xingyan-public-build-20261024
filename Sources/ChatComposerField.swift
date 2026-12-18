@@ -11,7 +11,13 @@ final class ComposerTextView: UITextView {
     ) {
         super.touchesBegan(touches, with: event)
         guard isUserInteractionEnabled else { return }
-        onTapBounce?()
+        // Keep the visual rebound out of UIKit's touch-dispatch stack. The
+        // text view must stay free to start editing, place the caret and
+        // update marked text before SwiftUI publishes the scale animation.
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.isUserInteractionEnabled else { return }
+            self.onTapBounce?()
+        }
     }
 
     override func layoutSubviews() {
@@ -663,26 +669,59 @@ struct ChatComposerTextField: UIViewRepresentable {
         var parent: ChatComposerTextField
         private var lastHeight: CGFloat = 0
         private var focusSyncScheduled = false
+        private var lastDesiredFocus: Bool?
+        private var pendingFocus: Bool?
 
         init(parent: ChatComposerTextField) {
             self.parent = parent
         }
 
-        /// SwiftUI can call `updateUIView` many times during one keyboard
-        /// transition. Coalesce first-responder requests so tap-to-focus can
-        /// never enqueue an unbounded chain of `becomeFirstResponder` calls.
+        /// `focused` is the user's intent, not a mirror of UIKit's current
+        /// responder. Only act when that intent actually changes, and let the
+        /// newest intent replace an older queued one. This prevents a stale
+        /// `focused == false` update from resigning a field the user just
+        /// tapped while the keyboard is still transitioning.
         func syncFirstResponder(_ view: UITextView) {
+            let desired = parent.focused
+            guard desired != lastDesiredFocus || pendingFocus != nil else {
+                return
+            }
+            if !desired, !view.isFirstResponder, !focusSyncScheduled {
+                lastDesiredFocus = false
+                pendingFocus = nil
+                return
+            }
+            pendingFocus = desired
             guard !focusSyncScheduled else { return }
             focusSyncScheduled = true
             DispatchQueue.main.async { [weak self, weak view] in
                 guard let self, let view else { return }
                 self.focusSyncScheduled = false
-                if self.parent.focused {
+                let target = self.pendingFocus ?? desired
+                self.pendingFocus = nil
+                guard view.window != nil else {
+                    self.lastDesiredFocus = nil
+                    self.pendingFocus = target
+                    return
+                }
+                self.lastDesiredFocus = target
+                if target {
                     if !view.isFirstResponder {
-                        view.becomeFirstResponder()
+                        if !view.becomeFirstResponder() {
+                            self.lastDesiredFocus = nil
+                        }
                     }
                 } else if view.isFirstResponder {
-                    view.resignFirstResponder()
+                    if self.parent.focused {
+                        self.syncFirstResponder(view)
+                        return
+                    }
+                    if !view.resignFirstResponder() {
+                        self.lastDesiredFocus = nil
+                    }
+                }
+                if self.parent.focused != target {
+                    self.syncFirstResponder(view)
                 }
             }
         }
@@ -699,6 +738,10 @@ struct ChatComposerTextField: UIViewRepresentable {
 
         func textViewDidBeginEditing(_ textView: UITextView) {
             parent.focused = true
+            if focusSyncScheduled {
+                pendingFocus = true
+            }
+            lastDesiredFocus = true
             parent.bridge.rememberSelection(in: textView)
             parent.onBeginEditing()
             reportHeight(textView)
@@ -706,6 +749,10 @@ struct ChatComposerTextField: UIViewRepresentable {
 
         func textViewDidEndEditing(_ textView: UITextView) {
             parent.focused = false
+            if focusSyncScheduled {
+                pendingFocus = false
+            }
+            lastDesiredFocus = false
         }
 
         func textViewDidChangeSelection(_ textView: UITextView) {

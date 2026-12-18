@@ -133,18 +133,6 @@ final class PlusDrawerMotionModel: ObservableObject {
     }
 }
 
-struct PlusDrawerComposerLiftModifier: ViewModifier {
-    @ObservedObject var motion: PlusDrawerMotionModel
-    let safeBottom: CGFloat
-
-    func body(content: Content) -> some View {
-        content.padding(
-            .bottom,
-            max(0, motion.height - safeBottom - 10)
-        )
-    }
-}
-
 /// Native UIKit drawer host. Motion, detents, corner clipping, shadow and
 /// dismissal are owned by UIKit; SwiftUI only supplies the drawer contents.
 struct NativePlusDrawerHost: UIViewControllerRepresentable {

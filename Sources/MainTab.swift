@@ -2013,6 +2013,18 @@ private struct SystemNavBackPressStyle: ButtonStyle {
     }
 }
 
+enum ChatInfoLayout {
+    static let pageInset: CGFloat = 16
+    static let contentInset: CGFloat = 16
+    static let cardRadius: CGFloat = 16
+    static let cardBottomSpacing: CGFloat = 10
+    static let rowMinHeight: CGFloat = 54
+    static let iconTileSize: CGFloat = 30
+    static let dividerInset: CGFloat = 58
+    static let heroAvatarSize: CGFloat = 68
+    static let heroAvatarRadius: CGFloat = 16
+}
+
 enum ChatInfoCardTone {
     case standard
     case group
@@ -2051,7 +2063,9 @@ struct GroupCard<Content: View>: View {
 
     var body: some View {
         let themedCard = tone != .standard
-        let radius: CGFloat = themedCard ? 16 : (scheme == .dark ? 14 : 0)
+        let radius: CGFloat = themedCard
+            ? ChatInfoLayout.cardRadius
+            : (scheme == .dark ? 14 : 0)
         if glass && scheme != .dark {
             VStack(spacing: 0) { content }
                 .background {
@@ -2082,7 +2096,9 @@ struct GroupCard<Content: View>: View {
                     }
                 }
                 .padding(.horizontal, themedCard ? 0 : (scheme == .dark ? 12 : 0))
-                .padding(.bottom, themedCard ? 10 : (scheme == .dark ? 8 : 0))
+                .padding(.bottom, themedCard
+                    ? ChatInfoLayout.cardBottomSpacing
+                    : (scheme == .dark ? 8 : 0))
         }
     }
 

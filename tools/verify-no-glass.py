@@ -59,11 +59,10 @@ require(
     and "liquid: true" in SOURCE_FILES["Sources/Panels.swift"]
     and "liquid: true" in DISCOVER
     and "liquid: true" in CHAT
-    and "liquid: true" in THEMES
     and "liquid: true" in NATIVE_BUBBLE
-    and SOURCES.count("liquid: true") == 9,
+    and SOURCES.count("liquid: true") == 6,
     "only the mall capsule, Moments publish, chat composer and the "
-    "liquid-glass theme bubbles/previews may opt into native Liquid Glass",
+    "legacy glass surfaces may opt into native Liquid Glass after theme retirement",
 )
 require(
     "struct NativeFrostedHeaderMaterial" in NAV

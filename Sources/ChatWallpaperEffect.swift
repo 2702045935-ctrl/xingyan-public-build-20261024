@@ -64,7 +64,7 @@ struct ChatThemeBackdrop: View {
     @Environment(\.colorScheme) private var scheme
 
     private var dark: Bool {
-        scheme == .dark && preset != .liquidGlass
+        scheme == .dark
     }
 
     var body: some View {
@@ -89,38 +89,7 @@ struct ChatThemeBackdrop: View {
 
     @ViewBuilder
     private func scene(size: CGSize) -> some View {
-        switch preset {
-        case .whatsapp:
-            whatsappScene(size: size)
-        case .liquidGlass:
-            liquidGlassScene(size: size)
-        case .aurora:
-            auroraScene(size: size)
-        case .porcelain:
-            porcelainScene(size: size)
-        case .olive:
-            oliveScene(size: size)
-        case .champagne:
-            champagneScene(size: size)
-        case .midnight:
-            midnightScene(size: size)
-        case .rose:
-            roseScene(size: size)
-        case .ocean:
-            oceanScene(size: size)
-        case .sage:
-            sageScene(size: size)
-        case .lavender:
-            lavenderScene(size: size)
-        case .sunset:
-            sunsetScene(size: size)
-        case .graphite:
-            graphiteScene(size: size)
-        case .mint:
-            mintScene(size: size)
-        case .sand:
-            sandScene(size: size)
-        }
+        whatsappScene(size: size)
     }
 
     /// 无色液态玻璃场景。聊天页和主题预览共用这一张画布：保持高明度
@@ -1466,7 +1435,7 @@ struct ChatLiquidGlassBackdrop: View {
 
     var body: some View {
         if path.isEmpty || chatBackgroundSolidColor(path) != nil {
-            ChatDefaultWallpaper(preset: .liquidGlass)
+            ChatDefaultWallpaper(preset: .whatsapp)
         } else {
             ChatLiquidGlassWallpaperImage(
                 path: path,

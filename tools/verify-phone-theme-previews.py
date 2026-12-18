@@ -25,11 +25,11 @@ require(
     "appearance choices must use a compact portrait phone with titanium and glass detail",
 )
 require(
-    "private struct ChatThemeHeroCard" in THEMES
-    and ".listStyle(.insetGrouped)" in THEMES
-    and "private struct ChatThemeMiniature" in THEMES
-    and ".frame(width: 68, height: 92)" in THEMES,
-    "each theme row must include a miniature phone preview",
+    "ChatThemeHeroCard" not in THEMES
+    and "ChatThemeMiniature" not in THEMES
+    and "ChatThemePickerView" not in THEMES
+    and "case whatsapp" in THEMES,
+    "retired color-theme rows must not restore miniature phone previews",
 )
 require(
     ".frame(width: 184, height: 304)" in WALLPAPER

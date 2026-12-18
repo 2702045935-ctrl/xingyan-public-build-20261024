@@ -31,11 +31,11 @@ require(
     and "effectiveGlobalChatBackground(app.me?.chatBackground)" in CHAT
     and "ChatThemeStore.shared.prefersBundledBackground(" in CHAT
     and "func prefersBundledBackground(chatId: String) -> Bool" in THEME
-    and "return UserDefaults.standard.object(forKey: key(id)) != nil" in THEME
+    and "        false\n" in THEME
+    and "UserDefaults.standard.removeObject(forKey: legacyKey(chatId))" in THEME
     and "ChatDefaultWallpaper(preset: ChatTheme.preset)" in CHAT,
-    "an explicitly selected theme must show its bundled background before "
-    "legacy wallpapers, while choosing a wallpaper clears that selection and "
-    "restores local, synced and global wallpaper resolution",
+    "retired theme selections must be cleared and must never override the "
+    "chat's local, synced or global wallpaper",
 )
 require(
     "private var backgroundEffect: ChatBackgroundEffect" in CHAT
@@ -103,16 +103,16 @@ require(
     "point: preview, source rows, compact swatches, effect menu and photo picker",
 )
 require(
-    "case aurora" in THEME
-    and "case porcelain" in THEME
-    and "case olive" in THEME
-    and "case champagne" in THEME
-    and "ForEach(ChatAppearancePreset.allCases)" in THEME,
-    "enabling wallpapers must keep the complete theme catalog available",
+    "case aurora" not in THEME
+    and "case porcelain" not in THEME
+    and "case olive" not in THEME
+    and "case champagne" not in THEME
+    and "ForEach(ChatAppearancePreset.allCases)" not in THEME,
+    "the wallpaper pipeline must not retain the retired color-theme catalog",
 )
 require(
-    'case .whatsapp: return Tr("黑白")' in THEME
-    and "case .whatsapp: return Color.dyn(0xFFFFFF, 0x000000)" in THEME
+    "var canvas: Color { Color.dyn(0xFFFFFF, 0x000000) }" in THEME
+    and "case whatsapp" in THEME
     and "ChatThemeBackdrop(preset: preset ?? .whatsapp)" in SCENE
     and "private func whatsappScene(size: CGSize) -> some View" in SCENE
     and "Color(hex: 0x000000)" in SCENE
@@ -134,27 +134,15 @@ require(
     "wash while explicit blur and the approved dark treatment keep their depth",
 )
 require(
-    "func liquidGlassImage(path: String" in SCENE
-    and "private static func renderLiquidGlass(" in SCENE
-    and "wallpaper-liquid-glass:" in SCENE
-    and '"inputBiasVector": CIVector(x: 0.46, y: 0.48,' in SCENE
-    and '"inputRVector": CIVector(x: 0.52, y: 0, z: 0, w: 0)' in SCENE
-    and "kCIInputSaturationKey: 0.52" in SCENE
-    and "struct ChatLiquidGlassWallpaperImage: View" in SCENE
-    and "struct ChatLiquidGlassBackdrop: View" in SCENE
-    and "if path.isEmpty || chatBackgroundSolidColor(path) != nil" in SCENE
-    and "if ChatTheme.usesClearGlass {\n                ChatLiquidGlassBackdrop(path: backgroundPath)"
-    in CHAT
-    and "@ObservedObject private var chatTheme = ChatThemeStore.shared" in BACKGROUND
-    and "if usesLiquidGlassTheme {\n                ChatLiquidGlassBackdrop(path: immersivePath)"
-    in BACKGROUND
-    and "if usesLiquidGlassTheme {\n            ChatLiquidGlassBackdrop(path: path)"
-    in BACKGROUND
-    and "if chatTheme.selected() == .liquidGlass {\n            ChatLiquidGlassBackdrop("
-    in SIDEBAR,
-    "only the liquid-glass theme may normalize arbitrary wallpapers into a "
-    "cached high-luminance cool-neutral optical substrate for its clear "
-    "bubbles and near-black ink; chat, picker, preview and sidebar must agree",
+    "if ChatTheme.usesClearGlass {\n                ChatLiquidGlassBackdrop("
+    not in CHAT
+    and "if usesLiquidGlassTheme {" not in BACKGROUND
+    and "usesLiquidGlassTheme" not in BACKGROUND
+    and "chatTheme.selected() == .liquidGlass" not in SIDEBAR
+    and "chatTheme.selected() == .liquidGlass" not in SCENE
+    and "ChatThemePickerView" not in THEME,
+    "retired liquid-glass branches must not intercept the wallpaper pipeline "
+    "in chat, picker or sidebar",
 )
 require(
     "python3 tools/verify-wallpaper-switch.py" in WORKFLOW,

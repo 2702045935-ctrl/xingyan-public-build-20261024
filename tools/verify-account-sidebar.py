@@ -115,27 +115,23 @@ require(
     "private struct AccountSidebarFlowLight" not in SIDEBAR
     and ".repeatForever(autoreverses: true)" not in SIDEBAR
     and "NativeMediaGlassSurface(" not in SIDEBAR
-    and "let liquidGlass = chatTheme.selected() == .liquidGlass" in SIDEBAR
-    and "if !liquidGlass {\n                    if scheme == .dark {\n                        Color.black"
-    in SIDEBAR
+    and "let liquidGlass" not in SIDEBAR
+    and "if scheme == .dark {\n                    Color.black" in SIDEBAR
     and "NativeGlassHeaderMaterial(forcedDark: false)" in SIDEBAR
     and "panelTint" in SIDEBAR
     and "sidebarWallpaperGhost" in SIDEBAR
     and "ChatWallpaperEffectImage(" in SIDEBAR
     and "renderSize: CGSize(width: 960, height: 1800)" in SIDEBAR
-    and "? 0.94" in SIDEBAR
     and "(scheme == .dark ? 0.64 : 0.72)" in SIDEBAR
     and "(scheme == .dark ? 0.68 : 0.80)" in SIDEBAR
     and "(scheme == .dark ? 0.94 : 0.98)" in SIDEBAR
     and SIDEBAR.index("sidebarWallpaperGhost")
-        < SIDEBAR.index("panelTint\n                    Rectangle().fill(panelColorGlow)")
-    and "if liquidGlass {\n                    Color.white.opacity(0.10)"
-    in SIDEBAR
+        < SIDEBAR.index("panelTint\n                Rectangle().fill(panelColorGlow)")
     and "active: isOpen" in SIDEBAR
     and "level: active ? max(0, app.me?.qqLevel ?? 0) : 0" in SIDEBAR,
     "the sidebar must keep its black/light material base while embedding the "
-    "global wallpaper as a low-contrast cached depth layer; liquid glass "
-    "uses the same bright canvas directly without a milky backing slab",
+    "global wallpaper as a low-contrast cached depth layer without a retired "
+    "liquid-glass theme branch",
 )
 require(
     ".frame(width: 28, height: 28)" in SIDEBAR

@@ -16,51 +16,70 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
+    "enum ChatInfoLayout" in MAIN
+    and "static let pageInset: CGFloat = 16" in MAIN
+    and "static let contentInset: CGFloat = 16" in MAIN
+    and "static let cardRadius: CGFloat = 16" in MAIN
+    and "static let rowMinHeight: CGFloat = 54" in MAIN
+    and "static let iconTileSize: CGFloat = 30" in MAIN
+    and "static let dividerInset: CGFloat = 58" in MAIN
+    and "static let heroAvatarSize: CGFloat = 68" in MAIN
+    and "ChatInfoLayout.cardRadius" in MAIN
+    and "ChatInfoLayout.cardBottomSpacing" in MAIN,
+    "chat info must share one central system metrics contract",
+)
+require(
     "NativeStaticItem(id: \"chat-settings-title\"" in INFO
     and "NativeStaticItem(id: \"tools-title\"" in INFO
-    and "ChatInfoSectionTitle(text: Tr(\"群工具\"))" in INFO,
+    and "ChatInfoSectionTitle(text: Tr(\"群工具\"))" in INFO
+    and "private var directInfoNativeItems" in INFO,
     "chat info must use stable native section grouping",
 )
 require(
-    "size: 68, radius: 16" in INFO
+    "ChatInfoLayout.heroAvatarSize" in INFO
+    and "ChatInfoLayout.heroAvatarRadius" in INFO
     and "Image(systemName: \"qrcode\")" in INFO
-    and "HStack(spacing: 14)" in INFO,
-    "group identity must use the compact information header",
+    and "HStack(spacing: 12)" in INFO
+    and "GroupAvatarMosaic(" in INFO,
+    "group and direct identity headers must share one compact avatar geometry",
 )
 require(
-    ".frame(minHeight: 54)" in INFO
-    and ".font(pf(16))" in INFO
-    and ".padding(.top, 18)" in INFO,
-    "chat info rows must use the compact native settings rhythm",
+    INFO.count(".padding(.horizontal, ChatInfoLayout.pageInset)") >= 16
+    and "infoCard.padding(.horizontal, ChatInfoLayout.pageInset)" in INFO
+    and "switchCard.padding(.horizontal, ChatInfoLayout.pageInset)" in INFO
+    and "toolCard.padding(.horizontal, ChatInfoLayout.pageInset)" in INFO,
+    "direct and group sections must share the same 16pt page gutter",
 )
 require(
-    "NativeStaticList(items: directInfoNativeItems" in INFO
-    and "private var directInfoNativeItems" in INFO
-    and "buttonStyle(MenuPressStyle())" in INFO,
-    "single-chat info must share the native list and pressed-row behavior",
+    ".padding(.horizontal, ChatInfoLayout.contentInset)" in INFO
+    and ".padding(.top, 18)" in INFO
+    and "ChatInfoLayout.rowMinHeight" in INFO
+    and "ChatInfoLayout.iconTileSize" in INFO
+    and "ChatInfoLayout.dividerInset" in INFO
+    and INFO.count("ChatInfoDivider(inset: ChatInfoLayout.dividerInset)") >= 12
+    and "private struct ChatInfoDivider: View" in INFO
+    and "var inset: CGFloat = ChatInfoLayout.contentInset" in INFO,
+    "section headers, rows, icon tiles and dividers must share one baseline grid",
+)
+require(
+    "private func memberActionTile(" in INFO
+    and "symbol: \"ellipsis\"" in INFO
+    and "symbol: \"plus\"" in INFO
+    and "ChatInfoLayout.cardRadius" in INFO,
+    "member actions and grouped cards must share one tile and radius language",
 )
 require(
     "private struct ChatInfoDangerRow" in INFO
-    and ".frame(maxWidth: .infinity)\n                .frame(height: 54)" in INFO,
-    "destructive chat actions must be isolated as centered red rows",
+    and ".frame(height: ChatInfoLayout.rowMinHeight)" in INFO
+    and "buttonStyle(MenuPressStyle())" in INFO,
+    "destructive actions must stay isolated on the same row rhythm",
 )
 require(
-    INFO.count("if let symbol, !symbol.isEmpty") >= 2
-    and "RoundedRectangle(cornerRadius: 8, style: .continuous)"
-    in INFO
-    and ".fill(symbolTint.opacity(0.10))" in INFO
-    and "var symbolTint: Color = AppSemanticColor.accent" in INFO
-    and "var inset: CGFloat = 16" in INFO
-    and "ChatInfoDivider(inset: 58)" in INFO
-    and "AppSemanticColor.danger" in INFO
-    and "private func sysQuickButton(title: String, sub: String, symbol: String"
-    in INFO
-    and ".frame(height: 64)" in INFO
-    and "let radius: CGFloat = themedCard ? 16" in MAIN
-    and "private struct ChatInfoSectionTitle" in INFO
-    and ".font(pf(12.5, .semibold))" in INFO,
-    "chat info must use aligned icon tiles, semantic colors, matched dividers "
-    "and the refined 16pt card rhythm",
+    "聊天主题" not in INFO
+    and "ChatThemePickerView" not in INFO
+    and "showGroupTheme" not in INFO
+    and "showChatTheme" not in INFO,
+    "chat info must expose only wallpaper controls after theme retirement",
 )
 require(
     "python3 tools/verify-chat-info-layout.py" in WORKFLOW,

@@ -72,12 +72,20 @@ require(
 require(
     "context.coordinator.syncFirstResponder(view)" in FIELD
     and "func syncFirstResponder(_ view: UITextView)" in FIELD
-    and "guard !focusSyncScheduled else { return }" in FIELD
+    and "private var lastDesiredFocus: Bool?" in FIELD
+    and "private var pendingFocus: Bool?" in FIELD
+    and "guard desired != lastDesiredFocus || pendingFocus != nil else" in FIELD
+    and "if !desired, !view.isFirstResponder, !focusSyncScheduled" in FIELD
+    and "let target = self.pendingFocus ?? desired" in FIELD
+    and "pendingFocus = true" in FIELD
+    and "pendingFocus = false" in FIELD
+    and "DispatchQueue.main.async { [weak self] in" in FIELD
     and "if showPlusDrawer { pendingPlusDrawerAction = nil "
         "closeComposerPlusDrawer( runPending: false )"
     in CHAT_FLAT,
-    "tap-to-focus must coalesce first-responder updates and close any open "
-    "attachment drawer before the keyboard transaction begins",
+    "tap-to-focus must apply only the newest intent, never resign from a stale "
+    "false update, and close any open attachment drawer before the keyboard "
+    "transaction begins",
 )
 require(
     ".blendMode(.overlay)" not in CHAT

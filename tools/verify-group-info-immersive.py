@@ -19,19 +19,20 @@ require(
     'id: "hero"' in GROUP
     and GROUP.index('id: "hero"') < GROUP.index('id: "settings-title"')
     and "private var groupImmersiveHero: some View" in GROUP
-    and "headCard\n                .padding(.horizontal, 16)" in GROUP
+    and "headCard\n                .padding(.horizontal, ChatInfoLayout.contentInset)" in GROUP
     and "memberCard" in GROUP
     and 'Text(Tr("群成员")' in GROUP,
     "group members must live in the first immersive hero before settings",
 )
 require(
-    "RoundedRectangle(cornerRadius: 24, style: .continuous)" in GROUP
+    "ChatInfoLayout.cardRadius" in GROUP
     and "private var headCard: some View" in GROUP
-    and "size: 72" in GROUP
-    and "radius: 22" in GROUP
+    and "ChatInfoLayout.heroAvatarSize" in GROUP
+    and "ChatInfoLayout.heroAvatarRadius" in GROUP
     and ".font(pf(21, .semibold))" in GROUP
     and ".background(Color.clear)" in GROUP,
-    "the hero must use one large identity surface without an inner member card",
+    "the hero must use the shared system card and avatar geometry without "
+    "an inner member card",
 )
 require(
     "python3 tools/verify-group-info-immersive.py" in WORKFLOW,

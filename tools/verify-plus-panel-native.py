@@ -114,12 +114,14 @@ require(
     and "plusDrawerMotion.setExternalPullHeight(" in CHAT
     and "plusDrawerMotion.settleExternalPull(" in CHAT
     and ".allowsHitTesting(!plusButtonDragging)" in CHAT
-    and "PlusDrawerComposerLiftModifier(" in CHAT
-    and "motion.height - safeBottom - 10" in HOST
+    and "PlusDrawerComposerLiftModifier" not in CHAT
+    and "PlusDrawerComposerLiftModifier" not in HOST
+    and "max(300, L.height * 0.42)" in CHAT
     and ".zIndex(0)" in CHAT
     and ".zIndex(1)" in CHAT,
     "both tapping plus and pulling upward from the plus button must draw "
-    "the same drawer out from behind the floating composer",
+    "the same compact drawer out from behind the floating composer without "
+    "moving the input dock",
 )
 require(
     "struct ChatPhotoAlbumGrid: View" in RECENT

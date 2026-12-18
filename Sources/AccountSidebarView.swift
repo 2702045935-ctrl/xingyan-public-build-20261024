@@ -239,7 +239,6 @@ private struct SidebarThemeSwitchPressStyle: ButtonStyle {
 struct AccountSidebarOverlay: View {
     @EnvironmentObject private var app: AppState
     @Environment(\.colorScheme) private var scheme
-    @ObservedObject private var chatTheme = ChatThemeStore.shared
 
     let isOpen: Bool
     let onClose: () -> Void
@@ -272,10 +271,7 @@ struct AccountSidebarOverlay: View {
                 )
                 .frame(width: width)
                 .frame(maxHeight: .infinity)
-                .environment(
-                    \.colorScheme,
-                    chatTheme.selected() == .liquidGlass ? .light : scheme
-                )
+                .environment(\.colorScheme, scheme)
                 .offset(x: isOpen ? dragTranslation : -width - 24)
                 .shadow(
                     color: .black.opacity(scheme == .dark ? 0.46 : 0.18),
@@ -434,12 +430,7 @@ private struct AccountSidebarPanel: View {
     @ViewBuilder
     private var sidebarWallpaperGhost: some View {
         let path = sidebarWallpaperPath
-        if chatTheme.selected() == .liquidGlass {
-            ChatLiquidGlassBackdrop(
-                path: path,
-                renderSize: CGSize(width: 960, height: 1800)
-            )
-        } else if let solid = renderedChatBackgroundSolidColor(
+        if let solid = renderedChatBackgroundSolidColor(
             path,
             dark: scheme == .dark
         ) {
@@ -569,54 +560,29 @@ private struct AccountSidebarPanel: View {
         .padding(.top, max(4, L.safeTop))
         .padding(.bottom, max(4, L.safeBottom))
         .background {
-            let liquidGlass = chatTheme.selected() == .liquidGlass
             ZStack {
-                if !liquidGlass {
-                    if scheme == .dark {
-                        Color.black
-                    } else {
-                        NativeGlassHeaderMaterial(forcedDark: false)
-                    }
+                if scheme == .dark {
+                    Color.black
+                } else {
+                    NativeGlassHeaderMaterial(forcedDark: false)
                 }
                 sidebarWallpaperGhost
-                    .opacity(
-                        liquidGlass
-                            ? 0.94
-                            : (scheme == .dark ? 0.64 : 0.72)
-                    )
-                    .saturation(
-                        liquidGlass
-                            ? 0.92
-                            : (scheme == .dark ? 0.68 : 0.80)
-                    )
-                    .contrast(
-                        liquidGlass
-                            ? 0.98
-                            : (scheme == .dark ? 0.94 : 0.98)
-                    )
+                    .opacity(scheme == .dark ? 0.64 : 0.72)
+                    .saturation(scheme == .dark ? 0.68 : 0.80)
+                    .contrast(scheme == .dark ? 0.94 : 0.98)
                     .allowsHitTesting(false)
-                if liquidGlass {
-                    Color.white.opacity(0.10)
-                } else {
-                    panelTint
-                    Rectangle().fill(panelColorGlow)
-                }
+                panelTint
+                Rectangle().fill(panelColorGlow)
                 LinearGradient(
-                    colors: liquidGlass
-                        ? [
-                            Color.white.opacity(0.10),
-                            Color.clear,
-                            Color.clear
-                        ]
-                        : [
-                            scheme == .dark
-                                ? Color.black.opacity(0.08)
-                                : Color.white.opacity(0.16),
-                            Color.clear,
-                            scheme == .dark
-                                ? Color.black.opacity(0.18)
-                                : Color(hex: 0xDFE6E4).opacity(0.12)
-                        ],
+                    colors: [
+                        scheme == .dark
+                            ? Color.black.opacity(0.08)
+                            : Color.white.opacity(0.16),
+                        Color.clear,
+                        scheme == .dark
+                            ? Color.black.opacity(0.18)
+                            : Color(hex: 0xDFE6E4).opacity(0.12)
+                    ],
                     startPoint: .top,
                     endPoint: .bottom
                 )

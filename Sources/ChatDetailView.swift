@@ -97,7 +97,7 @@ private final class ImageUploadProgress: @unchecked Sendable {
 
 enum ChatTheme {
     static var preset: ChatAppearancePreset { ChatThemeStore.shared.selected() }
-    static var usesClearGlass: Bool { preset == .liquidGlass }
+    static var usesClearGlass: Bool { false }
     static var page: Color { preset.canvas }
     static var panel: Color { preset.panel }
     static var bubbleMine: Color {
@@ -4727,12 +4727,6 @@ struct ChatDetailView: View {
                     }
                     chatComposerOverlayHeight = height
                 }
-                .modifier(
-                    PlusDrawerComposerLiftModifier(
-                        motion: plusDrawerMotion,
-                        safeBottom: L.safeBottom
-                    )
-                )
                 .zIndex(1)
             }
             .zIndex(41)
@@ -7735,10 +7729,7 @@ struct ChatDetailView: View {
 
     private var chatBackdrop: some View {
         ZStack {
-            if ChatTheme.usesClearGlass {
-                ChatLiquidGlassBackdrop(path: backgroundPath)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if backgroundPath.isEmpty {
+            if backgroundPath.isEmpty {
                 ChatDefaultWallpaper(preset: ChatTheme.preset)
             } else {
                 ChatTheme.page
@@ -9320,7 +9311,7 @@ struct ChatDetailView: View {
 
     private var plusDrawerRestingHeight: CGFloat {
         let available = max(300, L.height - L.safeTop - 72)
-        return min(available, max(320, L.height * 0.52))
+        return min(available, max(300, L.height * 0.42))
     }
 
     private var plusDrawerExpandedHeight: CGFloat {

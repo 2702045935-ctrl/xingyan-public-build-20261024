@@ -6,20 +6,16 @@ var panelH: CGFloat { L.v(198, 53, 240) }
 
 struct ChatPanelNativeGlassMaterial: View {
     @Environment(\.colorScheme) private var scheme
-    @ObservedObject private var chatTheme = ChatThemeStore.shared
 
     var body: some View {
-        let liquidGlassTheme = chatTheme.selected() == .liquidGlass
         NativeMediaGlassSurface(
             shape: AnyShape(Rectangle()),
             interactive: false,
             showsEdge: false,
             clear: true,
-            tint: liquidGlassTheme
-                ? nil
-                : (scheme == .dark ? Color.black.opacity(0.32) : nil)
+            tint: scheme == .dark ? Color.black.opacity(0.32) : nil
         )
-        .environment(\.colorScheme, liquidGlassTheme ? .light : scheme)
+        .environment(\.colorScheme, scheme)
     }
 }
 
@@ -28,42 +24,34 @@ struct ChatEmojiPanelMaterial: View {
     var interactive = false
 
     @Environment(\.colorScheme) private var scheme
-    @ObservedObject private var chatTheme = ChatThemeStore.shared
 
     var body: some View {
-        let liquidGlassTheme = chatTheme.selected() == .liquidGlass
         NativeMediaGlassSurface(
             shape: shape,
             interactive: interactive,
             showsEdge: true,
             clear: true,
-            tint: liquidGlassTheme
-                ? nil
-                : (scheme == .dark
-                    ? Color.black.opacity(interactive ? 0.36 : 0.29)
-                    : Color.white.opacity(0.20)),
+            tint: scheme == .dark
+                ? Color.black.opacity(interactive ? 0.36 : 0.29)
+                : Color.white.opacity(0.20),
             liquid: true
         )
-        .environment(\.colorScheme, liquidGlassTheme ? .light : scheme)
+        .environment(\.colorScheme, scheme)
     }
 }
 
 struct ChatPlusPanelMaterial: View {
     @Environment(\.colorScheme) private var scheme
-    @ObservedObject private var chatTheme = ChatThemeStore.shared
 
     var body: some View {
-        let liquidGlassTheme = chatTheme.selected() == .liquidGlass
         NativeMediaGlassSurface(
             shape: AnyShape(Rectangle()),
             interactive: false,
             showsEdge: false,
-            clear: liquidGlassTheme,
-            tint: liquidGlassTheme
-                ? nil
-                : (scheme == .dark ? Color.black.opacity(0.30) : nil)
+            clear: false,
+            tint: scheme == .dark ? Color.black.opacity(0.30) : nil
         )
-        .environment(\.colorScheme, liquidGlassTheme ? .light : scheme)
+        .environment(\.colorScheme, scheme)
     }
 }
 
