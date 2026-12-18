@@ -32,18 +32,18 @@ private enum ChatListVisual {
     static let dividerLeading = NativeChatRowMetrics.dividerLeading
     static let previewFontSize = NativeChatRowMetrics.previewFontSize
 
-    static let ink = Color.dyn(0x000000, 0xF2F2F4)
+    static let ink = Color.dyn(0x17191C, 0xF2F2F4)
     static let iconInk = Color.dyn(0x3C3C43, 0xAEAEB2)
-    static let utilityIconInk = Color.dyn(0x8E8E93, 0x8E8E93)
-    static let previewInk = Color.dyn(0x8E8E93, 0x9C9CA1)
-    static let conversationPreviewInk = Color.dyn(0x8E8E93, 0x9C9CA1)
+    static let utilityIconInk = Color.dyn(0x888C93, 0x8E8E93)
+    static let previewInk = Color.dyn(0x62666D, 0x9C9CA1)
+    static let conversationPreviewInk = Color.dyn(0x62666D, 0x9C9CA1)
     static let previewAccentInk = Color.dyn(0xFA5151, 0xFA5151)
-    static let timeInk = Color.dyn(0xC7C7CC, 0x4D4D50)
+    static let timeInk = Color.dyn(0x888C93, 0x4D4D50)
     static let rule = Color(UIColor { trait in
         // iOS Messages uses a low-contrast 44,44,46 separator on a black canvas.
         trait.userInterfaceStyle == .dark
             ? UIColor(hex: 0x202022)
-            : UIColor.separator.withAlphaComponent(0.58)
+            : UIColor(hex: 0xE2E2E7)
     })
     static let badgeRing = Color.dyn(0xFFFFFF, 0x000000)
     static let chipInk = Color.dyn(0x62666D, 0xAEAEB2)
@@ -1244,7 +1244,7 @@ struct ChatsView: View {
             : C.chatsRowBg
     }
     private var chatsRule: Color {
-        chatsIsDark ? Color(hex: 0x303033) : Color(uiColor: .separator)
+        chatsIsDark ? Color(hex: 0x303033) : Color(hex: 0xE2E2E7)
     }
     private var chatsSearchFill: Color {
         chatsIsDark
@@ -1257,7 +1257,7 @@ struct ChatsView: View {
             : Color.black.opacity(0.045)
     }
     private var chatsSearchInk: Color {
-        chatsIsDark ? Color(hex: 0x8E8E93) : Color(uiColor: .secondaryLabel)
+        chatsIsDark ? Color(hex: 0x8E8E93) : Color(hex: 0x72767D)
     }
     private var chatsCardFill: Color {
         chatsRowFill
@@ -3293,15 +3293,21 @@ struct ChatsView: View {
         }
 
         let isDark = chatsIsDark
-        let titleColor: UIColor = isDark ? UIColor(hex: 0xFAFAFC) : .label
+        let titleColor: UIColor = isDark
+            ? UIColor(hex: 0xFAFAFC)
+            : UIColor(hex: 0x17191C)
         let previewColor = showsMusicPreview
             ? UIColor(hex: isDark ? 0x42D98B : 0x1F8F5F)
-            : (isDark ? UIColor(hex: 0x9C9CA1) : .secondaryLabel)
+            : (isDark
+                ? UIColor(hex: 0x9C9CA1)
+                : UIColor(hex: 0x62666D))
         let memberColor = nativePeerColor(chat.memberColor)
         let rowBg = isDark
             ? UIColor(hex: 0x191919)
             : UIColor(C.chatsRowBg)
-        let timeColor = isDark ? UIColor(hex: 0x4D4D50) : .tertiaryLabel
+        let timeColor = isDark
+            ? UIColor(hex: 0x4D4D50)
+            : UIColor(hex: 0x888C93)
         return NativeChatRowConfiguration(
             title: displayTitle,
             titleColor: titleColor,
@@ -3324,7 +3330,7 @@ struct ChatsView: View {
             rowBackground: rowBg,
             dividerColor: isDark
                 ? UIColor(hex: 0x303033)
-                : .separator,
+                : UIColor(hex: 0xE2E2E7),
             showsDivider: true,
             badgeRing: rowBg,
             chatId: chat.id,

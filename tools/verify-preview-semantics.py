@@ -43,11 +43,12 @@ require(
     "media and file tokens in the native conversation row must stay neutral instead of being rainbow-colored",
 )
 require(
-    "NativeChatRowMetrics.font(14," in ROW
-    and "previewLabel.font = .systemFont(ofSize: 14, weight: .regular)" in ROW
-    and ".font(pfStyled(size: 14," in CHATS
-    and "static let previewInk = Color.dyn(0x8E8E93, 0x9C9CA1)" in CHATS
-    and "static let conversationPreviewInk = Color.dyn(0x8E8E93, 0x9C9CA1)" in CHATS,
+    "static var previewFont: UIFont" in ROW
+    and "font(previewFontSize, weight: .regular, textStyle: .body)" in ROW
+    and "previewLabel.font = NativeChatRowMetrics.previewFont" in ROW
+    and "NativeChatRowMetrics.swiftFont(" in CHATS
+    and "static let previewInk = Color.dyn(0x62666D, 0x9C9CA1)" in CHATS
+    and "static let conversationPreviewInk = Color.dyn(0x62666D, 0x9C9CA1)" in CHATS,
     "conversation previews must use the Apple Messages neutral-gray hierarchy",
 )
 require(
@@ -70,7 +71,7 @@ require(
 )
 require(
     "greaterThanOrEqualToConstant: NativeChatRowMetrics.timeRailWidth" in ROW
-    and "previewLabel.font = .systemFont(ofSize: 14, weight: .regular)" in ROW,
+    and "previewLabel.font = NativeChatRowMetrics.previewFont" in ROW,
     "the WeChat preview font and adaptive time rail must stay intact",
 )
 require(
