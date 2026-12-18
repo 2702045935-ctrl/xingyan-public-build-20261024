@@ -82,7 +82,7 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
 
     var mine: Color {
         switch self {
-        case .whatsapp: return Color.dyn(0xFFD60A, 0xFFD60A)
+        case .whatsapp: return Color.dyn(0x8FE4B4, 0x176B4A)
         case .liquidGlass: return .clear
         case .aurora: return Color.dyn(0x0B7A78, 0x147C73)
         case .porcelain: return Color.dyn(0x2C3338, 0x4A555E)
@@ -102,7 +102,7 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
 
     var mineInk: Color {
         switch self {
-        case .whatsapp: return Color.dyn(0x151515, 0x151515)
+        case .whatsapp: return Color.dyn(0x0B2419, 0xF2FBF6)
         case .liquidGlass: return Color(hex: 0x0A0B0C)
         default: return Color.dyn(0xF7F9F6, 0xEDF1EE)
         }
@@ -110,7 +110,7 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
 
     var mineSecondaryInk: Color {
         switch self {
-        case .whatsapp: return Color.dyn(0x5B4D00, 0x5B4D00)
+        case .whatsapp: return Color.dyn(0x245B46, 0xD4F5E6)
         case .liquidGlass: return Color(hex: 0x111315).opacity(0.68)
         default: return Color.dyn(0xD8F5EC, 0xE3EAE6)
         }

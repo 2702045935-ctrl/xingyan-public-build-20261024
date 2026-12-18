@@ -20,18 +20,18 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "case .whatsapp: return Color.dyn(0xFFD60A, 0xFFD60A)" in THEMES
+    "case .whatsapp: return Color.dyn(0x8FE4B4, 0x176B4A)" in THEMES
     and "case .whatsapp: return Color.dyn(0xF5F5F8, 0x242628)" in THEMES,
-    "the default sent bubble must use highlighter yellow with the graphite reply bubble",
+    "the default sent bubble must use restrained jade with the graphite reply bubble",
 )
 require(
-    'UIConfig.color("bubbleMineColor", 0xFFD60A, 0xFFD60A)' in CORE
+    'UIConfig.color("bubbleMineColor", 0x8FE4B4, 0x176B4A)' in CORE
     and 'UIConfig.fixedDark("bubbleOtherColor", 0xF5F5F8, 0x242628)' in CORE,
     "legacy bubble fallbacks must match the selected default preset",
 )
 require(
     "var mineInk: Color" in THEMES
-    and "case .whatsapp: return Color.dyn(0x151515, 0x151515)" in THEMES
+    and "case .whatsapp: return Color.dyn(0x0B2419, 0xF2FBF6)" in THEMES
     and "static var mineInk: Color { preset.mineInk }" in CHAT
     and "mine ? ChatTheme.mineInk : ChatTheme.ink" in CHAT
     and "? UIColor(ChatTheme.mineInk)" in NATIVE_BUBBLE
@@ -40,7 +40,7 @@ require(
     and "subtleBubbleBorder" in NATIVE_BUBBLE
     and "bubbleLayer.lineWidth" in NATIVE_BUBBLE
     and "UIBezierPath(\n            roundedRect: bubbleView.bounds," in NATIVE_BUBBLE,
-    "highlighter yellow sent bubbles must use readable black text in native and SwiftUI rows",
+    "jade sent bubbles must use contrast-matched ink in native and SwiftUI rows",
 )
 require(
     ".fill(ChatTheme.bubbleMine)" in CHAT
