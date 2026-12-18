@@ -43,8 +43,8 @@
     },
     {
       "path": "Sources/ChatWallpaperEffect.swift",
-      "size": 59109,
-      "sha256": "82f50e5f3b1d6c3caee2811a4245822b3999ab41050a602efe4b89f7277882cf"
+      "size": 59116,
+      "sha256": "53e9dda59f815532b6d0bb25cf04a1f2bdc6b510e98a3cf0be9bf8937bef4b49"
     },
     {
       "path": "Sources/ChatsView.swift",

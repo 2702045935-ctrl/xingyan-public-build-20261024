@@ -425,7 +425,7 @@ struct ChatThemeBackdrop: View {
 
     private func whatsappScene(size: CGSize) -> some View {
         let reach = max(size.width, size.height)
-        ZStack {
+        return ZStack {
             if dark {
                 LinearGradient(
                     colors: [

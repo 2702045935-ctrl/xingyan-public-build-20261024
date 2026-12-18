@@ -35,16 +35,19 @@ require(
     "account sidebar must keep the fixed identity, scrolling actions and fixed footer",
 )
 require(
-    "if !recentGames.isEmpty" in SIDEBAR
+    "if !recentGames.isEmpty" not in SIDEBAR
+    and "@State private var gameCatalog: [MiniApp]" in SIDEBAR
     and 'categoryHeader(Tr("游戏"))' in SIDEBAR
     and "private var playedGamesPanel: some View" in SIDEBAR
     and "GameRecentStore.ids.compactMap" in SIDEBAR
-    and "ForEach(Array(recentGames.prefix(3)))" in SIDEBAR
+    and "let displayedGames = recentGames.isEmpty\n            ? Array(gameCatalog.prefix(3))\n            : Array(recentGames.prefix(3))"
+    in SIDEBAR
+    and "ForEach(displayedGames)" in SIDEBAR
     and "MiniAppArtwork(app: game, preferIcon: true" in SIDEBAR
     and "GameWebPage(game: game)" in SIDEBAR
     and "GamesPageView()" in SIDEBAR,
-    "frequently played games must appear in the sidebar and launch directly "
-    "from the shared recent-game store",
+    "the game category must stay visible with recent or recommended games and "
+    "launch directly from the shared catalog",
 )
 require(
     "if !musicLibrary.recents.isEmpty" in SIDEBAR

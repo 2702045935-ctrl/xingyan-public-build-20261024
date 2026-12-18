@@ -356,6 +356,8 @@ private struct AccountSidebarPanel: View {
     @State private var showMusic = false
     @State private var showMiniApps = false
     @State private var launchedGame: MiniApp?
+    @State private var gameCatalog: [MiniApp] =
+        API.shared.cachedMiniApps(kind: "game")
     @State private var recentGames: [MiniApp] = {
         let catalog = API.shared.cachedMiniApps(kind: "game")
         return GameRecentStore.ids.compactMap { id in
@@ -484,12 +486,10 @@ private struct AccountSidebarPanel: View {
             } else {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 0) {
-                    if !recentGames.isEmpty {
-                        categoryHeader(Tr("游戏")) {
-                            route { showGames = true }
-                        }
-                        playedGamesPanel
+                    categoryHeader(Tr("游戏")) {
+                        route { showGames = true }
                     }
+                    playedGamesPanel
 
                     if !musicLibrary.recents.isEmpty {
                         categoryHeader(Tr("音乐")) {
@@ -799,7 +799,10 @@ private struct AccountSidebarPanel: View {
     }
 
     private var playedGamesPanel: some View {
-        VStack(alignment: .leading, spacing: 13) {
+        let displayedGames = recentGames.isEmpty
+            ? Array(gameCatalog.prefix(3))
+            : Array(recentGames.prefix(3))
+        return VStack(alignment: .leading, spacing: 13) {
             Button {
                 route { showGames = true }
             } label: {
@@ -810,11 +813,15 @@ private struct AccountSidebarPanel: View {
                     )
 
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(Tr("常玩"))
+                        Text(recentGames.isEmpty
+                             ? Tr("热门游戏")
+                             : Tr("常玩"))
                             .font(pf(16, .semibold))
                             .foregroundStyle(primaryInk)
                         Text(recentGames.isEmpty
-                             ? Tr("探索游戏")
+                             ? (displayedGames.isEmpty
+                                ? Tr("探索游戏")
+                                : Tr("热门推荐"))
                              : "\(recentGames.count) " + Tr("款常玩"))
                             .font(pf(11))
                             .foregroundStyle(tertiaryInk)
@@ -828,7 +835,7 @@ private struct AccountSidebarPanel: View {
             }
             .buttonStyle(AccountSidebarPressStyle())
 
-            if recentGames.isEmpty {
+            if displayedGames.isEmpty {
                 Button {
                     route { showGames = true }
                 } label: {
@@ -848,10 +855,12 @@ private struct AccountSidebarPanel: View {
                 .buttonStyle(.plain)
             } else {
                 HStack(spacing: 8) {
-                    ForEach(Array(recentGames.prefix(3))) { game in
+                    ForEach(displayedGames) { game in
                         Button {
                             route {
                                 GameRecentStore.record(game.id)
+                                recentGames.removeAll { $0.id == game.id }
+                                recentGames.insert(game, at: 0)
                                 launchedGame = game
                             }
                         } label: {
@@ -1165,6 +1174,7 @@ private struct AccountSidebarPanel: View {
         if catalog.isEmpty {
             catalog = await API.shared.miniApps(kind: "game")
         }
+        gameCatalog = catalog
         let byID = Dictionary(
             catalog.map { ($0.id, $0) },
             uniquingKeysWith: { _, latest in latest }
