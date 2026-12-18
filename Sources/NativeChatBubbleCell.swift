@@ -72,6 +72,18 @@ struct NativeChatQuoteModel {
 final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     static let reuseIdentifier = "NativeChatBubbleCell"
     private static let mapCache = NSCache<NSString, UIImage>()
+    private static let mentionRegex = try? NSRegularExpression(
+        pattern: "@[^\\s，。！？；：、（）()\\[\\]【】{}<>《》\"'!?,;:]+"
+    )
+    private static let readableBodyParagraphStyle: NSParagraphStyle = {
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.lineSpacing = 2
+        paragraph.paragraphSpacing = ChatFeedMetrics.paragraphSpacing
+        paragraph.paragraphSpacingBefore = 0
+        paragraph.hyphenationFactor = 0
+        paragraph.lineBreakMode = .byWordWrapping
+        return paragraph
+    }()
 
     private let timeLabel = UILabel()
     private let timeMaterialView = UIVisualEffectView(effect: nil)
@@ -122,6 +134,20 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
 
     private var model: NativeChatBubbleModel?
     var selectionID: String { model?.id ?? "" }
+    private var bodyTextCache: NSAttributedString?
+    private var bodyTextCacheID = ""
+    private var bodyTextCacheTitle = ""
+    private var bodyTextCacheDark = false
+    private var bodyTextCacheMine = false
+    private var bodyTextCacheMentions = false
+    private var bodyTextCachePrimary: UIColor?
+    private var bodyTextCacheLink: UIColor?
+    private var bodyTextCacheFont: UIFont?
+    private var timeMaterialApplied = false
+    private var timeMaterialHidden = false
+    private var timeMaterialClear = false
+    private var timeMaterialDark = false
+    private var timeMaterialReduced = false
     private var imageToken = UUID()
     private var quoteImageToken = UUID()
     private var galleryToken = UUID()
@@ -380,9 +406,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         bodyTextView.showsVerticalScrollIndicator = false
         bodyTextView.dataDetectorTypes = [.link]
         bodyTextView.delegate = self
-        detailLabel.font = UIFontMetrics(forTextStyle: .caption1).scaledFont(
-            for: .systemFont(ofSize: 11.5, weight: .regular)
-        )
+        detailLabel.font = ChatFeedMetrics.detailFont
         detailLabel.adjustsFontForContentSizeCategory = true
         detailLabel.numberOfLines = 2
 
@@ -536,6 +560,15 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         imageView.image = nil
         bodyLabel.attributedText = nil
         bodyTextView.attributedText = nil
+        bodyTextCache = nil
+        bodyTextCacheID = ""
+        bodyTextCacheTitle = ""
+        bodyTextCacheDark = false
+        bodyTextCacheMine = false
+        bodyTextCacheMentions = false
+        bodyTextCachePrimary = nil
+        bodyTextCacheLink = nil
+        bodyTextCacheFont = nil
         onTap = nil
         onLongPress = nil
         onAvatarTap = nil
@@ -583,10 +616,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             quoteSenderLabel.font = ChatFeedMetrics.quoteSenderFont
             quoteTextLabel.font = ChatFeedMetrics.quoteBodyFont
             titleLabel.font = ChatFeedMetrics.bodyFont
-            detailLabel.font = UIFontMetrics(forTextStyle: .caption1)
-                .scaledFont(
-                    for: .systemFont(ofSize: 11.5, weight: .regular)
-                )
+            detailLabel.font = ChatFeedMetrics.detailFont
+            bodyTextCache = nil
+            bodyTextCacheID = ""
             setNeedsLayout()
         }
         if previousTraitCollection?.userInterfaceStyle
@@ -808,9 +840,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         detailLabel.text = model.detail
         titleLabel.font = ChatFeedMetrics.bodyFont
         titleLabel.numberOfLines = 0
-        detailLabel.font = UIFontMetrics(forTextStyle: .caption1).scaledFont(
-            for: .systemFont(ofSize: 11.5, weight: .regular)
-        )
+        detailLabel.font = ChatFeedMetrics.detailFont
         detailLabel.numberOfLines = 2
         switch model.style {
         case .text:
@@ -821,26 +851,52 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             let linkInk = ChatTheme.usesClearGlass
                 ? UIColor(hex: 0x0A0B0C)
                 : AdaptiveLinkColor.best(on: bubbleColor)
-            let usesLinkTextView = RichText.allowsInlineLinkDetection(
+            bodyTextView.dataDetectorTypes = RichText.allowsInlineLinkDetection(
                 model.title
-            )
-            bodyTextView.dataDetectorTypes = usesLinkTextView ? [.link] : []
-            let attributed = nativeBodyText(
-                model,
-                color: primary,
-                linkColor: linkInk
-            )
+            ) ? [.link] : []
+            let usesLinkTextView = bodyTextView.dataDetectorTypes.contains(.link)
+            let bodyFont = ChatFeedMetrics.bodyFont
+            let bodyCacheMatches = bodyTextCache != nil
+                && bodyTextCacheID == model.id
+                && bodyTextCacheTitle == model.title
+                && bodyTextCacheDark == dark
+                && bodyTextCacheMine == model.mine
+                && bodyTextCacheMentions == model.mentionsCurrentUser
+                && bodyTextCachePrimary?.isEqual(primary) == true
+                && bodyTextCacheLink?.isEqual(linkInk) == true
+                && bodyTextCacheFont?.isEqual(bodyFont) == true
+            let attributed: NSAttributedString
+            if bodyCacheMatches, let cached = bodyTextCache {
+                attributed = cached
+            } else {
+                attributed = nativeBodyText(
+                    model,
+                    color: primary,
+                    linkColor: linkInk
+                )
+                bodyTextCache = attributed
+                bodyTextCacheID = model.id
+                bodyTextCacheTitle = model.title
+                bodyTextCacheDark = dark
+                bodyTextCacheMine = model.mine
+                bodyTextCacheMentions = model.mentionsCurrentUser
+                bodyTextCachePrimary = primary
+                bodyTextCacheLink = linkInk
+                bodyTextCacheFont = bodyFont
+            }
             bodyLabel.isHidden = usesLinkTextView
             bodyTextView.isHidden = !usesLinkTextView
-            if usesLinkTextView {
-                bodyTextView.attributedText = attributed
-            } else {
-                bodyLabel.attributedText = attributed
+            if !bodyCacheMatches {
+                if usesLinkTextView {
+                    bodyTextView.attributedText = attributed
+                    bodyTextView.linkTextAttributes = [
+                        .foregroundColor: linkInk,
+                        .underlineStyle: NSUnderlineStyle.single.rawValue
+                    ]
+                } else {
+                    bodyLabel.attributedText = attributed
+                }
             }
-            bodyTextView.linkTextAttributes = [
-                .foregroundColor: linkInk,
-                .underlineStyle: NSUnderlineStyle.single.rawValue
-            ]
             if let quote = model.quote {
                 quoteContainer.isHidden = false
                 quoteContainer.backgroundColor = ChatTheme.usesClearGlass
@@ -1214,11 +1270,24 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         let clearGlass = ChatTheme.usesClearGlass
         let dark = clearGlass ? false : inputDark
         let reduced = UIAccessibility.isReduceTransparencyEnabled
+        let hidden = timeMaterialView.isHidden
         timeLabel.textColor = clearGlass
             ? UIColor(hex: 0x0A0B0C).withAlphaComponent(0.52)
             : .secondaryLabel
+        if timeMaterialApplied,
+           timeMaterialHidden == hidden,
+           timeMaterialClear == clearGlass,
+           timeMaterialDark == dark,
+           timeMaterialReduced == reduced {
+            return
+        }
+        timeMaterialApplied = true
+        timeMaterialHidden = hidden
+        timeMaterialClear = clearGlass
+        timeMaterialDark = dark
+        timeMaterialReduced = reduced
         timeMaterialView.overrideUserInterfaceStyle = dark ? .dark : .light
-        timeMaterialView.effect = (clearGlass || reduced)
+        timeMaterialView.effect = (hidden || clearGlass || reduced)
             ? nil
             : UIBlurEffect(style: dark
                 ? .systemUltraThinMaterialDark
@@ -2002,12 +2071,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         let bubbleSize: CGSize
         switch model.style {
         case .text:
-            let paragraph = NSMutableParagraphStyle()
-            paragraph.lineSpacing = 2
-            paragraph.paragraphSpacing = ChatFeedMetrics.paragraphSpacing
-            paragraph.paragraphSpacingBefore = 0
-            paragraph.hyphenationFactor = 0
-            paragraph.lineBreakMode = .byWordWrapping
+            let paragraph = Self.readableBodyParagraphStyle
             let rect = (model.title as NSString).boundingRect(
                 with: CGSize(
                     width: maxBubble
@@ -2171,32 +2235,28 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                                 linkColor: UIColor) -> NSAttributedString {
         let baseFont = ChatFeedMetrics.bodyFont
         let mentionFont = ChatFeedMetrics.bodyEmphasisFont
-        let monoFont = UIFontMetrics(forTextStyle: .body).scaledFont(
-            for: .monospacedSystemFont(ofSize: 15, weight: .regular)
-        )
-        let paragraph = NSMutableParagraphStyle()
-        paragraph.lineSpacing = 2
-        paragraph.paragraphSpacing = ChatFeedMetrics.paragraphSpacing
-        paragraph.paragraphSpacingBefore = 0
-        paragraph.hyphenationFactor = 0
-        paragraph.lineBreakMode = .byWordWrapping
+        let monoFont = ChatFeedMetrics.monoBodyFont
+        let paragraph = Self.readableBodyParagraphStyle
         let base: [NSAttributedString.Key: Any] = [
             .font: baseFont,
             .foregroundColor: color,
             .paragraphStyle: paragraph
         ]
+        let raw = model.title
+        let allowsInlineLinks = RichText.allowsInlineLinkDetection(raw)
+        if !raw.contains("@"),
+           !allowsInlineLinks,
+           !raw.contains("\n"),
+           !RichText.looksLikeCode(raw) {
+            return NSAttributedString(string: raw, attributes: base)
+        }
         let mentionColor = model.mentionsCurrentUser
             ? UIColor(ChatTheme.mentionMeOnMine)
             : linkColor
         let output = NSMutableAttributedString()
-        let lines = model.title.split(separator: "\n",
-                                      omittingEmptySubsequences: false)
-        let mentionRegex = try? NSRegularExpression(
-            pattern: "@[^\\s，。！？；：、（）()\\[\\]【】{}<>《》\"'!?,;:]+"
-        )
-        let allowsInlineLinks = RichText.allowsInlineLinkDetection(
-            model.title
-        )
+        let lines = raw.split(separator: "\n",
+                              omittingEmptySubsequences: false)
+        let mentionRegex = Self.mentionRegex
         let detector: NSDataDetector? = allowsInlineLinks
             ? try? NSDataDetector(
                 types: NSTextCheckingResult.CheckingType.link.rawValue
@@ -2217,17 +2277,20 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             } else {
                 let source = line as NSString
                 let lineRange = NSRange(location: 0, length: source.length)
-                mentionRegex?.enumerateMatches(
-                    in: line,
-                    options: [],
-                    range: lineRange
-                ) { result, _, _ in
-                    guard let range = result?.range else { return }
-                    attributed.addAttributes([
-                        .font: mentionFont,
-                        .foregroundColor: mentionColor,
-                        .backgroundColor: mentionColor.withAlphaComponent(0.10)
-                    ], range: range)
+                if line.contains("@") {
+                    mentionRegex?.enumerateMatches(
+                        in: line,
+                        options: [],
+                        range: lineRange
+                    ) { result, _, _ in
+                        guard let range = result?.range else { return }
+                        attributed.addAttributes([
+                            .font: mentionFont,
+                            .foregroundColor: mentionColor,
+                            .backgroundColor: mentionColor
+                                .withAlphaComponent(0.10)
+                        ], range: range)
+                    }
                 }
                 if allowsInlineLinks {
                     detector?.enumerateMatches(

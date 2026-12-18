@@ -32,7 +32,8 @@ require(
 require(
     '#wechat-tone' in ROW
     and "AvatarImageTone.enhanced(source)" in ROW
-    and "rawImage.map(AvatarImageTone.enhanced)" in ROW
+    and "NativeAvatarTonePipeline.shared.image(" in ROW
+    and "source: rawImage" in ROW
     and "ImageStore.shared.put(thumbnailKey, rawImage)" in ROW
     and "ImageStore.shared.put(toneKey, image)" in ROW,
     "native conversation and bubble avatars must be tone-enhanced once "

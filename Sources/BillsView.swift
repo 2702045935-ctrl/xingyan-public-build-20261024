@@ -3,8 +3,6 @@ import SwiftUI
 struct BillsView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
-    @ObservedObject private var realtime = Realtime.shared
-
     @State private var bills: [BillRecord] = []
     @State private var months: [String] = []
     @State private var summary: BillSummary?
@@ -158,7 +156,8 @@ struct BillsView: View {
         .sheet(item: $shareFile) { f in ShareSheet(items: [f.url]) }
         .task { await load("") }
 
-        .onChange(of: realtime.event) { ev in
+        .onReceive(Realtime.shared.$event) { ev in
+            guard ev.tick > 0 else { return }
             if ev.type == "transfer" || ev.type == "balance" { Task { await load(month) } }
         }
     }

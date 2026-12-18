@@ -6,7 +6,6 @@ struct AIWorkspaceView: View {
     @EnvironmentObject private var app: AppState
     @Environment(\.dismiss) private var dismiss
 
-    @ObservedObject private var realtime = Realtime.shared
     @AppStorage("bot.autoRead") private var autoRead = false
     @AppStorage("bot.voice") private var voiceID = ""
     @AppStorage("bot.rate") private var voiceRate = 0.5
@@ -88,7 +87,8 @@ struct AIWorkspaceView: View {
             await load()
             await poll()
         }
-        .onChange(of: realtime.event) { _ in
+        .onReceive(Realtime.shared.$event) { ev in
+            guard ev.tick > 0 else { return }
             guard chat != nil else { return }
             Task { await loadMessages(silent: true) }
         }

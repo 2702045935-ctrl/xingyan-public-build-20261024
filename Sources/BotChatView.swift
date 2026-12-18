@@ -9,7 +9,6 @@ struct BotChatView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
 
-    @ObservedObject private var realtime = Realtime.shared
     @AppStorage("bot.autoRead") private var autoRead = false
     @AppStorage("bot.voice") private var voiceID = ""
     @AppStorage("bot.rate") private var rate = 0.5
@@ -77,7 +76,8 @@ struct BotChatView: View {
                 await load()
             }
         }
-        .onChange(of: realtime.event) { _ in
+        .onReceive(Realtime.shared.$event) { ev in
+            guard ev.tick > 0 else { return }
             Task { await load() }
         }
         .sheet(isPresented: $showVoice) { BotVoiceSettingsView() }

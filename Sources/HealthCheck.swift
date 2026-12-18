@@ -5,7 +5,7 @@ import Darwin
 struct HealthCheckView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
-    @ObservedObject private var realtime = Realtime.shared
+    @ObservedObject private var realtime = RealtimeLinkState.shared
 
     struct Row: Identifiable {
         let id: String

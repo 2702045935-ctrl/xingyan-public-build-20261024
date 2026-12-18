@@ -91,7 +91,7 @@ require(
     and "static let onLightBubble = UIColor(hex: 0x001133)" in THEMES
     and "return lightContrast >= darkContrast ? onDarkBubble : onLightBubble" in THEMES
     and "AdaptiveLinkColor.best(on: resolved)" in CHAT
-    and "let linkInk = AdaptiveLinkColor.best(on: bubbleColor)" in BUBBLE
+    and ": AdaptiveLinkColor.best(on: bubbleColor)" in BUBBLE
     and "linkColor: linkInk" in BUBBLE
     and "bodyTextView.linkTextAttributes" in BUBBLE
     and ".underlineStyle: NSUnderlineStyle.single.rawValue" in BUBBLE,

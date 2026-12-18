@@ -107,6 +107,17 @@ require(
     "the liquid-glass theme must be achromatic and fully transparent while "
     "keeping black ink and its own clear fixed-light canvas",
 )
+require(
+    "static var allCases: [ChatAppearancePreset]" in THEME
+    and ".whatsapp," in THEME
+    and "raw == ChatAppearancePreset.liquidGlass.rawValue" in THEME
+    and "UserDefaults.standard.removeObject(forKey: storageKey)" in THEME
+    and "let offered = ChatAppearancePreset.allCases.contains(preset)" in THEME
+    and ".liquidGlass," not in THEME.split("static var allCases", 1)[1]
+        .split("]", 1)[0],
+    "liquid glass must stay out of the selectable theme list and old saved "
+    "selections must migrate safely to the default theme",
+)
 liquid_scene_start = SCENE.index("private func liquidGlassScene(size: CGSize)")
 liquid_scene_end = SCENE.index(
     "private func whatsappScene(size: CGSize)",
@@ -167,7 +178,8 @@ require(
 require(
     "bubbleSheenLayer" not in CELL
     and "bubbleView.layer.shadowOpacity = 0" in CELL
-    and "timeMaterialView.effect = (clearGlass || reduced)" in CELL
+    and "let hidden = timeMaterialView.isHidden" in CELL
+    and "timeMaterialView.effect = (hidden || clearGlass || reduced)" in CELL
     and "timeMaterialView.backgroundColor = clearGlass" in CELL
     and "kCIInputSaturationKey: 0.52" in SCENE
     and "CIVector(x: 0.52, y: 0, z: 0, w: 0)" in SCENE

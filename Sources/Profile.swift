@@ -326,7 +326,6 @@ private struct FriendRequestDateGroup: Identifiable {
 struct NewFriendsView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
-    @ObservedObject private var realtime = Realtime.shared
     @Environment(\.colorScheme) private var scheme
 
     @State private var incoming: [User] = []
@@ -486,7 +485,8 @@ struct NewFriendsView: View {
             }
         }
 
-        .onChange(of: realtime.event) { ev in
+        .onReceive(Realtime.shared.$event) { ev in
+            guard ev.tick > 0 else { return }
             if ev.type == "friend" { Task { await load() } }
         }
         .onChange(of: app.localOutgoingFriendRequests) { _ in
@@ -1110,8 +1110,6 @@ private struct SwipeDeleteFriendRow: View {
 struct AddFriendView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
-    @ObservedObject private var realtime = Realtime.shared
-
     @State private var keyword = ""
     @State private var results: [User] = []
     @State private var searching = false
@@ -1213,7 +1211,8 @@ struct AddFriendView: View {
                     + " https://aa.x8iu.com/download.html"
             ])
         }
-        .onChange(of: realtime.event) { ev in
+        .onReceive(Realtime.shared.$event) { ev in
+            guard ev.tick > 0 else { return }
             if ev.type == "friend" && !results.isEmpty { search() }
         }
         .onDisappear {
@@ -3420,8 +3419,6 @@ struct FaceGroupView: View {
 struct ServiceView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
-    @ObservedObject private var realtime = Realtime.shared
-
     @ObservedObject private var eyes = EyesStore.shared
 
     @State private var cfg: ServiceConfig?
@@ -3573,7 +3570,8 @@ struct ServiceView: View {
             if !eyes.loaded { await eyes.refresh() }
         }
 
-        .onChange(of: realtime.event) { ev in
+        .onReceive(Realtime.shared.$event) { ev in
+            guard ev.tick > 0 else { return }
             if ev.type == "transfer" || ev.type == "balance" { Task { await loadBills() } }
             if ev.type == "ui" { Task { await loadConfig() } }
         }

@@ -1112,6 +1112,48 @@ private final class NativeGroupSphereOverlayView: UIView {
     }
 }
 
+/// Visible bubbles often show the same sender avatar. Core Image tone
+/// adjustment is CPU-heavy, so coalesce work by stable cache key instead of
+/// launching duplicate jobs for every visible copy of the same avatar.
+private final class NativeAvatarTonePipeline {
+    static let shared = NativeAvatarTonePipeline()
+
+    private let lock = NSLock()
+    private var tasks: [String: Task<UIImage, Never>] = [:]
+
+    func image(cacheKey: String,
+               toneKey: String,
+               source: UIImage) async -> UIImage {
+        if let hit = ImageStore.shared.get(toneKey) {
+            return hit
+        }
+        let task: Task<UIImage, Never>
+        let ownsTask: Bool
+        lock.lock()
+        if let running = tasks[cacheKey] {
+            task = running
+            ownsTask = false
+        } else {
+            let started = Task.detached(priority: .utility) {
+                let image = AvatarImageTone.enhanced(source)
+                ImageStore.shared.put(toneKey, image)
+                return image
+            }
+            tasks[cacheKey] = started
+            task = started
+            ownsTask = true
+        }
+        lock.unlock()
+        let image = await task.value
+        if ownsTask {
+            lock.lock()
+            tasks.removeValue(forKey: cacheKey)
+            lock.unlock()
+        }
+        return image
+    }
+}
+
 final class NativeChatAvatarView: UIView {
     private let tileContainer = UIView()
     private let sphereOverlay = NativeGroupSphereOverlayView()
@@ -1483,10 +1525,11 @@ final class NativeChatAvatarView: UIView {
             ?? ImageStore.shared.get(path) {
             completion(source)
             Task {
-                let hit = await Task.detached(priority: .userInitiated) {
-                    AvatarImageTone.enhanced(source)
-                }.value
-                ImageStore.shared.put(toneKey, hit)
+                let hit = await NativeAvatarTonePipeline.shared.image(
+                    cacheKey: cacheKey,
+                    toneKey: toneKey,
+                    source: source
+                )
                 await MainActor.run { completion(hit) }
             }
             return
@@ -1515,19 +1558,20 @@ final class NativeChatAvatarView: UIView {
                 RemoteImage.downsampled(data, maxSide: 150)
                     ?? UIImage(data: data)
             }.value
-            let image = await Task.detached(priority: .userInitiated) {
-                rawImage.map(AvatarImageTone.enhanced)
-            }.value
             if let rawImage {
                 ImageStore.shared.put(thumbnailKey, rawImage)
-            }
-            if let image {
-                ImageStore.shared.put(toneKey, image)
                 Task.detached(priority: .background) {
                     ImageStore.shared.diskWrite(cacheKey, data)
                 }
+                let image = await NativeAvatarTonePipeline.shared.image(
+                    cacheKey: cacheKey,
+                    toneKey: toneKey,
+                    source: rawImage
+                )
+                await MainActor.run { completion(image) }
+            } else {
+                await MainActor.run { completion(nil) }
             }
-            await MainActor.run { completion(image) }
         }
     }
 }

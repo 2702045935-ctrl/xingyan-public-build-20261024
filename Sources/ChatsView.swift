@@ -1204,7 +1204,7 @@ struct ChatsView: View {
 
     @ObservedObject private var lang = LangStore.shared
     @ObservedObject private var musicPresence = MusicPresenceStore.shared
-    @ObservedObject private var realtime = Realtime.shared
+    @ObservedObject private var realtime = RealtimeLinkState.shared
     @ObservedObject private var officialAccounts = OfficialAccountStore.shared
 
     @ObservedObject private var eyes = EyesStore.shared
@@ -3509,7 +3509,7 @@ struct ChatsView: View {
 
     private func chatHeaderAction() {
         if chatHeaderState == .connecting || chatHeaderState == .offline {
-            realtime.retryNow()
+            Realtime.shared.retryNow()
         }
         Task { await refreshChats() }
     }
@@ -3739,8 +3739,11 @@ struct ChatsView: View {
                 headerFlashTask?.cancel()
                 headerFlashTask = nil
             }
-            .onChange(of: realtime.event) { event in
-                guard event.type == "transfer" || event.type == "balance" else { return }
+            .onReceive(Realtime.shared.$event) { event in
+                guard event.tick > 0,
+                      event.type == "transfer" || event.type == "balance" else {
+                    return
+                }
                 Task { await refreshPayOfficialPreview() }
             }
             .onChange(of: app.chats) { _ in

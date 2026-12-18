@@ -152,8 +152,6 @@ struct LiveRoomView: View {
     @State private var confirmExit = false
     @State private var hearts: [UUID] = []
 
-    @ObservedObject private var realtime = Realtime.shared
-
     var body: some View {
         ZStack {
 
@@ -214,7 +212,8 @@ struct LiveRoomView: View {
             Button(Tr("退出直播"), role: .destructive) { dismiss() }
             Button(Tr("继续观看"), role: .cancel) { }
         }
-        .onChange(of: realtime.event) { ev in
+        .onReceive(Realtime.shared.$event) { ev in
+            guard ev.tick > 0 else { return }
             guard ev.type == "live", ev.roomId == room.id else { return }
             switch ev.liveAction {
             case "danmaku":

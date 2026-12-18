@@ -3,8 +3,6 @@ import SwiftUI
 struct WalletView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
-    @ObservedObject private var realtime = Realtime.shared
-
     @State private var cfg: WalletConfig?
     @State private var showBills = false
     @State private var showCoin = false
@@ -120,7 +118,8 @@ struct WalletView: View {
             GestureLockView { openAfterLock(pendingAction, pendingLabel) }
         }
         .task { await load() }
-        .onChange(of: realtime.event) { ev in
+        .onReceive(Realtime.shared.$event) { ev in
+            guard ev.tick > 0 else { return }
             if ev.type == "transfer" || ev.type == "balance" || ev.type == "ui" { Task { await load() } }
         }
         }

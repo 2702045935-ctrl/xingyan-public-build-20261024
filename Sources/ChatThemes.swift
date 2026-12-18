@@ -20,6 +20,27 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    /// 液态玻璃因渲染开销下线；保留枚举值仅用于兼容旧配置，
+    /// 不会出现在主题列表或新选择中。
+    static var allCases: [ChatAppearancePreset] {
+        [
+            .whatsapp,
+            .aurora,
+            .porcelain,
+            .olive,
+            .champagne,
+            .midnight,
+            .rose,
+            .ocean,
+            .sage,
+            .lavender,
+            .sunset,
+            .graphite,
+            .mint,
+            .sand
+        ]
+    }
+
     var title: String {
         switch self {
         case .whatsapp: return Tr("黑白")
@@ -360,15 +381,24 @@ final class ChatThemeStore: ObservableObject {
     }
 
     private func loadPreset(_ chatId: String) -> ChatAppearancePreset {
-        let raw = UserDefaults.standard.string(forKey: key(chatId)) ?? ""
-        return ChatAppearancePreset(rawValue: raw) ?? .whatsapp
+        let storageKey = key(chatId)
+        let raw = UserDefaults.standard.string(forKey: storageKey) ?? ""
+        if raw == ChatAppearancePreset.liquidGlass.rawValue {
+            UserDefaults.standard.removeObject(forKey: storageKey)
+            return .whatsapp
+        }
+        return ChatAppearancePreset(rawValue: raw).flatMap {
+            ChatAppearancePreset.allCases.contains($0) ? $0 : nil
+        } ?? .whatsapp
     }
 
     func set(_ preset: ChatAppearancePreset, chatId: String = "") {
         let id = chatId.isEmpty ? activeChatId : chatId
-        UserDefaults.standard.set(preset.rawValue, forKey: key(id))
+        let offered = ChatAppearancePreset.allCases.contains(preset)
+            ? preset : .whatsapp
+        UserDefaults.standard.set(offered.rawValue, forKey: key(id))
         if id == activeChatId {
-            currentPreset = preset
+            currentPreset = offered
         }
         version &+= 1
     }

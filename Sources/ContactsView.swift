@@ -209,7 +209,7 @@ struct ContactsView: View {
 
     @State private var showSearch = false
     @State private var navScrolled: CGFloat = 0
-    @ObservedObject private var realtime = Realtime.shared
+    @ObservedObject private var realtime = RealtimeLinkState.shared
 
     @State private var starIds: [String] = []
     @State private var directory = ContactDirectorySnapshot()
@@ -792,7 +792,8 @@ private var funcs: [(String, String, Color, String)] {
             directoryBuildTask?.cancel()
         }
 
-        .onChange(of: realtime.event) { ev in
+        .onReceive(Realtime.shared.$event) { ev in
+            guard ev.tick > 0 else { return }
             if ev.type == "friend" || ev.type == "presence" || ev.type == "profile" || ev.user != nil {
                 Task { await app.loadContacts() }
             }

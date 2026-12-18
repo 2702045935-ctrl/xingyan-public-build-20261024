@@ -99,7 +99,7 @@ require(
 )
 require(
     "@State private var chatTypographyRevision = 0" in CHAT
-    and '"font:\\(AppFontPrefs.family):\\(String(format: "%.2f", AppFontPrefs.scale)):\\(chatTypographyRevision)"'
+    and '"font:\\(AppFontPrefs.family):\\(Int((AppFontPrefs.scale * 100).rounded())):\\(chatTypographyRevision)"'
     in CHAT
     and ".onReceive(NotificationCenter.default.publisher(for: .chrisUIPrefsChanged))"
     in CHAT

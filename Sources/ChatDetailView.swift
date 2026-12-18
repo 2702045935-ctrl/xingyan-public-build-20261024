@@ -147,12 +147,71 @@ enum ChatTheme {
 }
 
 enum ChatFeedMetrics {
+    private struct MetricKey: Hashable {
+        let category: String
+        let bold: Bool
+    }
+
+    private struct FontKey: Hashable {
+        let name: String
+        let metric: MetricKey
+    }
+
+    private static let metricLock = NSLock()
+    private static var fontCache: [FontKey: UIFont] = [:]
+    private static var typeScaleCache: [MetricKey: CGFloat] = [:]
+
+    private static func metricKey() -> MetricKey {
+        MetricKey(
+            category: UITraitCollection.current
+                .preferredContentSizeCategory.rawValue,
+            bold: UIAccessibility.isBoldTextEnabled
+        )
+    }
+
+    private static func cachedFont(_ name: String,
+                                   make: () -> UIFont) -> UIFont {
+        let key = FontKey(name: name, metric: metricKey())
+        metricLock.lock()
+        if let hit = fontCache[key] {
+            metricLock.unlock()
+            return hit
+        }
+        metricLock.unlock()
+        let font = make()
+        metricLock.lock()
+        fontCache[key] = font
+        if fontCache.count > 256 {
+            fontCache.removeAll(keepingCapacity: true)
+        }
+        metricLock.unlock()
+        return font
+    }
+
+    private static func bodyTypeScale() -> CGFloat {
+        let key = metricKey()
+        metricLock.lock()
+        if let hit = typeScaleCache[key] {
+            metricLock.unlock()
+            return hit
+        }
+        metricLock.unlock()
+        let scale = UIFontMetrics(forTextStyle: .body)
+            .scaledValue(for: 17) / 17
+        metricLock.lock()
+        typeScaleCache[key] = scale
+        if typeScaleCache.count > 64 {
+            typeScaleCache.removeAll(keepingCapacity: true)
+        }
+        metricLock.unlock()
+        return scale
+    }
+
     static var avatarSize: CGFloat { L.chatAvatar }
     static let avatarGap: CGFloat = 9
     static let outerInset: CGFloat = 16
     static var maxBubbleWidth: CGFloat {
-        let typeScale = UIFontMetrics(forTextStyle: .body)
-            .scaledValue(for: 17) / 17
+        let typeScale = bodyTypeScale()
         let requestedScale = min(
             1.18,
             max(1, max(typeScale, max(AppFontPrefs.scale, CareMode.scale)))
@@ -208,39 +267,67 @@ enum ChatFeedMetrics {
     static let paragraphSpacing: CGFloat = 5
 
     static var bodyFont: UIFont {
-        UIFontMetrics(forTextStyle: .body).scaledFont(
-            for: .systemFont(ofSize: 16, weight: .regular)
-        )
+        cachedFont("body") {
+            UIFontMetrics(forTextStyle: .body).scaledFont(
+                for: .systemFont(ofSize: 16, weight: .regular)
+            )
+        }
     }
 
     static var bodyEmphasisFont: UIFont {
-        UIFontMetrics(forTextStyle: .body).scaledFont(
-            for: .systemFont(ofSize: 16, weight: .semibold)
-        )
+        cachedFont("body-emphasis") {
+            UIFontMetrics(forTextStyle: .body).scaledFont(
+                for: .systemFont(ofSize: 16, weight: .semibold)
+            )
+        }
+    }
+
+    static var monoBodyFont: UIFont {
+        cachedFont("mono-body") {
+            UIFontMetrics(forTextStyle: .body).scaledFont(
+                for: .monospacedSystemFont(ofSize: 15, weight: .regular)
+            )
+        }
     }
 
     static var senderFont: UIFont {
-        UIFontMetrics(forTextStyle: .caption1).scaledFont(
-            for: .systemFont(ofSize: 12, weight: .medium)
-        )
+        cachedFont("sender") {
+            UIFontMetrics(forTextStyle: .caption1).scaledFont(
+                for: .systemFont(ofSize: 12, weight: .medium)
+            )
+        }
     }
 
     static var timeFont: UIFont {
-        UIFontMetrics(forTextStyle: .caption1).scaledFont(
-            for: .systemFont(ofSize: 12, weight: .medium)
-        )
+        cachedFont("time") {
+            UIFontMetrics(forTextStyle: .caption1).scaledFont(
+                for: .systemFont(ofSize: 12, weight: .medium)
+            )
+        }
     }
 
     static var quoteSenderFont: UIFont {
-        UIFontMetrics(forTextStyle: .caption1).scaledFont(
-            for: .systemFont(ofSize: 12, weight: .semibold)
-        )
+        cachedFont("quote-sender") {
+            UIFontMetrics(forTextStyle: .caption1).scaledFont(
+                for: .systemFont(ofSize: 12, weight: .semibold)
+            )
+        }
     }
 
     static var quoteBodyFont: UIFont {
-        UIFontMetrics(forTextStyle: .footnote).scaledFont(
-            for: .systemFont(ofSize: 12.5, weight: .regular)
-        )
+        cachedFont("quote-body") {
+            UIFontMetrics(forTextStyle: .footnote).scaledFont(
+                for: .systemFont(ofSize: 12.5, weight: .regular)
+            )
+        }
+    }
+
+    static var detailFont: UIFont {
+        cachedFont("detail") {
+            UIFontMetrics(forTextStyle: .caption1).scaledFont(
+                for: .systemFont(ofSize: 11.5, weight: .regular)
+            )
+        }
     }
 
     static var bodyParagraphStyle: NSParagraphStyle {
@@ -2836,7 +2923,7 @@ struct ChatDetailView: View {
     @State private var sendAfterFullComposer = false
     @StateObject private var composerBridge = ChatComposerBridge()
     private let recentPhotos = RecentPhotoStore.shared
-    @ObservedObject private var realtime = Realtime.shared
+    @ObservedObject private var realtime = RealtimeLinkState.shared
     @State private var lastRealtimeEventTick = 0
     @State private var stickerEffectPlayback: StickerEffectPlayback?
     @State private var patStarlightPlayback: PatStarlightPlayback?
@@ -5251,7 +5338,7 @@ struct ChatDetailView: View {
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 60_000_000_000)
                 if Task.isCancelled { break }
-                if !realtime.connected {
+                if !Realtime.shared.connected {
                     await load(initial: false)
                     await flushOutbox()
                 }
@@ -5299,8 +5386,9 @@ struct ChatDetailView: View {
                 Task { await flushOutbox() }
             }
         }
-        .onChange(of: realtime.event) { _ in
-            handleRealtimeEvent(realtime.event)
+        .onReceive(Realtime.shared.$event) { ev in
+            guard ev.tick > 0, ev.chatId == chat.id else { return }
+            handleRealtimeEvent(ev)
         }
 
         .onChange(of: messages) { _ in
@@ -5668,13 +5756,17 @@ struct ChatDetailView: View {
     private func nativeGroupSignature(_ item: NativeGroupItem) -> String {
         switch item.kind {
         case .message(let message):
+            let runStart = isRunStart(message)
+            let senderName = isGroup && message.senderId != myId
+                ? (runStart ? displayName(message) : "")
+                : ""
             return [
                 "message",
                 String(describing: message),
                 asrCache[message.id] ?? "",
                 "reaction:\(messageReactions[message.id] ?? "")",
                 selectMode ? "selection-mode" : "",
-                senderNameFor(message),
+                senderName,
                 senderAvatarFor(message),
                 deliveryState(for: message).accessibilityText,
                 voicePlayingID == message.id ? "voice-playing" : "",
@@ -5682,8 +5774,8 @@ struct ChatDetailView: View {
                 ChatTheme.preset.rawValue,
                 Lang.code,
                 "gap:\(gapAfter(message))",
-                isRunStart(message) ? "run-start" : "run-continued",
-                "font:\(AppFontPrefs.family):\(String(format: "%.2f", AppFontPrefs.scale)):\(chatTypographyRevision)",
+                runStart ? "run-start" : "run-continued",
+                "font:\(AppFontPrefs.family):\(Int((AppFontPrefs.scale * 100).rounded())):\(chatTypographyRevision)",
                 usesPlainDefaultChatChrome ? "plain" : "styled"
             ].joined(separator: "|")
         case .outbox(let pending):
@@ -5700,7 +5792,7 @@ struct ChatDetailView: View {
                 "gap:\(pendingGapAfter(pending))",
                 chatOffline ? "offline" : "online",
                 ChatTheme.preset.rawValue,
-                "font:\(AppFontPrefs.family):\(String(format: "%.2f", AppFontPrefs.scale)):\(chatTypographyRevision)"
+                "font:\(AppFontPrefs.family):\(Int((AppFontPrefs.scale * 100).rounded())):\(chatTypographyRevision)"
             ].joined(separator: "|")
         case .sendingVideo:
             return "sending-video:\(sendProgress):\(sendingPreviews.count):\(sendingPreview != nil):\(sendingVideoURL?.lastPathComponent ?? "")"

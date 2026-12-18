@@ -212,8 +212,6 @@ struct MeView: View {
 
     @State private var items: [DiscoverItem] = DiscoverItem.builtinMe
     @State private var loaded = false
-    @ObservedObject private var realtime = Realtime.shared
-
     @ObservedObject private var growth = GrowthStore.shared
 
     @ObservedObject private var member = MemberStore.shared
@@ -608,7 +606,8 @@ struct MeView: View {
             }
         }
 
-        .onChange(of: realtime.event) { ev in
+        .onReceive(Realtime.shared.$event) { ev in
+            guard ev.tick > 0 else { return }
             if ev.user != nil || ev.type == "profile" {
                 Task {
                     if let user = try? await API.shared.me() {

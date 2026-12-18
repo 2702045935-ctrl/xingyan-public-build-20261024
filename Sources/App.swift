@@ -4640,7 +4640,7 @@ struct SavedLoginConfirm: View {
 struct RootView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.scenePhase) private var scenePhase
-    @ObservedObject private var realtime = Realtime.shared
+    @ObservedObject private var realtime = RealtimeLinkState.shared
     @ObservedObject private var appFont = AppFontStore.shared
     /// 二级登录确认默认关闭；保留 SavedLoginConfirm，后续可通过该开关恢复。
     @AppStorage("chris.savedLoginConfirmEnabled") private var savedLoginConfirmEnabled = false
@@ -4769,7 +4769,8 @@ struct RootView: View {
                 Task { await app.syncRelationshipChanges() }
             }
         }
-        .onChange(of: realtime.event) { ev in
+        .onReceive(Realtime.shared.$event) { ev in
+            guard ev.tick > 0 else { return }
             if Realtime.isChatStateEvent(ev.type) {
                 // AppState 通过逐条事件入口消费这些类型，避免高频消息被
                 // SwiftUI 对单个 @Published 值的合并刷新吃掉。

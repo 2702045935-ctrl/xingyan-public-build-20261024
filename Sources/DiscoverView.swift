@@ -285,8 +285,6 @@ struct DiscoverView: View {
     @State private var showScan = false
     @State private var presentedWorldRoute: WorldPresentedRoute?
     @State private var navScrolled: CGFloat = 0
-    @ObservedObject private var realtime = Realtime.shared
-
     private var latestThumb: String {
         for m in app.moments {
             if let img = m.images?.first, !img.isEmpty { return img }
@@ -883,7 +881,8 @@ struct DiscoverView: View {
             }
         }
 
-        .onChange(of: realtime.event) { ev in
+        .onReceive(Realtime.shared.$event) { ev in
+            guard ev.tick > 0 else { return }
             if ev.type == "moment" {
                 if ev.action == "like", ev.userId == app.me?.id { return }
                 Task { await app.loadMoments() }
@@ -2727,7 +2726,6 @@ struct MomentsView: View {
 
     @State private var dragClock = MomentDragClock()
     @State private var scrollGateActive = false
-    @ObservedObject private var realtime = Realtime.shared
     @State private var expandedGroups: Set<String> = []
 
     @State private var foldRowsCache: [FoldRow] = []
@@ -3025,7 +3023,8 @@ struct MomentsView: View {
             await reload()
         }
 
-        .onChange(of: realtime.event) { event in
+        .onReceive(Realtime.shared.$event) { event in
+            guard event.tick > 0 else { return }
             if event.type == "profile", let user = event.user,
                user.id == target?.id {
                 liveTarget = user

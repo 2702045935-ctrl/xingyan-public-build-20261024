@@ -331,7 +331,7 @@ private struct AccountSidebarPanel: View {
     @EnvironmentObject private var app: AppState
     @Environment(\.colorScheme) private var scheme
     @ObservedObject private var lang = LangStore.shared
-    @ObservedObject private var realtime = Realtime.shared
+    @ObservedObject private var realtime = RealtimeLinkState.shared
     @ObservedObject private var musicLibrary = MusicLibrary.shared
     @ObservedObject private var musicPlayer = MusicPlayer.shared
     @ObservedObject private var chatBg = ChatBgStore.shared
@@ -704,7 +704,8 @@ private struct AccountSidebarPanel: View {
             guard active else { return }
             scheduleSocialRefresh(immediate: true)
         }
-        .onChange(of: realtime.event) { event in
+        .onReceive(Realtime.shared.$event) { event in
+            guard event.tick > 0 else { return }
             guard active else { return }
             switch event.type {
             case "social", "moment", "statusLike", "profile":

@@ -3,8 +3,6 @@ import SwiftUI
 struct BalancePageView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
-    @ObservedObject private var realtime = Realtime.shared
-
     @State private var cfg: BalancePageConfig?
     @State private var showBills = false
     @State private var showRecharge = false
@@ -66,7 +64,8 @@ struct BalancePageView: View {
             Text(faqAnswer ?? "")
         }
         .task { await load() }
-        .onChange(of: realtime.event) { ev in
+        .onReceive(Realtime.shared.$event) { ev in
+            guard ev.tick > 0 else { return }
             if ev.type == "balance" || ev.type == "transfer" || ev.type == "ui" { Task { await load() } }
         }
 
