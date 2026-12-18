@@ -1002,9 +1002,20 @@ async function main() {
 
     console.log('chat-actions: passed');
   } finally {
-    if (child && child.exitCode === null) child.kill();
-    await new Promise((resolve) => setTimeout(resolve, 150));
-    fs.rmSync(dataDir, { recursive: true, force: true });
+    if (child && child.exitCode === null) {
+      const exited = new Promise((resolve) => child.once('exit', resolve));
+      child.kill();
+      await Promise.race([
+        exited,
+        new Promise((resolve) => setTimeout(resolve, 1000))
+      ]);
+    }
+    fs.rmSync(dataDir, {
+      recursive: true,
+      force: true,
+      maxRetries: 8,
+      retryDelay: 100
+    });
   }
 }
 
