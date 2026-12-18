@@ -360,81 +360,85 @@ struct NativeTopGlassMask: View {
         Group {
             if messagesStyle {
                 if active {
-                    ZStack {
-                        if scheme == .dark {
-                            ZStack {
-                                if !reduceTransparency {
-                                    if dockMaterial {
-                                        NativeComposerFrostedMaterial()
-                                            .opacity(materialOpacity)
+                    if matchesBaseSurface {
+                        base
+                    } else {
+                        ZStack {
+                            if scheme == .dark {
+                                ZStack {
+                                    if !reduceTransparency {
+                                        if dockMaterial {
+                                            NativeComposerFrostedMaterial()
+                                                .opacity(materialOpacity)
+                                        } else {
+                                            NativeFrostedHeaderMaterial()
+                                                .opacity(materialOpacity)
+                                        }
+                                    }
+                                    if reduceTransparency {
+                                        base
+                                    } else if baseFrosted {
+                                        base.opacity(0.90)
+                                            .opacity(washOpacity)
                                     } else {
-                                        NativeFrostedHeaderMaterial()
-                                            .opacity(materialOpacity)
+                                        LinearGradient(
+                                            stops: [
+                                                .init(color: base.opacity(0.58),
+                                                      location: 0),
+                                                .init(color: base.opacity(0.24),
+                                                      location: 0.62),
+                                                .init(color: .clear, location: 1)
+                                            ],
+                                            startPoint: .top,
+                                            endPoint: .bottom
+                                        )
+                                        .opacity(washOpacity)
                                     }
                                 }
-                                if reduceTransparency {
-                                    base
-                                } else if baseFrosted {
-                                    base.opacity(0.90)
-                                        .opacity(washOpacity)
-                                } else {
-                                    LinearGradient(
-                                        stops: [
-                                            .init(color: base.opacity(0.58),
-                                                  location: 0),
-                                            .init(color: base.opacity(0.24),
-                                                  location: 0.62),
-                                            .init(color: .clear, location: 1)
-                                        ],
-                                        startPoint: .top,
-                                        endPoint: .bottom
-                                    )
-                                    .opacity(washOpacity)
+                            } else {
+                                Group {
+                                    if baseFrosted {
+                                        NativeFrostedHeaderMaterial()
+                                    } else {
+                                        NativeComposerFrostedMaterial()
+                                    }
                                 }
+                                .opacity(
+                                    reduceTransparency
+                                        ? 1
+                                        : (baseFrosted ? 1.0 : 0.78)
+                                            * materialOpacity
+                                )
                             }
-                        } else {
-                            Group {
-                                if baseFrosted {
-                                    NativeFrostedHeaderMaterial()
-                                } else {
-                                    NativeComposerFrostedMaterial()
-                                }
+                            if scheme != .dark && !reduceTransparency {
+                                LinearGradient(
+                                    stops: [
+                                        .init(
+                                            color: base.opacity(baseFrosted ? 0.72 : 0.10),
+                                            location: 0
+                                        ),
+                                        .init(
+                                            color: base.opacity(baseFrosted ? 0.44 : 0.04),
+                                            location: 0.62
+                                        ),
+                                        .init(
+                                            color: base.opacity(baseFrosted ? 0.16 : 0.015),
+                                            location: 0.86
+                                        ),
+                                        .init(color: .clear, location: 1)
+                                    ],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                                .opacity(washOpacity)
                             }
-                            .opacity(
-                                reduceTransparency
-                                    ? 1
-                                    : (baseFrosted ? 1.0 : 0.78)
-                                        * materialOpacity
-                            )
                         }
-                        if scheme != .dark && !reduceTransparency {
-                            LinearGradient(
-                                stops: [
-                                    .init(
-                                        color: base.opacity(baseFrosted ? 0.72 : 0.10),
-                                        location: 0
-                                    ),
-                                    .init(
-                                        color: base.opacity(baseFrosted ? 0.44 : 0.04),
-                                        location: 0.62
-                                    ),
-                                    .init(
-                                        color: base.opacity(baseFrosted ? 0.16 : 0.015),
-                                        location: 0.86
-                                    ),
-                                    .init(color: .clear, location: 1)
-                                ],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                            .opacity(washOpacity)
-                        }
-                    }
-                    .overlay(alignment: .bottom) {
-                        if baseFrosted {
-                            Rectangle()
-                                .fill(C.hairline.opacity(0.72))
-                                .frame(height: 0.5)
+                        .overlay(alignment: .bottom) {
+                            if baseFrosted {
+                                Rectangle()
+                                    .fill(C.hairline.opacity(0.72))
+                                    .frame(height: 0.5)
+                            }
                         }
                     }
                 } else {

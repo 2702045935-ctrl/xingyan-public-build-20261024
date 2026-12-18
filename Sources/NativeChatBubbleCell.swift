@@ -176,6 +176,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private var linkToken = UUID()
     private var mapToken = UUID()
     private var requestedImage = ""
+    private var imageRetryTask: Task<Void, Never>?
+    private var imageRetryCount = 0
+    private var imageLoadInFlight = false
     private var resolvedPatSurface = UIColor.clear
     private var resolvedPatBorder = UIColor.clear
     private var bubbleShowsGlass = false
@@ -578,6 +581,10 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         linkToken = UUID()
         mapToken = UUID()
         requestedImage = ""
+        imageRetryTask?.cancel()
+        imageRetryTask = nil
+        imageRetryCount = 0
+        imageLoadInFlight = false
         imageView.image = nil
         bodyLabel.attributedText = nil
         bodyTextView.attributedText = nil
@@ -2545,6 +2552,21 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         return false
     }
 
+    private enum ChatImageSource {
+        case shared
+        case sticker(animated: Bool)
+    }
+
+    private func resetImageLoad(dropImage: Bool = false) {
+        imageRetryTask?.cancel()
+        imageRetryTask = nil
+        imageRetryCount = 0
+        imageLoadInFlight = false
+        if dropImage {
+            imageView.image = nil
+        }
+    }
+
     private func loadImage(_ path: String) {
         if model?.sticker == true {
             loadSticker(path)
@@ -2552,37 +2574,116 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         }
         let key = ImageCacheKey.stablePath(path)
         guard !key.isEmpty else { return }
-        let token = UUID()
-        imageToken = token
         if requestedImage != key {
+            resetImageLoad()
+            imageToken = UUID()
             imageView.image = cachedChatThumbnail(for: key)
+            requestedImage = key
         }
-        requestedImage = key
         if let hit = ImageStore.shared.getBestAvailable(path) {
+            resetImageLoad()
+            imageToken = UUID()
             imageView.image = hit
             return
         }
         if imageView.image == nil {
             imageView.image = cachedChatThumbnail(for: key)
         }
-        Task {
-            var image = await ImageStore.shared.loadImage(
-                path,
-                maxSide: 720
-            )
-            if image == nil, !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 450_000_000)
-                image = await ImageStore.shared.loadImage(
-                    path,
-                    maxSide: 720
-                )
+        if imageLoadInFlight || imageRetryTask != nil { return }
+        if imageRetryCount > 0 { imageRetryCount = 0 }
+        startImageLoad(path: path, key: key, source: .shared)
+    }
+
+    private func startImageLoad(path: String,
+                                key: String,
+                                source: ChatImageSource) {
+        let token = UUID()
+        imageToken = token
+        imageLoadInFlight = true
+        Task { [weak self] in
+            let image: UIImage?
+            switch source {
+            case .shared:
+                image = await ImageStore.shared.loadImage(path, maxSide: 720)
+            case .sticker(let animated):
+                let cachedData = await Task.detached(priority: .utility) {
+                    StickerDiskCache.shared.data(for: path)
+                }.value
+                var decoded: UIImage?
+                if let cachedData {
+                    decoded = await StickerImageCache.decodeAsync(
+                        cachedData,
+                        animated: animated
+                    )
+                    if decoded == nil {
+                        await Task.detached(priority: .utility) {
+                            StickerDiskCache.shared.remove(for: path)
+                        }.value
+                    }
+                }
+                if decoded == nil,
+                   let url = API.shared.assetURL(path),
+                   let remote = try? await API.shared.assetData(url),
+                   let remoteImage = await StickerImageCache.decodeAsync(
+                       remote,
+                       animated: animated
+                   ) {
+                    decoded = remoteImage
+                    if !url.isFileURL {
+                        await Task.detached(priority: .utility) {
+                            StickerDiskCache.shared.store(remote, for: path)
+                        }.value
+                    }
+                }
+                image = decoded
             }
-            guard let image else { return }
             await MainActor.run {
-                guard self.imageToken == token,
+                guard let self,
+                      self.imageToken == token,
                       self.requestedImage == key else { return }
-                self.imageView.image = image
+                self.imageLoadInFlight = false
+                if let image {
+                    self.imageRetryTask?.cancel()
+                    self.imageRetryTask = nil
+                    self.imageRetryCount = 0
+                    if case .sticker(let animated) = source {
+                        StickerImageCache.shared.put(
+                            path,
+                            image,
+                            animated: animated
+                        )
+                    }
+                    self.imageView.image = image
+                } else {
+                    self.scheduleImageRetry(
+                        path: path,
+                        key: key,
+                        source: source,
+                        token: token
+                    )
+                }
             }
+        }
+    }
+
+    private func scheduleImageRetry(path: String,
+                                    key: String,
+                                    source: ChatImageSource,
+                                    token: UUID) {
+        guard imageRetryCount < 3 else { return }
+        imageRetryCount += 1
+        let delay = UInt64(1 << (imageRetryCount - 1)) * 900_000_000
+        imageRetryTask?.cancel()
+        imageRetryTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: delay)
+            guard let self else { return }
+            self.imageRetryTask = nil
+            guard !Task.isCancelled,
+                  self.imageToken == token,
+                  self.requestedImage == key,
+                  self.imageView.image == nil,
+                  self.window != nil else { return }
+            self.startImageLoad(path: path, key: key, source: source)
         }
     }
 
@@ -2745,31 +2846,31 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         guard !path.isEmpty else { return }
         let animated = path.lowercased().hasSuffix(".gif")
         if animated, let cached = StickerImageCache.shared.getAnimated(path) {
+            resetImageLoad()
+            imageToken = UUID()
+            requestedImage = path
             imageView.image = cached
             return
         }
         if !animated, let cached = StickerImageCache.shared.get(path) {
+            resetImageLoad()
+            imageToken = UUID()
+            requestedImage = path
             imageView.image = cached
             return
         }
-        let token = UUID()
-        imageToken = token
-        requestedImage = path
-        Task {
-            var data = StickerDiskCache.shared.data(for: path)
-            if data == nil, let url = API.shared.assetURL(path) {
-                data = try? await API.shared.assetData(url)
-                if !url.isFileURL, let data {
-                    StickerDiskCache.shared.store(data, for: path)
-                }
-            }
-            guard let data,
-                  let image = StickerImageCache.decode(data, animated: animated)
-            else { return }
-            StickerImageCache.shared.put(path, image, animated: animated)
-            guard imageToken == token, requestedImage == path else { return }
-            imageView.image = image
+        if requestedImage != path {
+            resetImageLoad(dropImage: true)
+            imageToken = UUID()
+            requestedImage = path
         }
+        if imageLoadInFlight || imageRetryTask != nil { return }
+        if imageRetryCount > 0 { imageRetryCount = 0 }
+        startImageLoad(
+            path: path,
+            key: path,
+            source: .sticker(animated: animated)
+        )
     }
 
     private func loadLinkPreview(_ raw: String) {

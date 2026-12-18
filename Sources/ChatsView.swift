@@ -3649,7 +3649,8 @@ struct ChatsView: View {
                                     active: chatTopScrolled > 0,
                                     base: chatsChromeFill,
                                     messagesStyle: true,
-                                    baseFrosted: true
+                                    baseFrosted: true,
+                                    matchesBaseSurface: !chatsIsDark
                                 )
                             }
                         }

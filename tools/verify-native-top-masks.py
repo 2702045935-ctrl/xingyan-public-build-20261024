@@ -31,13 +31,14 @@ require("struct NativeTopGlassMask" in NAV
         and "glassEffect(" not in NAV,
         "shared top mask must use native materials while media controls keep one system glass component")
 require("NativeGlassControlMaterial" in NAV
-        and "NativeMediaGlassSurface(shape: shape, interactive: interactive)" in NAV
+        and "NativeMediaGlassSurface(\n            shape: shape,\n            interactive: interactive"
+        in NAV
         and "shape\n            .fill(C.floatingSurface)" not in NAV,
         "controls must use the single native system glass source")
 require(
     "var base: Color = C.pageBg" in NAV
     and "var baseFrosted = false" in NAV
-        and "if !reduceTransparency {\n                                    if dockMaterial {" in NAV
+        and "if !reduceTransparency {\n                                        if dockMaterial {" in NAV
         and "base.opacity(0.90)" in NAV
         and "base.opacity(0.58)" in NAV
     and ".init(color: base.opacity(0.64), location: 0)" in NAV
@@ -48,11 +49,14 @@ require(
 require(
     "messagesStyle: true" in CHATS
     and "baseFrosted: true" in CHATS
-    and "base: chatsChromeFill" in CHATS,
-    "the conversation list must use its solid frosted page tint instead of the generic gradient",
+    and "base: chatsChromeFill" in CHATS
+    and "matchesBaseSurface: !chatsIsDark" in CHATS
+    and "if matchesBaseSurface {\n                        base" in NAV,
+    "the conversation list must keep dark frosted chrome while light mode "
+    "matches the row surface",
 )
 require(
-    "if baseFrosted {\n                                    NativeFrostedHeaderMaterial()"
+    "if baseFrosted {\n                                        NativeFrostedHeaderMaterial()"
     in NAV
     and "base.opacity(baseFrosted ? 0.72 : 0.10)" in NAV
     and "base.opacity(baseFrosted ? 0.44 : 0.04)" in NAV

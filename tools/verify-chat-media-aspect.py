@@ -77,6 +77,14 @@ require(
     "decode instead of competing or leaving an empty bubble",
 )
 require(
+    "private var imageRetryTask: Task<Void, Never>?" in BUBBLE
+    and "guard imageRetryCount < 3 else { return }" in BUBBLE
+    and "self.window != nil" in BUBBLE
+    and "StickerImageCache.decodeAsync(" in BUBBLE,
+    "visible chat images and stickers must retry failures with bounded "
+    "backoff and decode sticker assets off the main thread",
+)
+require(
     "python3 tools/verify-chat-media-aspect.py" in WORKFLOW,
     "chat media aspect regression must run in the iOS gate",
 )

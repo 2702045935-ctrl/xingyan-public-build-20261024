@@ -115,7 +115,7 @@ require(
         "            : ChatMediaBubbleSizing.size(for: size)" in CHAT
     and "imageView.contentMode = model.sticker ? .scaleAspectFit : .scaleAspectFill"
     in BUBBLE
-    and "StickerImageCache.decode(data, animated: animated)" in BUBBLE
+    and "StickerImageCache.decodeAsync(" in BUBBLE
     and "loadFileThumbnail(model.imagePath, name: model.title)" in BUBBLE
     and "QLThumbnailGenerator.Request(" in BUBBLE,
     "stickers and files must keep their dedicated native sizing and thumbnails",
