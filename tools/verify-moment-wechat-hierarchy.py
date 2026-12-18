@@ -57,6 +57,19 @@ require(
     "wrapping height instead of truncating to two rows or a view-all button",
 )
 require(
+    "private enum NativeMomentCommentGlyph" in CARD
+    and "static let image: UIImage? = render()" in CARD
+    and "let echo = UIBezierPath()" in CARD
+    and "context.setBlendMode(.clear)" in CARD
+    and "withAlphaComponent(0.055)" in CARD
+    and "let textLines = UIBezierPath()" in CARD
+    and "withAlphaComponent(0.74)" in CARD
+    and "commentConfig.image = NativeMomentCommentGlyph.image" in CARD
+    and 'commentConfig.image = UIImage(systemName: "bubble.right")' not in CARD,
+    "the comment action must use its own optical glyph instead of the "
+    "default SF Symbol bubble",
+)
+require(
     "python3 tools/verify-moment-wechat-hierarchy.py" in WORKFLOW,
     "WeChat moment hierarchy regression must run in the iOS gate",
 )

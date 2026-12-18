@@ -17,6 +17,114 @@ struct NativeMomentActions {
     var allowsMore = true
 }
 
+private enum NativeMomentCommentGlyph {
+    static let image: UIImage? = render()
+
+    private static func render() -> UIImage? {
+        let side: CGFloat = 21
+        let format = UIGraphicsImageRendererFormat.default()
+        format.opaque = false
+        format.scale = UIScreen.main.scale
+        format.preferredRange = .extended
+
+        let image = UIGraphicsImageRenderer(
+            size: CGSize(width: side, height: side),
+            format: format
+        ).image { renderer in
+            let context = renderer.cgContext
+            context.setAllowsAntialiasing(true)
+            context.setShouldAntialias(true)
+            context.saveGState()
+            context.scaleBy(
+                x: side / 24,
+                y: side / 24
+            )
+
+            // A restrained rear echo gives the comment glyph depth without
+            // adding color, shadows or a second visual language beside the heart.
+            let echo = UIBezierPath()
+            echo.move(to: CGPoint(x: 10.2, y: 2.3))
+            echo.addLine(to: CGPoint(x: 15.4, y: 2.3))
+            echo.addCurve(
+                to: CGPoint(x: 21.1, y: 8.0),
+                controlPoint1: CGPoint(x: 19.0, y: 2.3),
+                controlPoint2: CGPoint(x: 21.1, y: 4.6)
+            )
+            echo.addLine(to: CGPoint(x: 21.1, y: 11.2))
+            echo.addCurve(
+                to: CGPoint(x: 18.4, y: 15.2),
+                controlPoint1: CGPoint(x: 21.1, y: 13.4),
+                controlPoint2: CGPoint(x: 20.0, y: 14.6)
+            )
+            echo.lineWidth = 1.42
+            echo.lineCapStyle = .round
+            echo.lineJoinStyle = .round
+            UIColor.black.withAlphaComponent(0.42).setStroke()
+            echo.stroke()
+
+            let bubble = UIBezierPath()
+            bubble.move(to: CGPoint(x: 8.0, y: 4.3))
+            bubble.addLine(to: CGPoint(x: 14.7, y: 4.3))
+            bubble.addCurve(
+                to: CGPoint(x: 19.8, y: 9.4),
+                controlPoint1: CGPoint(x: 17.6, y: 4.3),
+                controlPoint2: CGPoint(x: 19.8, y: 6.5)
+            )
+            bubble.addLine(to: CGPoint(x: 19.8, y: 12.5))
+            bubble.addCurve(
+                to: CGPoint(x: 14.7, y: 17.6),
+                controlPoint1: CGPoint(x: 19.8, y: 15.4),
+                controlPoint2: CGPoint(x: 17.6, y: 17.6)
+            )
+            bubble.addLine(to: CGPoint(x: 10.0, y: 17.6))
+            bubble.addCurve(
+                to: CGPoint(x: 6.1, y: 20.4),
+                controlPoint1: CGPoint(x: 8.5, y: 17.6),
+                controlPoint2: CGPoint(x: 7.1, y: 19.0)
+            )
+            bubble.addLine(to: CGPoint(x: 6.0, y: 17.3))
+            bubble.addCurve(
+                to: CGPoint(x: 3.1, y: 12.6),
+                controlPoint1: CGPoint(x: 4.3, y: 17.0),
+                controlPoint2: CGPoint(x: 3.1, y: 15.2)
+            )
+            bubble.addLine(to: CGPoint(x: 3.1, y: 9.4))
+            bubble.addCurve(
+                to: CGPoint(x: 8.0, y: 4.3),
+                controlPoint1: CGPoint(x: 3.1, y: 6.5),
+                controlPoint2: CGPoint(x: 5.3, y: 4.3)
+            )
+            bubble.close()
+
+            // Knock the rear echo out beneath the front card, then add only a
+            // trace of translucent body tone so the outline feels dimensional.
+            context.setBlendMode(.clear)
+            bubble.fill()
+            context.setBlendMode(.normal)
+            UIColor.black.withAlphaComponent(0.055).setFill()
+            bubble.fill()
+
+            bubble.lineWidth = 1.82
+            bubble.lineCapStyle = .round
+            bubble.lineJoinStyle = .round
+            UIColor.black.setStroke()
+            bubble.stroke()
+
+            let textLines = UIBezierPath()
+            textLines.move(to: CGPoint(x: 7.0, y: 8.8))
+            textLines.addLine(to: CGPoint(x: 13.5, y: 8.8))
+            textLines.move(to: CGPoint(x: 7.0, y: 12.0))
+            textLines.addLine(to: CGPoint(x: 11.4, y: 12.0))
+            textLines.lineWidth = 1.48
+            textLines.lineCapStyle = .round
+            UIColor.black.withAlphaComponent(0.74).setStroke()
+            textLines.stroke()
+            context.restoreGState()
+        }
+        return image.withRenderingMode(.alwaysTemplate)
+    }
+}
+
 final class NativeMomentImageStore {
     static let shared = NativeMomentImageStore()
 
@@ -1944,12 +2052,10 @@ final class NativeMomentRowCell: UITableViewCell {
 
         let comments = moment.comments ?? []
         var commentConfig = UIButton.Configuration.plain()
-        commentConfig.image = UIImage(systemName: "bubble.right")
+        commentConfig.image = NativeMomentCommentGlyph.image
         commentConfig.baseForegroundColor = UIColor(C.label)
             .withAlphaComponent(0.94)
         commentConfig.contentInsets = .zero
-        commentConfig.preferredSymbolConfigurationForImage =
-            UIImage.SymbolConfiguration(pointSize: 15, weight: .medium)
         commentButton.configuration = commentConfig
 
         self.actions = actions
