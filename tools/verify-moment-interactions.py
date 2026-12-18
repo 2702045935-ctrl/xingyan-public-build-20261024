@@ -43,12 +43,15 @@ require(
     and "private func sendLike(" in CELL
     and "actions.like(moment, desired)" in CELL
     and "guard let self, self.likeGeneration == generation" in CELL
-    and "self.optimisticLiked = self.confirmedLiked" in CELL,
+    and "self.presentLike(\n                    self.confirmedLiked" in CELL,
     "feed likes need one in-flight mutation, a generation token and failure rollback",
 )
 require(
     "private func refreshLikePresentation(" in CELL
-    and "refreshLikePresentation(effective, actions: actions)" in LIKE_ACTION
+    and "presentLike(\n            desired,\n            from: base,\n            moment: moment,\n            actions: actions\n        )"
+    in LIKE_ACTION
+    and "private func presentLike(" in CELL
+    and "refreshLikePresentation(effective, actions: actions)" in CELL
     and "configureSocial(moment, actions: actions)" not in LIKE_ACTION
     and "CATransition" not in CELL
     and "let previousMomentID = moment?.id" in CELL

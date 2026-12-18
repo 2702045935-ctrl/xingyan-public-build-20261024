@@ -45,7 +45,8 @@ require(
     "without compressing the post content upward",
 )
 require(
-    "let effective = effectiveMoment(moment, liked: desired, actions: actions)"
+    "private func presentLike(" in CARD
+    and "if desired, !displayed {\n            actions.contentHeightChanged?(effective)\n            optimisticLiked = desired\n            configureActions(effective, actions: actions)\n            refreshLikePresentation(effective, actions: actions)"
     in CARD
     and "configureActions(effective, actions: actions)" in CARD
     and "refreshLikePresentation(effective, actions: actions)" in CARD
@@ -53,8 +54,8 @@ require(
     and "private func sendLike(" in CARD
     and "queuedLikeDesired = desired" in CARD
     and "self.confirmedLiked = desired" in CARD
-    and "self.optimisticLiked = self.confirmedLiked" in CARD
-    and "self.configureActions(restored, actions: actions)" in CARD,
+    and "self.presentLike(\n                    self.confirmedLiked,\n                    from: desired,\n                    moment: self.moment ?? moment,\n                    actions: actions\n                )"
+    in CARD,
     "liking must update the heart, avatars and summary immediately, serialize "
     "rapid taps and restore the confirmed state on failure",
 )

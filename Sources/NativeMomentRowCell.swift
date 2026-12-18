@@ -2209,6 +2209,31 @@ final class NativeMomentRowCell: UITableViewCell {
         return next
     }
 
+    /// Grow the table row before its new social content is installed. The
+    /// reverse order lets UIKit lay the taller content out inside the old
+    /// cell height for one frame, which reads as a vertical squeeze.
+    private func presentLike(_ desired: Bool,
+                             from displayed: Bool,
+                             moment: Moment,
+                             actions: NativeMomentActions) {
+        let effective = effectiveMoment(
+            moment,
+            liked: desired,
+            actions: actions
+        )
+        if desired, !displayed {
+            actions.contentHeightChanged?(effective)
+            optimisticLiked = desired
+            configureActions(effective, actions: actions)
+            refreshLikePresentation(effective, actions: actions)
+        } else {
+            optimisticLiked = desired
+            configureActions(effective, actions: actions)
+            refreshLikePresentation(effective, actions: actions)
+            actions.contentHeightChanged?(effective)
+        }
+    }
+
     private func likeSummary(_ likes: [MomentLike], moment: Moment) -> String {
         let names = likes.compactMap(\.nickname).filter { !$0.isEmpty }
         let count = likes.count
@@ -2330,10 +2355,12 @@ final class NativeMomentRowCell: UITableViewCell {
             likeHaptic.prepare()
             likeHaptic.impactOccurred()
         }
-        let effective = effectiveMoment(moment, liked: desired, actions: actions)
-        configureActions(effective, actions: actions)
-        refreshLikePresentation(effective, actions: actions)
-        actions.contentHeightChanged?(effective)
+        presentLike(
+            desired,
+            from: base,
+            moment: moment,
+            actions: actions
+        )
         if likeInFlight {
             queuedLikeDesired = desired
             return
@@ -2354,15 +2381,12 @@ final class NativeMomentRowCell: UITableViewCell {
             self.likeInFlight = false
             if error != nil {
                 self.queuedLikeDesired = nil
-                self.optimisticLiked = self.confirmedLiked
-                let restored = self.effectiveMoment(
-                    self.moment ?? moment,
-                    liked: self.confirmedLiked,
+                self.presentLike(
+                    self.confirmedLiked,
+                    from: desired,
+                    moment: self.moment ?? moment,
                     actions: actions
                 )
-                self.configureActions(restored, actions: actions)
-                self.refreshLikePresentation(restored, actions: actions)
-                actions.contentHeightChanged?(restored)
                 return
             }
             self.confirmedLiked = desired
