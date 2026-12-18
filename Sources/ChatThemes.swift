@@ -139,7 +139,7 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
 
     var other: Color {
         switch self {
-        case .whatsapp: return Color.dyn(0xF5F5F8, 0x242628)
+        case .whatsapp: return Color.dyn(0xFFFFFF, 0x222222)
         case .liquidGlass: return .clear
         case .aurora: return Color.dyn(0xFFFFFF, 0x172426)
         case .porcelain: return Color.dyn(0xFFFFFF, 0x2A3035)
@@ -218,15 +218,22 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
     }
 
     var otherInk: Color {
-        self == .liquidGlass
-            ? Color(hex: 0x0A0B0C)
-            : Color.dyn(0x17201C, 0xF2F6F3)
+        switch self {
+        case .liquidGlass: return Color(hex: 0x0A0B0C)
+        case .whatsapp: return Color.dyn(0x17191C, 0xEDF1EE)
+        default: return Color.dyn(0x17201C, 0xF2F6F3)
+        }
     }
 
     var otherSecondaryInk: Color {
-        self == .liquidGlass
-            ? Color(hex: 0x111315).opacity(0.68)
-            : Color.dyn(0x66706A, 0xB8C1BC)
+        switch self {
+        case .liquidGlass:
+            return Color(hex: 0x111315).opacity(0.68)
+        case .whatsapp:
+            return Color.dyn(0x666A71, 0xB0B3B8)
+        default:
+            return Color.dyn(0x66706A, 0xB8C1BC)
+        }
     }
 
     var panelInk: Color {
@@ -254,9 +261,11 @@ enum ChatAppearancePreset: String, CaseIterable, Identifiable {
     }
 
     var bubbleBorder: Color {
-        self == .liquidGlass
-            ? Color.white.opacity(0.66)
-            : Color.dyn(0x9AA59F, 0x8D9691)
+        switch self {
+        case .liquidGlass: return Color.white.opacity(0.66)
+        case .whatsapp: return Color.dyn(0x8E9198, 0xA0A3A8)
+        default: return Color.dyn(0x9AA59F, 0x8D9691)
+        }
     }
 
     var bubbleSheen: Color {

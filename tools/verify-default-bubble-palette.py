@@ -21,13 +21,19 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "case .whatsapp: return Color.dyn(0x2B5D88, 0x2B618C)" in THEMES
-    and "case .whatsapp: return Color.dyn(0xF5F5F8, 0x242628)" in THEMES,
-    "the default sent bubble must use restrained ink blue with the graphite reply bubble",
+    and "case .whatsapp: return Color.dyn(0xFFFFFF, 0x222222)" in THEMES
+    and "case .whatsapp: return Color.dyn(0x17191C, 0xEDF1EE)" in THEMES
+    and "return Color.dyn(0x666A71, 0xB0B3B8)" in THEMES
+    and "case .whatsapp: return Color.dyn(0x8E9198, 0xA0A3A8)" in THEMES,
+    "the default sent bubble must stay ink blue while the reply bubble uses "
+    "a clean neutral white surface and border",
 )
 require(
     'UIConfig.color("bubbleMineColor", 0x2B5D88, 0x2B618C)' in CORE
-    and 'UIConfig.fixedDark("bubbleOtherColor", 0xF5F5F8, 0x242628)' in CORE,
-    "legacy bubble fallbacks must match the selected default preset",
+    and "C.bubbleOther" not in CHAT
+    and "C.bubbleOther" not in NATIVE_BUBBLE,
+    "live bubbles must consume the selected theme preset instead of an "
+    "unused legacy reply fallback",
 )
 require(
     "var mineInk: Color" in THEMES
