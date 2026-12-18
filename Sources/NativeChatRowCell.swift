@@ -42,11 +42,11 @@ enum NativeChatRowMetrics {
     }
 
     static var titleFont: UIFont {
-        font(titleFontSize, weight: .medium, textStyle: .headline)
+        font(titleFontSize, weight: .regular, textStyle: .headline)
     }
 
     static var titleEmphasisFont: UIFont {
-        font(titleFontSize, weight: .semibold, textStyle: .headline)
+        font(titleFontSize, weight: .medium, textStyle: .headline)
     }
 
     static var previewFont: UIFont {
@@ -416,9 +416,9 @@ final class NativeChatRowCell: UITableViewCell {
             previewFont: NativeChatRowMetrics.previewFont
         )
         titleLabel.layer.shadowColor = UIColor.black.cgColor
-        titleLabel.layer.shadowOpacity = configuration.isLight ? 0 : 0.22
-        titleLabel.layer.shadowRadius = 0.45
-        titleLabel.layer.shadowOffset = CGSize(width: 0, height: 0.5)
+        titleLabel.layer.shadowOpacity = configuration.isLight ? 0.055 : 0.28
+        titleLabel.layer.shadowRadius = 0.55
+        titleLabel.layer.shadowOffset = CGSize(width: 0, height: 0.6)
         titleLabel.layer.masksToBounds = false
         officialBadge.isHidden = !configuration.showsOfficialMark
         previewLabel.font = NativeChatRowMetrics.previewFont

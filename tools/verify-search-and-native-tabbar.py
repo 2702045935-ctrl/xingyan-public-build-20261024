@@ -118,7 +118,8 @@ require(
 )
 require(
     "configuration.isLight ? .medium : .regular" in ROW
-    and "titleLabel.layer.shadowOpacity = configuration.isLight ? 0 : 0.22" in ROW
+    and "titleLabel.layer.shadowOpacity = configuration.isLight ? 0.055 : 0.28"
+    in ROW
     and "UIColor(hex: 0xFAFAFC)" in CHATS,
     "only dark conversation names may use the lighter optical weight",
 )

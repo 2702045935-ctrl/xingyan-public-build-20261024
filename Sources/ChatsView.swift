@@ -460,10 +460,15 @@ struct ChatRow: View, Equatable {
             Text(displayTitle)
                 .font(NativeChatRowMetrics.swiftFont(
                     NativeChatRowMetrics.titleFontSize,
-                    weight: .medium,
+                    weight: .regular,
                     textStyle: .headline
                 ))
                 .foregroundStyle(ChatListVisual.ink)
+                .shadow(
+                    color: Color.black.opacity(chatsIsDark ? 0.28 : 0.055),
+                    radius: 0.55,
+                    y: 0.6
+                )
                 .lineLimit(1)
                 .truncationMode(.tail)
 
@@ -2595,18 +2600,18 @@ struct ChatsView: View {
                         Text(officialRowName)
                             .font(NativeChatRowMetrics.swiftFont(
                                 NativeChatRowMetrics.titleFontSize,
-                                weight: .semibold,
+                                weight: .medium,
                                 textStyle: .headline
                             ))
                             .foregroundStyle(
                                 chatsIsDark ? Color(hex: 0xFAFAFC) : ChatListVisual.ink
                             )
                             .shadow(
-                                color: chatsIsDark
-                                    ? Color.black.opacity(0.22)
-                                    : Color.clear,
-                                radius: 0.45,
-                                y: 0.5
+                                color: Color.black.opacity(
+                                    chatsIsDark ? 0.28 : 0.055
+                                ),
+                                radius: 0.55,
+                                y: 0.6
                             )
                             .lineLimit(1)
                     } subtitle: {
@@ -2710,10 +2715,17 @@ struct ChatsView: View {
                     Text(Tr("订阅号消息"))
                         .font(NativeChatRowMetrics.swiftFont(
                             NativeChatRowMetrics.titleFontSize,
-                            weight: .semibold,
+                            weight: .medium,
                             textStyle: .headline
                         ))
                         .foregroundStyle(ChatListVisual.ink)
+                        .shadow(
+                            color: Color.black.opacity(
+                                chatsIsDark ? 0.28 : 0.055
+                            ),
+                            radius: 0.55,
+                            y: 0.6
+                        )
                         .lineLimit(1)
                 } subtitle: {
                     Text("\(officialAccounts.digestAccounts.count) "
@@ -2858,10 +2870,17 @@ struct ChatsView: View {
                             Text(payOfficialRowName)
                                 .font(NativeChatRowMetrics.swiftFont(
                                     NativeChatRowMetrics.titleFontSize,
-                                    weight: .semibold,
+                                    weight: .medium,
                                     textStyle: .headline
                                 ))
                                 .foregroundStyle(ChatListVisual.ink)
+                                .shadow(
+                                    color: Color.black.opacity(
+                                        chatsIsDark ? 0.28 : 0.055
+                                    ),
+                                    radius: 0.55,
+                                    y: 0.6
+                                )
                                 .lineLimit(1)
                             Image(systemName: "checkmark.seal.fill")
                                 .font(.system(size: 11, weight: .semibold))
@@ -2971,10 +2990,17 @@ struct ChatsView: View {
                         Text(weatherRowName)
                             .font(NativeChatRowMetrics.swiftFont(
                                 NativeChatRowMetrics.titleFontSize,
-                                weight: .semibold,
+                                weight: .medium,
                                 textStyle: .headline
                             ))
                             .foregroundStyle(ChatListVisual.ink)
+                            .shadow(
+                                color: Color.black.opacity(
+                                    chatsIsDark ? 0.28 : 0.055
+                                ),
+                                radius: 0.55,
+                                y: 0.6
+                            )
                             .lineLimit(1)
                     } subtitle: {
                         Text(weatherRowSubtitle)
