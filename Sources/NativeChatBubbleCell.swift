@@ -232,7 +232,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         quoteContainer.addSubview(quoteImageView)
         imageView.contentMode = .scaleAspectFill
         imageView.clipsToBounds = true
-        imageView.layer.cornerRadius = ChatFeedMetrics.bubbleRadius
+        imageView.layer.cornerRadius = 18
         imageView.layer.cornerCurve = .continuous
         imageView.backgroundColor = .tertiarySystemFill
         galleryViews.forEach {
@@ -268,7 +268,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
 
         mediaShade.isUserInteractionEnabled = false
         mediaShade.clipsToBounds = true
-        mediaShade.layer.cornerRadius = ChatFeedMetrics.bubbleRadius
+        mediaShade.layer.cornerRadius = 18
         mediaShade.layer.cornerCurve = .continuous
         mediaGradient.colors = [
             UIColor.clear.cgColor,
@@ -290,7 +290,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             view.isUserInteractionEnabled = false
             view.isHidden = true
             view.clipsToBounds = true
-            view.layer.cornerRadius = ChatFeedMetrics.bubbleRadius
+            view.layer.cornerRadius = 16
             view.layer.cornerCurve = .continuous
             view.layer.borderWidth = 0.6
             view.layer.borderColor = UIColor.white.withAlphaComponent(
@@ -775,8 +775,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             : (model.asrBusy ? .secondaryLabel : .label)
         asrLabel.isHidden = asrLabel.text?.isEmpty != false
         imageView.contentMode = model.sticker ? .scaleAspectFit : .scaleAspectFill
-        imageView.layer.cornerRadius = model.sticker
-            ? 0 : ChatFeedMetrics.bubbleRadius
+        imageView.layer.cornerRadius = model.sticker ? 0 : 12
         imageView.backgroundColor = model.sticker ? .clear : .tertiarySystemFill
         bubbleView.layer.shadowColor = UIColor.black.cgColor
         bubbleView.layer.shadowOpacity = 0
@@ -1372,7 +1371,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             break
         case .media:
             imageView.frame = bubbleView.bounds
-            imageView.layer.cornerRadius = ChatFeedMetrics.bubbleRadius
+            imageView.layer.cornerRadius = 16
             imageView.layer.cornerCurve = .continuous
             imageView.layer.borderWidth = 0
             if model.galleryPaths.count > 1 {
@@ -1400,7 +1399,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 )
             }
             mediaShade.frame = bubbleView.bounds
-            mediaShade.layer.cornerRadius = ChatFeedMetrics.bubbleRadius
+            mediaShade.layer.cornerRadius = 18
             mediaGradient.frame = mediaShade.bounds
             if !liveBadge.isHidden {
                 liveBadge.frame = CGRect(

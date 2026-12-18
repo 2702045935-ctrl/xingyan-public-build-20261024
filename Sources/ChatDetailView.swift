@@ -186,8 +186,8 @@ enum ChatFeedMetrics {
     static let textHorizontalPadding: CGFloat = 13
     static let textVerticalPadding: CGFloat = 10
     static let minimumBubbleHeight: CGFloat = 41
-    static let bubbleRadius: CGFloat = 8
-    static let compactBubbleRadius: CGFloat = 8
+    static let bubbleRadius: CGFloat = 18
+    static let compactBubbleRadius: CGFloat = 16
     static let bubbleContentInset: CGFloat = 13
     static let quoteHorizontalPadding: CGFloat = 10
     static let quoteTrailingPadding: CGFloat = 8
