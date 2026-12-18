@@ -123,7 +123,9 @@ REFRESH = NATIVE.split("private func refreshVisibleRows(ids:", 1)[1].split(
 require(
     "refreshVisibleRows(ids: Set(reload))" in NATIVE
     and "snapshot.reloadItems(reload)" not in NATIVE
-    and "if animated { applyCompletion() }" in NATIVE
+    and "dataSource.apply(snapshot, animatingDifferences: animated) {\n"
+        "                    applyCompletion()\n"
+        "                }" in NATIVE
     and "layoutIfNeeded" not in REFRESH
     and "setContentOffset" not in REFRESH,
     "content-only row updates must reconfigure in place without forced table layout or offset writes",

@@ -382,10 +382,10 @@ private func normalizedChatParagraphs(_ raw: String) -> String {
     var output: [String] = []
     var previousBlank = false
     for line in lines {
-        let value = String(line)
-            .replacingOccurrences(of: #"[ \t]+$"#,
-                                  with: "",
-                                  options: .regularExpression)
+        var value = String(line)
+        while let last = value.last, last == " " || last == "\t" {
+            value.removeLast()
+        }
         let blank = value.trimmingCharacters(
             in: .whitespacesAndNewlines
         ).isEmpty
@@ -6096,8 +6096,15 @@ struct ChatDetailView: View {
         }
     }
 
+    private static let payloadMessageKinds: Set<String> = [
+        "images", "video", "audio", "file", "location", "transfer",
+        "redpacket", "gift", "card", "music", "mall", "announce",
+        "note", "oa", "sysnotice", "miniapp"
+    ]
+
     private func nativeBubbleModel(_ message: Message) -> NativeChatBubbleModel {
         let mine = mineFor(message)
+        let kind = message.kindName
         let sender = (isGroup && !mine) ? senderNameFor(message) : ""
         let senderLevel = mine
             ? GrowthStore.shared.shownLevel
@@ -6153,12 +6160,12 @@ struct ChatDetailView: View {
                 : Tr("点按回拨")
             return model
         }
-        if message.kindName == "pat" {
+        if kind == "pat" {
             model.style = .pat
             model.title = message.patText(myId: myId)
             return model
         }
-        if message.kindName == "system" {
+        if kind == "system" {
             model.style = .system
             model.title = nativeReadableText(message.body,
                                              fallback: Tr("系统消息"))
@@ -6166,7 +6173,7 @@ struct ChatDetailView: View {
         }
 
         if let snapshot = ChatRecordSnapshot.compatible(
-            kind: message.kindName,
+            kind: kind,
             content: message.body
         ) {
             model.style = .card
@@ -6184,7 +6191,7 @@ struct ChatDetailView: View {
         let trimmedBody = message.body.trimmingCharacters(
             in: .whitespacesAndNewlines
         )
-        if message.kindName == "text",
+        if kind == "text",
            message.quote == nil,
            XingyanEmojiArtwork.isClassic(trimmedBody) {
             model.style = .media
@@ -6198,8 +6205,9 @@ struct ChatDetailView: View {
             return model
         }
 
-        let object = nativePayload(message.body)
-        switch message.kindName {
+        let object: [String: Any] = Self.payloadMessageKinds.contains(kind)
+            ? nativePayload(message.body) : [:]
+        switch kind {
         case "sticker":
             model.style = .media
             model.imagePath = message.body.trimmingCharacters(
@@ -6355,7 +6363,7 @@ struct ChatDetailView: View {
             }
         case "announce", "note", "oa", "sysnotice":
             model.style = .card
-            model.symbol = message.kindName == "oa"
+            model.symbol = kind == "oa"
                 ? "newspaper.fill" : "megaphone.fill"
             model.title = (object["title"] as? String)
                 ?? (object["name"] as? String) ?? Tr("消息")
@@ -6771,6 +6779,14 @@ struct ChatDetailView: View {
     }
 
     private func nativeAllWebURLs(_ raw: String) -> [URL] {
+        let lower = raw.lowercased()
+        guard lower.contains("http://")
+                || lower.contains("https://")
+                || lower.contains("www.")
+                || lower.contains(".")
+                || lower.contains("\"url\"")
+                || lower.contains("\"link\"")
+                || lower.contains("\"href\"") else { return [] }
         let object = nativePayload(raw)
         let direct = ["url", "link", "href"].compactMap { key -> URL? in
             guard let value = object[key] as? String else { return nil }

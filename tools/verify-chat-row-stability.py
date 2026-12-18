@@ -64,6 +64,16 @@ require(
     and "private func refreshVisibleRows(ids: Set<Item.ID>)" in LIST
     and "private func restoreViewport(" in LIST
     and "UIView.performWithoutAnimation" in LIST
+    and "dataSource.apply(snapshot, animatingDifferences: animated) {\n"
+        "                    applyCompletion()\n"
+        "                }" in LIST
+    and "scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {\n"
+        "            endRequestInFlight = false\n"
+        "            startRequestInFlight = false\n"
+        "            DispatchQueue.main.async { [weak self] in\n"
+        "                self?.flushPendingItems()\n"
+        "            }\n"
+        "        }" in LIST
     and "titleRowHeightConstraint?.constant = NativeChatRowMetrics.titleRowHeight" in CELL
     and "let resolvedTitleFont = titleLabel.font ?? NativeChatRowMetrics.titleFont" in CELL
     and "titleFont: resolvedTitleFont" in CELL

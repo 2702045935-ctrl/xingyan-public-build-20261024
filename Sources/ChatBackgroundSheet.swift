@@ -276,11 +276,7 @@ struct ChatBackgroundSheet: View {
     }
 
     var body: some View {
-        if inChat || modal {
-            premiumBody
-        } else {
-            standardBody
-        }
+        standardBody
     }
 
     private var standardBody: some View {
@@ -297,49 +293,6 @@ struct ChatBackgroundSheet: View {
 
             Section {
                 wallpaperChoiceRow(
-                    symbol: "photo.on.rectangle.angled",
-                    tint: .accentColor,
-                    title: Tr("默认壁纸"),
-                    subtitle: Tr("星言全景壁纸，上下连续"),
-                    selected: usingDefaultWallpaper
-                ) {
-                    pick(defaultWallpaperPath.isEmpty
-                         ? "auto"
-                         : defaultWallpaperPath)
-                }
-                .listRowInsets(EdgeInsets())
-
-                if inChat {
-                    wallpaperChoiceRow(
-                        symbol: "arrow.triangle.2.circlepath",
-                        tint: .secondary,
-                        title: Tr("使用全局背景"),
-                        subtitle: Tr("跟随聊天背景设置自动变化"),
-                        selected: current == "auto"
-                    ) {
-                        pick("auto")
-                    }
-                    .listRowInsets(EdgeInsets())
-                }
-            } header: {
-                Text(Tr("当前壁纸"))
-            }
-
-            Section {
-                HStack(spacing: 12) {
-                    ForEach(shownPresets, id: \.path) { item in
-                        wallpaperSwatch(item)
-                    }
-                }
-                .padding(.vertical, 2)
-            } header: {
-                Text(Tr("纯色"))
-            } footer: {
-                Text(Tr("纯色壁纸始终可用，并会跟随深浅模式使用相应层级。"))
-            }
-
-            Section {
-                wallpaperChoiceRow(
                     symbol: "photo.badge.plus",
                     tint: .accentColor,
                     title: Tr("从相册选择"),
@@ -349,11 +302,69 @@ struct ChatBackgroundSheet: View {
                 ) {
                     picking = true
                 }
-                .listRowInsets(EdgeInsets())
+
+                wallpaperChoiceRow(
+                    symbol: "photo.on.rectangle.angled",
+                    tint: .accentColor,
+                    title: Tr("默认壁纸"),
+                    subtitle: Tr("星言全景壁纸"),
+                    selected: usingDefaultWallpaper
+                ) {
+                    pick(defaultWallpaperPath.isEmpty
+                         ? "auto"
+                         : defaultWallpaperPath)
+                }
+
+                if inChat {
+                    wallpaperChoiceRow(
+                        symbol: "arrow.triangle.2.circlepath",
+                        tint: .secondary,
+                        title: Tr("使用全局背景"),
+                        subtitle: Tr("跟随全局设置变化"),
+                        selected: current == "auto"
+                    ) {
+                        pick("auto")
+                    }
+                }
             } header: {
-                Text(Tr("自定义"))
+                Text(Tr("壁纸"))
+            }
+
+            Section {
+                HStack(spacing: 18) {
+                    ForEach(shownPresets, id: \.path) { item in
+                        wallpaperSwatch(item)
+                    }
+                }
+                .padding(.vertical, 4)
+            } header: {
+                Text(Tr("纯色"))
             } footer: {
-                Text(Tr("相册壁纸会保留完整全景；深色模式使用同一张壁纸的自然黑模糊。"))
+                Text(Tr("纯色壁纸始终可用，并会跟随深浅模式使用相应层级。"))
+            }
+
+            Section {
+                Picker(
+                    Tr("壁纸效果"),
+                    selection: Binding(
+                        get: { selectedEffect },
+                        set: { effect in
+                            UISelectionFeedbackGenerator().selectionChanged()
+                            store.setEffect(effect, chatId: chatId)
+                        }
+                    )
+                ) {
+                    ForEach(ChatBackgroundEffect.allCases) { effect in
+                        Label(Tr(effect.title), systemImage: effect.symbol)
+                            .tag(effect)
+                    }
+                }
+                .pickerStyle(.menu)
+                .disabled(busy)
+            } header: {
+                Text(Tr("显示效果"))
+            } footer: {
+                Text(Tr("“自动”会保留原图，由聊天控件自适应对比。"))
             }
 
             if busy {
@@ -367,7 +378,7 @@ struct ChatBackgroundSheet: View {
             }
         }
         .listStyle(.insetGrouped)
-        .navigationTitle(Tr(inChat ? "选择背景图" : "聊天背景"))
+        .navigationTitle(Tr(inChat || modal ? "更换壁纸" : "聊天背景"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if modal {
@@ -928,9 +939,9 @@ struct ChatBackgroundSheet: View {
                 Image(systemName: symbol)
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(.white)
-                    .frame(width: 34, height: 34)
+                    .frame(width: 32, height: 32)
                     .background(
-                        RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
                             .fill(tint)
                     )
 
@@ -956,8 +967,8 @@ struct ChatBackgroundSheet: View {
                         .foregroundStyle(.tertiary)
                 }
             }
-            .padding(.horizontal, 14)
-            .frame(minHeight: 62)
+            .padding(.vertical, 4)
+            .frame(minHeight: 48)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -969,55 +980,48 @@ struct ChatBackgroundSheet: View {
         return Button {
             pick(item.path)
         } label: {
-            ZStack(alignment: .bottomLeading) {
-                Group {
+            VStack(spacing: 7) {
+                ZStack {
                     if let solid = chatBackgroundSolidColor(item.path) {
                         solid
                     } else {
                         C.pageBg
                     }
-                }
-                .overlay(alignment: .topLeading) {
-                    VStack(alignment: .leading, spacing: 5) {
-                        Capsule()
-                            .fill(Color.black.opacity(item.path == "solid:black" ? 0.38 : 0.10))
-                            .frame(width: 48, height: 9)
-                        Capsule()
-                            .fill(Color.black.opacity(item.path == "solid:black" ? 0.24 : 0.07))
-                            .frame(width: 32, height: 9)
+                    if selected {
+                        Circle()
+                            .fill(Color.white)
+                            .frame(width: 24, height: 24)
+                            .overlay {
+                                Image(systemName: "checkmark")
+                                    .font(.system(size: 11, weight: .bold))
+                                    .foregroundStyle(Color.accentColor)
+                            }
                     }
-                    .padding(12)
+                }
+                .frame(width: 68, height: 68)
+                .clipShape(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                )
+                .overlay {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .stroke(
+                            selected
+                                ? Color.accentColor
+                                : Color.primary.opacity(0.12),
+                            lineWidth: selected ? 2 : 0.7
+                        )
                 }
 
-                HStack(spacing: 6) {
-                    Text(Tr(item.name))
-                        .font(pfStyled(size: 12.5, weight: .semibold))
-                    Spacer(minLength: 4)
-                    if selected {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 18, weight: .semibold))
-                    }
-                }
-                .foregroundStyle(item.path == "solid:black"
-                                 ? Color.white : Color(hex: 0x202C33))
-                .padding(.horizontal, 11)
-                .frame(height: 34)
-                .frame(maxWidth: .infinity)
-                .background(C.floatingSurface)
+                Text(Tr(item.name))
+                    .font(.footnote.weight(selected ? .semibold : .regular))
+                    .foregroundStyle(.primary)
             }
-            .frame(maxWidth: .infinity)
-            .frame(height: 112)
-            .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 17, style: .continuous)
-                    .stroke(selected
-                            ? Color.accentColor
-                            : Color.primary.opacity(0.10),
-                            lineWidth: selected ? 2.2 : 0.7)
-            }
+            .frame(width: 82)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(busy)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private var immersivePath: String {
@@ -1252,127 +1256,93 @@ struct ChatBackgroundSheet: View {
             : normalizedChatBackground(currentPath)
         let effect = selectedEffect.resolved(for: scheme)
         return ZStack {
-            if usesLiquidGlassTheme {
-                ChatLiquidGlassBackdrop(path: path)
-            } else {
-                if let solid = renderedChatBackgroundSolidColor(
-                    path,
-                    dark: scheme == .dark
-                ) {
-                    solid
-                } else if !path.isEmpty {
-                    if effect == .original {
-                        RemoteImage(path: path,
-                                    mode: .fill,
-                                    maxSide: chatWallpaperDecodeSide(),
-                                    usesWallpaperCache: true)
-                    } else {
-                        ChatWallpaperEffectImage(path: path, effect: effect)
-                            .id(path + "#preview-" + effect.rawValue)
-                    }
-                } else {
-                    ChatDefaultWallpaper()
-                }
+            wallpaperArtwork(path: path, effect: effect)
 
-                if effect == .blackBlur {
-                    Color.black.opacity(0.075)
-                } else if effect == .whiteBlur {
-                    Color.white.opacity(0.018)
-                }
-            }
+            LinearGradient(
+                colors: [
+                    Color.black.opacity(0.02),
+                    Color.clear,
+                    Color.black.opacity(0.18)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
 
-            VStack(spacing: 12) {
-                HStack {
-                    Text("9:41")
-                        .font(.system(size: 9, weight: .semibold, design: .rounded))
-                    Spacer()
-                    HStack(spacing: 3) {
-                        Image(systemName: "cellularbars")
-                        Image(systemName: "wifi")
-                        Image(systemName: "battery.75")
-                    }
-                    .font(.system(size: 8, weight: .semibold))
-                }
-                .foregroundStyle(.white)
-
-                HStack {
-                    Text(Tr("今天"))
-                        .font(pfStyled(size: 10.5, weight: .medium))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 9)
-                        .frame(height: 23)
-                        .background(Color.black.opacity(0.22), in: Capsule())
-                    Spacer()
-                    Label(Tr("实时预览"), systemImage: "eye.fill")
-                        .font(pfStyled(size: 10.5, weight: .medium))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 9)
-                        .frame(height: 23)
-                        .background(Color.black.opacity(0.22), in: Capsule())
-                }
-
-                HStack(alignment: .bottom, spacing: 8) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(Tr("你好，看看这张壁纸。"))
-                            .font(pfStyled(size: 13.5))
-                            .foregroundStyle(Color(hex: 0x111B21))
-                        Text("09:41")
-                            .font(pfStyled(size: 9.5))
-                            .foregroundStyle(Color(hex: 0x667781))
-                            .frame(maxWidth: .infinity, alignment: .trailing)
-                    }
-                    .padding(.horizontal, 11)
-                    .padding(.vertical, 8)
-                    .background(Color.white.opacity(0.97),
-                                in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-
-                    Spacer(minLength: 54)
-                }
-
-                HStack(alignment: .bottom, spacing: 8) {
-                    Spacer(minLength: 70)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(Tr("上下遮罩会保持同一张壁纸。"))
-                            .font(pfStyled(size: 13.5))
-                            .foregroundStyle(Color(hex: 0x111B21))
-                        HStack(spacing: 3) {
-                            Spacer(minLength: 0)
-                            Text("09:42")
-                                .font(pfStyled(size: 9.5))
-                            Image(systemName: "checkmark")
-                                .font(.system(size: 8.5, weight: .bold))
-                        }
-                        .foregroundStyle(Color(hex: 0x667781))
-                    }
-                    .padding(.horizontal, 11)
-                    .padding(.vertical, 8)
-                    .background(Color(hex: 0x0C7A70),
-                                in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                }
-
+            VStack(spacing: 8) {
                 Spacer(minLength: 0)
 
-                Capsule()
-                    .fill(Color.white.opacity(0.82))
-                    .frame(width: 64, height: 4)
-                    .padding(.bottom, 1)
+                HStack {
+                    previewBubble(Tr("你好"), mine: false)
+                    Spacer(minLength: 38)
+                }
+
+                HStack {
+                    Spacer(minLength: 48)
+                    previewBubble(Tr("好"), mine: true)
+                }
+
+                HStack(spacing: 8) {
+                    Image(systemName: "plus")
+                    Text(Tr("输入消息"))
+                    Spacer(minLength: 0)
+                    Image(systemName: "mic")
+                }
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 10)
+                .frame(height: 36)
+                .background(
+                    .ultraThinMaterial,
+                    in: RoundedRectangle(cornerRadius: 15, style: .continuous)
+                )
+                .overlay {
+                    RoundedRectangle(cornerRadius: 15, style: .continuous)
+                        .stroke(Color.primary.opacity(0.08), lineWidth: 0.6)
+                }
             }
-            .padding(14)
+            .padding(12)
         }
-        .frame(width: 214, height: 408)
-        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay(alignment: .top) {
-            Capsule()
-                .fill(Color.black.opacity(0.90))
-                .frame(width: 66, height: 18)
-                .padding(.top, 8)
-        }
+        .frame(width: 184, height: 304)
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .stroke(Color.black.opacity(0.84), lineWidth: 5)
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .stroke(Color.primary.opacity(0.10), lineWidth: 0.7)
         }
-        .shadow(color: Color.black.opacity(scheme == .dark ? 0.30 : 0.08),
-                radius: 16, y: 8)
+        .shadow(
+            color: Color.black.opacity(scheme == .dark ? 0.24 : 0.07),
+            radius: 8,
+            y: 3
+        )
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Tr("壁纸预览"))
+    }
+
+    private func previewBubble(_ text: String, mine: Bool) -> some View {
+        let fill = mine
+            ? Color.dyn(0x2B5D88, 0x2B618C)
+            : Color.dyn(0xFFFFFF, 0x222222)
+        let ink = mine
+            ? Color(hex: 0xF7FAFC)
+            : Color.dyn(0x17191C, 0xEDF1EE)
+        return HStack(spacing: 5) {
+            Text(text)
+                .font(.system(size: 12.5))
+            Text("09:41")
+                .font(.system(size: 8.5, weight: .medium).monospacedDigit())
+                .opacity(0.58)
+                .padding(.top, 4)
+        }
+        .foregroundStyle(ink)
+        .padding(.horizontal, 9)
+        .padding(.vertical, 7)
+        .background(
+            fill,
+            in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(Color.primary.opacity(0.08), lineWidth: 0.5)
+        }
     }
 
     private func pick(_ path: String, cacheKey: String = "") {

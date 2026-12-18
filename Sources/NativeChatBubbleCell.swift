@@ -75,6 +75,12 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private static let mentionRegex = try? NSRegularExpression(
         pattern: "@[^\\s，。！？；：、（）()\\[\\]【】{}<>《》\"'!?,;:]+"
     )
+    private static let inlineLinkCandidateRegex = try? NSRegularExpression(
+        pattern: "(?:https?://|www\\.)[A-Za-z0-9._~:/?#@!$&'*+,;=%\\[\\]-]+"
+            + "|(?:[A-Za-z0-9-]+\\.)+(?:com|cn|net|org|io|cc|me|tv|xyz|top|vip|shop|info|edu|gov|co|app|dev)"
+            + "(?:/[A-Za-z0-9._~:/?#@!$&'*+,;=%\\[\\]-]*)?",
+        options: [.caseInsensitive]
+    )
     private static let readableBodyParagraphStyle: NSParagraphStyle = {
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineSpacing = 2
@@ -84,6 +90,21 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         paragraph.lineBreakMode = .byWordWrapping
         return paragraph
     }()
+
+    private static func hasInlineLinkCandidate(_ raw: String) -> Bool {
+        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, !text.hasPrefix("```") else { return false }
+        let lower = text.lowercased()
+        guard lower.contains("http://")
+                || lower.contains("https://")
+                || lower.contains(".") else { return false }
+        let range = NSRange(location: 0, length: (text as NSString).length)
+        return inlineLinkCandidateRegex?.firstMatch(
+            in: text,
+            options: [],
+            range: range
+        ) != nil
+    }
 
     private let timeLabel = UILabel()
     private let timeMaterialView = UIVisualEffectView(effect: nil)
@@ -851,10 +872,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             let linkInk = ChatTheme.usesClearGlass
                 ? UIColor(hex: 0x0A0B0C)
                 : AdaptiveLinkColor.best(on: bubbleColor)
-            bodyTextView.dataDetectorTypes = RichText.allowsInlineLinkDetection(
-                model.title
-            ) ? [.link] : []
-            let usesLinkTextView = bodyTextView.dataDetectorTypes.contains(.link)
+            let usesLinkTextView = Self.hasInlineLinkCandidate(model.title)
+            bodyTextView.dataDetectorTypes = usesLinkTextView ? [.link] : []
             let bodyFont = ChatFeedMetrics.bodyFont
             let bodyCacheMatches = bodyTextCache != nil
                 && bodyTextCacheID == model.id
@@ -2243,7 +2262,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             .paragraphStyle: paragraph
         ]
         let raw = model.title
-        let allowsInlineLinks = RichText.allowsInlineLinkDetection(raw)
+        let allowsInlineLinks = Self.hasInlineLinkCandidate(raw)
         if !raw.contains("@"),
            !allowsInlineLinks,
            !raw.contains("\n"),

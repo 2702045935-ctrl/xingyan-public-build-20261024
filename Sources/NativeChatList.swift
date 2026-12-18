@@ -556,10 +556,6 @@ where Item.ID: Hashable {
             }
             UIView.performWithoutAnimation {
                 dataSource.apply(snapshot, animatingDifferences: animated) {
-                    if animated { applyCompletion() }
-                }
-                if !animated {
-                    table.layoutIfNeeded()
                     applyCompletion()
                 }
             }
@@ -976,14 +972,18 @@ where Item.ID: Hashable {
             if !decelerate {
                 endRequestInFlight = false
                 startRequestInFlight = false
-                flushPendingItems()
+                DispatchQueue.main.async { [weak self] in
+                    self?.flushPendingItems()
+                }
             }
         }
 
         func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
             endRequestInFlight = false
             startRequestInFlight = false
-            flushPendingItems()
+            DispatchQueue.main.async { [weak self] in
+                self?.flushPendingItems()
+            }
         }
 
         func tableView(_ tableView: UITableView,

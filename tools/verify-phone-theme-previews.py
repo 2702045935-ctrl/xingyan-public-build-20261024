@@ -32,12 +32,14 @@ require(
     "each theme row must include a miniature phone preview",
 )
 require(
-    ".frame(width: 214, height: 408)" in WALLPAPER,
-    "the chat wallpaper picker must preview the full phone screen",
-)
-require(
-    'Text("9:41")' in WALLPAPER and "battery.75" in WALLPAPER,
-    "the wallpaper phone preview must include a native status bar",
+    ".frame(width: 184, height: 304)" in WALLPAPER
+    and "wallpaperArtwork(path: path, effect: effect)" in WALLPAPER
+    and 'previewBubble(Tr("你好"), mine: false)' in WALLPAPER
+    and 'previewBubble(Tr("好"), mine: true)' in WALLPAPER
+    and 'Text(Tr("输入消息"))' in WALLPAPER
+    and "battery.75" not in WALLPAPER,
+    "the wallpaper picker must use one restrained live chat preview without "
+    "a decorative phone bezel or fake status bar",
 )
 require(
     "hourlyForecast" in WEATHER and "dailyForecast" in WEATHER,

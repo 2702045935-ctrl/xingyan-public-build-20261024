@@ -92,7 +92,10 @@ require(
     and "private static let metricLock = NSLock()" in CHAT
     and "private static func cachedFont(" in CHAT
     and "private static let mentionRegex" in BUBBLE
+    and "private static let inlineLinkCandidateRegex" in BUBBLE
     and "private static let readableBodyParagraphStyle" in BUBBLE
+    and "let usesLinkTextView = Self.hasInlineLinkCandidate(model.title)" in BUBBLE
+    and "return NSAttributedString(string: raw, attributes: base)" in BUBBLE
     and "let bodyCacheMatches = bodyTextCache != nil" in BUBBLE
     and "let hidden = timeMaterialView.isHidden" in BUBBLE
     and "timeMaterialView.effect = (hidden || clearGlass || reduced)" in BUBBLE,

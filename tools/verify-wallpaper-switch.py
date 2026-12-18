@@ -89,16 +89,18 @@ require(
     "and applied wallpapers must stay pinned for immediate local display",
 )
 require(
-    "private var premiumBody: some View" in BACKGROUND
-    and "premiumHeroPreview" in BACKGROUND
-    and "premiumQuickActions" in BACKGROUND
-    and "premiumSourceCard" in BACKGROUND
-    and "premiumEffectGrid" in BACKGROUND
-    and 'ForEach(ChatBackgroundEffect.allCases)' in BACKGROUND
-    and 'navigationTitle(Tr("更换壁纸"))' in BACKGROUND
-    and "NativeMediaGlassSurface(" in BACKGROUND,
-    "the in-chat wallpaper picker must use the immersive preview, quick "
-    "actions, grouped source card, effect grid and native glass controls",
+    "var body: some View {\n        standardBody\n    }" in BACKGROUND
+    and "private var standardBody: some View {\n        Form {" in BACKGROUND
+    and ".listStyle(.insetGrouped)" in BACKGROUND
+    and 'navigationTitle(Tr(inChat || modal ? "更换壁纸" : "聊天背景"))'
+    in BACKGROUND
+    and "if inChat || modal {\n            premiumBody" not in BACKGROUND
+    and "Picker(\n                    Tr(\"壁纸效果\")" in BACKGROUND
+    and ".pickerStyle(.menu)" in BACKGROUND
+    and "ForEach(ChatBackgroundEffect.allCases)" in BACKGROUND
+    and "wallpaperSwatch(item)" in BACKGROUND,
+    "the wallpaper picker must use one native grouped form for every entry "
+    "point: preview, source rows, compact swatches, effect menu and photo picker",
 )
 require(
     "case aurora" in THEME
