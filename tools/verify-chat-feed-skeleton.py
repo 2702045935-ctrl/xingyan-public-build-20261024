@@ -72,6 +72,8 @@ require(
     and "ChatFeedMetrics.quoteHorizontalPadding" in BUBBLE
     and "ChatFeedMetrics.bubbleRadius" in BUBBLE
     and "ChatFeedMetrics.compactBubbleRadius" in BUBBLE
+    and "static let bubbleRadius: CGFloat = 8" in CHAT
+    and "static let compactBubbleRadius: CGFloat = 8" in CHAT
     and "ChatFeedMetrics.timeHorizontalPadding" in BUBBLE
     and "ChatFeedMetrics.timeGapTop" in BUBBLE,
     "native rows, quote cards, timestamps, status rows and radii must consume "
