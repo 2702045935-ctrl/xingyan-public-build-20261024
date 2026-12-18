@@ -165,16 +165,16 @@ require(
     "the chat and sidebar in system dark mode",
 )
 require(
-    "bubbleSheenLayer.isHidden = glassActive || !usesSurfacePolish" in CELL
-    and "if usesSurfacePolish && !glassActive" in CELL
+    "bubbleSheenLayer" not in CELL
+    and "bubbleView.layer.shadowOpacity = 0" in CELL
     and "timeMaterialView.effect = (clearGlass || reduced)" in CELL
     and "timeMaterialView.backgroundColor = clearGlass" in CELL
     and "kCIInputSaturationKey: 0.52" in SCENE
     and "CIVector(x: 0.52, y: 0, z: 0, w: 0)" in SCENE
     and "Color.white.opacity(0.12)" in SCENE,
-    "liquid-glass surfaces must stay genuinely transparent: no milky sheen "
-    "on bubbles, no separate blur pill on timestamps, and no washed-out "
-    "wallpaper substrate",
+    "liquid-glass surfaces must stay genuinely transparent, text bubbles "
+    "must stay flat without sheen or drop shadows, timestamps must not add "
+    "a separate blur pill, and the wallpaper substrate must stay clear",
 )
 require(
     "liquidGlassTheme" in PANELS

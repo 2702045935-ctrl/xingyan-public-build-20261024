@@ -13,9 +13,9 @@ enum ChatMediaCardMetrics {
     }
     static let border = Color.white.opacity(0.12)
     static let photoSurface = Color.dyn(0xFFFFFF, 0x101010)
-    static let shadow = Color.black.opacity(0.10)
-    static let shadowRadius: CGFloat = 8
-    static let shadowY: CGFloat = 3
+    static let shadow = Color.black.opacity(0.05)
+    static let shadowRadius: CGFloat = 3
+    static let shadowY: CGFloat = 1
 }
 
 // WeChat-style media thumbnails use different boxes for landscape, square and
@@ -1141,8 +1141,10 @@ struct SendingFileBubble: View {
                                      style: .continuous)
                         .stroke(C.hairline.opacity(0.78), lineWidth: 0.6)
                 }
-                .shadow(color: Color.black.opacity(0.10),
-                        radius: 6, x: 0, y: 3)
+                .shadow(color: ChatMediaCardMetrics.shadow,
+                        radius: ChatMediaCardMetrics.shadowRadius,
+                        x: 0,
+                        y: ChatMediaCardMetrics.shadowY)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(statusText + " " + name))
@@ -1235,8 +1237,10 @@ struct PendingFileBubble: View {
                                      style: .continuous)
                         .stroke(C.hairline.opacity(0.78), lineWidth: 0.6)
                 }
-                .shadow(color: Color.black.opacity(0.10),
-                        radius: 6, x: 0, y: 3)
+                .shadow(color: ChatMediaCardMetrics.shadow,
+                        radius: ChatMediaCardMetrics.shadowRadius,
+                        x: 0,
+                        y: ChatMediaCardMetrics.shadowY)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(statusText + " " + name))

@@ -35,8 +35,8 @@ require(
     and "static var mineInk: Color { preset.mineInk }" in CHAT
     and "mine ? ChatTheme.mineInk : ChatTheme.ink" in CHAT
     and "? UIColor(ChatTheme.mineInk)" in NATIVE_BUBBLE
-    and "private let bubbleSheenLayer = CAGradientLayer()" in NATIVE_BUBBLE
-    and "bubbleSheenMask.path = path.cgPath" in NATIVE_BUBBLE
+    and "bubbleSheenLayer" not in NATIVE_BUBBLE
+    and "bubbleView.layer.shadowOpacity = 0" in NATIVE_BUBBLE
     and "subtleBubbleBorder" in NATIVE_BUBBLE
     and "bubbleLayer.lineWidth" in NATIVE_BUBBLE
     and "UIBezierPath(\n            roundedRect: bubbleView.bounds," in NATIVE_BUBBLE,

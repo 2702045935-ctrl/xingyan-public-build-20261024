@@ -80,8 +80,6 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private let bubbleView = UIView()
     private let bubbleLayer = CAShapeLayer()
     private let bubbleGlassView = UIVisualEffectView(effect: nil)
-    private let bubbleSheenLayer = CAGradientLayer()
-    private let bubbleSheenMask = CAShapeLayer()
     private let quoteContainer = UIView()
     private let quoteAccent = UIView()
     private let quoteGlyph = UIImageView()
@@ -196,13 +194,6 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         nameLabel.numberOfLines = 0
         nameLabel.lineBreakMode = .byCharWrapping
 
-        bubbleSheenLayer.type = .axial
-        bubbleSheenLayer.startPoint = CGPoint(x: 0.5, y: 0)
-        bubbleSheenLayer.endPoint = CGPoint(x: 0.5, y: 1)
-        bubbleSheenLayer.locations = [0, 0.44, 0.72, 1]
-        bubbleSheenMask.fillColor = UIColor.black.cgColor
-        bubbleSheenLayer.mask = bubbleSheenMask
-        bubbleSheenLayer.isHidden = true
         bubbleGlassView.isUserInteractionEnabled = false
         bubbleGlassView.isHidden = true
         bubbleGlassView.backgroundColor = .clear
@@ -210,7 +201,6 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         bubbleGlassView.clipsToBounds = true
         bubbleView.addSubview(bubbleGlassView)
         bubbleView.layer.addSublayer(bubbleLayer)
-        bubbleView.layer.addSublayer(bubbleSheenLayer)
         bubbleView.clipsToBounds = false
         quoteContainer.clipsToBounds = true
         quoteContainer.layer.cornerRadius = 10
@@ -788,10 +778,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         imageView.layer.cornerRadius = model.sticker ? 0 : 12
         imageView.backgroundColor = model.sticker ? .clear : .tertiarySystemFill
         bubbleView.layer.shadowColor = UIColor.black.cgColor
-        bubbleView.layer.shadowOpacity = model.sticker ? 0.18 : 0
-        bubbleView.layer.shadowRadius = model.sticker ? 8 : 0
-        bubbleView.layer.shadowOffset = model.sticker
-            ? CGSize(width: 0, height: 4) : .zero
+        bubbleView.layer.shadowOpacity = 0
+        bubbleView.layer.shadowRadius = 0
+        bubbleView.layer.shadowOffset = .zero
 
         if model.style == .system {
             accessibilityLabel = model.title
@@ -1340,37 +1329,6 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 bubbleView.bounds.height / 2
             )
             bubbleGlassView.layer.cornerCurve = .continuous
-        }
-
-        let usesSurfacePolish = model.style == .text
-            || model.style == .audio
-            || model.style == .file
-            || model.style == .card
-        // 液态玻璃气泡直接复用输入框的原生 clear glass。额外的白色
-        // 高光层会让它变成磨砂塑料，也会和输入框出现两套材质。
-        bubbleSheenLayer.isHidden = glassActive || !usesSurfacePolish
-        if usesSurfacePolish && !glassActive {
-            bubbleSheenLayer.frame = bubbleView.bounds
-            bubbleSheenMask.frame = bubbleView.bounds
-            bubbleSheenMask.path = path.cgPath
-            let highlight: UIColor
-            let shade: UIColor
-            if model.mine {
-                highlight = UIColor.white.withAlphaComponent(dark ? 0.10 : 0.13)
-                shade = UIColor.black.withAlphaComponent(dark ? 0.06 : 0.03)
-            } else if dark {
-                highlight = UIColor.white.withAlphaComponent(0.045)
-                shade = UIColor.black.withAlphaComponent(0.11)
-            } else {
-                highlight = UIColor.white.withAlphaComponent(0.18)
-                shade = UIColor.black.withAlphaComponent(0.028)
-            }
-            bubbleSheenLayer.colors = [
-                highlight.cgColor,
-                UIColor.clear.cgColor,
-                UIColor.clear.cgColor,
-                shade.cgColor
-            ]
         }
 
         let inset = ChatFeedMetrics.bubbleContentInset
