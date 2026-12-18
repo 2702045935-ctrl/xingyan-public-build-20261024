@@ -178,6 +178,51 @@ require(
     "Core Animation micro-effect with its own rendered glyph, never replaying "
     "the thirteen fullscreen signatures",
 )
+semantic_motions = (
+    "pulse", "press", "glide", "spin", "tremble", "sink", "pop"
+)
+require(
+    all(f"case .{motion}:" in EFFECT for motion in semantic_motions)
+    and all(EFFECT.count(f"case .{motion}:") >= 3
+            for motion in semantic_motions)
+    and "private static func semanticMotion(" in EFFECT
+    and "private static func stickerMotion(" in EFFECT
+    and "private static let angryGlyphs" in EFFECT
+    and "private static let sadGlyphs" in EFFECT
+    and "private static let loveGlyphs" in EFFECT
+    and "private static let birdGlyphs" in EFFECT
+    and "private static let drinkGlyphs" in EFFECT
+    and "private static let movementGlyphs" in EFFECT
+    and "private static let spinGlyphs" in EFFECT
+    and 'if glyph.contains("⚕")' in EFFECT
+    and 'switch key {' in EFFECT
+    and 'case "cry", "sob":' in EFFECT
+    and "return .sink" in EFFECT
+    and "return .tremble" in EFFECT
+    and "return .glide" in EFFECT
+    and "return .pulse" in EFFECT
+    and "return .press" in EFFECT
+    and "return .pop" in EFFECT,
+    "every base emoji family must resolve to its own semantic motion: "
+    "mood, gestures, love, people, animals, food, weather, festivals, "
+    "sports and symbols",
+)
+require(
+    "private struct EmojiPanelGlyphTile: View" in PANELS
+    and "private struct EmojiPanelGlyphPose: Equatable" in PANELS
+    and "private static func plan(" in PANELS
+    and "playSemanticMotion()" in PANELS
+    and "StickerEmojiEffect.detect(in: glyph)?.motion" in PANELS
+    and "withTransaction(transaction)" in PANELS
+    and "await Task.yield()" in PANELS
+    and "guard !Task.isCancelled else { return }" in PANELS
+    and "rotation3DEffect(" in PANELS
+    and "@Environment(\\.accessibilityReduceMotion)" in PANELS
+    and "motionTask?.cancel()" in PANELS
+    and "EmojiPanelGlyphTile(" in PANELS,
+    "base emoji taps must show one bounded, cancellable, reduced-motion-aware "
+    "native preview using the same semantic classifier as sent messages",
+)
 require(
     "static let petal: CGImage = makePetal()" in EFFECT
     and "static let balloon: CGImage = makeBalloon()" in EFFECT

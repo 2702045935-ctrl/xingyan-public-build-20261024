@@ -189,11 +189,18 @@ enum StickerFullscreenEffect: String, Equatable {
 struct StickerEmojiEffect: Equatable {
     enum Motion: Equatable {
         case bounce
+        case pulse
+        case press
         case swing
+        case glide
         case drift
         case drop
         case sparkle
         case flip
+        case spin
+        case tremble
+        case sink
+        case pop
         case lunar
         case solar
         case slash
@@ -207,11 +214,18 @@ struct StickerEmojiEffect: Equatable {
     var duration: TimeInterval {
         switch motion {
         case .bounce: return 0.92
+        case .pulse: return 0.98
+        case .press: return 0.78
         case .swing: return 0.88
+        case .glide: return 0.98
         case .drift: return 1.02
         case .drop: return 0.90
         case .sparkle: return 1.00
         case .flip: return 0.96
+        case .spin: return 1.02
+        case .tremble: return 0.72
+        case .sink: return 1.12
+        case .pop: return 0.76
         case .lunar: return 1.22
         case .solar: return 1.12
         case .slash: return 0.84
@@ -220,6 +234,92 @@ struct StickerEmojiEffect: Equatable {
         }
     }
 
+    private static let angryGlyphs: Set<String> = [
+        "😡", "😠", "😤", "🤬", "👿", "😈", "💢"
+    ]
+    private static let sadGlyphs: Set<String> = [
+        "😢", "😭", "🥲", "😞", "😔", "😟", "😕", "🙁", "☹",
+        "😣", "😖", "😫", "😩", "🥺", "😥", "😿", "🥹", "😮‍💨",
+        "🥀", "🫠"
+    ]
+    private static let fearGlyphs: Set<String> = [
+        "😨", "😰", "😱", "😳"
+    ]
+    private static let surpriseGlyphs: Set<String> = [
+        "😲", "😮", "😯", "😦", "😧", "🤯", "🫨"
+    ]
+    private static let sleepGlyphs: Set<String> = [
+        "😴", "😪", "🥱", "🤤", "🛌", "💤"
+    ]
+    private static let sickGlyphs: Set<String> = [
+        "🤢", "🤮", "🤧", "😷", "🤒", "🤕", "🤥", "😵", "🥴"
+    ]
+    private static let loveGlyphs: Set<String> = [
+        "❤", "🧡", "💛", "💚", "💙", "💜", "🖤", "🤍", "🤎",
+        "💕", "💞", "💓", "💗", "💖", "💘", "💝", "💟", "❣",
+        "💌", "💋", "😍", "🥰", "😘", "😗", "😙", "😚", "🤗",
+        "🫶", "💑", "💏", "😻", "🫀", "☺"
+    ]
+    private static let joyGlyphs: Set<String> = [
+        "😀", "😃", "😄", "😁", "😆", "😅", "😂", "🤣", "😊",
+        "😇", "🙂", "😉", "😋", "😛", "😝", "😜", "🤪", "🤩",
+        "🥳", "🤠", "😸", "😹", "😺", "😽", "🙈"
+    ]
+    private static let neutralGlyphs: Set<String> = [
+        "🤔", "🤨", "🧐", "🤓", "😏", "😒", "🙄", "😐", "😑",
+        "😶", "😬", "🥸", "🕵", "👀"
+    ]
+    private static let handWaveGlyphs: Set<String> = [
+        "👋", "🤚", "🖐", "✋", "🖖", "🤙", "🙅"
+    ]
+    private static let handPressGlyphs: Set<String> = [
+        "👍", "👎", "👌", "🤌", "🤏", "👈", "👉", "👆", "👇",
+        "☝", "👏", "🙌", "👐", "🤲", "🤝", "🙏", "✊", "👊",
+        "🤛", "🤜", "🙇", "🫡", "🫰", "✍"
+    ]
+    private static let handPowerGlyphs: Set<String> = [
+        "💪", "🦾", "✌", "🤞", "🤟", "🤘"
+    ]
+    private static let drinkGlyphs: Set<String> = [
+        "🍺", "🍻", "🥂", "🍷", "🥃", "🍸", "🍹", "🍾", "🍶",
+        "🧃", "🥤", "🧋", "🍼", "🥛"
+    ]
+    private static let coffeeGlyphs: Set<String> = ["☕", "🍵"]
+    private static let birdGlyphs: Set<String> = [
+        "🐔", "🐧", "🐦", "🐤", "🐣", "🐥", "🦆", "🦅", "🦉",
+        "🦇", "🐝", "🐛", "🦋", "🦗", "🕷", "🦂", "🐞"
+    ]
+    private static let swimGlyphs: Set<String> = [
+        "🐟", "🐠", "🐡", "🐬", "🐳", "🐋", "🦈", "🐊", "🐙",
+        "🦑", "🦐", "🦞", "🦀", "🐢", "🐍", "🦎", "🐌"
+    ]
+    private static let movementGlyphs: Set<String> = [
+        "🚶", "🧎", "🏃", "🏇", "🏂", "🏄", "🚣", "🏊", "🧗",
+        "🚴", "⛹", "🤾", "🤺", "🛷", "⛸", "🎿", "🏋", "🤸"
+    ]
+    private static let danceGlyphs: Set<String> = [
+        "💃", "🕺", "👯", "🧘", "🙆", "🙋", "🙍", "🙎", "🤦", "🤷",
+        "💁", "🎅", "🤶"
+    ]
+    private static let checkGlyphs: Set<String> = ["✅", "✔", "☑"]
+    private static let crossGlyphs: Set<String> = [
+        "❌", "✖", "🚫", "⛔", "🛑"
+    ]
+    private static let alertGlyphs: Set<String> = [
+        "❗", "❓", "‼", "⁉", "⚠", "💯"
+    ]
+    private static let bellGlyphs: Set<String> = [
+        "🔔", "🔕", "📣", "📢", "🔇", "🔈", "🔉", "🔊"
+    ]
+    private static let speechGlyphs: Set<String> = ["💬", "💭", "🗯"]
+    private static let cardGlyphs: Set<String> = ["🃏", "🎴", "🀄", "♠", "♣", "♦"]
+    private static let spinGlyphs: Set<String> = [
+        "🔄", "🌀", "➰", "➿", "☯", "🌪"
+    ]
+    private static let starGlyphs: Set<String> = [
+        "✨", "🌟", "⭐", "💫", "🌠", "🌈", "🌹", "🌸", "🍀"
+    ]
+
     static func detect(
         in raw: String,
         stickerPath: Bool = false
@@ -227,6 +327,9 @@ struct StickerEmojiEffect: Equatable {
         if stickerPath {
             let clean = raw.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !clean.isEmpty else { return nil }
+            if let motion = stickerMotion(for: clean) {
+                return StickerEmojiEffect(glyph: "", motion: motion)
+            }
             return StickerEmojiEffect(glyph: "", motion: .sparkle)
         }
 
@@ -245,50 +348,346 @@ struct StickerEmojiEffect: Equatable {
         guard hasEmoji else { return nil }
 
         let value = firstScalar.value
-        let motion: Motion
+        return StickerEmojiEffect(
+            glyph: compact,
+            motion: semanticMotion(for: compact, first: value)
+        )
+    }
+
+    private static func semanticMotion(
+        for glyph: String,
+        first value: UInt32
+    ) -> Motion {
         if value == 0x1F494 {
-            motion = .heartbreak
-        } else if value == 0x1F976 || value == 0x1F9CA {
-            motion = .cold
-        } else if (0x1F311...0x1F31D).contains(value) {
-            motion = .lunar
-        } else if value == 0x2600
-                    || value == 0x263C
-                    || value == 0x1F31E
-                    || value == 0x1F506 {
-            motion = .solar
-        } else if value == 0x1F52A
-                    || value == 0x1F5E1
-                    || value == 0x2694 {
-            motion = .slash
-        } else if (0x1F1E6...0x1F1FF).contains(value) {
-            motion = .flip
-        } else if value == 0x2764
-                    || value == 0x2665
-                    || (0x1F493...0x1F49F).contains(value)
-                    || value == 0x1F5A4
-                    || value == 0x1F9E1 {
-            motion = .drift
-        } else if (0x1F32D...0x1F37F).contains(value)
-                    || (0x1F950...0x1F96F).contains(value) {
-            motion = .drop
-        } else if (0x1F400...0x1F43F).contains(value)
-                    || (0x1F980...0x1F9AE).contains(value) {
-            motion = .bounce
-        } else if (0x1F44B...0x1F450).contains(value)
-                    || (0x1F90C...0x1F93A).contains(value)
-                    || (0x1F9D1...0x1F9DD).contains(value) {
-            motion = .swing
-        } else if (0x1F680...0x1F6FF).contains(value)
-                    || (0x1F30D...0x1F320).contains(value) {
-            motion = .drift
-        } else if (0x2600...0x27BF).contains(value)
-                    || (0x1F500...0x1F5FF).contains(value) {
-            motion = .sparkle
-        } else {
-            motion = .bounce
+            return .heartbreak
         }
-        return StickerEmojiEffect(glyph: compact, motion: motion)
+        if value == 0x1F976 || value == 0x1F9CA
+            || value == 0x2744
+            || value == 0x2603
+            || value == 0x26C4
+            || value == 0x1F328 {
+            return .cold
+        }
+        if (0x1F311...0x1F31D).contains(value) {
+            return .lunar
+        }
+        if value == 0x2600
+            || value == 0x263C
+            || value == 0x1F31E
+            || value == 0x1F506 {
+            return .solar
+        }
+        if value == 0x1F52A
+            || value == 0x1F5E1
+            || value == 0x2694 {
+            return .slash
+        }
+        if (0x1F1E6...0x1F1FF).contains(value) {
+            return .flip
+        }
+        if loveGlyphs.contains(glyph)
+            || (0x1F493...0x1F49F).contains(value)
+            || value == 0x2764
+            || value == 0x2665
+            || value == 0x1F5A4
+            || value == 0x1F9E1 {
+            return .pulse
+        }
+        if angryGlyphs.contains(glyph) {
+            return .tremble
+        }
+        if sadGlyphs.contains(glyph) {
+            return .sink
+        }
+        if fearGlyphs.contains(glyph) {
+            return .tremble
+        }
+        if surpriseGlyphs.contains(glyph) {
+            return .pop
+        }
+        if sleepGlyphs.contains(glyph) {
+            return .drift
+        }
+        if sickGlyphs.contains(glyph) {
+            return .tremble
+        }
+        if glyph == "🙃" {
+            return .flip
+        }
+        if glyph == "😎" {
+            return .glide
+        }
+        if joyGlyphs.contains(glyph) {
+            return .bounce
+        }
+        if neutralGlyphs.contains(glyph) {
+            return .swing
+        }
+        if glyph == "🫡" || glyph == "🙇" {
+            return .press
+        }
+        if glyph == "🤐" || glyph == "🤫" || glyph == "🆗" {
+            return .press
+        }
+        if glyph == "👻" {
+            return .drift
+        }
+        if glyph == "💀" {
+            return .pop
+        }
+        if glyph == "💣" {
+            return .tremble
+        }
+
+        if handWaveGlyphs.contains(glyph) {
+            return .swing
+        }
+        if handPressGlyphs.contains(glyph) {
+            return .press
+        }
+        if handPowerGlyphs.contains(glyph) {
+            return .pulse
+        }
+        if (0x1F446...0x1F450).contains(value)
+            || (0x1F90C...0x1F91F).contains(value)
+            || (0x1FAF0...0x1FAF8).contains(value) {
+            return .press
+        }
+        if value == 0x270B || value == 0x261D || value == 0x270D {
+            return .swing
+        }
+        if (0x1F441...0x1F445).contains(value) {
+            return value == 0x1F441 ? .glide : .swing
+        }
+
+        if glyph.contains("⚕") || glyph == "🫀" {
+            return .pulse
+        }
+        if glyph.contains("✈") || glyph.contains("🚀") || glyph.contains("🚒") {
+            return .glide
+        }
+        if glyph.contains("🔧") || glyph.contains("💻") {
+            return .press
+        }
+        if glyph.contains("🍳") || glyph.contains("🏫")
+            || glyph.contains("🎓") || glyph.contains("🌾") {
+            return .swing
+        }
+        if movementGlyphs.contains(glyph) {
+            return glyph == "🏋" ? .press : .glide
+        }
+        if danceGlyphs.contains(glyph) {
+            return .swing
+        }
+        if (0x1F464...0x1F487).contains(value)
+            || (0x1F930...0x1F93A).contains(value)
+            || (0x1F9B5...0x1F9B9).contains(value)
+            || (0x1F9CD...0x1F9DD).contains(value)
+            || (0x1F9DE...0x1F9DF).contains(value) {
+            return .swing
+        }
+
+        if birdGlyphs.contains(glyph)
+            || (0x1F985...0x1F98B).contains(value)
+            || (0x1F99A...0x1F99F).contains(value) {
+            return .swing
+        }
+        if swimGlyphs.contains(glyph)
+            || (0x1F419...0x1F433).contains(value)
+            || (0x1F40A...0x1F40D).contains(value) {
+            return .glide
+        }
+        if (0x1F400...0x1F43F).contains(value)
+            || (0x1F980...0x1F9AE).contains(value)
+            || (0x1FA80...0x1FA88).contains(value) {
+            return .bounce
+        }
+
+        if coffeeGlyphs.contains(glyph) {
+            return .drift
+        }
+        if drinkGlyphs.contains(glyph) {
+            return .swing
+        }
+        if value == 0x1F336 {
+            return .tremble
+        }
+        if (0x1F32D...0x1F37F).contains(value)
+            || (0x1F950...0x1F96F).contains(value)
+            || (0x1F9C0...0x1F9C9).contains(value)
+            || value == 0x1F330
+            || value == 0x1F33D
+            || value == 0x1F345
+            || (0x1F347...0x1F353).contains(value)
+            || (0x1FAD0...0x1FAD6).contains(value) {
+            return .drop
+        }
+
+        if value == 0x26A1 {
+            return .pop
+        }
+        if value == 0x26C8 {
+            return .tremble
+        }
+        if value == 0x26BD || value == 0x26BE
+            || value == 0x26F3
+            || (0x1F3B0...0x1F3D3).contains(value)
+            || (0x1F94A...0x1F94B).contains(value) {
+            return .bounce
+        }
+        if value == 0x26AA || value == 0x26AB {
+            return .pop
+        }
+        if value == 0x2614
+            || (0x1F327...0x1F32B).contains(value)
+            || value == 0x1F4A7
+            || value == 0x1F30A {
+            return .drop
+        }
+        if value == 0x2601
+            || value == 0x26C5
+            || (0x1F324...0x1F326).contains(value) {
+            return .drift
+        }
+        if value == 0x1F32A || value == 0x1F32C || value == 0x1F4A8 {
+            return .drift
+        }
+        if starGlyphs.contains(glyph) {
+            return .sparkle
+        }
+        if value == 0x1F525 {
+            return .tremble
+        }
+
+        if (0x2648...0x2653).contains(value) || value == 0x26CE {
+            return .spin
+        }
+        if spinGlyphs.contains(glyph) {
+            return .spin
+        }
+        if checkGlyphs.contains(glyph) {
+            return .press
+        }
+        if crossGlyphs.contains(glyph) {
+            return .tremble
+        }
+        if alertGlyphs.contains(glyph) {
+            return .pop
+        }
+        if bellGlyphs.contains(glyph) {
+            return .swing
+        }
+        if speechGlyphs.contains(glyph) {
+            return .drift
+        }
+        if cardGlyphs.contains(glyph) {
+            return .flip
+        }
+        if value == 0x1F381 || value == 0x1F382 || value == 0x1F9E7
+            || value == 0x1F389 || value == 0x1F38A {
+            return .bounce
+        }
+        if value == 0x1F388 {
+            return .drift
+        }
+        if (0x1F380...0x1F39F).contains(value)
+            || value == 0x1F56F
+            || value == 0x1F9E8
+            || value == 0x1F96E
+            || value == 0x1F96F {
+            return .sparkle
+        }
+        if value == 0x1F680 || value == 0x1F691 || value == 0x1F697
+            || (0x1F680...0x1F6FF).contains(value) {
+            return .glide
+        }
+        if (0x2190...0x21FF).contains(value)
+            || (0x27F0...0x27FF).contains(value)
+            || (0x2900...0x297F).contains(value) {
+            return .glide
+        }
+        if value == 0x2795 || value == 0x2796 || value == 0x2797
+            || value == 0x2705 || value == 0x2714 || value == 0x2611 {
+            return .press
+        }
+        if value == 0x2728 || value == 0x2B50 {
+            return .sparkle
+        }
+        if value == 0x1F4AF {
+            return .pop
+        }
+        if value == 0x2122 || value == 0x00A9 || value == 0x00AE {
+            return .press
+        }
+        if (0x1F4B0...0x1F4B8).contains(value) {
+            return .sparkle
+        }
+        if (0x1F532...0x1F53B).contains(value)
+            || (0x1F7E0...0x1F7EB).contains(value)
+            || (0x25AA...0x25FE).contains(value) {
+            return .pop
+        }
+        if (0x1F500...0x1F5FF).contains(value)
+            || (0x2600...0x27BF).contains(value) {
+            return .sparkle
+        }
+        return .bounce
+    }
+
+    private static func stickerMotion(for raw: String) -> Motion? {
+        let decoded = (raw.removingPercentEncoding ?? raw).lowercased()
+        let file = decoded.split(separator: "/").last.map(String.init) ?? decoded
+        if let range = file.range(of: "emj2-") {
+            let key = file[range.upperBound...]
+                .replacingOccurrences(of: ".png", with: "")
+            switch key {
+            case "smile", "grin", "laugh", "joy", "rofl":
+                return .bounce
+            case "wink", "shy", "smirk", "think":
+                return .swing
+            case "love", "kiss", "heart":
+                return .pulse
+            case "cool":
+                return .glide
+            case "wow", "doubt":
+                return .pop
+            case "sweat":
+                return .tremble
+            case "shh":
+                return .press
+            case "cry", "sob":
+                return .sink
+            case "angry":
+                return .tremble
+            case "sleep":
+                return .drift
+            case "pray", "clap", "ok", "thumb":
+                return .press
+            case "money", "party", "redpacket":
+                return .sparkle
+            default:
+                return nil
+            }
+        }
+        for (token, motion) in [
+            ("angry", Motion.tremble),
+            ("cry", .sink),
+            ("sob", .sink),
+            ("laugh", .bounce),
+            ("smile", .bounce),
+            ("kiss", .pulse),
+            ("heart", .pulse),
+            ("clap", .press),
+            ("pray", .press),
+            ("ok", .press),
+            ("thumb", .press),
+            ("cool", .glide),
+            ("sleep", .drift),
+            ("wow", .pop)
+        ] where file.contains(token) {
+            return motion
+        }
+        return nil
     }
 }
 
@@ -2568,6 +2967,26 @@ private final class StickerEffectStageView: UIView {
             particleScaleRange = 0.09
             particleSpin = 1.1
             particleYAcceleration = 24
+        case .pulse:
+            particleContent = StickerParticleArt.heart
+            particleBirthRate = 38
+            particleLifetime = 0.70
+            particleVelocity = 68
+            particleVelocityRange = 34
+            particleScale = 0.15
+            particleScaleRange = 0.08
+            particleSpin = 0.9
+            particleYAcceleration = -8
+        case .press:
+            particleContent = StickerParticleArt.spark
+            particleBirthRate = 34
+            particleLifetime = 0.50
+            particleVelocity = 62
+            particleVelocityRange = 34
+            particleScale = 0.16
+            particleScaleRange = 0.08
+            particleSpin = 1.8
+            particleYAcceleration = 28
         case .swing:
             particleBirthRate = 38
             particleLifetime = 0.58
@@ -2576,6 +2995,18 @@ private final class StickerEffectStageView: UIView {
             particleScale = 0.17
             particleSpin = 2.6
             particleYAcceleration = 16
+        case .glide:
+            particleContent = StickerParticleArt.spark
+            particleBirthRate = 32
+            particleLifetime = 0.62
+            particleVelocity = 74
+            particleVelocityRange = 34
+            particleLongitude = 0
+            particleLongitudeRange = 1.0
+            particleScale = 0.16
+            particleScaleRange = 0.08
+            particleSpin = 1.2
+            particleYAcceleration = -4
         case .drift:
             particleContent = StickerParticleArt.heart
             particleBirthRate = 42
@@ -2614,6 +3045,46 @@ private final class StickerEffectStageView: UIView {
             particleScaleRange = 0.09
             particleSpin = 2.8
             particleYAcceleration = 42
+        case .spin:
+            particleContent = StickerParticleArt.spark
+            particleBirthRate = 40
+            particleLifetime = 0.66
+            particleVelocity = 88
+            particleVelocityRange = 42
+            particleScale = 0.17
+            particleScaleRange = 0.09
+            particleSpin = 3.4
+            particleYAcceleration = 4
+        case .tremble:
+            particleContent = StickerParticleArt.spark
+            particleBirthRate = 34
+            particleLifetime = 0.50
+            particleVelocity = 52
+            particleVelocityRange = 36
+            particleScale = 0.14
+            particleScaleRange = 0.07
+            particleSpin = 2.0
+            particleYAcceleration = 8
+        case .sink:
+            particleContent = StickerParticleArt.bubble
+            particleBirthRate = 26
+            particleLifetime = 0.82
+            particleVelocity = 42
+            particleVelocityRange = 24
+            particleScale = 0.16
+            particleScaleRange = 0.09
+            particleSpin = 0.8
+            particleYAcceleration = 16
+        case .pop:
+            particleContent = StickerParticleArt.confetti
+            particleBirthRate = 44
+            particleLifetime = 0.56
+            particleVelocity = 104
+            particleVelocityRange = 42
+            particleScale = 0.18
+            particleScaleRange = 0.10
+            particleSpin = 3.2
+            particleYAcceleration = 34
         case .lunar:
             particleContent = StickerParticleArt.star
             particleBirthRate = 34
@@ -2689,6 +3160,18 @@ private final class StickerEffectStageView: UIView {
             emitter.birthRate = 0
         }
         switch effect.motion {
+        case .pulse:
+            SystemHaptics.soft()
+            schedule(after: 0.18, token: token) {
+                SystemHaptics.light()
+            }
+            schedule(after: 0.42, token: token) {
+                SystemHaptics.soft()
+            }
+        case .tremble, .press, .pop:
+            SystemHaptics.soft()
+        case .sink:
+            SystemHaptics.soft()
         case .heartbreak:
             SystemHaptics.soft()
             schedule(after: 0.22, token: token) {
@@ -3171,11 +3654,18 @@ private final class StickerEffectStageView: UIView {
     private func emojiAccent(_ motion: StickerEmojiEffect.Motion) -> UIColor {
         switch motion {
         case .bounce: return UIColor(hex: 0xFFD66B)
+        case .pulse: return UIColor(hex: 0xFF77AE)
+        case .press: return UIColor(hex: 0x7CE7C4)
         case .swing: return UIColor(hex: 0x79D9FF)
+        case .glide: return UIColor(hex: 0x7FC8FF)
         case .drift: return UIColor(hex: 0xFF8ABD)
         case .drop: return UIColor(hex: 0xFFB35C)
         case .sparkle: return UIColor(hex: 0x7CFFD0)
         case .flip: return UIColor(hex: 0x7AA7FF)
+        case .spin: return UIColor(hex: 0xB7A4FF)
+        case .tremble: return UIColor(hex: 0xFF7777)
+        case .sink: return UIColor(hex: 0x99ADDE)
+        case .pop: return UIColor(hex: 0xFFE16B)
         case .lunar: return UIColor(hex: 0xAFC8FF)
         case .solar: return UIColor(hex: 0xFFD15A)
         case .slash: return UIColor(hex: 0xE6F6FF)
@@ -3201,6 +3691,24 @@ private final class StickerEffectStageView: UIView {
                 NSValue(caTransform3D: emojiTransform(scale: 1.0, y: 0))
             ]
             animation.keyTimes = [0, 0.22, 0.44, 0.68, 1]
+        case .pulse:
+            animation.values = [
+                NSValue(caTransform3D: emojiTransform(scale: 0.62, x: dx, y: dy + 3)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.10, x: dx * 0.54, y: dy * 0.54 - 3)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.98, x: dx * 0.20, y: dy * 0.20 - 1)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.07, x: dx * 0.05, y: dy * 0.05 - 5)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.0, y: 0))
+            ]
+            animation.keyTimes = [0, 0.22, 0.42, 0.66, 1]
+        case .press:
+            animation.values = [
+                NSValue(caTransform3D: emojiTransform(scale: 0.70, x: dx, y: dy - 2)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.09, x: dx * 0.44, y: dy * 0.44 + 2)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.96, x: dx * 0.14, y: dy * 0.14 - 2)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.035, x: dx * 0.04, y: dy * 0.04 - 1)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.0, y: 0))
+            ]
+            animation.keyTimes = [0, 0.30, 0.56, 0.78, 1]
         case .swing:
             animation.values = [
                 NSValue(caTransform3D: emojiTransform(scale: 0.64, x: dx, y: dy, rotation: -0.10)),
@@ -3210,6 +3718,15 @@ private final class StickerEffectStageView: UIView {
                 NSValue(caTransform3D: emojiTransform(scale: 1.0, rotation: 0))
             ]
             animation.keyTimes = [0, 0.24, 0.48, 0.74, 1]
+        case .glide:
+            animation.values = [
+                NSValue(caTransform3D: emojiTransform(scale: 0.64, x: dx, y: dy + 3, rotation: -0.08)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.04, x: dx * 0.46 - 10, y: dy * 0.46 - 7, rotation: -0.03)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.0, x: dx * 0.16 + 8, y: dy * 0.16 - 12, rotation: 0.04)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.98, x: 24, y: -14, rotation: 0.06)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.0, x: 18, y: -12, rotation: 0.02))
+            ]
+            animation.keyTimes = [0, 0.26, 0.62, 0.82, 1]
         case .drift:
             animation.values = [
                 NSValue(caTransform3D: emojiTransform(scale: 0.64, x: dx, y: dy + 8)),
@@ -3242,6 +3759,40 @@ private final class StickerEffectStageView: UIView {
                 NSValue(caTransform3D: emojiTransform(scale: 1.0, flip: 0))
             ]
             animation.keyTimes = [0, 0.28, 0.62, 1]
+        case .spin:
+            animation.values = [
+                NSValue(caTransform3D: emojiTransform(scale: 0.58, x: dx, y: dy, rotation: -0.72)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.06, x: dx * 0.44, y: dy * 0.44 - 4, rotation: 1.24)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.99, x: dx * 0.12, y: dy * 0.12 - 5, rotation: 4.10)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.0, x: 0, y: -3, rotation: .pi * 2))
+            ]
+            animation.keyTimes = [0, 0.32, 0.76, 1]
+        case .tremble:
+            animation.values = [
+                NSValue(caTransform3D: emojiTransform(scale: 0.64, x: dx - 3, y: dy, rotation: -0.04)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.05, x: dx * 0.44 + 7, y: dy * 0.44 - 2, rotation: 0.075)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.99, x: dx * 0.18 - 6, y: dy * 0.18, rotation: -0.065)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.0, x: 4, y: -2, rotation: 0.04)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.0, y: 0, rotation: 0))
+            ]
+            animation.keyTimes = [0, 0.22, 0.46, 0.70, 1]
+        case .sink:
+            animation.values = [
+                NSValue(caTransform3D: emojiTransform(scale: 0.64, x: dx, y: dy - 4, rotation: -0.03)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.04, x: dx * 0.46, y: dy * 0.46 - 1, rotation: -0.05)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.98, x: dx * 0.14, y: dy * 0.14 + 8, rotation: 0.04)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.92, x: 0, y: 38, rotation: 0.07))
+            ]
+            animation.keyTimes = [0, 0.28, 0.64, 1]
+        case .pop:
+            animation.values = [
+                NSValue(caTransform3D: emojiTransform(scale: 0.34, x: dx, y: dy)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.17, x: dx * 0.46, y: dy * 0.46 - 8, rotation: 0.04)),
+                NSValue(caTransform3D: emojiTransform(scale: 0.94, x: dx * 0.18, y: dy * 0.18 - 4, rotation: -0.03)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.06, x: dx * 0.05, y: dy * 0.05 - 6, rotation: 0.015)),
+                NSValue(caTransform3D: emojiTransform(scale: 1.0, y: -3, rotation: 0))
+            ]
+            animation.keyTimes = [0, 0.28, 0.52, 0.76, 1]
         case .lunar:
             animation.values = [
                 NSValue(caTransform3D: emojiTransform(scale: 0.62, x: dx, y: dy + 6, rotation: -0.24)),
