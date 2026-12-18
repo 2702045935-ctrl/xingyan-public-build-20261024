@@ -3,6 +3,7 @@ set -euo pipefail
 
 HEALTH_URL="${XINGYAN_GATEWAY_HEALTH:-http://127.0.0.1:18443/xy-gateway-health}"
 PUBLIC_HEALTH_URL="${XINGYAN_PUBLIC_HEALTH:-https://mail.xingyanmail.site/xy-gateway-health}"
+PUBLIC_FAIL_FILE="/run/xingyan-selfheal-public-fail"
 
 restarted_gateway=0
 if ! curl -fsS --max-time 3 "$HEALTH_URL" >/dev/null 2>&1; then
@@ -72,8 +73,20 @@ then
   public_ok=1
 fi
 
-if (( public_ok == 0 )); then
-  systemctl restart cloudflared.service
+if (( public_ok == 1 )); then
+  rm -f "$PUBLIC_FAIL_FILE"
+else
+  fails=0
+  if [ -r "$PUBLIC_FAIL_FILE" ]; then
+    fails=$(cat "$PUBLIC_FAIL_FILE" 2>/dev/null || echo 0)
+  fi
+  fails=$((fails + 1))
+  printf '%s\n' "$fails" > "$PUBLIC_FAIL_FILE"
+  state=$(systemctl is-active cloudflared.service 2>/dev/null || true)
+  if (( fails >= 2 )) && [ "$state" != "activating" ] && [ "$state" != "deactivating" ]; then
+    rm -f "$PUBLIC_FAIL_FILE"
+    systemctl restart cloudflared.service
+  fi
 fi
 
 logger -t xingyan-selfheal \
