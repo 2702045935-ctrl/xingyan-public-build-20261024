@@ -92,7 +92,7 @@ struct ContactIndexBar: View {
         let compact = L.width > L.height
         let side: CGFloat = compact ? 24 : 28
         let touchHeight: CGFloat = compact ? 28 : 32
-        Button(action: action) {
+        return Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: compact ? 9.5 : 10.5,
                               weight: .semibold))

@@ -3579,8 +3579,8 @@ private struct InfoConsoleButton: View {
 }
 
 private struct ChatInfoSectionTitle: View {
-    let text: String
     var index: String? = nil
+    let text: String
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
