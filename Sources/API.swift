@@ -1379,6 +1379,14 @@ struct NewsItem: Decodable, Identifiable, Hashable {
     var at: Double { time ?? 0 }
 }
 
+private struct LossyDecoded<T: Decodable>: Decodable {
+    let value: T?
+
+    init(from decoder: Decoder) throws {
+        value = try? T(from: decoder)
+    }
+}
+
 struct NewsFeed: Decodable {
     var list: [NewsItem]?
     var source: String?
@@ -1389,6 +1397,44 @@ struct NewsFeed: Decodable {
 
     var items: [NewsItem] { list ?? [] }
     var tabs: [NewsChannel] { channels ?? [] }
+
+    private enum CodingKeys: String, CodingKey {
+        case list, items, source, channels, tabs, updatedAt, total
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let listItems = (try? container.decode(
+            [LossyDecoded<NewsItem>].self,
+            forKey: .list
+        ))?.compactMap(\.value) ?? []
+        let genericItems = (try? container.decode(
+            [LossyDecoded<NewsItem>].self,
+            forKey: .items
+        ))?.compactMap(\.value) ?? []
+        self.list = listItems.isEmpty ? genericItems : listItems
+        let channelItems = (try? container.decode(
+            [LossyDecoded<NewsChannel>].self,
+            forKey: .channels
+        ))?.compactMap(\.value) ?? []
+        let genericChannels = (try? container.decode(
+            [LossyDecoded<NewsChannel>].self,
+            forKey: .tabs
+        ))?.compactMap(\.value) ?? []
+        self.channels = channelItems.isEmpty ? genericChannels : channelItems
+        self.source = try? container.decodeIfPresent(
+            String.self,
+            forKey: .source
+        )
+        self.updatedAt = try? container.decodeIfPresent(
+            Double.self,
+            forKey: .updatedAt
+        )
+        self.total = try? container.decodeIfPresent(
+            Int.self,
+            forKey: .total
+        )
+    }
 }
 
 struct StickerMine: Decodable, Hashable {
@@ -6471,7 +6517,31 @@ private struct StarredPayload: Decodable {
 
     func news(source: String, limit: Int = 40, offset: Int = 0) async throws -> NewsFeed {
         let s = source.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? source
-        return try await get("/api/news?source=" + s + "&limit=\(limit)&offset=\(offset)", as: NewsFeed.self)
+        let path = "/api/news?source=" + s + "&limit=\(limit)&offset=\(offset)"
+        var primary: NewsFeed?
+        var primaryError: Error?
+        do {
+            let feed = try await get(path, as: NewsFeed.self)
+            if !feed.items.isEmpty || base == API.publicIngressBase {
+                return feed
+            }
+            primary = feed
+        } catch {
+            if base == API.publicIngressBase { throw error }
+            primaryError = error
+        }
+        if base != API.publicIngressBase,
+           let any = try? await request(
+               "GET",
+               path,
+               base: API.publicIngressBase
+           ),
+           let fallback = try? decode(any, as: NewsFeed.self),
+           !fallback.items.isEmpty {
+            return fallback
+        }
+        if let primary { return primary }
+        throw primaryError ?? APIError.message("暂时没有取到内容")
     }
 
     func oaList() async throws -> [OAAccount] {

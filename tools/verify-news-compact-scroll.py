@@ -4,6 +4,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 NEWS = (ROOT / "Sources" / "NewsView.swift").read_text(encoding="utf-8")
+API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
+DISCOVER = (ROOT / "Sources" / "DiscoverView.swift").read_text(
+    encoding="utf-8"
+)
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -34,6 +38,22 @@ require(
 require(
     "python3 tools/verify-news-compact-scroll.py" in WORKFLOW,
     "compact news scroll regression must run in the iOS gate",
+)
+require(
+    "private struct LossyDecoded<T: Decodable>" in API
+    and "case list, items, source, channels, tabs, updatedAt, total" in API
+    and "base: API.publicIngressBase" in API
+    and "throw primaryError ?? APIError.message" in API,
+    "news must accept legacy response keys, skip malformed rows and fall "
+    "back to public ingress",
+)
+require(
+    'DiscoverItem(id: "d09", label: "星联世界"' in DISCOVER
+    and '["channels", "live", "news", "music", "games"]' in DISCOVER
+    and 'case "news": return Tr("热点资讯与实时榜单")' in DISCOVER
+    and 'artwork["news"] = cover' in DISCOVER,
+    "the local feature catalog must keep the news route reachable and "
+    "hydrate its artwork",
 )
 
 print("news-compact-scroll: passed")

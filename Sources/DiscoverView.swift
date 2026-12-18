@@ -1020,7 +1020,7 @@ struct DiscoverView: View {
     private var worldEntryGroups: [WorldEntryGroup] {
         let rules: [(id: String, title: String, actions: Set<String>)] = [
             ("content", Tr("内容与现场"),
-             ["channels", "live", "music", "games"]),
+             ["channels", "live", "news", "music", "games"]),
             ("discover", Tr("发现"),
              ["nearby", "bottle", "shake", "look", "search"]),
             ("tools", Tr("工具与效率"),
@@ -1059,6 +1059,7 @@ struct DiscoverView: View {
         case "look": return Tr("发现值得阅读的内容")
         case "search": return Tr("搜人、消息与世界内容")
         case "nearby": return Tr("附近的人与同城动态")
+        case "news": return Tr("热点资讯与实时榜单")
         case "games": return Tr("小游戏与好友排行榜")
         case "music": return Tr("听歌、歌单与音乐分享")
         case "miniapps": return Tr("常用工具与轻量服务")
@@ -1082,8 +1083,14 @@ struct DiscoverView: View {
     private func loadWorldArtwork() async {
         async let appRequest = API.shared.miniApps()
         async let musicRequest = API.shared.musicTracks()
+        async let newsRequest = API.shared.news(
+            source: "qq",
+            limit: 1,
+            offset: 0
+        )
         let apps = await appRequest
         let tracks = await musicRequest
+        let feed = try? await newsRequest
         var artwork: [String: String] = [:]
         if let cover = apps.first(where: {
             !$0.isGame && !($0.cover ?? "").isEmpty
@@ -1097,6 +1104,11 @@ struct DiscoverView: View {
         }
         if let cover = tracks.first(where: { !($0.cover ?? "").isEmpty })?.cover {
             artwork["music"] = cover
+        }
+        if let cover = feed?.items.first(where: {
+            !$0.cover.isEmpty
+        })?.cover {
+            artwork["news"] = cover
         }
         worldArtwork = artwork
     }
@@ -1518,6 +1530,8 @@ extension DiscoverItem {
                          color: "#59C47E", action: "search", group: 4, enabled: true),
             DiscoverItem(id: "d08", label: "附近", icon: "i.nearby", svg: I.nearby,
                          color: "#3D83E7", action: "nearby", group: 5, enabled: true),
+            DiscoverItem(id: "d09", label: "星联世界", icon: "i.searchBig", svg: "",
+                         color: "#2C7BE5", action: "news", group: 6, enabled: true),
             DiscoverItem(id: "d10", label: "游戏", icon: "i.game", svg: I.game,
                          color: "#9A6AE8", action: "games", group: 7, enabled: true),
             DiscoverItem(id: "d11", label: "商城", icon: "i.shop", svg: I.wallet,
