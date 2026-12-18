@@ -212,12 +212,21 @@ require(
 )
 require(
     "private var currentPath = \"\"" in ROW
-    and "if normalized == currentPath {" in ROW
-    and "if image != nil || pendingStarted { return }" in ROW
+    and "let pathChanged = normalized != currentPath" in ROW
+    and "if !pathChanged, image != nil || pendingStarted { return }" in ROW
     and "UIView.performWithoutAnimation {\n            image = nil" in ROW
-    and "UIView.performWithoutAnimation {\n                self.image = loaded"
+    and "self.image = loaded\n                    self.placeholder.isHidden = true"
     in ROW,
     "async moment images must swap without implicit scale, spring or reuse animation",
+)
+require(
+    "private var retryTask: Task<Void, Never>?" in ROW
+    and "self.pendingStarted = false" in ROW
+    and "self.scheduleRetry(request: request)" in ROW
+    and "guard retryCount < 3 else { return }" in ROW
+    and "self.loadPendingIfVisible(request: request)" in ROW,
+    "failed moment image loads must become retryable and back off without "
+    "staying stuck on an empty cell",
 )
 require(
     "private let nativeMomentFeedVirtualSourceThreshold = 20_000" in FEED

@@ -152,6 +152,8 @@ private final class NativeMomentImageView: UIImageView {
     private var pendingPath = ""
     private var pendingMaxSide: CGFloat = 0
     private var pendingStarted = false
+    private var retryTask: Task<Void, Never>?
+    private var retryCount = 0
     private let placeholder = UIImageView()
 
     init() {
@@ -177,8 +179,12 @@ private final class NativeMomentImageView: UIImageView {
 
     func set(path: String, maxSide: CGFloat, symbol: String? = nil) {
         let normalized = path.trimmingCharacters(in: .whitespacesAndNewlines)
-        if normalized == currentPath {
-            if image != nil || pendingStarted { return }
+        let pathChanged = normalized != currentPath
+        if !pathChanged, image != nil || pendingStarted { return }
+        if pathChanged {
+            retryTask?.cancel()
+            retryTask = nil
+            retryCount = 0
         }
         currentPath = normalized
         requestID = UUID()
@@ -190,8 +196,12 @@ private final class NativeMomentImageView: UIImageView {
             path: normalized,
             maxSide: maxSide
         ) {
+            retryTask?.cancel()
+            retryTask = nil
+            retryCount = 0
             image = cached
             placeholder.isHidden = true
+            pendingStarted = false
             pendingPath = ""
             return
         }
@@ -206,7 +216,13 @@ private final class NativeMomentImageView: UIImageView {
     override func didMoveToWindow() {
         super.didMoveToWindow()
         if window != nil {
+            retryTask?.cancel()
+            retryTask = nil
+            retryCount = 0
             loadPendingIfVisible(request: requestID)
+        } else {
+            retryTask?.cancel()
+            retryTask = nil
         }
     }
 
@@ -218,14 +234,48 @@ private final class NativeMomentImageView: UIImageView {
         NativeMomentImageStore.shared.load(path: path, maxSide: maxSide) {
             [weak self] loaded in
             guard let self, self.requestID == request else { return }
-            UIView.performWithoutAnimation {
-                self.image = loaded
-                self.placeholder.isHidden = loaded != nil
+            self.pendingStarted = false
+            if let loaded {
+                self.pendingPath = ""
+                self.retryTask?.cancel()
+                self.retryTask = nil
+                self.retryCount = 0
+                UIView.performWithoutAnimation {
+                    self.image = loaded
+                    self.placeholder.isHidden = true
+                }
+            } else {
+                UIView.performWithoutAnimation {
+                    self.image = nil
+                    self.placeholder.isHidden = false
+                }
+                self.scheduleRetry(request: request)
             }
         }
     }
 
+    private func scheduleRetry(request: UUID) {
+        guard retryCount < 3 else { return }
+        retryCount += 1
+        retryTask?.cancel()
+        let delay = UInt64(retryCount) * 1_200_000_000
+        retryTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: delay)
+            guard !Task.isCancelled, let self,
+                  self.requestID == request,
+                  self.window != nil,
+                  self.image == nil,
+                  !self.pendingPath.isEmpty,
+                  !self.pendingStarted else { return }
+            self.retryTask = nil
+            self.loadPendingIfVisible(request: request)
+        }
+    }
+
     func reset() {
+        retryTask?.cancel()
+        retryTask = nil
+        retryCount = 0
         requestID = UUID()
         currentPath = ""
         pendingPath = ""

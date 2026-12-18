@@ -555,6 +555,18 @@ final class NativeChatRowCell: UITableViewCell {
                                  online: configuration.showOnline,
                                  listening: configuration.musicListening,
                                  mood: configuration.moodIcon)
+        } else if !avatarView.hasVisibleImage,
+                  configuration.avatarPaths.contains(where: {
+                      !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                  }) {
+            avatarView.configure(paths: configuration.avatarPaths,
+                                 chatId: configuration.chatId,
+                                 memberIds: configuration.groupMemberIds,
+                                 totalGroupMembers: configuration.groupPreviewTotal,
+                                 group: configuration.avatarIsGroup,
+                                 online: configuration.showOnline,
+                                 listening: configuration.musicListening,
+                                 mood: configuration.moodIcon)
         }
         configureAccessibility(configuration)
         setNeedsLayout()
@@ -1347,6 +1359,13 @@ final class NativeChatAvatarView: UIView {
             sourceSignature = nextSourceSignature
             token = UUID()
             apply(paths: shown, clearChangedImages: identityChanged)
+        } else if shown.indices.contains(where: { index in
+            let path = shown[index].trimmingCharacters(in: .whitespacesAndNewlines)
+            return !path.isEmpty
+                && tileViews[index].image == nil
+                && requestedPaths[index].isEmpty
+        }) {
+            apply(paths: shown, clearChangedImages: false)
         }
         let requestToken = token
         if sourceChanged,
