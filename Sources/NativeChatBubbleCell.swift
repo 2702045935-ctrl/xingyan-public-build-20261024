@@ -14,11 +14,27 @@ enum NativeChatBubbleStyle {
 }
 
 private enum NativeUserCardMetrics {
-    static let height: CGFloat = 128
-    static let footerHeight: CGFloat = 36
-    static let avatarSide: CGFloat = 64
-    static let avatarRadius: CGFloat = 16
-    static let radius: CGFloat = 18
+    static let height: CGFloat = 108
+    static let footerHeight: CGFloat = 32
+    static let avatarSide: CGFloat = 50
+    static let avatarRadius: CGFloat = 13
+    static let radius: CGFloat = ChatMessageSurface.cardRadius
+}
+
+private enum NativeChatCardMetrics {
+    static var width: CGFloat { ChatMessageSurface.cardWidth }
+    static let compactHeight = ChatMessageSurface.compactHeight
+    static let fileIcon: CGFloat = 36
+    static let richHeight: CGFloat = 106
+    static let richFooterHeight: CGFloat = 32
+    static let richPreview: CGFloat = 48
+    static let linkHeight: CGFloat = 80
+    static let linkPreview: CGFloat = 56
+    static let simpleHeight: CGFloat = 58
+    static let simpleIcon: CGFloat = 32
+    static let chatRecordHeight: CGFloat = 144
+    static let chatRecordFooterHeight: CGFloat = 34
+    static let chatRecordIcon: CGFloat = 36
 }
 
 struct NativeChatBubbleModel {
@@ -644,6 +660,40 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         }
     }
 
+    @discardableResult
+    func playRecallAnimation() -> Bool {
+        guard !UIAccessibility.isReduceMotionEnabled,
+              let model,
+              model.style != .system,
+              let window = self.window,
+              bubbleView.bounds.width > 4,
+              bubbleView.bounds.height > 4 else { return false }
+        bubbleView.layoutIfNeeded()
+        guard let snapshot = bubbleView.snapshotView(
+            afterScreenUpdates: false
+        ) else { return false }
+        let frame = bubbleView.convert(bubbleView.bounds, to: window)
+        let particleTint: UIColor
+        if model.style == .text, !ChatTheme.usesClearGlass {
+            particleTint = UIColor(
+                model.mine ? ChatTheme.mineInk : ChatTheme.ink
+            ).resolvedColor(with: traitCollection)
+        } else {
+            particleTint = UIColor.label.resolvedColor(
+                with: traitCollection
+            )
+        }
+        let effect = NativeChatRecallEffectView(
+            frame: frame,
+            snapshot: snapshot,
+            particleTint: particleTint,
+            retractTowardTrailing: model.mine
+        )
+        window.addSubview(effect)
+        effect.play()
+        return true
+    }
+
     override func traitCollectionDidChange(
         _ previousTraitCollection: UITraitCollection?
     ) {
@@ -1226,7 +1276,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                     .scaledFont(
                         for: .systemFont(ofSize: 10.5, weight: .semibold)
                     )
-                cardFooterAction.layer.cornerRadius = 11
+                cardFooterAction.layer.cornerRadius = 10
                 cardFooterAction.clipsToBounds = true
                 cardFooterAction.textColor = jade
                 cardFooterAction.textAlignment = .center
@@ -1532,11 +1582,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         let radius: CGFloat = model.style == .audio || model.style == .pat
             ? bubbleView.bounds.height / 2
             : (model.style == .card
-                ? (model.chatRecord
-                    ? 16
-                    : (model.isUserCard
-                        ? NativeUserCardMetrics.radius
-                        : ChatMessageSurface.cardRadius))
+                ? ChatMessageSurface.cardRadius
                 : (model.style == .text || model.style == .media
                     ? ChatFeedMetrics.bubbleRadius
                     : ChatFeedMetrics.compactBubbleRadius))
@@ -1711,7 +1757,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 height: bubbleView.bounds.height
             )
         case .file:
-            let iconSide: CGFloat = 40
+            let iconSide = NativeChatCardMetrics.fileIcon
             let iconFrame = CGRect(
                 x: inset,
                 y: (bubbleView.bounds.height - iconSide) / 2,
@@ -1723,17 +1769,17 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             let textX = iconView.frame.maxX + 10
             let textW = max(1, bubbleView.bounds.width - textX - inset)
             if model.progress != nil {
-                titleLabel.frame = CGRect(x: textX, y: 12, width: textW, height: 21)
-                detailLabel.frame = CGRect(x: textX, y: 34, width: textW, height: 18)
+                titleLabel.frame = CGRect(x: textX, y: 8, width: textW, height: 19)
+                detailLabel.frame = CGRect(x: textX, y: 28, width: textW, height: 16)
                 progressView.frame = CGRect(
                     x: textX,
-                    y: bubbleView.bounds.height - 13,
+                    y: bubbleView.bounds.height - 8,
                     width: textW,
                     height: 3
                 )
             } else {
-                titleLabel.frame = CGRect(x: textX, y: 12, width: textW, height: 21)
-                detailLabel.frame = CGRect(x: textX, y: 34, width: textW, height: 18)
+                titleLabel.frame = CGRect(x: textX, y: 11, width: textW, height: 20)
+                detailLabel.frame = CGRect(x: textX, y: 32, width: textW, height: 17)
             }
         case .card:
             chatRecordMetaLabel.frame = .zero
@@ -1746,7 +1792,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 let avatarSide = NativeUserCardMetrics.avatarSide
                 let avatarFrame = CGRect(
                     x: 12,
-                    y: max(10, (contentHeight - avatarSide) / 2),
+                    y: max(8, (contentHeight - avatarSide) / 2),
                     width: avatarSide,
                     height: avatarSide
                 )
@@ -1760,21 +1806,21 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 )
                 chatRecordMetaLabel.frame = CGRect(
                     x: textX,
-                    y: 11,
+                    y: 10,
                     width: textWidth,
-                    height: 13
+                    height: 12
                 )
                 titleLabel.frame = CGRect(
                     x: textX,
-                    y: 25,
+                    y: 23,
                     width: textWidth,
-                    height: 23
+                    height: 21
                 )
                 detailLabel.frame = CGRect(
                     x: textX,
-                    y: 49,
+                    y: 44,
                     width: textWidth,
-                    height: 18
+                    height: 16
                 )
 
                 cardFooter.frame = CGRect(
@@ -1792,47 +1838,48 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 ]
                 cardFooter.clipsToBounds = true
                 cardFooterSeparator.frame = CGRect(
-                    x: 14,
+                    x: 12,
                     y: 0,
-                    width: max(1, cardFooter.bounds.width - 28),
+                    width: max(1, cardFooter.bounds.width - 24),
                     height: 0.5
                 )
                 cardFooterSymbol.frame = CGRect(
-                    x: 14,
-                    y: 9,
-                    width: 18,
-                    height: 18
+                    x: 12,
+                    y: 8,
+                    width: 16,
+                    height: 16
                 )
                 cardFooterLabel.frame = CGRect(
-                    x: 40,
+                    x: 36,
                     y: 0,
-                    width: max(1, cardFooter.bounds.width - 76),
+                    width: max(1, cardFooter.bounds.width - 68),
                     height: footerHeight
                 )
                 cardFooterChevron.frame = CGRect(
-                    x: cardFooter.bounds.width - 20,
-                    y: 12,
-                    width: 6,
-                    height: 12
+                    x: cardFooter.bounds.width - 18,
+                    y: 10,
+                    width: 5,
+                    height: 10
                 )
                 cardFooterAction.frame = .zero
                 break
             }
             if !model.footerTitle.isEmpty {
-                let footerHeight: CGFloat = model.groupInvite == nil ? 34 : 38
+                let footerHeight = NativeChatCardMetrics.richFooterHeight
                 let contentHeight = max(1, bubbleView.bounds.height - footerHeight)
                 if model.chatRecord {
-                    let recordFooterHeight: CGFloat = 38
+                    let recordFooterHeight =
+                        NativeChatCardMetrics.chatRecordFooterHeight
                     let recordContentHeight = max(
                         1,
                         bubbleView.bounds.height - recordFooterHeight
                     )
                     let textX = inset
                     let textWidth = max(1, bubbleView.bounds.width - inset * 2)
-                    let iconSide: CGFloat = 38
+                    let iconSide = NativeChatCardMetrics.chatRecordIcon
                     iconView.frame = CGRect(
                         x: 12,
-                        y: 12,
+                        y: 10,
                         width: iconSide,
                         height: iconSide
                     )
@@ -1843,21 +1890,21 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                     )
                     titleLabel.frame = CGRect(
                         x: textLeft,
-                        y: 10,
+                        y: 8,
                         width: headingWidth,
-                        height: 21
+                        height: 20
                     )
                     chatRecordMetaLabel.frame = CGRect(
                         x: textLeft,
-                        y: 31,
+                        y: 28,
                         width: headingWidth,
-                        height: 16
+                        height: 14
                     )
                     detailLabel.frame = CGRect(
                         x: textX,
-                        y: 57,
+                        y: 46,
                         width: textWidth,
-                        height: max(32, recordContentHeight - 62)
+                        height: max(28, recordContentHeight - 50)
                     )
                     cardFooter.frame = CGRect(
                         x: 0,
@@ -1865,7 +1912,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                         width: bubbleView.bounds.width,
                         height: recordFooterHeight
                     )
-                    cardFooter.layer.cornerRadius = 16
+                    cardFooter.layer.cornerRadius =
+                        ChatMessageSurface.cardRadius
                     cardFooter.layer.cornerCurve = .continuous
                     cardFooter.layer.maskedCorners = [
                         .layerMinXMaxYCorner,
@@ -1881,16 +1929,16 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                     cardFooterIcon.frame = .zero
                     cardFooterSymbol.frame = CGRect(
                         x: 12,
-                        y: 10,
-                        width: 18,
-                        height: 18
+                        y: 9,
+                        width: 16,
+                        height: 16
                     )
                     let chevronX = cardFooter.bounds.width - 18
                     cardFooterChevron.frame = CGRect(
                         x: chevronX,
-                        y: 13,
-                        width: 6,
-                        height: 12
+                        y: 12,
+                        width: 5,
+                        height: 10
                     )
                     let actionText = cardFooterAction.text ?? ""
                     let actionTextWidth = ceil(
@@ -1904,9 +1952,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                     cardFooterAction.frame = pillWidth > 0
                         ? CGRect(
                             x: chevronX - 8 - pillWidth,
-                            y: (recordFooterHeight - 22) / 2,
+                            y: (recordFooterHeight - 20) / 2,
                             width: pillWidth,
-                            height: 22
+                            height: 20
                         )
                         : .zero
                     let labelWidth = pillWidth > 0
@@ -1920,10 +1968,10 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                     )
                     break
                 }
-                let previewSide: CGFloat = 56
+                let previewSide = NativeChatCardMetrics.richPreview
                 let previewFrame = CGRect(
                     x: inset,
-                    y: max(10, (contentHeight - previewSide) / 2),
+                    y: max(8, (contentHeight - previewSide) / 2),
                     width: previewSide,
                     height: previewSide
                 )
@@ -1933,15 +1981,15 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 let textWidth = max(1, bubbleView.bounds.width - textX - inset)
                 titleLabel.frame = CGRect(
                     x: textX,
-                    y: 10,
+                    y: 8,
                     width: textWidth,
-                    height: 40
+                    height: 38
                 )
                 detailLabel.frame = CGRect(
                     x: textX,
-                    y: 51,
+                    y: 47,
                     width: textWidth,
-                    height: 18
+                    height: 17
                 )
                 cardFooter.frame = CGRect(
                     x: 0,
@@ -1962,13 +2010,13 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                     width: cardFooter.bounds.width,
                     height: 0.5
                 )
-                cardFooterIcon.frame = CGRect(x: 12, y: 8, width: 18, height: 18)
+                cardFooterIcon.frame = CGRect(x: 12, y: 8, width: 16, height: 16)
                 cardFooterSymbol.frame = cardFooterIcon.frame
                 cardFooterChevron.frame = CGRect(
                     x: cardFooter.bounds.width - 18,
-                    y: 11,
-                    width: 6,
-                    height: 12
+                    y: 10,
+                    width: 5,
+                    height: 10
                 )
                 let actionWidth: CGFloat = model.footerTrailing.isEmpty ? 0 : 52
                 if actionWidth > 0 {
@@ -1979,7 +2027,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                         height: footerHeight
                     )
                 }
-                let labelX: CGFloat = 34
+                let labelX: CGFloat = 32
                 cardFooterLabel.frame = CGRect(
                     x: labelX,
                     y: 0,
@@ -1992,7 +2040,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                     height: footerHeight
                 )
             } else if model.latitude != nil || !model.linkURL.isEmpty {
-                let previewSide: CGFloat = 66
+                let previewSide = NativeChatCardMetrics.linkPreview
                 let previewFrame = CGRect(
                     x: bubbleView.bounds.width - 11 - previewSide,
                     y: 12,
@@ -2000,17 +2048,17 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                     height: previewSide
                 )
                 imageView.frame = previewFrame
-                iconView.frame = previewFrame.insetBy(dx: 22, dy: 22)
+                iconView.frame = previewFrame.insetBy(dx: 20, dy: 20)
                 let textWidth = max(
                     1,
                     previewFrame.minX - 12 - 10
                 )
-                titleLabel.frame = CGRect(x: 12, y: 11,
-                                          width: textWidth, height: 38)
-                detailLabel.frame = CGRect(x: 12, y: 51,
-                                           width: textWidth, height: 30)
+                titleLabel.frame = CGRect(x: 12, y: 8,
+                                          width: textWidth, height: 36)
+                detailLabel.frame = CGRect(x: 12, y: 45,
+                                           width: textWidth, height: 26)
             } else {
-                let iconSide: CGFloat = 36
+                let iconSide = NativeChatCardMetrics.simpleIcon
                 iconView.frame = CGRect(
                     x: inset,
                     y: (bubbleView.bounds.height - iconSide) / 2,
@@ -2019,8 +2067,18 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 )
                 let textX = iconView.frame.maxX + 10
                 let textW = max(1, bubbleView.bounds.width - textX - inset)
-                titleLabel.frame = CGRect(x: textX, y: 10, width: textW, height: 21)
-                detailLabel.frame = CGRect(x: textX, y: 32, width: textW, height: 18)
+                titleLabel.frame = CGRect(
+                    x: textX,
+                    y: model.detail.isEmpty ? 19 : 9,
+                    width: textW,
+                    height: 20
+                )
+                detailLabel.frame = CGRect(
+                    x: textX,
+                    y: 30,
+                    width: textW,
+                    height: 16
+                )
             }
         case .system:
             break
@@ -2351,26 +2409,36 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         case .audio:
             bubbleSize = CGSize(width: min(180, maxBubble), height: 42)
         case .file:
-            bubbleSize = CGSize(width: min(238, maxBubble), height: 68)
+            bubbleSize = CGSize(
+                width: min(NativeChatCardMetrics.width, maxBubble),
+                height: NativeChatCardMetrics.compactHeight
+            )
         case .card:
+            let cardWidth = min(NativeChatCardMetrics.width, maxBubble)
             if model.isUserCard {
                 bubbleSize = CGSize(
-                    width: min(298, maxBubble),
+                    width: cardWidth,
                     height: NativeUserCardMetrics.height
+                )
+            } else if model.chatRecord {
+                bubbleSize = CGSize(
+                    width: cardWidth,
+                    height: NativeChatCardMetrics.chatRecordHeight
+                )
+            } else if !model.footerTitle.isEmpty {
+                bubbleSize = CGSize(
+                    width: cardWidth,
+                    height: NativeChatCardMetrics.richHeight
+                )
+            } else if model.linkURL.isEmpty && model.latitude == nil {
+                bubbleSize = CGSize(
+                    width: cardWidth,
+                    height: NativeChatCardMetrics.simpleHeight
                 )
             } else {
                 bubbleSize = CGSize(
-                    width: min(
-                        model.chatRecord
-                            ? 296
-                            : (model.footerTitle.isEmpty ? 286 : 292),
-                        maxBubble
-                    ),
-                    height: model.chatRecord
-                        ? 170
-                        : (model.footerTitle.isEmpty
-                        ? ((model.linkURL.isEmpty && model.latitude == nil) ? 64 : 90)
-                        : (model.groupInvite == nil ? 118 : 126))
+                    width: cardWidth,
+                    height: NativeChatCardMetrics.linkHeight
                 )
             }
         case .pat:

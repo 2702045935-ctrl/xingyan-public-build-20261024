@@ -152,8 +152,8 @@ struct GroupInviteCardBubble: View {
     var body: some View {
         WeChatMessageCard(width: ChatMessageSurface.cardWidth, padding: 0) {
             VStack(spacing: 0) {
-                HStack(alignment: .center, spacing: 12) {
-                    GroupInviteAvatar(info: info, size: 56, radius: 13)
+                HStack(alignment: .center, spacing: 10) {
+                    GroupInviteAvatar(info: info, size: 48, radius: 12)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(info.groupName)
                             .font(pf(16, .semibold))
@@ -167,9 +167,9 @@ struct GroupInviteCardBubble: View {
                     }
                     Spacer(minLength: 0)
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 13)
-                .frame(minHeight: 88)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .frame(minHeight: 78)
 
                 Rectangle()
                     .fill(ChatMessageSurface.cardBorder.opacity(0.72))
@@ -190,8 +190,8 @@ struct GroupInviteCardBubble: View {
                         .font(.system(size: 9, weight: .semibold))
                         .foregroundColor(GroupInviteVisual.accent.opacity(0.92))
                 }
-                .padding(.horizontal, 14)
-                .frame(height: 38)
+                .padding(.horizontal, 12)
+                .frame(height: 32)
                 .background(Color.primary.opacity(0.028))
             }
         }

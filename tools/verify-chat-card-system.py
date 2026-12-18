@@ -29,8 +29,21 @@ require(
     and "static let cardRadius: CGFloat = 14" in SURFACE
     and "static let innerRadius: CGFloat = 10" in SURFACE
     and "static let mediaRadius: CGFloat = 10" in SURFACE
-    and "static let compactHeight: CGFloat = 68" in SURFACE,
+    and "static let compactHeight: CGFloat = 64" in SURFACE,
     "all native chat cards must share one responsive measured size system",
+)
+CELL = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(
+    encoding="utf-8"
+)
+require(
+    "private enum NativeChatCardMetrics" in CELL
+    and "static var width: CGFloat { ChatMessageSurface.cardWidth }" in CELL
+    and "static let richHeight: CGFloat = 106" in CELL
+    and "static let chatRecordHeight: CGFloat = 144" in CELL
+    and "static let simpleHeight: CGFloat = 58" in CELL
+    and "let cardWidth = min(NativeChatCardMetrics.width, maxBubble)" in CELL,
+    "every native file, record, invite, link and utility card must reuse "
+    "the shared compact card rail instead of oversized one-off dimensions",
 )
 require(
     "width: CGFloat = ChatMessageSurface.cardWidth" in CARD

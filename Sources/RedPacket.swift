@@ -136,10 +136,10 @@ struct RedPacketCard: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: 10) {
                 RedPacketGlyph(pale: pale)
-                    .frame(width: 30, height: 38)
+                    .frame(width: 26, height: 34)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(info.note.isEmpty ? "恭喜发财，大吉大利" : info.note)
-                        .font(pf(15.5, .medium))
+                        .font(pf(15, .medium))
                         .foregroundColor(pale ? Color.white.opacity(0.92) : .white)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -152,8 +152,8 @@ struct RedPacketCard: View {
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, ChatMessageSurface.cardPadding)
-            .padding(.top, ChatMessageSurface.cardPadding)
-            .padding(.bottom, 12)
+            .padding(.top, 10)
+            .padding(.bottom, 10)
 
             Rectangle()
                 .fill(Color.white.opacity(0.22))
@@ -171,7 +171,7 @@ struct RedPacketCard: View {
                     .lineLimit(1)
             }
             .padding(.horizontal, ChatMessageSurface.cardPadding)
-            .frame(height: 32)
+            .frame(height: 30)
         }
         .frame(width: ChatMessageSurface.cardWidth, alignment: .leading)
         .background(

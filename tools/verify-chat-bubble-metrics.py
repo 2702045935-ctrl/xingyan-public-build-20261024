@@ -183,7 +183,7 @@ require(
     ).read_text(encoding="utf-8")
     and "WeChatMessageCard(mine: mine, showTail: showTail)" in MUSIC_SOURCE
     and "WeChatMessageCard(mine: mine, showTail: showTail)" in MALL_SOURCE
-    and "RoundedRectangle(cornerRadius: 20, style: .continuous)" in MINI_SOURCE
+    and "RoundedRectangle(cornerRadius: 14, style: .continuous)" in MINI_SOURCE
     and "MiniAppAppleCardPressStyle()" in MINI_SOURCE
     and "Color(uiColor: .secondarySystemGroupedBackground)" in MINI_SOURCE
     and "WeChatMessageCard(mine: mine, showTail: showTail)"

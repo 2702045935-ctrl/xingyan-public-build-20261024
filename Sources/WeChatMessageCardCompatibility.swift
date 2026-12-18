@@ -22,7 +22,7 @@ enum ChatMessageSurface {
     static let mediaRadius: CGFloat = 10
     static let gridRadius: CGFloat = 9
     static let iconSide: CGFloat = 30
-    static let compactHeight: CGFloat = 68
+    static let compactHeight: CGFloat = 64
 
     static var cardFill: Color {
         C.cardBg

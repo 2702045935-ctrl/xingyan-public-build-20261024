@@ -341,13 +341,13 @@ public struct MiniAppCardBubble: View {
                         preferIcon: false,
                         emojiSize: 24
                     )
-                    .frame(width: 50, height: 50)
+                    .frame(width: 48, height: 48)
                     .background(Color(uiColor: .tertiarySystemFill))
                     .clipShape(
-                        RoundedRectangle(cornerRadius: 13, style: .continuous)
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
                     )
                     .overlay {
-                        RoundedRectangle(cornerRadius: 13, style: .continuous)
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
                             .stroke(
                                 Color.primary.opacity(0.07),
                                 lineWidth: 0.6
@@ -392,14 +392,14 @@ public struct MiniAppCardBubble: View {
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(Color.secondary.opacity(0.8))
                     }
-                    .frame(width: 26, height: 26)
+                    .frame(width: 24, height: 24)
                     .padding(.top, 1)
                 }
 
                 Rectangle()
                     .fill(Color.primary.opacity(0.065))
                     .frame(height: 0.5)
-                    .padding(.vertical, 11)
+                    .padding(.vertical, 9)
 
                 HStack(spacing: 7) {
                     Image(
@@ -409,7 +409,7 @@ public struct MiniAppCardBubble: View {
                     )
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Color.secondary)
-                    .frame(width: 22, height: 22)
+                    .frame(width: 20, height: 20)
                     .background(
                         Color.primary.opacity(0.05),
                         in: RoundedRectangle(
@@ -432,23 +432,23 @@ public struct MiniAppCardBubble: View {
                         .foregroundStyle(Color.accentColor.opacity(0.86))
                 }
             }
-            .padding(14)
+            .padding(12)
             .frame(width: cardWidth, alignment: .leading)
             .background {
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .fill(Color(uiColor: .secondarySystemGroupedBackground))
                     .overlay {
                         RoundedRectangle(
-                            cornerRadius: 20,
+                            cornerRadius: 14,
                             style: .continuous
                         )
                         .stroke(Color.primary.opacity(0.075), lineWidth: 0.6)
                     }
             }
             .shadow(
-                color: Color.black.opacity(colorScheme == .dark ? 0.24 : 0.075),
-                radius: 14,
-                y: 6
+                color: Color.black.opacity(colorScheme == .dark ? 0.18 : 0.05),
+                radius: 8,
+                y: 3
             )
         }
         .buttonStyle(MiniAppAppleCardPressStyle())
@@ -459,7 +459,7 @@ public struct MiniAppCardBubble: View {
     }
 
     private var cardWidth: CGFloat {
-        min(296, max(234, UIScreen.main.bounds.width * 0.74))
+        min(252, max(228, UIScreen.main.bounds.width * 0.64))
     }
 }
 

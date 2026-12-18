@@ -80,8 +80,9 @@ require(
     ".aspectRatio(1.91, contentMode: .fit)" in CHAT
     and "private struct ChatLinkCardPressStyle: ButtonStyle" in CHAT
     and 'Text(Tr("网页链接"))' in CHAT
-    and "let previewSide: CGFloat = 66" in BUBBLE
-    and "? ((model.linkURL.isEmpty && model.latitude == nil) ? 64 : 90)" in BUBBLE
+    and "let previewSide = NativeChatCardMetrics.linkPreview" in BUBBLE
+    and "static let linkPreview: CGFloat = 56" in BUBBLE
+    and "static let linkHeight: CGFloat = 80" in BUBBLE
     and "UIColor(ChatMessageSurface.cardBorder)" in BUBBLE,
     "native and fallback link cards must use the same mature hierarchy: "
     "real preview, concise title, two-line summary and shared surface edge",

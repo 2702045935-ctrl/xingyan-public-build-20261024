@@ -32,7 +32,9 @@ require(
     and "struct GroupInviteCardBubble: View" in DESIGN
     and "WeChatMessageCard(width: ChatMessageSurface.cardWidth" in DESIGN
     and "private var cardDetail: String" in DESIGN
-    and "GroupInviteAvatar(info: info, size: 56, radius: 13)" in DESIGN
+    and "GroupInviteAvatar(info: info, size: 48, radius: 12)" in DESIGN
+    and ".frame(minHeight: 78)" in DESIGN
+    and ".frame(height: 32)" in DESIGN
     and "struct GroupInviteLandingView: View" in DESIGN
     and "API.shared.joinByInvite(code: invitationCode)" in DESIGN
     and "app.presentChatAfterCardDismissal" in CHAT,

@@ -5,6 +5,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+CELL = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(
+    encoding="utf-8"
+)
+EFFECT = (ROOT / "Sources" / "NativeChatRecallEffect.swift").read_text(
+    encoding="utf-8"
+)
 SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
 WEB_APP = (ROOT / "server" / "public" / "app.js").read_text(encoding="utf-8")
 WEB_M = (ROOT / "server" / "public" / "m.js").read_text(encoding="utf-8")
@@ -96,6 +102,28 @@ require(
     ],
     "native and web clients must make recall monotonic locally, update the "
     "active bubble and refresh every conversation summary",
+)
+require(
+    "final class NativeChatRecallEffectView: UIView" in EFFECT
+    and 'CAKeyframeAnimation(keyPath: "strokeStart")' in EFFECT
+    and 'CAKeyframeAnimation(keyPath: "strokeEnd")' in EFFECT
+    and "private func addRetractingStars(to target: CGPoint)" in EFFECT
+    and "private func addTextParticles(toward target: CGPoint)" in EFFECT
+    and "private func addRetractGlint(at point: CGPoint)" in EFFECT
+    and "deadline: .now() + 0.82" in EFFECT
+    and "func playRecallAnimation() -> Bool" in CELL
+    and "bubbleView.snapshotView(" in CELL
+    and "NativeChatRecallEffectView(" in CELL
+    and "UIAccessibility.isReduceMotionEnabled" in CELL
+    and "private final class RecallTransitionGate" in CHAT
+    and "recallTransitionGate.active.insert(messageId)" in CHAT
+    and "private func applyRecallTransition(" in CHAT
+    and "playRecallAnimationIfVisible(messageId)" in CHAT
+    and "try? await Task.sleep(nanoseconds: 430_000_000)" in CHAT
+    and "CAEmitterLayer" not in EFFECT,
+    "recall must use a one-shot native snapshot dissolve with starlight "
+    "retraction, text particles, duplicate-event guarding and reduced-motion "
+    "fallback",
 )
 
 print("recall-preview: passed")

@@ -10,6 +10,10 @@ import LinkPresentation
 import Photos
 import XingyanMusicFeature
 
+private final class RecallTransitionGate {
+    var active: Set<String> = []
+}
+
 private struct ChatTypingDots: View {
     let color: Color
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -1843,6 +1847,7 @@ struct ChatDetailView: View {
 
     @State private var hiddenMessageIds: Set<String> = []
     @State private var recalledMessageIds: Set<String> = []
+    @State private var recallTransitionGate = RecallTransitionGate()
     @State private var messageReactions: [String: String] = [:]
 
     @State private var persistTask: Task<Void, Never>?
@@ -5142,7 +5147,7 @@ struct ChatDetailView: View {
                   (info["chatId"] as? String) == chat.id,
                   let messageId = info["messageId"] as? String,
                   !messageId.isEmpty else { return }
-            markMessageRecalledLocally(messageId)
+            applyRecallTransition(messageId, updateSummary: false)
             app.applyRecallSummaryLocally(chat.id, messageId: messageId)
         }
 
@@ -6943,10 +6948,15 @@ struct ChatDetailView: View {
         }
 
         if ev.type == "recall", ev.chatId == chat.id, !ev.messageId.isEmpty {
-            markMessageRecalledLocally(ev.messageId)
+            let animated = applyRecallTransition(
+                ev.messageId,
+                updateSummary: false
+            )
             pushTask?.cancel()
-            pushTask = Task {
-                try? await Task.sleep(nanoseconds: 180_000_000)
+            pushTask = Task { @MainActor in
+                try? await Task.sleep(
+                    nanoseconds: animated ? 460_000_000 : 180_000_000
+                )
                 if !Task.isCancelled { await load(initial: true) }
             }
         }
@@ -12311,6 +12321,13 @@ struct ChatDetailView: View {
                 app.show(error)
                 return
             }
+            let animated = applyRecallTransition(
+                message.id,
+                updateSummary: false
+            )
+            if animated {
+                try? await Task.sleep(nanoseconds: 430_000_000)
+            }
             markMessageRecalledLocally(message.id)
             app.applyRecallSummaryLocally(chat.id, messageId: message.id)
             await load(initial: true)
@@ -12347,6 +12364,60 @@ struct ChatDetailView: View {
             reaction: next[message.id] ?? ""
         )
         SystemHaptics.light()
+    }
+
+    private func visibleMessageCell(
+        _ messageId: String
+    ) -> NativeChatBubbleCell? {
+        guard let collection = ChatScrollHandle.shared.scroll
+                as? UICollectionView else { return nil }
+        return collection.visibleCells
+            .compactMap { $0 as? NativeChatBubbleCell }
+            .first { $0.selectionID == messageId }
+    }
+
+    @discardableResult
+    private func playRecallAnimationIfVisible(
+        _ messageId: String
+    ) -> Bool {
+        visibleMessageCell(messageId)?.playRecallAnimation() ?? false
+    }
+
+    @discardableResult
+    private func applyRecallTransition(
+        _ messageId: String,
+        updateSummary: Bool
+    ) -> Bool {
+        guard !messageId.isEmpty,
+              !recalledMessageIds.contains(messageId),
+              recallTransitionGate.active.insert(messageId).inserted else {
+            return false
+        }
+        let animated = playRecallAnimationIfVisible(messageId)
+        let chatId = chat.id
+        if animated {
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 420_000_000)
+                markMessageRecalledLocally(messageId)
+                recallTransitionGate.active.remove(messageId)
+                if updateSummary {
+                    app.applyRecallSummaryLocally(
+                        chatId,
+                        messageId: messageId
+                    )
+                }
+            }
+        } else {
+            markMessageRecalledLocally(messageId)
+            recallTransitionGate.active.remove(messageId)
+            if updateSummary {
+                app.applyRecallSummaryLocally(
+                    chatId,
+                    messageId: messageId
+                )
+            }
+        }
+        return animated
     }
 
     private func markMessageRecalledLocally(_ messageId: String) {

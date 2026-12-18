@@ -30,7 +30,7 @@ struct WeChatMessageCard<Content: View>: View {
                     .stroke(ChatMessageSurface.cardBorder.opacity(0.82),
                             lineWidth: 0.6)
             }
-            .shadow(color: Color.black.opacity(0.055), radius: 8, y: 3)
+            .shadow(color: Color.black.opacity(0.04), radius: 5, y: 2)
             .contentShape(RoundedRectangle(cornerRadius: ChatMessageSurface.cardRadius,
                                            style: .continuous))
     }
@@ -42,13 +42,13 @@ struct WeChatMessageCardFooter: View {
     var trailing: String = ""
 
     var body: some View {
-        HStack(spacing: 7) {
+        HStack(spacing: 6) {
             Image(systemName: symbol)
                 .font(.system(size: 10.5, weight: .semibold))
                 .foregroundStyle(C.green)
-                .frame(width: 24, height: 24)
+                .frame(width: 22, height: 22)
                 .background(C.green.opacity(0.10),
-                            in: RoundedRectangle(cornerRadius: 7,
+                            in: RoundedRectangle(cornerRadius: 6,
                                                  style: .continuous))
             Text(title)
                 .font(pfStyled(size: 11.5, weight: .semibold))
@@ -56,10 +56,10 @@ struct WeChatMessageCardFooter: View {
             Spacer(minLength: 5)
             if !trailing.isEmpty {
                 Text(trailing)
-                    .font(pfStyled(size: 10, weight: .medium))
-                    .foregroundStyle(C.subLabel)
-                    .padding(.horizontal, 7)
-                    .frame(height: 20)
+                .font(pfStyled(size: 10, weight: .medium))
+                .foregroundStyle(C.subLabel)
+                .padding(.horizontal, 6)
+                .frame(height: 18)
                     .background(Color.primary.opacity(0.045),
                                 in: Capsule(style: .continuous))
                     .lineLimit(1)

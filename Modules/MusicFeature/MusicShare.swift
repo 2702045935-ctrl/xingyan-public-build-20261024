@@ -1897,19 +1897,19 @@ public struct MusicBubble: View {
 
     public var body: some View {
         WeChatMessageCard(mine: mine, showTail: showTail) {
-            HStack(spacing: 10) {
+            HStack(spacing: 9) {
                 ZStack(alignment: .bottomTrailing) {
                     MusicCover(path: info.cover,
-                               size: 56,
-                               radius: 12,
+                               size: 48,
+                               radius: 10,
                                seed: info.artworkSeed)
                     MusicPlayButton(playing: player.isPlaying(info.id),
                                     loading: player.loadingId == info.id, size: 21)
                         .offset(x: 3, y: 3)
                 }
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 3) {
                     Text(info.title)
-                        .font(pfStyled(size: 16, weight: .semibold))
+                        .font(pfStyled(size: 15.5, weight: .semibold))
                         .foregroundColor(C.label)
                         .lineLimit(2)
                     Text(info.artist.isEmpty ? Tr("未知歌手") : info.artist)
@@ -1923,7 +1923,7 @@ public struct MusicBubble: View {
             Rectangle()
                 .fill(Color.primary.opacity(0.065))
                 .frame(height: 0.5)
-                .padding(.vertical, 10)
+                .padding(.vertical, 8)
 
             WeChatMessageCardFooter(symbol: "music.note", title: Tr("星言听一听"),
                                     trailing: Tr("音乐"))

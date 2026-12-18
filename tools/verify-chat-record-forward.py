@@ -76,7 +76,8 @@ require(
     "var chatRecord = false" in CELL
     and "if model.chatRecord" in CELL
     and "detailLabel.numberOfLines = 3" in CELL
-    and "height: model.chatRecord" in CELL,
+    and "else if model.chatRecord" in CELL
+    and "NativeChatCardMetrics.chatRecordHeight" in CELL,
     "the native bubble must reserve a dedicated three-line chat-record layout",
 )
 require(
@@ -84,8 +85,10 @@ require(
     and "private let chatRecordMetaLabel = UILabel()" in CELL
     and "private static func chatRecordPreviewText(" in CELL
     and "bubble.left.and.bubble.right.fill" in CELL
-    and "height: model.chatRecord\n                    ? 170" in CELL
-    and "let recordFooterHeight: CGFloat = 38" in CELL
+    and "static let chatRecordHeight: CGFloat = 144" in CELL
+    and "static let chatRecordFooterHeight: CGFloat = 34" in CELL
+    and "let recordFooterHeight =\n                        NativeChatCardMetrics.chatRecordFooterHeight"
+    in CELL
     and "let pillWidth = actionText.isEmpty" in CELL
     and "cardFooterAction.backgroundColor = jade.withAlphaComponent(" in CELL
     and "model.chatRecordSource = snapshot.sourceName" in CHAT,

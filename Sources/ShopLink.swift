@@ -186,15 +186,15 @@ struct ShopLinkCard: View {
 
     private var richBody: some View {
         WeChatMessageCard(mine: mine, showTail: showTail) {
-            HStack(alignment: .top, spacing: 12) {
+            HStack(alignment: .top, spacing: 10) {
                 RemoteImage(path: link.image, mode: .fill, maxSide: 360)
-                    .frame(width: 82, height: 82)
+                    .frame(width: 64, height: 64)
                     .clipShape(RoundedRectangle(cornerRadius: ChatMessageSurface.mediaRadius,
                                                style: .continuous))
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(link.title)
-                        .font(pfStyled(size: 16, weight: .semibold))
+                        .font(pfStyled(size: 15.5, weight: .semibold))
                         .foregroundColor(C.bubbleText)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
@@ -242,7 +242,7 @@ struct ShopLinkCard: View {
             Rectangle()
                 .fill(Color.primary.opacity(0.065))
                 .frame(height: 0.5)
-                .padding(.vertical, 10)
+                .padding(.vertical, 8)
 
             WeChatMessageCardFooter(symbol: "link",
                                     title: link.footerTitle,
@@ -252,11 +252,11 @@ struct ShopLinkCard: View {
 
     private var simpleBody: some View {
         WeChatMessageCard(mine: mine, showTail: showTail) {
-            HStack(spacing: 12) {
+            HStack(spacing: 10) {
 
                 if !link.image.isEmpty {
                     RemoteImage(path: link.image, mode: .fill, maxSide: 240)
-                        .frame(width: 56, height: 56)
+                        .frame(width: 48, height: 48)
                         .clipShape(RoundedRectangle(cornerRadius: ChatMessageSurface.mediaRadius,
                                                    style: .continuous))
                 } else {
@@ -268,12 +268,12 @@ struct ShopLinkCard: View {
                             .font(pf(16, .semibold))
                             .foregroundColor(.white)
                     }
-                    .frame(width: 56, height: 56)
+                    .frame(width: 48, height: 48)
                 }
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(link.title)
-                        .font(pfStyled(size: 16, weight: .semibold))
+                        .font(pfStyled(size: 15.5, weight: .semibold))
                         .foregroundColor(C.bubbleText)
                         .lineLimit(2)
                     Text(link.visibleSubtitle)
@@ -287,7 +287,7 @@ struct ShopLinkCard: View {
             Rectangle()
                 .fill(Color.primary.opacity(0.065))
                 .frame(height: 0.5)
-                .padding(.vertical, 10)
+                .padding(.vertical, 8)
 
             WeChatMessageCardFooter(symbol: "link",
                                     title: link.footerTitle,
