@@ -341,6 +341,14 @@ private func wechatSmallGroupTitle(for chat: Chat,
                                    app: AppState) -> String? {
     let isGroup = chat.type == "group" || (chat.memberCount ?? 0) > 2
     guard isGroup else { return nil }
+    let rawTitle = (chat.title ?? "")
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+    if !rawTitle.isEmpty,
+       rawTitle != "未知用户",
+       rawTitle != "群聊",
+       rawTitle != "新的会话" {
+        return nil
+    }
     let memberIds = chat.memberIds ?? []
     let count = max(chat.memberCount ?? 0, memberIds.count)
     guard count > 1, count < 5, !memberIds.isEmpty else { return nil }
@@ -3319,6 +3327,12 @@ struct ChatsView: View {
             && !mentioned
             && chat.unreadCount == 0
         if showsMusicPreview { preview = musicLine }
+        let lastSenderId = chat.lastMessage?.senderId ?? ""
+        let showsGroupSenderPrefix = isGroup
+            && !lastSenderId.isEmpty
+            && lastSenderId != app.me?.id
+            && draft.isEmpty
+            && !showsMusicPreview
         if chat.unreadCount > 0, mentioned || chat.lastMessage?.mentionMe == true {
             mentionPrefix = sessionCopy(zh: "[有人@我] ",
                                         en: "[Mentioned you] ",
@@ -3327,16 +3341,16 @@ struct ChatsView: View {
 
         let isDark = chatsIsDark
         let titleColor: UIColor = isDark
-            ? UIColor(hex: 0xFAFAFC)
+            ? UIColor(hex: 0xF1F2F4)
             : UIColor(hex: 0x17191C)
         let previewColor = showsMusicPreview
             ? UIColor(hex: isDark ? 0x42D98B : 0x1F8F5F)
-            : (isDark ? UIColor(hex: 0x9C9CA1) : .secondaryLabel)
+            : (isDark ? UIColor(hex: 0x9EA1A8) : .secondaryLabel)
         let memberColor = nativePeerColor(chat.memberColor)
         let rowBg = isDark
-            ? UIColor(hex: 0x191919)
+            ? UIColor(hex: 0x1B1C20)
             : UIColor(C.chatsRowBg)
-        let timeColor = isDark ? UIColor(hex: 0x4D4D50) : .tertiaryLabel
+        let timeColor = isDark ? UIColor(hex: 0x61656C) : .tertiaryLabel
         return NativeChatRowConfiguration(
             title: displayTitle,
             titleColor: titleColor,
@@ -3358,7 +3372,7 @@ struct ChatsView: View {
             timeColor: timeColor,
             rowBackground: rowBg,
             dividerColor: isDark
-                ? UIColor(hex: 0x303033)
+                ? UIColor(hex: 0x32343A)
                 : UIColor(hex: 0xE2E2E7),
             showsDivider: true,
             badgeRing: rowBg,
@@ -3371,6 +3385,7 @@ struct ChatsView: View {
                 ? max(chat.memberIds?.count ?? 0, chat.memberCount ?? 0)
                 : 1,
             avatarIsGroup: mosaic,
+            showsGroupSenderPrefix: showsGroupSenderPrefix,
             showOnline: !isGroup && peer?.online == true || groupHasOnline,
             musicListening: musicListening,
             moodIcon: chat.moodIcon ?? "",

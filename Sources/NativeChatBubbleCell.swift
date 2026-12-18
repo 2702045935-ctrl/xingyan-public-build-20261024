@@ -269,8 +269,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         timeMaterialView.layer.borderWidth = 0.5
 
         nameLabel.font = ChatFeedMetrics.senderFont
-        nameLabel.numberOfLines = 0
-        nameLabel.lineBreakMode = .byCharWrapping
+        nameLabel.numberOfLines = 1
+        nameLabel.lineBreakMode = .byTruncatingTail
 
         bubbleGlassView.isUserInteractionEnabled = false
         bubbleGlassView.isHidden = true
@@ -765,6 +765,13 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         nameLabel.textColor = clearGlass
             ? UIColor(hex: 0x0A0B0C).withAlphaComponent(0.58)
             : UIColor(ChatTheme.secondary)
+        nameLabel.layer.shadowColor = UIColor.black.cgColor
+        nameLabel.layer.shadowOpacity = clearGlass
+            ? 0.04
+            : (dark ? 0.22 : 0.055)
+        nameLabel.layer.shadowRadius = 0.45
+        nameLabel.layer.shadowOffset = CGSize(width: 0, height: 0.5)
+        nameLabel.layer.masksToBounds = false
 
         avatarView.configure(
             paths: [model.avatarPath],
@@ -2347,16 +2354,10 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         if model.senderName.isEmpty || !model.showsSenderName {
             nameHeight = 0
         } else {
-            let measured = (model.senderName as NSString).boundingRect(
-                with: CGSize(
-                    width: nameWidth,
-                    height: .greatestFiniteMagnitude
-                ),
-                options: [.usesLineFragmentOrigin, .usesFontLeading],
-                attributes: [.font: ChatFeedMetrics.senderFont],
-                context: nil
+            nameHeight = max(
+                ChatFeedMetrics.senderHeight,
+                ceil(ChatFeedMetrics.senderFont.lineHeight) + 3
             )
-            nameHeight = max(ChatFeedMetrics.senderHeight, ceil(measured.height))
         }
         let bubbleY = y + nameHeight
         let bubbleSize: CGSize

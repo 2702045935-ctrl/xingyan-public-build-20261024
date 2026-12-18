@@ -191,6 +191,7 @@ struct NativeChatRowConfiguration {
     var groupMemberIds: [String]
     var groupPreviewTotal: Int
     var avatarIsGroup: Bool
+    var showsGroupSenderPrefix: Bool = false
     var showOnline: Bool
     var musicListening: Bool
     var moodIcon: String
@@ -633,6 +634,34 @@ final class NativeChatRowCell: UITableViewCell {
                 range: bodyRange
             )
             return result
+        }
+
+        if configuration.showsGroupSenderPrefix,
+           let colon = body.firstIndex(where: { $0 == "：" || $0 == ":" }) {
+            let head = String(body[..<colon])
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            let tailStart = body.index(after: colon)
+            let tail = String(body[tailStart...]).trimmingCharacters(
+                in: .whitespacesAndNewlines
+            )
+            let invalidHead = head.isEmpty
+                || head.count > 24
+                || head.hasPrefix("[")
+                || head.localizedCaseInsensitiveContains("http")
+                || head.rangeOfCharacter(
+                    from: CharacterSet(charactersIn: "/\\@")
+                ) != nil
+                || head.allSatisfy { $0.isNumber || $0.isWhitespace }
+            if !invalidHead, !tail.isEmpty {
+                let senderLength = (String(body[...colon]) as NSString).length
+                result.addAttributes([
+                    .font: NativeChatRowMetrics.previewEmphasisFont,
+                    .foregroundColor: configuration.titleColor.withAlphaComponent(
+                        configuration.isLight ? 0.78 : 0.84
+                    )
+                ], range: NSRange(location: prefixLength,
+                                  length: senderLength))
+            }
         }
 
         if let tag = Self.tokenRegex.firstMatch(

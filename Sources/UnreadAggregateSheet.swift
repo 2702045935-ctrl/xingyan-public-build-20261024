@@ -347,7 +347,7 @@ struct UnreadAggregateSheet: View {
         let kind = chat.lastMessage?.kind ?? ""
         let isDark = aggregateIsDark
         let rowBackground = isDark
-            ? UIColor(hex: 0x191919)
+            ? UIColor(hex: 0x1B1C20)
             : UIColor(C.chatsRowBg)
         let groupHasOnline = isGroup && (
             chat.onlineMemberIds?.isEmpty == false
@@ -356,11 +356,15 @@ struct UnreadAggregateSheet: View {
                     && app.contact(for: id)?.online == true
             }
         )
+        let lastSenderId = chat.lastMessage?.senderId ?? ""
+        let showsGroupSenderPrefix = isGroup
+            && !lastSenderId.isEmpty
+            && lastSenderId != app.me?.id
 
         return NativeChatRowConfiguration(
             title: title,
             titleColor: isDark
-                ? UIColor(hex: 0xFAFAFC)
+                ? UIColor(hex: 0xF1F2F4)
                 : .label,
             isLight: !isDark,
             showsOfficialMark: chat.showsOfficialMark,
@@ -374,15 +378,15 @@ struct UnreadAggregateSheet: View {
             previewKind: kind,
             highlightMention: preview.mentioned,
             previewColor: isDark
-                ? UIColor(hex: 0x9C9CA1)
+                ? UIColor(hex: 0x9EA1A8)
                 : .secondaryLabel,
             time: TimeFmt.listConversation(chat.listTimestamp),
             timeColor: isDark
-                ? UIColor(hex: 0x4D4D50)
+                ? UIColor(hex: 0x61656C)
                 : .tertiaryLabel,
             rowBackground: rowBackground,
             dividerColor: isDark
-                ? UIColor(hex: 0x303033)
+                ? UIColor(hex: 0x32343A)
                 : .separator,
             showsDivider: !isLast,
             badgeRing: rowBackground,
@@ -393,6 +397,7 @@ struct UnreadAggregateSheet: View {
                 ? max(chat.memberIds?.count ?? 0, chat.memberCount ?? 0)
                 : 1,
             avatarIsGroup: mosaic,
+            showsGroupSenderPrefix: showsGroupSenderPrefix,
             showOnline: (!isGroup && peer?.online == true)
                 || groupHasOnline,
             musicListening: false,

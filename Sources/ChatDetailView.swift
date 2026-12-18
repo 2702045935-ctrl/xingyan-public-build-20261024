@@ -356,8 +356,8 @@ private enum ChatChromeMetrics {
     static let headerSpacing: CGFloat = 8
     static let headerHorizontalInset: CGFloat = 16
     static let headerCenterMaxWidth: CGFloat = 220
-    static let headerAvatar: CGFloat = 32
-    static let floatingControl: CGFloat = 36
+    static let headerAvatar: CGFloat = 36
+    static let floatingControl: CGFloat = 40
     static let floatingSpacing: CGFloat = 8
     static let floatingTrailingInset: CGFloat = 12
     static let composerVisual: CGFloat = 36
@@ -3142,7 +3142,31 @@ struct ChatDetailView: View {
         if isPeerTyping {
             return isGroup ? typingIndicatorText : "对方正在输入…"
         }
-        return chatNavigationStatus.trimmingCharacters(in: .whitespacesAndNewlines)
+        let status = chatNavigationStatus.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        if !status.isEmpty { return status }
+        let count = liveGroupMemberCount
+        guard isGroup, count > 0 else { return "" }
+        return groupMemberCountCopy(count)
+    }
+
+    private func groupMemberCountCopy(_ count: Int) -> String {
+        if Lang.isEnglish {
+            return count == 1 ? "1 member" : "\(count) members"
+        }
+        if Lang.isRussian {
+            let mod10 = count % 10
+            let mod100 = count % 100
+            if mod10 == 1, mod100 != 11 {
+                return "\(count) участник"
+            }
+            if (2...4).contains(mod10), !(12...14).contains(mod100) {
+                return "\(count) участника"
+            }
+            return "\(count) участников"
+        }
+        return "\(count) 位成员"
     }
 
     private var isPeerTyping: Bool {
@@ -3269,7 +3293,9 @@ struct ChatDetailView: View {
         let title = loadingAllGroupHistory ? Tr("正在同步全部消息…") : navTitle
         let groupCount = isGroup && liveGroupMemberCount > 0
             && !loadingAllGroupHistory ? liveGroupMemberCount : 0
-        let displayTitle = groupCount > 0 ? "\(title)（\(groupCount)）" : title
+        let displayTitle = groupCount > 0
+            ? title + "，" + groupMemberCountCopy(groupCount)
+            : title
 
         return ChatHeaderNavigationLayout(
             spacing: ChatChromeMetrics.headerSpacing,
@@ -3325,24 +3351,11 @@ struct ChatDetailView: View {
                             )
 
                         VStack(alignment: .leading, spacing: 0.5) {
-                            HStack(alignment: .firstTextBaseline, spacing: 3) {
-                                Text(title)
-                                    .font(pf(16, .semibold))
-                                    .foregroundStyle(adaptiveTopInk)
-                                    .lineLimit(1)
-                                    .truncationMode(.tail)
-
-                                if groupCount > 0 {
-                                    Text("（\(groupCount)）")
-                                        .font(pf(12.5, .medium))
-                                        .foregroundStyle(
-                                            adaptiveTopInk.opacity(0.66)
-                                        )
-                                        .lineLimit(1)
-                                        .fixedSize(horizontal: true,
-                                                   vertical: false)
-                                }
-                            }
+                            Text(title)
+                                .font(pf(16.5, .semibold))
+                                .foregroundStyle(adaptiveTopInk)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
 
                             if isPeerTyping {
                                 chatTypingIndicator
@@ -3356,12 +3369,13 @@ struct ChatDetailView: View {
                                             .frame(width: 4, height: 4)
                                     }
                                     Text(whatsAppChatSubtitle)
+                                        .monospacedDigit()
                                         .lineLimit(1)
                                         .truncationMode(.tail)
                                 }
-                                .font(pf(10.5, .regular))
+                                .font(pf(11, .regular))
                                 .foregroundStyle(
-                                    adaptiveTopInk.opacity(0.72)
+                                    adaptiveTopInk.opacity(0.74)
                                 )
                             }
                         }
@@ -3383,7 +3397,7 @@ struct ChatDetailView: View {
                             startRealCall(video: true)
                         } label: {
                             Image(systemName: "video")
-                                .font(.system(size: 17.5, weight: .medium))
+                                .font(.system(size: 18, weight: .medium))
                                 .foregroundStyle(adaptiveTopInk)
                                 .frame(
                                     width: ChatChromeMetrics.headerControl,
@@ -3400,7 +3414,7 @@ struct ChatDetailView: View {
                             startRealCall(video: false)
                         } label: {
                             Image(systemName: "phone")
-                                .font(.system(size: 17.5, weight: .medium))
+                                .font(.system(size: 18, weight: .medium))
                                 .foregroundStyle(adaptiveTopInk)
                                 .frame(
                                     width: ChatChromeMetrics.headerControl,
@@ -4165,7 +4179,7 @@ struct ChatDetailView: View {
                                 jumpToFirstUnread()
                             } label: {
                                 Image(systemName: "chevron.up")
-                                    .font(.system(size: 15, weight: .semibold))
+                                    .font(.system(size: 16, weight: .semibold))
                                     .foregroundStyle(C.label)
                                     .frame(
                                         width: ChatChromeMetrics.floatingControl,
@@ -4213,7 +4227,7 @@ struct ChatDetailView: View {
                                 } label: {
                                     ZStack(alignment: .topTrailing) {
                                         Image(systemName: "chevron.down")
-                                            .font(.system(size: 15, weight: .semibold))
+                                            .font(.system(size: 16, weight: .semibold))
                                             .foregroundStyle(C.label)
                                             .frame(
                                                 width: ChatChromeMetrics.floatingControl,
@@ -6121,7 +6135,7 @@ struct ChatDetailView: View {
             style: .text,
             mine: mine,
             senderName: sender,
-            showsSenderName: !isGroup,
+            showsSenderName: !sender.isEmpty,
             senderLevel: senderLevel,
             avatarPath: senderAvatarFor(message),
             online: senderIsOnline(message),
@@ -7626,7 +7640,7 @@ struct ChatDetailView: View {
         FileTransferCenter.shared.register(
             id: pending.id,
             chatId: chat.id,
-            chatName: chat.name,
+            chatName: liveChat.name,
             fileName: name,
             mediaKind: payload.kind,
             byteCount: bytes,
