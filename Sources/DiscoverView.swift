@@ -4683,7 +4683,7 @@ struct MomentsView: View {
                             Image(systemName: "location.fill")
                                 .font(.system(size: 9.5, weight: .bold))
                         }
-                        Text(scope == .friends ? Tr("朋友") : Tr("附近"))
+                        Text(scope == .friends ? Tr("朋友") : Tr("附近海边"))
                             .font(pf(12.5, .semibold))
                     }
                     .foregroundStyle(
@@ -4720,7 +4720,7 @@ struct MomentsView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(
-                    Text(scope == .friends ? Tr("朋友动态") : Tr("真实附近动态"))
+                    Text(scope == .friends ? Tr("朋友动态") : Tr("附近海边动态"))
                 )
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
@@ -4899,7 +4899,7 @@ struct MomentsView: View {
         case .loading:
             return Tr("正在按距离与兴趣精排")
         case .ready:
-            return Tr("真实附近") + " · " + Tr("距离 / 兴趣 / 互动 / 新鲜度")
+            return Tr("附近海边") + " · " + Tr("距离 / 兴趣 / 互动 / 新鲜度")
         case .empty:
             return Tr("\(Int(nearbyRadiusKm)) km 内暂无公开动态")
         case .denied:
@@ -5009,15 +5009,15 @@ struct MomentsView: View {
     private var nearbyStateTitle: String {
         switch nearbyFeedState {
         case .locating, .loading:
-            return Tr("正在寻找真实附近")
+            return Tr("正在寻找附近海边")
         case .denied:
             return Tr("需要定位权限")
         case .failed:
             return Tr("暂时无法定位")
         case .empty:
-            return Tr("附近还没有公开动态")
+            return Tr("附近海边还没有公开动态")
         default:
-            return Tr("附近生活圈")
+            return Tr("附近海边")
         }
     }
 
@@ -5030,7 +5030,7 @@ struct MomentsView: View {
         case .failed:
             return Tr("请确认系统定位服务和网络正常后重试")
         case .empty:
-            return Tr("只展示开启附近且公开的生活圈，不会用随机内容冒充附近")
+            return Tr("只展示开启附近海边且公开的生活圈，不会用随机内容冒充真实动态。")
         default:
             return ""
         }

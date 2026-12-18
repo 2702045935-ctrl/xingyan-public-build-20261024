@@ -123,6 +123,15 @@ struct ProfileEditView: View {
 
     private let gold = Color(hex: 0xF0C24B)
 
+    private enum Layout {
+        static let pageInset: CGFloat = 16
+        static let contentInset: CGFloat = 16
+        static let cardRadius: CGFloat = 16
+        static let rowMinHeight: CGFloat = 54
+        static let iconTileSize: CGFloat = 30
+        static let dividerInset: CGFloat = 58
+    }
+
     private var nickname: String {
         get { profile.form.nickname }
         nonmutating set { profile.form.nickname = newValue }
@@ -156,6 +165,22 @@ struct ProfileEditView: View {
     private var patText: String {
         get { profile.form.patText }
         nonmutating set { profile.form.patText = newValue }
+    }
+
+    private var identityName: String {
+        let typed = nickname.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !typed.isEmpty { return typed }
+        let current = (app.me?.name ?? "").trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        return current.isEmpty ? Tr("个人资料") : current
+    }
+
+    private var identityHandle: String {
+        let username = (app.me?.username ?? "").trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        return username.isEmpty ? Tr("未设置星言号") : "@" + username
     }
 
     private var busy: Bool {
@@ -212,7 +237,6 @@ struct ProfileEditView: View {
             nativeBasicSection
             nativeAccountSection
             nativeDetailsSection
-            nativeContactSection
         }
         .listStyle(.insetGrouped)
         .environment(\.defaultMinListRowHeight, 44)
@@ -549,31 +573,34 @@ struct ProfileEditView: View {
     }
 
     private var profileIdentityHeader: some View {
-        Button { showPhoto = true } label: {
-            VStack(spacing: 11) {
+        VStack(spacing: 12) {
+            Button {
+                showPhoto = true
+            } label: {
                 ZStack(alignment: .bottomTrailing) {
                     Avatar(
                         path: avatarDisplayPath,
-                        size: 112,
-                        radius: 56,
+                        size: 108,
+                        radius: 54,
                         circle: true,
                         level: growth.shownLevel
                     )
                     .overlay {
                         Circle()
                             .stroke(
-                                Color(uiColor: .separator)
-                                    .opacity(0.46),
-                                lineWidth: 0.7
+                                Color.primary.opacity(0.10),
+                                lineWidth: 0.8
                             )
                     }
+                    .shadow(
+                        color: Color.black.opacity(0.08),
+                        radius: 10,
+                        y: 4
+                    )
 
                     ZStack {
                         Circle()
-                            .fill(Color(uiColor: .secondarySystemGroupedBackground))
-                        Circle()
                             .fill(C.green)
-                            .padding(3)
                         if avatarBusy {
                             ProgressView()
                                 .controlSize(.mini)
@@ -584,188 +611,360 @@ struct ProfileEditView: View {
                                 .foregroundStyle(.white)
                         }
                     }
-                    .frame(width: 34, height: 34)
-                    .shadow(color: .black.opacity(0.14), radius: 4, y: 2)
+                    .frame(width: 32, height: 32)
+                    .overlay {
+                        Circle()
+                            .stroke(profileEditCanvas, lineWidth: 3)
+                    }
                     .offset(x: 2, y: 2)
                 }
-
-                Text(app.me?.name ?? (nickname.isEmpty ? Tr("个人资料") : nickname))
-                    .nicknameStyle(.profile)
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.82)
-
-                Text(
-                    (app.me?.username?.isEmpty == false)
-                        ? "@" + (app.me?.username ?? "")
-                        : Tr("点按头像更换")
-                )
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+                .contentShape(Circle())
             }
-            .frame(maxWidth: .infinity)
-            .padding(.top, 8)
-            .padding(.bottom, 12)
-            .contentShape(Rectangle())
+            .buttonStyle(MenuPressStyle())
+            .accessibilityLabel(Tr("更换头像"))
+            .accessibilityHint(Tr("选择新的头像"))
+
+            VStack(spacing: 4) {
+                HStack(spacing: 6) {
+                    Text(identityName)
+                        .nicknameStyle(.profile)
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.82)
+                    if growth.shownLevel > 0 {
+                        QQLevelBadge(
+                            level: growth.shownLevel,
+                            size: 15,
+                            maxIcons: 3
+                        )
+                        .fixedSize()
+                    }
+                }
+                Text(identityHandle)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+
+            HStack(spacing: 10) {
+                profileHeaderAction(
+                    title: Tr("更换头像"),
+                    symbol: "camera.fill"
+                ) {
+                    showPhoto = true
+                }
+                profileHeaderAction(
+                    title: Tr("我的二维码"),
+                    symbol: "qrcode"
+                ) {
+                    showMyQR = true
+                }
+            }
         }
-        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity)
+        .padding(.top, 6)
+        .padding(.bottom, 10)
         .listRowInsets(
-            EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0)
+            EdgeInsets(top: 4, leading: 16, bottom: 6, trailing: 16)
         )
         .listRowBackground(Color.clear)
-        .accessibilityHint(Tr("选择新的头像"))
     }
 
-    private func nativeValueRow(_ title: String, _ value: String) -> some View {
-        HStack(spacing: 12) {
+    private func profileHeaderAction(
+        title: String,
+        symbol: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: symbol)
+                    .font(.system(size: 12, weight: .semibold))
+                Text(title)
+                    .font(.footnote.weight(.medium))
+            }
+            .foregroundStyle(C.label)
+            .padding(.horizontal, 12)
+            .frame(height: 34)
+            .background(C.fieldBg, in: Capsule())
+            .overlay {
+                Capsule().stroke(C.hairline.opacity(0.62), lineWidth: 0.5)
+            }
+            .contentShape(Capsule())
+        }
+        .buttonStyle(MenuPressStyle())
+    }
+
+    private func profileIcon(
+        _ symbol: String,
+        tint: Color = AppSemanticColor.accent
+    ) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: 14, weight: .semibold))
+            .foregroundStyle(tint)
+            .frame(
+                width: Layout.iconTileSize,
+                height: Layout.iconTileSize
+            )
+            .background(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(tint.opacity(0.11))
+            )
+    }
+
+    private func profileCard<Content: View>(
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack(spacing: 0) {
+            content()
+        }
+        .background(editCardBackground)
+        .clipShape(
+            RoundedRectangle(
+                cornerRadius: Layout.cardRadius,
+                style: .continuous
+            )
+        )
+        .listRowInsets(
+            EdgeInsets(
+                top: 0,
+                leading: Layout.pageInset,
+                bottom: 0,
+                trailing: Layout.pageInset
+            )
+        )
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+    }
+
+    private var profileCardDivider: some View {
+        HairLine(inset: Layout.dividerInset)
+    }
+
+    private func profileFieldRow(
+        _ title: String,
+        symbol: String,
+        text: Binding<String>,
+        placeholder: String,
+        field: InputField,
+        limit: Int,
+        countText: String
+    ) -> some View {
+        let bounded = Binding<String>(
+            get: { text.wrappedValue },
+            set: { value in
+                text.wrappedValue = String(value.prefix(limit))
+            }
+        )
+        return HStack(spacing: 12) {
+            profileIcon(symbol)
             Text(title)
+                .font(.body)
                 .foregroundStyle(.primary)
-            Spacer(minLength: 12)
+                .lineLimit(1)
+            Spacer(minLength: 8)
+            VStack(alignment: .trailing, spacing: 1) {
+                TextField(placeholder, text: bounded)
+                    .font(.body)
+                    .foregroundStyle(.primary)
+                    .multilineTextAlignment(.trailing)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .submitLabel(.done)
+                    .focused($focusedInput, equals: field)
+                    .onSubmit { focusedInput = nil }
+                Text(countText)
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+                    .monospacedDigit()
+            }
+        }
+        .padding(.horizontal, Layout.contentInset)
+        .frame(minHeight: Layout.rowMinHeight)
+    }
+
+    private func profileValueRow(
+        _ title: String,
+        _ value: String,
+        symbol: String
+    ) -> some View {
+        HStack(spacing: 12) {
+            profileIcon(symbol)
+            Text(title)
+                .font(.body)
+                .foregroundStyle(.primary)
+            Spacer(minLength: 8)
             Text(value)
+                .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
+                .truncationMode(.middle)
             Image(systemName: "chevron.right")
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(.tertiary)
         }
+        .padding(.horizontal, Layout.contentInset)
+        .frame(minHeight: Layout.rowMinHeight)
+        .contentShape(Rectangle())
+    }
+
+    private var profileBioRow: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 12) {
+                profileIcon("text.alignleft")
+                Text(Tr("个性签名"))
+                    .font(.body)
+                    .foregroundStyle(.primary)
+                Spacer(minLength: 8)
+                Text("\(bio.count)/80")
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+                    .monospacedDigit()
+            }
+            TextField(
+                Tr("写点介绍，让大家更了解你"),
+                text: $profile.form.bio,
+                axis: .vertical
+            )
+            .font(.body)
+            .lineLimit(2...5)
+            .focused($focusedInput, equals: .bio)
+            .submitLabel(.done)
+            .onSubmit { focusedInput = nil }
+            .onChange(of: bio) { value in
+                if value.count > 80 {
+                    bio = String(value.prefix(80))
+                }
+            }
+            .padding(.leading, Layout.iconTileSize + 12)
+        }
+        .padding(.horizontal, Layout.contentInset)
+        .padding(.vertical, 12)
     }
 
     private var nativeBasicSection: some View {
         Section {
-            LabeledContent(Tr("姓名")) {
-                TextField(Tr("请输入姓名"), text: $profile.form.nickname)
-                    .multilineTextAlignment(.trailing)
-                    .textInputAutocapitalization(.never)
-                    .submitLabel(.done)
-                    .focused($focusedInput, equals: .nickname)
-            }
-
-            VStack(alignment: .leading, spacing: 8) {
-                Text(Tr("关于"))
-                    .font(.footnote)
-                    .foregroundStyle(.primary)
-                TextField(
-                    Tr("写点介绍，让大家更了解你"),
-                    text: $profile.form.bio,
-                    axis: .vertical
+            profileCard {
+                profileFieldRow(
+                    Tr("昵称"),
+                    symbol: "person.fill",
+                    text: $profile.form.nickname,
+                    placeholder: Tr("请输入昵称"),
+                    field: .nickname,
+                    limit: 16,
+                    countText: "\(nickname.count)/16"
                 )
-                .lineLimit(2...5)
-                .focused($focusedInput, equals: .bio)
-                .submitLabel(.done)
-                Text("\(bio.count)/80")
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                    .monospacedDigit()
-            }
-            .padding(.vertical, 2)
-
-            LabeledContent(Tr("星语提示")) {
-                TextField(Tr("收到一束星光"), text: $profile.form.patText)
-                    .multilineTextAlignment(.trailing)
-                    .submitLabel(.done)
-                    .focused($focusedInput, equals: .patText)
-                    .onChange(of: patText) { value in
-                        if value.count > 10 {
-                            patText = String(value.prefix(10))
-                        }
-                    }
+                profileCardDivider
+                profileBioRow
+                profileCardDivider
+                profileFieldRow(
+                    Tr("星语提示"),
+                    symbol: "sparkles",
+                    text: $profile.form.patText,
+                    placeholder: Tr("收到一束星光"),
+                    field: .patText,
+                    limit: 10,
+                    countText: "\(patText.count)/10"
+                )
             }
         } header: {
-            Text(Tr("个人信息"))
+            Text(Tr("个人资料"))
         } footer: {
-            Text(Tr("姓名最多 16 个字符，个人介绍最多 80 个字符。"))
+            Text(Tr("昵称最多 16 个字符，个性签名最多 80 个字符。"))
         }
     }
 
     private var nativeAccountSection: some View {
         Section {
-            Button {
-                showUsername = true
-            } label: {
-                nativeValueRow(
-                    Tr("星言号"),
-                    (app.me?.username?.isEmpty == false)
-                        ? (app.me?.username ?? "—") : "—"
-                )
-            }
-            .buttonStyle(.plain)
-
-            LabeledContent(Tr("星语提示")) {
-                TextField(Tr("收到一束星光"), text: $profile.form.patText)
-                    .multilineTextAlignment(.trailing)
-                    .submitLabel(.done)
-                    .focused($focusedInput, equals: .patText)
-                    .onChange(of: patText) { value in
-                        if value.count > 10 {
-                            patText = String(value.prefix(10))
-                        }
+            profileCard {
+                Button {
+                    showUsername = true
+                } label: {
+                    profileValueRow(
+                        Tr("星言号"),
+                        (app.me?.username?.isEmpty == false)
+                            ? (app.me?.username ?? "—") : Tr("未设置"),
+                        symbol: "at"
+                    )
                 }
+                .buttonStyle(MenuPressStyle())
+
+                profileCardDivider
+
+                Button {
+                    showPhone = true
+                } label: {
+                    profileValueRow(
+                        Tr("手机号"),
+                        phone.isEmpty ? Tr("未绑定") : maskPhone(phone),
+                        symbol: "iphone"
+                    )
+                }
+                .buttonStyle(MenuPressStyle())
+
+                profileCardDivider
+
+                Button {
+                    showRingtone = true
+                } label: {
+                    profileValueRow(
+                        Tr("来电铃声"),
+                        ring.currentName,
+                        symbol: "bell.fill"
+                    )
+                }
+                .buttonStyle(MenuPressStyle())
             }
         } header: {
-            Text(Tr("账号与展示"))
+            Text(Tr("账号与联系"))
         } footer: {
-            Text(Tr("星言号用于添加好友，星语提示最多 10 个字。"))
+            Text(Tr("星言号用于添加好友；手机号一年只能修改一次。"))
         }
     }
 
     private var nativeDetailsSection: some View {
         Section {
-            Button {
-                showGender = true
-            } label: {
-                nativeValueRow(
-                    Tr("性别"),
-                    gender == "female" ? Tr("女") : Tr("男")
-                )
-            }
-            .buttonStyle(.plain)
+            profileCard {
+                Button {
+                    showGender = true
+                } label: {
+                    profileValueRow(
+                        Tr("性别"),
+                        gender == "female" ? Tr("女") : Tr("男"),
+                        symbol: "person.2.fill"
+                    )
+                }
+                .buttonStyle(MenuPressStyle())
 
-            Button {
-                showRegion = true
-            } label: {
-                nativeValueRow(
-                    Tr("地区"),
-                    region.isEmpty ? Tr("未设置") : region
-                )
-            }
-            .buttonStyle(.plain)
+                profileCardDivider
 
-            Button {
-                showBirthday = true
-            } label: {
-                nativeValueRow(
-                    Tr("生日"),
-                    birthday.isEmpty ? Tr("未设置") : birthday
-                )
+                Button {
+                    showRegion = true
+                } label: {
+                    profileValueRow(
+                        Tr("地区"),
+                        region.isEmpty ? Tr("未设置") : region,
+                        symbol: "mappin.and.ellipse"
+                    )
+                }
+                .buttonStyle(MenuPressStyle())
+
+                profileCardDivider
+
+                Button {
+                    showBirthday = true
+                } label: {
+                    profileValueRow(
+                        Tr("生日"),
+                        birthday.isEmpty ? Tr("未设置") : birthday,
+                        symbol: "calendar"
+                    )
+                }
+                .buttonStyle(MenuPressStyle())
             }
-            .buttonStyle(.plain)
         } header: {
             Text(Tr("更多资料"))
-        }
-    }
-
-    private var nativeContactSection: some View {
-        Section {
-            Button {
-                showPhone = true
-            } label: {
-                nativeValueRow(
-                    Tr("手机号"),
-                    phone.isEmpty ? Tr("未绑定") : maskPhone(phone)
-                )
-            }
-            .buttonStyle(.plain)
-
-            Button {
-                showRingtone = true
-            } label: {
-                nativeValueRow(Tr("来电铃声"), ring.currentName)
-            }
-            .buttonStyle(.plain)
-        } header: {
-            Text(Tr("联系与声音"))
+        } footer: {
+            Text(Tr("这些信息会显示在你的个人主页。"))
         }
     }
 

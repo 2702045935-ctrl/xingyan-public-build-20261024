@@ -144,6 +144,28 @@ require(
     and "@FocusState private var focusedInput: InputField?" in PROFILE,
     "profile editing must use a system grouped form, identity header and native focus flow",
 )
+profile_edit_page = PROFILE.split("struct UsernameChangeSheet", 1)[0]
+profile_basic_section = profile_edit_page.split(
+    "private var nativeBasicSection", 1
+)[1].split("private var nativeAccountSection", 1)[0]
+require(
+    "private enum Layout" in profile_edit_page
+    and "private var identityName: String" in profile_edit_page
+    and "private var identityHandle: String" in profile_edit_page
+    and "private func profileHeaderAction(" in profile_edit_page
+    and "private func profileCard<Content: View>(" in profile_edit_page
+    and "private func profileFieldRow(" in profile_edit_page
+    and "private var profileBioRow: some View" in profile_edit_page
+    and "private func profileValueRow(" in profile_edit_page
+    and profile_basic_section.count('Tr("星语提示")') == 1
+    and "showMyQR = true" in profile_edit_page
+    and "Text(Tr(\"个人资料\"))" in profile_edit_page
+    and "Text(Tr(\"账号与联系\"))" in profile_edit_page
+    and "Text(Tr(\"更多资料\"))" in profile_edit_page
+    and "nativeContactSection" not in profile_edit_page,
+    "profile editing must use one identity hero, three coherent grouped cards "
+    "and a single starlight-message field without duplicated legacy sections",
+)
 require(
     'Button {\n            openFavorite(item)' in MISC
     and ".buttonStyle(.plain)" in MISC
