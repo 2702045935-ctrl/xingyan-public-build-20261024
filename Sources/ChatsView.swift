@@ -3717,7 +3717,10 @@ struct ChatsView: View {
 
             }
 
-            .background(chatsTopFill.ignoresSafeArea())
+            // The chrome above paints its own #191919 backdrop; everything
+            // below it shares the row surface so short lists never split into
+            // a second dark tone above the tab bar.
+            .background(chatsRowFill.ignoresSafeArea())
             .fullScreenCover(isPresented: $showSearch) {
                 SearchPage(onOpenChat: { c in
                     pushChatRoute(c)
@@ -4236,7 +4239,7 @@ struct ChatsView: View {
         }
         .frame(maxWidth: .infinity)
         .frame(height: 96)
-        .background(Color.clear)
+        .background(chatsRowFill)
         .accessibilityElement(children: .combine)
     }
 

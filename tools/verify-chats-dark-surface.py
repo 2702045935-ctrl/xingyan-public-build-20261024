@@ -31,7 +31,8 @@ require(
     and "secondarySystemBackground" not in CHATS
     and "base: chatsChromeFill" in CHATS
     and ".background(chatsTopFill.ignoresSafeArea(edges: .horizontal))" in CHATS
-    and ".background(chatsTopFill.ignoresSafeArea())" in CHATS
+    and ".background(chatsRowFill.ignoresSafeArea())" in CHATS
+    and ".background(chatsRowFill)\n        .accessibilityElement(children: .combine)" in CHATS
     and "private var chatsRowFill: Color" in CHATS
     and "private var chatsSearchFill: Color {\n        chatsIsDark\n            ? C.searchBg\n            : C.fieldBg"
     in CHATS
@@ -39,8 +40,8 @@ require(
     and "let rowBg = isDark\n            ? UIColor(hex: 0x1B1C20)\n            : UIColor(C.chatsRowBg)" in CHATS
     and 'UIConfig.fixedDark("chatsRowBg", 0xFFFFFF, 0x191919)' in CORE
     and "AppInfo.isIPhoneAir" not in CHATS,
-    "dark native and built-in rows must share #1B1C20 while light rows use the unified white "
-    "surface without changing the shared canvas",
+    "dark native and built-in rows must share #1B1C20, and unfilled list space "
+    "must continue the same row surface instead of revealing the #191919 canvas",
 )
 require(
     "officialConversationRow" in CHATS
