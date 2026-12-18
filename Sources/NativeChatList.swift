@@ -402,23 +402,12 @@ where Item.ID: Hashable {
         }
 
         private func refreshAfterForeground() {
-            guard let table, let dataSource else { return }
+            guard let table else { return }
             DispatchQueue.main.async { [weak self, weak table] in
                 guard let self, let table, self.table === table else { return }
                 self.flushPendingItems()
                 table.layoutIfNeeded()
-                let previousOffset = table.contentOffset
-                let visible = table.indexPathsForVisibleRows ?? []
-                var snapshot = dataSource.snapshot()
-                let ids = visible.isEmpty
-                    ? snapshot.itemIdentifiers
-                    : visible.compactMap { dataSource.itemIdentifier(for: $0) }
-                guard !ids.isEmpty else { return }
-                snapshot.reloadItems(ids)
-                dataSource.apply(snapshot, animatingDifferences: false) {
-                    table.layoutIfNeeded()
-                    table.setContentOffset(previousOffset, animated: false)
-                }
+                self.reconfigureVisibleRowsInPlace()
             }
         }
 
@@ -1164,6 +1153,10 @@ where Item.ID: Hashable {
         }
 
         fileprivate func refreshVisibleRowsAfterThemeChange() {
+            reconfigureVisibleRowsInPlace()
+        }
+
+        private func reconfigureVisibleRowsInPlace() {
             guard let table, let dataSource else { return }
             UIView.performWithoutAnimation {
                 for indexPath in table.indexPathsForVisibleRows ?? [] {
