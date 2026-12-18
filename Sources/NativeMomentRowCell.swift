@@ -528,8 +528,171 @@ private enum NativeMomentSocialMetrics {
 }
 
 private final class NativeMomentLikeButton: UIButton {
+    private let orbitPrimary = CAShapeLayer()
+    private let orbitAccent = CAShapeLayer()
+    private let sheen = CAGradientLayer()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        clipsToBounds = false
+        configureEffectLayers()
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
         bounds.insetBy(dx: -6, dy: -6).contains(point)
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        updateEffectGeometry()
+    }
+
+    private func configureEffectLayers() {
+        for layer in [orbitPrimary, orbitAccent] {
+            layer.fillColor = UIColor.clear.cgColor
+            layer.lineCap = .round
+            layer.lineJoin = .round
+            layer.opacity = 0
+            layer.zPosition = 9
+            self.layer.addSublayer(layer)
+        }
+        orbitPrimary.strokeColor = UIColor(hex: 0xFF5C7C).cgColor
+        orbitPrimary.lineWidth = 1.1
+        orbitAccent.strokeColor = UIColor.white
+            .withAlphaComponent(0.92).cgColor
+        orbitAccent.lineWidth = 1.35
+        orbitAccent.zPosition = 10
+
+        sheen.colors = [
+            UIColor.clear.cgColor,
+            UIColor.white.withAlphaComponent(0.92).cgColor,
+            UIColor.clear.cgColor
+        ]
+        sheen.locations = [0, 0.48, 1]
+        sheen.startPoint = CGPoint(x: 0, y: 0.2)
+        sheen.endPoint = CGPoint(x: 1, y: 0.8)
+        sheen.opacity = 0
+        sheen.zPosition = 12
+        sheen.masksToBounds = true
+        layer.addSublayer(sheen)
+    }
+
+    private func updateEffectGeometry() {
+        guard bounds.width > 1, bounds.height > 1 else { return }
+        let center = CGPoint(x: bounds.midX, y: bounds.midY)
+        let radius = max(6, min(bounds.width, bounds.height) * 0.5 - 1)
+        orbitPrimary.frame = bounds
+        orbitAccent.frame = bounds
+        orbitPrimary.path = UIBezierPath(
+            arcCenter: center,
+            radius: radius,
+            startAngle: -.pi * 0.42,
+            endAngle: .pi * 1.18,
+            clockwise: true
+        ).cgPath
+        orbitAccent.path = UIBezierPath(
+            arcCenter: center,
+            radius: radius,
+            startAngle: -.pi * 0.08,
+            endAngle: .pi * 0.30,
+            clockwise: true
+        ).cgPath
+        sheen.frame = bounds.insetBy(dx: -5, dy: -5)
+        sheen.cornerRadius = bounds.height / 2
+    }
+
+    func playLikeEffect() {
+        guard !UIAccessibility.isReduceMotionEnabled else { return }
+        layoutIfNeeded()
+        updateEffectGeometry()
+        cancelLikeEffect()
+
+        let bounce = CAKeyframeAnimation(keyPath: "transform.scale")
+        bounce.values = [1, 0.84, 1.12, 1]
+        bounce.keyTimes = [0, 0.20, 0.62, 1]
+        bounce.duration = 0.50
+        bounce.timingFunctions = [
+            CAMediaTimingFunction(name: .easeOut),
+            CAMediaTimingFunction(name: .easeInEaseOut),
+            CAMediaTimingFunction(name: .easeOut)
+        ]
+        layer.add(bounce, forKey: "moment-like-bounce")
+
+        addOrbit(
+            orbitPrimary,
+            fromScale: 0.52,
+            toScale: 1.36,
+            fromRotation: -0.52,
+            toRotation: 0.42,
+            duration: 0.58,
+            delay: 0
+        )
+        addOrbit(
+            orbitAccent,
+            fromScale: 0.64,
+            toScale: 1.20,
+            fromRotation: 0.58,
+            toRotation: -0.22,
+            duration: 0.46,
+            delay: 0.025
+        )
+
+        let sweepOpacity = CAKeyframeAnimation(keyPath: "opacity")
+        sweepOpacity.values = [0, 0.84, 0]
+        sweepOpacity.keyTimes = [0, 0.34, 1]
+        sweepOpacity.duration = 0.48
+        sweepOpacity.isRemovedOnCompletion = true
+        let sweepMove = CABasicAnimation(keyPath: "transform.translation.x")
+        sweepMove.fromValue = -bounds.width * 0.85
+        sweepMove.toValue = bounds.width * 0.85
+        sweepMove.duration = 0.48
+        sweepMove.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        sheen.opacity = 0
+        sheen.add(sweepOpacity, forKey: "moment-like-sheen-opacity")
+        sheen.add(sweepMove, forKey: "moment-like-sheen-move")
+    }
+
+    func cancelLikeEffect() {
+        layer.removeAnimation(forKey: "moment-like-bounce")
+        for item in [orbitPrimary, orbitAccent] {
+            item.removeAllAnimations()
+            item.opacity = 0
+        }
+        sheen.removeAllAnimations()
+        sheen.opacity = 0
+    }
+
+    private func addOrbit(
+        _ shape: CAShapeLayer,
+        fromScale: CGFloat,
+        toScale: CGFloat,
+        fromRotation: CGFloat,
+        toRotation: CGFloat,
+        duration: CFTimeInterval,
+        delay: CFTimeInterval
+    ) {
+        let scale = CABasicAnimation(keyPath: "transform.scale")
+        scale.fromValue = fromScale
+        scale.toValue = toScale
+        let rotation = CABasicAnimation(keyPath: "transform.rotation.z")
+        rotation.fromValue = fromRotation
+        rotation.toValue = toRotation
+        let fade = CABasicAnimation(keyPath: "opacity")
+        fade.fromValue = 0.88
+        fade.toValue = 0
+        let group = CAAnimationGroup()
+        group.animations = [scale, rotation, fade]
+        group.duration = duration
+        group.beginTime = CACurrentMediaTime() + delay
+        group.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        group.isRemovedOnCompletion = true
+        shape.opacity = 0
+        shape.add(group, forKey: "moment-like-orbit")
     }
 }
 
@@ -1043,6 +1206,7 @@ final class NativeMomentRowCell: UITableViewCell {
         queuedLikeDesired = nil
         likeGeneration &+= 1
         likeAvatarPaths.removeAll(keepingCapacity: true)
+        likeButton.cancelLikeEffect()
         bodyView.attributedText = nil
         onToggleBodyExpanded = nil
         mediaCanvas.subviews.forEach { $0.removeFromSuperview() }
@@ -2467,6 +2631,11 @@ final class NativeMomentRowCell: UITableViewCell {
             moment: moment,
             actions: actions
         )
+        if desired {
+            likeButton.playLikeEffect()
+        } else {
+            likeButton.cancelLikeEffect()
+        }
         if likeInFlight {
             queuedLikeDesired = desired
             return

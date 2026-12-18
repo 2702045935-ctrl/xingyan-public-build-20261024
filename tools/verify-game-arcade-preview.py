@@ -26,14 +26,13 @@ require(
 )
 require(
     "LongPressGesture(minimumDuration: 0.32)" in GAMES
-    and 'Label(Tr("按住试玩")' in GAMES
-    and "private func screenArtwork(_ g: MiniApp)" in GAMES
-    and 'Text("PLAY")' in GAMES
-    and 'Tr("轻点进入")' in GAMES
-    and ".accessibilityLabel(g.name + \"，\" + Tr(\"轻点进入，按住试玩\"))"
-    in GAMES,
-    "arcade cabinets must expose a marquee, inset screen, control deck "
-    "and a hold-to-preview affordance",
+    and "private func appleGameTile(_ game: MiniApp)" in GAMES
+    and "private func appleGameArtwork(" in GAMES
+    and 'Label(Tr("按住试玩"), systemImage: "play.rectangle.fill")' in GAMES
+    and 'Tr("轻点查看介绍，长按直接试玩")' in GAMES
+    and "previewGame = game" in GAMES,
+    "Apple Games cards must expose an artwork tile, introduction and a "
+    "hold-to-preview affordance",
 )
 require(
     "var previewMode = false" in GAMES

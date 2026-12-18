@@ -16,21 +16,28 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "private var personalAlbumHeaderHeight: CGFloat" in VIEW
-    and "mineOnly ? 142 : 0" in VIEW
+    and "mineOnly ? 214 : 0" in VIEW
     and "private var personalAlbumPhotos: [String]" in VIEW
     and "private var personalAlbumPhotoCount: Int" in VIEW
+    and "private var personalLikeCount: Int" in VIEW
     and "private var personalAlbumShelf: some View" in VIEW
     and "if mineOnly {\n                            personalAlbumShelf" in VIEW,
     "the personal moments header must stay isolated to my-page moments",
 )
 require(
     'Text(Tr("我的生活圈"))' in VIEW
-    and 'Text(Tr("条动态"))' in VIEW
-    and 'Text(Tr("张照片"))' in VIEW
-    and "ForEach(0..<4, id: \\.self)" in VIEW
-    and ".background(C.cardBg)" in VIEW
+    and 'Text(Tr("发布"))' in VIEW
+    and 'title: Tr("动态")' in VIEW
+    and 'title: Tr("照片")' in VIEW
+    and 'title: Tr("获赞")' in VIEW
+    and 'Text(Tr("精选"))' in VIEW
+    and "private func personalStatPill(" in VIEW
+    and "private func personalPhotoTile(" in VIEW
+    and "ForEach(1..<4, id: \\.self)" in VIEW
+    and "C.cardBg.opacity" in VIEW
     and "C.subLabel.opacity(0.34)" in VIEW,
-    "the album hierarchy must remain quiet, low contrast and image led",
+    "personal moments must add compact summary metrics, a quick publish "
+    "action and a featured editorial photo strip without adding heavy cards",
 )
 require(
     "let portraitHeaderHeight = L.coverH\n            + personalAlbumHeaderHeight" in VIEW

@@ -21,9 +21,13 @@ require(
     "import MapKit" in VIEW
     and "Map(coordinateRegion: $region" in VIEW
     and "showsUserLocation: true" in VIEW
-    and "MapAnnotation(coordinate: mapCoordinate(person))" in VIEW
+    and "nearbyGlobePeopleLayer(side: globeSide)" in VIEW
+    and "private func nearbyGlobeStandee(" in VIEW
+    and "private func nearbyGlobePoint(" in VIEW
+    and 'Label(Tr("点人选择")' in VIEW
     and "person.bearing ?? Double(seed % 360)" in VIEW,
-    "the page must render nearby people on a real map from true distance and bearing",
+    "the real-map globe must render clickable avatar standees at each "
+    "person's true projected bearing and distance",
 )
 require(
     "func startLive()" in VIEW
@@ -67,6 +71,20 @@ require(
     and "lat: Number(rec.lat)" in SERVER
     and "jitterSeed" in SERVER,
     "the server must aggregate physical shards, calculate bearing and avoid leaking exact peer coordinates",
+)
+require(
+    "var approximateRegionText: String" in API
+    and "private static func approximateRegion(_ raw: String?) -> String" in API
+    and "private static func splitConcatenatedRegion(" in API
+    and 'default: return "附近城市"' in API
+    and "person.approximateRegionText" in VIEW
+    and "p.approximateRegionText" in VIEW
+    and "person.distanceText" not in VIEW
+    and "p.distanceText" not in VIEW
+    and 'Tr("模糊省市")' in VIEW
+    and 'Tr("为保护隐私，只显示模糊省市和大致方位")' in VIEW,
+    "nearby profiles must expose only a province/city-level approximation "
+    "and must not render exact distance values",
 )
 require(
     "@StateObject private var locator = NearbyLocator()" not in LOOK

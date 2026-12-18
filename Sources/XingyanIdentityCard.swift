@@ -15,9 +15,9 @@ enum XingyanIdentityVisual {
     static var top: Color { Color.dyn(0xFFFFFF, 0x171C19) }
     static var bottom: Color { Color.dyn(0xEFF4F0, 0x080B09) }
     static let width: CGFloat = ChatMessageSurface.cardWidth
-    static let radius: CGFloat = 22
-    static let innerRadius: CGFloat = 15
-    static let avatarSide: CGFloat = 52
+    static let radius: CGFloat = 20
+    static let innerRadius: CGFloat = 16
+    static let avatarSide: CGFloat = 64
     static let padding: CGFloat = 14
 }
 
@@ -70,7 +70,7 @@ struct XingyanIdentityCompactCard: View {
     let name: String
     let username: String
     let avatar: String
-    var footer: String = Tr("星言身份卡")
+    var footer: String = Tr("查看名片")
     var showsFooter = true
 
     @Environment(\.colorScheme) private var scheme
@@ -80,23 +80,49 @@ struct XingyanIdentityCompactCard: View {
             HStack(spacing: 12) {
                 ZStack {
                     RoundedRectangle(
-                        cornerRadius: XingyanIdentityVisual.innerRadius + 1,
+                        cornerRadius: XingyanIdentityVisual.innerRadius + 2,
                         style: .continuous
                     )
-                    .fill(XingyanIdentityVisual.accentSoft)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                XingyanIdentityVisual.accent.opacity(
+                                    scheme == .dark ? 0.22 : 0.13
+                                ),
+                                XingyanIdentityVisual.accentSoft
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
                     Avatar(
                         path: avatar,
                         size: XingyanIdentityVisual.avatarSide,
                         radius: XingyanIdentityVisual.innerRadius
                     )
+                    .overlay {
+                        RoundedRectangle(
+                            cornerRadius: XingyanIdentityVisual.innerRadius,
+                            style: .continuous
+                        )
+                        .stroke(
+                            Color.white.opacity(scheme == .dark ? 0.16 : 0.62),
+                            lineWidth: 0.7
+                        )
+                    }
                 }
                 .frame(width: XingyanIdentityVisual.avatarSide + 4,
                        height: XingyanIdentityVisual.avatarSide + 4)
+                .shadow(
+                    color: Color.black.opacity(scheme == .dark ? 0.22 : 0.09),
+                    radius: 8,
+                    y: 4
+                )
 
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
                         XingyanIdentityGlyph(size: 17)
-                        Text("XINGYAN · ORBIT ID")
+                        Text("XINGYAN · " + Tr("个人名片"))
                             .font(pfStyled(size: 8.8, weight: .semibold))
                             .tracking(1.05)
                             .foregroundStyle(
@@ -164,6 +190,15 @@ struct XingyanIdentityCompactCard: View {
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
+                )
+                LinearGradient(
+                    colors: [
+                        Color.white.opacity(scheme == .dark ? 0.10 : 0.66),
+                        Color.clear,
+                        Color.clear
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
                 )
                 RadialGradient(
                     colors: [

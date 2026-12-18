@@ -22,7 +22,10 @@ require(
     and "NearbyGlobeGrid()" in VIEW
     and "悬浮附近" in VIEW
     and ".drawingGroup(opaque: false, colorMode: .linear)" in VIEW
-    and "annotationItems: Array(people.prefix(18))" in VIEW
+    and "let visible = Array(people.prefix(12))" in VIEW
+    and "private func nearbyGlobePeopleLayer(" in VIEW
+    and "nearbyGlobeStandee(" in VIEW
+    and "private func nearbyGlobePoint(" in VIEW
     and "maxSide: 900" in VIEW
     and "maxSide: 600" in VIEW
     and ".blur(radius: 18)" not in VIEW,

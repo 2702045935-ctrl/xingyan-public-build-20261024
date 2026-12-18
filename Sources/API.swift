@@ -699,11 +699,130 @@ struct NearbyPerson: Decodable, Identifiable, Hashable {
         guard let km = km else { return "" }
         return NearbyGeoCore.approximateDistance(km, language: Lang.code)
     }
+    var approximateRegionText: String {
+        Self.approximateRegion(region)
+    }
     var timeText: String {
         guard let m = minutes else { return "" }
         if m <= 0 { return "刚刚" }
         if m < 60 { return "\(m) 分钟前" }
         return "\(m / 60) 小时前"
+    }
+
+    private static func approximateRegion(_ raw: String?) -> String {
+        let municipalities = ["北京", "上海", "天津", "重庆"]
+        let source = (raw ?? "").trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        let separators = CharacterSet(
+            charactersIn: " \t\r\n,，·•/|-"
+        )
+        var tokens = source
+            .components(separatedBy: separators)
+            .map {
+                $0.trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+            .filter { !$0.isEmpty && $0 != "中国" }
+            .map(cleanRegionToken)
+            .filter { !$0.isEmpty }
+
+        if tokens.isEmpty,
+           let municipality = municipalities.first(
+               where: { source.hasPrefix($0) }
+           ) {
+            tokens = [municipality]
+        } else if tokens.count == 1,
+                  let municipality = municipalities.first(
+                      where: { tokens[0].hasPrefix($0) }
+                  ) {
+            tokens = [municipality]
+        } else if tokens.count == 1 {
+            let parsed = splitConcatenatedRegion(tokens[0])
+            if parsed.count > 1 { tokens = parsed }
+        }
+
+        if let first = tokens.first,
+           municipalities.contains(first) {
+            tokens = [first]
+        } else if tokens.count >= 2 {
+            let province = tokens[0]
+            let city = tokens[1]
+            tokens = (city == province
+                || province.contains(city)
+                || city.contains(province))
+                ? [province]
+                : [province, city]
+        }
+
+        let place = tokens.prefix(2).joined(separator: " · ")
+        guard !place.isEmpty else {
+            switch Lang.code {
+            case "en": return "Nearby city"
+            case "ru": return "Рядом с вами"
+            default: return "附近城市"
+            }
+        }
+        switch Lang.code {
+        case "en": return "Near \(place)"
+        case "ru": return "Рядом: \(place)"
+        default: return place + "附近"
+        }
+    }
+
+    private static func cleanRegionToken(_ raw: String) -> String {
+        var value = raw.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        let suffixes = [
+            "维吾尔自治区",
+            "壮族自治区",
+            "回族自治区",
+            "特别行政区",
+            "自治区",
+            "省",
+            "市"
+        ]
+        for suffix in suffixes
+        where value.hasSuffix(suffix)
+            && value.count > suffix.count {
+            value.removeLast(suffix.count)
+            break
+        }
+        return value
+    }
+
+    private static func splitConcatenatedRegion(
+        _ raw: String
+    ) -> [String] {
+        let value = raw.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        guard !value.isEmpty else { return [] }
+        for suffix in ["特别行政区", "自治区", "省"] {
+            guard let range = value.range(of: suffix),
+                  range.lowerBound != value.startIndex else {
+                continue
+            }
+            let province = String(value[..<range.lowerBound])
+            let rest = String(value[range.upperBound...])
+            if let cityRange = rest.range(of: "市"),
+               cityRange.lowerBound != rest.startIndex {
+                let city = cleanRegionToken(
+                    String(rest[..<cityRange.lowerBound])
+                )
+                if !city.isEmpty {
+                    return [cleanRegionToken(province), city]
+                }
+            }
+            return [cleanRegionToken(province)]
+        }
+        if let cityRange = value.range(of: "市"),
+           cityRange.lowerBound != value.startIndex {
+            return [
+                cleanRegionToken(String(value[..<cityRange.lowerBound]))
+            ]
+        }
+        return [value]
     }
 }
 

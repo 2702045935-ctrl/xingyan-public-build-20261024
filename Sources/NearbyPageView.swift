@@ -637,8 +637,11 @@ struct NearbyPageView: View {
                     Avatar(path: p.avatar ?? "", size: 44, radius: 22)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(p.name).nicknameStyle(.identity).foregroundColor(nameInk).lineLimit(1)
-                        Text(signature(p).isEmpty ? p.distanceText
-                                                  : p.distanceText + " · " + signature(p))
+                        Text(
+                            signature(p).isEmpty
+                                ? p.approximateRegionText
+                                : p.approximateRegionText + " · " + signature(p)
+                        )
                             .font(pf(12.5)).foregroundColor(subInk).lineLimit(1)
                     }
                     Spacer(minLength: 0)
@@ -689,7 +692,7 @@ struct NearbyPageView: View {
                         .nicknameStyle(.identity)
                         .foregroundColor(nameInk)
                         .lineLimit(1)
-                    Text(p.distanceText)
+                    Text(p.approximateRegionText)
                         .font(pf(14))
                         .foregroundColor(subInk)
                         .lineLimit(1)
@@ -908,8 +911,8 @@ struct NearbyPageView: View {
                 Text(stressMode
                      ? Tr("本地注入 · 不写入服务器")
                      : (loc.denied
-                        ? Tr("打开定位后才能看到真实距离和方位")
-                        : Tr("只展示约数距离，离开页面立即停止曝光")))
+                        ? Tr("打开定位后才能看到同城附近的人")
+                        : Tr("只展示模糊省市，离开页面立即停止曝光")))
                     .font(pf(11.5))
                     .foregroundColor(C.subLabel)
                     .lineLimit(2)
@@ -1048,60 +1051,7 @@ struct NearbyPageView: View {
                     .allowsHitTesting(false)
 
                 Map(coordinateRegion: $region,
-                    showsUserLocation: true,
-                    annotationItems: Array(people.prefix(18))) { person in
-                    MapAnnotation(coordinate: mapCoordinate(person)) {
-                        Button {
-                            UIImpactFeedbackGenerator(style: .light)
-                                .impactOccurred()
-                            selected = person
-                        } label: {
-                            VStack(spacing: 4) {
-                                ZStack(alignment: .bottomTrailing) {
-                                    Avatar(
-                                        path: person.avatar ?? "",
-                                        size: 38,
-                                        radius: 19,
-                                        circle: true
-                                    )
-                                    .overlay {
-                                        Circle().stroke(
-                                            Color.white.opacity(0.92),
-                                            lineWidth: 1.7
-                                        )
-                                    }
-                                    if person.online == true {
-                                        Circle()
-                                            .fill(C.green)
-                                            .frame(width: 9, height: 9)
-                                            .overlay {
-                                                Circle().stroke(.white,
-                                                                lineWidth: 1.4)
-                                            }
-                                    }
-                                }
-                                .shadow(color: .black.opacity(0.30),
-                                        radius: 7, y: 3)
-
-                                Text(person.name)
-                                    .nicknameStyle(.sender)
-                                    .foregroundColor(.white)
-                                    .lineLimit(1)
-                                    .padding(.horizontal, 7)
-                                    .frame(height: 20)
-                                    .background(.black.opacity(0.34),
-                                                in: Capsule())
-                                    .overlay {
-                                        Capsule().stroke(
-                                            .white.opacity(0.20),
-                                            lineWidth: 0.5
-                                        )
-                                    }
-                            }
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
+                    showsUserLocation: true)
                 .frame(width: globeSide, height: globeSide)
                 .clipShape(Circle())
 
@@ -1125,6 +1075,9 @@ struct NearbyPageView: View {
                 NearbyGlobeGrid()
                     .frame(width: globeSide, height: globeSide)
                     .clipShape(Circle())
+
+                nearbyGlobePeopleLayer(side: globeSide)
+                    .frame(width: globeSide, height: globeSide)
 
                 Circle()
                     .stroke(
@@ -1152,6 +1105,12 @@ struct NearbyPageView: View {
                             .frame(height: 28)
                             .background(.black.opacity(0.38), in: Capsule())
                         Spacer()
+                        Label(Tr("点人选择"), systemImage: "hand.tap.fill")
+                            .font(pf(10.5, .semibold))
+                            .foregroundColor(.white.opacity(0.92))
+                            .padding(.horizontal, 10)
+                            .frame(height: 28)
+                            .background(.black.opacity(0.34), in: Capsule())
                     }
                     Spacer()
                     HStack {
@@ -1185,6 +1144,148 @@ struct NearbyPageView: View {
                 y: 16
             )
         }
+    }
+
+    private func nearbyGlobePeopleLayer(side: CGFloat) -> some View {
+        let visible = Array(people.prefix(12))
+        return ZStack {
+            ForEach(visible) { person in
+                let point = nearbyGlobePoint(for: person, side: side)
+                let radial = min(
+                    1,
+                    hypot(point.x, point.y) / max(1, side * 0.5)
+                )
+                let baseScale = max(0.78, 1 - radial * 0.20)
+                let picked = selected?.id == person.id
+                Button {
+                    UIImpactFeedbackGenerator(style: .light)
+                        .impactOccurred()
+                    withAnimation(
+                        .spring(
+                            response: 0.28,
+                            dampingFraction: 0.84
+                        )
+                    ) {
+                        selected = person
+                    }
+                } label: {
+                    nearbyGlobeStandee(person, selected: picked)
+                }
+                .buttonStyle(.plain)
+                .scaleEffect(
+                    picked ? max(1.0, baseScale * 1.12) : baseScale
+                )
+                .opacity(picked ? 1 : 0.88 + 0.12 * (1 - radial))
+                .position(
+                    x: side * 0.5 + point.x,
+                    y: side * 0.5 + point.y - 27 * baseScale
+                )
+                .zIndex(picked ? 500 : 100 + Double(point.y))
+            }
+        }
+        .frame(width: side, height: side)
+        .clipShape(Circle())
+    }
+
+    private func nearbyGlobePoint(
+        for person: NearbyPerson,
+        side: CGFloat
+    ) -> CGPoint {
+        let coordinate = mapCoordinate(person)
+        let center = region.center
+        let halfLat = max(0.0002, region.span.latitudeDelta * 0.5)
+        let halfLng = max(0.0002, region.span.longitudeDelta * 0.5)
+        var x = ((coordinate.longitude - center.longitude) / halfLng)
+            * side * 0.29
+        var y = ((center.latitude - coordinate.latitude) / halfLat)
+            * side * 0.29
+        guard x.isFinite, y.isFinite else {
+            let seed = person.id.utf8.reduce(0) {
+                ($0 &* 31 &+ Int($1)) & 0x7fffffff
+            }
+            let angle = Double(seed % 360) * .pi / 180
+            return CGPoint(
+                x: cos(angle) * side * 0.26,
+                y: sin(angle) * side * 0.24
+            )
+        }
+        let limit = side * 0.29
+        let length = hypot(x, y)
+        if length > limit {
+            let scale = limit / max(0.001, length)
+            x *= scale
+            y *= scale
+        }
+        return CGPoint(x: x, y: y)
+    }
+
+    private func nearbyGlobeStandee(
+        _ person: NearbyPerson,
+        selected: Bool
+    ) -> some View {
+        VStack(spacing: 2) {
+            Text(person.name)
+                .font(pf(9.5, .semibold))
+                .foregroundColor(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.72)
+                .padding(.horizontal, 6)
+                .frame(maxWidth: 70)
+                .frame(height: 18)
+                .background(
+                    selected ? C.green.opacity(0.88) : Color.black.opacity(0.44),
+                    in: Capsule(style: .continuous)
+                )
+                .overlay {
+                    Capsule(style: .continuous)
+                        .stroke(
+                            Color.white.opacity(selected ? 0.38 : 0.20),
+                            lineWidth: 0.5
+                        )
+                }
+
+            ZStack {
+                Ellipse()
+                    .fill(Color.black.opacity(0.26))
+                    .frame(width: 27, height: 7)
+                    .offset(y: 20)
+
+                Avatar(
+                    path: person.avatar ?? "",
+                    size: selected ? 42 : 36,
+                    radius: selected ? 21 : 18,
+                    circle: true
+                )
+                .overlay {
+                    Circle().stroke(
+                        selected ? C.green : Color.white.opacity(0.92),
+                        lineWidth: selected ? 2 : 1.5
+                    )
+                }
+                .overlay(alignment: .bottomTrailing) {
+                    if person.online == true {
+                        Circle()
+                            .fill(C.green)
+                            .frame(width: 9, height: 9)
+                            .overlay {
+                                Circle().stroke(.white, lineWidth: 1.4)
+                            }
+                    }
+                }
+                .shadow(
+                    color: Color.black.opacity(0.28),
+                    radius: 5,
+                    y: 2
+                )
+            }
+            .frame(width: 44, height: 44)
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            person.name + "，" + person.approximateRegionText
+        )
+        .accessibilityAddTraits(.isButton)
     }
 
     private func nearbyStatusCard(icon: String, title: String, detail: String) -> some View {
@@ -1237,7 +1338,7 @@ struct NearbyPageView: View {
                 nearbyEmptyCard(
                     icon: "location.slash",
                     title: Tr("附近的人需要定位"),
-                    detail: Tr("打开定位后，才能按真实距离和方位找到附近的人")
+                    detail: Tr("打开定位后，才能按同城范围找到附近的人，展示时只显示模糊省市")
                 )
             } else if loading && displayedPeopleCount == 0 {
                 VStack(spacing: 0) {
@@ -1313,7 +1414,7 @@ struct NearbyPageView: View {
             }
 
             if displayedPeopleCount > 0 {
-                Text(Tr("为保护隐私，只显示约数距离和大致方位"))
+                Text(Tr("为保护隐私，只显示模糊省市和大致方位"))
                     .font(pf(11))
                     .foregroundColor(C.subLabel.opacity(0.78))
                     .frame(maxWidth: .infinity)
@@ -1375,13 +1476,7 @@ struct NearbyPageView: View {
                         .lineLimit(1)
 
                     HStack(spacing: 6) {
-                        if !person.distanceText.isEmpty {
-                            Text(person.distanceText)
-                        }
-                        if let region = person.region, !region.isEmpty {
-                            Text("·")
-                            Text(region)
-                        }
+                        Text(person.approximateRegionText)
                         if let moments = person.moments, moments > 0 {
                             Text("·")
                             Text("\(moments) " + Tr("条动态"))
@@ -1497,12 +1592,7 @@ struct NearbyPageView: View {
                                 .frame(width: 6, height: 6)
                         }
                     }
-                    Text(
-                        [person.distanceText,
-                         person.region ?? ""]
-                            .filter { !$0.isEmpty }
-                            .joined(separator: " · ")
-                    )
+                    Text(person.approximateRegionText)
                     .font(pf(11.5, .medium))
                     .foregroundColor(.white.opacity(0.76))
                     .lineLimit(1)
@@ -1675,7 +1765,7 @@ struct NearbyPageView: View {
                     .minimumScaleFactor(0.78)
                     .frame(maxWidth: hero ? 230 : 106)
 
-                Text(person.distanceText.isEmpty ? nearbySeenText(person) : person.distanceText)
+                Text(person.approximateRegionText)
                     .font(pf(hero ? 12 : 10.5, .medium))
                     .foregroundColor(C.subLabel)
                     .lineLimit(1)
@@ -1932,7 +2022,7 @@ private struct NearbyPersonDetailSheet: View {
                             .frame(width: 6, height: 6)
                         Text(seenText)
                         Text("·")
-                        Text(person.distanceText)
+                        Text(person.approximateRegionText)
                     }
                     .font(pf(12.5, .medium))
                     .foregroundColor(C.subLabel)
@@ -1951,8 +2041,8 @@ private struct NearbyPersonDetailSheet: View {
 
                 HStack(spacing: 0) {
                     detailMetric(icon: "location.fill",
-                                 value: person.distanceText,
-                                 title: Tr("约数距离"))
+                                 value: person.approximateRegionText,
+                                 title: Tr("模糊省市"))
                     Divider().frame(height: 30)
                     detailMetric(icon: "clock.fill",
                                  value: seenText,

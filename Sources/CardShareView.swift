@@ -345,7 +345,7 @@ struct CardShareView: View {
             "userId": user.id,
             "name": user.name,
             "username": user.username ?? "",
-            "avatar": user.avatar ?? ""
+            "avatar": user.avatarPath
         ]
         let content = (try? JSONSerialization.data(withJSONObject: payload))
             .flatMap { String(data: $0, encoding: .utf8) } ?? "{\"userId\":\"\(user.id)\"}"

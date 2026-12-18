@@ -15,6 +15,12 @@ SHARE = (ROOT / "Sources" / "CardShareView.swift").read_text(
 PROFILE = (ROOT / "Sources" / "CardWechat.swift").read_text(
     encoding="utf-8"
 )
+NATIVE = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(
+    encoding="utf-8"
+)
+CHAT_DETAIL = (ROOT / "Sources" / "ChatDetailView.swift").read_text(
+    encoding="utf-8"
+)
 QR = (ROOT / "Sources" / "MyQRNew.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
@@ -29,13 +35,30 @@ def require(condition: bool, message: str) -> None:
 require(
     "enum XingyanIdentityVisual" in VISUAL
     and "static let width: CGFloat = ChatMessageSurface.cardWidth" in VISUAL
-    and "static let radius: CGFloat = 22" in VISUAL
-    and "static let avatarSide: CGFloat = 52" in VISUAL
+    and "static let radius: CGFloat = 20" in VISUAL
+    and "static let innerRadius: CGFloat = 16" in VISUAL
+    and "static let avatarSide: CGFloat = 64" in VISUAL
     and "static var primaryInk: Color { Color.dyn(0x171B19, 0xFFFFFF) }" in VISUAL
     and "static var secondaryInk: Color" in VISUAL
     and "struct XingyanIdentityGlyph" in VISUAL
-    and "struct XingyanIdentityCompactCard" in VISUAL,
+    and "struct XingyanIdentityCompactCard" in VISUAL
+    and 'Text("XINGYAN · " + Tr("个人名片"))' in VISUAL
+    and 'var footer: String = Tr("查看名片")' in VISUAL,
     "identity cards must share one measured visual component",
+)
+require(
+    "private enum NativeUserCardMetrics" in NATIVE
+    and "var isUserCard = false" in NATIVE
+    and "var cardAvatarPath = \"\"" in NATIVE
+    and "private var cardGlowLayer: CAGradientLayer?" in NATIVE
+    and "NativeUserCardMetrics.avatarSide" in NATIVE
+    and "NativeUserCardMetrics.height" in NATIVE
+    and "loadImage(avatarPath)" in NATIVE
+    and "model.isUserCard = true" in CHAT_DETAIL
+    and "model.cardAvatarPath = rawAvatar.isEmpty" in CHAT_DETAIL
+    and '"avatar": user.avatarPath' in SHARE,
+    "the actual sent message card must render the contact avatar, handle, "
+    "footer and light-effect card surface instead of the generic icon row",
 )
 require(
     "XingyanIdentityCompactCard(" in CHAT

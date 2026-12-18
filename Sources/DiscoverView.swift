@@ -3541,7 +3541,10 @@ struct MomentsView: View {
 
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("\(displayedMoments.count) " + Tr("条动态"))
+                        Text(
+                            "\(displayedMoments.count) " + Tr("条动态")
+                                + " · \(personalLikeCount) " + Tr("获赞")
+                        )
                             .font(pf(12.5, .semibold))
                             .foregroundStyle(C.label)
                         Text("\(personalAlbumPhotoCount) " + Tr("张照片"))
@@ -3804,73 +3807,222 @@ struct MomentsView: View {
     }
 
     private var personalAlbumShelf: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(Tr("我的生活圈"))
-                    .font(pf(22, .bold))
-                    .foregroundStyle(C.label)
+        let photos = personalAlbumPhotos
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .center, spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(Tr("我的生活圈"))
+                        .font(pf(22, .bold))
+                        .foregroundStyle(C.label)
+                    Text(personalShelfSubtitle)
+                        .font(pf(11.5, .medium))
+                        .foregroundStyle(C.subLabel)
+                        .lineLimit(1)
+                }
                 Spacer(minLength: 8)
-                Text("\(displayedMoments.count)")
-                    .font(pf(18, .semibold))
-                    .foregroundStyle(C.label)
-                Text(Tr("条动态"))
-                    .font(pf(11.5, .medium))
-                    .foregroundStyle(C.subLabel)
-                Text("·")
-                    .font(pf(11.5))
-                    .foregroundStyle(C.subLabel.opacity(0.48))
-                Text("\(personalAlbumPhotoCount)")
-                    .font(pf(13.5, .semibold))
-                    .foregroundStyle(C.label)
-                Text(Tr("张照片"))
-                    .font(pf(11.5, .medium))
-                    .foregroundStyle(C.subLabel)
+                Button {
+                    openComposer()
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "plus")
+                            .font(.system(size: 11, weight: .bold))
+                        Text(Tr("发布"))
+                            .font(pf(12.5, .semibold))
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 12)
+                    .frame(height: 32)
+                    .background(
+                        Capsule(style: .continuous)
+                            .fill(
+                                LinearGradient(
+                                    colors: [C.green, C.green.opacity(0.80)],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
+                    )
+                    .overlay {
+                        Capsule(style: .continuous)
+                            .stroke(
+                                Color.white.opacity(0.32),
+                                lineWidth: 0.6
+                            )
+                    }
+                    .shadow(
+                        color: C.green.opacity(0.18),
+                        radius: 7,
+                        y: 3
+                    )
+                }
+                .buttonStyle(XDesignPressStyle(scale: 0.95))
+                .accessibilityLabel(Tr("发布动态"))
+            }
+
+            HStack(spacing: 8) {
+                personalStatPill(
+                    symbol: "rectangle.stack.fill",
+                    value: "\(displayedMoments.count)",
+                    title: Tr("动态")
+                )
+                personalStatPill(
+                    symbol: "photo.on.rectangle.angled",
+                    value: "\(personalAlbumPhotoCount)",
+                    title: Tr("照片")
+                )
+                personalStatPill(
+                    symbol: "heart.fill",
+                    value: "\(personalLikeCount)",
+                    title: Tr("获赞")
+                )
             }
 
             GeometryReader { geo in
-                let gap: CGFloat = 5
-                let side = max(1, (geo.size.width - gap * 3) / 4)
+                let gap: CGFloat = 6
+                let available = max(1, geo.size.width - gap * 3)
+                let featured = floor(available * 0.36)
+                let side = floor((available - featured) / 3)
                 HStack(spacing: gap) {
-                    ForEach(0..<4, id: \.self) { index in
-                        Group {
-                            if personalAlbumPhotos.indices.contains(index) {
-                                RemoteImage(
-                                    path: personalAlbumPhotos[index],
-                                    icon: "photo",
-                                    mode: .fill,
-                                    maxSide: 480
-                                )
-                            } else {
-                                Color.dyn(0xF2F2F7, 0x202020)
-                                    .overlay {
-                                        Image(systemName: "photo")
-                                            .font(.system(size: 12, weight: .regular))
-                                            .foregroundStyle(
-                                                C.subLabel.opacity(0.34)
-                                            )
-                                    }
+                    personalPhotoTile(
+                        photos,
+                        index: 0,
+                        radius: 12
+                    )
+                    .frame(width: featured, height: 84)
+                    .overlay(alignment: .bottomLeading) {
+                        if !photos.isEmpty {
+                            HStack(spacing: 4) {
+                                Image(systemName: "sparkles")
+                                    .font(.system(size: 8.5, weight: .bold))
+                                Text(Tr("精选"))
+                                    .font(pf(9.5, .semibold))
                             }
-                        }
-                        .frame(width: side, height: side)
-                        .clipped()
-                        .clipShape(
-                            RoundedRectangle(
-                                cornerRadius: 7,
-                                style: .continuous
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 7)
+                            .frame(height: 20)
+                            .background(
+                                Color.black.opacity(0.36),
+                                in: Capsule(style: .continuous)
                             )
+                            .padding(6)
+                        }
+                    }
+
+                    ForEach(1..<4, id: \.self) { index in
+                        personalPhotoTile(
+                            photos,
+                            index: index,
+                            radius: 9
                         )
+                        .frame(width: side, height: 84)
                     }
                 }
             }
-            .frame(height: 67)
+            .frame(height: 84)
         }
         .padding(.horizontal, 16)
-        .padding(.top, 17)
-        .padding(.bottom, 18)
+        .padding(.top, 12)
+        .padding(.bottom, 14)
         // The cover, personal shelf and feed are one continuous page surface.
         // Do not add a second card background or hairline here: stacked edges
         // read like offset sheets of paper in both appearances.
         .background(C.momentsBg)
+    }
+
+    private func personalStatPill(
+        symbol: String,
+        value: String,
+        title: String
+    ) -> some View {
+        HStack(spacing: 7) {
+            Image(systemName: symbol)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(C.green)
+                .frame(width: 26, height: 26)
+                .background(
+                    C.green.opacity(0.11),
+                    in: RoundedRectangle(
+                        cornerRadius: 8,
+                        style: .continuous
+                    )
+                )
+            VStack(alignment: .leading, spacing: 0) {
+                Text(value)
+                    .font(pf(14, .semibold))
+                    .foregroundStyle(C.label)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                Text(title)
+                    .font(pf(9.5, .medium))
+                    .foregroundStyle(C.subLabel)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 8)
+        .frame(maxWidth: .infinity)
+        .frame(height: 40)
+        .background {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(
+                    C.cardBg.opacity(scheme == .dark ? 0.58 : 0.76)
+                )
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .stroke(C.hairline.opacity(0.56), lineWidth: 0.55)
+        }
+    }
+
+    @ViewBuilder
+    private func personalPhotoTile(
+        _ photos: [String],
+        index: Int,
+        radius: CGFloat
+    ) -> some View {
+        Group {
+            if photos.indices.contains(index) {
+                RemoteImage(
+                    path: photos[index],
+                    icon: "photo",
+                    mode: .fill,
+                    maxSide: 480
+                )
+            } else {
+                Color.dyn(0xF2F2F7, 0x202020)
+                    .overlay {
+                        Image(systemName: "photo")
+                            .font(.system(size: 12, weight: .regular))
+                            .foregroundStyle(C.subLabel.opacity(0.34))
+                    }
+            }
+        }
+        .clipped()
+        .clipShape(
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .stroke(
+                    Color.white.opacity(scheme == .dark ? 0.08 : 0.34),
+                    lineWidth: 0.55
+                )
+        }
+        .overlay {
+            LinearGradient(
+                colors: [
+                    Color.white.opacity(scheme == .dark ? 0.07 : 0.16),
+                    Color.clear,
+                    Color.clear
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            .clipShape(
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+            )
+            .allowsHitTesting(false)
+        }
     }
 
     private func coverView(_ extra: CGFloat) -> some View {
@@ -4052,11 +4204,35 @@ struct MomentsView: View {
 
             HStack(alignment: .bottom, spacing: 12) {
                 VStack(alignment: .trailing, spacing: 3) {
+                    if mineOnly {
+                        Text(Tr("个人生活圈"))
+                            .font(pf(9.5, .bold))
+                            .tracking(1.1)
+                            .foregroundColor(.white.opacity(0.76))
+                            .shadow(
+                                color: Color.black.opacity(0.42),
+                                radius: 2,
+                                y: 1
+                            )
+                    }
                     Text(owner?.name ?? "")
                         .font(pf(17, .semibold))
                         .foregroundColor(.white)
                         .shadow(color: Color.black.opacity(0.55), radius: 4, x: 0, y: 1)
                         .lineLimit(1)
+                    if mineOnly,
+                       let username = app.me?.username,
+                       !username.isEmpty {
+                        Text("@" + username)
+                            .font(pf(10.5, .medium))
+                            .foregroundColor(.white.opacity(0.78))
+                            .shadow(
+                                color: Color.black.opacity(0.45),
+                                radius: 2,
+                                y: 1
+                            )
+                            .lineLimit(1)
+                    }
                 }
                 .padding(.bottom, 24)
 
@@ -4180,7 +4356,7 @@ struct MomentsView: View {
     }
 
     private var personalAlbumHeaderHeight: CGFloat {
-        mineOnly ? 142 : 0
+        mineOnly ? 214 : 0
     }
 
     private var personalAlbumPhotos: [String] {
@@ -4200,6 +4376,22 @@ struct MomentsView: View {
             total + (moment.images?.count ?? 0)
                 + ((moment.videoCover?.isEmpty == false) ? 1 : 0)
         }
+    }
+
+    private var personalLikeCount: Int {
+        displayedMoments.reduce(0) { total, moment in
+            total + (moment.likes?.count ?? 0)
+        }
+    }
+
+    private var personalShelfSubtitle: String {
+        guard let first = displayedMoments.first else {
+            return Tr("把日常收进你的星轨")
+        }
+        let date = fullDateLabel(first.createdAt)
+        return date.isEmpty
+            ? Tr("把日常收进你的星轨")
+            : Tr("最近更新") + " · " + date
     }
 
     private var momentTimeMarks: [MomentTimeMark] {

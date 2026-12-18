@@ -45,14 +45,18 @@ require(
     "legacy SwiftUI moment row and media grids must be removed",
 )
 require(
-    "NativeStaticList(" in COMMENTS
-    and "MomentCommentNativeItem" in COMMENTS
-    and "commentListController.scrollToID(" in COMMENTS
+    "ScrollViewReader { proxy in" in COMMENTS
+    and "LazyVStack(spacing: 0)" in COMMENTS
+    and "comment-bottom-anchor" in COMMENTS
+    and "lastCommentCount" in COMMENTS
+    and "reduceMotion" in COMMENTS
+    and "NativeStaticList(" not in COMMENTS
+    and "MomentCommentNativeItem" not in COMMENTS
+    and "commentListController" not in COMMENTS
     and "Color.dyn(0xFFFFFF, 0x191919)" in COMMENTS
-    and ".background(sheetSurface)" in COMMENTS
-    and "LazyVStack" not in COMMENTS,
-    "moment comments must use one native list, quiet #191919 dark surface "
-    "and the measured context/comment/bottom inset",
+    and ".background(sheetSurface)" in COMMENTS,
+    "moment comments must render only the visible viewport with LazyVStack "
+    "instead of synchronously premeasuring every comment row on main thread",
 )
 require(
     "NativeStaticList(" in LIKES

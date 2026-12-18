@@ -57,6 +57,7 @@ struct GamesPageView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.colorScheme) private var scheme
     @State private var games: [MiniApp] = API.shared.cachedMiniApps(kind: "game")
     @State private var shareApp: MiniApp?
 
@@ -77,10 +78,11 @@ struct GamesPageView: View {
     private let recentKey = GameRecentStore.key
     @State private var recentIds: [String] = []
 
-    private let pageBg = Color(hex: 0x090B12)
-    private let cardBg = Color.white.opacity(0.085)
-    private let ink = Color.white.opacity(0.96)
-    private let subInk = Color.white.opacity(0.58)
+    private var pageBg: Color { C.pageBg }
+    private var cardBg: Color { C.cardBg }
+    private var ink: Color { C.label }
+    private var subInk: Color { C.subLabel }
+    private var topBarHeight: CGFloat { L.navH + 18 }
 
     @State private var loading = API.shared.cachedMiniApps(kind: "game").isEmpty
     @State private var isVisible = false
@@ -240,7 +242,7 @@ struct GamesPageView: View {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundColor(ink)
-                    .frame(width: 38, height: 38)
+                    .frame(width: 40, height: 40)
                     .background {
                         NativeMediaGlassSurface(
                             shape: AnyShape(Circle()),
@@ -250,18 +252,19 @@ struct GamesPageView: View {
                     }
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(Tr("返回"))
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(Tr("游戏大厅"))
-                    .font(pf(27, .bold))
-                    .foregroundColor(ink)
+                Text(Tr("游戏"))
+                    .font(.system(size: 30, weight: .bold))
+                    .foregroundStyle(ink)
                 Text(list.isEmpty
-                     ? Tr("正在布置游戏大厅")
+                     ? Tr("正在载入精选游戏")
                      : (stressMode
                         ? "\(Tr("压力夹")) · \(displayedGameCount) " + Tr("款游戏")
-                        : "\(displayedGameCount) " + Tr("款游戏 · 今夜开玩")))
-                    .font(pf(11.5, .medium))
-                    .foregroundColor(subInk)
+                        : Tr("精选推荐") + " · \(displayedGameCount) " + Tr("款游戏")))
+                    .font(.subheadline)
+                    .foregroundStyle(subInk)
             }
 
             Spacer(minLength: 0)
@@ -271,7 +274,7 @@ struct GamesPageView: View {
                     Image(systemName: "slider.horizontal.3")
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundColor(ink)
-                        .frame(width: 38, height: 38)
+                        .frame(width: 40, height: 40)
                         .background {
                             NativeMediaGlassSurface(
                                 shape: AnyShape(Circle()),
@@ -281,13 +284,18 @@ struct GamesPageView: View {
                         }
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(Tr("游戏管理"))
             }
         }
-        .padding(.horizontal, 12)
-        .frame(height: L.navH + 12)
+        .padding(.horizontal, 16)
+        .frame(height: topBarHeight)
         .background {
             LinearGradient(
-                colors: [pageBg.opacity(0.90), pageBg.opacity(0.22), .clear],
+                stops: [
+                    .init(color: pageBg.opacity(0.97), location: 0),
+                    .init(color: pageBg.opacity(0.86), location: 0.72),
+                    .init(color: pageBg.opacity(0.0), location: 1)
+                ],
                 startPoint: .top,
                 endPoint: .bottom
             )
@@ -343,30 +351,23 @@ struct GamesPageView: View {
     private var gameWorldBackdrop: some View {
         ZStack {
             wallpaperBg
-            if let cover = activeHero?.cover, !cover.isEmpty {
-                RemoteImage(path: cover, mode: .fill, maxSide: 1200)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .scaleEffect(1.14)
-                    .blur(radius: 42)
-                    .clipped()
-                    .opacity(0.48)
-                    .id(cover)
-                    .animation(.easeInOut(duration: 0.65), value: bannerIndex)
-            }
-            Circle()
-                .fill(Color(hex: 0x5A45FF).opacity(0.20))
-                .frame(width: 330, height: 330)
-                .blur(radius: 90)
-                .offset(x: -150, y: -250)
-            Circle()
-                .fill(Color(hex: 0x00C9B7).opacity(0.13))
-                .frame(width: 290, height: 290)
-                .blur(radius: 100)
-                .offset(x: 170, y: 110)
             LinearGradient(
-                colors: [Color.black.opacity(0.08), .clear, Color.black.opacity(0.72)],
+                colors: [
+                    Color.white.opacity(scheme == .dark ? 0.035 : 0.26),
+                    Color.clear,
+                    pageBg.opacity(0.90)
+                ],
                 startPoint: .top,
                 endPoint: .bottom
+            )
+            RadialGradient(
+                colors: [
+                    Color.white.opacity(scheme == .dark ? 0.045 : 0.34),
+                    Color.clear
+                ],
+                center: UnitPoint(x: 0.14, y: 0.02),
+                startRadius: 2,
+                endRadius: 380
             )
         }
         .ignoresSafeArea()
@@ -376,13 +377,12 @@ struct GamesPageView: View {
     @ViewBuilder private var wallpaperBg: some View {
         let wp = UIConfig.text("gamesWallpaper", "").trimmingCharacters(in: .whitespaces)
         ZStack {
-            LinearGradient(colors: [Color(hex: 0x15162A), Color(hex: 0x080A11)],
-                           startPoint: .top, endPoint: .bottom)
+            pageBg
             if !wp.isEmpty {
                 RemoteImage(path: wp, mode: .fill, maxSide: 1000)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .clipped()
-                    .overlay(Color.black.opacity(0.52))
+                    .opacity(scheme == .dark ? 0.18 : 0.08)
             }
         }
         .ignoresSafeArea()
@@ -390,25 +390,7 @@ struct GamesPageView: View {
 
     private var banner: some View {
         let items = bannerGames
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 7) {
-                Circle()
-                    .fill(Color(hex: 0x6DE8D2))
-                    .frame(width: 6, height: 6)
-                    .shadow(color: Color(hex: 0x6DE8D2).opacity(0.72),
-                            radius: 5)
-                Text(Tr("今晚主推"))
-                    .font(pf(12, .semibold))
-                    .foregroundColor(.white.opacity(0.78))
-                Spacer(minLength: 0)
-                if items.count > 1 {
-                    Text(Tr("滑动换台"))
-                        .font(pf(10.5, .medium))
-                        .foregroundColor(.white.opacity(0.42))
-                }
-            }
-            .padding(.horizontal, 18)
-
+        return VStack(spacing: 12) {
             TabView(selection: $bannerIndex) {
                 ForEach(Array(items.enumerated()), id: \.element.id) { i, g in
                     Button { openDetail(g) } label: { bannerCard(g) }
@@ -417,115 +399,177 @@ struct GamesPageView: View {
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
-            .frame(height: 310)
+            .frame(height: 300)
 
             if items.count > 1 {
                 HStack(spacing: 6) {
                     ForEach(0..<items.count, id: \.self) { i in
                         Capsule()
                             .fill(i == min(bannerIndex, items.count - 1)
-                                  ? Color.white.opacity(0.92)
-                                  : Color.white.opacity(0.28))
-                            .frame(width: i == min(bannerIndex, items.count - 1) ? 18 : 5,
-                                   height: 5)
+                                  ? ink
+                                  : subInk.opacity(0.28))
+                            .frame(
+                                width: i == min(bannerIndex, items.count - 1)
+                                    ? 20 : 6,
+                                height: 6
+                            )
                     }
                 }
                 .frame(maxWidth: .infinity)
+                .animation(.easeInOut(duration: 0.24), value: bannerIndex)
             }
         }
-        .padding(.top, L.navH + 10)
+        .padding(.top, topBarHeight + 8)
+        .padding(.bottom, 2)
     }
 
     private func bannerCard(_ g: MiniApp) -> some View {
         ZStack(alignment: .bottomLeading) {
-            LinearGradient(colors: [Color(hex: 0x39428A), Color(hex: 0x121522)],
-                           startPoint: .topLeading, endPoint: .bottomTrailing)
+            LinearGradient(
+                colors: [
+                    Color.dyn(0xE8ECF5, 0x242733),
+                    Color.dyn(0xD4DBE9, 0x11131A)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
             if let cv = g.cover, !cv.isEmpty {
                 RemoteImage(path: cv, mode: .fill, maxSide: 1200)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .clipped()
             } else {
-
-                let wp = UIConfig.text("gamesWallpaper", "").trimmingCharacters(in: .whitespaces)
                 ZStack {
-                    if !wp.isEmpty {
-                        RemoteImage(path: wp, mode: .fill, maxSide: 1200)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .clipped()
-                            .overlay(Color.black.opacity(0.30))
-                    }
-                    MiniAppArtwork(app: g, preferIcon: true, emojiSize: 66)
-                        .frame(width: 126, height: 126)
-                        .clipShape(RoundedRectangle(cornerRadius: 28,
-                                                    style: .continuous))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 28,
-                                             style: .continuous)
-                                .stroke(Color.white.opacity(0.18), lineWidth: 0.8)
-                        }
-                        .shadow(color: .black.opacity(0.35), radius: 18, y: 9)
+                    RadialGradient(
+                        colors: [
+                            Color.white.opacity(scheme == .dark ? 0.12 : 0.62),
+                            Color.clear
+                        ],
+                        center: .topLeading,
+                        startRadius: 2,
+                        endRadius: 280
+                    )
+                    appleGameArtwork(g, side: 132, radius: 30)
                 }
             }
 
-            LinearGradient(colors: [.clear, .black.opacity(0.10), .black.opacity(0.86)],
-                           startPoint: .top, endPoint: .bottom)
+            // Static top light and specular edge keep artwork rich and legible
+            // without adding animated blur or per-frame work.
+            LinearGradient(
+                colors: [
+                    Color.white.opacity(scheme == .dark ? 0.15 : 0.24),
+                    Color.clear,
+                    Color.clear
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            .allowsHitTesting(false)
+            RadialGradient(
+                colors: [
+                    Color.white.opacity(scheme == .dark ? 0.13 : 0.22),
+                    Color.clear
+                ],
+                center: .topLeading,
+                startRadius: 0,
+                endRadius: 260
+            )
+            .allowsHitTesting(false)
+
+            LinearGradient(
+                colors: [
+                    Color.clear,
+                    Color.black.opacity(0.06),
+                    Color.black.opacity(0.86)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+
             VStack(alignment: .leading, spacing: 9) {
-                Text(g.name)
-                    .font(pf(29, .bold))
-                    .foregroundColor(.white)
+                Text(g.groupText.isEmpty ? Tr("精选游戏") : g.groupText)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.82))
                     .lineLimit(1)
-                Text(g.desc ?? "")
-                    .font(pf(14.5))
-                    .foregroundColor(.white.opacity(0.78))
+                Text(g.name)
+                    .font(.system(size: 29, weight: .bold))
+                    .foregroundStyle(.white)
+                    .lineLimit(2)
+                Text(gameIntro(g))
+                    .font(.system(size: 15))
+                    .foregroundStyle(.white.opacity(0.82))
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 7) {
                     Image(systemName: "play.fill")
-                        .font(.system(size: 9, weight: .bold))
-                    Text(g.actionText)
-                        .font(pf(12.5, .semibold))
+                        .font(.system(size: 10, weight: .bold))
+                    Text(g.actionText.isEmpty ? Tr("开始游戏") : g.actionText)
+                        .font(.system(size: 14, weight: .semibold))
                 }
-                .foregroundStyle(.white)
-                .padding(.horizontal, 13)
-                .frame(height: 34)
-                .background(
-                    LinearGradient(
-                        colors: [GameVisual.action, GameVisual.actionDepth],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    in: Capsule()
-                )
-                .shadow(color: GameVisual.action.opacity(0.32),
-                        radius: 9, y: 4)
+                .foregroundStyle(Color.black)
+                .padding(.horizontal, 16)
+                .frame(height: 38)
+                .background(Color.white, in: Capsule())
+                .overlay {
+                    Capsule().stroke(
+                        Color.black.opacity(0.08),
+                        lineWidth: 0.5
+                    )
+                }
+                .shadow(color: Color.black.opacity(0.16), radius: 8, y: 3)
             }
-            .padding(.horizontal, 22)
-            .padding(.bottom, 24)
+            .padding(.horizontal, 20)
+            .padding(.bottom, 22)
         }
         .frame(maxWidth: .infinity)
-        .frame(height: 310)
+        .frame(height: 300)
         .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .stroke(Color.white.opacity(0.14), lineWidth: 0.7)
+                .stroke(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(scheme == .dark ? 0.38 : 0.66),
+                            Color.white.opacity(0.14),
+                            Color.white.opacity(0.06)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 0.85
+                )
         }
-        .shadow(color: Color.black.opacity(0.38), radius: 26, y: 14)
-        .padding(.horizontal, 14)
+        .shadow(
+            color: Color.black.opacity(scheme == .dark ? 0.36 : 0.18),
+            radius: 24,
+            y: 12
+        )
+        .padding(.horizontal, 16)
         .overlay(alignment: .topLeading) {
-            Text(Tr("精选"))
-                .font(pf(10.5, .semibold))
-                .foregroundColor(.white)
-                .padding(.horizontal, 10)
-                .frame(height: 24)
+            HStack(spacing: 5) {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 10, weight: .semibold))
+                Text(Tr("编辑精选"))
+                    .font(.system(size: 11.5, weight: .semibold))
+            }
+                .foregroundStyle(.white)
+                .padding(.horizontal, 11)
+                .frame(height: 28)
                 .background {
-                    NativeMediaGlassSurface(
-                        shape: AnyShape(Capsule(style: .continuous)),
-                        interactive: false,
-                        showsEdge: true
-                    )
+                    ZStack {
+                        Capsule().fill(Color.black.opacity(0.26))
+                        NativeMediaGlassSurface(
+                            shape: AnyShape(Capsule(style: .continuous)),
+                            interactive: false,
+                            showsEdge: true
+                        )
+                    }
                 }
-                .padding(15)
+                .padding(.horizontal, 31)
+                .padding(.top, 15)
         }
+        .accessibilityLabel(
+            g.name + "，" + gameIntro(g)
+        )
     }
 
     private var recentGames: [MiniApp] {
@@ -533,40 +577,65 @@ struct GamesPageView: View {
     }
 
     private var recentRow: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                Text(Tr("最近在玩")).font(pf(15.5, .semibold)).foregroundColor(ink)
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 16)
-
+        VStack(alignment: .leading, spacing: 12) {
+            appleSectionHeader(
+                title: Tr("继续游玩"),
+                subtitle: Tr("最近打开过 · 点按继续，长按试玩")
+            )
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 14) {
-                    ForEach(recentGames) { g in
+                LazyHStack(alignment: .top, spacing: 14) {
+                    ForEach(Array(recentGames.prefix(12))) { g in
                         Button { play(g) } label: {
-                            HStack(spacing: 8) {
-                                gameCircle(g, size: 30)
-                                Text(g.name).font(pf(12.5, .medium)).foregroundColor(ink)
-                                    .lineLimit(1).frame(maxWidth: 112, alignment: .leading)
+                            VStack(alignment: .leading, spacing: 8) {
+                                ZStack(alignment: .bottomTrailing) {
+                                    appleGameArtwork(
+                                        g,
+                                        side: 112,
+                                        radius: 24
+                                    )
+                                    Image(systemName: "play.fill")
+                                        .font(.system(size: 10, weight: .bold))
+                                        .foregroundStyle(.white)
+                                        .frame(width: 28, height: 28)
+                                        .background(
+                                            Color.black.opacity(0.56),
+                                            in: Circle()
+                                        )
+                                        .overlay {
+                                            Circle().stroke(
+                                                Color.white.opacity(0.28),
+                                                lineWidth: 0.5
+                                            )
+                                        }
+                                        .padding(8)
+                                }
+                                Text(g.name)
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(ink)
+                                    .lineLimit(1)
+                                Text(recentIntro(g))
+                                    .font(.caption)
+                                    .foregroundStyle(subInk)
+                                    .lineLimit(1)
                             }
-                            .padding(.leading, 6)
-                            .padding(.trailing, 13)
-                            .frame(height: 44)
-                            .background {
-                                NativeMediaGlassSurface(
-                                    shape: AnyShape(Capsule(style: .continuous)),
-                                    interactive: true,
-                                    showsEdge: true
-                                )
-                            }
+                            .frame(width: 112, alignment: .leading)
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .simultaneousGesture(
+                            LongPressGesture(minimumDuration: 0.32)
+                                .onEnded { _ in
+                                    SystemHaptics.selection()
+                                    previewGame = g
+                                }
+                        )
                     }
                 }
                 .padding(.horizontal, 16)
+                .padding(.vertical, 4)
             }
         }
-        .padding(.top, 14)
+        .padding(.top, 26)
     }
 
     private func recordPlayed(_ g: MiniApp) {
@@ -585,35 +654,46 @@ struct GamesPageView: View {
     }
 
     private var rankEntry: some View {
-        Button { showRankBoard = true } label: {
-            HStack(spacing: 11) {
-                Text("🏆")
-                    .font(pfStyled(size: 19))
-                    .frame(width: 36, height: 36)
-                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(Color(hex: 0xFFC857).opacity(0.16)))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(Tr("游戏排行榜")).font(pf(15, .medium)).foregroundColor(ink)
-                    Text(Tr("看看好友在每款游戏里的最高分")).font(pf(12)).foregroundColor(subInk)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .bottom, spacing: 12) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(Tr("排行榜"))
+                        .font(.system(size: 22, weight: .bold))
+                        .foregroundStyle(ink)
+                    Text(Tr("本周热门 · 看看好友的最高分"))
+                        .font(.system(size: 13))
+                        .foregroundStyle(subInk)
                 }
-                Spacer(minLength: 6)
-                Chevron(size: 8, line: 1.6, color: subInk)
+                Spacer(minLength: 0)
+                Button {
+                    showRankBoard = true
+                } label: {
+                    HStack(spacing: 3) {
+                        Text(Tr("查看全部"))
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 10, weight: .semibold))
+                    }
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(subInk)
+                }
+                .buttonStyle(.plain)
             }
-            .padding(12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background {
-                NativeMediaGlassSurface(
-                    shape: AnyShape(
-                        RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    ),
-                    interactive: true,
-                    showsEdge: true
-                )
+            .padding(.horizontal, 16)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(spacing: 12) {
+                    ForEach(
+                        Array(list.prefix(6).enumerated()),
+                        id: \.element.id
+                    ) { index, game in
+                        appleRankCard(game, rank: index + 1)
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 4)
             }
         }
-        .buttonStyle(.plain)
-        .padding(.horizontal, 16)
-        .padding(.top, 14)
+        .padding(.top, 26)
     }
 
     private var groups: [(String, [MiniApp])] {
@@ -628,125 +708,302 @@ struct GamesPageView: View {
     }
 
     private var hallDirectoryHeader: some View {
-        HStack(alignment: .bottom, spacing: 10) {
+        HStack(alignment: .bottom, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("ARCADE FLOOR")
-                    .font(.system(size: 9.5, weight: .bold))
-                    .tracking(1.5)
-                    .foregroundStyle(Color(hex: 0x6DE8D2).opacity(0.82))
-                Text(Tr("游戏房"))
-                    .font(pf(24, .bold))
-                    .foregroundColor(ink)
+                Text(Tr("探索游戏"))
+                    .font(.system(size: 24, weight: .bold))
+                    .foregroundStyle(ink)
+                Text(Tr("按分类浏览 · 点按查看介绍，长按可先试玩"))
+                    .font(.system(size: 13))
+                    .foregroundStyle(subInk)
             }
             Spacer(minLength: 0)
-            VStack(alignment: .trailing, spacing: 3) {
-                Text("\(groups.count) ROOMS")
-                    .font(.system(size: 9.5, weight: .bold))
-                    .tracking(0.9)
-                    .foregroundColor(.white.opacity(0.42))
-                Text(Tr("按房间逛"))
-                    .font(pf(11, .medium))
-                    .foregroundColor(subInk)
-            }
+            Text("\(displayedGameCount) " + Tr("款"))
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(subInk)
         }
-        .padding(.horizontal, 18)
-        .padding(.top, 27)
+        .padding(.horizontal, 16)
+        .padding(.top, 28)
     }
 
     private func gameWorldShelf(index: Int,
                                 title: String,
                                 games: [MiniApp]) -> some View {
-        VStack(alignment: .leading, spacing: 15) {
-            HStack(alignment: .center, spacing: 11) {
-                VStack(spacing: 1) {
-                    Text(String(format: "%02d", index))
-                        .font(.system(size: 13, weight: .bold))
-                        .monospacedDigit()
-                        .foregroundColor(.white.opacity(0.92))
-                    Text("ROOM")
-                        .font(.system(size: 6.5, weight: .bold))
-                        .tracking(0.5)
-                        .foregroundColor(.white.opacity(0.38))
+        VStack(alignment: .leading, spacing: 12) {
+            appleSectionHeader(
+                title: title.isEmpty ? Tr("精选游戏") : title,
+                subtitle: shelfIntro(title: title, games: games)
+            )
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(alignment: .top, spacing: 14) {
+                    ForEach(games) { game in
+                        appleGameTile(game)
+                    }
                 }
-                .frame(width: 39, height: 39)
-                .background(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(Color.white.opacity(0.065))
-                )
-                .overlay {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .stroke(Color.white.opacity(0.09), lineWidth: 0.55)
-                }
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(pf(18.5, .bold))
-                        .foregroundColor(ink)
-                    Text(Tr("游戏房"))
-                        .font(pf(9.5, .medium))
-                        .tracking(0.6)
-                        .foregroundColor(.white.opacity(0.36))
-                }
-                Spacer(minLength: 0)
-                Text("\(games.count) " + Tr("台"))
-                    .font(pf(10, .semibold))
-                    .foregroundColor(.white.opacity(0.56))
-                    .padding(.horizontal, 8)
-                    .frame(height: 22)
-                    .background(Color.white.opacity(0.07), in: Capsule())
+                .padding(.horizontal, 16)
+                .padding(.vertical, 4)
             }
-            .padding(.horizontal, 14)
-
-            LazyVGrid(
-                columns: [
-                    GridItem(.flexible(), spacing: 11),
-                    GridItem(.flexible(), spacing: 11)
-                ],
-                alignment: .leading,
-                spacing: 11
-            ) {
-                ForEach(games) { game in
-                    hallCabinet(game)
-                }
-            }
-            .padding(.horizontal, 13)
         }
-        .padding(.vertical, 14)
-        .background {
-            ZStack {
-                RoundedRectangle(cornerRadius: 25, style: .continuous)
-                    .fill(Color(hex: 0x10141D).opacity(0.84))
+        .padding(.top, 24)
+    }
+
+    private func appleSectionHeader(
+        title: String,
+        subtitle: String? = nil
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title)
+                .font(.system(size: 22, weight: .bold))
+                .foregroundStyle(ink)
+            if let subtitle, !subtitle.isEmpty {
+                Text(subtitle)
+                    .font(.system(size: 13))
+                    .foregroundStyle(subInk)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 16)
+    }
+
+    private func recentIntro(_ game: MiniApp) -> String {
+        let text = (game.desc ?? "").trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        return text.isEmpty ? Tr("继续上次进度") : text
+    }
+
+    private func gameIntro(_ game: MiniApp) -> String {
+        let text = (game.desc ?? "").trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        if !text.isEmpty { return text }
+        let group = game.groupText.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        return group.isEmpty
+            ? Tr("轻点查看游戏介绍")
+            : group + " · " + Tr("轻点查看游戏介绍")
+    }
+
+    private func shelfIntro(title: String, games: [MiniApp]) -> String {
+        let clean = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        if clean.isEmpty {
+            return Tr("为你挑选的 \(games.count) 款游戏 · 点按看介绍，长按直接试玩")
+        }
+        return Tr("\(games.count) 款\(clean)精选 · 点按看介绍，长按直接试玩")
+    }
+
+    @ViewBuilder
+    private func appleGameArtwork(
+        _ game: MiniApp,
+        side: CGFloat,
+        radius: CGFloat
+    ) -> some View {
+        ZStack {
+            if let cover = game.cover?.trimmingCharacters(
+                in: .whitespacesAndNewlines
+            ), !cover.isEmpty {
+                RemoteImage(
+                    path: cover,
+                    mode: .fill,
+                    maxSide: max(240, side * 3)
+                )
+                .frame(width: side, height: side)
+                .clipped()
+            } else {
                 LinearGradient(
                     colors: [
-                        Color.white.opacity(0.035),
-                        Color.clear,
-                        Color(hex: 0x5A45FF).opacity(0.032)
+                        Color.dyn(0xEEF0F6, 0x2A2D37),
+                        Color.dyn(0xDCE2ED, 0x171A21)
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
+                RadialGradient(
+                    colors: [
+                        Color.white.opacity(scheme == .dark ? 0.10 : 0.48),
+                        Color.clear
+                    ],
+                    center: .topLeading,
+                    startRadius: 2,
+                    endRadius: max(80, side * 1.15)
+                )
+                MiniAppArtwork(
+                    app: game,
+                    preferIcon: true,
+                    emojiSize: side * 0.44
+                )
+                .frame(width: side * 0.58, height: side * 0.58)
                 .clipShape(
-                    RoundedRectangle(cornerRadius: 25, style: .continuous)
+                    RoundedRectangle(
+                        cornerRadius: side * 0.17,
+                        style: .continuous
+                    )
+                )
+                .overlay {
+                    RoundedRectangle(
+                        cornerRadius: side * 0.17,
+                        style: .continuous
+                    )
+                    .stroke(
+                        Color.primary.opacity(0.08),
+                        lineWidth: 0.6
+                    )
+                }
+                .shadow(
+                    color: Color.black.opacity(0.14),
+                    radius: 10,
+                    y: 5
                 )
             }
+            LinearGradient(
+                colors: [
+                    Color.white.opacity(scheme == .dark ? 0.10 : 0.22),
+                    Color.clear,
+                    Color.clear
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            .allowsHitTesting(false)
         }
+        .frame(width: side, height: side)
+        .clipShape(
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+        )
         .overlay {
-            RoundedRectangle(cornerRadius: 25, style: .continuous)
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .stroke(
                     LinearGradient(
                         colors: [
-                            Color.white.opacity(0.13),
-                            Color.white.opacity(0.045),
-                            Color.white.opacity(0.08)
+                            Color.white.opacity(scheme == .dark ? 0.34 : 0.74),
+                            Color.primary.opacity(0.06)
                         ],
-                        startPoint: .top,
-                        endPoint: .bottom
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
                     ),
-                    lineWidth: 0.65
+                    lineWidth: 0.7
                 )
         }
-        .padding(.horizontal, 14)
-        .shadow(color: .black.opacity(0.18), radius: 18, y: 9)
+    }
+
+    private func appleGameTile(_ game: MiniApp) -> some View {
+        Button {
+            openDetail(game)
+        } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                appleGameArtwork(game, side: 156, radius: 24)
+                Text(game.name)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(ink)
+                    .lineLimit(1)
+                Text(gameIntro(game))
+                    .font(.system(size: 12))
+                    .foregroundStyle(subInk)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 5) {
+                    Text(
+                        game.groupText.isEmpty
+                            ? Tr("小游戏") : game.groupText
+                    )
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(subInk)
+                    .lineLimit(1)
+                    Spacer(minLength: 0)
+                    Image(systemName: "play.fill")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .frame(width: 156, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .simultaneousGesture(
+            LongPressGesture(minimumDuration: 0.32)
+                .onEnded { _ in
+                    SystemHaptics.selection()
+                    previewGame = game
+                }
+        )
+        .contextMenu {
+            Button {
+                previewGame = game
+            } label: {
+                Label(Tr("按住试玩"), systemImage: "play.rectangle.fill")
+            }
+            Button {
+                openDetail(game)
+            } label: {
+                Label(Tr("查看介绍"), systemImage: "info.circle")
+            }
+            Button {
+                shareApp = game
+            } label: {
+                Label(Tr("分享"), systemImage: "square.and.arrow.up")
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(
+            game.name + "，" + gameIntro(game) + "，"
+                + Tr("轻点查看介绍，长按直接试玩")
+        )
+        .accessibilityAddTraits(.isButton)
+    }
+
+    private func appleRankCard(
+        _ game: MiniApp,
+        rank: Int
+    ) -> some View {
+        Button {
+            openDetail(game)
+        } label: {
+            HStack(spacing: 10) {
+                Text("\(rank)")
+                    .font(.system(size: 20, weight: .bold))
+                    .monospacedDigit()
+                    .foregroundStyle(
+                        rank == 1 ? AppSemanticColor.warning : subInk
+                    )
+                    .frame(width: 20, alignment: .center)
+                appleGameArtwork(game, side: 62, radius: 16)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(game.name)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(ink)
+                        .lineLimit(1)
+                    Text(gameIntro(game))
+                        .font(.caption)
+                        .foregroundStyle(subInk)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(10)
+            .frame(width: 224, alignment: .leading)
+            .background(
+                cardBg,
+                in: RoundedRectangle(cornerRadius: 22, style: .continuous)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .stroke(C.hairline.opacity(0.62), lineWidth: 0.6)
+            }
+            .contentShape(
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+            )
+        }
+        .buttonStyle(.plain)
+        .simultaneousGesture(
+            LongPressGesture(minimumDuration: 0.32)
+                .onEnded { _ in
+                    SystemHaptics.selection()
+                    previewGame = game
+                }
+        )
     }
 
     private func hallCabinet(_ g: MiniApp) -> some View {
@@ -937,17 +1194,44 @@ struct GamesPageView: View {
 
     private var stressPosterGrid: some View {
         LazyVGrid(columns: [
-            GridItem(.flexible(), spacing: 10),
-            GridItem(.flexible(), spacing: 10)
-        ], alignment: .leading, spacing: 10) {
+            GridItem(
+                .adaptive(minimum: 92, maximum: 108),
+                spacing: 10,
+                alignment: .top
+            )
+        ], alignment: .leading, spacing: 16) {
             ForEach(0..<GameStressFixture.count, id: \.self) { index in
                 if let game = GameStressFixture.game(at: index) {
-                    hallCabinet(game)
+                    appleCompactTile(game)
                 }
             }
         }
         .padding(.horizontal, 16)
-        .padding(.top, 16)
+        .padding(.top, 14)
+    }
+
+    private func appleCompactTile(_ game: MiniApp) -> some View {
+        Button {
+            openDetail(game)
+        } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                appleGameArtwork(game, side: 102, radius: 20)
+                Text(game.name)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(ink)
+                    .lineLimit(1)
+            }
+            .frame(width: 102, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .simultaneousGesture(
+            LongPressGesture(minimumDuration: 0.32)
+                .onEnded { _ in
+                    SystemHaptics.selection()
+                    previewGame = game
+                }
+        )
     }
 
     private func gameCircle(_ g: MiniApp, size: CGFloat) -> some View {

@@ -3,25 +3,13 @@ import AVKit
 import Photos
 import UIKit
 
-private struct MomentCommentNativeItem: Identifiable, Equatable {
-    enum Kind: Equatable {
-        case context
-        case empty
-        case comment(MomentComment, Int)
-        case bottom
-    }
-
-    let id: String
-    let kind: Kind
-    let signature: String
-}
-
 struct MomentCommentsSheet: View {
     let initial: Moment
     let onChanged: () -> Void
 
     @EnvironmentObject private var app: AppState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var live: Moment
     @State private var text = ""
     @State private var replyToId = ""
@@ -40,13 +28,16 @@ struct MomentCommentsSheet: View {
     @State private var actionPath = ""
     @State private var fullImageActions = false
     @State private var fullActionPath = ""
-    @State private var commentListController = NativeStaticListController()
+    @State private var lastCommentCount = 0
     @FocusState private var commentFocused: Bool
 
     init(moment: Moment, onChanged: @escaping () -> Void) {
         self.initial = moment
         self.onChanged = onChanged
         _live = State(initialValue: moment)
+        _lastCommentCount = State(
+            initialValue: moment.comments?.count ?? 0
+        )
     }
 
     private var images: [String] { live.images ?? [] }
@@ -63,60 +54,70 @@ struct MomentCommentsSheet: View {
             VStack(spacing: 0) {
                 commentSheetHeader
 
-                NativeStaticList(
-                    items: commentNativeItems,
-                    controller: commentListController,
-                    dark: nil,
-                    signature: \.signature
-                ) { item in
-                    switch item.kind {
-                    case .context:
-                        commentContextStrip
-                    case .empty:
-                        VStack(spacing: 8) {
-                            Image(systemName: "bubble.left")
-                                .font(.title2)
-                                .foregroundStyle(.secondary)
-                            Text(Tr("还没有评论"))
-                                .font(pfStyled(size: 17, weight: .semibold))
-                            Text(Tr("说点什么，成为第一个评论的人"))
-                                .font(pfStyled(size: 13))
-                                .foregroundStyle(.secondary)
+                ScrollViewReader { proxy in
+                    ScrollView(showsIndicators: false) {
+                        LazyVStack(spacing: 0) {
+                            commentContextStrip
+
+                            if comments.isEmpty {
+                                commentEmptyState
+                            } else {
+                                ForEach(
+                                    Array(comments.enumerated()),
+                                    id: \.offset
+                                ) { index, comment in
+                                    let key = commentKey(comment, index)
+                                    Group {
+                                        if comment.userId == app.me?.id {
+                                            SwipeDeleteCommentRow(
+                                                rowID: key,
+                                                openID: $openCommentSwipeId,
+                                                onDelete: {
+                                                    if let id = comment.id {
+                                                        deleteComment(id)
+                                                    }
+                                                }
+                                            ) {
+                                                commentRow(
+                                                    comment,
+                                                    index: index
+                                                )
+                                            }
+                                        } else {
+                                            commentRow(
+                                                comment,
+                                                index: index
+                                            )
+                                        }
+                                    }
+                                    .id(key)
+                                }
+                            }
+
+                            Color.clear
+                                .frame(height: max(20, L.safeBottom + 10))
+                                .id("comment-bottom-anchor")
                         }
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 54)
-                    case .comment(let comment, let index):
-                        let key = commentKey(comment, index)
-                        if comment.userId == app.me?.id {
-                            SwipeDeleteCommentRow(
-                                rowID: key,
-                                openID: $openCommentSwipeId,
-                                onDelete: {
-                                    if let id = comment.id {
-                                        deleteComment(id)
-                                    }
-                                }
-                            ) {
-                                commentRow(comment, index: index)
-                            }
-                        } else {
-                            commentRow(comment, index: index)
-                        }
-                    case .bottom:
-                        Color.clear
-                            .frame(height: max(20, L.safeBottom + 10))
                     }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .onChange(of: comments.count) { _ in
-                    guard let last = comments.last else { return }
-                    let key = commentKey(last, comments.count - 1)
-                    DispatchQueue.main.async {
-                        _ = commentListController.scrollToID(
-                            key,
-                            at: .bottom,
-                            animated: false
-                        )
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .scrollDismissesKeyboard(.interactively)
+                    .onChange(of: comments.count) { newCount in
+                        let outgoing = newCount > lastCommentCount
+                        lastCommentCount = newCount
+                        guard outgoing else { return }
+                        DispatchQueue.main.async {
+                            withAnimation(
+                                reduceMotion
+                                    ? nil
+                                    : .easeOut(duration: 0.24)
+                            ) {
+                                proxy.scrollTo(
+                                    "comment-bottom-anchor",
+                                    anchor: .bottom
+                                )
+                            }
+                        }
                     }
                 }
 
@@ -172,53 +173,20 @@ struct MomentCommentsSheet: View {
         .onDisappear { onChanged() }
     }
 
-    private var commentNativeItems: [MomentCommentNativeItem] {
-        var items = [
-            MomentCommentNativeItem(
-                id: "comment-context",
-                kind: .context,
-                signature: [
-                    live.id,
-                    live.content ?? "",
-                    live.videoCover ?? "",
-                    live.createdAt ?? "",
-                    "\(likes.count)",
-                    live.likedByMe == true ? "liked" : "unliked",
-                    images.joined(separator: ",")
-                ].joined(separator: "|")
-            )
-        ]
-        if comments.isEmpty {
-            items.append(MomentCommentNativeItem(
-                id: "comment-empty",
-                kind: .empty,
-                signature: "empty"
-            ))
-        } else {
-            for (index, comment) in comments.enumerated() {
-                let key = commentKey(comment, index)
-                items.append(MomentCommentNativeItem(
-                    id: key,
-                    kind: .comment(comment, index),
-                    signature: [
-                        key,
-                        comment.content ?? "",
-                        comment.nickname ?? "",
-                        comment.userId ?? "",
-                        comment.replyToName ?? "",
-                        comment.at ?? "",
-                        "\(comment.likes?.count ?? 0)",
-                        comment.likedByMe == true ? "liked" : "unliked"
-                    ].joined(separator: "|")
-                ))
-            }
+    private var commentEmptyState: some View {
+        VStack(spacing: 8) {
+            Image(systemName: "bubble.left")
+                .font(.title2)
+                .foregroundStyle(.secondary)
+            Text(Tr("还没有评论"))
+                .font(pfStyled(size: 17, weight: .semibold))
+            Text(Tr("说点什么，成为第一个评论的人"))
+                .font(pfStyled(size: 13))
+                .foregroundStyle(.secondary)
         }
-        items.append(MomentCommentNativeItem(
-            id: "comment-bottom",
-            kind: .bottom,
-            signature: "bottom-\(L.safeBottom)"
-        ))
-        return items
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 54)
+        .background(sheetSurface)
     }
 
     private var commentSheetHeader: some View {

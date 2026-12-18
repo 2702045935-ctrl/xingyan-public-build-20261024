@@ -18,19 +18,29 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "NativeMomentLikeParticleBurst" not in CARD
-    and "CAEmitterLayer" not in CARD
-    and "likeBurst" not in CARD,
-    "moment likes must stay a quiet native button without particle bursts",
+    "private final class NativeMomentLikeButton: UIButton" in CARD
+    and "private let orbitPrimary = CAShapeLayer()" in CARD
+    and "private let orbitAccent = CAShapeLayer()" in CARD
+    and "private let sheen = CAGradientLayer()" in CARD
+    and "func playLikeEffect()" in CARD
+    and 'CAKeyframeAnimation(keyPath: "transform.scale")' in CARD
+    and 'CABasicAnimation(keyPath: "transform.rotation.z")' in CARD
+    and "CAAnimationGroup()" in CARD
+    and "UIAccessibility.isReduceMotionEnabled" in CARD
+    and "likeButton.playLikeEffect()" in CARD
+    and "likeButton.cancelLikeEffect()" in CARD
+    and "NativeMomentLikeParticleBurst" not in CARD
+    and "CAEmitterLayer" not in CARD,
+    "moment likes must use a restrained one-shot orbital halo and light "
+    "sheen with reduced-motion fallback instead of particle emitters",
 )
 require(
     "private let likeHaptic = UIImpactFeedbackGenerator(style: .light)" in CARD
     and "likeHaptic.prepare()" in CARD
     and "likeHaptic.impactOccurred()" in CARD
-    and "private final class NativeMomentLikeButton: UIButton" in CARD
     and "bounds.insetBy(dx: -6, dy: -6)" in CARD
     and "private var likeAvatarPaths: [Int: String] = [:]" in CARD,
-    "like feedback must keep only a subtle native haptic and expanded hit target",
+    "the like effect must keep the subtle native haptic and expanded hit target",
 )
 require(
     "var contentHeightChanged: ((Moment) -> Void)? = nil" in CARD

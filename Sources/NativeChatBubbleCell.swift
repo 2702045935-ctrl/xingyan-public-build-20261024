@@ -13,6 +13,14 @@ enum NativeChatBubbleStyle {
     case pat
 }
 
+private enum NativeUserCardMetrics {
+    static let height: CGFloat = 128
+    static let footerHeight: CGFloat = 36
+    static let avatarSide: CGFloat = 64
+    static let avatarRadius: CGFloat = 16
+    static let radius: CGFloat = 18
+}
+
 struct NativeChatBubbleModel {
     var id: String
     var senderId: String = ""
@@ -59,6 +67,8 @@ struct NativeChatBubbleModel {
     var chatRecord = false
     var chatRecordSource = ""
     var groupInvite: GroupInviteCardInfo?
+    var isUserCard = false
+    var cardAvatarPath = ""
 }
 
 struct NativeChatQuoteModel {
@@ -142,6 +152,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private let cardFooterLabel = UILabel()
     private let cardFooterAction = UILabel()
     private let cardFooterChevron = UIImageView()
+    private var cardGlowLayer: CAGradientLayer?
     private let titleLabel = UILabel()
     private let chatRecordMetaLabel = UILabel()
     private let bodyLabel = UILabel()
@@ -775,6 +786,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             )
         }
         imageView.isHidden = true
+        imageView.layer.cornerRadius = 0
+        imageView.layer.cornerCurve = .circular
+        imageView.backgroundColor = .clear
         galleryDeckBacks.forEach { $0.isHidden = true }
         galleryViews.forEach { $0.isHidden = true }
         quoteContainer.isHidden = true
@@ -788,6 +802,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             .withAlphaComponent(0.34)
         cardFooterIcon.isHidden = true
         cardFooterSymbol.isHidden = true
+        cardFooterChevron.tintColor = .quaternaryLabel
         cardFooterSymbol.tintColor = model.groupInvite == nil
             ? UIColor(ChatTheme.link)
             : UIColor(GroupInviteVisual.accent)
@@ -802,6 +817,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             : UIColor(GroupInviteVisual.accentDeep)
         chatRecordMetaLabel.isHidden = true
         chatRecordMetaLabel.text = nil
+        chatRecordMetaLabel.attributedText = nil
         liveBadge.isHidden = true
         titleLabel.isHidden = model.style == .system || isPat
         bodyLabel.isHidden = true
@@ -1078,6 +1094,93 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 for: .systemFont(ofSize: 15.5, weight: .semibold)
             )
             detailLabel.isHidden = model.detail.isEmpty
+            if model.isUserCard {
+                let accent = UIColor(XingyanIdentityVisual.accent)
+                titleLabel.font = UIFontMetrics(forTextStyle: .headline)
+                    .scaledFont(
+                        for: .systemFont(ofSize: 17, weight: .semibold)
+                    )
+                titleLabel.numberOfLines = 1
+                titleLabel.lineBreakMode = .byTruncatingTail
+
+                let handle = model.detail.trimmingCharacters(
+                    in: .whitespacesAndNewlines
+                )
+                detailLabel.isHidden = false
+                detailLabel.font = UIFontMetrics(forTextStyle: .footnote)
+                    .scaledFont(
+                        for: .systemFont(ofSize: 12.5, weight: .medium)
+                    )
+                detailLabel.textColor = secondary
+                detailLabel.text = handle.isEmpty
+                    ? Tr("星言用户")
+                    : Tr("星言号") + " · " + handle
+                detailLabel.lineBreakMode = .byTruncatingMiddle
+
+                chatRecordMetaLabel.isHidden = false
+                chatRecordMetaLabel.attributedText = NSAttributedString(
+                    string: "XINGYAN · " + Tr("个人名片"),
+                    attributes: [
+                        .font: UIFontMetrics(forTextStyle: .caption2)
+                            .scaledFont(
+                                for: .systemFont(
+                                    ofSize: 9.4,
+                                    weight: .bold
+                                )
+                            ),
+                        .foregroundColor: accent,
+                        .kern: 0.9
+                    ]
+                )
+
+                let avatarPath = model.cardAvatarPath.trimmingCharacters(
+                    in: .whitespacesAndNewlines
+                )
+                if avatarPath.isEmpty {
+                    iconView.isHidden = false
+                    iconView.image = UIImage(systemName: "person.fill")
+                    iconView.tintColor = accent
+                    iconView.backgroundColor = accent.withAlphaComponent(
+                        dark ? 0.16 : 0.10
+                    )
+                    iconView.layer.cornerRadius =
+                        NativeUserCardMetrics.avatarRadius
+                    iconView.layer.cornerCurve = .continuous
+                    imageView.isHidden = true
+                } else {
+                    imageView.isHidden = false
+                    imageView.contentMode = .scaleAspectFill
+                    imageView.layer.cornerRadius =
+                        NativeUserCardMetrics.avatarRadius
+                    imageView.layer.cornerCurve = .continuous
+                    imageView.backgroundColor = accent.withAlphaComponent(
+                        dark ? 0.16 : 0.10
+                    )
+                    loadImage(avatarPath)
+                }
+
+                cardFooter.isHidden = false
+                cardFooter.backgroundColor = accent.withAlphaComponent(
+                    dark ? 0.12 : 0.065
+                )
+                cardFooterSeparator.backgroundColor =
+                    accent.withAlphaComponent(0.18)
+                cardFooterLabel.text = model.footerTitle.isEmpty
+                    ? Tr("查看名片") : model.footerTitle
+                cardFooterLabel.font = UIFontMetrics(forTextStyle: .footnote)
+                    .scaledFont(
+                        for: .systemFont(ofSize: 12, weight: .semibold)
+                    )
+                cardFooterLabel.textColor = accent
+                cardFooterSymbol.isHidden = false
+                cardFooterSymbol.image = UIImage(
+                    systemName: model.footerSymbol.isEmpty
+                        ? "person.text.rectangle" : model.footerSymbol
+                )
+                cardFooterSymbol.tintColor = accent
+                cardFooterChevron.tintColor = accent.withAlphaComponent(0.72)
+                cardFooterAction.isHidden = true
+            }
             if model.chatRecord {
                 let jade = UIColor(C.green)
                 iconView.isHidden = false
@@ -1420,7 +1523,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             : (model.style == .pat
             ? 0.55
             : (model.style == .card
-                ? (model.chatRecord ? 0.7 : 0.55)
+                ? (model.chatRecord || model.isUserCard ? 0.7 : 0.55)
                 : ((model.style == .text
                     || model.style == .audio
                     || model.style == .file)
@@ -1429,7 +1532,11 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         let radius: CGFloat = model.style == .audio || model.style == .pat
             ? bubbleView.bounds.height / 2
             : (model.style == .card
-                ? (model.chatRecord ? 16 : ChatMessageSurface.cardRadius)
+                ? (model.chatRecord
+                    ? 16
+                    : (model.isUserCard
+                        ? NativeUserCardMetrics.radius
+                        : ChatMessageSurface.cardRadius))
                 : (model.style == .text || model.style == .media
                     ? ChatFeedMetrics.bubbleRadius
                     : ChatFeedMetrics.compactBubbleRadius))
@@ -1438,6 +1545,25 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             cornerRadius: min(radius, bubbleView.bounds.height / 2)
         )
         bubbleLayer.path = path.cgPath
+        if model.isUserCard {
+            let glow = userCardGlowLayer()
+            glow.frame = bubbleView.bounds
+            glow.cornerRadius = min(
+                radius,
+                bubbleView.bounds.height / 2
+            )
+            glow.cornerCurve = .continuous
+            glow.isHidden = false
+            let accent = UIColor(XingyanIdentityVisual.accent)
+            glow.colors = [
+                accent.withAlphaComponent(dark ? 0.18 : 0.10).cgColor,
+                UIColor.clear.cgColor,
+                UIColor.white
+                    .withAlphaComponent(dark ? 0.045 : 0.26).cgColor
+            ]
+        } else {
+            cardGlowLayer?.isHidden = true
+        }
         if glassActive {
             bubbleGlassView.frame = bubbleView.bounds
             bubbleGlassView.layer.cornerRadius = min(
@@ -1611,6 +1737,87 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             }
         case .card:
             chatRecordMetaLabel.frame = .zero
+            if model.isUserCard {
+                let footerHeight = NativeUserCardMetrics.footerHeight
+                let contentHeight = max(
+                    1,
+                    bubbleView.bounds.height - footerHeight
+                )
+                let avatarSide = NativeUserCardMetrics.avatarSide
+                let avatarFrame = CGRect(
+                    x: 12,
+                    y: max(10, (contentHeight - avatarSide) / 2),
+                    width: avatarSide,
+                    height: avatarSide
+                )
+                imageView.frame = avatarFrame
+                iconView.frame = avatarFrame
+
+                let textX = avatarFrame.maxX + 12
+                let textWidth = max(
+                    1,
+                    bubbleView.bounds.width - textX - 14
+                )
+                chatRecordMetaLabel.frame = CGRect(
+                    x: textX,
+                    y: 11,
+                    width: textWidth,
+                    height: 13
+                )
+                titleLabel.frame = CGRect(
+                    x: textX,
+                    y: 25,
+                    width: textWidth,
+                    height: 23
+                )
+                detailLabel.frame = CGRect(
+                    x: textX,
+                    y: 49,
+                    width: textWidth,
+                    height: 18
+                )
+
+                cardFooter.frame = CGRect(
+                    x: 0,
+                    y: bubbleView.bounds.height - footerHeight,
+                    width: bubbleView.bounds.width,
+                    height: footerHeight
+                )
+                cardFooter.layer.cornerRadius =
+                    NativeUserCardMetrics.radius
+                cardFooter.layer.cornerCurve = .continuous
+                cardFooter.layer.maskedCorners = [
+                    .layerMinXMaxYCorner,
+                    .layerMaxXMaxYCorner
+                ]
+                cardFooter.clipsToBounds = true
+                cardFooterSeparator.frame = CGRect(
+                    x: 14,
+                    y: 0,
+                    width: max(1, cardFooter.bounds.width - 28),
+                    height: 0.5
+                )
+                cardFooterSymbol.frame = CGRect(
+                    x: 14,
+                    y: 9,
+                    width: 18,
+                    height: 18
+                )
+                cardFooterLabel.frame = CGRect(
+                    x: 40,
+                    y: 0,
+                    width: max(1, cardFooter.bounds.width - 76),
+                    height: footerHeight
+                )
+                cardFooterChevron.frame = CGRect(
+                    x: cardFooter.bounds.width - 20,
+                    y: 12,
+                    width: 6,
+                    height: 12
+                )
+                cardFooterAction.frame = .zero
+                break
+            }
             if !model.footerTitle.isEmpty {
                 let footerHeight: CGFloat = model.groupInvite == nil ? 34 : 38
                 let contentHeight = max(1, bubbleView.bounds.height - footerHeight)
@@ -2146,19 +2353,26 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         case .file:
             bubbleSize = CGSize(width: min(238, maxBubble), height: 68)
         case .card:
-            bubbleSize = CGSize(
-                width: min(
-                    model.chatRecord
-                        ? 296
-                        : (model.footerTitle.isEmpty ? 286 : 292),
-                    maxBubble
-                ),
-                height: model.chatRecord
-                    ? 170
-                    : (model.footerTitle.isEmpty
-                    ? ((model.linkURL.isEmpty && model.latitude == nil) ? 64 : 90)
-                    : (model.groupInvite == nil ? 118 : 126))
-            )
+            if model.isUserCard {
+                bubbleSize = CGSize(
+                    width: min(298, maxBubble),
+                    height: NativeUserCardMetrics.height
+                )
+            } else {
+                bubbleSize = CGSize(
+                    width: min(
+                        model.chatRecord
+                            ? 296
+                            : (model.footerTitle.isEmpty ? 286 : 292),
+                        maxBubble
+                    ),
+                    height: model.chatRecord
+                        ? 170
+                        : (model.footerTitle.isEmpty
+                        ? ((model.linkURL.isEmpty && model.latitude == nil) ? 64 : 90)
+                        : (model.groupInvite == nil ? 118 : 126))
+                )
+            }
         case .pat:
             let attributed = nativeSystemText(
                 model.title,

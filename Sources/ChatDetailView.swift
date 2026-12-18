@@ -6321,10 +6321,32 @@ struct ChatDetailView: View {
                 model.footerSymbol = "person.badge.plus"
                 model.footerTrailing = Tr("加入")
             } else {
-                model.symbol = "person.crop.rectangle"
-                model.title = (object["name"] as? String) ?? Tr("名片")
-                model.detail = (object["username"] as? String)
-                    ?? (object["userId"] as? String) ?? ""
+                let info = UserCardInfo(json: message.body)
+                let userId = info?.userId
+                    ?? (object["userId"] as? String)
+                    ?? (object["id"] as? String)
+                    ?? ""
+                let contact = app.contact(for: userId)
+                let name = (info?.name ?? "").trimmingCharacters(
+                    in: .whitespacesAndNewlines
+                )
+                let username = (info?.username ?? "").trimmingCharacters(
+                    in: .whitespacesAndNewlines
+                )
+                let rawAvatar = (info?.avatar ?? "").trimmingCharacters(
+                    in: .whitespacesAndNewlines
+                )
+                model.isUserCard = true
+                model.cardAvatarPath = rawAvatar.isEmpty
+                    ? (contact?.avatarPath ?? "")
+                    : rawAvatar
+                model.symbol = "person.text.rectangle"
+                model.title = name.isEmpty
+                    ? (contact?.name ?? Tr("名片"))
+                    : name
+                model.detail = username.isEmpty ? userId : username
+                model.footerTitle = Tr("查看名片")
+                model.footerSymbol = "person.text.rectangle"
             }
         case "music":
             model.style = .card
