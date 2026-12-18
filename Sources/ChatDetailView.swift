@@ -5812,48 +5812,51 @@ struct ChatDetailView: View {
         let quote = message.quote
         let call = message.call
         let mentions = message.mentions ?? []
-        let quoteSignature = [
-            quote?.id ?? "",
-            quote?.who ?? "",
-            quote?.text ?? "",
-            quote?.kind ?? "",
-            quote?.thumb ?? "",
-            quote?.image ?? "",
-            quote?.cover ?? "",
-            quote?.content ?? "",
-            quote?.preview ?? ""
-        ].joined(separator: "\u{1E}")
-        let callSignature = [
-            call?.media ?? "",
-            call?.state ?? "",
-            String(call?.secs ?? 0),
-            call?.from ?? "",
-            call?.to ?? ""
-        ].joined(separator: "\u{1E}")
-        let mentionCount = String(mentions.count)
-        let mentionList = mentions.joined(separator: "\u{1E}")
-        return [
-            message.id,
-            message.clientId ?? "",
-            message.chatId ?? "",
-            String(message.seq ?? 0),
-            message.senderId ?? "",
-            message.kind ?? "",
-            message.content ?? "",
-            message.createdAt ?? "",
-            message.recalled == true ? "1" : "0",
-            quoteSignature,
-            message.burn == true ? "1" : "0",
-            message.burnAt ?? "",
-            message.senderName ?? "",
-            message.senderAvatar ?? "",
-            callSignature,
-            mentionCount,
-            mentionList,
-            message.mentionAll == true ? "1" : "0",
-            String(message.imgW ?? 0),
-            String(message.imgH ?? 0)
-        ].joined(separator: "\u{1F}")
+        var quoteParts: [String] = []
+        quoteParts.reserveCapacity(9)
+        quoteParts.append(quote?.id ?? "")
+        quoteParts.append(quote?.who ?? "")
+        quoteParts.append(quote?.text ?? "")
+        quoteParts.append(quote?.kind ?? "")
+        quoteParts.append(quote?.thumb ?? "")
+        quoteParts.append(quote?.image ?? "")
+        quoteParts.append(quote?.cover ?? "")
+        quoteParts.append(quote?.content ?? "")
+        quoteParts.append(quote?.preview ?? "")
+        let quoteSignature = quoteParts.joined(separator: "\u{1E}")
+
+        var callParts: [String] = []
+        callParts.reserveCapacity(5)
+        callParts.append(call?.media ?? "")
+        callParts.append(call?.state ?? "")
+        callParts.append(String(call?.secs ?? 0))
+        callParts.append(call?.from ?? "")
+        callParts.append(call?.to ?? "")
+        let callSignature = callParts.joined(separator: "\u{1E}")
+
+        var parts: [String] = []
+        parts.reserveCapacity(21)
+        parts.append(message.id)
+        parts.append(message.clientId ?? "")
+        parts.append(message.chatId ?? "")
+        parts.append(String(message.seq ?? 0))
+        parts.append(message.senderId ?? "")
+        parts.append(message.kind ?? "")
+        parts.append(message.content ?? "")
+        parts.append(message.createdAt ?? "")
+        parts.append(message.recalled == true ? "1" : "0")
+        parts.append(quoteSignature)
+        parts.append(message.burn == true ? "1" : "0")
+        parts.append(message.burnAt ?? "")
+        parts.append(message.senderName ?? "")
+        parts.append(message.senderAvatar ?? "")
+        parts.append(callSignature)
+        parts.append(String(mentions.count))
+        parts.append(mentions.joined(separator: "\u{1E}"))
+        parts.append(message.mentionAll == true ? "1" : "0")
+        parts.append(String(message.imgW ?? 0))
+        parts.append(String(message.imgH ?? 0))
+        return parts.joined(separator: "\u{1F}")
     }
 
     private func nativeChatCell(
