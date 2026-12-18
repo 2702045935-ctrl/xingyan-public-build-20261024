@@ -365,6 +365,10 @@ struct ChatRow: View, Equatable {
 
     var onTapAvatar: (() -> Void)? = nil
 
+    private var chatsIsDark: Bool {
+        AppCanvas.isDark(appearance: app.appearance, scheme: scheme)
+    }
+
     static func == (lhs: ChatRow, rhs: ChatRow) -> Bool {
         lhs.chat == rhs.chat
             && lhs.contactRevision == rhs.contactRevision

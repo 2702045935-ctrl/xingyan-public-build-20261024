@@ -206,15 +206,15 @@ require(
     "finish without affecting ordinary list avatars",
 )
 require(
-    "private func updateEdgeFade(_ scroll: UIScrollView, active: Bool)" in NATIVE
-    and "updateEdgeBlurVisibility(scroll, active: active)" in NATIVE
-    and "private func updateViewportFeather(\n            _ collection: UICollectionView,\n            active: Bool,\n            direction: Int\n        )" in NATIVE
-    and "edgeFeather.locations = [0, 0.014, 0.07, 0.88, 0.986, 1]" in NATIVE
-    and "updateEdgeFade(scrollView, active: active)" in NATIVE
+    "private func updateEdgeBlurVisibility" in NATIVE
+    and "updateEdgeBlurVisibility(scrollView, active: active)" in NATIVE
+    and "private let edgeFeather = CAGradientLayer()" not in NATIVE
+    and "updateViewportFeather" not in NATIVE
+    and "updateEdgeFade" not in NATIVE
     and "UIAccessibility.isReduceMotionEnabled" in NATIVE
     and "contentView.alpha = 1" in BUBBLE,
-    "chat edges must use the shared soft viewport feather and recover fully "
-    "without per-cell brightness changes",
+    "chat scrolling must keep text opacity stable without a viewport "
+    "feather or per-cell brightness changes",
 )
 message_count_change = CHAT.split(
     ".onChange(of: messages.count)", 1

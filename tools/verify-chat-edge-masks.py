@@ -42,8 +42,7 @@ require(
     and "collection.topEdgeEffect.isHidden = true" in TIMELINE
     and "collection.bottomEdgeEffect.isHidden = true" in TIMELINE
     and "configureChatEdgeEffects(collection)" in TIMELINE
-    and "if #available(iOS 26.0, *) {\n                collection.layer.mask = nil"
-    in TIMELINE,
+    and "private func updateEdgeBlurVisibility" in TIMELINE,
     "iOS 26 must keep the native edge effect configured but hidden so chat "
     "has no opaque full-width edge layer",
 )
@@ -78,22 +77,21 @@ require(
     and "view.alpha = target" in TIMELINE
     and "view.alpha = 0" in TIMELINE
     and "private func applyEdgeBlur(" in TIMELINE
-    and "updateEdgeBlurVisibility(scroll, active: active)" in TIMELINE
-    and "private func updateEdgeFade(_ scroll: UIScrollView, active: Bool)"
-    in TIMELINE,
+    and "updateEdgeBlurVisibility(scrollView, active: active)" in TIMELINE
+    and "updateEdgeFade" not in TIMELINE,
     "only the edge that text is currently entering may blur, driven by drag "
     "direction and proximity; both edge layers must fade to zero at rest",
 )
 require(
-    "private let edgeFeather = CAGradientLayer()" in TIMELINE
-    and "collection.layer.mask = edgeFeather" in TIMELINE
-    and "edgeFeather.locations = [0, 0.014, 0.07, 0.88, 0.986, 1]" in TIMELINE
-    and "let topFades = active && direction < 0" in TIMELINE
-    and "let bottomFades = active && direction > 0" in TIMELINE
+    "private let edgeFeather = CAGradientLayer()" not in TIMELINE
+    and "private func updateViewportFeather(" not in TIMELINE
+    and "collection.layer.mask = edgeFeather" not in TIMELINE
+    and "let topFades = active && direction < 0" not in TIMELINE
+    and "let bottomFades = active && direction > 0" not in TIMELINE
     and "cell.contentView.alpha = 1" in TIMELINE
     and "applyEdgeFade(" not in TIMELINE,
-    "older systems must keep the same directional fade without permanently "
-    "dimming either edge or individual whole cells",
+    "chat scrolling must not fade text opacity through a viewport mask or "
+    "per-cell dimming at either edge",
 )
 require(
     "private var chatTopMaskBase: Color" not in CHAT

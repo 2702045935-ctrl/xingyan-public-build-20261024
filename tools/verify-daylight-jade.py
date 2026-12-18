@@ -60,7 +60,8 @@ require(
     and "if liquid, #available(iOS 26.0, *)" in NAV
     and "struct NativeComposerFrostedMaterial" in NAV
     and ".systemUltraThinMaterialDark" in NAV
-    and "NativeMediaGlassSurface(shape: shape, interactive: interactive)" in NAV,
+    and "NativeMediaGlassSurface(\n            shape: shape,\n            interactive: interactive"
+    in NAV,
     "custom glass must be removed while native masks, composer frost and media glass remain",
 )
 require(
@@ -99,7 +100,7 @@ require(
 require(
     "private struct AccountSidebarFlowLight" not in SIDEBAR
     and "NativeMediaGlassSurface(" not in SIDEBAR
-    and "if scheme == .dark {\n                Color.black" in SIDEBAR
+    and "if scheme == .dark {\n                        Color.black" in SIDEBAR
     and "NativeGlassHeaderMaterial(forcedDark: false)" in SIDEBAR
     and "Rectangle().fill(panelColorGlow)" in SIDEBAR,
     "dark sidebar must stay pure black and light must keep native material",

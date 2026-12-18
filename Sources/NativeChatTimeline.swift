@@ -368,7 +368,6 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
         private var olderRunwayPending = false
         private var newerAwaitingApply = false
         private var newerRunwayPending = false
-        private let edgeFeather = CAGradientLayer()
         private let topEdgeBlur = NativeChatEdgeBlurView(side: .top)
         private let bottomEdgeBlur = NativeChatEdgeBlurView(side: .bottom)
         private var topEdgeBlurHeight: NSLayoutConstraint?
@@ -441,13 +440,6 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
 
         func attachScroll(_ scroll: UIScrollView) {
             parent.onScrollViewReady?(scroll)
-            if let collection = scroll as? UICollectionView {
-                updateViewportFeather(
-                    collection,
-                    active: false,
-                    direction: 0
-                )
-            }
             if sizeObservation == nil {
                 sizeObservation = scroll.observe(
                     \.contentSize,
@@ -1110,7 +1102,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             scrollView.alpha = 1
             edgeScrollDirection = 0
             lastEdgeScrollOffset = scrollView.contentOffset.y
-            updateEdgeFade(scrollView, active: true)
+            updateEdgeBlurVisibility(scrollView, active: true)
             publishScrollState(true)
         }
 
@@ -1118,7 +1110,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                                       willDecelerate decelerate: Bool) {
             publishScrollState(decelerate)
             if !decelerate {
-                updateEdgeFade(scrollView, active: false)
+                updateEdgeBlurVisibility(scrollView, active: false)
                 edgeScrollDirection = 0
                 lastEdgeScrollOffset = nil
                 flush()
@@ -1126,7 +1118,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
         }
 
         func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
-            updateEdgeFade(scrollView, active: false)
+            updateEdgeBlurVisibility(scrollView, active: false)
             edgeScrollDirection = 0
             lastEdgeScrollOffset = nil
             publishScrollState(false)
@@ -1154,7 +1146,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             publishScrollState(active)
             if let collection = scrollView as? UICollectionView {
                 publishVisibleRange(collection)
-                updateEdgeFade(scrollView, active: active)
+                updateEdgeBlurVisibility(scrollView, active: active)
             }
             if active { requestOlderIfNearStart() }
             if active { requestNewerIfNearEnd() }
@@ -1165,9 +1157,8 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             willDisplay cell: UICollectionViewCell,
             forItemAt indexPath: IndexPath
         ) {
-            // The viewport is feathered as one continuous surface. Applying
-            // alpha per cell makes an entire message dim before its text
-            // reaches the edge and leaves a visible hard boundary.
+            // Scrolling must not animate text opacity, either per cell or
+            // through a whole-viewport mask.
             cell.contentView.alpha = 1
         }
 
@@ -1325,61 +1316,6 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             let enabled = range >= scroll.bounds.height
             scroll.alwaysBounceVertical = enabled
             scroll.bounces = enabled
-        }
-
-        private func updateEdgeFade(_ scroll: UIScrollView, active: Bool) {
-            updateEdgeBlurVisibility(scroll, active: active)
-            if let collection = scroll as? UICollectionView {
-                updateViewportFeather(
-                    collection,
-                    active: active,
-                    direction: edgeScrollDirection
-                )
-            }
-        }
-
-        private func updateViewportFeather(
-            _ collection: UICollectionView,
-            active: Bool,
-            direction: Int
-        ) {
-            if #available(iOS 26.0, *) {
-                collection.layer.mask = nil
-                return
-            }
-            let bounds = collection.bounds
-            guard bounds.width > 0, bounds.height > 0 else { return }
-            CATransaction.begin()
-            CATransaction.setDisableActions(true)
-            defer { CATransaction.commit() }
-            if collection.layer.mask !== edgeFeather {
-                edgeFeather.type = .axial
-                edgeFeather.startPoint = CGPoint(x: 0.5, y: 0)
-                edgeFeather.endPoint = CGPoint(x: 0.5, y: 1)
-                edgeFeather.locations = [0, 0.014, 0.07, 0.88, 0.986, 1]
-                collection.layer.mask = edgeFeather
-            }
-            let topFades = active && direction < 0
-            let bottomFades = active && direction > 0
-            edgeFeather.colors = [
-                UIColor.white.withAlphaComponent(
-                    topFades ? 0.30 : 1
-                ).cgColor,
-                UIColor.white.withAlphaComponent(
-                    topFades ? 0.62 : 1
-                ).cgColor,
-                UIColor.white.cgColor,
-                UIColor.white.cgColor,
-                UIColor.white.withAlphaComponent(
-                    bottomFades ? 0.62 : 1
-                ).cgColor,
-                UIColor.white.withAlphaComponent(
-                    bottomFades ? 0.30 : 1
-                ).cgColor
-            ]
-            if edgeFeather.frame != bounds {
-                edgeFeather.frame = bounds
-            }
         }
 
         private func rowHeight(for item: Item, width: CGFloat) -> CGFloat {

@@ -3,8 +3,8 @@
   "files": [
     {
       "path": "Sources/ChatDetailView.swift",
-      "size": 663154,
-      "sha256": "b3146e79324293cedd6448385595ac376d65d6369aa7e1c2997cb0ab20bfb16a"
+      "size": 668359,
+      "sha256": "3f9d2aec43abacf312b17c4423e8605434121457c6de0b73579559da4d6fa49c"
     },
     {
       "path": "Sources/ChatDeferred.swift",
@@ -18,8 +18,8 @@
     },
     {
       "path": "Sources/ChatBackgroundSheet.swift",
-      "size": 58412,
-      "sha256": "dbd9e3b39d9b17579adeeaf05efd34280781825405a781982c2d894618ddee57"
+      "size": 56229,
+      "sha256": "4816d56550528e1ee338ee218c079a65dc743b40cf01d260150bc017e796953a"
     },
     {
       "path": "Sources/ChatComposerField.swift",
@@ -38,8 +38,8 @@
     },
     {
       "path": "Sources/ChatThemes.swift",
-      "size": 36207,
-      "sha256": "61a48a222c7901cae5ade651f58e301de92d8d9e2d165f86289e97892ac0ec71"
+      "size": 37434,
+      "sha256": "92772f76b309518a809e0446cc8f795e896cd2227fd4ca18bdab69dcff0879e9"
     },
     {
       "path": "Sources/ChatWallpaperEffect.swift",
@@ -48,18 +48,18 @@
     },
     {
       "path": "Sources/ChatsView.swift",
-      "size": 180243,
-      "sha256": "16b09688c4bfe125cd9f1404a1e99a2b164a33e4e2f8cd0b44a8a602e322d738"
+      "size": 181545,
+      "sha256": "1aec498e7ac7035e05c5480747b7356399ebe0612b6acbf4f798aa300245727d"
     },
     {
       "path": "Sources/NativeChatList.swift",
-      "size": 49866,
-      "sha256": "9d354984fd5794b8b2f99c58efc7df9b4c782685fec50a5712a6587c9fe3a233"
+      "size": 49884,
+      "sha256": "16237ed715387508fb889dff08bcaf477924d6838db8872a665f375ee72ddddf"
     },
     {
       "path": "Sources/NativeChatRowCell.swift",
-      "size": 63927,
-      "sha256": "3a3494c4d9235fb72b82a4c38ed30e10b8acaa1ed77241ab89a3ff752e65d391"
+      "size": 65333,
+      "sha256": "b3ec7d02182b75cd470db70dea6f2860dab91ff0f5caf1964542c1e4444d91f7"
     },
     {
       "path": "Sources/WeChatMessageCards.swift",
@@ -68,8 +68,8 @@
     },
     {
       "path": "Sources/DiscoverView.swift",
-      "size": 303466,
-      "sha256": "ed4dc906cdf76927d3490c8325d2fc2d0ceb08e77d5f61bdd5f856bc3153141a"
+      "size": 303452,
+      "sha256": "96d97490288076831423f248bfa0a9723df70004e1fefc0d270a5bad5c0e91e1"
     },
     {
       "path": "Sources/MomentMediaLayout.swift",

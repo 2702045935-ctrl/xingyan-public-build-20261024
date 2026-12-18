@@ -117,24 +117,31 @@ require(
     "continents and clouds, using the existing Xingyan artwork",
 )
 require(
-    "configuration.isLight ? .medium : .regular" in ROW
+    "static var titleFont: UIFont" in ROW
+    and "font(titleFontSize, weight: .regular, textStyle: .headline)" in ROW
+    and "static var titleEmphasisFont: UIFont" in ROW
+    and "font(titleFontSize, weight: .medium, textStyle: .headline)" in ROW
+    and "titleLabel.font = configuration.showsOfficialMark\n            ? NativeChatRowMetrics.titleEmphasisFont\n            : NativeChatRowMetrics.titleFont"
+    in ROW
     and "titleLabel.layer.shadowOpacity = configuration.isLight ? 0.055 : 0.28"
     in ROW
     and "UIColor(hex: 0xFAFAFC)" in CHATS,
-    "only dark conversation names may use the lighter optical weight",
+    "ordinary conversation names must use regular weight while official "
+    "names keep the medium emphasis treatment",
 )
 require(
     "isDark ? UIColor(hex: 0x4D4D50) : .tertiaryLabel" in CHATS,
     "dark conversation timestamps must use the softer secondary tone",
 )
 require(
-    ".font(systemTextFont(\n                                17,\n                                .semibold," in CHATS
+    "NativeChatRowMetrics.swiftFont(\n                                NativeChatRowMetrics.titleFontSize,\n                                weight: .medium,\n                                textStyle: .headline\n                            )" in CHATS
     and "chatsIsDark ? Color(hex: 0xFAFAFC) : ChatListVisual.ink" in CHATS
-    and "Color.black.opacity(0.22)" in CHATS,
+    and "chatsIsDark ? 0.28 : 0.055" in CHATS,
     "official conversation names must share the dark optical treatment",
 )
 require(
-    "configuration.showsOfficialMark\n                ? .semibold" in ROW,
+    "configuration.showsOfficialMark\n            ? NativeChatRowMetrics.titleEmphasisFont"
+    in ROW,
     "native official account names must use the stronger official weight",
 )
 require(

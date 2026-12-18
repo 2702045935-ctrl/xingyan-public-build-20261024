@@ -5812,6 +5812,26 @@ struct ChatDetailView: View {
         let quote = message.quote
         let call = message.call
         let mentions = message.mentions ?? []
+        let quoteSignature = [
+            quote?.id ?? "",
+            quote?.who ?? "",
+            quote?.text ?? "",
+            quote?.kind ?? "",
+            quote?.thumb ?? "",
+            quote?.image ?? "",
+            quote?.cover ?? "",
+            quote?.content ?? "",
+            quote?.preview ?? ""
+        ].joined(separator: "\u{1E}")
+        let callSignature = [
+            call?.media ?? "",
+            call?.state ?? "",
+            String(call?.secs ?? 0),
+            call?.from ?? "",
+            call?.to ?? ""
+        ].joined(separator: "\u{1E}")
+        let mentionCount = String(mentions.count)
+        let mentionList = mentions.joined(separator: "\u{1E}")
         return [
             message.id,
             message.clientId ?? "",
@@ -5822,30 +5842,14 @@ struct ChatDetailView: View {
             message.content ?? "",
             message.createdAt ?? "",
             message.recalled == true ? "1" : "0",
-            [
-                quote?.id ?? "",
-                quote?.who ?? "",
-                quote?.text ?? "",
-                quote?.kind ?? "",
-                quote?.thumb ?? "",
-                quote?.image ?? "",
-                quote?.cover ?? "",
-                quote?.content ?? "",
-                quote?.preview ?? ""
-            ].joined(separator: "\u{1E}"),
+            quoteSignature,
             message.burn == true ? "1" : "0",
             message.burnAt ?? "",
             message.senderName ?? "",
             message.senderAvatar ?? "",
-            [
-                call?.media ?? "",
-                call?.state ?? "",
-                String(call?.secs ?? 0),
-                call?.from ?? "",
-                call?.to ?? ""
-            ].joined(separator: "\u{1E}"),
-            String(mentions.count),
-            mentions.joined(separator: "\u{1E}"),
+            callSignature,
+            mentionCount,
+            mentionList,
             message.mentionAll == true ? "1" : "0",
             String(message.imgW ?? 0),
             String(message.imgH ?? 0)
