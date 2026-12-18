@@ -108,5 +108,12 @@ require(
     "avatar tone adjustment must be coalesced by stable cache key at utility "
     "priority instead of launching duplicate high-priority Core Image jobs",
 )
+require(
+    "nativeMessageSignature(message)" in CHAT
+    and "private func nativeMessageSignature(_ message: Message) -> String" in CHAT
+    and "String(describing: message)" not in CHAT,
+    "visible-row signatures must use a deterministic field fingerprint instead "
+    "of Mirror-based String(describing:) reflection",
+)
 
 print("chat-performance: passed")

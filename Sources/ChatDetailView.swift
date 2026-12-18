@@ -5762,7 +5762,7 @@ struct ChatDetailView: View {
                 : ""
             return [
                 "message",
-                String(describing: message),
+                nativeMessageSignature(message),
                 asrCache[message.id] ?? "",
                 "reaction:\(messageReactions[message.id] ?? "")",
                 selectMode ? "selection-mode" : "",
@@ -5803,6 +5803,53 @@ struct ChatDetailView: View {
         case .spacer:
             return "spacer:\(chatComposerOverlayHeight)"
         }
+    }
+
+    /// Avoid Mirror/reflection while still covering every persisted message
+    /// field that can affect the rendered row. This runs for every visible
+    /// row during list reconciliation, so it must stay allocation-light.
+    private func nativeMessageSignature(_ message: Message) -> String {
+        let quote = message.quote
+        let call = message.call
+        let mentions = message.mentions ?? []
+        return [
+            message.id,
+            message.clientId ?? "",
+            message.chatId ?? "",
+            String(message.seq ?? 0),
+            message.senderId ?? "",
+            message.kind ?? "",
+            message.content ?? "",
+            message.createdAt ?? "",
+            message.recalled == true ? "1" : "0",
+            [
+                quote?.id ?? "",
+                quote?.who ?? "",
+                quote?.text ?? "",
+                quote?.kind ?? "",
+                quote?.thumb ?? "",
+                quote?.image ?? "",
+                quote?.cover ?? "",
+                quote?.content ?? "",
+                quote?.preview ?? ""
+            ].joined(separator: "\u{1E}"),
+            message.burn == true ? "1" : "0",
+            message.burnAt ?? "",
+            message.senderName ?? "",
+            message.senderAvatar ?? "",
+            [
+                call?.media ?? "",
+                call?.state ?? "",
+                String(call?.secs ?? 0),
+                call?.from ?? "",
+                call?.to ?? ""
+            ].joined(separator: "\u{1E}"),
+            String(mentions.count),
+            mentions.joined(separator: "\u{1E}"),
+            message.mentionAll == true ? "1" : "0",
+            String(message.imgW ?? 0),
+            String(message.imgH ?? 0)
+        ].joined(separator: "\u{1F}")
     }
 
     private func nativeChatCell(
