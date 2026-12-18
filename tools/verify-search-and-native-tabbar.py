@@ -64,9 +64,9 @@ require(
     "configuration remains explicit",
 )
 require(
-    "chatsIsDark ? Color(hex: 0x151517) : chatsTopFill" in CHATS
+    "chatsIsDark ? Color(hex: 0x191919) : chatsTopFill" in CHATS
     and "base: chatsChromeFill" in CHATS,
-    "dark conversation chrome must use the near-row blue-black",
+    "dark conversation chrome must stay on the near-black page canvas",
 )
 require(
     "SolidNativeTabBar(selection:" in MAIN

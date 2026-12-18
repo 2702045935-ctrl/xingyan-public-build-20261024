@@ -20,6 +20,9 @@ require(
     in CHATS
     and "return C.chatsRowBg" in CHATS
     and "private var chatsTopFill: Color" in CHATS
+    and "chatsIsDark ? Color(hex: 0x191919) : chatsTopFill" in CHATS
+    and "private var chatsTopRule: Color {\n        chatsIsDark\n            ? Color(hex: 0x2A2C31)\n            : chatsRule.opacity(0.50)\n    }"
+    in CHATS
     and "private var chatsHeaderBackdrop: some View" in CHATS
     and "if chatsIsDark {\n                chatsChromeFill\n" in CHATS
     and "NativeTopGlassMask(\n                                    active: chatTopScrolled > 0,\n                                    base: chatsChromeFill,\n                                    messagesStyle: true,\n                                    baseFrosted: true,\n                                    matchesBaseSurface: !chatsIsDark\n                                )" in CHATS

@@ -45,7 +45,7 @@ require(
 require(
     "scheme == .dark || app.appearance == \"dark\"" not in CHATS
     and "AppCanvas.isDark(appearance: app.appearance, scheme: scheme)" in CHATS
-    and "chatsIsDark ? Color(hex: 0x151517) : chatsTopFill" in CHATS
+    and "chatsIsDark ? Color(hex: 0x191919) : chatsTopFill" in CHATS
     and "? C.searchBg\n            : C.fieldBg" in CHATS,
     "explicit conversation appearance must take priority over delayed environment updates",
 )

@@ -1252,11 +1252,12 @@ struct ChatsView: View {
     }
     private var chatsTopFill: Color {
         // Light mode keeps chrome and rows on one continuous raised surface.
-        // Dark mode retains its smoked chrome above the list canvas.
+        // Dark mode locks resting chrome to the shared #191919 canvas so the
+        // #1B1C20 rows lift one quiet layer above it.
         chatsPageFill
     }
     private var chatsChromeFill: Color {
-        chatsIsDark ? Color(hex: 0x151517) : chatsTopFill
+        chatsIsDark ? Color(hex: 0x191919) : chatsTopFill
     }
     private var chatsRowFill: Color {
         chatsIsDark
@@ -1265,6 +1266,11 @@ struct ChatsView: View {
     }
     private var chatsRule: Color {
         chatsIsDark ? Color(hex: 0x303033) : Color(hex: 0xE2E2E7)
+    }
+    private var chatsTopRule: Color {
+        chatsIsDark
+            ? Color(hex: 0x2A2C31)
+            : chatsRule.opacity(0.50)
     }
     private var chatsSearchFill: Color {
         chatsIsDark
@@ -3684,11 +3690,7 @@ struct ChatsView: View {
                         .allowsHitTesting(false)
                         .overlay(alignment: .bottom) {
                             Rectangle()
-                                .fill(
-                                    chatsRule.opacity(
-                                        chatsIsDark ? 0.72 : 0.50
-                                    )
-                                )
+                                .fill(chatsTopRule)
                                 .frame(height: 0.5)
                                 .padding(.horizontal, 12)
                                 .opacity(chatTopScrolled > 0 ? 0 : 1)

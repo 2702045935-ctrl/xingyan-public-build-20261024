@@ -121,7 +121,7 @@ require(
     and "private var chatsPageFill: Color {\n        if chatsIsDark {\n            return AppCanvas.color("
     in CHATS
     and "return C.chatsRowBg" in CHATS
-    and "chatsIsDark ? Color(hex: 0x151517) : chatsTopFill" in CHATS
+    and "chatsIsDark ? Color(hex: 0x191919) : chatsTopFill" in CHATS
     and "base: chatsChromeFill" in CHATS
     and "active: chatTopScrolled > 0" in CHATS
     and "messagesStyle: true" in CHATS
