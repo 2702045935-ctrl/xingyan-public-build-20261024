@@ -21,7 +21,7 @@ require(
 )
 require(
     "chatsIsDark ? Color(hex: 0x191919) : chatsTopFill" in CHATS
-    and "chatsIsDark\n            ? Color(hex: 0x191919)" in CHATS
+    and "private var chatsRowFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x1B1C20)\n            : C.chatsRowBg" in CHATS
     and "isDark\n            ? UIColor(hex: 0x1B1C20)" in CHATS,
     "dark chrome stays on the #191919 page while conversation rows use lunar charcoal",
 )

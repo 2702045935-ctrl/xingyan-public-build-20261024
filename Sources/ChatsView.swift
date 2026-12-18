@@ -1261,7 +1261,7 @@ struct ChatsView: View {
     }
     private var chatsRowFill: Color {
         chatsIsDark
-            ? Color(hex: 0x191919)
+            ? Color(hex: 0x1B1C20)
             : C.chatsRowBg
     }
     private var chatsRule: Color {

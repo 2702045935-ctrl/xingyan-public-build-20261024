@@ -35,13 +35,21 @@ require(
     and "private var chatsRowFill: Color" in CHATS
     and "private var chatsSearchFill: Color {\n        chatsIsDark\n            ? C.searchBg\n            : C.fieldBg"
     in CHATS
-    and "chatsIsDark\n            ? Color(hex: 0x191919)" in CHATS
-    and "private var chatsRowFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x191919)\n            : C.chatsRowBg" in CHATS
+    and "private var chatsRowFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x1B1C20)\n            : C.chatsRowBg" in CHATS
     and "let rowBg = isDark\n            ? UIColor(hex: 0x1B1C20)\n            : UIColor(C.chatsRowBg)" in CHATS
     and 'UIConfig.fixedDark("chatsRowBg", 0xFFFFFF, 0x191919)' in CORE
     and "AppInfo.isIPhoneAir" not in CHATS,
-    "dark rows must stay #191919 while light rows use the unified white "
+    "dark native and built-in rows must share #1B1C20 while light rows use the unified white "
     "surface without changing the shared canvas",
+)
+require(
+    "officialConversationRow" in CHATS
+    and "payOfficialConversationRow" in CHATS
+    and "digestConversationRow" in CHATS
+    and "weatherConversationRow" in CHATS
+    and CHATS.count(".background(chatsRowFill)") >= 4,
+    "built-in official, payment, digest and weather rows must share the "
+    "same cold-charcoal row surface as native conversations",
 )
 require(
     "showsDivider: true" in CHATS
