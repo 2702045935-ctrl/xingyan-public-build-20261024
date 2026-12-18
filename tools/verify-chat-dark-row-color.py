@@ -27,8 +27,11 @@ require(
 )
 require(
     "AppCanvas.isDark(appearance: app.appearance, scheme: scheme)" in CHATS
-    and "private var chatsPageFill: Color {\n        AppCanvas.color(" in CHATS,
-    "the conversation canvas must use the shared application surface",
+    and "private var chatsPageFill: Color {\n        if chatsIsDark {\n            return AppCanvas.color("
+    in CHATS
+    and "return C.chatsRowBg" in CHATS,
+    "the conversation canvas must keep dark shared with the app and light "
+    "on one continuous raised surface",
 )
 require(
     "enum AppCanvas" in CORE

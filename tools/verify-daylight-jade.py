@@ -41,7 +41,7 @@ require(
     and "base: chatsChromeFill" in CHATS
     and "private var chatsHeaderBackdrop: some View" in CHATS
     and "chatsIsDark\n            ? C.searchBg" in CHATS
-    and "Color(uiColor: .secondarySystemGroupedBackground)" in CHATS
+    and "? C.searchBg\n            : C.fieldBg" in CHATS
     and "? UIColor(hex: isDark ? 0x42D98B : 0x1F8F5F)" in CHATS
     and "isDark ? UIColor(hex: 0x9C9CA1) : .secondaryLabel" in CHATS
     and "let timeColor = isDark ? UIColor(hex: 0x4D4D50) : .tertiaryLabel" in CHATS,

@@ -35,10 +35,10 @@ private enum ChatListVisual {
     static let ink = Color.dyn(0x17191C, 0xF2F2F4)
     static let iconInk = Color.dyn(0x3C3C43, 0xAEAEB2)
     static let utilityIconInk = Color.dyn(0x888C93, 0x8E8E93)
-    static let previewInk = Color.dyn(0x62666D, 0x9C9CA1)
-    static let conversationPreviewInk = Color.dyn(0x62666D, 0x9C9CA1)
+    static let previewInk = Color.dyn(0x8E8E93, 0x9C9CA1)
+    static let conversationPreviewInk = Color.dyn(0x8E8E93, 0x9C9CA1)
     static let previewAccentInk = Color.dyn(0xFA5151, 0xFA5151)
-    static let timeInk = Color.dyn(0x888C93, 0x4D4D50)
+    static let timeInk = Color.dyn(0xC7C7CC, 0x4D4D50)
     static let rule = Color(UIColor { trait in
         // iOS Messages uses a low-contrast 44,44,46 separator on a black canvas.
         trait.userInterfaceStyle == .dark
@@ -1228,11 +1228,14 @@ struct ChatsView: View {
         AppCanvas.isDark(appearance: app.appearance, scheme: scheme)
     }
     private var chatsPageFill: Color {
-        AppCanvas.color(appearance: app.appearance, scheme: scheme)
+        if chatsIsDark {
+            return AppCanvas.color(appearance: app.appearance, scheme: scheme)
+        }
+        return C.chatsRowBg
     }
     private var chatsTopFill: Color {
-        // The native scroll mask uses the row canvas. The header keeps its
-        // own smoked gradient so rows and chrome never become one flat block.
+        // Light mode keeps chrome and rows on one continuous raised surface.
+        // Dark mode retains its smoked chrome above the list canvas.
         chatsPageFill
     }
     private var chatsChromeFill: Color {
@@ -1249,7 +1252,7 @@ struct ChatsView: View {
     private var chatsSearchFill: Color {
         chatsIsDark
             ? C.searchBg
-            : Color(uiColor: .secondarySystemGroupedBackground)
+            : C.fieldBg
     }
     private var chatsSearchBorder: Color {
         chatsIsDark
@@ -3298,16 +3301,12 @@ struct ChatsView: View {
             : UIColor(hex: 0x17191C)
         let previewColor = showsMusicPreview
             ? UIColor(hex: isDark ? 0x42D98B : 0x1F8F5F)
-            : (isDark
-                ? UIColor(hex: 0x9C9CA1)
-                : UIColor(hex: 0x62666D))
+            : (isDark ? UIColor(hex: 0x9C9CA1) : .secondaryLabel)
         let memberColor = nativePeerColor(chat.memberColor)
         let rowBg = isDark
             ? UIColor(hex: 0x191919)
             : UIColor(C.chatsRowBg)
-        let timeColor = isDark
-            ? UIColor(hex: 0x4D4D50)
-            : UIColor(hex: 0x888C93)
+        let timeColor = isDark ? UIColor(hex: 0x4D4D50) : .tertiaryLabel
         return NativeChatRowConfiguration(
             title: displayTitle,
             titleColor: titleColor,

@@ -117,12 +117,15 @@ require(
     not in CONTACTS
     and "base: contactsCanvas,\n                                baseFrosted: usesDarkContacts,\n                                matchesBaseSurface: true"
     in CONTACTS
-    and "private var chatsPageFill: Color {\n        AppCanvas.color(" in CHATS
+    and "private var chatsPageFill: Color {\n        if chatsIsDark {\n            return AppCanvas.color("
+    in CHATS
+    and "return C.chatsRowBg" in CHATS
     and "chatsIsDark ? Color(hex: 0x151517) : chatsTopFill" in CHATS
     and "base: chatsChromeFill" in CHATS
     and "active: chatTopScrolled > 0" in CHATS
     and "messagesStyle: true" in CHATS
-    and "private var chatsSearchFill: Color {\n        chatsIsDark\n            ? C.searchBg\n            : Color(uiColor: .secondarySystemGroupedBackground)" in CHATS,
+    and "private var chatsSearchFill: Color {\n        chatsIsDark\n            ? C.searchBg\n            : C.fieldBg"
+    in CHATS,
     "root tab pages must share the same app canvas without changing the native tab bar",
 )
 def relative_luminance(rgb: int) -> float:
