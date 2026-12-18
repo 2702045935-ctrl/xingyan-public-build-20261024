@@ -118,7 +118,7 @@ struct MomentPhotoReader: View {
             .opacity(
                 1 - min(
                     0.22,
-                    max(0, readerDrag.height) / 420
+                    max(CGFloat.zero, readerDrag.height) / 420
                 )
             )
             .frame(
@@ -148,7 +148,7 @@ struct MomentPhotoReader: View {
             .opacity(
                 1 - min(
                     0.22,
-                    max(0, readerDrag.width) / 360
+                    max(CGFloat.zero, readerDrag.width) / 360
                 )
             )
             .frame(

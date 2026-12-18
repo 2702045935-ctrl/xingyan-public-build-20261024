@@ -338,9 +338,6 @@ private var funcs: [(String, String, Color, String)] {
             rowHeight: contactRowHeight,
             headerHeight: sectionHeaderHeight,
             utilityHeight: stressContactUtilityHeight,
-            onScroll: { y in
-                updateContactsScrollMask(y)
-            },
             onOpen: { user in
                 path.append(user)
             },

@@ -47,7 +47,6 @@ struct NativeStressContactList: UIViewRepresentable {
     let rowHeight: CGFloat
     let headerHeight: CGFloat
     let utilityHeight: CGFloat
-    let onScroll: (CGFloat) -> Void
     let onOpen: (User) -> Void
     let utility: () -> AnyView
     let row: (User) -> AnyView
@@ -303,9 +302,6 @@ struct NativeStressContactList: UIViewRepresentable {
             parent.onOpen(user)
         }
 
-        func scrollViewDidScroll(_ scrollView: UIScrollView) {
-            parent.onScroll(max(0, scrollView.contentOffset.y))
-        }
     }
 }
 
