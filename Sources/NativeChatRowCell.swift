@@ -1563,6 +1563,7 @@ final class NativeChatAvatarView: UIView {
                 Task.detached(priority: .background) {
                     ImageStore.shared.diskWrite(cacheKey, data)
                 }
+                await MainActor.run { completion(rawImage) }
                 let image = await NativeAvatarTonePipeline.shared.image(
                     cacheKey: cacheKey,
                     toneKey: toneKey,

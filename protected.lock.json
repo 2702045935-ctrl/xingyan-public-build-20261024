@@ -58,8 +58,8 @@
     },
     {
       "path": "Sources/NativeChatRowCell.swift",
-      "size": 65333,
-      "sha256": "b3ec7d02182b75cd470db70dea6f2860dab91ff0f5caf1964542c1e4444d91f7"
+      "size": 65394,
+      "sha256": "af6766912b86bf747f46483815b17ba12523825947a8dbff514bf289d8a4d8a2"
     },
     {
       "path": "Sources/WeChatMessageCards.swift",
