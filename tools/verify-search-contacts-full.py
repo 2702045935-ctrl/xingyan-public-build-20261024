@@ -34,11 +34,16 @@ require(
     and "contactsOnly: true" in CONTACTS
     and 'contactsOnly ? "people" : scope' in PAGE
     and "guard !contactsOnly else { return [] }" in PAGE
-    and "var list = app.contacts" in PAGE
+    and "for user in sourceContacts" in PAGE
+    and "private struct SearchLocalIndex" in PAGE
+    and "private static let resultLimit = 30" in PAGE
+    and "Task.detached(priority: .userInitiated)" in PAGE
+    and "localSearchResults = next" in PAGE
     and "if contactsOnly {\n            remote = nil" in PAGE
     and 'Tr(contactsOnly ? "搜索联系人" : "搜索人、消息与官方工具")'
     in PAGE,
-    "the contacts search entry must query only the local contact directory",
+    "the contacts search entry must query only a prebuilt local index "
+    "off the main thread and never call the remote search path",
 )
 require(
     "private var contactFilterBar: some View" in PAGE

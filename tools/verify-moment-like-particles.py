@@ -43,6 +43,19 @@ require(
     "the like effect must keep the subtle native haptic and expanded hit target",
 )
 require(
+    "private enum NativeMomentNearbyEffect" in CARD
+    and "private var nearbyEffectLayers: [CALayer] = []" in CARD
+    and "private func playNearbyRose()" in CARD
+    and "private func playNearbyLightning()" in CARD
+    and "if actions.nearbyLikeEffects" in CARD
+    and "nearbyLikeEffects: Bool" not in CARD
+    and "var nearbyLikeEffects = false" in CARD
+    and "nearbyLikeEffects: feedScope == .nearby && isPublicMomentFeed"
+    in DISCOVER,
+    "rose and lightning like feedback must stay opt-in and only activate "
+    "inside the public nearby Moments scope",
+)
+require(
     "var contentHeightChanged: ((Moment) -> Void)? = nil" in CARD
     and "actions.contentHeightChanged?(effective)" in CARD
     and "private func actions(for table: UITableView) -> NativeMomentActions" in FEED

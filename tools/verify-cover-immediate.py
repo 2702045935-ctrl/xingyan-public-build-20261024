@@ -52,13 +52,18 @@ require(
     "choosing a video must release an older image override and invalidate stale uploads",
 )
 require(
-    "if coverPreview != nil\n"
-    "            || (coverEditable && !coverOverride.isEmpty)" in DISCOVER
+    "if coverPreview != nil {\n"
+    "            return \"\"\n"
+    "        }" in DISCOVER
+    and "FileManager.default.fileExists(atPath: coverVideoOverride)" in DISCOVER
     and "poster: cover" in DISCOVER
     and "posterImage: coverPreview" in DISCOVER
     and "private struct MomentCoverPlayerLayerView: UIViewRepresentable" in DISCOVER
-    and "videoReady ? 1 : 0" in DISCOVER,
-    "a chosen image must take precedence while video covers keep a poster until first frame",
+    and "MomentCoverPlayerLayerView(player: player)" in DISCOVER
+    and ".opacity(player == nil ? 0 : 1)" in DISCOVER
+    and "coverPoster\n                .opacity(videoReady ? 0 : 1)" in DISCOVER,
+    "the player layer must stay renderable while the poster fades above it, "
+    "and only a local video override may outrank the server URL",
 )
 require(
     "if await MediaTool.needsCompress(url)" in video_block

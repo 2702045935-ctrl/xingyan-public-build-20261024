@@ -70,6 +70,20 @@ require(
     and "onPick(letter)" in INDEX,
     "the visible rail must remain a native UIControl with deduplicated picks",
 )
+require(
+    "showsSearch: Bool = false" in INDEX
+    and "var onStar: (() -> Void)? = nil" in INDEX
+    and "indexActionButton(" in INDEX
+    and "railBackdrop" in INDEX
+    and "private func updateRailBackdrop(active: Bool, appearing: Bool)"
+    in INDEX
+    and "activeBubble.layer.shadowColor = accent.cgColor" in INDEX
+    and "var detail: String? = nil" in INDEX
+    and "contactIndexPreviewDetail(for: b)" in VIEW
+    and '"contacts-star"' in VIEW,
+    "the native contact index must add a restrained glass tracking track, "
+    "section-aware preview, alphabet highlight and search/star shortcuts",
+)
 
 # Mirror the Swift fixed-height section math. Counting sections is O(27), while
 # resolving a 5,000,000-contact destination must remain independent of row count.

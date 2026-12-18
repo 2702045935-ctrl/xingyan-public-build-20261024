@@ -200,6 +200,186 @@ private struct NearbyHelloBubbleBurst: View {
     }
 }
 
+private enum NearbyInteractionEffect: Equatable {
+    case rose
+    case lightning
+}
+
+private struct NearbyLightningBoltShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let points: [(CGFloat, CGFloat)] = [
+            (0.00, 0.54), (0.17, 0.20), (0.34, 0.82),
+            (0.50, 0.24), (0.66, 0.78), (0.83, 0.26),
+            (1.00, 0.48)
+        ]
+        for (index, point) in points.enumerated() {
+            let location = CGPoint(
+                x: rect.minX + rect.width * point.0,
+                y: rect.minY + rect.height * point.1
+            )
+            if index == 0 {
+                path.move(to: location)
+            } else {
+                path.addLine(to: location)
+            }
+        }
+        return path
+    }
+}
+
+private struct NearbyInteractionEffectOverlay: View {
+    let effect: NearbyInteractionEffect
+    let token: Int
+    @State private var progress: CGFloat = 0
+    @State private var visible = false
+    @State private var generation = 0
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack {
+                if visible {
+                    effectView
+                        .offset(y: geo.size.height * 0.12)
+                }
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
+        }
+        .allowsHitTesting(false)
+        .onChange(of: token) { value in
+            guard value > 0, !UIAccessibility.isReduceMotionEnabled else {
+                return
+            }
+            generation &+= 1
+            let current = generation
+            progress = 0
+            visible = true
+            let duration: TimeInterval =
+                effect == .lightning ? 0.36 : 0.64
+            withAnimation(.easeOut(duration: duration)) {
+                progress = 1
+            }
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + duration + 0.08
+            ) {
+                guard generation == current else { return }
+                visible = false
+                progress = 0
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private var effectView: some View {
+        switch effect {
+        case .rose:
+            ZStack {
+                ForEach(0..<7, id: \.self) { index in
+                    let angle = Double(index) / 7.0 * .pi * 2
+                    let distance = 18 + 46 * progress
+                    Ellipse()
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    Color(hex: 0xFF8094),
+                                    Color(hex: 0xD91E43)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                        .frame(width: 12, height: 22)
+                        .overlay {
+                            Ellipse().stroke(
+                                Color.white.opacity(0.26),
+                                lineWidth: 0.5
+                            )
+                        }
+                        .rotationEffect(
+                            .degrees(Double(index) * 360 / 7 + Double(progress) * 22)
+                        )
+                        .offset(
+                            x: CGFloat(cos(angle)) * distance,
+                            y: CGFloat(sin(angle)) * distance
+                                - 10 * progress
+                        )
+                        .scaleEffect(0.42 + 0.78 * progress)
+                        .opacity(max(0, 1 - progress) * 0.96)
+                }
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [
+                                Color(hex: 0xFFE9A8),
+                                Color(hex: 0xFF5577),
+                                Color(hex: 0xA80F32)
+                            ],
+                            center: .topLeading,
+                            startRadius: 1,
+                            endRadius: 15
+                        )
+                    )
+                    .frame(width: 18, height: 18)
+                    .scaleEffect(0.52 + 0.72 * progress)
+                    .opacity(max(0, 1 - progress))
+                    .shadow(
+                        color: Color(hex: 0xFF617D).opacity(0.32),
+                        radius: 8
+                    )
+            }
+        case .lightning:
+            ZStack {
+                ForEach(0..<3, id: \.self) { index in
+                    let angle = Double(index) * 120
+                    let radians = angle * .pi / 180
+                    ZStack {
+                        NearbyLightningBoltShape()
+                            .stroke(
+                                Color(hex: 0xFFE15A).opacity(0.34),
+                                style: StrokeStyle(
+                                    lineWidth: 5.5,
+                                    lineCap: .round,
+                                    lineJoin: .round
+                                )
+                            )
+                        NearbyLightningBoltShape()
+                            .trim(from: 0, to: max(0.01, progress))
+                            .stroke(
+                                LinearGradient(
+                                    colors: [
+                                        Color.white,
+                                        Color(hex: 0xFFE45A)
+                                    ],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                ),
+                                style: StrokeStyle(
+                                    lineWidth: 1.8,
+                                    lineCap: .round,
+                                    lineJoin: .round
+                                )
+                            )
+                    }
+                    .frame(width: 66, height: 20)
+                    .rotationEffect(.degrees(angle))
+                    .offset(
+                        x: CGFloat(cos(radians)) * 24 * progress,
+                        y: CGFloat(sin(radians)) * 24 * progress
+                    )
+                    .scaleEffect(0.72 + 0.34 * progress)
+                    .opacity(max(0, 1 - progress) * 0.96)
+                }
+                Circle()
+                    .fill(Color(hex: 0xFFF2A8))
+                    .frame(width: 8, height: 8)
+                    .scaleEffect(0.4 + progress * 0.9)
+                    .opacity(max(0, 1 - progress))
+            }
+        }
+    }
+}
+
 struct NearbyPageView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
@@ -222,6 +402,8 @@ struct NearbyPageView: View {
     @State private var helloFor: NearbyPerson?
     @State private var helloText = "你好呀，我是在附近的人里看到你的"
     @State private var helloBubbleToken = 0
+    @State private var nearbyEffect: NearbyInteractionEffect = .rose
+    @State private var nearbyEffectToken = 0
     @State private var cardUser: User?
 
     @State private var mode = 0
@@ -298,6 +480,12 @@ struct NearbyPageView: View {
             .scrollIndicators(.hidden)
         }
         .background(C.pageBg.ignoresSafeArea())
+        .overlay {
+            NearbyInteractionEffectOverlay(
+                effect: nearbyEffect,
+                token: nearbyEffectToken
+            )
+        }
         .toolbar(.hidden, for: .navigationBar)
         .hidesTabBar()
         .swipeBack { closePage() }
@@ -368,6 +556,12 @@ struct NearbyPageView: View {
             heartbeat = nil
             hideExposure()
         }
+    }
+
+    private func playNearbyEffect(_ effect: NearbyInteractionEffect) {
+        guard !UIAccessibility.isReduceMotionEnabled else { return }
+        nearbyEffect = effect
+        nearbyEffectToken &+= 1
     }
 
     private var legacyBody: some View {
@@ -456,6 +650,12 @@ struct NearbyPageView: View {
         }
         .background(pageBg.ignoresSafeArea(edges: .bottom))
         .background(pageBg.ignoresSafeArea(edges: .top))
+        .overlay {
+            NearbyInteractionEffectOverlay(
+                effect: nearbyEffect,
+                token: nearbyEffectToken
+            )
+        }
         .toolbar(.hidden, for: .navigationBar)
         .hidesTabBar()
 
@@ -598,6 +798,7 @@ struct NearbyPageView: View {
         let d = radarD * s.r
         let size: CGFloat = picked ? 46 : 38
         return Button {
+            playNearbyEffect(.lightning)
             withAnimation(.easeOut(duration: 0.18)) { selected = p }
         } label: {
             ZStack {
@@ -651,7 +852,10 @@ struct NearbyPageView: View {
                             .frame(width: 36, height: 32).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    Button { helloFor = p } label: {
+                    Button {
+                        playNearbyEffect(.rose)
+                        helloFor = p
+                    } label: {
                         Text(Tr("打招呼")).font(pf(13.5, .medium)).foregroundColor(.white)
                             .padding(.horizontal, 12).frame(height: 32)
                             .background(Capsule().fill(C.green))
@@ -681,6 +885,7 @@ struct NearbyPageView: View {
 
     private func personRow(_ p: NearbyPerson) -> some View {
         Button {
+            playNearbyEffect(.rose)
             helloFor = p
         } label: {
             HStack(alignment: .top, spacing: 13) {
@@ -819,6 +1024,7 @@ struct NearbyPageView: View {
         guard let p = helloFor else { return }
         let text = helloText.trimmingCharacters(in: .whitespacesAndNewlines)
         let say = text.isEmpty ? "你好呀，我是在附近的人里看到你的" : text
+        playNearbyEffect(.rose)
         helloBubbleToken &+= 1
         helloFor = nil
         if stressMode {
@@ -1160,6 +1366,7 @@ struct NearbyPageView: View {
                 Button {
                     UIImpactFeedbackGenerator(style: .light)
                         .impactOccurred()
+                    playNearbyEffect(.lightning)
                     withAnimation(
                         .spring(
                             response: 0.28,
@@ -1516,7 +1723,10 @@ struct NearbyPageView: View {
                     radius: 22, y: 12)
             .contentShape(RoundedRectangle(cornerRadius: 28,
                                            style: .continuous))
-            .onTapGesture { selected = person }
+            .onTapGesture {
+                playNearbyEffect(.lightning)
+                selected = person
+            }
 
             HStack(spacing: 10) {
                 Button {
@@ -1534,6 +1744,7 @@ struct NearbyPageView: View {
                 .buttonStyle(.plain)
 
                 Button {
+                    playNearbyEffect(.rose)
                     helloFor = person
                 } label: {
                     Label(Tr("打个招呼"), systemImage: "hand.wave.fill")
@@ -1561,6 +1772,7 @@ struct NearbyPageView: View {
 
     private func nearbyMatchCard(_ person: NearbyPerson) -> some View {
         Button {
+            playNearbyEffect(.lightning)
             selected = person
         } label: {
             ZStack(alignment: .bottomLeading) {
@@ -1636,6 +1848,7 @@ struct NearbyPageView: View {
                 return
             }
             UISelectionFeedbackGenerator().selectionChanged()
+            playNearbyEffect(.rose)
             helloFor = picked
         } label: {
             HStack(spacing: 12) {
@@ -1686,6 +1899,7 @@ struct NearbyPageView: View {
         let diameter = hero ? CGFloat(132) : nearbyBubbleSize(person)
         let drift: CGFloat = hero ? 0 : [0, 10, -6, 5][index % 4]
         return Button {
+            playNearbyEffect(.lightning)
             selected = person
         } label: {
             VStack(spacing: hero ? 10 : 7) {
@@ -1785,10 +1999,16 @@ struct NearbyPageView: View {
         }
         .buttonStyle(.plain)
         .contextMenu {
-            Button { selected = person } label: {
+            Button {
+                playNearbyEffect(.lightning)
+                selected = person
+            } label: {
                 Label(Tr("查看资料"), systemImage: "person.crop.circle")
             }
-            Button { helloFor = person } label: {
+            Button {
+                playNearbyEffect(.rose)
+                helloFor = person
+            } label: {
                 Label(Tr("打招呼"), systemImage: "hand.wave")
             }
         }

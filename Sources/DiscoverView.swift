@@ -1639,28 +1639,17 @@ private struct MomentCoverVideoView: View {
                 endPoint: .bottomTrailing
             )
 
-            if let still = posterImage ?? generatedPoster {
-                Image(uiImage: still)
-                    .resizable()
-                    .interpolation(.high)
-                    .antialiased(true)
-                    .scaledToFill()
-            } else if !poster.isEmpty {
-                RemoteImage(
-                    path: poster,
-                    icon: "photo",
-                    mode: .fill,
-                    maxSide: 2560
-                )
-            }
-
             MomentCoverPlayerLayerView(player: player) { ready in
                 guard videoReady != ready else { return }
                 withAnimation(.easeOut(duration: ready ? 0.16 : 0.08)) {
                     videoReady = ready
                 }
             }
-            .opacity(videoReady ? 1 : 0)
+            .opacity(player == nil ? 0 : 1)
+
+            coverPoster
+                .opacity(videoReady ? 0 : 1)
+                .allowsHitTesting(false)
         }
         .task(id: asset.url.absoluteString) {
             guard posterImage == nil else { return }
@@ -1701,11 +1690,33 @@ private struct MomentCoverVideoView: View {
         }
     }
 
+    @ViewBuilder
+    private var coverPoster: some View {
+        if let still = posterImage ?? generatedPoster {
+            Image(uiImage: still)
+                .resizable()
+                .interpolation(.high)
+                .antialiased(true)
+                .scaledToFill()
+        } else if !poster.isEmpty {
+            RemoteImage(
+                path: poster,
+                icon: "photo",
+                mode: .fill,
+                maxSide: 2560
+            )
+        }
+    }
+
     private func startPlayback() {
+        if player?.currentItem?.status == .failed {
+            releasePlayback()
+        }
         if player == nil {
             let queue = AVQueuePlayer()
             queue.isMuted = !playsAudio
             queue.volume = 1
+            queue.automaticallyWaitsToMinimizeStalling = true
             queue.actionAtItemEnd = .none
             queue.allowsExternalPlayback = false
             queue.preventsDisplaySleepDuringVideoPlayback = false
@@ -1717,15 +1728,17 @@ private struct MomentCoverVideoView: View {
             )
             player = queue
         }
-        videoReady = false
+        if player?.currentItem?.status != .readyToPlay {
+            videoReady = false
+        }
         player?.play()
     }
 
     private func releasePlayback() {
         player?.pause()
-        player?.removeAllItems()
         looper?.disableLooping()
         looper = nil
+        player?.removeAllItems()
         player = nil
         videoReady = false
     }
@@ -1776,22 +1789,27 @@ private struct MomentCoverPlayerLayerView: UIViewRepresentable {
         private weak var observedPlayer: AVPlayer?
         private var layerObservation: NSKeyValueObservation?
         private var statusObservation: NSKeyValueObservation?
+        private var itemObservation: NSKeyValueObservation?
+        private weak var observedItem: AVPlayerItem?
         private var timeObservation: Any?
         private var reportedReady = false
-        private var startedAt = Date.distantPast
 
         init(onReady: @escaping (Bool) -> Void) {
             self.onReady = onReady
         }
 
         func observe(_ layer: AVPlayerLayer, player: AVPlayer?) {
-            defer { refresh(layer: layer, player: player) }
-            guard observedLayer !== layer || observedPlayer !== player else {
+            let item = player?.currentItem
+            guard observedLayer !== layer
+                    || observedPlayer !== player
+                    || observedItem !== item else {
+                refresh(layer: layer, player: player)
                 return
             }
             stopObserving()
             observedLayer = layer
             observedPlayer = player
+            observedItem = item
             layerObservation = layer.observe(
                 \.isReadyForDisplay,
                 options: [.initial, .new]
@@ -1804,18 +1822,21 @@ private struct MomentCoverPlayerLayerView: UIViewRepresentable {
             ) { [weak self] _, _ in
                 DispatchQueue.main.async { self?.refresh() }
             }
+            itemObservation = item?.observe(
+                \.status,
+                options: [.initial, .new]
+            ) { [weak self] _, _ in
+                DispatchQueue.main.async { self?.refresh() }
+            }
             guard let player else { return }
-            startedAt = Date()
             timeObservation = player.addPeriodicTimeObserver(
                 forInterval: CMTime(seconds: 0.1, preferredTimescale: 600),
                 queue: .main
-            ) { [weak self, weak player] time in
+            ) { [weak self, weak player] _ in
                 guard let self, let player else { return }
-                if time.isValid, time.seconds.isFinite, time.seconds > 0.08 {
-                    self.startedAt = Date.distantPast
-                }
                 self.refresh(layer: self.observedLayer, player: player)
             }
+            refresh(layer: layer, player: player)
         }
 
         func stopObserving() {
@@ -1823,12 +1844,15 @@ private struct MomentCoverPlayerLayerView: UIViewRepresentable {
             layerObservation = nil
             statusObservation?.invalidate()
             statusObservation = nil
+            itemObservation?.invalidate()
+            itemObservation = nil
             if let timeObservation, let player = observedPlayer {
                 player.removeTimeObserver(timeObservation)
             }
             timeObservation = nil
             observedLayer = nil
             observedPlayer = nil
+            observedItem = nil
             report(false)
         }
 
@@ -1839,23 +1863,22 @@ private struct MomentCoverPlayerLayerView: UIViewRepresentable {
                 report(false)
                 return
             }
-            guard player.timeControlStatus == .playing,
-                  player.currentItem?.status == .readyToPlay,
-                  layer.isReadyForDisplay else {
+            guard layer.isReadyForDisplay else {
                 report(false)
                 return
             }
-            let time = player.currentTime()
-            if time.isValid, time.seconds.isFinite, time.seconds > 0.08 {
-                startedAt = Date.distantPast
+            if player.currentItem?.status == .failed {
+                report(false)
+                return
+            }
+            if player.currentItem?.status == .readyToPlay,
+               player.timeControlStatus == .playing {
                 report(true)
                 return
             }
-            if startedAt == .distantPast {
-                // AVPlayerLooper briefly returns to zero between copies. Keep
-                // the already-proven video layer visible through that handoff.
-                report(reportedReady)
-            } else if Date().timeIntervalSince(startedAt) > 1.2 {
+            // Keep the proven video layer visible while AVPlayerLooper swaps
+            // loop items or rebuffers; releasePlayback clears it explicitly.
+            if !reportedReady {
                 report(false)
             }
         }
@@ -2745,6 +2768,12 @@ struct MomentsView: View {
     @State private var draftLocation = ""
     @State private var remindIds: Set<String> = []
     @State private var showLocation = false
+    @StateObject private var composerNearbyLocator = NearbyLocator()
+    @State private var nearbyVisible = false
+    @State private var nearbyLocating = false
+    @State private var nearbyPublishLat: Double?
+    @State private var nearbyPublishLng: Double?
+    @State private var nearbyLocationTask: Task<Void, Never>?
     @State private var aiWriting = false
     @State private var aiWriterHint = ""
     @State private var aiPreviousDraft: String?
@@ -2795,14 +2824,16 @@ struct MomentsView: View {
     }
 
     private var coverVideo: String {
-        // A chosen image owns the cover until the user explicitly chooses a
-        // video again. This also covers a local image that is still waiting
-        // for upload while the cached profile still contains the old video.
-        if coverPreview != nil
-            || (coverEditable && !coverOverride.isEmpty) {
+        // Only an image chosen in this editing session holds the cover back.
+        // A stale cover override must never hide a playable server video.
+        if coverPreview != nil {
             return ""
         }
-        if coverEditable, !coverVideoOverride.isEmpty { return coverVideoOverride }
+        if coverEditable,
+           !coverVideoOverride.isEmpty,
+           FileManager.default.fileExists(atPath: coverVideoOverride) {
+            return coverVideoOverride
+        }
         return owner?.momentCoverVideo ?? ""
     }
 
@@ -2816,6 +2847,16 @@ struct MomentsView: View {
             return AVURLAsset(url: URL(fileURLWithPath: value))
         }
         return API.shared.streamingAsset(value)
+    }
+
+    private var coverVideoIdentity: String {
+        if let coverVideoURL,
+           FileManager.default.fileExists(atPath: coverVideoURL.path) {
+            return "file:" + coverVideoURL.path
+        }
+        let remote = owner?.momentCoverVideo ?? ""
+        if !remote.isEmpty { return "remote:" + remote }
+        return coverVideo
     }
 
     private var signature: String? {
@@ -3054,6 +3095,15 @@ struct MomentsView: View {
             if let target,
                let current = try? await API.shared.user(id: target.id) {
                 liveTarget = current
+            }
+            if coverEditable,
+               let remote = app.me?.momentCoverVideo,
+               !remote.isEmpty,
+               !FileManager.default.fileExists(atPath: remote),
+               let fresh = try? await API.shared.me() {
+                await MainActor.run {
+                    app.applyMyProfileUser(fresh)
+                }
             }
             await reload()
         }
@@ -3611,7 +3661,7 @@ struct MomentsView: View {
             )
             .frame(width: width, height: height)
             .clipped()
-            .id("landscape-cover-video-\(coverVideo)-\(coverVideoURL?.path ?? "")")
+            .id("landscape-cover-video-\(coverVideoIdentity)")
         } else if let coverPreview {
             Image(uiImage: coverPreview)
                 .resizable()
@@ -4038,7 +4088,7 @@ struct MomentsView: View {
                 )
                 .frame(width: max(1, L.width), height: visualHeight)
                 .clipped()
-                .id("cover-video-\(coverVideo)-\(coverVideoURL?.path ?? "")")
+                .id("cover-video-\(coverVideoIdentity)")
             } else if let coverPreview {
                 Image(uiImage: coverPreview)
                     .resizable()
@@ -4653,7 +4703,8 @@ struct MomentsView: View {
                 }
                 actionMoment = canonicalMoment(moment)
             },
-            allowsMore: !isPublicMomentFeed || feedScope == .nearby
+            allowsMore: !isPublicMomentFeed || feedScope == .nearby,
+            nearbyLikeEffects: feedScope == .nearby && isPublicMomentFeed
         )
     }
 
@@ -5575,6 +5626,8 @@ struct MomentsView: View {
                             showLocation = true
                         }
                         HairLine(inset: 16)
+                        nearbyComposerRow
+                        HairLine(inset: 16)
                         composerRow(icon: "eye", title: Tr("谁可以看"), value: visibilityName) {
                             withAnimation(.easeOut(duration: 0.18)) {
                                 showVisibility.toggle()
@@ -5604,7 +5657,15 @@ struct MomentsView: View {
         .background(composerSurface.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .interactiveDismissDisabled(uploading)
-        .swipeBack { posting = false }
+        .swipeBack {
+            nearbyLocationTask?.cancel()
+            composerNearbyLocator.stop()
+            posting = false
+        }
+        .onDisappear {
+            nearbyLocationTask?.cancel()
+            composerNearbyLocator.stop()
+        }
         .hidesTabBar()
 
             .sheet(isPresented: $showMomentAlbum, onDismiss: { showMomentAlbum = false }) {
@@ -5639,8 +5700,12 @@ struct MomentsView: View {
     }
 
     private var canPublish: Bool {
-        !uploading && (!draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                       || !picked.isEmpty || pickedVideo != nil)
+        !uploading
+            && !nearbyLocating
+            && (!nearbyVisible
+                || (nearbyPublishLat != nil && nearbyPublishLng != nil))
+            && (!draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                || !picked.isEmpty || pickedVideo != nil)
     }
 
     private var draftMomentTags: [String] {
@@ -5822,6 +5887,43 @@ struct MomentsView: View {
         }
     }
 
+    private var nearbyComposerRow: some View {
+        Toggle(isOn: Binding(
+            get: { nearbyVisible },
+            set: { setNearbyVisibility($0) }
+        )) {
+            HStack(spacing: 10) {
+                Image(systemName: nearbyVisible
+                      ? "location.fill" : "location")
+                    .font(.system(size: 15))
+                    .foregroundColor(nearbyVisible ? C.green : C.label)
+                    .frame(width: 20)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(Tr("附近"))
+                        .font(pf(16))
+                        .foregroundColor(C.label)
+                    Text(
+                        nearbyLocating
+                            ? Tr("正在确认当前位置…")
+                            : nearbyVisible
+                                ? Tr("已开启，附近的人会在附近海边看到")
+                                : Tr("开启后，附近的人才能在附近海边看到")
+                    )
+                    .font(pf(11.5))
+                    .foregroundColor(C.subLabel)
+                    .lineLimit(2)
+                }
+                Spacer(minLength: 8)
+            }
+        }
+        .toggleStyle(SwitchToggleStyle(tint: C.green))
+        .disabled(nearbyLocating || uploading)
+        .padding(.horizontal, 16)
+        .frame(minHeight: 56)
+        .accessibilityLabel(Tr("附近"))
+        .accessibilityValue(nearbyVisible ? Tr("已开启") : Tr("未开启"))
+    }
+
     private func composerRow(icon: String, title: String, value: String,
                              tap: @escaping () -> Void) -> some View {
         Button(action: tap) {
@@ -5880,6 +5982,9 @@ struct MomentsView: View {
                                   subtitle: String) -> some View {
         Button {
             visibility = key
+            if key != "public", nearbyVisible {
+                setNearbyVisibility(false)
+            }
             UISelectionFeedbackGenerator().selectionChanged()
             withAnimation(.easeOut(duration: 0.16)) {
                 showVisibility = false
@@ -5984,6 +6089,55 @@ struct MomentsView: View {
         case "partial": return Tr("部分可见")
         case "exclude": return Tr("不给谁看")
         default: return Tr("公开")
+        }
+    }
+
+    private func setNearbyVisibility(_ enabled: Bool) {
+        nearbyLocationTask?.cancel()
+        nearbyLocationTask = nil
+        composerNearbyLocator.stop()
+        guard enabled else {
+            nearbyVisible = false
+            nearbyLocating = false
+            nearbyPublishLat = nil
+            nearbyPublishLng = nil
+            return
+        }
+        if visibility != "public" {
+            visibility = "public"
+            app.show(Tr("附近动态会按公开范围展示"))
+        }
+        nearbyVisible = true
+        nearbyLocating = true
+        nearbyPublishLat = nil
+        nearbyPublishLng = nil
+        composerNearbyLocator.start()
+        nearbyLocationTask = Task { @MainActor in
+            for _ in 0..<36 {
+                if Task.isCancelled || !nearbyVisible { return }
+                if let lat = composerNearbyLocator.lat,
+                   let lng = composerNearbyLocator.lng {
+                    nearbyPublishLat = lat
+                    nearbyPublishLng = lng
+                    nearbyLocating = false
+                    composerNearbyLocator.stop()
+                    return
+                }
+                if composerNearbyLocator.denied { break }
+                try? await Task.sleep(nanoseconds: 100_000_000)
+            }
+            guard !Task.isCancelled, nearbyVisible else { return }
+            let denied = composerNearbyLocator.denied
+            nearbyVisible = false
+            nearbyLocating = false
+            nearbyPublishLat = nil
+            nearbyPublishLng = nil
+            composerNearbyLocator.stop()
+            app.show(
+                denied
+                    ? Tr("未开启定位权限，未发布到附近")
+                    : Tr("暂时没有拿到位置，未开启附近")
+            )
         }
     }
 
@@ -6393,7 +6547,8 @@ struct MomentsView: View {
                                   cover: UIImage?,
                                   videoSeconds: Int,
                                   videoSize: (w: Int, h: Int)?,
-                                  location: String) -> Moment {
+                                  location: String,
+                                  nearbyVisible: Bool = false) -> Moment {
         var imageKeys: [String] = []
         var imageSizes: [String: [Int]] = [:]
         for (index, image) in images.enumerated() {
@@ -6430,6 +6585,7 @@ struct MomentsView: View {
             location: location.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 ? nil : location,
             pinned: false,
+            nearbyVisible: nearbyVisible,
             createdAt: TimeFmt.isoFrac.string(from: Date()),
             likes: [],
             likedByMe: false,
@@ -6449,7 +6605,10 @@ struct MomentsView: View {
                                      visibleTo: [String],
                                      hiddenFrom: [String],
                                      location: String,
-                                     remindIds: [String]) {
+                                     remindIds: [String],
+                                     nearbyVisible: Bool = false,
+                                     nearbyLat: Double? = nil,
+                                     nearbyLng: Double? = nil) {
         draft = content
         picked = images
         pickedVideo = video
@@ -6461,6 +6620,10 @@ struct MomentsView: View {
         self.hiddenFrom = Set(hiddenFrom)
         draftLocation = location
         self.remindIds = Set(remindIds)
+        self.nearbyVisible = nearbyVisible
+        self.nearbyPublishLat = nearbyLat
+        self.nearbyPublishLng = nearbyLng
+        self.nearbyLocating = false
         publishRequestId = requestId
         uploading = false
         posting = true
@@ -6498,6 +6661,9 @@ struct MomentsView: View {
         let postingHiddenFrom = Array(hiddenFrom)
         let postingLocation = draftLocation
         let postingRemindIds = Array(remindIds)
+        let postingNearbyVisible = nearbyVisible
+        let postingNearbyLat = nearbyPublishLat
+        let postingNearbyLng = nearbyPublishLng
         let optimisticID = "local-moment-\(requestId)"
         let optimistic = optimisticMoment(
             id: optimisticID,
@@ -6507,7 +6673,8 @@ struct MomentsView: View {
             cover: postingCover,
             videoSeconds: postingVideoSeconds,
             videoSize: postingVideoWH.map { (w: $0.w, h: $0.h) },
-            location: postingLocation
+            location: postingLocation,
+            nearbyVisible: postingNearbyVisible
         )
         insertLocallyPostedMoment(optimistic)
         let localVideoPath = optimistic.video ?? ""
@@ -6572,6 +6739,9 @@ struct MomentsView: View {
                         visibleTo: postingVisibleTo,
                         hiddenFrom: postingHiddenFrom,
                         location: postingLocation,
+                        nearbyVisible: postingNearbyVisible,
+                        nearbyLat: postingNearbyLat,
+                        nearbyLng: postingNearbyLng,
                         requestId: requestId
                     )
                     guard let created else {
@@ -6612,7 +6782,10 @@ struct MomentsView: View {
                             visibleTo: postingVisibleTo,
                             hiddenFrom: postingHiddenFrom,
                             location: postingLocation,
-                            remindIds: postingRemindIds
+                            remindIds: postingRemindIds,
+                            nearbyVisible: postingNearbyVisible,
+                            nearbyLat: postingNearbyLat,
+                            nearbyLng: postingNearbyLng
                         )
                         publishError = message
                     }
@@ -6687,7 +6860,10 @@ struct MomentsView: View {
                         visibleTo: postingVisibleTo,
                         hiddenFrom: postingHiddenFrom,
                         location: postingLocation,
-                        remindIds: postingRemindIds
+                        remindIds: postingRemindIds,
+                        nearbyVisible: postingNearbyVisible,
+                        nearbyLat: postingNearbyLat,
+                        nearbyLng: postingNearbyLng
                     )
                     publishError = uploadError
                 }
@@ -6724,6 +6900,9 @@ struct MomentsView: View {
                     visibleTo: postingVisibleTo,
                     hiddenFrom: postingHiddenFrom,
                     location: postingLocation,
+                    nearbyVisible: postingNearbyVisible,
+                    nearbyLat: postingNearbyLat,
+                    nearbyLng: postingNearbyLng,
                     requestId: requestId
                 )
                 guard let created else {
@@ -6757,7 +6936,10 @@ struct MomentsView: View {
                         visibleTo: postingVisibleTo,
                         hiddenFrom: postingHiddenFrom,
                         location: postingLocation,
-                        remindIds: postingRemindIds
+                        remindIds: postingRemindIds,
+                        nearbyVisible: postingNearbyVisible,
+                        nearbyLat: postingNearbyLat,
+                        nearbyLng: postingNearbyLng
                     )
                     publishError = message
                 }
@@ -6799,6 +6981,13 @@ struct MomentsView: View {
         hiddenFrom = []
         draftLocation = ""
         remindIds = []
+        nearbyLocationTask?.cancel()
+        nearbyLocationTask = nil
+        composerNearbyLocator.stop()
+        nearbyVisible = false
+        nearbyLocating = false
+        nearbyPublishLat = nil
+        nearbyPublishLng = nil
         uploading = false
         publishError = ""
         publishRequestId = UUID().uuidString
@@ -6965,7 +7154,6 @@ struct MomentsView: View {
                 return
             }
             coverVideoOverride = remote
-            setCoverVideoOverride(remote)
             if var me = app.me {
                 me.momentCoverVideo = remote
                 app.me = me
@@ -6976,6 +7164,9 @@ struct MomentsView: View {
             ]) {
                 guard generation == coverMutationGeneration else { return }
                 app.applyMyProfileUser(updated)
+                if coverVideoOverride == remote {
+                    clearCoverVideoOverride()
+                }
             } else {
                 guard generation == coverMutationGeneration else { return }
                 app.applyMyProfileFields(["momentCoverVideo": remote])
@@ -7003,7 +7194,12 @@ struct MomentsView: View {
 
     private func setCoverVideoOverride(_ path: String) {
         coverVideoOverride = path
-        UserDefaults.standard.set(path, forKey: coverVideoOverrideKey)
+        if !path.isEmpty,
+           FileManager.default.fileExists(atPath: path) {
+            UserDefaults.standard.set(path, forKey: coverVideoOverrideKey)
+        } else {
+            UserDefaults.standard.removeObject(forKey: coverVideoOverrideKey)
+        }
     }
 
     private func persistCoverFields(_ fields: [String: Any]) async -> User? {

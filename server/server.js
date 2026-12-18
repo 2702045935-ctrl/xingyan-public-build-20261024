@@ -7362,6 +7362,15 @@ function momentVisibleTo(m, viewerId) {
   return true;
 }
 
+/** 附近动态允许被附近流里的陌生人打开和互动，同时保留原有好友权限。 */
+function momentOpenableByViewer(m, viewerId) {
+  if (!m || !viewerId) return false;
+  if (!momentVisibleTo(m, viewerId)) return false;
+  if (momentAudience(m.authorId).includes(viewerId)) return true;
+  return m.nearbyVisible === true
+    && String(m.visibility || 'public') === 'public';
+}
+
 function feedVisibleTo(item, viewerId) {
   if (!item) return false;
   if (item.authorId === viewerId) return true;
@@ -9552,6 +9561,7 @@ function visibleMoment(m, viewerId) {
     videoW: m.videoW || 0,
     videoH: m.videoH || 0,
     location: m.location || '',
+    nearbyVisible: m.nearbyVisible === true,
     pinned: m.pinned === true,
     createdAt: m.createdAt,
     likes: (m.likes || []).filter((l) => __canSeeInteract(l.userId)).map((l) => ({
@@ -29437,7 +29447,7 @@ async function handleApi(req, res, pathname, query) {
     refreshMomentsFromDisk(false);
     const moment = db.moments.find((row) => row && row.id === parts[1]);
     if (!moment) return fail(res, 404, '动态不存在');
-    if (!momentAudience(moment.authorId).includes(user.id)) {
+    if (!momentOpenableByViewer(moment, user.id)) {
       return fail(res, 403, '看不到这条动态');
     }
     if (!await momentPermissionAllowedAcrossShards(moment, user.id)) {
@@ -29464,6 +29474,8 @@ async function handleApi(req, res, pathname, query) {
       8
     );
     const nearbyMeta = new Map();
+    const nearbyAuthorLocations = new Map();
+    let nearbyOrigin = null;
     let nearbyReady = false;
     if (nearbyMode) {
       const rows = await nearbySnapshotAcrossShards();
@@ -29485,12 +29497,15 @@ async function handleApi(req, res, pathname, query) {
       ) {
         return fail(res, 422, '附近生活圈需要当前位置');
       }
+      nearbyOrigin = origin;
       nearbyReady = true;
       rows.forEach((row) => {
         if (!row || !row.id || row.id === user.id) return;
         const km = nearbyKm(origin, row);
         if (!Number.isFinite(km) || km > nearbyRadiusKm) return;
-        nearbyMeta.set(String(row.id), {
+        nearbyAuthorLocations.set(String(row.id), {
+          lat: Number(row.lat),
+          lng: Number(row.lng),
           km: Math.max(0, km)
         });
       });
@@ -29511,7 +29526,25 @@ async function handleApi(req, res, pathname, query) {
       if (!momentVisibleTo(m, user.id)) return false;
       if (!nearbyMode) return audienceSet.has(m.authorId);
       if (!m.authorId || m.authorId === user.id) return false;
-      if (!nearbyMeta.has(String(m.authorId))) return false;
+      /* 「附近」必须是发布时显式开启；普通动态不会被附近流捡走 */
+      if (m.nearbyVisible !== true) return false;
+      let momentLocation = null;
+      const sourceLat = Number(m.nearbyLat);
+      const sourceLng = Number(m.nearbyLng);
+      if (Number.isFinite(sourceLat)
+          && Number.isFinite(sourceLng)
+          && Math.abs(sourceLat) <= 90
+          && Math.abs(sourceLng) <= 180) {
+        momentLocation = { lat: sourceLat, lng: sourceLng };
+      } else {
+        momentLocation = nearbyAuthorLocations.get(String(m.authorId)) || null;
+      }
+      if (!momentLocation || !nearbyOrigin) return false;
+      const km = nearbyKm(nearbyOrigin, momentLocation);
+      if (!Number.isFinite(km) || km > nearbyRadiusKm) return false;
+      nearbyMeta.set(String(m.id), {
+        km: Math.max(0, km)
+      });
       const isFriend = friendSetForFeed.has(String(m.authorId));
       const visibility = String(m.visibility || 'public');
       if (!isFriend && visibility !== 'public') return false;
@@ -29553,7 +29586,7 @@ async function handleApi(req, res, pathname, query) {
       const candidates = list.map((m) => {
         const likes = Array.isArray(m.likes) ? m.likes : [];
         const comments = Array.isArray(m.comments) ? m.comments : [];
-        const meta = nearbyMeta.get(String(m.authorId)) || { km: nearbyRadiusKm };
+        const meta = nearbyMeta.get(String(m.id)) || { km: nearbyRadiusKm };
         return Object.assign({}, m, {
           __source: m,
           distanceKm: meta.km,
@@ -29797,6 +29830,26 @@ async function handleApi(req, res, pathname, query) {
       });
     }
     if (!content && !images.length && !video) return fail(res, 422, '写点什么，或者发张图/视频');
+    const nearbyVisible = body.nearbyVisible === true;
+    let nearbyLat = Number(body.nearbyLat);
+    let nearbyLng = Number(body.nearbyLng);
+    let hasNearbyLocation = Number.isFinite(nearbyLat)
+      && Number.isFinite(nearbyLng)
+      && Math.abs(nearbyLat) <= 90
+      && Math.abs(nearbyLng) <= 180;
+    if (nearbyVisible && !hasNearbyLocation) {
+      const rows = await nearbySnapshotAcrossShards();
+      const own = rows.find((row) => row && row.id === user.id);
+      if (own) {
+        nearbyLat = Number(own.lat);
+        nearbyLng = Number(own.lng);
+        hasNearbyLocation = Number.isFinite(nearbyLat)
+          && Number.isFinite(nearbyLng);
+      }
+    }
+    if (nearbyVisible && !hasNearbyLocation) {
+      return fail(res, 422, '附近动态需要当前位置');
+    }
     const moment = {
       id: uid('mo'),
       authorId: user.id,
@@ -29810,6 +29863,7 @@ async function handleApi(req, res, pathname, query) {
       videoH: Math.min(8000, Math.max(0, Number(body.videoH) || 0)),
       /* 所在位置（微信发表页那一行；不填就是空的，不发 */
       location: str(body.location, 40),
+      nearbyVisible,
       /* 可见范围：public（好友可见，默认）/ private（仅自己）/ partial（只给这些人看）/ exclude（不给这些人看） */
       visibility: ['private', 'partial', 'exclude'].includes(String(body.visibility)) ? String(body.visibility) : 'public',
       visibleTo: (Array.isArray(body.visibleTo) ? body.visibleTo : []).map((x) => str(x, 40)).filter(Boolean).slice(0, 200),
@@ -29819,6 +29873,10 @@ async function handleApi(req, res, pathname, query) {
       likes: [],
       comments: []
     };
+    if (nearbyVisible && hasNearbyLocation) {
+      moment.nearbyLat = nearbyRound(nearbyLat);
+      moment.nearbyLng = nearbyRound(nearbyLng);
+    }
     try {
       await appendMoment(moment);  // 合批追加日志，落盘完成后才确认发布成功
     } catch (error) {
@@ -29858,7 +29916,7 @@ async function handleApi(req, res, pathname, query) {
     refreshMomentsFromDisk(false);
     const m = db.moments.find((x) => x.id === parts[1]);
     if (!m) return fail(res, 404, '动态不存在');
-    if (!momentAudience(m.authorId).includes(user.id)) return fail(res, 403, '看不到这条动态');
+    if (!momentOpenableByViewer(m, user.id)) return fail(res, 403, '看不到这条动态');
     if (!await momentPermissionAllowedAcrossShards(m, user.id)) return fail(res, 403, '看不到这条动态');
     if (!m.likes) m.likes = [];
     const idx = m.likes.findIndex((l) => l.userId === user.id);
@@ -29972,7 +30030,7 @@ async function handleApi(req, res, pathname, query) {
     refreshMomentsFromDisk(false);
     const m = db.moments.find((x) => x.id === parts[1]);
     if (!m) return fail(res, 404, '动态不存在');
-    if (!momentAudience(m.authorId).includes(user.id)) return fail(res, 403, '看不到这条动态');
+    if (!momentOpenableByViewer(m, user.id)) return fail(res, 403, '看不到这条动态');
     if (!await momentPermissionAllowedAcrossShards(m, user.id)) return fail(res, 403, '看不到这条动态');
     const cBlocked = riskBlocked(user);
     if (cBlocked) return fail(res, 429, '账号功能被临时限制，还有 ' + cBlocked + ' 分钟（如有疑问请联系管理员）');
@@ -30013,7 +30071,7 @@ async function handleApi(req, res, pathname, query) {
     refreshMomentsFromDisk(false);
     const m = db.moments.find((x) => x.id === parts[1]);
     if (!m) return fail(res, 404, '动态不存在');
-    if (!momentAudience(m.authorId).includes(user.id)) return fail(res, 403, '看不到这条动态');
+    if (!momentOpenableByViewer(m, user.id)) return fail(res, 403, '看不到这条动态');
     if (!await momentPermissionAllowedAcrossShards(m, user.id)) return fail(res, 403, '看不到这条动态');
     /* 风控：被临时限制的账号先挡住 */
     const cmBlocked = riskBlocked(user);

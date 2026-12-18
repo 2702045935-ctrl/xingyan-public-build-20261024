@@ -115,6 +115,22 @@ require(
     "remain muted, and collapse must mute immediately",
 )
 require(
+    "MomentCoverPlayerLayerView(player: player)" in DISCOVER
+    and ".opacity(player == nil ? 0 : 1)" in DISCOVER
+    and "coverPoster\n                .opacity(videoReady ? 0 : 1)" in DISCOVER
+    and "itemObservation = item?.observe(" in DISCOVER
+    and "player.currentItem?.status == .readyToPlay" in DISCOVER
+    and "queue.automaticallyWaitsToMinimizeStalling = true" in DISCOVER
+    and "FileManager.default.fileExists(atPath: coverVideoOverride)"
+    in DISCOVER
+    and "if coverVideoOverride == remote {\n"
+        "                    clearCoverVideoOverride()\n"
+        "                }" in DISCOVER,
+    "covered video playback must stay renderable while its poster fades "
+    "above it, retry from item readiness, and hand remote playback back to "
+    "the fresh signed profile URL",
+)
+require(
     ".interpolation(.high)" in DISCOVER
     and ".antialiased(true)" in DISCOVER
     and "maxSide: 2560" in DISCOVER

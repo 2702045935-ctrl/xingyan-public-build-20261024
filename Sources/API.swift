@@ -920,6 +920,7 @@ struct Moment: Codable, Identifiable, Hashable {
     var visibility: String?
     var visibleTo: [String]?
     var hiddenFrom: [String]?
+    var nearbyVisible: Bool? = nil
     var createdAt: String?
     var likes: [MomentLike]?
     var likedByMe: Bool?
@@ -7385,14 +7386,24 @@ private struct StarredPayload: Decodable {
                     visibility: String = "public",
                     visibleTo: [String] = [], hiddenFrom: [String] = [],
                     location: String = "",
+                    nearbyVisible: Bool = false,
+                    nearbyLat: Double? = nil,
+                    nearbyLng: Double? = nil,
                     requestId: String = UUID().uuidString) async throws -> Moment? {
         var body: [String: Any] = [
             "content": content, "images": images,
             "visibility": visibility, "visibleTo": visibleTo, "hiddenFrom": hiddenFrom,
             "location": location,
+            "nearbyVisible": nearbyVisible,
             "requestId": requestId
         ]
 
+        if nearbyVisible {
+            if let nearbyLat, let nearbyLng {
+                body["nearbyLat"] = nearbyLat
+                body["nearbyLng"] = nearbyLng
+            }
+        }
         if !imageSizes.isEmpty { body["imageSizes"] = imageSizes }
         if !video.isEmpty {
             body["video"] = video

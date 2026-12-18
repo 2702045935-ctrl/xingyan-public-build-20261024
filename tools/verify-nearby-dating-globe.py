@@ -54,6 +54,16 @@ require(
     "the nearby entry must use the intentional meeting and surprise hierarchy",
 )
 require(
+    "private enum NearbyInteractionEffect: Equatable" in VIEW
+    and "private struct NearbyInteractionEffectOverlay: View" in VIEW
+    and "playNearbyEffect(.rose)" in VIEW
+    and "playNearbyEffect(.lightning)" in VIEW
+    and "NearbyInteractionEffectOverlay(" in VIEW
+    and "UIAccessibility.isReduceMotionEnabled" in VIEW,
+    "nearby interactions must use one-shot rose and lightning effects "
+    "only on the nearby page with reduced-motion fallback",
+)
+require(
     "python3 tools/verify-nearby-dating-globe.py" in WORKFLOW,
     "the nearby dating and globe regression must run in the iOS gate",
 )

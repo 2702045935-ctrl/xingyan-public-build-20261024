@@ -49,6 +49,18 @@ require(
     "the conversation search entry must use a quiet, fully query-driven landing state",
 )
 require(
+    "private struct SearchLocalIndex" in SEARCH
+    and "private static let resultLimit = 30" in SEARCH
+    and "Task.detached(priority: .userInitiated)" in SEARCH
+    and "private func scheduleLocalSearch()" in SEARCH
+    and "localSearchResults = next" in SEARCH
+    and "searchNormalizedFields(" in SEARCH
+    and "searchPinyinMemoLock" in SEARCH,
+    "conversation search must prebuild a normalized local index, cap eager "
+    "rows and filter off the main thread instead of recomputing every "
+    "chat/contact on each keystroke",
+)
+require(
     'Image(systemName: "magnifyingglass")' in CHATS
     and "chatTopControlInk.opacity(" in CHATS
     and ".opacity(chatTopScrolled > 0 ? 1 : 0)" in CHATS

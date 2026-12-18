@@ -3,10 +3,40 @@ import UIKit
 import XingyanVideoFeature
 
 private var searchPinyinMemo: [String: [String]] = [:]
+private let searchPinyinMemoLock = NSLock()
+
+private func searchNormalize(_ value: String) -> String {
+    value.folding(
+        options: [.caseInsensitive, .diacriticInsensitive,
+                  .widthInsensitive],
+        locale: .current
+    )
+    .trimmingCharacters(in: .whitespacesAndNewlines)
+}
+
+private func searchTokens(_ query: String) -> [String] {
+    searchNormalize(query)
+        .split(whereSeparator: { $0.isWhitespace })
+        .map(String.init)
+}
+
+private func searchNormalizedFields(_ fields: [String]) -> [String] {
+    fields.map(searchNormalize).filter { !$0.isEmpty }
+}
+
+private func searchFieldsContain(_ fields: [String],
+                                 tokens: [String]) -> Bool {
+    guard !tokens.isEmpty else { return false }
+    return tokens.allSatisfy { token in
+        fields.contains { searchTextContains($0, query: token) }
+    }
+}
 
 private func searchPinyinVariants(_ text: String) -> [String] {
     let source = text.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !source.isEmpty else { return [] }
+    searchPinyinMemoLock.lock()
+    defer { searchPinyinMemoLock.unlock() }
     if let cached = searchPinyinMemo[source] { return cached }
     let latin = source
         .applyingTransform(.toLatin, reverse: false)?
@@ -26,6 +56,24 @@ private func searchPinyinVariants(_ text: String) -> [String] {
     }
     searchPinyinMemo[source] = values
     return values
+}
+
+private func searchInitial(_ text: String) -> String {
+    let source = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard let first = source.first else { return "#" }
+    let firstText = String(first)
+    if firstText.range(
+        of: "^[A-Za-z]$",
+        options: .regularExpression
+    ) != nil {
+        return firstText.uppercased()
+    }
+    for variant in searchPinyinVariants(source) {
+        if let letter = variant.first, letter.isLetter {
+            return String(letter).uppercased()
+        }
+    }
+    return "#"
 }
 
 private func searchTextContains(_ text: String, query: String) -> Bool {
@@ -227,6 +275,10 @@ struct SearchPage: View {
     @State private var searchingRemote = false
     @State private var remoteFailed = false
     @State private var searchTask: Task<Void, Never>?
+    @State private var localIndex: SearchLocalIndex?
+    @State private var localSearchResults = SearchLocalResults()
+    @State private var localIndexTask: Task<Void, Never>?
+    @State private var localSearchTask: Task<Void, Never>?
     @State private var pickedUser: User?
     @State private var showMoments = false
     @State private var showChannels = false
@@ -350,6 +402,371 @@ struct SearchPage: View {
                      keywords: "文件快传 快传 文件 传文件 文件传输 面对面 传输 官方工具 工具")
     ]
 
+    private struct SearchLocalResults {
+        var directChats: [Chat] = []
+        var groups: [Chat] = []
+        var contacts: [User] = []
+        var officialAccounts: [OfficialAccountState] = []
+        var localMoments: [SearchAllData.Post] = []
+    }
+
+    /// Local search data is normalized once, then every query only runs a
+    /// cheap containment scan off the main thread. This avoids rebuilding
+    /// pinyin and repeatedly sorting every chat/contact on each keystroke.
+    private struct SearchLocalIndex {
+        private static let resultLimit = 30
+
+        private struct ChatEntry {
+            let chat: Chat
+            let fields: [String]
+            let titleScore: String
+            let previewScore: String
+            let isGroup: Bool
+            let isAssistant: Bool
+        }
+
+        private struct ContactEntry {
+            let user: User
+            let fields: [String]
+            let scoreFields: [String]
+            let source: String
+        }
+
+        private struct MomentEntry {
+            let moment: Moment
+            let fields: [String]
+            let post: SearchAllData.Post
+        }
+
+        private struct OfficialEntry {
+            let account: OfficialAccountState
+            let fields: [String]
+        }
+
+        private let chats: [ChatEntry]
+        private let contacts: [ContactEntry]
+        private let moments: [MomentEntry]
+        private let officials: [OfficialEntry]
+        private let recentDates: [String: Date]
+        let knownContactIDs: Set<String>
+        let knownGroupIDs: Set<String>
+
+        static func build(
+            chats sourceChats: [Chat],
+            contacts sourceContacts: [User],
+            moments sourceMoments: [Moment],
+            me: User?,
+            directory: [OfficialAccountState],
+            fallbackChatTitle: String,
+            officialLabels: [String]
+        ) -> SearchLocalIndex {
+            var lookup: [String: User] = [:]
+            for user in sourceContacts {
+                lookup[user.id] = user
+            }
+            if let me {
+                lookup[me.id] = me
+            }
+            for chat in sourceChats {
+                for id in chat.memberIds ?? [] where lookup[id] == nil {
+                    if let user = UserProfileDirectory.shared.profile(id: id) {
+                        lookup[id] = user
+                    }
+                }
+            }
+            var normalizedUserFields: [String: [String]] = [:]
+            normalizedUserFields.reserveCapacity(lookup.count)
+            for (id, user) in lookup {
+                normalizedUserFields[id] = searchNormalizedFields(
+                    Self.contactFields(user)
+                )
+            }
+            let meId = me?.id ?? ""
+
+            let chatEntries: [ChatEntry] = sourceChats.map { chat in
+                let title: String
+                if let value = chat.title, !value.isEmpty {
+                    title = value
+                } else if let peerId = (chat.memberIds ?? []).first(
+                    where: { $0 != meId }
+                ), let user = lookup[peerId] {
+                    title = user.name
+                } else {
+                    title = fallbackChatTitle
+                }
+
+                var fields = [
+                    chat.title ?? "",
+                    chat.name,
+                    chat.avatar ?? "",
+                    chat.bot ?? "",
+                    chat.oaId ?? "",
+                    chat.lastMessage?.senderName ?? "",
+                    chat.lastMessage?.preview ?? ""
+                ]
+                var normalizedFields = searchNormalizedFields(fields)
+                normalizedFields.append(
+                    contentsOf: searchNormalizedFields(
+                        [searchInitial(title)] + searchPinyinVariants(title)
+                    )
+                )
+                for id in chat.memberIds ?? [] {
+                    guard let memberFields = normalizedUserFields[id] else {
+                        continue
+                    }
+                    normalizedFields.append(contentsOf: memberFields)
+                }
+
+                let isGroup = chat.type == "group"
+                    || (chat.memberCount ?? 0) > 2
+                let isAssistant = chat.bot != nil
+                    || chat.botRank != nil
+                    || !(chat.oaId ?? "").isEmpty
+                    || chat.oaDigest == true
+                return ChatEntry(
+                    chat: chat,
+                    fields: normalizedFields,
+                    titleScore: searchNormalize(title),
+                    previewScore: searchNormalize(
+                        chat.lastMessage?.preview ?? ""
+                    ),
+                    isGroup: isGroup,
+                    isAssistant: isAssistant
+                )
+            }
+
+            let contactEntries: [ContactEntry] = sourceContacts.map { user in
+                var scoreValues = [
+                    user.name,
+                    user.remark ?? "",
+                    user.nickname ?? "",
+                    user.username ?? ""
+                ]
+                scoreValues.append(
+                    contentsOf: searchPinyinVariants(user.name)
+                )
+                scoreValues.append(
+                    contentsOf: searchPinyinVariants(user.remark ?? "")
+                )
+                return ContactEntry(
+                    user: user,
+                    fields: normalizedUserFields[user.id] ?? [],
+                    scoreFields: searchNormalizedFields(scoreValues),
+                    source: (user.source ?? "").trimmingCharacters(
+                        in: .whitespacesAndNewlines
+                    )
+                )
+            }
+
+            let meName = me?.name
+            let momentEntries: [MomentEntry] = sourceMoments.map { moment in
+                let authorName = moment.author?.name
+                    ?? (moment.mine == true ? meName : nil)
+                let fields = [
+                    moment.content ?? "",
+                    moment.author?.name ?? "",
+                    moment.author?.username ?? "",
+                    moment.location ?? "",
+                    searchInitial(moment.author?.name ?? "")
+                ]
+                return MomentEntry(
+                    moment: moment,
+                    fields: searchNormalizedFields(fields),
+                    post: SearchAllData.Post(
+                        id: moment.id,
+                        author: authorName,
+                        content: moment.content,
+                        images: moment.images,
+                        createdAt: moment.createdAt
+                    )
+                )
+            }
+
+            let officialEntries: [OfficialEntry] = directory.map { account in
+                let fields = [
+                    account.title,
+                    account.subtitle,
+                    account.kind.rawValue
+                ] + officialLabels
+                return OfficialEntry(
+                    account: account,
+                    fields: searchNormalizedFields(fields)
+                )
+            }
+
+            var recent: [String: Date] = [:]
+            for chat in sourceChats
+            where chat.type != "group" && !chat.isOfficialConversation {
+                let date = chat.listActivityDate
+                guard date != .distantPast else { continue }
+                for memberId in chat.memberIds ?? [] {
+                    if let previous = recent[memberId], previous >= date {
+                        continue
+                    }
+                    recent[memberId] = date
+                }
+            }
+
+            return SearchLocalIndex(
+                chats: chatEntries,
+                contacts: contactEntries,
+                moments: momentEntries,
+                officials: officialEntries,
+                recentDates: recent,
+                knownContactIDs: Set(sourceContacts.map(\.id)),
+                knownGroupIDs: Set(
+                    sourceChats.filter { $0.type == "group" }.map(\.id)
+                )
+            )
+        }
+
+        func results(
+            query: String,
+            scope: String,
+            contactsOnly: Bool,
+            selectedTag: String,
+            selectedSource: String,
+            addedWindow: ContactAddedWindow,
+            recentWindow: ContactRecentChatWindow
+        ) -> SearchLocalResults {
+            var output = SearchLocalResults()
+            let tokens = searchTokens(query)
+            guard !tokens.isEmpty else { return output }
+            let normalizedQuery = searchNormalize(query)
+
+            if !contactsOnly {
+                let includeChats = scope == "all"
+                    || scope == "messages"
+                    || scope == "groups"
+                if includeChats {
+                    let ranked = chats.filter {
+                        searchFieldsContain($0.fields, tokens: tokens)
+                    }.map { entry -> (ChatEntry, Int) in
+                        let score: Int
+                        if entry.titleScore == normalizedQuery {
+                            score = 100
+                        } else if entry.titleScore.hasPrefix(normalizedQuery) {
+                            score = 80
+                        } else if entry.titleScore.contains(normalizedQuery) {
+                            score = 60
+                        } else if entry.previewScore.contains(normalizedQuery) {
+                            score = 40
+                        } else {
+                            score = 20
+                        }
+                        return (entry, score)
+                    }.sorted { left, right in
+                        if left.1 != right.1 { return left.1 > right.1 }
+                        return left.0.chat.id < right.0.chat.id
+                    }.map { $0.0 }
+
+                    if scope == "all" || scope == "messages" {
+                        output.directChats = ranked.filter {
+                            !$0.isGroup
+                                && !$0.isAssistant
+                                && ($0.chat.memberCount ?? 0) <= 2
+                        }.prefix(Self.resultLimit).map(\.chat)
+                    }
+                    if scope == "all" || scope == "groups" {
+                        output.groups = ranked.filter(\.isGroup)
+                            .prefix(Self.resultLimit)
+                            .map(\.chat)
+                    }
+                }
+            }
+
+            if contactsOnly || scope == "all" || scope == "people" {
+                let rankedContacts = contacts.filter {
+                    searchFieldsContain($0.fields, tokens: tokens)
+                }.map { entry -> (ContactEntry, Int) in
+                    var score = 30
+                    for (index, value) in entry.scoreFields.enumerated() {
+                        if value == normalizedQuery {
+                            score = 120 - index * 5
+                            break
+                        }
+                        if value.hasPrefix(normalizedQuery) {
+                            score = 100 - index * 5
+                            break
+                        } else if value.contains(normalizedQuery) {
+                            score = 80 - index * 5
+                            break
+                        }
+                    }
+                    return (entry, score)
+                }.sorted { left, right in
+                    if left.1 != right.1 { return left.1 > right.1 }
+                    return left.0.user.id < right.0.user.id
+                }.map { $0.0 }
+
+                let filtered = rankedContacts.filter { entry in
+                    guard contactsOnly else { return true }
+                    if !selectedTag.isEmpty,
+                       !(entry.user.tags ?? []).contains(selectedTag) {
+                        return false
+                    }
+                    if !selectedSource.isEmpty,
+                       entry.source != selectedSource {
+                        return false
+                    }
+                    if addedWindow != .any {
+                        let date = TimeFmt.date(
+                            entry.user.addedAt ?? ""
+                        ) ?? TimeFmt.date(entry.user.createdAt ?? "")
+                        if !addedWindow.contains(date) { return false }
+                    }
+                    if recentWindow != .any,
+                       !recentWindow.contains(recentDates[entry.user.id]) {
+                        return false
+                    }
+                    return true
+                }
+                output.contacts = filtered.prefix(Self.resultLimit)
+                    .map(\.user)
+            }
+
+            if !contactsOnly && (scope == "all" || scope == "official") {
+                output.officialAccounts = officials.filter {
+                    searchFieldsContain($0.fields, tokens: tokens)
+                }.prefix(Self.resultLimit).map(\.account)
+            }
+
+            if !contactsOnly && (scope == "all" || scope == "moments") {
+                output.localMoments = moments.filter {
+                    searchFieldsContain($0.fields, tokens: tokens)
+                }.prefix(Self.resultLimit).map(\.post)
+            }
+            return output
+        }
+
+        private static func contactFields(_ user: User) -> [String] {
+            var fields: [String] = [
+                user.name,
+                user.realName ?? "",
+                user.nickname ?? "",
+                user.username ?? "",
+                user.remark ?? "",
+                user.alias ?? "",
+                user.bio ?? "",
+                user.region ?? "",
+                user.moodText ?? "",
+                user.phone ?? "",
+                user.source ?? ""
+            ]
+            fields.append(contentsOf: user.tags ?? [])
+            for value in [
+                user.name,
+                user.realName ?? "",
+                user.nickname ?? "",
+                user.remark ?? "",
+                user.alias ?? ""
+            ] {
+                fields.append(contentsOf: searchPinyinVariants(value))
+            }
+            return fields
+        }
+    }
+
     private var scopes: [(String, String, String)] {
         if contactsOnly {
             return [("people", "联系人", "person.crop.circle")]
@@ -383,14 +800,6 @@ struct SearchPage: View {
             ?? URL(string: "https://www.baidu.com")!
     }
 
-    private var chats: [Chat] {
-        if key.isEmpty { return [] }
-        let needle = key.lowercased()
-        return app.chats
-            .filter { chatMatches($0, needle: needle) }
-            .sorted { chatSearchScore($0, needle: needle) > chatSearchScore($1, needle: needle) }
-    }
-
     private func chatTitle(_ c: Chat) -> String {
         if let t = c.title, !t.isEmpty { return t }
         if let peerId = (c.memberIds ?? []).first(where: { $0 != (app.me?.id ?? "") }),
@@ -409,20 +818,10 @@ struct SearchPage: View {
         return ""
     }
     private var groups: [Chat] {
-        guard effectiveScope == "all" || effectiveScope == "groups" else {
-            return []
-        }
-        return chats.filter { $0.type == "group" || ($0.memberCount ?? 0) > 2 }
+        localSearchResults.groups
     }
     private var directChats: [Chat] {
-        guard effectiveScope == "all" || effectiveScope == "messages" else {
-            return []
-        }
-        return chats.filter {
-            $0.type != "group"
-                && ($0.memberCount ?? 0) <= 2
-                && !isAssistantChat($0)
-        }
+        localSearchResults.directChats
     }
     private var matchedTools: [OfficialTool] {
         guard !contactsOnly else { return [] }
@@ -432,61 +831,10 @@ struct SearchPage: View {
         }
     }
     private var matchedOfficialAccounts: [OfficialAccountState] {
-        guard !contactsOnly else { return [] }
-        guard !key.isEmpty,
-              effectiveScope == "all" || effectiveScope == "official" else {
-            return []
-        }
-        return officialAccounts.directory(for: app.chats).filter { account in
-            searchFieldsMatch(
-                [
-                    account.title,
-                    account.subtitle,
-                    account.kind.rawValue,
-                    "公众号",
-                    "官方号",
-                    Tr("公众号"),
-                    Tr("官方号")
-                ],
-                needle: key
-            )
-        }
+        localSearchResults.officialAccounts
     }
     private var contacts: [User] {
-        if key.isEmpty
-            || !(effectiveScope == "all" || effectiveScope == "people") {
-            return []
-        }
-        var list = app.contacts
-            .filter { userMatches($0, needle: key) }
-            .sorted {
-                userSearchScore($0, needle: key) > userSearchScore($1, needle: key)
-            }
-        guard contactsOnly else { return list }
-        if !selectedContactTag.isEmpty {
-            list = list.filter {
-                ($0.tags ?? []).contains(selectedContactTag)
-            }
-        }
-        if !selectedContactSource.isEmpty {
-            list = list.filter {
-                ($0.source ?? "")
-                    .trimmingCharacters(in: .whitespacesAndNewlines)
-                    == selectedContactSource
-            }
-        }
-        if contactAddedWindow != .any {
-            list = list.filter {
-                contactAddedWindow.contains(contactAddedDate($0))
-            }
-        }
-        if contactRecentWindow != .any {
-            let recentDates = contactRecentChatDates()
-            list = list.filter {
-                contactRecentWindow.contains(recentDates[$0.id])
-            }
-        }
-        return list
+        localSearchResults.contacts
     }
     private var remoteMessages: [SearchAllData.ChatHit] {
         guard !contactsOnly else { return [] }
@@ -494,12 +842,12 @@ struct SearchPage: View {
     }
     private var remotePeople: [SearchAllData.Person] {
         guard !contactsOnly else { return [] }
-        let known = Set(app.contacts.map(\.id))
+        let known: Set<String> = localIndex?.knownContactIDs ?? []
         return (remote?.people ?? []).filter { !known.contains($0.id) }
     }
     private var remoteGroups: [SearchAllData.Group] {
         guard !contactsOnly else { return [] }
-        let known = Set(app.chats.filter { $0.type == "group" }.map(\.id))
+        let known: Set<String> = localIndex?.knownGroupIDs ?? []
         return (remote?.groups ?? []).filter { !known.contains($0.id) }
     }
     private var remoteMoments: [SearchAllData.Post] {
@@ -511,31 +859,7 @@ struct SearchPage: View {
         return remote?.videos ?? []
     }
     private var localMomentHits: [SearchAllData.Post] {
-        guard !contactsOnly else { return [] }
-        guard !key.isEmpty,
-              effectiveScope == "all" || effectiveScope == "moments" else {
-            return []
-        }
-        return app.moments.filter { moment in
-            let fields = [
-                moment.content ?? "",
-                moment.author?.name ?? "",
-                moment.author?.username ?? "",
-                moment.location ?? "",
-                pinyinInitial(moment.author?.name ?? "")
-            ]
-            return searchFieldsMatch(fields, needle: key)
-        }
-        .map { moment in
-            SearchAllData.Post(
-                id: moment.id,
-                author: moment.author?.name
-                    ?? (moment.mine == true ? app.me?.name : nil),
-                content: moment.content,
-                images: moment.images,
-                createdAt: moment.createdAt
-            )
-        }
+        localSearchResults.localMoments
     }
     private var allMomentHits: [SearchAllData.Post] {
         var seen = Set<String>()
@@ -545,87 +869,6 @@ struct SearchPage: View {
     }
     private var hasResults: Bool {
         resultCount > 0
-    }
-
-    private func chatMatches(_ chat: Chat, needle: String) -> Bool {
-        var directFields = [
-            chat.title ?? "",
-            chat.name,
-            chat.avatar ?? "",
-            chat.bot ?? "",
-            chat.oaId ?? "",
-            chat.lastMessage?.senderName ?? "",
-            chat.lastMessage?.preview ?? ""
-        ]
-        directFields.append(pinyinInitial(chatTitle(chat)))
-        if searchFieldsMatch(directFields, needle: needle) {
-            return true
-        }
-        if let peerId = (chat.memberIds ?? []).first(where: { $0 != (app.me?.id ?? "") }),
-           let user = app.contact(for: peerId),
-           userMatches(user, needle: needle) {
-            return true
-        }
-        return (chat.memberIds ?? []).contains { id in
-            guard let user = app.contact(for: id) else { return false }
-            return userMatches(user, needle: needle)
-        }
-    }
-
-    private func userMatches(_ user: User, needle: String) -> Bool {
-        var fields: [String] = [
-            user.name,
-            user.realName ?? "",
-            user.nickname ?? "",
-            user.username ?? "",
-            user.remark ?? "",
-            user.alias ?? "",
-            user.bio ?? "",
-            user.region ?? "",
-            user.moodText ?? "",
-            user.phone ?? "",
-            user.source ?? ""
-        ]
-        fields.append(contentsOf: user.tags ?? [])
-        for value in [
-            user.name,
-            user.realName ?? "",
-            user.nickname ?? "",
-            user.remark ?? "",
-            user.alias ?? ""
-        ] {
-            fields.append(contentsOf: searchPinyinVariants(value))
-        }
-        return searchFieldsMatch(fields, needle: needle)
-    }
-
-    private func chatSearchScore(_ chat: Chat, needle: String) -> Int {
-        let title = normalizedSearch(chatTitle(chat))
-        let query = normalizedSearch(needle)
-        if title == query { return 100 }
-        if title.hasPrefix(query) { return 80 }
-        if title.contains(query) { return 60 }
-        if let preview = chat.lastMessage?.preview,
-           normalizedSearch(preview).contains(query) { return 40 }
-        return 20
-    }
-
-    private func userSearchScore(_ user: User, needle: String) -> Int {
-        let query = normalizedSearch(needle)
-        let candidates = [
-            user.name,
-            user.remark ?? "",
-            user.nickname ?? "",
-            user.username ?? ""
-        ] + searchPinyinVariants(user.name)
-            + searchPinyinVariants(user.remark ?? "")
-        for (index, value) in candidates.enumerated() {
-            let text = normalizedSearch(value)
-            if text == query { return 120 - index * 5 }
-            if text.hasPrefix(query) { return 100 - index * 5 }
-            if text.contains(query) { return 80 - index * 5 }
-        }
-        return 30
     }
 
     private func normalizedSearch(_ value: String) -> String {
@@ -725,9 +968,19 @@ struct SearchPage: View {
             focused = true
             history = SearchHistory.all
         }
-        .onChange(of: q) { _ in scheduleRemoteSearch() }
-        .onChange(of: scope) { _ in scheduleRemoteSearch() }
+        .onChange(of: q) { _ in
+            scheduleLocalSearch()
+            scheduleRemoteSearch()
+        }
+        .onChange(of: scope) { _ in
+            scheduleLocalSearch()
+            scheduleRemoteSearch()
+        }
+        .onChange(of: contactFilterSignature) { _ in
+            scheduleLocalSearch()
+        }
         .task {
+            rebuildLocalSearchIndex()
             if !contactsOnly {
                 await officialAccounts.refreshIfNeeded()
                 if showsDiscovery {
@@ -740,6 +993,7 @@ struct SearchPage: View {
                 await loadContactFilterOptions()
                 contactRecentDates = contactRecentChatDates()
             }
+            rebuildLocalSearchIndex()
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { notice in
             guard let frame = notice.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
@@ -760,6 +1014,8 @@ struct SearchPage: View {
         }
         .onDisappear {
             searchTask?.cancel()
+            localSearchTask?.cancel()
+            localIndexTask?.cancel()
             dictation.stop()
             voiceHolding = false
             voiceCancel = false
@@ -1264,6 +1520,12 @@ struct SearchPage: View {
             || !selectedContactSource.isEmpty
             || contactAddedWindow != .any
             || contactRecentWindow != .any
+    }
+
+    private var contactFilterSignature: String {
+        selectedContactTag + "|" + selectedContactSource + "|"
+            + contactAddedWindow.rawValue + "|"
+            + contactRecentWindow.rawValue
     }
 
     private func contactFilterMenu<Content: View>(
@@ -2793,6 +3055,82 @@ struct SearchPage: View {
                     remoteFailed = true
                     searchingRemote = false
                 }
+            }
+        }
+    }
+
+    private func rebuildLocalSearchIndex() {
+        localIndexTask?.cancel()
+        localIndexTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 30_000_000)
+            if Task.isCancelled { return }
+            let chatSnapshot = app.chats
+            let contactSnapshot = app.contacts
+            let momentSnapshot = app.moments
+            let meSnapshot = app.me
+            let directory = contactsOnly
+                ? []
+                : officialAccounts.directory(for: app.chats)
+            let fallbackTitle = Tr("聊天")
+            let officialLabels = [
+                "公众号",
+                "官方号",
+                Tr("公众号"),
+                Tr("官方号")
+            ]
+            let built = await Task.detached(priority: .userInitiated) {
+                SearchLocalIndex.build(
+                    chats: chatSnapshot,
+                    contacts: contactSnapshot,
+                    moments: momentSnapshot,
+                    me: meSnapshot,
+                    directory: directory,
+                    fallbackChatTitle: fallbackTitle,
+                    officialLabels: officialLabels
+                )
+            }.value
+            if Task.isCancelled { return }
+            localIndex = built
+            scheduleLocalSearch()
+        }
+    }
+
+    private func scheduleLocalSearch() {
+        localSearchTask?.cancel()
+        localSearchTask = nil
+        guard !key.isEmpty else {
+            localSearchResults = SearchLocalResults()
+            return
+        }
+        guard let index = localIndex else {
+            return
+        }
+        let query = key
+        let selectedScope = effectiveScope
+        let onlyContacts = contactsOnly
+        let tag = selectedContactTag
+        let source = selectedContactSource
+        let added = contactAddedWindow
+        let recent = contactRecentWindow
+        localSearchTask = Task {
+            try? await Task.sleep(nanoseconds: 45_000_000)
+            if Task.isCancelled { return }
+            let next = await Task.detached(priority: .userInitiated) {
+                index.results(
+                    query: query,
+                    scope: selectedScope,
+                    contactsOnly: onlyContacts,
+                    selectedTag: tag,
+                    selectedSource: source,
+                    addedWindow: added,
+                    recentWindow: recent
+                )
+            }.value
+            if Task.isCancelled { return }
+            await MainActor.run {
+                guard query == key,
+                      selectedScope == effectiveScope else { return }
+                localSearchResults = next
             }
         }
     }

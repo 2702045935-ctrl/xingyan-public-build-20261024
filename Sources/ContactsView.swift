@@ -574,19 +574,19 @@ private var funcs: [(String, String, Color, String)] {
                                                  .tracking(0.35)
                                                  .foregroundStyle(
                                                     activeContactLetter == section.letter
-                                                        ? ContactVisual.indexFill
+                                                        ? Color.white
                                                         : contactsSecondary
                                                  )
-                                                 .padding(.horizontal, 8)
-                                                 .frame(height: 22)
+                                                 .padding(.horizontal, 10)
+                                                 .frame(height: 24)
                                                  .background {
                                                      if activeContactLetter == section.letter {
                                                          Capsule(style: .continuous)
-                                                             .fill(ContactVisual.indexFill.opacity(0.13))
+                                                             .fill(ContactVisual.indexFill)
                                                              .overlay {
                                                                  Capsule(style: .continuous)
-                                                                     .stroke(
-                                                                         ContactVisual.indexFill.opacity(0.20),
+                                                                     .strokeBorder(
+                                                                         Color.white.opacity(0.28),
                                                                          lineWidth: 0.6
                                                                      )
                                                              }
@@ -656,6 +656,17 @@ private var funcs: [(String, String, Color, String)] {
                                          return
                                      }
                                      activeContactLetter = letter
+                                 },
+                                 showsSearch: true,
+                                 onStar: starUsers.isEmpty ? nil : {
+                                     activeContactLetter = nil
+                                     proxy.scrollTo(
+                                         "contacts-star",
+                                         anchor: .top
+                                     )
+                                     if !ContactStressFixture.isActive {
+                                         showBubble("★")
+                                     }
                                  }
                              )
                             .padding(.trailing, L.safeRight)
@@ -663,7 +674,10 @@ private var funcs: [(String, String, Color, String)] {
                         }
 
                         if let b = bubble {
-                            LetterBubble(letter: b)
+                            LetterBubble(
+                                letter: b,
+                                detail: contactIndexPreviewDetail(for: b)
+                            )
                                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
                                 .offset(y: -56)
                                 }
@@ -790,6 +804,24 @@ private var funcs: [(String, String, Color, String)] {
         bubbleTask = Task {
             try? await Task.sleep(nanoseconds: 700_000_000)
             if !Task.isCancelled { bubble = nil }
+        }
+    }
+
+    private func contactIndexPreviewDetail(for letter: String) -> String {
+        if letter == "★" {
+            switch Lang.code {
+            case "en": return "Starred"
+            case "ru": return "Избранные"
+            default: return "星标朋友"
+            }
+        }
+        guard let section = sections.first(where: {
+            $0.letter == letter
+        }) else { return "" }
+        switch Lang.code {
+        case "en": return "\(section.count) contacts"
+        case "ru": return "\(section.count) чел."
+        default: return "\(section.count) 位"
         }
     }
 
@@ -927,6 +959,7 @@ private var funcs: [(String, String, Color, String)] {
         .padding(.leading, max(12, L.safeLeft + 12))
         .padding(.trailing, max(12, L.safeRight + 12))
         .padding(.bottom, 8)
+        .id("contacts-star")
     }
 
     private func funcCell(_ item: (String, String, Color, String)) -> some View {

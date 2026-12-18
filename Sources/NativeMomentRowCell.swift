@@ -15,6 +15,7 @@ struct NativeMomentActions {
     let more: (Moment) -> Void
     var contentHeightChanged: ((Moment) -> Void)? = nil
     var allowsMore = true
+    var nearbyLikeEffects = false
 }
 
 private enum NativeMomentCommentGlyph {
@@ -527,10 +528,16 @@ private enum NativeMomentSocialMetrics {
     }
 }
 
+private enum NativeMomentNearbyEffect {
+    case rose
+    case lightning
+}
+
 private final class NativeMomentLikeButton: UIButton {
     private let orbitPrimary = CAShapeLayer()
     private let orbitAccent = CAShapeLayer()
     private let sheen = CAGradientLayer()
+    private var nearbyEffectLayers: [CALayer] = []
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -607,6 +614,10 @@ private final class NativeMomentLikeButton: UIButton {
     }
 
     func playLikeEffect() {
+        playLikeEffect(nearbyEffect: nil)
+    }
+
+    func playLikeEffect(nearbyEffect: NativeMomentNearbyEffect?) {
         guard !UIAccessibility.isReduceMotionEnabled else { return }
         layoutIfNeeded()
         updateEffectGeometry()
@@ -655,6 +666,15 @@ private final class NativeMomentLikeButton: UIButton {
         sheen.opacity = 0
         sheen.add(sweepOpacity, forKey: "moment-like-sheen-opacity")
         sheen.add(sweepMove, forKey: "moment-like-sheen-move")
+
+        if let nearbyEffect {
+            switch nearbyEffect {
+            case .rose:
+                playNearbyRose()
+            case .lightning:
+                playNearbyLightning()
+            }
+        }
     }
 
     func cancelLikeEffect() {
@@ -665,6 +685,104 @@ private final class NativeMomentLikeButton: UIButton {
         }
         sheen.removeAllAnimations()
         sheen.opacity = 0
+        nearbyEffectLayers.forEach { $0.removeFromSuperlayer() }
+        nearbyEffectLayers.removeAll(keepingCapacity: true)
+    }
+
+    private func playNearbyRose() {
+        let replicator = CAReplicatorLayer()
+        replicator.frame = bounds
+        replicator.instanceCount = 7
+        replicator.instanceDelay = 0.018
+        replicator.instanceTransform = CATransform3DMakeRotation(
+            (.pi * 2) / 7,
+            0,
+            0,
+            1
+        )
+        replicator.zPosition = 14
+
+        let petal = CAShapeLayer()
+        petal.bounds = CGRect(x: 0, y: 0, width: 7, height: 14)
+        petal.position = CGPoint(x: bounds.midX, y: bounds.midY)
+        petal.path = UIBezierPath(
+            ovalIn: CGRect(x: 0, y: 0, width: 7, height: 14)
+        ).cgPath
+        petal.fillColor = UIColor(hex: 0xFF5877).cgColor
+
+        let move = CAKeyframeAnimation(keyPath: "transform.translation.y")
+        move.values = [5, -6, -18]
+        move.keyTimes = [0, 0.38, 1]
+        let scale = CAKeyframeAnimation(keyPath: "transform.scale")
+        scale.values = [0.34, 1.0, 0.62]
+        scale.keyTimes = [0, 0.42, 1]
+        let fade = CAKeyframeAnimation(keyPath: "opacity")
+        fade.values = [0, 0.96, 0]
+        fade.keyTimes = [0, 0.20, 1]
+        let group = CAAnimationGroup()
+        group.animations = [move, scale, fade]
+        group.duration = 0.72
+        group.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        group.isRemovedOnCompletion = true
+        petal.opacity = 0
+        petal.add(group, forKey: "moment-nearby-rose")
+        replicator.addSublayer(petal)
+        layer.addSublayer(replicator)
+        nearbyEffectLayers.append(replicator)
+        removeNearbyEffect(replicator, after: 0.80)
+    }
+
+    private func playNearbyLightning() {
+        let bolt = CAShapeLayer()
+        bolt.frame = bounds
+        bolt.fillColor = UIColor.clear.cgColor
+        bolt.strokeColor = UIColor(hex: 0xFFE15A).cgColor
+        bolt.lineWidth = 1.7
+        bolt.lineCap = .round
+        bolt.lineJoin = .round
+        bolt.shadowColor = UIColor(hex: 0xFFE15A).cgColor
+        bolt.shadowOpacity = 0.72
+        bolt.shadowRadius = 3
+        bolt.shadowOffset = .zero
+        bolt.zPosition = 14
+        bolt.opacity = 0
+
+        let path = UIBezierPath()
+        path.move(to: CGPoint(x: 2.5, y: bounds.midY + 1))
+        path.addLine(to: CGPoint(x: 7.5, y: bounds.midY - 2))
+        path.addLine(to: CGPoint(x: 10.5, y: bounds.midY + 4))
+        path.addLine(to: CGPoint(x: 14.5, y: bounds.midY - 4))
+        path.addLine(to: CGPoint(x: 18.5, y: bounds.midY + 3))
+        path.addLine(to: CGPoint(x: 22.5, y: bounds.midY - 3))
+        path.addLine(to: CGPoint(x: 27.5, y: bounds.midY + 1))
+        bolt.path = path.cgPath
+
+        let draw = CABasicAnimation(keyPath: "strokeEnd")
+        draw.fromValue = 0
+        draw.toValue = 1
+        draw.duration = 0.24
+        draw.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        let fade = CAKeyframeAnimation(keyPath: "opacity")
+        fade.values = [0, 1, 0]
+        fade.keyTimes = [0, 0.32, 1]
+        fade.duration = 0.38
+        fade.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        bolt.add(draw, forKey: "moment-nearby-lightning-draw")
+        bolt.add(fade, forKey: "moment-nearby-lightning-fade")
+        layer.addSublayer(bolt)
+        nearbyEffectLayers.append(bolt)
+        removeNearbyEffect(bolt, after: 0.42)
+    }
+
+    private func removeNearbyEffect(
+        _ layer: CALayer,
+        after delay: TimeInterval
+    ) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self, weak layer] in
+            guard let self, let layer else { return }
+            layer.removeFromSuperlayer()
+            self.nearbyEffectLayers.removeAll { $0 === layer }
+        }
     }
 
     private func addOrbit(
@@ -2632,7 +2750,16 @@ final class NativeMomentRowCell: UITableViewCell {
             actions: actions
         )
         if desired {
-            likeButton.playLikeEffect()
+            if actions.nearbyLikeEffects {
+                let seed = moment.id.utf8.reduce(0) {
+                    ($0 &* 31 &+ Int($1)) & 0x7fffffff
+                }
+                likeButton.playLikeEffect(
+                    nearbyEffect: seed % 2 == 0 ? .rose : .lightning
+                )
+            } else {
+                likeButton.playLikeEffect()
+            }
         } else {
             likeButton.cancelLikeEffect()
         }

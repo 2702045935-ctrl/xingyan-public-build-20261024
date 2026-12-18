@@ -14,6 +14,8 @@ struct ContactIndexBar: View {
     var onHighlight: (String?) -> Void = { _ in }
     var accent: UIColor? = nil
     var indexInk: UIColor? = nil
+    var showsSearch: Bool = false
+    var onStar: (() -> Void)? = nil
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -45,21 +47,72 @@ struct ContactIndexBar: View {
     var body: some View {
         let resolvedAccent = accent ?? .systemBlue
         let resolvedIndexInk = indexInk ?? .systemBlue
-        NativeContactIndexRepresentable(
-            letters: Self.letters.filter(available.contains),
-            available: available,
-            fontSize: fontSize,
-            rowHeight: rowH,
-            dotSide: dotSide,
-            accent: resolvedAccent,
-            indexInk: resolvedIndexInk,
-            activeInk: UIColor.white.withAlphaComponent(0.98),
-            onPick: onPick,
-            onHighlight: onHighlight
-        )
+        VStack(spacing: 3) {
+            if showsSearch {
+                indexActionButton(
+                    symbol: "magnifyingglass",
+                    tint: resolvedIndexInk,
+                    label: Tr("搜索联系人"),
+                    action: onSearch
+                )
+            }
+            if let onStar {
+                indexActionButton(
+                    symbol: "star.fill",
+                    tint: UIColor(ContactVisual.star),
+                    label: Tr("星标朋友"),
+                    action: onStar
+                )
+            }
+            NativeContactIndexRepresentable(
+                letters: Self.letters.filter(available.contains),
+                available: available,
+                fontSize: fontSize,
+                rowHeight: rowH,
+                dotSide: dotSide,
+                accent: resolvedAccent,
+                indexInk: resolvedIndexInk,
+                activeInk: UIColor.white.withAlphaComponent(0.98),
+                onPick: onPick,
+                onHighlight: onHighlight
+            )
+            .frame(maxHeight: .infinity)
+        }
         .padding(.vertical, 5)
         .padding(.vertical, padV)
         .frame(width: 44)
+    }
+
+    private func indexActionButton(
+        symbol: String,
+        tint: UIColor,
+        label: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        let compact = L.width > L.height
+        let side: CGFloat = compact ? 24 : 28
+        let touchHeight: CGFloat = compact ? 28 : 32
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: compact ? 9.5 : 10.5,
+                              weight: .semibold))
+                .foregroundStyle(Color(uiColor: tint))
+                .frame(width: side, height: side)
+                .background {
+                    Circle()
+                        .fill(Color(uiColor: tint).opacity(0.10))
+                }
+                .overlay {
+                    Circle()
+                        .stroke(Color(uiColor: tint).opacity(0.16),
+                                lineWidth: 0.5)
+                }
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .frame(width: 44, height: touchHeight)
+        .contentShape(Rectangle())
+        .accessibilityLabel(label)
     }
 }
 
@@ -107,6 +160,7 @@ private final class NativeContactIndexControl: UIControl {
     var onPick: (String) -> Void = { _ in }
     var onHighlight: (String?) -> Void = { _ in }
 
+    private let railBackdrop = UIView()
     private let activeBubble = UIView()
     private let labels = (0..<27).map { _ in UILabel() }
     private let haptic = UISelectionFeedbackGenerator()
@@ -128,6 +182,21 @@ private final class NativeContactIndexControl: UIControl {
         clipsToBounds = false
         isAccessibilityElement = true
         accessibilityTraits = .adjustable
+
+        railBackdrop.isUserInteractionEnabled = false
+        railBackdrop.isHidden = true
+        railBackdrop.alpha = 0
+        railBackdrop.backgroundColor = UIColor.secondarySystemFill
+            .withAlphaComponent(0.72)
+        railBackdrop.layer.cornerCurve = .continuous
+        railBackdrop.layer.borderWidth = 0.5
+        railBackdrop.layer.borderColor = UIColor.separator
+            .withAlphaComponent(0.34).cgColor
+        railBackdrop.layer.shadowColor = UIColor.black.cgColor
+        railBackdrop.layer.shadowOpacity = 0.08
+        railBackdrop.layer.shadowRadius = 8
+        railBackdrop.layer.shadowOffset = CGSize(width: 0, height: 3)
+        addSubview(railBackdrop)
 
         activeBubble.isUserInteractionEnabled = false
         activeBubble.isHidden = true
@@ -201,10 +270,35 @@ private final class NativeContactIndexControl: UIControl {
         let totalHeight = rowHeight * CGFloat(letters.count)
         let top = (bounds.height - totalHeight) / 2
         let width = min(bounds.width, max(30, bounds.width - 8))
-        let bubbleHeight = min(rowHeight, max(14, fontSize + 4))
+        let fittedFont = min(fontSize, max(6, rowHeight * 0.86))
+        let bubbleHeight = min(rowHeight, max(14, fittedFont + 4))
         let x = (bounds.width - width) / 2
 
+        let backdropInset: CGFloat = 4
+        railBackdrop.frame = CGRect(
+            x: x + 2,
+            y: max(0, top - backdropInset),
+            width: max(28, width - 4),
+            height: min(bounds.height,
+                        totalHeight + backdropInset * 2)
+        )
+        railBackdrop.layer.cornerRadius = min(
+            18,
+            min(
+                railBackdrop.bounds.width / 2,
+                railBackdrop.bounds.height / 2
+            )
+        )
+
         for (index, label) in labels.enumerated() where index < letters.count {
+            let isActive = letters[index] == activeLetter
+            let activeWeight = UIConfig.num("ctIdxBold", 1) > 0
+                ? UIFont.Weight.semibold
+                : .regular
+            label.font = .systemFont(
+                ofSize: fittedFont,
+                weight: isActive ? activeWeight : .regular
+            )
             label.frame = CGRect(
                 x: x,
                 y: top + CGFloat(index) * rowHeight,
@@ -281,9 +375,21 @@ private final class NativeContactIndexControl: UIControl {
 
     private func setActiveLetter(_ letter: String?, notify: Bool) {
         guard activeLetter != letter else { return }
+        let wasInactive = activeLetter == nil
         activeLetter = letter
         applyLabelStyle()
         setNeedsLayout()
+        layoutIfNeeded()
+        if letter != nil, wasInactive {
+            activeBubble.transform = CGAffineTransform(
+                scaleX: 0.84,
+                y: 0.84
+            )
+        }
+        updateRailBackdrop(
+            active: letter != nil,
+            appearing: wasInactive
+        )
         accessibilityValue = letter
         if notify {
             onHighlight(letter)
@@ -319,6 +425,53 @@ private final class NativeContactIndexControl: UIControl {
         activeBubble.isHidden = activeLetter == nil
         activeBubble.backgroundColor = accent
         activeBubble.layer.cornerCurve = .continuous
+        activeBubble.layer.borderWidth = 0.6
+        activeBubble.layer.borderColor = UIColor.white
+            .withAlphaComponent(0.24).cgColor
+        activeBubble.layer.shadowColor = accent.cgColor
+        activeBubble.layer.shadowOpacity = 0.18
+        activeBubble.layer.shadowRadius = 4
+        activeBubble.layer.shadowOffset = CGSize(width: 0, height: 2)
+    }
+
+    private func updateRailBackdrop(active: Bool, appearing: Bool) {
+        if active {
+            railBackdrop.isHidden = false
+            if appearing {
+                railBackdrop.transform = CGAffineTransform(
+                    scaleX: 0.92,
+                    y: 0.985
+                )
+            }
+            UIView.animate(
+                withDuration: 0.18,
+                delay: 0,
+                options: [.beginFromCurrentState,
+                          .allowUserInteraction,
+                          .curveEaseOut]
+            ) {
+                self.railBackdrop.alpha = 1
+                self.railBackdrop.transform = .identity
+                self.activeBubble.transform = .identity
+            }
+        } else {
+            UIView.animate(
+                withDuration: 0.20,
+                delay: 0,
+                options: [.beginFromCurrentState,
+                          .allowUserInteraction,
+                          .curveEaseOut]
+            ) {
+                self.railBackdrop.alpha = 0
+                self.railBackdrop.transform = CGAffineTransform(
+                    scaleX: 0.94,
+                    y: 0.99
+                )
+            } completion: { [weak self] _ in
+                guard let self, self.activeLetter == nil else { return }
+                self.railBackdrop.isHidden = true
+            }
+        }
     }
 
     private func stepAccessibility(by delta: Int) {
@@ -348,27 +501,52 @@ private final class NativeContactIndexControl: UIControl {
             self.setActiveLetter(nil, notify: true)
         }
         clearWorkItem = item
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.20, execute: item)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.70, execute: item)
     }
 }
 
 struct LetterBubble: View {
     let letter: String
+    var detail: String? = nil
 
     var body: some View {
-        Text(letter)
-            .font(pfStyled(size: 34, weight: .bold))
-            .foregroundColor(.white)
-            .frame(width: 66, height: 66)
-            .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(Color.dyn(0x62666B, 0x4A4D52).opacity(0.88))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .stroke(Color.white.opacity(0.14), lineWidth: 0.6)
+        VStack(spacing: 2) {
+            Text(letter)
+                .font(pfStyled(size: 34, weight: .bold))
+                .foregroundColor(.white)
+            if let detail, !detail.isEmpty {
+                Text(detail)
+                    .font(pfStyled(size: 10.5, weight: .semibold))
+                    .tracking(0.35)
+                    .foregroundColor(.white.opacity(0.78))
+                    .lineLimit(1)
+            }
+        }
+        .frame(
+            width: detail?.isEmpty == false ? 84 : 66,
+            height: detail?.isEmpty == false ? 78 : 66
+        )
+        .background {
+            ZStack {
+                RoundedRectangle(cornerRadius: 19, style: .continuous)
+                    .fill(.ultraThinMaterial)
+                RoundedRectangle(cornerRadius: 19, style: .continuous)
+                    .fill(
+                        Color.dyn(0x62666B, 0x40444A)
+                            .opacity(0.84)
                     )
-                    .shadow(color: Color.black.opacity(0.08), radius: 5, y: 2)
-            )
-            .allowsHitTesting(false)
+            }
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 19, style: .continuous)
+                .strokeBorder(
+                    Color.white.opacity(0.20),
+                    lineWidth: 0.6
+                )
+        }
+        .shadow(color: Color.black.opacity(0.14), radius: 12, y: 6)
+        .shadow(color: Color.black.opacity(0.08), radius: 3, y: 1)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }

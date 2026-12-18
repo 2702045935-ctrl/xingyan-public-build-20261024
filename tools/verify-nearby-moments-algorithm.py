@@ -69,6 +69,25 @@ require(
     "the client API must carry real coordinates and parse ranking metadata",
 )
 require(
+    "var nearbyVisible: Bool? = nil" in API
+    and "nearbyVisible: Bool = false" in API
+    and '"nearbyVisible": nearbyVisible' in API
+    and "const nearbyVisible = body.nearbyVisible === true" in SERVER
+    and "moment.nearbyLat = nearbyRound(nearbyLat)" in SERVER
+    and "moment.nearbyLng = nearbyRound(nearbyLng)" in SERVER
+    and "nearbyVisible: m.nearbyVisible === true" in SERVER
+    and "if (m.nearbyVisible !== true) return false" in SERVER
+    and "function momentOpenableByViewer(m, viewerId)" in SERVER
+    and "@State private var nearbyVisible = false" in VIEW
+    and "private var nearbyComposerRow: some View" in VIEW
+    and "private func setNearbyVisibility(_ enabled: Bool)" in VIEW
+    and "nearbyVisible: postingNearbyVisible" in VIEW
+    and "nearbyLat: postingNearbyLat" in VIEW
+    and "nearbyLng: postingNearbyLng" in VIEW,
+    "publishing to nearby must be an explicit real location-aware opt-in "
+    "stored by the server and required by the nearby feed",
+)
+require(
     "@StateObject private var nearbyLocator = NearbyLocator()" in VIEW
     and "private var feedScope: FeedScope = .friends" in VIEW
     and "private var momentScopePicker: some View" in VIEW
