@@ -112,20 +112,19 @@ require(
 )
 require(
     'case .whatsapp: return Tr("黑白")' in THEME
-    and "case .whatsapp: return Color.dyn(0xF8FAFC, 0x0B0C0F)" in THEME
+    and "case .whatsapp: return Color.dyn(0xFFFFFF, 0x000000)" in THEME
     and "ChatThemeBackdrop(preset: preset ?? .whatsapp)" in SCENE
     and "private func whatsappScene(size: CGSize) -> some View" in SCENE
-    and "Color(hex: 0x07080A)" in SCENE
+    and "Color(hex: 0x000000)" in SCENE
     and "0xEFEAE2" not in THEME,
     "the basic black-and-white theme must use the luminous white/black "
     "canvas instead of a flat fallback",
 )
 require(
     "Color(hex: 0xFFFFFF)" in SCENE
-    and "Color(hex: 0xFAFCFD)" in SCENE
-    and "Color(hex: 0xEDF2F6)" in SCENE
-    and "Color(hex: 0xB9C9D7).opacity(0.22)" in SCENE
-    and "Color(hex: 0x91A8BE).opacity(0.075)" in SCENE
+    and "Color(hex: 0xF6F6F8)" in SCENE
+    and "Color(hex: 0xC6C6CB).opacity(0.20)" in SCENE
+    and "Color(hex: 0xAAAAAF).opacity(0.050)" in SCENE
     and "Color(hex: 0x25D366).opacity(dark ? 0.040 : 0.044)" not in SCENE
     and "ChatPaperFiber" not in SCENE
     and "Color.white.opacity(dark ? 0.024 : 0.035)" in SCENE

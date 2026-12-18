@@ -52,15 +52,13 @@ require(
 require(
     "private func whatsappScene(size: CGSize) -> some View" in SCENE
     and "Color(hex: 0xFFFFFF)" in SCENE
-    and "Color(hex: 0xFAFCFD)" in SCENE
-    and "Color(hex: 0xEDF2F6)" in SCENE
-    and "Color(hex: 0x07080A)" in SCENE
-    and "Color(hex: 0x0D0F12)" in SCENE
-    and "Color(hex: 0x171A1F)" in SCENE
+    and "Color(hex: 0xF6F6F8)" in SCENE
+    and "Color(hex: 0x000000)" in SCENE
+    and "Color(hex: 0x020203)" in SCENE
+    and "Color(hex: 0x0A0A0B)" in SCENE
     and "ChatThemeBackdrop(preset: preset ?? .whatsapp)" in SCENE
-    and "case .whatsapp: return Color.dyn(0xF8FAFC, 0x0B0C0F)" in THEME
-    and "case .whatsapp: return Color.dyn(0xF5F8FB, 0x0C0E11)" in THEME
-    and "Color.dyn(0xF8FAFC, 0x0B0C0F)" in BACKGROUND,
+    and THEME.count("case .whatsapp: return Color.dyn(0xFFFFFF, 0x000000)") >= 2
+    and "Color.dyn(0xFFFFFF, 0x000000)" in BACKGROUND,
     "the default black-and-white chat must share one luminous white and "
     "luminous black scene with its preview and fallback",
 )

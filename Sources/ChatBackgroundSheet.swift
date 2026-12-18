@@ -93,7 +93,7 @@ func normalizedChatBackground(_ path: String) -> String {
 }
 
 func defaultChatCanvasColor() -> Color {
-    Color.dyn(0xF8FAFC, 0x0B0C0F)
+    Color.dyn(0xFFFFFF, 0x000000)
 }
 
 func worldAndMeCanvasColor() -> Color {
