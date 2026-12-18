@@ -159,13 +159,13 @@ enum ChatFeedMetrics {
         )
         let available = max(
             220,
-            L.width - outerInset * 2 - avatarSize - avatarGap
+            L.width - L.msgPad * 2 - avatarSize - avatarGap - 8
         )
-        let baseline = min(324, max(236, L.width * 0.72))
-        return min(available, max(220, baseline * requestedScale))
+        let wechatBaseline = min(292, max(220, L.width * 0.68))
+        return min(available, max(220, wechatBaseline * requestedScale))
     }
-    static let runGap: CGFloat = 6
-    static let senderChangeGap: CGFloat = 14
+    static let runGap: CGFloat = 17
+    static let senderChangeGap: CGFloat = 18
     static let systemGap: CGFloat = 20
     static let terminalGap: CGFloat = 4
     static let metadataGap: CGFloat = 4
@@ -177,15 +177,15 @@ enum ChatFeedMetrics {
     static let selectionSide: CGFloat = 24
     static let selectionInsetX: CGFloat = 5
     static let selectionInsetY: CGFloat = 8
-    static let senderNameInset: CGFloat = 3
+    static let senderNameInset: CGFloat = 2
     static let senderHeight: CGFloat = 18
-    static let timeGapTop: CGFloat = 24
-    static let timeGapBottom: CGFloat = 18
+    static let timeGapTop: CGFloat = 26
+    static let timeGapBottom: CGFloat = 20
     static let timeHorizontalPadding: CGFloat = 10
     static let timeVerticalPadding: CGFloat = 4
     static let textHorizontalPadding: CGFloat = 13
     static let textVerticalPadding: CGFloat = 10
-    static let minimumBubbleHeight: CGFloat = 41
+    static let minimumBubbleHeight: CGFloat = 40
     static let bubbleRadius: CGFloat = 18
     static let compactBubbleRadius: CGFloat = 16
     static let bubbleContentInset: CGFloat = 13

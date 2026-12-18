@@ -128,7 +128,8 @@ require(
     "pending rows must build synchronously from the local outbox without network waits",
 )
 require(
-    "return outbox.isEmpty ? 4 : ChatFeedMetrics.runGap" in CHAT
+    "return outbox.isEmpty\n                ? ChatFeedMetrics.terminalGap\n                : ChatFeedMetrics.runGap"
+    in CHAT
     and '"gap:\\(gapAfter(message))"' in CHAT
     and '"gap:\\(pendingGapAfter(pending))"' in CHAT
     and "animated: shouldAnimateAutomaticBottomScroll" in CHAT

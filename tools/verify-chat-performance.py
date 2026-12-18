@@ -4,6 +4,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+BUBBLE = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(
+    encoding="utf-8"
+)
 VOICE = (ROOT / "Sources" / "VoiceRecorder.swift").read_text(encoding="utf-8")
 HOST = (ROOT / "Sources" / "NativePlusDrawerHost.swift").read_text(
     encoding="utf-8"
@@ -37,6 +40,15 @@ require(
     "recording meters must publish at waveform frequency only; recording "
     "seconds/cancel state must stay stable so the chat page does not redraw "
     "at 16 Hz",
+)
+require(
+    "private let bodyLabel = UILabel()" in BUBBLE
+    and "bodyLabel.attributedText = attributed" in BUBBLE
+    and "bodyTextView.attributedText = attributed" in BUBBLE
+    and "bodyLabel.frame = bodyTextView.frame" in BUBBLE
+    and "let detector: NSDataDetector? = allowsInlineLinks" in BUBBLE,
+    "ordinary text messages must render through a lightweight label; link "
+    "detection must only allocate TextKit/NSDataDetector when needed",
 )
 require(
     "struct PlusDrawerOverlay: View {\n    let motion: PlusDrawerMotionModel" in HOST

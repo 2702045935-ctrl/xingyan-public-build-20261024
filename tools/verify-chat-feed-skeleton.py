@@ -20,8 +20,8 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "enum ChatFeedMetrics" in CHAT
-    and "static let runGap: CGFloat = 6" in CHAT
-    and "static let senderChangeGap: CGFloat = 14" in CHAT
+    and "static let runGap: CGFloat = 17" in CHAT
+    and "static let senderChangeGap: CGFloat = 18" in CHAT
     and "static let systemGap: CGFloat = 20" in CHAT
     and "static let metadataGap: CGFloat = 4" in CHAT
     and "static let statusGap: CGFloat = 3" in CHAT
@@ -63,7 +63,8 @@ require(
 )
 require(
     "var bottomGap: CGFloat = ChatFeedMetrics.runGap" in BUBBLE
-    and "let paragraph = ChatFeedMetrics.bodyParagraphStyle" in BUBBLE
+    and "let paragraph = NSMutableParagraphStyle()" in BUBBLE
+    and "paragraph.lineSpacing = 2" in BUBBLE
     and ".font: ChatFeedMetrics.bodyFont" in BUBBLE
     and "ChatFeedMetrics.minimumBubbleHeight" in BUBBLE
     and "ChatFeedMetrics.senderHeight" in BUBBLE

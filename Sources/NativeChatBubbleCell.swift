@@ -111,6 +111,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private let cardFooterChevron = UIImageView()
     private let titleLabel = UILabel()
     private let chatRecordMetaLabel = UILabel()
+    private let bodyLabel = UILabel()
     private let bodyTextView = UITextView()
     private let detailLabel = UILabel()
     private let playView = UIImageView()
@@ -360,10 +361,20 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         chatRecordMetaLabel.numberOfLines = 1
         chatRecordMetaLabel.lineBreakMode = .byTruncatingTail
         chatRecordMetaLabel.isHidden = true
+        bodyLabel.numberOfLines = 0
+        bodyLabel.lineBreakMode = .byWordWrapping
+        bodyLabel.backgroundColor = .clear
+        bodyLabel.isOpaque = false
+        bodyLabel.layer.isOpaque = false
+        bodyLabel.isUserInteractionEnabled = false
+        bodyLabel.isHidden = true
         bodyTextView.isEditable = false
         bodyTextView.isScrollEnabled = false
         bodyTextView.isSelectable = true
         bodyTextView.backgroundColor = .clear
+        bodyTextView.isOpaque = false
+        bodyTextView.layer.isOpaque = false
+        bodyTextView.contentInsetAdjustmentBehavior = .never
         bodyTextView.textContainerInset = .zero
         bodyTextView.textContainer.lineFragmentPadding = 0
         bodyTextView.showsVerticalScrollIndicator = false
@@ -424,6 +435,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         bubbleView.addSubview(cardFooter)
         bubbleView.addSubview(titleLabel)
         bubbleView.addSubview(chatRecordMetaLabel)
+        bubbleView.addSubview(bodyLabel)
         bubbleView.addSubview(bodyTextView)
         bubbleView.addSubview(detailLabel)
         bubbleView.addSubview(playView)
@@ -522,6 +534,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         mapToken = UUID()
         requestedImage = ""
         imageView.image = nil
+        bodyLabel.attributedText = nil
+        bodyTextView.attributedText = nil
         onTap = nil
         onLongPress = nil
         onAvatarTap = nil
@@ -730,6 +744,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         chatRecordMetaLabel.text = nil
         liveBadge.isHidden = true
         titleLabel.isHidden = model.style == .system || isPat
+        bodyLabel.isHidden = true
         bodyTextView.isHidden = true
         detailLabel.isHidden = true
         playView.isHidden = true
@@ -800,22 +815,28 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         switch model.style {
         case .text:
             titleLabel.isHidden = true
-            bodyTextView.isHidden = false
             let bubbleColor = UIColor(
                 model.mine ? ChatTheme.bubbleMine : ChatTheme.bubbleOther
             ).resolvedColor(with: traitCollection)
             let linkInk = ChatTheme.usesClearGlass
                 ? UIColor(hex: 0x0A0B0C)
                 : AdaptiveLinkColor.best(on: bubbleColor)
-            bodyTextView.dataDetectorTypes = RichText
-                .allowsInlineLinkDetection(model.title)
-                ? [.link]
-                : []
-            bodyTextView.attributedText = nativeBodyText(
+            let usesLinkTextView = RichText.allowsInlineLinkDetection(
+                model.title
+            )
+            bodyTextView.dataDetectorTypes = usesLinkTextView ? [.link] : []
+            let attributed = nativeBodyText(
                 model,
                 color: primary,
                 linkColor: linkInk
             )
+            bodyLabel.isHidden = usesLinkTextView
+            bodyTextView.isHidden = !usesLinkTextView
+            if usesLinkTextView {
+                bodyTextView.attributedText = attributed
+            } else {
+                bodyLabel.attributedText = attributed
+            }
             bodyTextView.linkTextAttributes = [
                 .foregroundColor: linkInk,
                 .underlineStyle: NSUnderlineStyle.single.rawValue
@@ -1367,6 +1388,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             } else {
                 bodyTextView.frame = inner
             }
+            bodyLabel.frame = bodyTextView.frame
         case .pat:
             break
         case .media:
@@ -1974,16 +1996,18 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 attributes: [.font: ChatFeedMetrics.senderFont],
                 context: nil
             )
-            nameHeight = max(
-                ChatFeedMetrics.senderHeight,
-                ceil(measured.height) + ChatFeedMetrics.metadataGap
-            )
+            nameHeight = max(ChatFeedMetrics.senderHeight, ceil(measured.height))
         }
         let bubbleY = y + nameHeight
         let bubbleSize: CGSize
         switch model.style {
         case .text:
-            let paragraph = ChatFeedMetrics.bodyParagraphStyle
+            let paragraph = NSMutableParagraphStyle()
+            paragraph.lineSpacing = 2
+            paragraph.paragraphSpacing = ChatFeedMetrics.paragraphSpacing
+            paragraph.paragraphSpacingBefore = 0
+            paragraph.hyphenationFactor = 0
+            paragraph.lineBreakMode = .byWordWrapping
             let rect = (model.title as NSString).boundingRect(
                 with: CGSize(
                     width: maxBubble
@@ -2082,7 +2106,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             x: bubbleX + ChatFeedMetrics.senderNameInset,
             y: y,
             width: max(1, nameWidth),
-            height: max(0, nameHeight - ChatFeedMetrics.metadataGap)
+            height: nameHeight
         )
         let bubbleFrame = CGRect(
             x: bubbleX,
@@ -2150,7 +2174,12 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         let monoFont = UIFontMetrics(forTextStyle: .body).scaledFont(
             for: .monospacedSystemFont(ofSize: 15, weight: .regular)
         )
-        let paragraph = ChatFeedMetrics.bodyParagraphStyle
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.lineSpacing = 2
+        paragraph.paragraphSpacing = ChatFeedMetrics.paragraphSpacing
+        paragraph.paragraphSpacingBefore = 0
+        paragraph.hyphenationFactor = 0
+        paragraph.lineBreakMode = .byWordWrapping
         let base: [NSAttributedString.Key: Any] = [
             .font: baseFont,
             .foregroundColor: color,
@@ -2165,12 +2194,14 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         let mentionRegex = try? NSRegularExpression(
             pattern: "@[^\\s，。！？；：、（）()\\[\\]【】{}<>《》\"'!?,;:]+"
         )
-        let detector = try? NSDataDetector(
-            types: NSTextCheckingResult.CheckingType.link.rawValue
-        )
         let allowsInlineLinks = RichText.allowsInlineLinkDetection(
             model.title
         )
+        let detector: NSDataDetector? = allowsInlineLinks
+            ? try? NSDataDetector(
+                types: NSTextCheckingResult.CheckingType.link.rawValue
+            )
+            : nil
         for (index, sub) in lines.enumerated() {
             let line = String(sub)
             let attributed = NSMutableAttributedString(
