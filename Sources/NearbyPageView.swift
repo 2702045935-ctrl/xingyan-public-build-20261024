@@ -1412,8 +1412,8 @@ struct NearbyPageView: View {
             }
             let angle = Double(seed % 360) * .pi / 180
             return CGPoint(
-                x: cos(angle) * side * 0.26,
-                y: sin(angle) * side * 0.24
+                x: CGFloat(cos(angle)) * side * 0.26,
+                y: CGFloat(sin(angle)) * side * 0.24
             )
         }
         let limit = side * 0.29
