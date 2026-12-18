@@ -22,7 +22,8 @@ require(
     "private enum ChatChromeMetrics" in CHAT
     and "static let hitTarget: CGFloat = 44" in CHAT
     and "static let headerControl: CGFloat = 44" in CHAT
-    and "static let floatingControl: CGFloat = 36" in CHAT
+    and "static let headerAvatar: CGFloat = 36" in CHAT
+    and "static let floatingControl: CGFloat = 40" in CHAT
     and "static let composerVisual: CGFloat = 36" in CHAT
     and "private enum ChatComposerMetrics" in CHAT
     and "static let textFieldMinHeight: CGFloat = ChatChromeMetrics.composerVisual" in CHAT
@@ -33,8 +34,8 @@ require(
     and "static let innerVerticalPadding: CGFloat = 0" in CHAT
     and "static let outerHorizontalPadding: CGFloat = 8" in CHAT
     and "static let outerVerticalPadding: CGFloat = 8" in CHAT,
-    "the Messages-style composer must use the shared 36pt visual control "
-    "size with 44pt hit targets and one 8pt spacing/outer inset grid",
+    "chat controls must use one native scale: 44pt hit targets, a 36pt "
+    "header avatar and composer visuals, and 40pt floating navigation controls",
 )
 require(
     "private struct FiveBarVoiceGlyph: View" in CHAT
@@ -96,7 +97,7 @@ require(
 require(
     "func xHitExpansion(" in DESIGN
     and CHAT.count(".xHitExpansion()") >= 6,
-    "34pt visual composer controls must retain a 44pt system hit target",
+    "36pt visual composer controls must retain a 44pt system hit target",
 )
 composer_body = CHAT[
     CHAT.index("private var activeComposer"):

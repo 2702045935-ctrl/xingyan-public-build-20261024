@@ -1450,7 +1450,7 @@ private struct AccountSidebarPanel: View {
     private func switchSidebarAccount(_ account: SavedAccount) {
         let current = account.username == (app.me?.username ?? "")
         guard !current, switchingAccount.isEmpty else { return }
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        SystemHaptics.light()
         accountError = ""
         let saved = AccountStore.token(for: account.username)
         guard !saved.isEmpty else {
@@ -1467,8 +1467,7 @@ private struct AccountSidebarPanel: View {
             )
             switchingAccount = ""
             if ok {
-                UINotificationFeedbackGenerator()
-                    .notificationOccurred(.success)
+                SystemHaptics.success()
                 withAnimation(.easeOut(duration: 0.18)) {
                     showAccounts = false
                 }

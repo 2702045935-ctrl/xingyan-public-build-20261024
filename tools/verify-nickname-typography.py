@@ -46,14 +46,17 @@ require(
     "nickname typography must scale with Dynamic Type and carry optical tracking",
 )
 require(
-    "systemTextFont(17, .medium, relativeTo: .headline)" in CHATS
-    and "systemTextFont(14, .regular, relativeTo: .body)" in CHATS
-    and "titleLabel.font = NativeChatRowMetrics.font(\n            17,"
+    "static let titleFontSize: CGFloat = 17" in NATIVE_CHAT
+    and "static let previewFontSize: CGFloat = 14" in NATIVE_CHAT
+    and "static var titleFont: UIFont" in NATIVE_CHAT
+    and "font(titleFontSize, weight: .regular, textStyle: .headline)"
     in NATIVE_CHAT
-    and "textStyle: .headline" in NATIVE_CHAT
-    and "NativeChatRowMetrics.font(14," in NATIVE_CHAT
+    and "static var previewFont: UIFont" in NATIVE_CHAT
+    and "font(previewFontSize, weight: .regular, textStyle: .body)"
+    in NATIVE_CHAT
     and "static var titleBaseline: CGFloat" in NATIVE_CHAT
     and "static var previewBaseline: CGFloat" in NATIVE_CHAT
+    and "NativeChatRowMetrics.swiftFont(" in CHATS
     and ".font(pf(12, .medium))" in CHAT,
     "SwiftUI and native conversation rows must share the title/preview hierarchy",
 )
@@ -83,12 +86,13 @@ require(
     "moment authors and complete comment participants must use Apple name hierarchy",
 )
 require(
-    "nameLabel.numberOfLines = 0" in NATIVE_BUBBLE
-    and "nameLabel.lineBreakMode = .byCharWrapping" in NATIVE_BUBBLE
+    "nameLabel.numberOfLines = 1" in NATIVE_BUBBLE
+    and "nameLabel.lineBreakMode = .byTruncatingTail" in NATIVE_BUBBLE
     and "let nameWidth = max(1, maxBubble)" in NATIVE_BUBBLE
-    and "nameHeight = max(18, ceil(measured.height))" in NATIVE_BUBBLE
+    and "ceil(ChatFeedMetrics.senderFont.lineHeight) + 3" in NATIVE_BUBBLE
     and "width: max(1, nameWidth)" in NATIVE_BUBBLE,
-    "group sender names must wrap to their complete text and grow the native row",
+    "group sender names must stay one truncating line with a fixed name rail "
+    "so the title, sender and bubble hierarchy never shifts",
 )
 require(
     "python3 tools/verify-nickname-typography.py" in WORKFLOW,

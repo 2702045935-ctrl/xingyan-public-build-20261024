@@ -81,8 +81,9 @@ require(
     and "NativeTabDockGlassSurface" in tab
     and "XDesign.Layout.plusTile" in plus
     and "XDesign.Space.xs" in plus
-    and "box.layer.cornerRadius = 16" in plus
-    and "UIViewPropertyAnimator(" in plus,
+    and "icon.frame = CGRect(" in plus
+    and "UISelectionFeedbackGenerator" in plus
+    and "UIViewPropertyAnimator.runningPropertyAnimator(" in plus,
     "tab and plus-panel shells must consume the shared tokens",
 )
 require(

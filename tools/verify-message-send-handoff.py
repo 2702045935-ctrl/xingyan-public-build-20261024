@@ -112,8 +112,12 @@ require(
     and "Color.dyn(0xE7EAE8, 0x303532).opacity(0.94)" in CHAT
     and "Color.dyn(0x238565, 0x47CEA5)" in CHAT
     and "Color.dyn(0x626A66, 0xB9C0BC)" in CHAT
-    and "quoteSenderLabel.textColor = model.mine" in BUBBLE
-    and "quoteTextLabel.textColor = model.mine" in BUBBLE,
+    and "quoteSenderLabel.textColor = ChatTheme.usesClearGlass" in BUBBLE
+    and "model.mine\n                        ? UIColor(ChatTheme.mineInk)\n"
+        "                        : UIColor(ChatTheme.link)" in BUBBLE
+    and "quoteTextLabel.textColor = ChatTheme.usesClearGlass" in BUBBLE
+    and "model.mine\n                        ? UIColor(ChatTheme.secondaryOnMine)\n"
+        "                        : UIColor(ChatTheme.secondary)" in BUBBLE,
     "light quote cards must keep readable sender and summary contrast",
 )
 require(
@@ -149,7 +153,9 @@ flush_end = CHAT.index("private func tapRedPacket", flush_start)
 flush_block = CHAT[flush_start:flush_end]
 require(
     "while !Task.isCancelled" in flush_block
-    and "!$0.sending && !attempted.contains($0.id)" in flush_block,
+    and "!$0.sending" in flush_block
+    and "!attempted.contains($0.id)" in flush_block
+    and "FileTransferCenter.shared.shouldHold($0.id)" in flush_block,
     "rapid sends must drain newly appended outbox items without another trigger",
 )
 

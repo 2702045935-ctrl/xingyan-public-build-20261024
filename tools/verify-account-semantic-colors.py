@@ -102,7 +102,7 @@ require(
 require(
     "if scheme == .dark {\n                    Color.black" in SIDEBAR
     and "sidebarWallpaperGhost" in SIDEBAR
-    and ".saturation(scheme == .dark ? 0.62 : 0.72)" in SIDEBAR,
+    and ".saturation(scheme == .dark ? 0.68 : 0.80)" in SIDEBAR,
     "semantic color unification must keep the dark sidebar base while the "
     "wallpaper stays a restrained embedded depth layer",
 )

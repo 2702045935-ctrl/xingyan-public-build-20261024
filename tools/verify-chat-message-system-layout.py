@@ -85,13 +85,17 @@ require(
     and "nameLabel.text = model.showsSenderName ? model.senderName : \"\""
     in BUBBLE
     and "if model.senderName.isEmpty || !model.showsSenderName" in BUBBLE
-    and "showsSenderName: !isGroup" in CHAT
+    and "showsSenderName: !sender.isEmpty" in CHAT
+    and "nameLabel.numberOfLines = 1" in BUBBLE
+    and "nameLabel.lineBreakMode = .byTruncatingTail" in BUBBLE
+    and "ceil(ChatFeedMetrics.senderFont.lineHeight) + 3" in BUBBLE
+    and "nameLabel.layer.shadowOpacity = clearGlass" in BUBBLE
     and "avatarView.isAccessibilityElement = !model.senderName.isEmpty" in BUBBLE
     and "avatarView.accessibilityLabel = model.senderName" in BUBBLE
     and "onAvatarTap: { [self] id in\n                openAvatar(id)"
     in CHAT,
-    "group messages must show only the sender avatar while keeping the full "
-    "name available from the native profile interaction",
+    "group messages must show one refined single-line sender label at each "
+    "run start while keeping the full name available from the avatar",
 )
 require(
     CHAT.count("NativeMediaGlassSurface") <= 14
@@ -135,9 +139,9 @@ require(
     and "private func scrollToLatestConversation()" in CHAT
     and "if nativeMessageController.scrollToBottom(animated: true)" in CHAT
     and "scroll.contentSize.height - scroll.bounds.height" in CHAT
-    and 'Image(systemName: "chevron.up")\n                                    .font(.system(size: 15, weight: .semibold))'
+    and 'Image(systemName: "chevron.up")\n                                    .font(.system(size: 16, weight: .semibold))'
     in CHAT
-    and 'Image(systemName: "chevron.down")\n                                            .font(.system(size: 15, weight: .semibold))'
+    and 'Image(systemName: "chevron.down")\n                                            .font(.system(size: 16, weight: .semibold))'
     in CHAT
     and "ChatChromeMetrics.floatingControl" in CHAT
     and "ChatChromeMetrics.hitTarget" in CHAT

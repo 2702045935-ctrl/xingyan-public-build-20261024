@@ -38,8 +38,12 @@ require(
 )
 require(
     "recorder.willCancel ? C.red : OrbitTheme.jadeDeep" in CHAT
-    and "Circle().fill(OrbitTheme.jadeDeep)" in CHAT,
-    "the hold-to-talk controls must use the fixed Xingyan brand colour",
+    and "ChatTheme.usesClearGlass\n"
+        "                                                        ? Color(hex: 0x111314)\n"
+        "                                                        : OrbitTheme.jadeDeep"
+    in CHAT,
+    "the hold-to-talk controls must use the fixed Xingyan brand colour "
+    "outside the clear-glass dark-ink treatment",
 )
 require(
     "private var sentVoiceBubble: some View" in CHAT

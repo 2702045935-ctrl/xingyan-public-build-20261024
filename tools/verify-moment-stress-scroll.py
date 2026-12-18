@@ -258,7 +258,8 @@ require(
     "actionPill.backgroundColor = .clear" in ROW
     and "actionPill.trailingAnchor.constraint(equalTo: actionHost.trailingAnchor)" in ROW
     and "UIImage.SymbolConfiguration(pointSize: 16, weight: .medium)" in ROW
-    and "UIImage.SymbolConfiguration(pointSize: 15, weight: .medium)" in ROW
+    and "private enum NativeMomentCommentGlyph" in ROW
+    and "commentConfig.image = NativeMomentCommentGlyph.image" in ROW
     and "UIImage(systemName: \"ellipsis\")" in ROW
     and "moreButton" in ROW
     and "moreButton.isHidden = !canManage" in ROW

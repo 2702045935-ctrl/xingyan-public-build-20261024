@@ -88,11 +88,15 @@ require(
     "supported video content must retain a native system PiP path",
 )
 require(
-    "RoundedRectangle(cornerRadius: size * 0.225, style: .continuous)" in WORLD
+    "RoundedRectangle(cornerRadius: size * 0.235, style: .continuous)" in WORLD
     and "center: UnitPoint(x: 0.24, y: 0.16)" in WORLD
     and "glyphScale: item.glyphScale" in WORLD
-    and "RemoteImage(path: preview, mode: .fill, maxSide: 180)" in WORLD,
-    "the World app-icon family must stay unified while retaining live previews",
+    and "iconShape.fill(tint)" in WORLD
+    and ".symbolRenderingMode(.monochrome)" in WORLD
+    and "private var momentsRow" in WORLD
+    and "RemoteImage(path: path, mode: .fill, maxSide: 120)" in WORLD,
+    "the World app-icon family must stay unified while the moments row keeps "
+    "its live previews",
 )
 require(
     "python3 tools/verify-next-version-bundle.py" in WORKFLOW,

@@ -27,8 +27,12 @@ require(
     "diffable updates and pure appends must preserve a top anchor when already at top",
 )
 require(
-    NATIVE.count("table.setContentOffset(previousOffset, animated: false)") >= 2,
-    "foreground and metric reloads must restore their previous viewport",
+    "table.setContentOffset(previousOffset, animated: false)" in NATIVE
+    and "private func refreshAfterForeground()" in NATIVE
+    and "self.flushPendingItems()" in NATIVE
+    and "self.reconfigureVisibleRowsInPlace()" in NATIVE,
+    "metric reloads must restore the previous viewport while foreground "
+    "refreshes visible rows in place without moving the list",
 )
 require(
     "table.showsVerticalScrollIndicator = true" in NATIVE,

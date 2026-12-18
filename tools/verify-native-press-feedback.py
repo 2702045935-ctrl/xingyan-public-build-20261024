@@ -36,10 +36,11 @@ require(
     "chat controls must share the same visible press response",
 )
 require(
-    "self.box.transform = .identity" in PLUS
-    and "self.box.alpha = self.isHighlighted ? 0.72 : 1" in PLUS
-    and "CGAffineTransform(scaleX: 0.94, y: 0.94)" not in PLUS,
-    "native plus tiles must dim rather than scale",
+    "self.transform = self.isHighlighted" in PLUS
+    and "CGAffineTransform(scaleX: 0.93, y: 0.93)" in PLUS
+    and "self.alpha = self.isHighlighted ? 0.72 : 1" in PLUS
+    and "UIViewPropertyAnimator.runningPropertyAnimator(" in PLUS,
+    "native plus tiles must use one restrained system dim-and-shrink press response",
 )
 require(
     "SystemHaptics.soft()" in CHAT

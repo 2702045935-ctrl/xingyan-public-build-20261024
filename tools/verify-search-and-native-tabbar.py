@@ -125,12 +125,12 @@ require(
     in ROW
     and "titleLabel.layer.shadowOpacity = configuration.isLight ? 0.055 : 0.28"
     in ROW
-    and "UIColor(hex: 0xFAFAFC)" in CHATS,
+    and "UIColor(hex: 0xF1F2F4)" in CHATS,
     "ordinary conversation names must use regular weight while official "
     "names keep the medium emphasis treatment",
 )
 require(
-    "isDark ? UIColor(hex: 0x4D4D50) : .tertiaryLabel" in CHATS,
+    "isDark ? UIColor(hex: 0x61656C) : .tertiaryLabel" in CHATS,
     "dark conversation timestamps must use the softer secondary tone",
 )
 require(

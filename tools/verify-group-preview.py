@@ -55,17 +55,40 @@ require(
     "groupMemberCount" not in NATIVE
     and "groupMemberCount" not in CHATS
     and 'Text("(\\(liveGroupMemberCount))")' not in DETAIL
-    and 'let displayTitle = groupCount > 0 ? "\\(title)（\\(groupCount)）" : title' in DETAIL
-    and 'Text("（\\(groupCount)）")' in DETAIL
+    and "private func groupMemberCountCopy(_ count: Int) -> String" in DETAIL
+    and 'return "\\(count) 位成员"' in DETAIL
+    and "return groupMemberCountCopy(count)" in DETAIL
+    and "let displayTitle = groupCount > 0" in DETAIL
+    and 'title + "，" + groupMemberCountCopy(groupCount)' in DETAIL
+    and "Text(title)" in DETAIL
+    and ".font(pf(16.5, .semibold))" in DETAIL
+    and "Text(whatsAppChatSubtitle)" in DETAIL
+    and ".monospacedDigit()" in DETAIL
+    and 'Text("（\\(groupCount)）")' not in DETAIL
     and ".accessibilityLabel(displayTitle)" in DETAIL,
-    "WeChat chat headers keep the member count inline in Chinese parentheses while conversation rows stay plain",
+    "group headers use a two-line hierarchy with the group name above a "
+    "monospaced member-count subtitle",
 )
 require(
     "private func wechatSmallGroupTitle(" in CHATS
+    and 'if !rawTitle.isEmpty' in CHATS
+    and 'rawTitle != "未知用户"' in CHATS
+    and 'rawTitle != "群聊"' in CHATS
     and "guard count > 1, count < 5, !memberIds.isEmpty" in CHATS
     and 'names.joined(separator: "、")' in CHATS
     and CHATS.count("wechatSmallGroupTitle(for: chat, app: app)") >= 2,
-    "conversation rows must join fewer than five member names with an ideographic comma",
+    "named groups must keep their real name; only unnamed small groups join "
+    "fewer than five member names with an ideographic comma",
+)
+require(
+    "var showsGroupSenderPrefix: Bool = false" in NATIVE
+    and "configuration.showsGroupSenderPrefix" in NATIVE
+    and "NativeChatRowMetrics.previewEmphasisFont" in NATIVE
+    and "configuration.titleColor.withAlphaComponent" in NATIVE
+    and "showsGroupSenderPrefix: showsGroupSenderPrefix" in CHATS
+    and "showsSenderName: !sender.isEmpty" in DETAIL,
+    "group rows must emphasize the sender prefix in previews and keep one "
+    "sender label per message run",
 )
 require(
     'avatarPath.contains("/uploads/group-")' in GROUP_INFO

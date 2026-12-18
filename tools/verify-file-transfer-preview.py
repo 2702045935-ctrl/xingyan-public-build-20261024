@@ -72,8 +72,9 @@ require(
 require(
     "await uploadAndSendFile(u)" in CHAT
     and "struct PendingFileBubble" in MEDIA
+    and "PendingFileBubble(" in CHAT
     and "pendingMediaProgress[pending.id]" in CHAT
-    and "NativeMediaGlassSurface(shape: AnyShape(Rectangle()))" in CHAT,
+    and ".fill(C.cardBg)" in MEDIA,
     "files must first appear as a local outbox card with real upload progress",
 )
 require(

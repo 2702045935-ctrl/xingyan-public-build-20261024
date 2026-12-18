@@ -119,11 +119,13 @@ require(
 )
 require(
     "GlassBackground(" not in COMPOSER
-    and COMPOSER.count("NativeMediaGlassSurface(") >= 4
-    and "LinearGradient(" not in COMPOSER
+    and "NativeMediaGlassSurface(" in COMPOSER
+    and "shape: AnyShape(editorShape)" in COMPOSER
+    and "interactive: true" in COMPOSER
+    and 'id: "composer-expanded-surface"' in COMPOSER
     and "UIGlassEffect(" not in COMPOSER,
-    "full-screen composer controls must use native frosted material without "
-    "simulated specular gradients",
+    "the full-screen composer editor must use native system glass; page-tint "
+    "and send-button gradients must not simulate a second glass material",
 )
 require(
     "GlassBackground(" not in PANELS

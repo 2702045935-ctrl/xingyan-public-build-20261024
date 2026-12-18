@@ -22,8 +22,8 @@ require(
 require(
     "chatsIsDark ? Color(hex: 0x151517) : chatsTopFill" in CHATS
     and "chatsIsDark\n            ? Color(hex: 0x191919)" in CHATS
-    and "isDark\n            ? UIColor(hex: 0x191919)" in CHATS,
-    "dark search must share the exact conversation-row background",
+    and "isDark\n            ? UIColor(hex: 0x1B1C20)" in CHATS,
+    "dark chrome keeps the black page while conversation rows use lunar charcoal",
 )
 require(
     "AppCanvas.isDark(appearance: app.appearance, scheme: scheme)" in CHATS
@@ -42,7 +42,7 @@ require(
 )
 require(
     "chatsIsDark ? Color(hex: 0x303033)" in CHATS
-    and "? UIColor(hex: 0x303033)" in CHATS,
+    and "? UIColor(hex: 0x32343A)" in CHATS,
     "dark conversation rows need a visible native divider",
 )
 

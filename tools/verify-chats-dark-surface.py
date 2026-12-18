@@ -34,7 +34,7 @@ require(
     in CHATS
     and "chatsIsDark\n            ? Color(hex: 0x191919)" in CHATS
     and "private var chatsRowFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x191919)\n            : C.chatsRowBg" in CHATS
-    and "let rowBg = isDark\n            ? UIColor(hex: 0x191919)\n            : UIColor(C.chatsRowBg)" in CHATS
+    and "let rowBg = isDark\n            ? UIColor(hex: 0x1B1C20)\n            : UIColor(C.chatsRowBg)" in CHATS
     and 'UIConfig.fixedDark("chatsRowBg", 0xFFFFFF, 0x191919)' in CORE
     and "AppInfo.isIPhoneAir" not in CHATS,
     "dark rows must stay #191919 while light rows use the unified white "
@@ -42,7 +42,7 @@ require(
 )
 require(
     "showsDivider: true" in CHATS
-    and "dividerColor: isDark\n                ? UIColor(hex: 0x303033)" in CHATS
+    and "dividerColor: isDark\n                ? UIColor(hex: 0x32343A)" in CHATS
     and "chatsRule ?" not in CHATS
     and ".fill(isDark ? Color.clear : ChatListVisual.rule)" not in CHATS
     and "dividerLeading: CGFloat = 76" in ROW,
@@ -105,17 +105,21 @@ require(
     "the unread empty state must use the production all-clear hierarchy",
 )
 require(
-    "isDark ? UIColor(hex: 0x9C9CA1) : .secondaryLabel" in CHATS
-    and "let timeColor = isDark ? UIColor(hex: 0x4D4D50) : .tertiaryLabel" in CHATS
+    "isDark ? UIColor(hex: 0x9EA1A8) : .secondaryLabel" in CHATS
+    and "let timeColor = isDark ? UIColor(hex: 0x61656C) : .tertiaryLabel" in CHATS
     and "static let conversationPreviewInk = Color.dyn(0x8E8E93, 0x9C9CA1)" in CHATS
     and "static let timeInk = Color.dyn(0xC7C7CC, 0x4D4D50)" in CHATS
-    and "let titleColor: UIColor = isDark\n            ? UIColor(hex: 0xFAFAFC)\n            : UIColor(hex: 0x17191C)"
+    and "let titleColor: UIColor = isDark\n            ? UIColor(hex: 0xF1F2F4)\n            : UIColor(hex: 0x17191C)"
     in CHATS,
     "chat-list title, preview and time must use the Apple Messages hierarchy",
 )
 require(
     0xF2F2F4 > 0x9C9CA1 > 0x4D4D50 > 0,
     "dark title, preview and time must remain strictly ordered with time weakest",
+)
+require(
+    0xF1F2F4 > 0x9EA1A8 > 0x61656C > 0,
+    "lunar conversation rows must preserve the three-level text hierarchy",
 )
 require(
     0x17191C < 0x8E8E93 < 0xC7C7CC,
@@ -149,9 +153,9 @@ require(
     "hierarchy on WhatsApp luminous white",
 )
 require(
-    contrast(0xF2F2F4, 0x191919) > contrast(0x9C9CA1, 0x191919) * 2
-    and contrast(0x9C9CA1, 0x191919) > contrast(0x4D4D50, 0x191919) * 1.25,
-    "dark conversation text must keep a measured three-level hierarchy on #191919",
+    contrast(0xF1F2F4, 0x1B1C20) > contrast(0x9EA1A8, 0x1B1C20) * 2
+    and contrast(0x9EA1A8, 0x1B1C20) > contrast(0x61656C, 0x1B1C20) * 1.25,
+    "lunar conversation text must keep a measured three-level hierarchy on #1B1C20",
 )
 require(
     "private var chatTopControlInk: Color" in CHATS

@@ -101,7 +101,8 @@ require(
     and "backgroundColor = UIColor(C.momentsBg)" in MOMENT_ROW
     and "contentView.backgroundColor = UIColor(C.momentsBg)" in MOMENT_ROW
     and "momentsBackground.ignoresSafeArea()" in DISCOVER
-    and ".background(momentsBackground)" in DISCOVER
+    and ".background(momentsBackground.ignoresSafeArea(edges: .horizontal))"
+    in DISCOVER
     and "ScrollActiveGlassMask(base: momentsBackground" in DISCOVER,
     "the moments canvas, feed and scroll mask must share the deeper "
     "#151517 dark surface",
@@ -113,10 +114,10 @@ require(
     and "private var contactsSearchFill: Color" in CONTACTS
     and "usesDarkContacts\n            ? C.searchBg\n            : Color(uiColor: .secondarySystemGroupedBackground)" in CONTACTS
     and "private var contactsCanvas: Color {\n        AppCanvas.color(" in CONTACTS
-    and "base: contactsCanvas,\n                                baseFrosted: usesDarkContacts,\n                                matchesBaseSurface: false"
-    not in CONTACTS
-    and "base: contactsCanvas,\n                                baseFrosted: usesDarkContacts,\n                                matchesBaseSurface: true"
+    and "contactsTopHeader" in CONTACTS
+    and ".background {\n                        ZStack {\n                            contactsCanvas"
     in CONTACTS
+    and "NativeScrollEdgeElementBridge(" in CONTACTS
     and "private var chatsPageFill: Color {\n        if chatsIsDark {\n            return AppCanvas.color("
     in CHATS
     and "return C.chatsRowBg" in CHATS
@@ -124,6 +125,7 @@ require(
     and "base: chatsChromeFill" in CHATS
     and "active: chatTopScrolled > 0" in CHATS
     and "messagesStyle: true" in CHATS
+    and "matchesBaseSurface: !chatsIsDark" in CHATS
     and "private var chatsSearchFill: Color {\n        chatsIsDark\n            ? C.searchBg\n            : C.fieldBg"
     in CHATS,
     "root tab pages must share the same app canvas without changing the native tab bar",

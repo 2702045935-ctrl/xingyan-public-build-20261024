@@ -99,8 +99,10 @@ require(
     and "let maximumCenterX = size.width - trailing.width" in CHAT
     and "- spacing - center.width" in CHAT
     and "let groupCount = isGroup && liveGroupMemberCount > 0" in header
+    and "groupMemberCountCopy(groupCount)" in header
     and "Text(title)" in header
-    and 'Text("（\\(groupCount)）")' in header
+    and "Text(whatsAppChatSubtitle)" in header
+    and ".monospacedDigit()" in header
     and "ChatHeaderMoreGlyph(ink: adaptiveTopInk)" in header
     and header.count("ChatHeaderGlassGroup") == 3
     and "Spacer(minLength:" not in header
@@ -109,7 +111,8 @@ require(
     and ".frame(maxWidth: 126)" not in header,
     "the chat header must follow the native navigation-bar collision layout: "
     "centre the identity whenever possible, preserve 8pt control gaps and "
-    "44pt side rails, keep the member count inline and use overflow dots",
+    "44pt side rails, keep the member count on the subtitle line and use "
+    "overflow dots",
 )
 require(
     "python3 tools/verify-chat-chrome-contrast.py" in WORKFLOW,
