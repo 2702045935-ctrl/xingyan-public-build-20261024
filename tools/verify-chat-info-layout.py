@@ -31,9 +31,26 @@ require(
 require(
     "NativeStaticItem(id: \"chat-settings-title\"" in INFO
     and "NativeStaticItem(id: \"tools-title\"" in INFO
-    and "ChatInfoSectionTitle(text: Tr(\"群工具\"))" in INFO
+    and 'ChatInfoSectionTitle(index: "03", text: Tr("群工具"))' in INFO
     and "private var directInfoNativeItems" in INFO,
     "chat info must use stable native section grouping",
+)
+require(
+    "private struct InfoConsoleSurface: View" in INFO
+    and "private struct InfoSignalAvatar<Content: View>: View" in INFO
+    and "private struct InfoConsoleButton: View" in INFO
+    and "InfoConsoleSurface()" in INFO
+    and "InfoSignalAvatar(" in INFO
+    and "InfoConsoleButton(" in INFO
+    and ".trim(from: 0.06, to: 0.34)" in INFO
+    and "withAnimation(.easeOut(duration: 0.42))" in INFO
+    and "@Environment(\\.accessibilityReduceMotion)" in INFO
+    and "RadialGradient(" in INFO
+    and "AppSemanticColor.highlight.opacity" in INFO
+    and "Text(index)" in INFO
+    and "design: .monospaced" in INFO,
+    "chat info must use one restrained signal-console hero with a single "
+    "orbital ring, one accent light field and numbered native groups",
 )
 require(
     "ChatInfoLayout.heroAvatarSize" in INFO
