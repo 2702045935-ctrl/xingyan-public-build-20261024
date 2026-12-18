@@ -83,6 +83,10 @@ public struct MiniAppCatalogPage: Codable {
     public var hasMore: Bool
     public var categoryCounts: [String: Int]?
 
+    private enum CodingKeys: String, CodingKey {
+        case items, total, page, pageSize, hasMore, categoryCounts
+    }
+
     public init(items: [MiniApp] = [],
                 total: Int = 0,
                 page: Int = 1,
@@ -95,6 +99,45 @@ public struct MiniAppCatalogPage: Codable {
         self.pageSize = pageSize
         self.hasMore = hasMore
         self.categoryCounts = categoryCounts
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let items = try container.decodeIfPresent(
+            [MiniApp].self,
+            forKey: .items
+        ) ?? []
+        self.items = items
+        self.total = try container.decodeIfPresent(
+            Int.self,
+            forKey: .total
+        ) ?? items.count
+        self.page = try container.decodeIfPresent(
+            Int.self,
+            forKey: .page
+        ) ?? 1
+        self.pageSize = try container.decodeIfPresent(
+            Int.self,
+            forKey: .pageSize
+        ) ?? max(1, items.count)
+        self.hasMore = try container.decodeIfPresent(
+            Bool.self,
+            forKey: .hasMore
+        ) ?? false
+        self.categoryCounts = try container.decodeIfPresent(
+            [String: Int].self,
+            forKey: .categoryCounts
+        )
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(items, forKey: .items)
+        try container.encode(total, forKey: .total)
+        try container.encode(page, forKey: .page)
+        try container.encode(pageSize, forKey: .pageSize)
+        try container.encode(hasMore, forKey: .hasMore)
+        try container.encodeIfPresent(categoryCounts, forKey: .categoryCounts)
     }
 }
 

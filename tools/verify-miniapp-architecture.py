@@ -116,6 +116,13 @@ require(
     "the unified Apple grouped-card treatment",
 )
 require(
+    "public init(from decoder: Decoder) throws" in MINI
+    and "self.hasMore = try container.decodeIfPresent(" in MINI
+    and "?? false" in MINI
+    and "self.total = try container.decodeIfPresent(" in MINI,
+    "catalog pages must tolerate legacy cells that return only an items array",
+)
+require(
     "static func dismantleUIView(_ webView: WKWebView," in MINI
     and "coordinator.shutdown()" in MINI
     and "controller?.removeAllScriptMessageHandlers()" in MINI
