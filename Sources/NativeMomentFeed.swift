@@ -936,22 +936,6 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             let expanded = expandedMomentIDs.contains(item.id)
                 ? "expanded"
                 : "collapsed"
-            let moment = rowMomentOverrides[item.id] ?? item.moment
-            let likes = moment.likes ?? []
-            let comments = moment.comments ?? []
-            let likeNames = likes.prefix(3).map {
-                $0.nickname ?? ""
-            }.joined(separator: ",")
-            let social = [
-                String(likes.count),
-                moment.likedByMe == true ? "1" : "0",
-                likeNames,
-                String(comments.count),
-                String(comments.reduce(0) {
-                    $0 + ($1.nickname?.count ?? 0)
-                        + ($1.content?.count ?? 0)
-                })
-            ].joined(separator: "|")
             let footer = item.isLast
                 ? [footerText ?? "", footerWaiting ? "waiting" : "ready"]
                     .joined(separator: "|")
@@ -961,7 +945,6 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                 expanded,
                 item.isFirst ? "first" : "row",
                 item.isLast ? "last" : "row",
-                social,
                 footer
             ].joined(separator: "|")
         }
