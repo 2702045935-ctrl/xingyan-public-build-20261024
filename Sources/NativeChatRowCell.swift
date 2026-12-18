@@ -1519,10 +1519,9 @@ final class NativeChatAvatarView: UIView {
             completion(hit)
             return
         }
-        if let source = ImageStore.shared.get(thumbnailKey)
-            ?? ImageStore.shared.get(cacheKey)
-            ?? ImageStore.shared.get(path + "#150")
-            ?? ImageStore.shared.get(path) {
+        let publish: (UIImage) -> Void = { source in
+            ImageStore.shared.putAvatar(thumbnailKey, source)
+            ImageStore.shared.putAvatar(cacheKey, source)
             completion(source)
             Task {
                 let hit = await NativeAvatarTonePipeline.shared.image(
@@ -1532,47 +1531,23 @@ final class NativeChatAvatarView: UIView {
                 )
                 await MainActor.run { completion(hit) }
             }
+        }
+        if let source = ImageStore.shared.get(thumbnailKey)
+            ?? ImageStore.shared.get(cacheKey)
+            ?? ImageStore.shared.get(path + "#150")
+            ?? ImageStore.shared.get(path) {
+            publish(source)
             return
         }
         Task {
-            var data = inlineAvatarData(path)
-            if data == nil {
-                data = await Task.detached(priority: .userInitiated) {
-                    ImageStore.shared.diskRead(cacheKey)
-                        ?? ImageStore.shared.diskRead(path)
-                }.value
-            }
-            if let url = API.shared.assetURL(path) {
-                let diskImage = data.flatMap {
-                    RemoteImage.downsampled($0, maxSide: 150)
-                }
-                if diskImage == nil {
-                    data = try? await API.shared.imageData(url)
-                }
-            }
-            guard let data else {
+            guard let source = await ImageStore.shared.loadImage(
+                path,
+                maxSide: 150
+            ) else {
                 await MainActor.run { completion(nil) }
                 return
             }
-            let rawImage = await Task.detached(priority: .userInitiated) {
-                RemoteImage.downsampled(data, maxSide: 150)
-                    ?? UIImage(data: data)
-            }.value
-            if let rawImage {
-                ImageStore.shared.put(thumbnailKey, rawImage)
-                Task.detached(priority: .background) {
-                    ImageStore.shared.diskWrite(cacheKey, data)
-                }
-                await MainActor.run { completion(rawImage) }
-                let image = await NativeAvatarTonePipeline.shared.image(
-                    cacheKey: cacheKey,
-                    toneKey: toneKey,
-                    source: rawImage
-                )
-                await MainActor.run { completion(image) }
-            } else {
-                await MainActor.run { completion(nil) }
-            }
+            await MainActor.run { publish(source) }
         }
     }
 }

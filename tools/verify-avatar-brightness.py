@@ -33,11 +33,13 @@ require(
     '#wechat-tone' in ROW
     and "AvatarImageTone.enhanced(source)" in ROW
     and "NativeAvatarTonePipeline.shared.image(" in ROW
-    and "source: rawImage" in ROW
-    and "ImageStore.shared.put(thumbnailKey, rawImage)" in ROW
+    and "ImageStore.shared.putAvatar(thumbnailKey, source)" in ROW
+    and "ImageStore.shared.putAvatar(cacheKey, source)" in ROW
+    and "ImageStore.shared.loadImage(\n                path,\n                maxSide: 150\n            )"
+    in ROW
     and "ImageStore.shared.put(toneKey, image)" in ROW,
-    "native conversation and bubble avatars must be tone-enhanced once "
-    "while keeping original and display images in separate caches",
+    "native avatars must load through the shared image pipeline, publish "
+    "the raw image first, then apply coalesced tone enhancement",
 )
 require(
     "python3 tools/verify-avatar-brightness.py" in WORKFLOW,
