@@ -36,60 +36,77 @@ struct SwitchAccountView: View {
     }
 
     private var nativeBody: some View {
-        ScrollView(showsIndicators: false) {
-            LazyVStack(alignment: .leading, spacing: 16) {
-                if let currentAccount {
-                    currentAccountHero(currentAccount)
-                }
-
-                HStack(alignment: .firstTextBaseline) {
-                    Text(Tr("账号"))
-                        .font(.title3.weight(.bold))
-                    Text("\(app.accounts.count)/\(AccountStore.maxCount)")
-                        .font(.footnote.weight(.medium))
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
-                    Spacer(minLength: 0)
-                }
-                .padding(.top, currentAccount == nil ? 2 : 6)
-
-                ForEach(otherAccounts) { account in
-                    xhsAccountCard(account)
-                }
-
-                if app.accounts.count < AccountStore.maxCount {
-                    xhsAddAccountRow
-                }
-
-                if !note.isEmpty {
-                    Label {
-                        Text(note)
-                            .fixedSize(horizontal: false, vertical: true)
-                    } icon: {
-                        Image(systemName: "exclamationmark.circle.fill")
-                    }
-                    .font(.footnote)
-                    .foregroundStyle(AppSemanticColor.danger)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(14)
-                    .background(
-                        AppSemanticColor.danger.opacity(
-                            scheme == .dark ? 0.14 : 0.07
-                        )
-                    )
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .transition(.opacity.combined(with: .move(edge: .top)))
+        List {
+            if let currentAccount {
+                Section {
+                    nativeAccountRow(currentAccount)
+                } header: {
+                    accountSectionHeader(Tr("当前账号"))
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 4)
-            .padding(.bottom, max(30, L.safeBottom))
+
+            if !otherAccounts.isEmpty {
+                Section {
+                    ForEach(otherAccounts) { account in
+                        Button {
+                            UIImpactFeedbackGenerator(style: .light)
+                                .impactOccurred()
+                            tap(account, current: false)
+                        } label: {
+                            nativeAccountRow(account)
+                        }
+                        .disabled(!busy.isEmpty)
+                        .contextMenu {
+                            Button(role: .destructive) {
+                                remove(account)
+                            } label: {
+                                Label(Tr("从这台设备移除"),
+                                      systemImage: "trash")
+                            }
+                        }
+                        .swipeActions(edge: .trailing,
+                                      allowsFullSwipe: false) {
+                            Button(role: .destructive) {
+                                remove(account)
+                            } label: {
+                                Label(Tr("移除"), systemImage: "trash")
+                            }
+                            .disabled(!busy.isEmpty)
+                        }
+                    }
+                } header: {
+                    accountSectionHeader(Tr("其他账号"))
+                }
+            }
+
+            if app.accounts.count < AccountStore.maxCount || !note.isEmpty {
+                Section {
+                    if app.accounts.count < AccountStore.maxCount {
+                        Button {
+                            UIImpactFeedbackGenerator(style: .light)
+                                .impactOccurred()
+                            adding = true
+                        } label: {
+                            addAccountRow
+                        }
+                        .disabled(!busy.isEmpty)
+                    }
+
+                    if !note.isEmpty {
+                        Label(note, systemImage: "exclamationmark.circle.fill")
+                            .font(.footnote)
+                            .foregroundStyle(AppSemanticColor.danger)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                } header: {
+                    accountSectionHeader(Tr("账号管理"))
+                }
+            }
         }
+        .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
+        .environment(\.defaultMinListRowHeight, 52)
         .background(accountCanvas.ignoresSafeArea())
-        .overlay {
-            accountWatermark
-        }
         .navigationTitle(Tr("切换账号"))
         .navigationBarTitleDisplayMode(.large)
         .toolbarBackground(.visible, for: .navigationBar)
@@ -100,22 +117,6 @@ struct SwitchAccountView: View {
                     Button(Tr("完成")) { dismiss() }
                         .fontWeight(.semibold)
                         .disabled(!busy.isEmpty)
-                }
-            }
-            if app.accounts.count < AccountStore.maxCount {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                        adding = true
-                    } label: {
-                        Image(systemName: "plus")
-                            .font(.body.weight(.semibold))
-                            .frame(width: 34, height: 34)
-                            .background(Circle().fill(accountCardFill))
-                    }
-                    .accessibilityLabel(Tr("添加新账号"))
-                    .disabled(!busy.isEmpty)
-                    .opacity(busy.isEmpty ? 1 : 0.42)
                 }
             }
         }
@@ -132,6 +133,13 @@ struct SwitchAccountView: View {
         .onChange(of: app.accounts.count) { _ in
             if !note.isEmpty { note = "" }
         }
+    }
+
+    private func accountSectionHeader(_ title: String) -> some View {
+        Text(title)
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .textCase(nil)
     }
 
     @ViewBuilder
@@ -153,21 +161,16 @@ struct SwitchAccountView: View {
                 .padding(.horizontal, 24)
                 .padding(.vertical, 18)
                 .background(
-                    accountCardFill.opacity(scheme == .dark ? 0.92 : 0.96),
-                    in: RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .ultraThinMaterial,
+                    in: RoundedRectangle(cornerRadius: 16, style: .continuous)
                 )
                 .overlay {
-                    RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
                         .stroke(
-                            AppSemanticColor.divider.opacity(0.72),
-                            lineWidth: 0.7
+                            Color.primary.opacity(0.08),
+                            lineWidth: 0.6
                         )
                 }
-                .shadow(
-                    color: Color.black.opacity(scheme == .dark ? 0.24 : 0.10),
-                    radius: 18,
-                    y: 8
-                )
             }
             .transition(.opacity)
             .accessibilityElement(children: .combine)
@@ -416,6 +419,7 @@ struct SwitchAccountView: View {
             }
         }
         .padding(.vertical, 2)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
     }
 
@@ -443,6 +447,7 @@ struct SwitchAccountView: View {
                 .foregroundStyle(.tertiary)
         }
         .padding(.vertical, 2)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
     }
 

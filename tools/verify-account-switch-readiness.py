@@ -6,6 +6,9 @@ ROOT = Path(__file__).resolve().parents[1]
 APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
 SWITCH = (ROOT / "Sources" / "SwitchAccountView.swift").read_text(encoding="utf-8")
 SIDEBAR = (ROOT / "Sources" / "AccountSidebarView.swift").read_text(encoding="utf-8")
+SETTINGS = (ROOT / "Sources" / "AppleSettingsView.swift").read_text(
+    encoding="utf-8"
+)
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -52,10 +55,17 @@ require(
     "the account picker must dismiss as soon as the target identity is ready",
 )
 require(
-    "private var nativeBody: some View {\n        ScrollView" in SWITCH
-    and "LazyVStack(alignment: .leading, spacing: 16)" in SWITCH
-    and "private func currentAccountHero(_ account: SavedAccount)" in SWITCH
-    and "private func xhsAccountCard(_ account: SavedAccount)" in SWITCH
+    "private var nativeBody: some View {\n        List {" in SWITCH
+    and ".listStyle(.insetGrouped)" in SWITCH
+    and ".scrollContentBackground(.hidden)" in SWITCH
+    and ".environment(\\.defaultMinListRowHeight, 52)" in SWITCH
+    and 'accountSectionHeader(Tr("当前账号"))' in SWITCH
+    and 'accountSectionHeader(Tr("其他账号"))' in SWITCH
+    and 'accountSectionHeader(Tr("账号管理"))' in SWITCH
+    and "private func nativeAccountRow(_ account: SavedAccount)" in SWITCH
+    and "private var addAccountRow: some View" in SWITCH
+    and "swipeActions(edge: .trailing" in SWITCH
+    and ".contextMenu {" in SWITCH
     and ".navigationBarTitleDisplayMode(.large)" in SWITCH
     and "private var accountCanvas: Color" in SWITCH
     and "private var accountCardFill: Color" in SWITCH
@@ -67,12 +77,10 @@ require(
     and ".contextMenu {" in SWITCH
     and "Image(systemName: \"checkmark\")" in SWITCH
     and "switchAccent" in SWITCH
-    and "private var xhsAddAccountRow: some View" in SWITCH
-    and 'UIImage(named: "LaunchLogo")' in SWITCH
-    and "private var accountWatermark: some View" in SWITCH
-    and ".allowsHitTesting(false)" in SWITCH
+    and ".overlay {\n            accountWatermark" not in SWITCH
     and 'app.show(Tr("已移除")' not in SWITCH,
-    "the account picker must use the quality account-switcher card hierarchy",
+    "the account picker must use the native inset-grouped account list with "
+    "separate current/other/manage sections and swipe-to-remove rows",
 )
 require(
     "static let maxCount = 5" in (ROOT / "Sources" / "Core.swift").read_text(
@@ -82,10 +90,23 @@ require(
     "this device must retain up to five saved identities",
 )
 require(
-    ".fullScreenCover(isPresented: $showAccounts)" in SIDEBAR
+    "private var accountSwitchRow: some View" in SIDEBAR
+    and "showAccounts.toggle()" in SIDEBAR
+    and "private var inlineAccountSwitcher: some View" in SIDEBAR
+    and "private func inlineAccountRow(_ account: SavedAccount)" in SIDEBAR
+    and "private func switchSidebarAccount(_ account: SavedAccount)" in SIDEBAR
+    and "switchingAccount = account.username" in SIDEBAR
+    and "app.quickLogin(" in SIDEBAR
+    and ".fullScreenCover(isPresented: $showAccounts)" not in SIDEBAR
     and ".sheet(isPresented: $showAccounts)" not in SIDEBAR
-    and "SwitchAccountView(standalonePresentation: true)" in SIDEBAR,
-    "opening account switching from the drawer must present one native full-screen page",
+    and "SwitchAccountView(standalonePresentation: true)" not in SIDEBAR,
+    "the sidebar must switch saved accounts inline on the current screen "
+    "without presenting the standalone account page",
+)
+require(
+    "SwitchAccountView()" in SETTINGS
+    and "NavigationLink {" in SETTINGS,
+    "the settings entry must keep opening the full account-switch page",
 )
 require(
     "python3 tools/verify-account-switch-readiness.py" in WORKFLOW,

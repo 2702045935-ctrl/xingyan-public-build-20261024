@@ -343,6 +343,9 @@ private struct AccountSidebarPanel: View {
     let onOpenProfile: () -> Void
 
     @State private var showAccounts = false
+    @State private var showAccountLogin = false
+    @State private var switchingAccount = ""
+    @State private var accountError = ""
     @State private var showQR = false
     @State private var showFavorites = false
     @State private var showDevices = false
@@ -475,6 +478,10 @@ private struct AccountSidebarPanel: View {
                 accountSwitchRow
             }
 
+            if showAccounts {
+                inlineAccountSwitcher
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+            } else {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 0) {
                     if !recentGames.isEmpty {
@@ -555,6 +562,7 @@ private struct AccountSidebarPanel: View {
                 .padding(.bottom, 22)
             }
             .frame(maxHeight: .infinity)
+            }
 
             footer
         }
@@ -626,11 +634,9 @@ private struct AccountSidebarPanel: View {
             )
             .frame(width: 1)
         }
-        .fullScreenCover(isPresented: $showAccounts) {
-            NavigationStack {
-                SwitchAccountView(standalonePresentation: true)
-                    .environmentObject(app)
-            }
+        .fullScreenCover(isPresented: $showAccountLogin) {
+            HarmonyLoginView()
+                .environmentObject(app)
         }
         .fullScreenCover(isPresented: $showQR) {
             MyQRView()
@@ -703,6 +709,12 @@ private struct AccountSidebarPanel: View {
             socialLoaded = false
             guard active else { return }
             scheduleSocialRefresh(immediate: true)
+        }
+        .onChange(of: active) { isActive in
+            if !isActive {
+                showAccounts = false
+                accountError = ""
+            }
         }
         .onReceive(Realtime.shared.$event) { event in
             guard event.tick > 0 else { return }
@@ -1288,16 +1300,207 @@ private struct AccountSidebarPanel: View {
     private var accountSwitchRow: some View {
         actionGroup {
             actionRow(
-                title: Tr("切换账号"),
-                symbol: "arrow.left.arrow.right.circle",
-                trailing: "\(app.accounts.count)"
+                title: showAccounts
+                    ? Tr("收起账号列表")
+                    : Tr("切换账号"),
+                symbol: showAccounts
+                    ? "chevron.up.circle"
+                    : "arrow.left.arrow.right.circle",
+                trailing: "\(app.accounts.count)",
+                showsChevron: !showAccounts
             ) {
-                route {
-                    showAccounts = true
+                UISelectionFeedbackGenerator().selectionChanged()
+                accountError = ""
+                withAnimation(.easeOut(duration: 0.18)) {
+                    showAccounts.toggle()
                 }
             }
         }
         .padding(.bottom, 3)
+    }
+
+    private var inlineAccountSwitcher: some View {
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 0) {
+                sectionTitle(Tr("选择账号"))
+                actionGroup {
+                    ForEach(app.accounts) { account in
+                        inlineAccountRow(account)
+                        if account.id != app.accounts.last?.id {
+                            insetRule
+                        }
+                    }
+                }
+
+                if app.accounts.count < AccountStore.maxCount {
+                    actionGroup {
+                        actionRow(
+                            title: Tr("添加账号"),
+                            symbol: "person.badge.plus",
+                            trailing: "\(app.accounts.count)/\(AccountStore.maxCount)"
+                        ) {
+                            accountError = ""
+                            showAccountLogin = true
+                        }
+                    }
+                    .padding(.top, 8)
+                }
+
+                if !accountError.isEmpty {
+                    Label(
+                        accountError,
+                        systemImage: "exclamationmark.circle.fill"
+                    )
+                    .font(.footnote)
+                    .foregroundStyle(danger)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 10)
+                }
+
+                if app.accounts.count >= AccountStore.maxCount {
+                    Text(Tr("已保存满 5 个身份，新增时请先移除旧账号"))
+                        .font(.footnote)
+                        .foregroundStyle(tertiaryInk)
+                        .padding(.horizontal, 16)
+                        .padding(.top, 10)
+                }
+            }
+            .padding(.bottom, 18)
+        }
+        .frame(maxHeight: .infinity)
+    }
+
+    @ViewBuilder
+    private func inlineAccountRow(_ account: SavedAccount) -> some View {
+        let current = account.username == (app.me?.username ?? "")
+        let loading = switchingAccount == account.username
+        let tokenReady = !AccountStore.token(for: account.username).isEmpty
+        if current {
+            inlineAccountRowContent(
+                account,
+                current: true,
+                loading: false,
+                tokenReady: true
+            )
+        } else {
+            Button {
+                switchSidebarAccount(account)
+            } label: {
+                inlineAccountRowContent(
+                    account,
+                    current: false,
+                    loading: loading,
+                    tokenReady: tokenReady
+                )
+            }
+            .buttonStyle(AccountSidebarPressStyle())
+            .disabled(!switchingAccount.isEmpty)
+            .contextMenu {
+                Button(role: .destructive) {
+                    AccountStore.remove(username: account.username)
+                    app.accounts = AccountStore.load()
+                } label: {
+                    Label(Tr("从这台设备移除"), systemImage: "trash")
+                }
+            }
+        }
+    }
+
+    private func inlineAccountRowContent(
+        _ account: SavedAccount,
+        current: Bool,
+        loading: Bool,
+        tokenReady: Bool
+    ) -> some View {
+        HStack(spacing: 12) {
+            Avatar(
+                path: account.avatar,
+                size: 42,
+                radius: UIConfig.avatarCircle ? 21 : 12,
+                circle: UIConfig.avatarCircle,
+                level: 0
+            )
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(inlineAccountName(account))
+                    .font(pf(15, .medium))
+                    .foregroundStyle(primaryInk)
+                    .lineLimit(1)
+                Text(
+                    current
+                        ? Tr("当前账号")
+                        : (tokenReady
+                            ? account.username
+                            : Tr("登录已过期，点击重新登录"))
+                )
+                .font(.footnote)
+                .foregroundStyle(!tokenReady && !current
+                                 ? danger
+                                 : secondaryInk)
+                .lineLimit(1)
+            }
+
+            Spacer(minLength: 8)
+
+            if loading {
+                ProgressView()
+                    .controlSize(.small)
+                    .tint(accent)
+            } else if current {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(accent)
+                    .accessibilityHidden(true)
+            } else {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundStyle(tertiaryInk.opacity(0.72))
+                    .accessibilityHidden(true)
+            }
+        }
+        .padding(.horizontal, 14)
+        .frame(height: 58)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(current ? .isSelected : .isButton)
+    }
+
+    private func inlineAccountName(_ account: SavedAccount) -> String {
+        let name = account.nickname
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty ? account.username : name
+    }
+
+    private func switchSidebarAccount(_ account: SavedAccount) {
+        let current = account.username == (app.me?.username ?? "")
+        guard !current, switchingAccount.isEmpty else { return }
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        accountError = ""
+        let saved = AccountStore.token(for: account.username)
+        guard !saved.isEmpty else {
+            accountError = Tr("这个账号需要重新登录")
+            showAccountLogin = true
+            return
+        }
+        switchingAccount = account.username
+        Task { @MainActor in
+            let ok = await app.quickLogin(
+                token: saved,
+                username: account.username,
+                switchingAccount: true
+            )
+            switchingAccount = ""
+            if ok {
+                UINotificationFeedbackGenerator()
+                    .notificationOccurred(.success)
+                withAnimation(.easeOut(duration: 0.18)) {
+                    showAccounts = false
+                }
+            } else {
+                accountError = Tr("切换失败，请重新登录")
+                showAccountLogin = true
+            }
+        }
     }
 
     private var footer: some View {
