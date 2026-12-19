@@ -266,9 +266,19 @@ enum ChatFeedMetrics {
     static let quoteMinimumHeight: CGFloat = 58
     static let quoteThumbMinimumHeight: CGFloat = 62
     static let quoteImageReserve: CGFloat = 62
-    static let paragraphLineHeight: CGFloat = 21
-    static let paragraphLineSpacing: CGFloat = 0
-    static let paragraphSpacing: CGFloat = 5
+    /// Keep the system body face on an airy 115% leading rhythm. It lands on
+    /// 22pt at the default 16pt size and scales with Dynamic Type instead of
+    /// clipping taller text in accessibility sizes.
+    static var paragraphLineHeight: CGFloat {
+        max(22, ceil(bodyFont.lineHeight * 1.15))
+    }
+
+    /// SwiftUI Text has no min/max line-height API; feed it the exact residual
+    /// leading so fallback and pending rows share the native attributed-text
+    /// baseline instead of drifting by a point or two.
+    static var bodyTextLineSpacing: CGFloat {
+        max(0, paragraphLineHeight - bodyFont.lineHeight)
+    }
 
     static var bodyFont: UIFont {
         cachedFont("body") {
@@ -338,11 +348,12 @@ enum ChatFeedMetrics {
         let paragraph = NSMutableParagraphStyle()
         paragraph.minimumLineHeight = paragraphLineHeight
         paragraph.maximumLineHeight = paragraphLineHeight
-        paragraph.lineSpacing = paragraphLineSpacing
-        paragraph.paragraphSpacing = paragraphSpacing
+        paragraph.lineSpacing = 0
+        paragraph.paragraphSpacing = 0
         paragraph.paragraphSpacingBefore = 0
         paragraph.hyphenationFactor = 0
         paragraph.lineBreakMode = .byWordWrapping
+        paragraph.lineBreakStrategy = [.pushOut]
         paragraph.alignment = .natural
         return paragraph
     }
@@ -519,15 +530,7 @@ private final class NativeChatTextCell: UICollectionViewCell {
                 : ChatTheme.groupSenderNameOnLight
         )
 
-        let paragraph = NSMutableParagraphStyle()
-        paragraph.lineBreakMode = .byWordWrapping
-        paragraph.minimumLineHeight = ChatFeedMetrics.paragraphLineHeight
-        paragraph.maximumLineHeight = ChatFeedMetrics.paragraphLineHeight
-        paragraph.lineSpacing = ChatFeedMetrics.paragraphLineSpacing
-        paragraph.paragraphSpacing = ChatFeedMetrics.paragraphSpacing
-        paragraph.paragraphSpacingBefore = 0
-        paragraph.hyphenationFactor = 0
-        paragraph.alignment = .natural
+        let paragraph = ChatFeedMetrics.bodyParagraphStyle
         textLabel.attributedText = NSAttributedString(
             string: presentation.text,
             attributes: [
@@ -7296,7 +7299,7 @@ struct ChatDetailView: View {
     }
 
     private func pendingTextLineSpacing(_ raw: String) -> CGFloat {
-        ChatFeedMetrics.paragraphLineSpacing
+        ChatFeedMetrics.bodyTextLineSpacing
     }
 
     private func pendingDisplayText(_ raw: String) -> String {
@@ -15050,7 +15053,7 @@ struct MessageRow: View {
     }
 
     private func textLineSpacing(_ raw: String) -> CGFloat {
-        ChatFeedMetrics.paragraphLineSpacing
+        ChatFeedMetrics.bodyTextLineSpacing
     }
 
     private func richBody(_ raw: String) -> AttributedString {

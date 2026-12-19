@@ -37,11 +37,21 @@ require(
 require(
     "private func textLineSpacing(_ raw: String) -> CGFloat" in CHAT
     and "private func normalizedChatParagraphs(_ raw: String) -> String" in CHAT
-    and "static let paragraphLineHeight: CGFloat = 21" in CHAT
-    and "static let paragraphLineSpacing: CGFloat = 0" in CHAT
-    and "static let paragraphSpacing: CGFloat = 5" in CHAT
-    and "paragraph.minimumLineHeight = ChatFeedMetrics.paragraphLineHeight" in CHAT
-    and "paragraph.maximumLineHeight = ChatFeedMetrics.paragraphLineHeight" in CHAT
+    and "static var paragraphLineHeight: CGFloat" in CHAT
+    and "max(22, ceil(bodyFont.lineHeight * 1.15))" in CHAT
+    and "static var bodyTextLineSpacing: CGFloat" in CHAT
+    and "max(0, paragraphLineHeight - bodyFont.lineHeight)" in CHAT
+    and "ChatFeedMetrics.bodyTextLineSpacing" in CHAT
+    and "paragraph.minimumLineHeight = paragraphLineHeight" in CHAT
+    and "paragraph.maximumLineHeight = paragraphLineHeight" in CHAT
+    and "paragraph.lineSpacing = 0" in CHAT
+    and "paragraph.paragraphSpacing = 0" in CHAT
+    and "paragraph.lineBreakStrategy = [.pushOut]" in CHAT
+    and "let paragraph = ChatFeedMetrics.bodyParagraphStyle" in CHAT
+    and "paragraphLineSpacing" not in CHAT
+    and "paragraphSpacing:" not in CHAT
+    and "private static let readableBodyParagraphStyle: NSParagraphStyle =\n"
+        "        ChatFeedMetrics.bodyParagraphStyle" in BUBBLE
     and "case .text:" in BUBBLE
     and "let rect = (model.title as NSString).boundingRect(" in BUBBLE
     and "let s = normalizedChatParagraphs(" in CHAT

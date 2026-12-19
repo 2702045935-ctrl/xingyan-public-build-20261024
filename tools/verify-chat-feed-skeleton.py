@@ -63,8 +63,8 @@ require(
 )
 require(
     "var bottomGap: CGFloat = ChatFeedMetrics.runGap" in BUBBLE
-    and "let paragraph = NSMutableParagraphStyle()" in BUBBLE
-    and "paragraph.lineSpacing = 2" in BUBBLE
+    and "private static let readableBodyParagraphStyle: NSParagraphStyle =" in BUBBLE
+    and "ChatFeedMetrics.bodyParagraphStyle" in BUBBLE
     and ".font: ChatFeedMetrics.bodyFont" in BUBBLE
     and "ChatFeedMetrics.minimumBubbleHeight" in BUBBLE
     and "ChatFeedMetrics.senderHeight" in BUBBLE

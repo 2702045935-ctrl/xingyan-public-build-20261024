@@ -108,15 +108,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             + "(?:/[A-Za-z0-9._~:/?#@!$&'*+,;=%\\[\\]-]*)?",
         options: [.caseInsensitive]
     )
-    private static let readableBodyParagraphStyle: NSParagraphStyle = {
-        let paragraph = NSMutableParagraphStyle()
-        paragraph.lineSpacing = 2
-        paragraph.paragraphSpacing = ChatFeedMetrics.paragraphSpacing
-        paragraph.paragraphSpacingBefore = 0
-        paragraph.hyphenationFactor = 0
-        paragraph.lineBreakMode = .byWordWrapping
-        return paragraph
-    }()
+    private static let readableBodyParagraphStyle: NSParagraphStyle =
+        ChatFeedMetrics.bodyParagraphStyle
 
     private static func hasInlineLinkCandidate(_ raw: String) -> Bool {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)

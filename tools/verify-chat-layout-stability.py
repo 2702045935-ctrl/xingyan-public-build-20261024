@@ -81,7 +81,8 @@ require(
     and "case .card:" in BUBBLE
     and "let quoteHeight = Self.quoteHeight(" in BUBBLE
     and "let paragraph = NSMutableParagraphStyle()" in BUBBLE
-    and "paragraph.lineSpacing = 2" in BUBBLE
+    and "private static let readableBodyParagraphStyle: NSParagraphStyle =" in BUBBLE
+    and "ChatFeedMetrics.bodyParagraphStyle" in BUBBLE
     and "normalizedChatParagraphs(expanded)" in CHAT
     and "imageView.frame = bubbleView.bounds" in BUBBLE
     and "mediaMetaLabel.frame = CGRect(" in BUBBLE
