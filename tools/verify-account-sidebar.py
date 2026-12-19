@@ -123,15 +123,22 @@ require(
     and "sidebarWallpaperGhost" in SIDEBAR
     and "ChatWallpaperEffectImage(" in SIDEBAR
     and "renderSize: CGSize(width: 960, height: 1800)" in SIDEBAR
-    and "(scheme == .dark ? 0.22 : 0.28)" in SIDEBAR
-    and "(scheme == .dark ? 0.72 : 0.82)" in SIDEBAR
-    and "(scheme == .dark ? 0.96 : 0.98)" in SIDEBAR
+    and "private var sidebarBase: Color" in SIDEBAR
+    and "Color.dyn(0xF7F5F2, 0x151517)" in SIDEBAR
+    and "Color.dyn(0xFFFEFC, 0x1C1C1F)" in SIDEBAR
+    and "Color(hex: 0x151517).opacity(0.86)" in SIDEBAR
+    and "Color(hex: 0xF7F5F2).opacity(0.88)" in SIDEBAR
+    and "(scheme == .dark ? 0.07 : 0.10)" in SIDEBAR
+    and "(scheme == .dark ? 0.48 : 0.62)" in SIDEBAR
+    and "(scheme == .dark ? 0.92 : 0.96)" in SIDEBAR
     and SIDEBAR.index("sidebarWallpaperGhost")
         < SIDEBAR.index("panelTint\n                Rectangle().fill(panelColorGlow)")
+    and SIDEBAR.count(".strokeBorder(cardStroke, lineWidth: 0.5)") >= 3
     and "active: isOpen" in SIDEBAR
     and "level: active ? max(0, app.me?.qqLevel ?? 0) : 0" in SIDEBAR,
-    "the sidebar must use one native frosted material base with the global "
-    "wallpaper as a restrained depth layer and no opaque dark slab",
+    "the sidebar must keep lunar #151517 and soft-white #F7F5F2 as its "
+    "resolved base, with separated cards, restrained native frost and only "
+    "a faint wallpaper depth layer",
 )
 require(
     ".frame(width: 28, height: 28)" in SIDEBAR

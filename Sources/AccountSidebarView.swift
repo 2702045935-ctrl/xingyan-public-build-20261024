@@ -378,10 +378,13 @@ private struct AccountSidebarPanel: View {
     private var rule: Color { AppSemanticColor.divider }
     private var accent: Color { AppSemanticColor.highlight }
     private var danger: Color { AppSemanticColor.danger }
+    private var sidebarBase: Color {
+        Color.dyn(0xF7F5F2, 0x151517)
+    }
     private var panelTint: Color {
         scheme == .dark
-            ? Color.black.opacity(0.12)
-            : Color.white.opacity(0.18)
+            ? Color(hex: 0x151517).opacity(0.86)
+            : Color(hex: 0xF7F5F2).opacity(0.88)
     }
     private var sidebarWallpaperPath: String {
         let value = effectiveGlobalChatBackground(app.me?.chatBackground)
@@ -391,27 +394,24 @@ private struct AccountSidebarPanel: View {
         return normalizedChatBackground(value)
     }
     private var cardFill: Color {
-        scheme == .dark
-            ? Color.white.opacity(0.045)
-            : Color.white.opacity(0.60)
+        Color.dyn(0xFFFEFC, 0x1C1C1F)
     }
     private var cardStroke: Color {
-        scheme == .dark
-            ? Color.white.opacity(0.065)
-            : Color.black.opacity(0.045)
+        Color.dyn(0xE8E3DD, 0x2B2B2F)
+            .opacity(scheme == .dark ? 0.82 : 0.72)
     }
     private var panelColorGlow: LinearGradient {
         LinearGradient(
             colors: scheme == .dark
                 ? [
-                    accent.opacity(0.04),
+                    Color.white.opacity(0.026),
                     Color.clear,
-                    Color.black.opacity(0.05)
+                    Color.black.opacity(0.035)
                 ]
                 : [
                     Color.white.opacity(0.22),
                     Color.clear,
-                    Color(hex: 0xEEF2F1).opacity(0.06)
+                    Color(hex: 0xE8E2DB).opacity(0.055)
                 ],
             startPoint: .topLeading,
             endPoint: .bottomTrailing
@@ -536,11 +536,13 @@ private struct AccountSidebarPanel: View {
         .padding(.bottom, max(4, L.safeBottom))
         .background {
             ZStack {
+                sidebarBase
                 NativeFrostedHeaderMaterial(chrome: false)
+                    .opacity(scheme == .dark ? 0.12 : 0.16)
                 sidebarWallpaperGhost
-                    .opacity(scheme == .dark ? 0.22 : 0.28)
-                    .saturation(scheme == .dark ? 0.72 : 0.82)
-                    .contrast(scheme == .dark ? 0.96 : 0.98)
+                    .opacity(scheme == .dark ? 0.07 : 0.10)
+                    .saturation(scheme == .dark ? 0.48 : 0.62)
+                    .contrast(scheme == .dark ? 0.92 : 0.96)
                     .allowsHitTesting(false)
                 panelTint
                 Rectangle().fill(panelColorGlow)
@@ -550,7 +552,7 @@ private struct AccountSidebarPanel: View {
         .overlay(alignment: .trailing) {
             LinearGradient(
                 colors: [
-                    Color.white.opacity(scheme == .dark ? 0.05 : 0.56),
+                    Color.white.opacity(scheme == .dark ? 0.065 : 0.42),
                     Color.clear
                 ],
                 startPoint: .top,
@@ -746,6 +748,13 @@ private struct AccountSidebarPanel: View {
                 style: .continuous
             )
         )
+        .overlay {
+            RoundedRectangle(
+                cornerRadius: AccountSidebarMetrics.cardRadius,
+                style: .continuous
+            )
+            .strokeBorder(cardStroke, lineWidth: 0.5)
+        }
         .padding(.horizontal, AccountSidebarMetrics.horizontal)
     }
 
@@ -1173,6 +1182,13 @@ private struct AccountSidebarPanel: View {
                 )
                     .fill(cardFill)
             }
+            .overlay {
+                RoundedRectangle(
+                    cornerRadius: AccountSidebarMetrics.cardRadius,
+                    style: .continuous
+                )
+                .strokeBorder(cardStroke, lineWidth: 0.5)
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(AccountSidebarCardPressStyle())
@@ -1545,6 +1561,13 @@ private struct AccountSidebarPanel: View {
                 style: .continuous
             )
         )
+        .overlay {
+            RoundedRectangle(
+                cornerRadius: AccountSidebarMetrics.cardRadius,
+                style: .continuous
+            )
+            .strokeBorder(cardStroke, lineWidth: 0.5)
+        }
         .padding(.horizontal, AccountSidebarMetrics.horizontal)
     }
 

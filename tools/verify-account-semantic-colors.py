@@ -103,9 +103,12 @@ require(
     "NativeFrostedHeaderMaterial(chrome: false)" in SIDEBAR
     and "if scheme == .dark {\n                    Color.black" not in SIDEBAR
     and "sidebarWallpaperGhost" in SIDEBAR
-    and ".saturation(scheme == .dark ? 0.72 : 0.82)" in SIDEBAR,
+    and ".saturation(scheme == .dark ? 0.48 : 0.62)" in SIDEBAR
+    and "Color.dyn(0xF7F5F2, 0x151517)" in SIDEBAR
+    and "Color.dyn(0xFFFEFC, 0x1C1C1F)" in SIDEBAR,
     "semantic colour unification must use one native translucent material "
-    "base with the wallpaper kept as a restrained depth layer",
+    "base while preserving lunar/soft-white surfaces, elevated cards and "
+    "the wallpaper as only a restrained depth layer",
 )
 require(
     "python3 tools/verify-account-semantic-colors.py" in WORKFLOW,
