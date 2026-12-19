@@ -56,6 +56,22 @@ require(
     "delete wired to the existing conversation state machine",
 )
 require(
+    "private enum NativeChatRemovalEffect: Equatable" in LIST
+    and "private func animateContextRemoval(" in LIST
+    and "cell.snapshotView(afterScreenUpdates: false)" in LIST
+    and "UIVisualEffectView(" in LIST
+    and "CAGradientLayer()" in LIST
+    and 'forKey: "xingyan.chat-removal.sheen"' in LIST
+    and "UIAccessibility.isReduceMotionEnabled" in LIST
+    and "effect: .hide" in LIST
+    and "effect: .delete" in LIST
+    and "cell.contentView.alpha = 1" in LIST
+    and "host?.removeFromSuperview()" in LIST,
+    "context-menu hide and delete must play a restrained row-local frost and "
+    "sweep exit while keeping the diffable list kernel untouched and "
+    "restoring reused cells",
+)
+require(
     'case destructive' in TOAST
     and 'case .destructive: return Color(hex: 0xFF453A)' in TOAST
     and "private func showConversationRemovalFeedback(deleted: Bool)" in CHATS

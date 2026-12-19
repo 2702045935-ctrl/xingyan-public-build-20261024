@@ -123,11 +123,13 @@ require(
     and "font(titleFontSize, weight: .medium, textStyle: .headline)" in ROW
     and "titleLabel.font = configuration.showsOfficialMark\n            ? NativeChatRowMetrics.titleEmphasisFont\n            : NativeChatRowMetrics.titleFont"
     in ROW
-    and "titleLabel.layer.shadowOpacity = configuration.isLight ? 0.04 : 0.16"
-    in ROW
+    and "titleLabel.layer.shadowOpacity = 0" in ROW
+    and ".kern: -0.16" not in ROW
+    and "titleLabel.allowsDefaultTighteningForTruncation = false" in ROW
     and "UIColor(hex: 0xF1F2F4)" in CHATS,
-    "ordinary conversation names must use regular weight while official "
-    "names keep the medium emphasis treatment",
+    "conversation typography must use native system tracking without fake "
+    "shadows or truncation tightening; ordinary names stay regular while "
+    "official names keep medium emphasis",
 )
 require(
     "isDark ? UIColor(hex: 0x61656C) : .tertiaryLabel" in CHATS,

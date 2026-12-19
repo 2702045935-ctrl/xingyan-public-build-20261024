@@ -413,22 +413,13 @@ final class NativeChatRowCell: UITableViewCell {
             ? NativeChatRowMetrics.titleEmphasisFont
             : NativeChatRowMetrics.titleFont
         let resolvedTitleFont = titleLabel.font ?? NativeChatRowMetrics.titleFont
-        titleLabel.attributedText = NSAttributedString(
-            string: configuration.title,
-            attributes: [
-                .font: resolvedTitleFont,
-                .foregroundColor: configuration.titleColor,
-                .kern: -0.16
-            ]
-        )
         let baselines = NativeChatRowMetrics.baselineConstants(
             titleFont: resolvedTitleFont,
             previewFont: NativeChatRowMetrics.previewFont
         )
-        titleLabel.layer.shadowColor = UIColor.black.cgColor
-        titleLabel.layer.shadowOpacity = configuration.isLight ? 0.04 : 0.16
-        titleLabel.layer.shadowRadius = 0.42
-        titleLabel.layer.shadowOffset = CGSize(width: 0, height: 0.45)
+        titleLabel.layer.shadowOpacity = 0
+        titleLabel.layer.shadowRadius = 0
+        titleLabel.layer.shadowOffset = .zero
         titleLabel.layer.masksToBounds = false
         officialBadge.isHidden = !configuration.showsOfficialMark
         previewLabel.font = NativeChatRowMetrics.previewFont
@@ -627,8 +618,7 @@ final class NativeChatRowCell: UITableViewCell {
             string: text,
             attributes: [
                 .font: NativeChatRowMetrics.previewFont,
-                .foregroundColor: configuration.previewColor,
-                .kern: -0.06
+                .foregroundColor: configuration.previewColor
             ]
         )
         let paragraph = NSMutableParagraphStyle()
@@ -972,6 +962,7 @@ final class NativeChatRowCell: UITableViewCell {
         titleLabel.font = NativeChatRowMetrics.titleFont
         titleLabel.lineBreakMode = .byTruncatingTail
         titleLabel.numberOfLines = 1
+        titleLabel.allowsDefaultTighteningForTruncation = false
         titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         mutedBell.image = UIImage(
             systemName: "bell.slash.fill",
@@ -995,6 +986,7 @@ final class NativeChatRowCell: UITableViewCell {
         previewLabel.font = NativeChatRowMetrics.previewFont
         previewLabel.lineBreakMode = .byTruncatingTail
         previewLabel.numberOfLines = 1
+        previewLabel.allowsDefaultTighteningForTruncation = false
         previewLabel.clipsToBounds = true
         timeLabel.font = NativeChatRowMetrics.timeFont
         timeLabel.textAlignment = .right

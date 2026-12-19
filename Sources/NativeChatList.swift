@@ -248,6 +248,11 @@ private enum NativeChatCellIdentifier {
     static let hostingRow = "NativeChatHostingCell"
 }
 
+private enum NativeChatRemovalEffect: Equatable {
+    case hide
+    case delete
+}
+
 func nativeChatMenuText(_ zh: String, _ en: String, _ ru: String) -> String {
     if Lang.isRussian { return ru }
     if Lang.isEnglish { return en }
@@ -1199,6 +1204,7 @@ where Item.ID: Hashable {
             UIView.performWithoutAnimation {
                 cell.transform = .identity
                 cell.contentView.transform = .identity
+                cell.contentView.alpha = 1
                 cell.layer.removeAllAnimations()
                 cell.contentView.layer.removeAllAnimations()
             }
@@ -1207,6 +1213,7 @@ where Item.ID: Hashable {
         func tableView(_ tableView: UITableView,
                        didEndDisplaying cell: UITableViewCell,
                        forRowAt indexPath: IndexPath) {
+            cell.contentView.alpha = 1
             cell.layer.removeAllAnimations()
             cell.contentView.layer.removeAllAnimations()
         }
@@ -1227,14 +1234,16 @@ where Item.ID: Hashable {
                 guard let self, let tableView else { return nil }
                 return self.chatContextMenu(
                     for: configuration,
-                    from: tableView
+                    from: tableView,
+                    at: indexPath
                 )
             }
         }
 
         private func chatContextMenu(
             for configuration: NativeChatRowConfiguration,
-            from tableView: UITableView
+            from tableView: UITableView,
+            at indexPath: IndexPath
         ) -> UIMenu {
             let pin = UIAction(
                 title: nativeChatMenuText(
@@ -1280,10 +1289,19 @@ where Item.ID: Hashable {
                     "Скрыть"
                 ),
                 image: UIImage(systemName: "eye.slash")
-            ) { _ in
-                UIImpactFeedbackGenerator(style: .light)
-                    .impactOccurred()
-                configuration.onHide()
+            ) { [weak self, weak tableView] _ in
+                guard let self, let tableView else {
+                    configuration.onHide()
+                    return
+                }
+                self.animateContextRemoval(
+                    in: tableView,
+                    at: indexPath,
+                    chatId: configuration.chatId,
+                    effect: .hide
+                ) {
+                    configuration.onHide()
+                }
             }
 
             let delete = UIAction(
@@ -1294,15 +1312,21 @@ where Item.ID: Hashable {
                 ),
                 image: UIImage(systemName: "trash"),
                 attributes: .destructive
-            ) { [weak tableView] _ in
-                UIImpactFeedbackGenerator(style: .light)
-                    .impactOccurred()
+            ) { [weak self, weak tableView] _ in
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                    guard let self, let table = tableView else { return }
                     presentNativeChatDeleteConfirmation(
-                        from: tableView,
+                        from: table,
                         onCancel: {},
                         onConfirm: {
-                            configuration.onDelete()
+                            self.animateContextRemoval(
+                                in: table,
+                                at: indexPath,
+                                chatId: configuration.chatId,
+                                effect: .delete
+                            ) {
+                                configuration.onDelete()
+                            }
                         }
                     )
                 }
@@ -1328,6 +1352,143 @@ where Item.ID: Hashable {
                     )
                 ]
             )
+        }
+
+        /// UIKit's context menu owns the long press, so the removal effect is
+        /// layered over the live row instead of mutating the diffable kernel.
+        /// The snapshot, frost veil and silver/ember sweep all stay local to
+        /// one visible row and disappear as soon as the existing state machine
+        /// removes it.
+        private func animateContextRemoval(
+            in tableView: UITableView,
+            at indexPath: IndexPath,
+            chatId: String,
+            effect: NativeChatRemovalEffect,
+            completion: @escaping () -> Void
+        ) {
+            guard !UIAccessibility.isReduceMotionEnabled,
+                  let id = dataSource?.itemIdentifier(for: indexPath),
+                  let entry = lookup[id],
+                  let current = nativeRow?(entry),
+                  current.chatId == chatId,
+                  let cell = tableView.cellForRow(at: indexPath) else {
+                completion()
+                return
+            }
+            let cellSnapshot = cell.snapshotView(afterScreenUpdates: false)
+            let contentSnapshot = cellSnapshot == nil
+                ? cell.contentView.snapshotView(afterScreenUpdates: false)
+                : nil
+            guard let snapshot = cellSnapshot ?? contentSnapshot else {
+                completion()
+                return
+            }
+
+            let host = UIView(frame: cell.frame)
+            host.backgroundColor = .clear
+            host.clipsToBounds = true
+            host.isUserInteractionEnabled = false
+            host.layer.zPosition = 9_500
+            snapshot.frame = cellSnapshot != nil
+                ? cell.bounds
+                : cell.contentView.frame
+            host.addSubview(snapshot)
+
+            let blur = UIVisualEffectView(
+                effect: UIBlurEffect(
+                    style: dark
+                        ? .systemUltraThinMaterialDark
+                        : .systemUltraThinMaterialLight
+                )
+            )
+            blur.frame = host.bounds
+            blur.alpha = 0
+            blur.isUserInteractionEnabled = false
+            host.addSubview(blur)
+
+            let sheen = CAGradientLayer()
+            sheen.frame = host.bounds
+            let tint: UIColor = effect == .delete
+                ? UIColor(red: 1.0, green: 0.30, blue: 0.36, alpha: 1)
+                : UIColor(red: 0.74, green: 0.84, blue: 0.94, alpha: 1)
+            sheen.colors = [
+                tint.withAlphaComponent(0).cgColor,
+                tint.withAlphaComponent(0.05).cgColor,
+                tint.withAlphaComponent(effect == .delete ? 0.34 : 0.24).cgColor,
+                tint.withAlphaComponent(0.05).cgColor,
+                tint.withAlphaComponent(0).cgColor
+            ]
+            sheen.locations = [0, 0.32, 0.50, 0.68, 1]
+            sheen.startPoint = CGPoint(x: 0, y: 0.5)
+            sheen.endPoint = CGPoint(x: 1, y: 0.5)
+            let sweep = CABasicAnimation(keyPath: "transform.translation.x")
+            sweep.fromValue = -host.bounds.width * 0.95
+            sweep.toValue = host.bounds.width * 0.95
+            sweep.duration = 0.38
+            sweep.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            sheen.add(sweep, forKey: "xingyan.chat-removal.sheen")
+            host.layer.addSublayer(sheen)
+
+            let peak: CGAffineTransform
+            let final: CGAffineTransform
+            switch effect {
+            case .hide:
+                peak = CGAffineTransform(translationX: 8, y: 0)
+                    .scaledBy(x: 0.985, y: 0.95)
+                final = CGAffineTransform(translationX: 22, y: 0)
+                    .scaledBy(x: 0.955, y: 0.86)
+                UISelectionFeedbackGenerator().selectionChanged()
+            case .delete:
+                peak = CGAffineTransform(translationX: 0, y: 2)
+                    .scaledBy(x: 0.98, y: 0.92)
+                final = CGAffineTransform(translationX: 0, y: 6)
+                    .scaledBy(x: 0.93, y: 0.80)
+                UIImpactFeedbackGenerator(style: .rigid)
+                    .impactOccurred(intensity: 0.82)
+            }
+
+            cell.backgroundColor = .clear
+            cell.contentView.alpha = 0
+            tableView.addSubview(host)
+            let duration: TimeInterval = effect == .delete ? 0.30 : 0.27
+            UIView.animateKeyframes(
+                withDuration: duration,
+                delay: 0,
+                options: [
+                    .calculationModeCubic,
+                    .beginFromCurrentState,
+                    .allowUserInteraction
+                ]
+            ) {
+                UIView.addKeyframe(
+                    withRelativeStartTime: 0,
+                    relativeDuration: 0.40
+                ) {
+                    host.transform = peak
+                    host.layer.cornerRadius = 12
+                    blur.alpha = effect == .delete ? 0.62 : 0.44
+                }
+                UIView.addKeyframe(
+                    withRelativeStartTime: 0.26,
+                    relativeDuration: 0.74
+                ) {
+                    host.transform = final
+                    host.alpha = 0
+                }
+            } completion: { _ in
+                completion()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) {
+                    [weak cell, weak host] in
+                    host?.removeFromSuperview()
+                    guard let cell, cell.window != nil else { return }
+                    cell.backgroundColor = current.rowBackground
+                    if cell.contentView.alpha < 0.01 {
+                        UIView.animate(withDuration: 0.16) {
+                            cell.contentView.alpha = 1
+                        }
+                    }
+                }
+            }
         }
 
         private func refreshMetrics() {
