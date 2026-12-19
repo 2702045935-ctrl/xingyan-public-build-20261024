@@ -253,6 +253,59 @@ private enum NativeChatRemovalEffect: Equatable {
     case delete
 }
 
+private enum NativeChatParticleAssets {
+    static let spark: CGImage? = {
+        let size = CGSize(width: 14, height: 14)
+        let format = UIGraphicsImageRendererFormat()
+        format.opaque = false
+        format.scale = 2
+        let renderer = UIGraphicsImageRenderer(size: size, format: format)
+        return renderer.image { context in
+            let cg = context.cgContext
+            let center = CGPoint(x: 7, y: 7)
+            let colors = [
+                UIColor.white.withAlphaComponent(0.78).cgColor,
+                UIColor(red: 0.78, green: 0.85, blue: 0.98, alpha: 0.34).cgColor,
+                UIColor.clear.cgColor
+            ] as CFArray
+            if let gradient = CGGradient(
+                colorsSpace: CGColorSpaceCreateDeviceRGB(),
+                colors: colors,
+                locations: [0, 0.44, 1]
+            ) {
+                cg.drawRadialGradient(
+                    gradient,
+                    startCenter: center,
+                    startRadius: 0,
+                    endCenter: center,
+                    endRadius: 7,
+                    options: []
+                )
+            }
+            let star = UIBezierPath()
+            star.move(to: CGPoint(x: 7, y: 1.6))
+            star.addQuadCurve(
+                to: CGPoint(x: 12.4, y: 7),
+                controlPoint: CGPoint(x: 7.75, y: 6.25)
+            )
+            star.addQuadCurve(
+                to: CGPoint(x: 7, y: 12.4),
+                controlPoint: CGPoint(x: 7.75, y: 7.75)
+            )
+            star.addQuadCurve(
+                to: CGPoint(x: 1.6, y: 7),
+                controlPoint: CGPoint(x: 6.25, y: 7.75)
+            )
+            star.addQuadCurve(
+                to: CGPoint(x: 7, y: 1.6),
+                controlPoint: CGPoint(x: 6.25, y: 6.25)
+            )
+            UIColor.white.withAlphaComponent(0.90).setFill()
+            star.fill()
+        }.cgImage
+    }()
+}
+
 func nativeChatMenuText(_ zh: String, _ en: String, _ ru: String) -> String {
     if Lang.isRussian { return ru }
     if Lang.isEnglish { return en }
@@ -1439,10 +1492,10 @@ where Item.ID: Hashable {
                     .scaledBy(x: 0.955, y: 0.86)
                 UISelectionFeedbackGenerator().selectionChanged()
             case .delete:
-                peak = CGAffineTransform(translationX: 0, y: 2)
-                    .scaledBy(x: 0.98, y: 0.92)
-                final = CGAffineTransform(translationX: 0, y: 6)
-                    .scaledBy(x: 0.93, y: 0.80)
+                peak = CGAffineTransform(translationX: 0, y: -1)
+                    .scaledBy(x: 0.992, y: 0.985)
+                final = CGAffineTransform(translationX: 0, y: -4)
+                    .scaledBy(x: 0.972, y: 0.94)
                 UIImpactFeedbackGenerator(style: .rigid)
                     .impactOccurred(intensity: 0.82)
             }
@@ -1450,7 +1503,10 @@ where Item.ID: Hashable {
             cell.backgroundColor = .clear
             cell.contentView.alpha = 0
             tableView.addSubview(host)
-            let duration: TimeInterval = effect == .delete ? 0.30 : 0.27
+            if effect == .delete {
+                attachRemovalParticles(to: tableView, frame: cell.frame)
+            }
+            let duration: TimeInterval = effect == .delete ? 0.34 : 0.27
             UIView.animateKeyframes(
                 withDuration: duration,
                 delay: 0,
@@ -1466,7 +1522,7 @@ where Item.ID: Hashable {
                 ) {
                     host.transform = peak
                     host.layer.cornerRadius = 12
-                    blur.alpha = effect == .delete ? 0.62 : 0.44
+                    blur.alpha = effect == .delete ? 0.42 : 0.44
                 }
                 UIView.addKeyframe(
                     withRelativeStartTime: 0.26,
@@ -1488,6 +1544,92 @@ where Item.ID: Hashable {
                         }
                     }
                 }
+            }
+        }
+
+        private func attachRemovalParticles(
+            to tableView: UITableView,
+            frame: CGRect
+        ) {
+            guard let spark = NativeChatParticleAssets.spark else { return }
+            let emitter = CAEmitterLayer()
+            emitter.frame = frame
+            emitter.emitterShape = .rectangle
+            emitter.emitterMode = .volume
+            emitter.emitterPosition = CGPoint(
+                x: frame.width * 0.5,
+                y: frame.height * 0.54
+            )
+            emitter.emitterSize = CGSize(
+                width: max(1, frame.width - 18),
+                height: max(1, frame.height * 0.54)
+            )
+            emitter.renderMode = dark ? .additive : .unordered
+            emitter.zPosition = 9_600
+            emitter.name = "xingyan.chat-removal.particles"
+            emitter.beginTime = CACurrentMediaTime()
+            emitter.birthRate = 1
+
+            let dust = CAEmitterCell()
+            dust.contents = spark
+            dust.birthRate = 1_520
+            dust.lifetime = 0.54
+            dust.lifetimeRange = 0.20
+            dust.velocity = 34
+            dust.velocityRange = 28
+            dust.emissionLongitude = -.pi / 2
+            dust.emissionRange = .pi * 1.18
+            dust.xAcceleration = 4
+            dust.yAcceleration = -16
+            dust.scale = dark ? 0.17 : 0.15
+            dust.scaleRange = 0.10
+            dust.scaleSpeed = -0.16
+            dust.alphaRange = 0.28
+            dust.alphaSpeed = -1.72
+            dust.spin = 0.55
+            dust.spinRange = 1.8
+            dust.color = (
+                dark
+                    ? UIColor(red: 0.86, green: 0.90, blue: 0.98, alpha: 0.84)
+                    : UIColor(red: 0.45, green: 0.52, blue: 0.64, alpha: 0.46)
+            ).cgColor
+
+            let ember = CAEmitterCell()
+            ember.contents = spark
+            ember.birthRate = 480
+            ember.lifetime = 0.64
+            ember.lifetimeRange = 0.16
+            ember.velocity = 52
+            ember.velocityRange = 36
+            ember.emissionLongitude = -.pi / 2
+            ember.emissionRange = .pi * 1.55
+            ember.yAcceleration = -24
+            ember.scale = dark ? 0.11 : 0.10
+            ember.scaleRange = 0.06
+            ember.scaleSpeed = -0.12
+            ember.alphaSpeed = -1.38
+            ember.spin = 0.8
+            ember.spinRange = 2.4
+            ember.color = (
+                dark
+                    ? UIColor(red: 1.0, green: 0.72, blue: 0.78, alpha: 0.76)
+                    : UIColor(red: 0.78, green: 0.46, blue: 0.52, alpha: 0.48)
+            ).cgColor
+
+            emitter.emitterCells = [dust, ember]
+            tableView.layer.addSublayer(emitter)
+
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+                [weak emitter] in
+                guard let emitter else { return }
+                CATransaction.begin()
+                CATransaction.setDisableActions(true)
+                emitter.birthRate = 0
+                CATransaction.commit()
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.96) {
+                [weak emitter] in
+                emitter?.removeFromSuperlayer()
             }
         }
 

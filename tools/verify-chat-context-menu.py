@@ -65,11 +65,18 @@ require(
     and "UIAccessibility.isReduceMotionEnabled" in LIST
     and "effect: .hide" in LIST
     and "effect: .delete" in LIST
+    and "private enum NativeChatParticleAssets" in LIST
+    and "CAEmitterLayer()" in LIST
+    and "CAEmitterCell()" in LIST
+    and 'emitter.name = "xingyan.chat-removal.particles"' in LIST
+    and "attachRemovalParticles(to: tableView, frame: cell.frame)" in LIST
+    and "emitter.birthRate = 0" in LIST
+    and "emitter?.removeFromSuperlayer()" in LIST
     and "cell.contentView.alpha = 1" in LIST
     and "host?.removeFromSuperview()" in LIST,
-    "context-menu hide and delete must play a restrained row-local frost and "
-    "sweep exit while keeping the diffable list kernel untouched and "
-    "restoring reused cells",
+    "context-menu hide must play a restrained row-local frost sweep while "
+    "delete dissolves into one-shot GPU starlight particles; the diffable "
+    "list kernel stays untouched and reused cells are restored",
 )
 require(
     'case destructive' in TOAST
