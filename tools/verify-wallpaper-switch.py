@@ -64,8 +64,7 @@ require(
     and "case .auto:\n            return nil" in CHAT
     and "case .blackBlur:\n            return .dark" in CHAT
     and "case .whiteBlur:\n            return .light" in CHAT
-    and 'case "solid:white":\n            break' in CHAT
-    and 'case "solid:black":\n            return .dark' in CHAT
+    and 'case "solid:black", "solid:white":\n            return nil' in CHAT
     and "backgroundLuminancePath == path" in CHAT
     and "ChatWallpaperMemoryCache.shared.luminance(for: path)" in CHAT
     and "return Self.prefersLightInk(for: luminance) ? .dark : .light" in CHAT
@@ -76,9 +75,18 @@ require(
     and "private var topBarUsesLightInk: Bool {\n"
         "        scheme == .dark\n    }" in CHAT
     and "backgroundLuminancePath = path" in CHAT,
-    "automatic chat backgrounds must follow the app's explicit light/dark "
-    "selection immediately; only manual effects or original-image sampling "
-    "may override that appearance",
+    "automatic and solid black/white chat backgrounds must follow the app's "
+    "explicit light/dark selection immediately; only manual blur effects or "
+    "original-image sampling may override that appearance",
+)
+require(
+    "case \"solid:white\", \"solid:black\":\n"
+    "        return dark ? Color(hex: 0x191919) : Color(hex: 0xFFFFFF)"
+    in BACKGROUND
+    and 'case "solid:black", "solid:white":\n            return currentScheme'
+    in BACKGROUND,
+    "solid black and solid white wallpapers must resolve to the active theme "
+    "in chat and in the picker preview instead of locking one room dark",
 )
 require(
     "enum ChatWallpaperTone" in SCENE

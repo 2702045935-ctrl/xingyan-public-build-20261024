@@ -125,10 +125,8 @@ func chatBackgroundSolidColor(_ path: String) -> Color? {
 
 func renderedChatBackgroundSolidColor(_ path: String, dark: Bool) -> Color? {
     switch normalizedChatBackground(path) {
-    case "solid:white":
-        return dark ? Color(hex: 0x191919) : Color(hex: 0xF2F2F7)
-    case "solid:black":
-        return Color(hex: 0x191919)
+    case "solid:white", "solid:black":
+        return dark ? Color(hex: 0x191919) : Color(hex: 0xFFFFFF)
     default:
         return nil
     }
@@ -1278,10 +1276,8 @@ struct ChatBackgroundSheet: View {
         }
         let path = resolvedPreviewPath
         switch path {
-        case "solid:black":
-            return .dark
-        case "solid:white":
-            break
+        case "solid:black", "solid:white":
+            return currentScheme
         default:
             break
         }

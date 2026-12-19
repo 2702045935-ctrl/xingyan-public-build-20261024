@@ -3699,10 +3699,8 @@ struct ChatDetailView: View {
             break
         }
         switch path {
-        case "solid:black":
-            return .dark
-        case "solid:white":
-            break
+        case "solid:black", "solid:white":
+            return nil
         default:
             break
         }
