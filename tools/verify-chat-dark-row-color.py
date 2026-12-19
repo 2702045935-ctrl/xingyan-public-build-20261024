@@ -20,10 +20,10 @@ require(
     "dark conversation rows must use the fixed #191919 surface",
 )
 require(
-    "chatsIsDark ? Color(hex: 0x1B1C20) : chatsTopFill" in CHATS
+    "chatsIsDark ? Color(hex: 0x17181D) : chatsTopFill" in CHATS
     and "private var chatsRowFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x1B1C20)\n            : C.chatsRowBg" in CHATS
     and "isDark\n            ? UIColor(hex: 0x1B1C20)" in CHATS,
-    "dark chrome and conversation rows share one lunar charcoal surface",
+    "dark chrome uses deeper lunar charcoal while rows remain #1B1C20",
 )
 require(
     "AppCanvas.isDark(appearance: app.appearance, scheme: scheme)" in CHATS

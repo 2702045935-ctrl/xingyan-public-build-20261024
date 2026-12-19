@@ -20,8 +20,8 @@ require(
     in CHATS
     and "return C.chatsRowBg" in CHATS
     and "private var chatsTopFill: Color" in CHATS
-    and "if chatsIsDark {\n            return Color(hex: 0x1B1C20)\n        }\n        return chatsPageFill" in CHATS
-    and "chatsIsDark ? Color(hex: 0x1B1C20) : chatsTopFill" in CHATS
+    and "if chatsIsDark {\n            return Color(hex: 0x17181D)\n        }\n        return chatsPageFill" in CHATS
+    and "chatsIsDark ? Color(hex: 0x17181D) : chatsTopFill" in CHATS
     and "private var chatsTopRule: Color {\n        chatsIsDark\n            ? Color(hex: 0x2A2C31)\n            : chatsRule.opacity(0.50)\n    }"
     in CHATS
     and "private var chatsHeaderBackdrop: some View" in CHATS
@@ -41,8 +41,8 @@ require(
     and "let rowBg = isDark\n            ? UIColor(hex: 0x1B1C20)\n            : UIColor(C.chatsRowBg)" in CHATS
     and 'UIConfig.fixedDark("chatsRowBg", 0xFFFFFF, 0x191919)' in CORE
     and "AppInfo.isIPhoneAir" not in CHATS,
-    "dark chrome, built-in rows and unfilled list space must all share the "
-    "#1B1C20 lunar charcoal surface while light stays white",
+    "dark chrome must use deeper lunar charcoal #17181D while rows and "
+    "unfilled list space keep #1B1C20 and light stays white",
 )
 require(
     "officialConversationRow" in CHATS
