@@ -131,6 +131,22 @@ require(
     "the fresh signed profile URL",
 )
 require(
+    "private actor MomentCoverVideoCache" in DISCOVER
+    and "API.shared.downloadAssetToDisk(" in DISCOVER
+    and "API.directUploadBases + API.legacyMediaReadBases" in DISCOVER
+    and "LocalStore.localURL(clean)" in DISCOVER
+    and "let staged = await stageCoverVideo(url)" in DISCOVER
+    and "var uploadURL = staged ?? url" in DISCOVER
+    and "queue.play()" in DISCOVER
+    and "momentCoverPlaybackRevision &+= 1" in DISCOVER
+    and DISCOVER.count("(momentCoverPlaybackRevision)") >= 2
+    and "let loaded = try? await API.shared.me()" in DISCOVER
+    and "let fresh = loaded" in DISCOVER,
+    "cover playback must stage picked media, resolve remote media origins "
+    "through the pinned download path, start the exact queue instance, and "
+    "rebuild playback after refresh or return",
+)
+require(
     ".interpolation(.high)" in DISCOVER
     and ".antialiased(true)" in DISCOVER
     and "maxSide: 2560" in DISCOVER

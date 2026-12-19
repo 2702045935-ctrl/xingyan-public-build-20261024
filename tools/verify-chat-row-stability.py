@@ -68,6 +68,7 @@ require(
         "                    applyCompletion()\n"
         "                }" in LIST
     and "scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {\n"
+        "            scrollIndicator?.fadeOut()\n"
         "            endRequestInFlight = false\n"
         "            startRequestInFlight = false\n"
         "            DispatchQueue.main.async { [weak self] in\n"

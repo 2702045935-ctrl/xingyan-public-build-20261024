@@ -34,7 +34,7 @@ require(
     and "contactsOnly: true" in CONTACTS
     and 'contactsOnly ? "people" : scope' in PAGE
     and "guard !contactsOnly else { return [] }" in PAGE
-    and "for user in sourceContacts" in PAGE
+    and "for (index, user) in sourceContacts.enumerated()" in PAGE
     and "private struct SearchLocalIndex" in PAGE
     and "private static let resultLimit = 30" in PAGE
     and "Task.detached(priority: .userInitiated)" in PAGE
@@ -44,6 +44,22 @@ require(
     in PAGE,
     "the contacts search entry must query only a prebuilt local index "
     "off the main thread and never call the remote search path",
+)
+require(
+    "private final class SearchWorkToken: @unchecked Sendable" in PAGE
+    and "private static let empty = SearchLocalIndex(" in PAGE
+    and "isCancelled: () -> Bool = { false }" in PAGE
+    and "if index & 31 == 0, isCancelled() { return .empty }" in PAGE
+    and "localIndexToken.cancel()" in PAGE
+    and "localSearchToken.cancel()" in PAGE
+    and "isCancelled: { token.isCancelled }" in PAGE
+    and "private func scheduleInitialFocus()" in PAGE
+    and "try? await Task.sleep(nanoseconds: 90_000_000)" in PAGE
+    and "focusTask?.cancel()" in PAGE
+    and "if Task.isCancelled || token.isCancelled { return }" in PAGE,
+    "search index and query work must be cooperatively cancellable, "
+    "disappear must cancel pending focus/work, and the initial keyboard "
+    "focus must wait until the search transition completes",
 )
 require(
     "private var contactFilterBar: some View" in PAGE

@@ -3,6 +3,7 @@ import UniformTypeIdentifiers
 import CoreLocation
 import MapKit
 import AVFoundation
+import CryptoKit
 import XingyanMusicFeature
 import XingyanVideoFeature
 
@@ -1616,12 +1617,146 @@ private enum MomentCoverSheet: Identifiable {
     }
 }
 
+/// The cover video can land on either direct media origin, so AVPlayer cannot
+/// rely on a single URL or on AVFoundation accepting the app's pinned TLS
+/// session. Resolve and cache the file through the same authenticated download
+/// path used by chat media, then play the verified local copy.
+private actor MomentCoverVideoCache {
+    static let shared = MomentCoverVideoCache()
+
+    private var inFlight: [String: Task<URL?, Never>] = [:]
+
+    func localFile(for rawPath: String) async -> URL? {
+        let path = rawPath.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !path.isEmpty else { return nil }
+        let clean = path.split(separator: "?", maxSplits: 1)
+            .first.map(String.init) ?? path
+        if let local = LocalStore.localURL(clean), Self.playable(local) {
+            return local
+        }
+        if let cached = Self.cachedFile(for: path) {
+            return cached
+        }
+        if let task = inFlight[path] {
+            return await task.value
+        }
+        let task = Task<URL?, Never> {
+            await Self.download(path)
+        }
+        inFlight[path] = task
+        let result = await task.value
+        inFlight[path] = nil
+        return result
+    }
+
+    private nonisolated static func playable(_ url: URL) -> Bool {
+        guard FileManager.default.fileExists(atPath: url.path),
+              let values = try? url.resourceValues(forKeys: [.fileSizeKey]),
+              (values.fileSize ?? 0) > 0 else {
+            return false
+        }
+        return true
+    }
+
+    private nonisolated static func cachedFile(for path: String) -> URL? {
+        guard let destination = cacheURL(for: path),
+              playable(destination) else {
+            return nil
+        }
+        return destination
+    }
+
+    private nonisolated static func cacheURL(for path: String) -> URL? {
+        let clean = path.split(separator: "?", maxSplits: 1)
+            .first.map(String.init) ?? path
+        let ext = (clean as NSString).pathExtension.lowercased()
+        let safeExt = ["mp4", "mov", "m4v", "webm"].contains(ext)
+            ? ext : "mp4"
+        let digest = SHA256.hash(data: Data(clean.utf8))
+            .prefix(12)
+            .map { String(format: "%02x", $0) }
+            .joined()
+        return LocalStore.localURL("moment-cover-\(digest).\(safeExt)")
+    }
+
+    private nonisolated static func candidateURLs(for path: String) -> [URL] {
+        var out: [URL] = []
+        func add(_ url: URL?) {
+            guard let url, !out.contains(url) else { return }
+            out.append(url)
+        }
+        add(API.shared.assetURL(path))
+        let clean = path.split(separator: "?", maxSplits: 1)
+            .first.map(String.init) ?? path
+        guard let range = clean.range(of: "/uploads/") else {
+            return out
+        }
+        let relative = String(clean[range.lowerBound...])
+        let query = path.split(separator: "?", maxSplits: 1)
+            .dropFirst()
+            .first
+            .map(String.init)
+        func add(base: String, prefix: String = "") {
+            guard var components = URLComponents(string: base) else {
+                return
+            }
+            components.path = prefix + relative
+            components.query = query
+            components.fragment = nil
+            add(components.url)
+        }
+        add(base: API.publicIngressBase, prefix: API.publicIngressPath)
+        for base in API.directUploadBases + API.legacyMediaReadBases {
+            add(base: base)
+        }
+        return out
+    }
+
+    private nonisolated static func download(_ path: String) async -> URL? {
+        guard let destination = cacheURL(for: path) else { return nil }
+        let fm = FileManager.default
+        let directory = destination.deletingLastPathComponent()
+        let temporary = directory.appendingPathComponent(
+            ".moment-cover-\(UUID().uuidString).download"
+        )
+        do {
+            try fm.createDirectory(at: directory,
+                                   withIntermediateDirectories: true)
+        } catch {
+            return nil
+        }
+        defer { try? fm.removeItem(at: temporary) }
+        for candidate in candidateURLs(for: path) {
+            if Task.isCancelled { return nil }
+            try? fm.removeItem(at: temporary)
+            do {
+                try await API.shared.downloadAssetToDisk(
+                    candidate,
+                    destination: temporary
+                )
+                guard playable(temporary) else { continue }
+                if fm.fileExists(atPath: destination.path) {
+                    try fm.removeItem(at: destination)
+                }
+                try fm.moveItem(at: temporary, to: destination)
+                return destination
+            } catch {
+                continue
+            }
+        }
+        return nil
+    }
+}
+
 private struct MomentCoverVideoView: View {
-    let asset: AVURLAsset
+    let localURL: URL?
+    let remotePath: String?
+    let identity: String
     let active: Bool
     let playsAudio: Bool
     let poster: String
     let posterImage: UIImage?
+    @State private var asset: AVURLAsset?
     @State private var player: AVQueuePlayer?
     @State private var looper: AVPlayerLooper?
     @State private var videoReady = false
@@ -1651,27 +1786,8 @@ private struct MomentCoverVideoView: View {
                 .opacity(videoReady ? 0 : 1)
                 .allowsHitTesting(false)
         }
-        .task(id: asset.url.absoluteString) {
-            guard posterImage == nil else { return }
-            let generator = AVAssetImageGenerator(asset: asset)
-            generator.appliesPreferredTrackTransform = true
-            generator.maximumSize = CGSize(width: 1440, height: 2200)
-            generator.requestedTimeToleranceBefore = .positiveInfinity
-            generator.requestedTimeToleranceAfter = .positiveInfinity
-            guard let frame = try? await generator.image(
-                at: CMTime(seconds: 0.05, preferredTimescale: 600)
-            ).image else { return }
-            generatedPoster = UIImage(cgImage: frame)
-        }
-        .onAppear {
-            if active { startPlayback() }
-        }
-        .onChange(of: active) { value in
-            if value {
-                startPlayback()
-            } else {
-                releasePlayback()
-            }
+        .task(id: "\(identity)|\(active)") {
+            await preparePlayback()
         }
         .onChange(of: playsAudio) { value in
             player?.isMuted = !value
@@ -1708,30 +1824,70 @@ private struct MomentCoverVideoView: View {
         }
     }
 
-    private func startPlayback() {
-        if player?.currentItem?.status == .failed {
+    private func preparePlayback() async {
+        guard active else {
             releasePlayback()
+            return
         }
-        if player == nil {
-            let queue = AVQueuePlayer()
-            queue.isMuted = !playsAudio
-            queue.volume = 1
-            queue.automaticallyWaitsToMinimizeStalling = true
-            queue.actionAtItemEnd = .none
-            queue.allowsExternalPlayback = false
-            queue.preventsDisplaySleepDuringVideoPlayback = false
-            let item = AVPlayerItem(asset: asset)
-            item.preferredForwardBufferDuration = 1.5
-            looper = AVPlayerLooper(
-                player: queue,
-                templateItem: item
+        let resolved: URL?
+        if let localURL, Self.playable(localURL) {
+            resolved = localURL
+        } else if let remotePath, !remotePath.isEmpty {
+            resolved = await MomentCoverVideoCache.shared.localFile(
+                for: remotePath
             )
-            player = queue
+        } else {
+            resolved = nil
         }
-        if player?.currentItem?.status != .readyToPlay {
-            videoReady = false
+        guard !Task.isCancelled else { return }
+        guard let resolved else {
+            asset = nil
+            releasePlayback()
+            return
         }
-        player?.play()
+        let prepared = AVURLAsset(url: resolved)
+        asset = prepared
+        startPlayback(with: prepared)
+
+        guard posterImage == nil, generatedPoster == nil else { return }
+        let generator = AVAssetImageGenerator(asset: prepared)
+        generator.appliesPreferredTrackTransform = true
+        generator.maximumSize = CGSize(width: 1440, height: 2200)
+        generator.requestedTimeToleranceBefore = .positiveInfinity
+        generator.requestedTimeToleranceAfter = .positiveInfinity
+        guard !Task.isCancelled,
+              let frame = try? await generator.image(
+                  at: CMTime(seconds: 0.05, preferredTimescale: 600)
+              ).image,
+              !Task.isCancelled else { return }
+        generatedPoster = UIImage(cgImage: frame)
+    }
+
+    private func startPlayback(with prepared: AVURLAsset) {
+        if let player, player.currentItem?.status != .failed {
+            player.isMuted = !playsAudio
+            player.play()
+            return
+        }
+        releasePlayback()
+        let queue = AVQueuePlayer()
+        queue.isMuted = !playsAudio
+        queue.volume = 1
+        queue.automaticallyWaitsToMinimizeStalling = true
+        queue.actionAtItemEnd = .none
+        queue.allowsExternalPlayback = false
+        queue.preventsDisplaySleepDuringVideoPlayback = false
+        let item = AVPlayerItem(asset: prepared)
+        item.preferredForwardBufferDuration = 1.5
+        looper = AVPlayerLooper(
+            player: queue,
+            templateItem: item
+        )
+        player = queue
+        videoReady = false
+        // Start the exact queue instance we created; never depend on a
+        // SwiftUI @State write becoming readable in the same call stack.
+        queue.play()
     }
 
     private func releasePlayback() {
@@ -1741,6 +1897,16 @@ private struct MomentCoverVideoView: View {
         player?.removeAllItems()
         player = nil
         videoReady = false
+    }
+
+    private static func playable(_ url: URL) -> Bool {
+        guard url.isFileURL,
+              FileManager.default.fileExists(atPath: url.path),
+              let values = try? url.resourceValues(forKeys: [.fileSizeKey]),
+              (values.fileSize ?? 0) > 0 else {
+            return false
+        }
+        return true
     }
 }
 
@@ -2739,6 +2905,7 @@ struct MomentsView: View {
     @State private var coverVideoOverride = ""
     @State private var coverVideoProgress = 0.0
     @State private var coverMutationGeneration = 0
+    @State private var momentCoverPlaybackRevision = 0
 
     @State private var coverPullBox = MomentCoverPullBox()
     @State private var composerPick = false
@@ -2859,26 +3026,45 @@ struct MomentsView: View {
         return owner?.momentCoverVideo ?? ""
     }
 
-    private var coverVideoAsset: AVURLAsset? {
-        if let coverVideoURL, FileManager.default.fileExists(atPath: coverVideoURL.path) {
-            return AVURLAsset(url: coverVideoURL)
+    private var coverVideoLocalURL: URL? {
+        if let coverVideoURL,
+           Self.playableCoverVideo(coverVideoURL) {
+            return coverVideoURL
         }
         let value = coverVideo.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !value.isEmpty else { return nil }
-        if FileManager.default.fileExists(atPath: value) {
-            return AVURLAsset(url: URL(fileURLWithPath: value))
+        guard !value.isEmpty,
+              !value.hasPrefix("http://"),
+              !value.hasPrefix("https://") else {
+            return nil
         }
-        return API.shared.streamingAsset(value)
+        let local = URL(fileURLWithPath: value)
+        return Self.playableCoverVideo(local) ? local : nil
+    }
+
+    private var coverVideoRemotePath: String? {
+        guard coverVideoLocalURL == nil else { return nil }
+        let value = coverVideo.trimmingCharacters(in: .whitespacesAndNewlines)
+        return value.isEmpty ? nil : value
     }
 
     private var coverVideoIdentity: String {
-        if let coverVideoURL,
-           FileManager.default.fileExists(atPath: coverVideoURL.path) {
-            return "file:" + coverVideoURL.path
+        if let local = coverVideoLocalURL {
+            return "file:" + local.path
         }
-        let remote = owner?.momentCoverVideo ?? ""
-        if !remote.isEmpty { return "remote:" + remote }
-        return coverVideo
+        if let remote = coverVideoRemotePath {
+            return "remote:" + remote
+        }
+        return ""
+    }
+
+    private static func playableCoverVideo(_ url: URL) -> Bool {
+        guard url.isFileURL,
+              FileManager.default.fileExists(atPath: url.path),
+              let values = try? url.resourceValues(forKeys: [.fileSizeKey]),
+              (values.fileSize ?? 0) > 0 else {
+            return false
+        }
+        return true
     }
 
     private var signature: String? {
@@ -3062,6 +3248,7 @@ struct MomentsView: View {
             }
         }
         .onDisappear {
+            momentCoverPlaybackRevision &+= 1
             nearbyLocator.stop()
             flushMomentFeedback()
             PushCenter.setMomentsLandscape(
@@ -3681,9 +3868,13 @@ struct MomentsView: View {
         width: CGFloat,
         height: CGFloat
     ) -> some View {
-        if let coverAsset = coverVideoAsset {
+        let localCover = coverVideoLocalURL
+        let remoteCover = coverVideoRemotePath
+        if localCover != nil || remoteCover != nil {
             MomentCoverVideoView(
-                asset: coverAsset,
+                localURL: localCover,
+                remotePath: remoteCover,
+                identity: coverVideoIdentity,
                 active: scenePhase == .active,
                 playsAudio: coverLocked,
                 poster: cover,
@@ -3691,7 +3882,10 @@ struct MomentsView: View {
             )
             .frame(width: width, height: height)
             .clipped()
-            .id("landscape-cover-video-\(coverVideoIdentity)")
+            .id(
+                "landscape-cover-video-\(coverVideoIdentity)-"
+                    + "\(momentCoverPlaybackRevision)"
+            )
         } else if let coverPreview {
             Image(uiImage: coverPreview)
                 .resizable()
@@ -4107,10 +4301,14 @@ struct MomentsView: View {
 
     private func coverView(_ extra: CGFloat) -> some View {
         let visualHeight = L.coverH + extra
+        let localCover = coverVideoLocalURL
+        let remoteCover = coverVideoRemotePath
         return ZStack(alignment: .top) {
-            if let coverAsset = coverVideoAsset {
+            if localCover != nil || remoteCover != nil {
                 MomentCoverVideoView(
-                    asset: coverAsset,
+                    localURL: localCover,
+                    remotePath: remoteCover,
+                    identity: coverVideoIdentity,
                     active: scenePhase == .active && !solid,
                     playsAudio: coverLocked,
                     poster: cover,
@@ -4118,7 +4316,10 @@ struct MomentsView: View {
                 )
                 .frame(width: max(1, L.width), height: visualHeight)
                 .clipped()
-                .id("cover-video-\(coverVideoIdentity)")
+                .id(
+                    "cover-video-\(coverVideoIdentity)-"
+                        + "\(momentCoverPlaybackRevision)"
+                )
             } else if let coverPreview {
                 Image(uiImage: coverPreview)
                     .resizable()
@@ -6241,7 +6442,11 @@ struct MomentsView: View {
         pulling = true
         Task { @MainActor in
             let finished = await withPullTimeout(seconds: 6) {
-                if self.coverEditable { self.app.me = try? await API.shared.me() }
+                if self.coverEditable,
+                   let loaded = try? await API.shared.me(),
+                   let fresh = loaded {
+                    self.app.me = fresh
+                }
                 await self.reload()
             }
             if !finished {
@@ -6249,6 +6454,7 @@ struct MomentsView: View {
             }
             pullY = 0
             pulling = false
+            momentCoverPlaybackRevision &+= 1
         }
     }
 
@@ -7182,11 +7388,23 @@ struct MomentsView: View {
             app.me = me
         }
         Task {
-            var uploadURL = url
+            let staged = await stageCoverVideo(url)
+            if generation == coverMutationGeneration,
+               let staged {
+                coverVideoURL = staged
+                coverVideoOverride = staged.path
+                setCoverVideoOverride(staged.path)
+                momentCoverPlaybackRevision &+= 1
+                if var me = app.me {
+                    me.momentCoverVideo = staged.path
+                    app.me = me
+                }
+            }
+            var uploadURL = staged ?? url
             var uploadStart = 0.01
             var compressedURL: URL?
-            if await MediaTool.needsCompress(url),
-               let compressed = await MediaTool.compress(url, onProgress: { value in
+            if await MediaTool.needsCompress(uploadURL),
+               let compressed = await MediaTool.compress(uploadURL, onProgress: { value in
                    DispatchQueue.main.async {
                        coverVideoProgress = max(0.01, min(0.34, value * 0.34))
                    }
@@ -7238,7 +7456,7 @@ struct MomentsView: View {
             coverVideoProgress = 0
 
             guard generation == coverMutationGeneration else { return }
-            if let frame = await MediaTool.firstFrame(url),
+            if let frame = await MediaTool.firstFrame(staged ?? url),
                generation == coverMutationGeneration,
                let cover = try? await API.shared.uploadCover(image: frame) {
                 guard generation == coverMutationGeneration else { return }
@@ -7276,6 +7494,56 @@ struct MomentsView: View {
     private func clearCoverVideoOverride() {
         coverVideoOverride = ""
         UserDefaults.standard.removeObject(forKey: coverVideoOverrideKey)
+    }
+
+    private func stageCoverVideo(_ source: URL) async -> URL? {
+        guard source.isFileURL else { return nil }
+        return await Task.detached(priority: .userInitiated) {
+            let ext = source.pathExtension.isEmpty
+                ? "mov" : source.pathExtension.lowercased()
+            let name = "moment-cover-local-"
+                + UUID().uuidString.lowercased()
+                + "." + ext
+            guard let destination = LocalStore.localURL(name) else {
+                return nil
+            }
+            let fm = FileManager.default
+            let directory = destination.deletingLastPathComponent()
+            let partial = directory.appendingPathComponent(
+                ".staging-\(UUID().uuidString)-\(name)"
+            )
+            let accessing = source.startAccessingSecurityScopedResource()
+            defer {
+                if accessing {
+                    source.stopAccessingSecurityScopedResource()
+                }
+                try? fm.removeItem(at: partial)
+            }
+            do {
+                try fm.createDirectory(
+                    at: directory,
+                    withIntermediateDirectories: true
+                )
+                try fm.copyItem(at: source, to: partial)
+                if fm.fileExists(atPath: destination.path) {
+                    try fm.removeItem(at: destination)
+                }
+                try fm.moveItem(at: partial, to: destination)
+                return destination
+            } catch {
+                guard let data = try? Data(
+                    contentsOf: source,
+                    options: .mappedIfSafe
+                ), !data.isEmpty,
+                      (try? data.write(
+                          to: destination,
+                          options: .atomic
+                      )) != nil else {
+                    return nil
+                }
+                return destination
+            }
+        }.value
     }
 
     private func setCoverOverride(_ path: String) {

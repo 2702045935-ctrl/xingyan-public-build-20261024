@@ -120,6 +120,124 @@ private final class ChatRefreshControl: UIRefreshControl {
     }
 }
 
+/// Dark conversation lists use a quiet cold-platinum capsule instead of the
+/// system's coarse white indicator. Light mode keeps the stock UIKit bar.
+private final class NativeChatScrollIndicatorView: UIView {
+    private let gradientLayer = CAGradientLayer()
+    private var hideWorkItem: DispatchWorkItem?
+    private var wantsVisible = false
+    private var visible = false
+    private var dark = false
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        isOpaque = false
+        backgroundColor = .clear
+        isHidden = true
+        alpha = 0
+        layer.zPosition = 10_000
+        layer.masksToBounds = false
+        layer.shadowColor = UIColor.black.cgColor
+        layer.shadowOpacity = 0.32
+        layer.shadowRadius = 1.6
+        layer.shadowOffset = CGSize(width: 0, height: 0.8)
+        gradientLayer.startPoint = CGPoint(x: 0.5, y: 0)
+        gradientLayer.endPoint = CGPoint(x: 0.5, y: 1)
+        gradientLayer.colors = [
+            UIColor(red: 0.84, green: 0.87, blue: 0.93, alpha: 0.66).cgColor,
+            UIColor(red: 0.67, green: 0.71, blue: 0.78, alpha: 0.54).cgColor,
+            UIColor(red: 0.53, green: 0.57, blue: 0.64, alpha: 0.44).cgColor
+        ]
+        gradientLayer.cornerRadius = 1.7
+        gradientLayer.masksToBounds = true
+        layer.addSublayer(gradientLayer)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        gradientLayer.frame = bounds
+        gradientLayer.cornerRadius = bounds.width / 2
+        CATransaction.commit()
+    }
+
+    func setDark(_ dark: Bool) {
+        self.dark = dark
+        if !dark {
+            hideImmediately()
+        }
+    }
+
+    func reveal() {
+        guard dark else { return }
+        hideWorkItem?.cancel()
+        hideWorkItem = nil
+        wantsVisible = true
+        isHidden = false
+        visible = true
+        layer.removeAllAnimations()
+        guard alpha < 0.99 else {
+            alpha = 1
+            return
+        }
+        alpha = 0
+        UIView.animate(
+            withDuration: 0.12,
+            delay: 0,
+            options: [.beginFromCurrentState, .allowUserInteraction]
+        ) {
+            self.alpha = 1
+        }
+    }
+
+    func fadeOut(after delay: TimeInterval = 0.46) {
+        guard dark else {
+            hideImmediately()
+            return
+        }
+        hideWorkItem?.cancel()
+        wantsVisible = false
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            UIView.animate(
+                withDuration: 0.24,
+                delay: 0,
+                options: [.beginFromCurrentState, .allowUserInteraction]
+            ) {
+                self.alpha = 0
+            } completion: { _ in
+                if self.wantsVisible {
+                    self.alpha = 1
+                    self.visible = true
+                    self.isHidden = false
+                } else {
+                    self.visible = false
+                    self.isHidden = true
+                }
+            }
+        }
+        hideWorkItem = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+    }
+
+    func hideImmediately() {
+        hideWorkItem?.cancel()
+        hideWorkItem = nil
+        wantsVisible = false
+        visible = false
+        layer.removeAllAnimations()
+        alpha = 0
+        isHidden = true
+    }
+}
+
 final class NativeChatListScrollRegistry {
     static let shared = NativeChatListScrollRegistry()
     weak var chats: UIScrollView?
@@ -217,7 +335,8 @@ where Item.ID: Hashable {
         table.alwaysBounceVertical = false
         table.bounces = false
         table.alwaysBounceHorizontal = false
-        table.showsVerticalScrollIndicator = true
+        table.showsVerticalScrollIndicator = !dark
+        table.indicatorStyle = dark ? .white : .black
         table.contentInsetAdjustmentBehavior = .never
         table.keyboardDismissMode = .interactive
         table.scrollsToTop = true
@@ -275,6 +394,10 @@ where Item.ID: Hashable {
         }
         context.coordinator.dataSource = dataSource
         context.coordinator.table = table
+        let scrollIndicator = NativeChatScrollIndicatorView()
+        scrollIndicator.setDark(dark)
+        table.addSubview(scrollIndicator)
+        context.coordinator.scrollIndicator = scrollIndicator
         context.coordinator.itemsRevision = revision
         context.coordinator.apply(items, animated: false)
         return controller
@@ -288,6 +411,9 @@ where Item.ID: Hashable {
         context.coordinator.allowsContextMenu = allowsContextMenu
         context.coordinator.registersScroll = registersScroll
         controller.tableView.overrideUserInterfaceStyle = dark ? .dark : .light
+        controller.tableView.showsVerticalScrollIndicator = !dark
+        controller.tableView.indicatorStyle = dark ? .white : .black
+        context.coordinator.scrollIndicator?.setDark(dark)
         if context.coordinator.dark != dark {
             context.coordinator.dark = dark
             UIView.performWithoutAnimation {
@@ -335,6 +461,7 @@ where Item.ID: Hashable {
         var allowsContextMenu: Bool
         var registersScroll: Bool
         weak var table: UITableView?
+        var scrollIndicator: NativeChatScrollIndicatorView?
         var dataSource: UITableViewDiffableDataSource<Int, Item.ID>?
         private var order: [Item.ID] = []
         private var lastZone = -1
@@ -860,6 +987,10 @@ where Item.ID: Hashable {
 
         func scrollViewDidScroll(_ scrollView: UIScrollView) {
             updateBouncePolicy(for: scrollView)
+            updateScrollIndicator(
+                in: scrollView,
+                reveal: scrollView.isDragging || scrollView.isDecelerating
+            )
             let y = scrollView.contentOffset.y
             let pullDistance = max(
                 0,
@@ -944,8 +1075,67 @@ where Item.ID: Hashable {
             }
         }
 
+        private func updateScrollIndicator(in scrollView: UIScrollView,
+                                           reveal: Bool) {
+            guard let indicator = scrollIndicator else { return }
+            guard dark else {
+                indicator.hideImmediately()
+                return
+            }
+            let insets = scrollView.adjustedContentInset
+            let visibleHeight = scrollView.bounds.height
+                - insets.top
+                - insets.bottom
+            let minimumY = -insets.top
+            let maximumY = max(
+                minimumY,
+                scrollView.contentSize.height
+                    - scrollView.bounds.height
+                    + insets.bottom
+            )
+            let scrollable = maximumY - minimumY
+            guard visibleHeight > 1, scrollable > 0.5 else {
+                indicator.hideImmediately()
+                return
+            }
+            let width: CGFloat = 3.4
+            let trackInset: CGFloat = 8
+            let trackHeight = max(1, visibleHeight - trackInset * 2)
+            let thumbHeight = max(
+                34,
+                min(
+                    trackHeight,
+                    trackHeight * visibleHeight
+                        / max(visibleHeight, scrollView.contentSize.height)
+                )
+            )
+            let progress = min(
+                1,
+                max(0, (scrollView.contentOffset.y - minimumY) / scrollable)
+            )
+            let x = scrollView.contentOffset.x
+                + scrollView.bounds.width
+                - insets.right
+                - 4
+                - width
+            let y = scrollView.contentOffset.y
+                + insets.top
+                + trackInset
+                + progress * (trackHeight - thumbHeight)
+            indicator.frame = CGRect(
+                x: x,
+                y: y,
+                width: width,
+                height: thumbHeight
+            )
+            if reveal {
+                indicator.reveal()
+            }
+        }
+
         func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
             updateBouncePolicy(for: scrollView)
+            updateScrollIndicator(in: scrollView, reveal: true)
             lastReportedTopState = scrollView.contentOffset.y > 8 ? 1 : 0
             // A no-op end request can leave this latch set when the caller is
             // processing a stale SwiftUI snapshot. Every new physical gesture
@@ -959,6 +1149,7 @@ where Item.ID: Hashable {
         func scrollViewDidEndDragging(_ scrollView: UIScrollView,
                                       willDecelerate decelerate: Bool) {
             if !decelerate {
+                scrollIndicator?.fadeOut()
                 endRequestInFlight = false
                 startRequestInFlight = false
                 DispatchQueue.main.async { [weak self] in
@@ -968,6 +1159,7 @@ where Item.ID: Hashable {
         }
 
         func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
+            scrollIndicator?.fadeOut()
             endRequestInFlight = false
             startRequestInFlight = false
             DispatchQueue.main.async { [weak self] in

@@ -66,8 +66,10 @@ require(
     "and only a local video override may outrank the server URL",
 )
 require(
-    "if await MediaTool.needsCompress(url)" in video_block
-    and "let compressed = await MediaTool.compress(url" in video_block
+    "let staged = await stageCoverVideo(url)" in video_block
+    and "var uploadURL = staged ?? url" in video_block
+    and "if await MediaTool.needsCompress(uploadURL)" in video_block
+    and "let compressed = await MediaTool.compress(uploadURL" in video_block
     and "uploadStart + value * (0.99 - uploadStart)" in video_block
     and 'app.show((error as? APIError)?.errorDescription' in change_block
     and "image.resizedJPEG(maxSide: 1280, quality: 0.76)" in API

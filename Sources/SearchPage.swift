@@ -81,6 +81,23 @@ private func searchTextContains(_ text: String, query: String) -> Bool {
     return text.contains(query)
 }
 
+private final class SearchWorkToken: @unchecked Sendable {
+    private let lock = NSLock()
+    private var cancelled = false
+
+    var isCancelled: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return cancelled
+    }
+
+    func cancel() {
+        lock.lock()
+        cancelled = true
+        lock.unlock()
+    }
+}
+
 private struct SearchVoiceEyes: View {
     let active: Bool
     let cancel: Bool
@@ -279,6 +296,9 @@ struct SearchPage: View {
     @State private var localSearchResults = SearchLocalResults()
     @State private var localIndexTask: Task<Void, Never>?
     @State private var localSearchTask: Task<Void, Never>?
+    @State private var focusTask: Task<Void, Never>?
+    @State private var localIndexToken = SearchWorkToken()
+    @State private var localSearchToken = SearchWorkToken()
     @State private var pickedUser: User?
     @State private var showMoments = false
     @State private var showChannels = false
@@ -450,6 +470,15 @@ struct SearchPage: View {
         private let recentDates: [String: Date]
         let knownContactIDs: Set<String>
         let knownGroupIDs: Set<String>
+        private static let empty = SearchLocalIndex(
+            chats: [],
+            contacts: [],
+            moments: [],
+            officials: [],
+            recentDates: [:],
+            knownContactIDs: [],
+            knownGroupIDs: []
+        )
 
         static func build(
             chats sourceChats: [Chat],
@@ -458,32 +487,42 @@ struct SearchPage: View {
             me: User?,
             directory: [OfficialAccountState],
             fallbackChatTitle: String,
-            officialLabels: [String]
+            officialLabels: [String],
+            isCancelled: () -> Bool = { false }
         ) -> SearchLocalIndex {
+            if isCancelled() { return .empty }
             var lookup: [String: User] = [:]
-            for user in sourceContacts {
+            for (index, user) in sourceContacts.enumerated() {
+                if index & 63 == 0, isCancelled() { return .empty }
                 lookup[user.id] = user
             }
             if let me {
                 lookup[me.id] = me
             }
-            for chat in sourceChats {
+            for (index, chat) in sourceChats.enumerated() {
+                if index & 63 == 0, isCancelled() { return .empty }
                 for id in chat.memberIds ?? [] where lookup[id] == nil {
                     if let user = UserProfileDirectory.shared.profile(id: id) {
                         lookup[id] = user
                     }
                 }
             }
+            if isCancelled() { return .empty }
             var normalizedUserFields: [String: [String]] = [:]
             normalizedUserFields.reserveCapacity(lookup.count)
             for (id, user) in lookup {
+                if isCancelled() { return .empty }
                 normalizedUserFields[id] = searchNormalizedFields(
                     Self.contactFields(user)
                 )
             }
             let meId = me?.id ?? ""
 
-            let chatEntries: [ChatEntry] = sourceChats.map { chat in
+            if isCancelled() { return .empty }
+            var chatEntries: [ChatEntry] = []
+            chatEntries.reserveCapacity(sourceChats.count)
+            for (index, chat) in sourceChats.enumerated() {
+                if index & 31 == 0, isCancelled() { return .empty }
                 let title: String
                 if let value = chat.title, !value.isEmpty {
                     title = value
@@ -523,19 +562,26 @@ struct SearchPage: View {
                     || chat.botRank != nil
                     || !(chat.oaId ?? "").isEmpty
                     || chat.oaDigest == true
-                return ChatEntry(
-                    chat: chat,
-                    fields: normalizedFields,
-                    titleScore: searchNormalize(title),
-                    previewScore: searchNormalize(
-                        chat.lastMessage?.preview ?? ""
-                    ),
-                    isGroup: isGroup,
-                    isAssistant: isAssistant
+                chatEntries.append(
+                    ChatEntry(
+                        chat: chat,
+                        fields: normalizedFields,
+                        titleScore: searchNormalize(title),
+                        previewScore: searchNormalize(
+                            chat.lastMessage?.preview ?? ""
+                        ),
+                        isGroup: isGroup,
+                        isAssistant: isAssistant
+                    )
                 )
             }
+            if isCancelled() { return .empty }
 
-            let contactEntries: [ContactEntry] = sourceContacts.map { user in
+            if isCancelled() { return .empty }
+            var contactEntries: [ContactEntry] = []
+            contactEntries.reserveCapacity(sourceContacts.count)
+            for (index, user) in sourceContacts.enumerated() {
+                if index & 31 == 0, isCancelled() { return .empty }
                 var scoreValues = [
                     user.name,
                     user.remark ?? "",
@@ -548,18 +594,25 @@ struct SearchPage: View {
                 scoreValues.append(
                     contentsOf: searchPinyinVariants(user.remark ?? "")
                 )
-                return ContactEntry(
-                    user: user,
-                    fields: normalizedUserFields[user.id] ?? [],
-                    scoreFields: searchNormalizedFields(scoreValues),
-                    source: (user.source ?? "").trimmingCharacters(
-                        in: .whitespacesAndNewlines
+                contactEntries.append(
+                    ContactEntry(
+                        user: user,
+                        fields: normalizedUserFields[user.id] ?? [],
+                        scoreFields: searchNormalizedFields(scoreValues),
+                        source: (user.source ?? "").trimmingCharacters(
+                            in: .whitespacesAndNewlines
+                        )
                     )
                 )
             }
+            if isCancelled() { return .empty }
 
+            if isCancelled() { return .empty }
             let meName = me?.name
-            let momentEntries: [MomentEntry] = sourceMoments.map { moment in
+            var momentEntries: [MomentEntry] = []
+            momentEntries.reserveCapacity(min(sourceMoments.count, 512))
+            for (index, moment) in sourceMoments.enumerated() {
+                if index & 63 == 0, isCancelled() { return .empty }
                 let authorName = moment.author?.name
                     ?? (moment.mine == true ? meName : nil)
                 let fields = [
@@ -569,7 +622,7 @@ struct SearchPage: View {
                     moment.location ?? "",
                     searchInitial(moment.author?.name ?? "")
                 ]
-                return MomentEntry(
+                momentEntries.append(MomentEntry(
                     moment: moment,
                     fields: searchNormalizedFields(fields),
                     post: SearchAllData.Post(
@@ -579,20 +632,28 @@ struct SearchPage: View {
                         images: moment.images,
                         createdAt: moment.createdAt
                     )
-                )
+                ))
             }
+            if isCancelled() { return .empty }
 
-            let officialEntries: [OfficialEntry] = directory.map { account in
+            if isCancelled() { return .empty }
+            var officialEntries: [OfficialEntry] = []
+            officialEntries.reserveCapacity(directory.count)
+            for (index, account) in directory.enumerated() {
+                if index & 31 == 0, isCancelled() { return .empty }
                 let fields = [
                     account.title,
                     account.subtitle,
                     account.kind.rawValue
                 ] + officialLabels
-                return OfficialEntry(
-                    account: account,
-                    fields: searchNormalizedFields(fields)
+                officialEntries.append(
+                    OfficialEntry(
+                        account: account,
+                        fields: searchNormalizedFields(fields)
+                    )
                 )
             }
+            if isCancelled() { return .empty }
 
             var recent: [String: Date] = [:]
             for chat in sourceChats
@@ -606,6 +667,7 @@ struct SearchPage: View {
                     recent[memberId] = date
                 }
             }
+            if isCancelled() { return .empty }
 
             return SearchLocalIndex(
                 chats: chatEntries,
@@ -627,11 +689,13 @@ struct SearchPage: View {
             selectedTag: String,
             selectedSource: String,
             addedWindow: ContactAddedWindow,
-            recentWindow: ContactRecentChatWindow
+            recentWindow: ContactRecentChatWindow,
+            isCancelled: () -> Bool = { false }
         ) -> SearchLocalResults {
             var output = SearchLocalResults()
             let tokens = searchTokens(query)
             guard !tokens.isEmpty else { return output }
+            if isCancelled() { return output }
             let normalizedQuery = searchNormalize(query)
 
             if !contactsOnly {
@@ -640,7 +704,8 @@ struct SearchPage: View {
                     || scope == "groups"
                 if includeChats {
                     let ranked = chats.filter {
-                        searchFieldsContain($0.fields, tokens: tokens)
+                        !isCancelled()
+                            && searchFieldsContain($0.fields, tokens: tokens)
                     }.map { entry -> (ChatEntry, Int) in
                         let score: Int
                         if entry.titleScore == normalizedQuery {
@@ -659,6 +724,7 @@ struct SearchPage: View {
                         if left.1 != right.1 { return left.1 > right.1 }
                         return left.0.chat.id < right.0.chat.id
                     }.map { $0.0 }
+                    if isCancelled() { return output }
 
                     if scope == "all" || scope == "messages" {
                         output.directChats = ranked.filter {
@@ -674,10 +740,12 @@ struct SearchPage: View {
                     }
                 }
             }
+            if isCancelled() { return output }
 
             if contactsOnly || scope == "all" || scope == "people" {
                 let rankedContacts = contacts.filter {
-                    searchFieldsContain($0.fields, tokens: tokens)
+                    !isCancelled()
+                        && searchFieldsContain($0.fields, tokens: tokens)
                 }.map { entry -> (ContactEntry, Int) in
                     var score = 30
                     for (index, value) in entry.scoreFields.enumerated() {
@@ -698,6 +766,7 @@ struct SearchPage: View {
                     if left.1 != right.1 { return left.1 > right.1 }
                     return left.0.user.id < right.0.user.id
                 }.map { $0.0 }
+                if isCancelled() { return output }
 
                 let filtered = rankedContacts.filter { entry in
                     guard contactsOnly else { return true }
@@ -724,17 +793,28 @@ struct SearchPage: View {
                 output.contacts = filtered.prefix(Self.resultLimit)
                     .map(\.user)
             }
+            if isCancelled() { return output }
 
             if !contactsOnly && (scope == "all" || scope == "official") {
                 output.officialAccounts = officials.filter {
-                    searchFieldsContain($0.fields, tokens: tokens)
+                    !isCancelled()
+                        && searchFieldsContain($0.fields, tokens: tokens)
                 }.prefix(Self.resultLimit).map(\.account)
             }
+            if isCancelled() { return output }
 
             if !contactsOnly && (scope == "all" || scope == "moments") {
-                output.localMoments = moments.filter {
-                    searchFieldsContain($0.fields, tokens: tokens)
-                }.prefix(Self.resultLimit).map(\.post)
+                var momentHits: [SearchAllData.Post] = []
+                for entry in moments {
+                    if isCancelled() { return output }
+                    if searchFieldsContain(entry.fields, tokens: tokens) {
+                        momentHits.append(entry.post)
+                        if momentHits.count >= Self.resultLimit {
+                            break
+                        }
+                    }
+                }
+                output.localMoments = momentHits
             }
             return output
         }
@@ -965,8 +1045,8 @@ struct SearchPage: View {
         }
         .onAppear {
             if contactsOnly { scope = "people" }
-            focused = true
             history = SearchHistory.all
+            scheduleInitialFocus()
         }
         .onChange(of: q) { _ in
             scheduleLocalSearch()
@@ -980,9 +1060,13 @@ struct SearchPage: View {
             scheduleLocalSearch()
         }
         .task {
-            rebuildLocalSearchIndex()
             if !contactsOnly {
+                let initialAccountCount = officialAccounts.accounts.count
+                rebuildLocalSearchIndex()
                 await officialAccounts.refreshIfNeeded()
+                if officialAccounts.accounts.count != initialAccountCount {
+                    rebuildLocalSearchIndex()
+                }
                 if showsDiscovery {
                     await loadHot()
                 }
@@ -992,8 +1076,8 @@ struct SearchPage: View {
                 }
                 await loadContactFilterOptions()
                 contactRecentDates = contactRecentChatDates()
+                rebuildLocalSearchIndex()
             }
-            rebuildLocalSearchIndex()
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { notice in
             guard let frame = notice.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
@@ -1013,9 +1097,13 @@ struct SearchPage: View {
             beginInputMethodTransition()
         }
         .onDisappear {
+            focusTask?.cancel()
+            focusTask = nil
             searchTask?.cancel()
             localSearchTask?.cancel()
             localIndexTask?.cancel()
+            localIndexToken.cancel()
+            localSearchToken.cancel()
             dictation.stop()
             voiceHolding = false
             voiceCancel = false
@@ -3061,9 +3149,12 @@ struct SearchPage: View {
 
     private func rebuildLocalSearchIndex() {
         localIndexTask?.cancel()
+        localIndexToken.cancel()
+        let token = SearchWorkToken()
+        localIndexToken = token
         localIndexTask = Task { @MainActor in
             try? await Task.sleep(nanoseconds: 30_000_000)
-            if Task.isCancelled { return }
+            if Task.isCancelled || token.isCancelled { return }
             let chatSnapshot = app.chats
             let contactSnapshot = app.contacts
             let momentSnapshot = app.moments
@@ -3086,10 +3177,11 @@ struct SearchPage: View {
                     me: meSnapshot,
                     directory: directory,
                     fallbackChatTitle: fallbackTitle,
-                    officialLabels: officialLabels
+                    officialLabels: officialLabels,
+                    isCancelled: { token.isCancelled }
                 )
             }.value
-            if Task.isCancelled { return }
+            if Task.isCancelled || token.isCancelled { return }
             localIndex = built
             scheduleLocalSearch()
         }
@@ -3097,6 +3189,7 @@ struct SearchPage: View {
 
     private func scheduleLocalSearch() {
         localSearchTask?.cancel()
+        localSearchToken.cancel()
         localSearchTask = nil
         guard !key.isEmpty else {
             localSearchResults = SearchLocalResults()
@@ -3112,9 +3205,11 @@ struct SearchPage: View {
         let source = selectedContactSource
         let added = contactAddedWindow
         let recent = contactRecentWindow
+        let token = SearchWorkToken()
+        localSearchToken = token
         localSearchTask = Task {
             try? await Task.sleep(nanoseconds: 45_000_000)
-            if Task.isCancelled { return }
+            if Task.isCancelled || token.isCancelled { return }
             let next = await Task.detached(priority: .userInitiated) {
                 index.results(
                     query: query,
@@ -3123,14 +3218,27 @@ struct SearchPage: View {
                     selectedTag: tag,
                     selectedSource: source,
                     addedWindow: added,
-                    recentWindow: recent
+                    recentWindow: recent,
+                    isCancelled: { token.isCancelled }
                 )
             }.value
-            if Task.isCancelled { return }
+            if Task.isCancelled || token.isCancelled { return }
             await MainActor.run {
-                guard query == key,
+                guard !token.isCancelled,
+                      query == key,
                       selectedScope == effectiveScope else { return }
                 localSearchResults = next
+            }
+        }
+    }
+
+    private func scheduleInitialFocus() {
+        focusTask?.cancel()
+        focusTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 90_000_000)
+            guard !Task.isCancelled else { return }
+            if !focused {
+                focused = true
             }
         }
     }

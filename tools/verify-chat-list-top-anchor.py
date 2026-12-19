@@ -35,8 +35,16 @@ require(
     "refreshes visible rows in place without moving the list",
 )
 require(
-    "table.showsVerticalScrollIndicator = true" in NATIVE,
-    "the native conversation list must show its system scroll indicator while scrolling",
+    "table.showsVerticalScrollIndicator = !dark" in NATIVE
+    and "table.indicatorStyle = dark ? .white : .black" in NATIVE
+    and "private final class NativeChatScrollIndicatorView: UIView" in NATIVE
+    and "CAGradientLayer()" in NATIVE
+    and "UIColor(red: 0.84, green: 0.87, blue: 0.93, alpha: 0.66)" in NATIVE
+    and "indicator.reveal()" in NATIVE
+    and "scrollIndicator?.fadeOut()" in NATIVE
+    and "isUserInteractionEnabled = false" in NATIVE,
+    "light conversation lists must keep the system indicator while dark "
+    "mode uses a quiet cold-platinum capsule that follows the viewport",
 )
 require(
     '.id("\\(app.me?.id ?? "")-\\(chatFilter)")' in CHATS,
