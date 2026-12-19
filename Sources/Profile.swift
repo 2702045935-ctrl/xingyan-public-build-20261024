@@ -3153,7 +3153,7 @@ private struct GroupCreationAvatar: View {
 
     var body: some View {
         GeometryReader { geo in
-            let gap: CGFloat = 1.5
+            let gap = GroupMosaicGeometry.tileGap(for: size)
             let halfW = (geo.size.width - gap) / 2
             let halfH = (geo.size.height - gap) / 2
             if users.count <= 1 {
@@ -3167,12 +3167,10 @@ private struct GroupCreationAvatar: View {
                 ZStack(alignment: .topLeading) {
                     ForEach(Array(frames.enumerated()), id: \.offset) {
                         index, frame in
-                        let corner = min(
-                            size >= 60 ? 4.2 : 3.2,
-                            max(
-                                1.2,
-                                min(frame.width, frame.height) * 0.14
-                            )
+                        let corner = GroupMosaicGeometry.tileCornerRadius(
+                            for: frame,
+                            avatarSide: size,
+                            count: users.count
                         )
                         tile(
                             index,

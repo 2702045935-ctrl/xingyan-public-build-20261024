@@ -2167,10 +2167,22 @@ private struct AvatarSystemEdge: View {
 
     var body: some View {
         shape.stroke(
-            scheme == .dark
-                ? Color.white.opacity(0.09)
-                : Color.black.opacity(0.10),
-            lineWidth: 0.5
+            LinearGradient(
+                colors: scheme == .dark
+                    ? [
+                        Color.white.opacity(0.18),
+                        Color.white.opacity(0.035),
+                        Color.black.opacity(0.32)
+                    ]
+                    : [
+                        Color.white.opacity(0.62),
+                        Color.black.opacity(0.015),
+                        Color.black.opacity(0.13)
+                    ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            ),
+            lineWidth: 0.65
         )
     }
 }
@@ -2184,11 +2196,12 @@ struct AvatarSphereFinish: View {
         GeometryReader { geo in
             let side = min(geo.size.width, geo.size.height)
             let gain = max(0, min(1.8, intensity))
+            let compactScale: Double = side <= 52 ? 0.68 : (side < 64 ? 0.82 : 1)
             let light: (Double) -> Double = { value in
-                min(0.58, value * Double(gain))
+                min(0.58, value * Double(gain) * compactScale)
             }
             let shade: (Double) -> Double = { value in
-                min(0.42, value * Double(gain))
+                min(0.42, value * Double(gain) * compactScale)
             }
             ZStack {
                 shape.fill(
@@ -2259,6 +2272,29 @@ enum GroupMosaicGeometry {
 
     static func previewCount(_ memberCount: Int) -> Int {
         max(1, min(previewMemberLimit, memberCount))
+    }
+
+    static func tileGap(for avatarSide: CGFloat) -> CGFloat {
+        if avatarSide >= 76 { return 3 }
+        if avatarSide >= 60 { return 2.2 }
+        return 1.35
+    }
+
+    static func tileCornerRadius(
+        for frame: CGRect,
+        avatarSide: CGFloat,
+        count: Int
+    ) -> CGFloat {
+        guard count > 1 else { return 0 }
+        let shortSide = min(frame.width, frame.height)
+        let preferred: CGFloat = avatarSide >= 76
+            ? 5.2
+            : (avatarSide >= 60 ? 4.2 : 2.6)
+        return min(preferred, max(1.4, shortSide * 0.16))
+    }
+
+    static func overflowFontSize(for avatarSide: CGFloat) -> CGFloat {
+        max(7.2, min(12, avatarSide * 0.15))
     }
 
     static func overflowText(for memberCount: Int) -> String {
@@ -2498,7 +2534,7 @@ struct GroupAvatarMosaic: View {
     }
 
     private var gap: CGFloat {
-        size >= 76 ? 3 : 1.5
+        GroupMosaicGeometry.tileGap(for: size)
     }
 
     private func tileBox(index: Int, count: Int)
@@ -2520,17 +2556,21 @@ struct GroupAvatarMosaic: View {
     private func tileCornerRadius(width: CGFloat,
                                   height: CGFloat,
                                   count: Int) -> CGFloat {
-        guard count > 1 else { return 0 }
-        let shortSide = min(width, height)
-        return min(size >= 60 ? 4.2 : 3.2,
-                   max(1.2, shortSide * 0.14))
+        GroupMosaicGeometry.tileCornerRadius(
+            for: CGRect(x: 0, y: 0, width: width, height: height),
+            avatarSide: size,
+            count: count
+        )
     }
 
     @ViewBuilder
     private func tile(_ user: User?, index: Int, count: Int) -> some View {
         if memberIds.count > 9, index == 8 {
             Text(GroupMosaicGeometry.overflowText(for: memberIds.count))
-                .font(pfStyled(size: max(7.2, size * 0.105), weight: .semibold))
+                .font(pfStyled(
+                    size: GroupMosaicGeometry.overflowFontSize(for: size),
+                    weight: .semibold
+                ))
                 .foregroundColor(C.subLabel)
                 .lineLimit(1)
                 .minimumScaleFactor(0.55)

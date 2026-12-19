@@ -223,7 +223,7 @@ struct InAppGroupNotificationHost: View {
                 if !note.senderId.isEmpty {
                     InAppLocalAvatarArt(
                         path: note.senderAvatar,
-                        size: 17,
+                        size: 18,
                         fallbackName: note.senderName,
                         group: false
                     )
@@ -234,10 +234,10 @@ struct InAppGroupNotificationHost: View {
                                 scheme == .dark
                                     ? Color(hex: 0x26282C)
                                     : Color.white,
-                                lineWidth: 2
+                                lineWidth: 1.6
                             )
                     }
-                    .offset(x: 2.5, y: 2.5)
+                    .offset(x: 2, y: 2)
                 }
             }
             .frame(width: 42, height: 42)
@@ -403,6 +403,9 @@ private struct InAppLocalAvatarArt: View {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFill()
+                    .saturation(1.045)
+                    .brightness(0.010)
+                    .contrast(1.012)
             } else {
                 placeholder
             }

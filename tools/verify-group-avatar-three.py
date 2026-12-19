@@ -39,6 +39,9 @@ require(
     "struct AvatarSphereFinish: View" in MOSAIC
     and "RadialGradient(" in MOSAIC
     and "center: UnitPoint(x: 0.31, y: 0.24)" in MOSAIC
+    and "let compactScale: Double = side <= 52 ? 0.68" in MOSAIC
+    and "static func tileGap(for avatarSide: CGFloat)" in MOSAIC
+    and "static func tileCornerRadius(" in MOSAIC
     and "AvatarSphereFinish(" in MOSAIC
     and "private final class NativeGroupSphereOverlayView: UIView" in NATIVE
     and "highlight.type = .radial" in NATIVE

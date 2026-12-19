@@ -37,9 +37,11 @@ require(
 )
 require(
     "private func contactAvatar(_ user: User)" in VIEW
-    and "String(user.name.prefix(1)).uppercased()" in VIEW
-    and "Text(initial.isEmpty ? \"?\" : initial)" in VIEW,
-    "contacts without artwork must use an Apple-style name monogram",
+    and "Avatar(\n            path: path," in VIEW
+    and "fallbackName: user.name" in VIEW
+    and "private var monogram: String" in CORE
+    and "return String(value.prefix(1)).uppercased()" in CORE,
+    "contacts without artwork must use the shared Apple-style avatar monogram",
 )
 require(
     "private var plusButton" in VIEW
@@ -105,11 +107,14 @@ require(
 require(
     "AvatarSystemEdge(shape: shape)" in CORE
     and "AvatarEdgeFinish" not in CORE
-    and "scheme == .dark\n                ? Color.white.opacity(0.09)\n                : Color.black.opacity(0.10)" in CORE
-    and "lineWidth: 0.5" in CORE
+    and "Color.white.opacity(0.18)" in CORE
+    and "Color.white.opacity(0.62)" in CORE
+    and "Color.black.opacity(0.32)" in CORE
+    and "Color.black.opacity(0.13)" in CORE
+    and "lineWidth: 0.65" in CORE
     and "if level >= 4, size >= 56" in CORE
     and ".shadow(\n            color: size >= 56" not in CORE,
-    "list avatars must use system photo cropping, one neutral hairline and no decorative shadow",
+    "list avatars must use system photo cropping, one directional optical rim and no decorative shadow",
 )
 require(
     "private var funcStrip" in VIEW

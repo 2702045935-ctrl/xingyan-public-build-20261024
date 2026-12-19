@@ -41,11 +41,12 @@ require(
     "native conversation rows must retain the locked skeleton",
 )
 require(
-    "tileContainer.layer.borderWidth = 0.5" in NATIVE
-    and "UIColor.white.withAlphaComponent(0.10)" in NATIVE
-    and "layer.shadowOpacity = 0.13" in NATIVE
+    "tileContainer.layer.borderWidth = 0.65" in NATIVE
+    and "UIColor.white.withAlphaComponent(0.12)" in NATIVE
+    and "UIColor.black.withAlphaComponent(0.11)" in NATIVE
+    and "layer.shadowOpacity = 0.10" in NATIVE
     and "layer.shadowPath = UIBezierPath(ovalIn: bounds).cgPath" in NATIVE,
-    "avatar imagery needs a restrained rim and contact shadow",
+    "avatar imagery needs a direction-aware optical rim and restrained contact shadow",
 )
 
 print("conversation-row-skeleton: passed")

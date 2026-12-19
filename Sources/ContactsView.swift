@@ -1162,46 +1162,14 @@ private var funcs: [(String, String, Color, String)] {
         let path = user.avatarPath.trimmingCharacters(
             in: .whitespacesAndNewlines
         )
-        if path.isEmpty {
-            let initial = String(user.name.prefix(1)).uppercased()
-            Circle()
-                .fill(
-                    LinearGradient(
-                        colors: usesDarkContacts
-                            ? [Color(hex: 0x313834), Color(hex: 0x202522)]
-                            : [Color(hex: 0xECECF1), Color(hex: 0xDDDDE4)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-                .frame(width: contactAvatarSize,
-                       height: contactAvatarSize)
-                .overlay {
-                    Text(initial.isEmpty ? "?" : initial)
-                        .font(contactsFont(contactAvatarSize * 0.38, .medium))
-                        .foregroundStyle(
-                            usesDarkContacts ? C.label : C.subLabel
-                        )
-                }
-                .overlay {
-                    Circle()
-                        .stroke(
-                            usesDarkContacts
-                                ? Color.white.opacity(0.08)
-                                : Color.black.opacity(0.06),
-                            lineWidth: 0.5
-                        )
-                }
-        } else {
-            Avatar(
-                path: path,
-                size: contactAvatarSize,
-                radius: contactAvatarSize / 2,
-                circle: true,
-                fallbackName: user.name,
-                level: (user.qqLevel ?? 0) > 1 ? (user.qqLevel ?? 0) : 0
-            )
-        }
+        Avatar(
+            path: path,
+            size: contactAvatarSize,
+            radius: contactAvatarSize / 2,
+            circle: true,
+            fallbackName: user.name,
+            level: (user.qqLevel ?? 0) > 1 ? (user.qqLevel ?? 0) : 0
+        )
     }
 
 }

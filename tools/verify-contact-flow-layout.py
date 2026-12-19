@@ -84,9 +84,9 @@ require(
     and "private var placeholderColors: [Color]" in CORE
     and "private var placeholderAvatar: some View" in CORE
     and "fallbackName: user.name" in CONTACTS
-    and "Text(initial.isEmpty ? \"?\" : initial)" in CONTACTS,
-    "missing avatars must use an Apple-style monogram, system person "
-    "fallback, tonal depth and fine edge instead of an empty gray tile",
+    and "Avatar(\n            path: path," in CONTACTS,
+    "missing avatars must use the shared Apple-style monogram, tonal depth "
+    "and directional edge instead of a page-specific gray tile",
 )
 
 print("contact-flow-layout: passed")
