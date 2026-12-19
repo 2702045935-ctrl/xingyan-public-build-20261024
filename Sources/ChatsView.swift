@@ -1251,12 +1251,12 @@ struct ChatsView: View {
         return C.chatsRowBg
     }
     private var chatsTopFill: Color {
-        // Light mode uses a calibrated lavender-white above the white rows.
+        // Light mode keeps chrome and rows on one continuous raised surface.
         // Dark mode uses a deeper lunar charcoal above the #1B1C20 rows.
         if chatsIsDark {
             return Color(hex: 0x17181D)
         }
-        return Color(hex: 0xF4F1FB)
+        return chatsPageFill
     }
     private var chatsChromeFill: Color {
         chatsIsDark ? Color(hex: 0x17181D) : chatsTopFill
@@ -2116,8 +2116,10 @@ struct ChatsView: View {
 
     private var chatsHeaderBackdrop: some View {
         VStack(spacing: 0) {
-            chatsChromeFill
-                .frame(height: L.safeTop + chatsHeaderH + chatsSearchH + 16)
+            if chatsIsDark {
+                chatsChromeFill
+                    .frame(height: L.safeTop + chatsHeaderH + chatsSearchH + 16)
+            }
             Spacer(minLength: 0)
         }
         .ignoresSafeArea(edges: .top)
