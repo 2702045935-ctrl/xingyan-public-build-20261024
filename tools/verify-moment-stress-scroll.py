@@ -273,6 +273,14 @@ require(
     "the production moments runway must page seventy items at a time",
 )
 require(
+    "let preserveHeightsOnPersonalAppend = mineOnly" in FEED
+    and "&& dayKey == sourceDayKey\n                && isPureAppend" in FEED
+    and "if !preserveHeightsOnPersonalAppend {\n                invalidateAllRowHeights()\n            }"
+    in FEED,
+    "personal Moments page appends must keep measured row heights while the "
+    "public life circle retains its existing invalidation path",
+)
+require(
     "onAppear" not in FEED
     and "ScrollView {" not in FEED
     and "endRequestInFlight" in FEED

@@ -25,6 +25,15 @@ require(
     "the personal moments header must stay isolated to my-page moments",
 )
 require(
+    "private final class MomentPersonalStatsCache" in VIEW
+    and "private struct MomentPersonalStats" in VIEW
+    and "private var personalAlbumStats: MomentPersonalStats" in VIEW
+    and "personalStatsCache.stats(signature: signature)" in VIEW
+    and "personalStatsRevision &+= 1" in VIEW,
+    "personal Moments must cache photo, like and subtitle summaries instead "
+    "of rescanning the entire loaded timeline on every header redraw",
+)
+require(
     'Text(Tr("我的生活圈"))' in VIEW
     and 'Text(Tr("发布"))' in VIEW
     and 'title: Tr("动态")' in VIEW

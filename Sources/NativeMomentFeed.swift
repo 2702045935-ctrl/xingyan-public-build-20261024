@@ -565,7 +565,20 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                 reconcileUpdatedMoments(moments)
                 return
             }
-            invalidateAllRowHeights()
+            let isPureAppend = moments.count > sourceMomentCount
+                && sourceMomentCount > 0
+                && moments.first?.id == sourceFirstMomentID
+                && moments[sourceMomentCount - 1].id == sourceLastMomentID
+            // Personal Moments can keep its measured row heights across page
+            // appends. The main Moments path intentionally keeps its existing
+            // cache-invalidation behavior.
+            let preserveHeightsOnPersonalAppend = mineOnly
+                && sourceMineOnly
+                && dayKey == sourceDayKey
+                && isPureAppend
+            if !preserveHeightsOnPersonalAppend {
+                invalidateAllRowHeights()
+            }
             table?.estimatedRowHeight = 0
 
             if usingVirtualSource
@@ -582,13 +595,6 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             guard let dataSource else { return }
             let previousItemCount = items.count
             let previousLastID = items.last?.id
-            // Page consumption is append-only in the normal path. Verify that
-            // with the existing first/last anchors instead of copying and
-            // comparing every historical Moment and ID on each 20-row page.
-            let isPureAppend = moments.count > sourceMomentCount
-                && sourceMomentCount > 0
-                && moments.first?.id == sourceFirstMomentID
-                && moments[sourceMomentCount - 1].id == sourceLastMomentID
             let start = isPureAppend ? sourceMomentCount : 0
             let previousIDs = isPureAppend ? [] : Set(items.lazy.map(\.id))
 

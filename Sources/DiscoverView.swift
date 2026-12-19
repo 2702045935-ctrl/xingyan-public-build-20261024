@@ -1914,6 +1914,26 @@ private final class MomentTimeMarkCache {
     }
 }
 
+private struct MomentPersonalStats {
+    var photos: [String] = []
+    var photoCount = 0
+    var likeCount = 0
+    var subtitle = ""
+}
+
+private final class MomentPersonalStatsCache {
+    private var signature = ""
+    private var value = MomentPersonalStats()
+
+    func stats(signature next: String,
+               build: () -> MomentPersonalStats) -> MomentPersonalStats {
+        guard signature != next else { return value }
+        value = build()
+        signature = next
+        return value
+    }
+}
+
 private final class MomentTimeCompassControl: UIControl {
     static let height: CGFloat = 46
     private static let markSpacing: CGFloat = 76
@@ -2692,6 +2712,8 @@ struct MomentsView: View {
     @State private var moments: [Moment] = []
     @State private var stressLoadedMoments: [Moment] = []
     @State private var momentFeedRevision = 0
+    @State private var personalStatsRevision = 0
+    @State private var personalStatsCache = MomentPersonalStatsCache()
     @State private var locallyPostedMoments: [String: Moment] = [:]
     @State private var confirmedMomentReplacements: [String: String] = [:]
     @State private var stressLoadedCount = min(MomentStressFixture.count,
@@ -4409,39 +4431,66 @@ struct MomentsView: View {
         mineOnly ? 214 : 0
     }
 
-    private var personalAlbumPhotos: [String] {
-        var result: [String] = []
-        for moment in displayedMoments {
-            result.append(contentsOf: moment.images ?? [])
-            if let cover = moment.videoCover, !cover.isEmpty {
-                result.append(cover)
+    private var personalAlbumStats: MomentPersonalStats {
+        guard mineOnly else { return MomentPersonalStats() }
+        let source = displayedMoments
+        let signature = [
+            String(momentFeedRevision),
+            String(personalStatsRevision),
+            String(source.count),
+            source.first?.id ?? "",
+            source.last?.id ?? ""
+        ].joined(separator: "|")
+        return personalStatsCache.stats(signature: signature) {
+            var photos: [String] = []
+            var photoCount = 0
+            var likeCount = 0
+            for moment in source {
+                if photos.count < 4 {
+                    photos.append(contentsOf: (moment.images ?? [])
+                        .prefix(4 - photos.count))
+                    if let cover = moment.videoCover,
+                       !cover.isEmpty,
+                       photos.count < 4 {
+                        photos.append(cover)
+                    }
+                }
+                photoCount += (moment.images?.count ?? 0)
+                    + ((moment.videoCover?.isEmpty == false) ? 1 : 0)
+                likeCount += moment.likes?.count ?? 0
             }
-            if result.count >= 4 { break }
+            let subtitle: String
+            if let first = source.first {
+                let date = fullDateLabel(first.createdAt)
+                subtitle = date.isEmpty
+                    ? Tr("把日常收进你的星轨")
+                    : Tr("最近更新") + " · " + date
+            } else {
+                subtitle = Tr("把日常收进你的星轨")
+            }
+            return MomentPersonalStats(
+                photos: Array(photos.prefix(4)),
+                photoCount: photoCount,
+                likeCount: likeCount,
+                subtitle: subtitle
+            )
         }
-        return Array(result.prefix(4))
+    }
+
+    private var personalAlbumPhotos: [String] {
+        personalAlbumStats.photos
     }
 
     private var personalAlbumPhotoCount: Int {
-        displayedMoments.reduce(0) { total, moment in
-            total + (moment.images?.count ?? 0)
-                + ((moment.videoCover?.isEmpty == false) ? 1 : 0)
-        }
+        personalAlbumStats.photoCount
     }
 
     private var personalLikeCount: Int {
-        displayedMoments.reduce(0) { total, moment in
-            total + (moment.likes?.count ?? 0)
-        }
+        personalAlbumStats.likeCount
     }
 
     private var personalShelfSubtitle: String {
-        guard let first = displayedMoments.first else {
-            return Tr("把日常收进你的星轨")
-        }
-        let date = fullDateLabel(first.createdAt)
-        return date.isEmpty
-            ? Tr("把日常收进你的星轨")
-            : Tr("最近更新") + " · " + date
+        personalAlbumStats.subtitle
     }
 
     private var momentTimeMarks: [MomentTimeMark] {
@@ -7311,6 +7360,9 @@ struct MomentsView: View {
         if let commentsSheet, commentsSheet.id == id {
             self.commentsSheet = updated
                 ?? momentApplyingLike(commentsSheet, desired: desired)
+        }
+        if mineOnly {
+            personalStatsRevision &+= 1
         }
     }
 
