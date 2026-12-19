@@ -93,6 +93,7 @@ struct NativeGlassHeaderMaterial: UIViewRepresentable {
 /// 顶栏的可靠磨砂层。Liquid Glass 在部分自定义导航容器里几乎透明，
 /// 这里直接使用系统材质模糊，保证内容进入标题区后确实被遮住。
 struct NativeFrostedHeaderMaterial: UIViewRepresentable {
+    var heavy = false
     @Environment(\.colorScheme) private var scheme
 
     func makeUIView(context: Context) -> UIVisualEffectView {
@@ -108,9 +109,15 @@ struct NativeFrostedHeaderMaterial: UIViewRepresentable {
     }
 
     private var effect: UIVisualEffect {
-        UIBlurEffect(style: scheme == .dark
-                     ? .systemThinMaterialDark
-                     : .systemThinMaterialLight)
+        let style: UIBlurEffect.Style
+        if scheme == .dark {
+            style = heavy
+                ? .systemThickMaterialDark
+                : .systemThinMaterialDark
+        } else {
+            style = .systemThinMaterialLight
+        }
+        return UIBlurEffect(style: style)
     }
 }
 #endif
@@ -371,7 +378,9 @@ struct NativeTopGlassMask: View {
                                             NativeComposerFrostedMaterial()
                                                 .opacity(materialOpacity)
                                         } else {
-                                            NativeFrostedHeaderMaterial()
+                                            NativeFrostedHeaderMaterial(
+                                                heavy: baseFrosted
+                                            )
                                                 .opacity(materialOpacity)
                                         }
                                     }
@@ -379,19 +388,18 @@ struct NativeTopGlassMask: View {
                                         base
                                     } else if baseFrosted {
                                         // Dark conversation scroll mask: let the
-                                        // system thin material carry the blur and
-                                        // keep only a translucent cold-black wash
-                                        // so content glides under glass instead of
-                                        // disappearing behind a solid slab.
+                                        // thick system material erase glyph shapes
+                                        // completely while a translucent deep-lunar
+                                        // wash keeps the glass tone and hierarchy.
                                         LinearGradient(
                                             stops: [
-                                                .init(color: base.opacity(0.46),
+                                                .init(color: base.opacity(0.56),
                                                       location: 0),
-                                                .init(color: base.opacity(0.34),
+                                                .init(color: base.opacity(0.46),
                                                       location: 0.58),
-                                                .init(color: base.opacity(0.22),
+                                                .init(color: base.opacity(0.36),
                                                       location: 0.88),
-                                                .init(color: base.opacity(0.14),
+                                                .init(color: base.opacity(0.28),
                                                       location: 1)
                                             ],
                                             startPoint: .top,

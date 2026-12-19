@@ -39,11 +39,16 @@ require(
     "var base: Color = C.pageBg" in NAV
     and "var baseFrosted = false" in NAV
         and "if !reduceTransparency {\n                                        if dockMaterial {" in NAV
-        and ".init(color: base.opacity(0.46),\n                                                      location: 0)"
+        and "NativeFrostedHeaderMaterial(\n                                                heavy: baseFrosted\n                                            )"
         in NAV
-        and ".init(color: base.opacity(0.34),\n                                                      location: 0.58)"
+        and ".systemThickMaterialDark" in NAV
+        and ".init(color: base.opacity(0.56),\n                                                      location: 0)"
         in NAV
-        and ".init(color: base.opacity(0.14),\n                                                      location: 1)"
+        and ".init(color: base.opacity(0.46),\n                                                      location: 0.58)"
+        in NAV
+        and ".init(color: base.opacity(0.36),\n                                                      location: 0.88)"
+        in NAV
+        and ".init(color: base.opacity(0.28),\n                                                      location: 1)"
         in NAV
         and "Color.white.opacity(0.045)" in NAV
         and "base.opacity(0.58)" in NAV
