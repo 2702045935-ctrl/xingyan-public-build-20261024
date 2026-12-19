@@ -378,8 +378,37 @@ struct NativeTopGlassMask: View {
                                     if reduceTransparency {
                                         base
                                     } else if baseFrosted {
-                                        base.opacity(0.90)
-                                            .opacity(washOpacity)
+                                        // Dark conversation scroll mask: let the
+                                        // system thin material carry the blur and
+                                        // keep only a translucent cold-black wash
+                                        // so content glides under glass instead of
+                                        // disappearing behind a solid slab.
+                                        LinearGradient(
+                                            stops: [
+                                                .init(color: base.opacity(0.46),
+                                                      location: 0),
+                                                .init(color: base.opacity(0.34),
+                                                      location: 0.58),
+                                                .init(color: base.opacity(0.22),
+                                                      location: 0.88),
+                                                .init(color: base.opacity(0.14),
+                                                      location: 1)
+                                            ],
+                                            startPoint: .top,
+                                            endPoint: .bottom
+                                        )
+                                        .overlay(alignment: .top) {
+                                            LinearGradient(
+                                                colors: [
+                                                    Color.white.opacity(0.045),
+                                                    Color.clear
+                                                ],
+                                                startPoint: .top,
+                                                endPoint: .bottom
+                                            )
+                                            .frame(height: 28)
+                                        }
+                                        .opacity(washOpacity)
                                     } else {
                                         LinearGradient(
                                             stops: [
