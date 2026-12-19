@@ -137,10 +137,13 @@ require(
     and "if fontChanged || colorChanged || textReplaced" in FIELD
     and "if fontChanged || textReplaced" in FIELD
     and "bridge.restoreSelection(in: view)" not in FIELD
-    and "if abs(scale - 0.935) > 0.001" in FIELD,
+    and "pulseGeneration &+= 1" in FIELD
+    and "abs(location.x - bounds.midX) <= width / 2" in FIELD
+    and "self.scale = 0.92" in FIELD,
     "focus updates must avoid rebinding closure graphs, fighting the caret "
     "selection, resetting typing attributes or re-laying out unchanged text "
-    "on every tap, so the q-bounce cannot wedge UIKit's focus transaction",
+    "on every tap, and the centered single-generation q-bounce must not wedge "
+    "UIKit's focus transaction",
 )
 
 print("composer-native-field: passed")

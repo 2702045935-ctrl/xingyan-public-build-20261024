@@ -23,8 +23,8 @@
     },
     {
       "path": "Sources/ChatComposerField.swift",
-      "size": 32956,
-      "sha256": "5cc83def6439df3664179c31fb7ed69cecbd53b4d5c88c3e39d9ddfdac7559ba"
+      "size": 34826,
+      "sha256": "3b97655c6588a245c0def40ebdbecad0d0df6f0e426b1249ca3847730d5ddf64"
     },
     {
       "path": "Sources/ChatMediaBubbles.swift",

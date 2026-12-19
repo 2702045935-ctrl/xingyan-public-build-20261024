@@ -2,6 +2,8 @@ import SwiftUI
 import UIKit
 
 final class ComposerTextView: UITextView {
+    private static let centerBounceWidth: CGFloat = 112
+
     var onLayout: (() -> Void)?
     var onTapBounce: (() -> Void)?
 
@@ -9,8 +11,11 @@ final class ComposerTextView: UITextView {
         _ touches: Set<UITouch>,
         with event: UIEvent?
     ) {
+        let location = touches.first?.location(in: self)
         super.touchesBegan(touches, with: event)
-        guard isUserInteractionEnabled else { return }
+        guard isUserInteractionEnabled,
+              let location,
+              shouldTriggerCenterBounce(at: location) else { return }
         // Keep the visual rebound out of UIKit's touch-dispatch stack. The
         // text view must stay free to start editing, place the caret and
         // update marked text before SwiftUI publishes the scale animation.
@@ -18,6 +23,21 @@ final class ComposerTextView: UITextView {
             guard let self, self.isUserInteractionEnabled else { return }
             self.onTapBounce?()
         }
+    }
+
+    private func shouldTriggerCenterBounce(at location: CGPoint) -> Bool {
+        guard bounds.width > 1,
+              bounds.height > 1,
+              bounds.contains(location) else { return false }
+        // A 112pt island in the middle of the native text field gives the
+        // requested tactile rebound without stealing taps near either edge.
+        // Compact editors collapse the island while preserving both margins.
+        let width = min(
+            Self.centerBounceWidth,
+            max(0, bounds.width - 32)
+        )
+        guard width > 0 else { return false }
+        return abs(location.x - bounds.midX) <= width / 2
     }
 
     override func layoutSubviews() {
@@ -66,6 +86,7 @@ private func composerTypingAttributes(
 final class ComposerTapBounceController: ObservableObject {
     @Published private(set) var scale: CGFloat = 1
     private var resetTask: Task<Void, Never>?
+    private var pulseGeneration = 0
 
     deinit {
         resetTask?.cancel()
@@ -73,28 +94,56 @@ final class ComposerTapBounceController: ObservableObject {
 
     func pulse(reduceMotion: Bool) {
         resetTask?.cancel()
+        pulseGeneration &+= 1
+        let generation = pulseGeneration
         guard !reduceMotion else {
-            if scale != 1 { scale = 1 }
+            if scale != 1 {
+                var transaction = Transaction()
+                transaction.disablesAnimations = true
+                withTransaction(transaction) {
+                    scale = 1
+                }
+            }
             return
         }
-        if abs(scale - 0.935) > 0.001 {
-            withAnimation(.easeOut(duration: 0.045)) {
-                scale = 0.935
+
+        // Every new press owns the animation from a clean base. Cancelling the
+        // prior task prevents overlapping springs from stacking or keeping a
+        // long-lived animation transaction alive while the field gains focus.
+        if scale != 1 {
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                scale = 1
             }
         }
         resetTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: 45_000_000)
-            guard !Task.isCancelled, let self else { return }
-            if self.scale != 1 {
-                withAnimation(
-                    .interactiveSpring(
-                        response: 0.42,
-                        dampingFraction: 0.28,
-                        blendDuration: 0.015
-                    )
-                ) {
-                    self.scale = 1
-                }
+            do {
+                try await Task.sleep(nanoseconds: 12_000_000)
+            } catch {
+                return
+            }
+            guard !Task.isCancelled,
+                  let self,
+                  self.pulseGeneration == generation else { return }
+            withAnimation(.easeOut(duration: 0.052)) {
+                self.scale = 0.92
+            }
+            do {
+                try await Task.sleep(nanoseconds: 52_000_000)
+            } catch {
+                return
+            }
+            guard !Task.isCancelled,
+                  self.pulseGeneration == generation else { return }
+            withAnimation(
+                .interactiveSpring(
+                    response: 0.42,
+                    dampingFraction: 0.28,
+                    blendDuration: 0.015
+                )
+            ) {
+                self.scale = 1
             }
         }
     }
