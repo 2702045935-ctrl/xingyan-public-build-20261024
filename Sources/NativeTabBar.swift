@@ -173,17 +173,16 @@ private enum NativeTabGlyph {
     }
 
     private static func video(_ context: CGContext, selected: Bool) {
-        // One vertical short-video card instead of a generic TV rectangle.
-        // The taller silhouette separates it from the chat bubble and keeps
-        // the play cutout optically centred at the 24pt tab size.
+        // Horizontal playback screen: the prior optical profile reads more
+        // clearly as motion at the 24pt dock size than a tall short-video card.
         let frame = UIBezierPath(
-            roundedRect: CGRect(x: 5.6, y: 2.3, width: 13.8, height: 20.4),
-            cornerRadius: 4.6
+            roundedRect: CGRect(x: 2.5, y: 4.4, width: 20, height: 16.2),
+            cornerRadius: 5.2
         )
         let play = UIBezierPath()
-        play.move(to: CGPoint(x: 10.3, y: 8.7))
-        play.addLine(to: CGPoint(x: 10.3, y: 16.4))
-        play.addLine(to: CGPoint(x: 16.0, y: 12.5))
+        play.move(to: CGPoint(x: 10.5, y: 9.1))
+        play.addLine(to: CGPoint(x: 10.5, y: 15.9))
+        play.addLine(to: CGPoint(x: 16.1, y: 12.5))
         play.close()
         if selected {
             frame.fill()

@@ -26,6 +26,9 @@ require("VideoTabView(" in MAIN
 require("(0..<5).contains(next)" in MAIN, "all five tab indexes must route")
 require("NativeTabGlyph.image(index: 2, selected: false)" in BAR
         and "NativeTabGlyph.image(index: 2, selected: true)" in BAR
+        and "roundedRect: CGRect(x: 2.5, y: 4.4, width: 20, height: 16.2)"
+        in BAR
+        and "play.move(to: CGPoint(x: 10.5, y: 9.1))" in BAR
         and "surface: C.tabBg," in MAIN
         and "surface: tab == 2 ?" not in MAIN
         and "private struct RaisedVideoDockSurface" not in BAR
