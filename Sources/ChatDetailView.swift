@@ -4719,9 +4719,11 @@ struct ChatDetailView: View {
             }
         }
         .overlay(alignment: .top) {
-            InAppGroupNotificationHost(topInset: L.safeTop)
-                .environmentObject(app)
-                .zIndex(190)
+            if onFloatingBack == nil {
+                InAppGroupNotificationHost(topInset: L.safeTop)
+                    .environmentObject(app)
+                    .zIndex(190)
+            }
         }
         .sheet(isPresented: $showForward) {
             ForwardPickerView(

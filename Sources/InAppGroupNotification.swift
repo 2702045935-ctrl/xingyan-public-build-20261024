@@ -44,20 +44,22 @@ struct InAppGroupNotificationHost: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let topInset: CGFloat
+    var isEnabled: Bool = true
     var onOpen: ((InAppGroupNotification) -> Void)? = nil
 
     @State private var dragOffset: CGFloat = 0
+    @State private var openedMessageID = ""
 
     var body: some View {
         ZStack(alignment: .top) {
-            if let note = app.inAppGroupNotification {
-                notificationCard(note)
+            if isEnabled, let note = app.inAppGroupNotification {
+                notificationBar(note)
                     .id(note.chatId)
-                    .frame(maxWidth: 420)
+                    .frame(maxWidth: 560)
                     .offset(y: dragOffset)
                     .opacity(dragOpacity)
                     .transition(transition)
-                    .highPriorityGesture(
+                    .simultaneousGesture(
                         DragGesture(minimumDistance: 8, coordinateSpace: .local)
                             .onChanged { value in
                                 guard !reduceMotion else { return }
@@ -84,111 +86,123 @@ struct InAppGroupNotificationHost: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .padding(.top, max(8, topInset + 8))
-        .padding(.horizontal, 10)
+        .padding(.top, max(6, topInset + 6))
+        .padding(.horizontal, 8)
         .ignoresSafeArea()
-        .allowsHitTesting(app.inAppGroupNotification != nil)
+        .allowsHitTesting(isEnabled && app.inAppGroupNotification != nil)
         .animation(
             reduceMotion
-                ? .easeOut(duration: 0.16)
-                : .spring(response: 0.42, dampingFraction: 0.86),
+                ? .easeOut(duration: 0.14)
+                : .spring(response: 0.34, dampingFraction: 0.88),
             value: app.inAppGroupNotification?.messageId
         )
+        .onChange(of: app.inAppGroupNotification?.messageId) { _ in
+            openedMessageID = ""
+        }
     }
 
     private var transition: AnyTransition {
         if reduceMotion { return .opacity }
         return .asymmetric(
-            insertion: .offset(y: -86)
-                .combined(with: .scale(scale: 0.965, anchor: .top))
+            insertion: .offset(y: -64)
+                .combined(with: .scale(scale: 0.985, anchor: .top))
                 .combined(with: .opacity),
-            removal: .offset(y: -48)
-                .combined(with: .scale(scale: 0.98, anchor: .top))
+            removal: .offset(y: -40)
+                .combined(with: .scale(scale: 0.992, anchor: .top))
                 .combined(with: .opacity)
         )
     }
 
     private var dragOpacity: Double {
         guard !reduceMotion else { return 1 }
-        let progress = abs(dragOffset) / CGFloat(130)
-        return max(0.32, 1 - Double(progress))
+        let progress = abs(dragOffset) / CGFloat(110)
+        return max(0.42, 1 - Double(progress))
     }
 
-    private func notificationCard(_ note: InAppGroupNotification) -> some View {
+    private func notificationBar(_ note: InAppGroupNotification) -> some View {
         Button {
+            guard openedMessageID != note.messageId else { return }
+            openedMessageID = note.messageId
             SystemHaptics.selection()
             if let onOpen {
+                app.dismissInAppGroupNotification()
                 onOpen(note)
             } else {
                 app.openInAppGroupNotification(note)
             }
         } label: {
-            HStack(alignment: .center, spacing: 12) {
+            HStack(alignment: .center, spacing: 10) {
                 notificationAvatar(note)
-                    .frame(width: 46, height: 46)
+                    .frame(width: 42, height: 42)
 
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 5) {
-                        Image(systemName: "sparkle")
-                            .font(.system(size: 9.5, weight: .bold))
-                            .foregroundStyle(C.red.opacity(0.90))
-                            .symbolRenderingMode(.hierarchical)
-                        Text(Tr("星言"))
-                            .font(pf(11.5, .semibold))
-                            .foregroundStyle(adaptiveSecondaryInk.opacity(0.92))
-                        Text(note.isAnnouncement
-                             ? Tr("群公告")
-                             : Tr("群消息"))
-                            .font(pf(11.5, .medium))
-                            .foregroundStyle(adaptiveSecondaryInk.opacity(0.76))
-                        Spacer(minLength: 6)
-                        Text(note.count > 1
-                             ? String(format: Tr("%d 条新消息"), note.count)
-                             : Tr("现在"))
-                            .font(pf(11, .medium))
-                            .foregroundStyle(adaptiveSecondaryInk.opacity(0.68))
-                            .monospacedDigit()
+                        if note.isAnnouncement {
+                            Image(systemName: "megaphone.fill")
+                                .font(.system(size: 10.5, weight: .semibold))
+                                .foregroundStyle(C.red.opacity(0.92))
+                        }
+                        Text(note.groupName.isEmpty
+                             ? Tr("群聊")
+                             : note.groupName)
+                            .font(pf(14.5, .semibold))
+                            .foregroundStyle(C.label)
                             .lineLimit(1)
+                            .truncationMode(.tail)
+                        Spacer(minLength: 6)
+                        if note.count > 1 {
+                            Text("\(note.count)")
+                                .font(pf(10, .bold))
+                                .foregroundStyle(.white)
+                                .monospacedDigit()
+                                .padding(.horizontal, 6)
+                                .frame(minWidth: 18, minHeight: 18)
+                                .background(
+                                    Capsule().fill(ChatNotificationVisual.color)
+                                )
+                        } else {
+                            Text(Tr("现在"))
+                                .font(pf(10.5, .medium))
+                                .foregroundStyle(
+                                    adaptiveSecondaryInk.opacity(0.72)
+                                )
+                        }
                     }
 
-                    Text(note.groupName.isEmpty ? Tr("群聊") : note.groupName)
-                        .font(pf(15.5, .semibold))
-                        .foregroundStyle(C.label)
+                    Text(notificationBody(note))
+                        .font(pf(12.5))
+                        .foregroundStyle(C.subLabel)
                         .lineLimit(1)
                         .truncationMode(.tail)
-                        .contentTransition(.opacity)
-
-                    Text(notificationBody(note))
-                        .font(pf(13.5))
-                        .foregroundStyle(C.subLabel)
-                        .lineLimit(2)
                         .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
                         .contentTransition(.opacity)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.horizontal, 13)
-            .padding(.vertical, 11)
-            .frame(maxWidth: .infinity, minHeight: 76, alignment: .leading)
+            .padding(.horizontal, 11)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
             .background {
                 NativeMediaGlassSurface(
                     shape: AnyShape(RoundedRectangle(
-                        cornerRadius: 24,
+                        cornerRadius: 17,
                         style: .continuous
                     )),
-                    interactive: true,
+                    interactive: false,
                     showsEdge: true,
                     clear: false,
                     veilStrength: scheme == .dark ? 0.27 : 0.18
                 )
             }
             .shadow(
-                color: Color.black.opacity(scheme == .dark ? 0.36 : 0.16),
-                radius: 24,
+                color: Color.black.opacity(scheme == .dark ? 0.30 : 0.12),
+                radius: 16,
                 x: 0,
-                y: 12
+                y: 6
             )
-            .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .contentShape(
+                RoundedRectangle(cornerRadius: 17, style: .continuous)
+            )
         }
         .buttonStyle(InAppGroupNotificationPressStyle())
         .accessibilityElement(children: .combine)
@@ -204,12 +218,12 @@ struct InAppGroupNotificationHost: View {
 
     @ViewBuilder
     private func notificationAvatar(_ note: InAppGroupNotification) -> some View {
-        InAppLocalGroupAvatar(note: note, size: 46)
+        InAppLocalGroupAvatar(note: note, size: 42)
             .overlay(alignment: .bottomTrailing) {
                 if !note.senderId.isEmpty {
                     InAppLocalAvatarArt(
                         path: note.senderAvatar,
-                        size: 19,
+                        size: 17,
                         fallbackName: note.senderName,
                         group: false
                     )
@@ -226,7 +240,7 @@ struct InAppGroupNotificationHost: View {
                     .offset(x: 2.5, y: 2.5)
                 }
             }
-            .frame(width: 46, height: 46)
+            .frame(width: 42, height: 42)
             .accessibilityHidden(true)
     }
 

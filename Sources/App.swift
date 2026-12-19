@@ -347,6 +347,8 @@ final class AppState: ObservableObject {
 
     @Published var inAppGroupNotification: InAppGroupNotification?
     private var inAppGroupNotificationTask: Task<Void, Never>?
+    private var inAppOpenAfterCoverTask: Task<Void, Never>?
+    private var openingInAppNotificationID = ""
 
     @Published var payScan: PayScanInfo?
 
@@ -394,6 +396,7 @@ final class AppState: ObservableObject {
     @Published var wantChatsTab = false
 
     func openChatViaList(_ c: Chat) {
+        cancelInAppOpenAfterCover()
         prepareChatForImmediatePresentation(c)
         floatingChat = nil
         wantChatsTab = true
@@ -401,6 +404,7 @@ final class AppState: ObservableObject {
     }
 
     func presentFloatingChat(_ chat: Chat) {
+        cancelInAppOpenAfterCover()
         if openChat?.id == chat.id {
             closeFloatingChat()
             return
@@ -412,21 +416,89 @@ final class AppState: ObservableObject {
     }
 
     func dismissInAppGroupNotification() {
+        cancelInAppOpenAfterCover()
         inAppGroupNotificationTask?.cancel()
         inAppGroupNotificationTask = nil
         guard inAppGroupNotification != nil else { return }
         inAppGroupNotification = nil
     }
 
+    private func cancelInAppOpenAfterCover() {
+        inAppOpenAfterCoverTask?.cancel()
+        inAppOpenAfterCoverTask = nil
+    }
+
     func openInAppGroupNotification(_ note: InAppGroupNotification) {
+        guard openingInAppNotificationID != note.messageId else { return }
+        openingInAppNotificationID = note.messageId
+        Task { @MainActor [weak self] in
+            await Task.yield()
+            self?.openingInAppNotificationID = ""
+        }
         dismissInAppGroupNotification()
         guard let chat = chats.first(where: { $0.id == note.chatId }) else {
             return
         }
+        if floatingChat != nil {
+            closeFloatingChat()
+        }
         if openChat?.id == chat.id {
             return
         }
-        presentFloatingChat(chat)
+        if openChat != nil {
+            presentChatAfterCardDismissal(chat)
+            return
+        }
+
+        inAppOpenAfterCoverTask?.cancel()
+        inAppOpenAfterCoverTask = nil
+        var dismissedCover = false
+        if openMiniApp != nil {
+            resumeChatAfterMiniApp = nil
+            miniAppReturnTask?.cancel()
+            miniAppReturnTask = nil
+            openMiniApp = nil
+            dismissedCover = true
+        }
+        if scanWebURL != nil {
+            scanWebURL = nil
+            dismissedCover = true
+        }
+        if nearbyDropInvite != nil {
+            nearbyDropInvite = nil
+            dismissedCover = true
+        }
+        if payScan != nil {
+            payScan = nil
+            dismissedCover = true
+        }
+        if scanCardUser != nil {
+            scanCardUser = nil
+            dismissedCover = true
+        }
+        if MusicSheet.shared.open {
+            MusicSheet.shared.close()
+            dismissedCover = true
+        }
+        if MallSheet.shared.open {
+            MallSheet.shared.close()
+            dismissedCover = true
+        }
+
+        if dismissedCover {
+            inAppOpenAfterCoverTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: 360_000_000)
+                guard let self, !Task.isCancelled, self.openChat == nil else {
+                    return
+                }
+                self.prepareChatForImmediatePresentation(chat)
+                self.openChat = chat
+                self.inAppOpenAfterCoverTask = nil
+            }
+        } else {
+            prepareChatForImmediatePresentation(chat)
+            openChat = chat
+        }
     }
 
     func minimizeFloatingChat() {
@@ -440,6 +512,7 @@ final class AppState: ObservableObject {
     }
 
     func closeFloatingChat() {
+        cancelInAppOpenAfterCover()
         floatingChatExpanded = true
         floatingChat = nil
         UIApplication.shared.sendAction(
@@ -460,6 +533,7 @@ final class AppState: ObservableObject {
     }
 
     func presentChatAfterCardDismissal(_ chat: Chat) {
+        cancelInAppOpenAfterCover()
         prepareChatForImmediatePresentation(chat)
         if openChat?.id == chat.id {
             return
@@ -502,6 +576,7 @@ final class AppState: ObservableObject {
     }
 
     func returnToChatsList() {
+        cancelInAppOpenAfterCover()
         pendingPushChatId = nil
         openChat = nil
         tabBarDepth = 0
@@ -514,6 +589,7 @@ final class AppState: ObservableObject {
     private var miniAppReturnTask: Task<Void, Never>?
 
     func launchMiniApp(_ mini: MiniApp, returningTo chat: Chat? = nil) {
+        cancelInAppOpenAfterCover()
         miniAppReturnTask?.cancel()
         miniAppReturnTask = nil
         resumeChatAfterMiniApp = chat
@@ -703,6 +779,9 @@ final class AppState: ObservableObject {
         floatingChatExpanded = true
         wantChatsTab = false
         dismissInAppGroupNotification()
+        inAppOpenAfterCoverTask?.cancel()
+        inAppOpenAfterCoverTask = nil
+        openingInAppNotificationID = ""
         resumeChatAfterMiniApp = nil
         miniAppReturnTask?.cancel()
         miniAppReturnTask = nil
@@ -4642,6 +4721,7 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var realtime = RealtimeLinkState.shared
     @ObservedObject private var appFont = AppFontStore.shared
+    @ObservedObject private var mallSheet = MallSheet.shared
     /// 二级登录确认默认关闭；保留 SavedLoginConfirm，后续可通过该开关恢复。
     @AppStorage("chris.savedLoginConfirmEnabled") private var savedLoginConfirmEnabled = false
 
@@ -4683,7 +4763,8 @@ struct RootView: View {
 
                 if app.me != nil, !app.booting {
                     InAppGroupNotificationHost(
-                        topInset: max(geo.safeAreaInsets.top, L.safeTop)
+                        topInset: max(geo.safeAreaInsets.top, L.safeTop),
+                        isEnabled: inAppNotificationRootEnabled
                     )
                     .zIndex(17)
                 }
@@ -4788,6 +4869,14 @@ struct RootView: View {
             }
             app.handle(ev)
         }
+    }
+
+    private var inAppNotificationRootEnabled: Bool {
+        app.openChat == nil
+            && app.openMiniApp == nil
+            && app.scanWebURL == nil
+            && app.nearbyDropInvite == nil
+            && !mallSheet.open
     }
 }
 

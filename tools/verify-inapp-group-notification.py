@@ -25,13 +25,22 @@ def require(condition: bool, message: str) -> None:
 require(
     "@Published var inAppGroupNotification: InAppGroupNotification?" in APP
     and "private var inAppGroupNotificationTask: Task<Void, Never>?" in APP
+    and "private var inAppOpenAfterCoverTask: Task<Void, Never>?" in APP
+    and "private var openingInAppNotificationID = \"\"" in APP
     and "func dismissInAppGroupNotification()" in APP
     and "func openInAppGroupNotification(_ note: InAppGroupNotification)" in APP
-    and "presentFloatingChat(chat)" in APP
+    and "guard openingInAppNotificationID != note.messageId else { return }" in APP
     and "if openChat?.id == chat.id" in APP
+    and "presentChatAfterCardDismissal(chat)" in APP
+    and "self.prepareChatForImmediatePresentation(chat)" in APP
+    and "self.openChat = chat" in APP
+    and "presentFloatingChat" not in APP[
+        APP.index("func openInAppGroupNotification"):
+        APP.index("func minimizeFloatingChat")
+    ]
     and "app.dismissInAppGroupNotification()" in APP,
-    "AppState must own the notification lifecycle and route taps into the "
-    "half-height floating chat without dismissing the current page",
+    "AppState must own the notification lifecycle and route taps into one "
+    "full-screen target chat without stacking a second chat view",
 )
 
 require(
@@ -65,13 +74,14 @@ require(
 require(
     "struct InAppGroupNotification: Identifiable, Equatable" in NOTE
     and "struct InAppGroupNotificationHost: View" in NOTE
+    and "var isEnabled: Bool = true" in NOTE
     and "NativeMediaGlassSurface(" in NOTE
-    and "cornerRadius: 24" in NOTE
-    and "interactive: true" in NOTE
-    and "frame(maxWidth: 420)" in NOTE
-    and ".padding(.top, max(8, topInset + 8))" in NOTE
-    and ".padding(.horizontal, 10)" in NOTE
-    and "minHeight: 76" in NOTE
+    and "cornerRadius: 17" in NOTE
+    and "interactive: false" in NOTE
+    and "frame(maxWidth: 560)" in NOTE
+    and ".padding(.top, max(6, topInset + 6))" in NOTE
+    and ".padding(.horizontal, 8)" in NOTE
+    and "minHeight: 60" in NOTE
     and "private struct InAppLocalGroupAvatar: View" in NOTE
     and "private struct InAppLocalAvatarArt: View" in NOTE
     and "senderId: String" in NOTE
@@ -79,34 +89,36 @@ require(
     and "ImageStore.shared.diskRead(stable)" in NOTE
     and "LocalStore.read(stable)" in NOTE
     and "RemoteImage(path:" not in NOTE
-    and "Text(note.groupName.isEmpty ? Tr(\"群聊\") : note.groupName)" in NOTE
-    and "String(format: Tr(\"%d 条新消息\"), note.count)" in NOTE
-    and "lineLimit(2)" in NOTE,
-    "the foreground banner must be an Apple-style centered glass notification "
-    "with a 420pt cap, safe-area top offset, real group avatar and coalesced count",
+    and "Text(note.groupName.isEmpty" in NOTE
+    and "Text(\"\\(note.count)\")" in NOTE
+    and "lineLimit(1)" in NOTE,
+    "the foreground notification must be a compact WeChat-style horizontal "
+    "strip with a real avatar, one-line preview and coalesced count",
 )
 
 require(
     "DragGesture(minimumDistance: 8, coordinateSpace: .local)" in NOTE
+    and ".simultaneousGesture(" in NOTE
     and "value.translation.height < -24" in NOTE
     and "value.predictedEndTranslation.height < -58" in NOTE
     and "SystemHaptics.light()" in NOTE
     and "app.dismissInAppGroupNotification()" in NOTE
     and "app.openInAppGroupNotification(note)" in NOTE
-    and ".offset(y: -86)" in NOTE
-    and ".spring(response: 0.42, dampingFraction: 0.86)" in NOTE
+    and ".offset(y: -64)" in NOTE
+    and ".spring(response: 0.34, dampingFraction: 0.88)" in NOTE
     and ".xPressFeedback(" in NOTE,
-    "the glass banner must have native press feedback, a top slide-in transition, "
-    "tap-to-open and an upward swipe dismissal",
+    "the horizontal bar must keep native press feedback, a short top slide, "
+    "non-conflicting tap-to-open and an upward swipe dismissal",
 )
 
 require(
     "InAppGroupNotificationHost(\n                        topInset: max(geo.safeAreaInsets.top, L.safeTop)"
-    in APP
+    ",\n                        isEnabled: inAppNotificationRootEnabled\n                    )" in APP
+    and "private var inAppNotificationRootEnabled: Bool" in APP
     and "InAppGroupNotificationHost(topInset: L.safeTop)" in CHAT
     and TAB.count("InAppGroupNotificationHost(topInset: L.safeTop)") >= 4,
-    "the foreground notification host must cover the main shell, chat cover and "
-    "other full-screen app surfaces without duplicating presentation logic",
+    "only the topmost foreground host may render the notification strip; "
+    "covered shells must stay inert so duplicate glass bars cannot race",
 )
 
 for phrase in [
