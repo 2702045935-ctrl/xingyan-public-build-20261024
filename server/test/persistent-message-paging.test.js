@@ -6,6 +6,7 @@ const net = require('net');
 const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
+const { DatabaseSync } = require('node:sqlite');
 const {
   CHAT_ID,
   seedPersistentHistory,
@@ -90,6 +91,7 @@ async function startServer(dataDir) {
       SHARD_SHADOW_ENABLED: '0',
       MESSAGE_RELIABILITY_ENABLED: '1',
       MESSAGE_RELIABILITY_BACKFILL: '0',
+      MESSAGE_RELIABILITY_FORCE_PAGED_READ: '1',
       MESSAGE_HISTORY_FILE_MERGE_MAX_BYTES: '0',
       API_MAX_PER_WINDOW: '1000000'
     }),
@@ -117,6 +119,19 @@ async function main() {
       { count: seed.count, minSeq: seed.minSeq, maxSeq: seed.maxSeq },
       { count: total, minSeq: 1, maxSeq: total }
     );
+    fs.writeFileSync(
+      path.join(dataDir, 'im.json'),
+      JSON.stringify({ recallMinutes: 2 }),
+      'utf8'
+    );
+    const oldMessageId = 'm_persist_000001001';
+    const database = new DatabaseSync(
+      path.join(dataDir, 'message-reliability.sqlite3')
+    );
+    database.prepare(
+      'UPDATE reliable_messages SET created_at = ? WHERE message_id = ?'
+    ).run(new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(), oldMessageId);
+    database.close();
     const running = await startServer(dataDir);
     child = running.child;
     const cookie = await login(running.base);
@@ -150,6 +165,47 @@ async function main() {
       Array.from({ length: 100 }, (_, index) => before - 100 + index)
     );
     assert.ok(response.data.messages.every((message) => message.seq < before));
+
+    const anotherUsersId = 'm_persist_000001202';
+    response = await call(
+      running.base,
+      cookie,
+      'POST',
+      `/api/messages/${anotherUsersId}/recall`,
+      { chatId: CHAT_ID }
+    );
+    assert.strictEqual(response.status, 422, JSON.stringify(response.data));
+    assert.ok(String(response.data.error || '').includes('只能撤回自己的消息'));
+
+    response = await call(
+      running.base,
+      cookie,
+      'POST',
+      `/api/messages/${oldMessageId}/recall`,
+      { chatId: CHAT_ID }
+    );
+    assert.strictEqual(response.status, 422, JSON.stringify(response.data));
+    assert.ok(String(response.data.error || '').includes('超过 2 分钟'));
+
+    fs.writeFileSync(
+      path.join(dataDir, 'im.json'),
+      JSON.stringify({ recallMinutes: 0 }),
+      'utf8'
+    );
+    response = await call(
+      running.base,
+      cookie,
+      'POST',
+      '/api/messages/m_persist_000001201/recall',
+      { chatId: CHAT_ID }
+    );
+    assert.strictEqual(response.status, 422, JSON.stringify(response.data));
+    assert.ok(String(response.data.error || '').includes('管理员关闭了消息撤回'));
+    fs.writeFileSync(
+      path.join(dataDir, 'im.json'),
+      JSON.stringify({ recallMinutes: 2 }),
+      'utf8'
+    );
 
     const latestId = `m_persist_${String(total).padStart(9, '0')}`;
     response = await call(

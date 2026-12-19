@@ -15861,9 +15861,21 @@ function recallMessage(user, chatId, messageId, options) {
       .find((m) => m && String(m.id || '') === String(messageId || ''));
   }
   if (!msg) return { error: '消息不存在' };
+  if (!adminForce && String(msg.senderId || '') !== String(user.id || '')) {
+    return { error: '只能撤回自己的消息' };
+  }
   if (msg.recalled === true) return { message: msg, alreadyRecalled: true };
-  /* 产品规则：当前会话成员可以撤回任意一条未撤回消息，
-     不再限制发送者、消息类型或 2 分钟时间窗。 */
+  if (!adminForce) {
+    const recallMinutes = Number(readIm().recallMinutes);
+    if (recallMinutes === 0) return { error: '管理员关闭了消息撤回' };
+    if (!Number.isFinite(recallMinutes) || recallMinutes < 0
+        || !msg.createdAt || !Number.isFinite(Date.parse(String(msg.createdAt)))
+        || Date.now() - Date.parse(String(msg.createdAt)) > recallMinutes * 60 * 1000) {
+      const minutes = Number.isFinite(recallMinutes) && recallMinutes > 0
+        ? Math.round(recallMinutes) : 2;
+      return { error: '超过 ' + minutes + ' 分钟，不能撤回' };
+    }
+  }
   msg.recalled = true;
   if (store && typeof store.syncMessages === 'function') {
     store.syncMessages(chat.id, [msg]);

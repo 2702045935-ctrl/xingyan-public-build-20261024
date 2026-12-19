@@ -35,16 +35,19 @@ require(
     "refreshes visible rows in place without moving the list",
 )
 require(
-    "table.showsVerticalScrollIndicator = !dark" in NATIVE
+    "table.showsVerticalScrollIndicator = false" in NATIVE
+    and "controller.tableView.showsVerticalScrollIndicator = false" in NATIVE
     and "table.indicatorStyle = dark ? .white : .black" in NATIVE
-    and "fileprivate final class NativeChatScrollIndicatorView: UIView" in NATIVE
+    and "final class NativeChatScrollIndicatorView: UIView" in NATIVE
     and "CAGradientLayer()" in NATIVE
-    and "UIColor(red: 0.84, green: 0.87, blue: 0.93, alpha: 0.66)" in NATIVE
+    and "gradientLayer.locations = [0, 0.34, 0.70, 1]" in NATIVE
+    and "func setDark(_ dark: Bool)" in NATIVE
+    and "private func applyAppearance()" in NATIVE
     and "indicator.reveal()" in NATIVE
     and "scrollIndicator?.fadeOut()" in NATIVE
     and "isUserInteractionEnabled = false" in NATIVE,
-    "light conversation lists must keep the system indicator while dark "
-    "mode uses a quiet cold-platinum capsule that follows the viewport",
+    "both light and dark conversation lists must use the same custom "
+    "cold-platinum capsule in place of the system indicator",
 )
 require(
     '.id("\\(app.me?.id ?? "")-\\(chatFilter)")' in CHATS,

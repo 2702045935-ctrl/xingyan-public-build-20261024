@@ -120,9 +120,10 @@ private final class ChatRefreshControl: UIRefreshControl {
     }
 }
 
-/// Dark conversation lists use a quiet cold-platinum capsule instead of the
-/// system's coarse white indicator. Light mode keeps the stock UIKit bar.
-fileprivate final class NativeChatScrollIndicatorView: UIView {
+/// Shared Xingyan scrollbar for chat lists and message timelines. The thumb is
+/// one GPU-cheap capsule with a cool platinum gradient, a hairline glass edge
+/// and a restrained shadow. It follows both light and dark palettes.
+final class NativeChatScrollIndicatorView: UIView {
     private let gradientLayer = CAGradientLayer()
     private var hideWorkItem: DispatchWorkItem?
     private var wantsVisible = false
@@ -144,14 +145,12 @@ fileprivate final class NativeChatScrollIndicatorView: UIView {
         layer.shadowOffset = CGSize(width: 0, height: 0.8)
         gradientLayer.startPoint = CGPoint(x: 0.5, y: 0)
         gradientLayer.endPoint = CGPoint(x: 0.5, y: 1)
-        gradientLayer.colors = [
-            UIColor(red: 0.84, green: 0.87, blue: 0.93, alpha: 0.66).cgColor,
-            UIColor(red: 0.67, green: 0.71, blue: 0.78, alpha: 0.54).cgColor,
-            UIColor(red: 0.53, green: 0.57, blue: 0.64, alpha: 0.44).cgColor
-        ]
+        gradientLayer.locations = [0, 0.34, 0.70, 1]
         gradientLayer.cornerRadius = 1.7
         gradientLayer.masksToBounds = true
+        gradientLayer.borderWidth = 0.55
         layer.addSublayer(gradientLayer)
+        applyAppearance()
     }
 
     @available(*, unavailable)
@@ -165,18 +164,50 @@ fileprivate final class NativeChatScrollIndicatorView: UIView {
         CATransaction.setDisableActions(true)
         gradientLayer.frame = bounds
         gradientLayer.cornerRadius = bounds.width / 2
+        layer.shadowPath = UIBezierPath(
+            roundedRect: bounds,
+            cornerRadius: bounds.width / 2
+        ).cgPath
         CATransaction.commit()
     }
 
     func setDark(_ dark: Bool) {
+        guard self.dark != dark else { return }
         self.dark = dark
-        if !dark {
-            hideImmediately()
-        }
+        applyAppearance()
+    }
+
+    private func applyAppearance() {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        gradientLayer.colors = dark
+            ? [
+                UIColor(red: 0.95, green: 0.97, blue: 1.00, alpha: 0.80).cgColor,
+                UIColor(red: 0.77, green: 0.81, blue: 0.88, alpha: 0.68).cgColor,
+                UIColor(red: 0.58, green: 0.63, blue: 0.72, alpha: 0.57).cgColor,
+                UIColor(red: 0.46, green: 0.51, blue: 0.61, alpha: 0.50).cgColor
+            ]
+            : [
+                UIColor(red: 0.76, green: 0.80, blue: 0.86, alpha: 0.70).cgColor,
+                UIColor(red: 0.61, green: 0.66, blue: 0.73, alpha: 0.60).cgColor,
+                UIColor(red: 0.47, green: 0.52, blue: 0.60, alpha: 0.52).cgColor,
+                UIColor(red: 0.37, green: 0.42, blue: 0.50, alpha: 0.48).cgColor
+            ]
+        gradientLayer.borderColor = (
+            dark
+                ? UIColor.white.withAlphaComponent(0.22)
+                : UIColor.white.withAlphaComponent(0.52)
+        ).cgColor
+        layer.shadowColor = (
+            dark ? UIColor.black : UIColor(hex: 0x1D2733)
+        ).cgColor
+        layer.shadowOpacity = dark ? 0.38 : 0.14
+        layer.shadowRadius = dark ? 1.8 : 1.35
+        layer.shadowOffset = CGSize(width: 0, height: 0.8)
+        CATransaction.commit()
     }
 
     func reveal() {
-        guard dark else { return }
         hideWorkItem?.cancel()
         hideWorkItem = nil
         wantsVisible = true
@@ -185,34 +216,50 @@ fileprivate final class NativeChatScrollIndicatorView: UIView {
         layer.removeAllAnimations()
         guard alpha < 0.99 else {
             alpha = 1
+            transform = .identity
             return
         }
+        let reduceMotion = UIAccessibility.isReduceMotionEnabled
         alpha = 0
+        transform = reduceMotion
+            ? .identity
+            : CGAffineTransform(scaleX: 0.78, y: 1)
+        if reduceMotion {
+            alpha = 1
+            return
+        }
         UIView.animate(
-            withDuration: 0.12,
+            withDuration: 0.16,
             delay: 0,
-            options: [.beginFromCurrentState, .allowUserInteraction]
+            usingSpringWithDamping: 0.88,
+            initialSpringVelocity: 0.22,
+            options: [
+                .beginFromCurrentState,
+                .allowUserInteraction,
+                .curveEaseOut
+            ]
         ) {
             self.alpha = 1
+            self.transform = .identity
         }
     }
 
     func fadeOut(after delay: TimeInterval = 0.46) {
-        guard dark else {
-            hideImmediately()
-            return
-        }
         hideWorkItem?.cancel()
         wantsVisible = false
         let work = DispatchWorkItem { [weak self] in
             guard let self else { return }
             UIView.animate(
-                withDuration: 0.24,
+                withDuration: UIAccessibility.isReduceMotionEnabled ? 0.01 : 0.22,
                 delay: 0,
                 options: [.beginFromCurrentState, .allowUserInteraction]
             ) {
                 self.alpha = 0
+                if !UIAccessibility.isReduceMotionEnabled {
+                    self.transform = CGAffineTransform(scaleX: 0.84, y: 1)
+                }
             } completion: { _ in
+                self.transform = .identity
                 if self.wantsVisible {
                     self.alpha = 1
                     self.visible = true
@@ -234,6 +281,7 @@ fileprivate final class NativeChatScrollIndicatorView: UIView {
         visible = false
         layer.removeAllAnimations()
         alpha = 0
+        transform = .identity
         isHidden = true
     }
 }
@@ -312,6 +360,7 @@ func nativeChatMenuText(_ zh: String, _ en: String, _ ru: String) -> String {
     return zh
 }
 
+@MainActor
 private func presentNativeChatDeleteConfirmation(
     from view: UIView?,
     onCancel: @escaping () -> Void,
@@ -378,7 +427,7 @@ where Item.ID: Hashable {
         table.alwaysBounceVertical = false
         table.bounces = false
         table.alwaysBounceHorizontal = false
-        table.showsVerticalScrollIndicator = !dark
+        table.showsVerticalScrollIndicator = false
         table.indicatorStyle = dark ? .white : .black
         table.contentInsetAdjustmentBehavior = .never
         table.keyboardDismissMode = .interactive
@@ -454,7 +503,7 @@ where Item.ID: Hashable {
         context.coordinator.allowsContextMenu = allowsContextMenu
         context.coordinator.registersScroll = registersScroll
         controller.tableView.overrideUserInterfaceStyle = dark ? .dark : .light
-        controller.tableView.showsVerticalScrollIndicator = !dark
+        controller.tableView.showsVerticalScrollIndicator = false
         controller.tableView.indicatorStyle = dark ? .white : .black
         context.coordinator.scrollIndicator?.setDark(dark)
         if context.coordinator.dark != dark {
@@ -1045,7 +1094,7 @@ where Item.ID: Hashable {
                 lastRefreshProgress = refreshProgress
                 (scrollView as? UITableView).flatMap {
                     $0.refreshControl as? ChatRefreshControl
-                }?.update(progress: refreshProgress)
+                }?.update(progress: pullDistance / 72)
             }
             let topState: CGFloat = y > 8 ? 1 : 0
             if topState != lastReportedTopState {
@@ -1121,10 +1170,6 @@ where Item.ID: Hashable {
         private func updateScrollIndicator(in scrollView: UIScrollView,
                                            reveal: Bool) {
             guard let indicator = scrollIndicator else { return }
-            guard dark else {
-                indicator.hideImmediately()
-                return
-            }
             let insets = scrollView.adjustedContentInset
             let visibleHeight = scrollView.bounds.height
                 - insets.top
@@ -1158,8 +1203,8 @@ where Item.ID: Hashable {
             )
             let x = scrollView.contentOffset.x
                 + scrollView.bounds.width
-                - insets.right
-                - 4
+                - max(insets.right, scrollView.safeAreaInsets.right)
+                - 5
                 - width
             let y = scrollView.contentOffset.y
                 + insets.top
@@ -1353,20 +1398,22 @@ where Item.ID: Hashable {
             ) { [weak self, weak tableView] _ in
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
                     guard let self, let table = tableView else { return }
-                    presentNativeChatDeleteConfirmation(
-                        from: table,
-                        onCancel: {},
-                        onConfirm: {
-                            self.animateContextRemoval(
-                                in: table,
-                                at: indexPath,
-                                chatId: configuration.chatId,
-                                effect: .delete
-                            ) {
-                                configuration.onDelete()
+                    MainActor.assumeIsolated {
+                        presentNativeChatDeleteConfirmation(
+                            from: table,
+                            onCancel: {},
+                            onConfirm: {
+                                self.animateContextRemoval(
+                                    in: table,
+                                    at: indexPath,
+                                    chatId: configuration.chatId,
+                                    effect: .delete
+                                ) {
+                                    configuration.onDelete()
+                                }
                             }
-                        }
-                    )
+                        )
+                    }
                 }
             }
 

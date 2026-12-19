@@ -21,7 +21,7 @@ require(
     and "nativeHistoryPosition" not in CHAT
     and "collection.showsVerticalScrollIndicator = true" in NATIVE
     and "collection.isDirectionalLockEnabled = true" in NATIVE,
-    "chat must use the native collection scroll indicator without a custom thumb",
+    "shared static collections must keep their native scroll indicator",
 )
 require(
     CHAT_LIST.count("private func updateBouncePolicy") == 1
@@ -33,10 +33,15 @@ require(
     "short and partial second screens must not enter elastic edge bounce",
 )
 require(
-    "collection.indicatorStyle = dark == true ? .white : .black" in TIMELINE
-    and "scrollView.flashScrollIndicators()" in TIMELINE
-    and "lastScrollState != true" in TIMELINE,
-    "the chat scrollbar must be theme-visible and flash while the list is moving",
+    "collection.showsVerticalScrollIndicator = false" in TIMELINE
+    and "func attachScrollIndicator(to scroll: UIScrollView, dark: Bool)" in TIMELINE
+    and "private func updateScrollIndicator(in scrollView: UIScrollView," in TIMELINE
+    and "updateScrollIndicator(in: scrollView, reveal: active)" in TIMELINE
+    and "scrollIndicator?.fadeOut()" in TIMELINE
+    and "scrollView.flashScrollIndicators()" not in TIMELINE
+    and "NativeChatScrollIndicatorView()" in TIMELINE,
+    "the message timeline must replace the coarse system indicator with the "
+    "same custom Xingyan capsule in both appearances",
 )
 
 print("chat-native-scrollbar: passed")

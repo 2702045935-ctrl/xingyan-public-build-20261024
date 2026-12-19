@@ -32,22 +32,29 @@ private enum ChatListVisual {
     static let dividerLeading = NativeChatRowMetrics.dividerLeading
     static let previewFontSize = NativeChatRowMetrics.previewFontSize
 
-    static let ink = Color.dyn(0x17191C, 0xF2F2F4)
-    static let iconInk = Color.dyn(0x3C3C43, 0xAEAEB2)
-    static let utilityIconInk = Color.dyn(0x888C93, 0x8E8E93)
-    static let previewInk = Color.dyn(0x8E8E93, 0x9C9CA1)
-    static let conversationPreviewInk = Color.dyn(0x8E8E93, 0x9C9CA1)
+    /* WhatsApp 浅色不是单块纯白，而是四级白：纯白列表、微冷白顶栏、
+       浅灰白输入框和一条很轻的暖灰分隔线。深色层级保持原值不动。 */
+    static let whatsAppWhiteCanvas = Color(hex: 0xFFFFFF)
+    static let whatsAppWhiteChrome = Color(hex: 0xF7F8FA)
+    static let whatsAppWhiteRow = Color(hex: 0xFFFFFF)
+    static let whatsAppWhiteField = Color(hex: 0xF0F2F5)
+    static let whatsAppWhiteDivider = Color(hex: 0xE9EDEF)
+
+    static let ink = Color.dyn(0x111B21, 0xF2F2F4)
+    static let iconInk = Color.dyn(0x54656F, 0xAEAEB2)
+    static let utilityIconInk = Color.dyn(0x667781, 0x8E8E93)
+    static let previewInk = Color.dyn(0x667781, 0x9C9CA1)
+    static let conversationPreviewInk = Color.dyn(0x667781, 0x9C9CA1)
     static let previewAccentInk = Color.dyn(0xFA5151, 0xFA5151)
-    static let timeInk = Color.dyn(0xC7C7CC, 0x4D4D50)
+    static let timeInk = Color.dyn(0x8696A0, 0x4D4D50)
     static let rule = Color(UIColor { trait in
-        // iOS Messages uses a low-contrast 44,44,46 separator on a black canvas.
         trait.userInterfaceStyle == .dark
             ? UIColor(hex: 0x202022)
-            : UIColor(hex: 0xE2E2E7)
+            : UIColor(hex: 0xE9EDEF)
     })
     static let badgeRing = Color.dyn(0xFFFFFF, 0x000000)
-    static let chipInk = Color.dyn(0x62666D, 0xAEAEB2)
-    static let selectedChipFill = Color.dyn(0x17191C, 0x0A84FF)
+    static let chipInk = Color.dyn(0x667781, 0xAEAEB2)
+    static let selectedChipFill = Color.dyn(0x111B21, 0x0A84FF)
     static let selectedChipInk = Color.dyn(0xFFFFFF, 0xFFFFFF)
 }
 
@@ -1270,15 +1277,13 @@ struct ChatsView: View {
         if chatsIsDark {
             return AppCanvas.color(appearance: app.appearance, scheme: scheme)
         }
-        return C.chatsRowBg
+        return ChatListVisual.whatsAppWhiteCanvas
     }
     private var chatsTopFill: Color {
-        // Light mode uses a half-strength lavender-white above white rows.
-        // Dark mode uses a deeper lunar charcoal above the #1B1C20 rows.
         if chatsIsDark {
             return Color(hex: 0x17181D)
         }
-        return Color(hex: 0xFAF9FE)
+        return ChatListVisual.whatsAppWhiteChrome
     }
     private var chatsChromeFill: Color {
         chatsIsDark ? Color(hex: 0x17181D) : chatsTopFill
@@ -1286,10 +1291,10 @@ struct ChatsView: View {
     private var chatsRowFill: Color {
         chatsIsDark
             ? Color(hex: 0x1B1C20)
-            : C.chatsRowBg
+            : ChatListVisual.whatsAppWhiteRow
     }
     private var chatsRule: Color {
-        chatsIsDark ? Color(hex: 0x303033) : Color(hex: 0xE2E2E7)
+        chatsIsDark ? Color(hex: 0x303033) : ChatListVisual.whatsAppWhiteDivider
     }
     private var chatsTopRule: Color {
         chatsIsDark
@@ -1299,15 +1304,15 @@ struct ChatsView: View {
     private var chatsSearchFill: Color {
         chatsIsDark
             ? C.searchBg
-            : C.fieldBg
+            : ChatListVisual.whatsAppWhiteField
     }
     private var chatsSearchBorder: Color {
         chatsIsDark
             ? C.hairline.opacity(0.38)
-            : Color.black.opacity(0.045)
+            : ChatListVisual.whatsAppWhiteDivider.opacity(0.72)
     }
     private var chatsSearchInk: Color {
-        chatsIsDark ? Color(hex: 0x8E8E93) : Color(hex: 0x72767D)
+        chatsIsDark ? Color(hex: 0x8E8E93) : Color(hex: 0x667781)
     }
     private var chatsCardFill: Color {
         chatsRowFill
@@ -1939,7 +1944,7 @@ struct ChatsView: View {
                     Text(displayedChatHeaderTitle)
                         .font(systemTextFont(17, .semibold, relativeTo: .headline))
                         .tracking(-0.16)
-                        .foregroundStyle(C.label)
+                        .foregroundStyle(chatsIsDark ? C.label : ChatListVisual.ink)
                         .lineLimit(1)
                         .minimumScaleFactor(0.76)
                         .contentTransition(.opacity)
@@ -3376,15 +3381,17 @@ struct ChatsView: View {
         let isDark = chatsIsDark
         let titleColor: UIColor = isDark
             ? UIColor(hex: 0xF1F2F4)
-            : UIColor(hex: 0x17191C)
+            : UIColor(hex: 0x111B21)
         let previewColor = showsMusicPreview
             ? UIColor(hex: isDark ? 0x42D98B : 0x1F8F5F)
-            : (isDark ? UIColor(hex: 0x9EA1A8) : .secondaryLabel)
+            : (isDark ? UIColor(hex: 0x9EA1A8) : UIColor(hex: 0x667781))
         let memberColor = nativePeerColor(chat.memberColor)
         let rowBg = isDark
             ? UIColor(hex: 0x1B1C20)
-            : UIColor(C.chatsRowBg)
-        let timeColor = isDark ? UIColor(hex: 0x61656C) : .tertiaryLabel
+            : UIColor(hex: 0xFFFFFF)
+        let timeColor = isDark
+            ? UIColor(hex: 0x61656C)
+            : UIColor(hex: 0x8696A0)
         return NativeChatRowConfiguration(
             title: displayTitle,
             titleColor: titleColor,
@@ -3407,7 +3414,7 @@ struct ChatsView: View {
             rowBackground: rowBg,
             dividerColor: isDark
                 ? UIColor(hex: 0x32343A)
-                : UIColor(hex: 0xE2E2E7),
+                : UIColor(hex: 0xE9EDEF),
             showsDivider: true,
             badgeRing: rowBg,
             chatId: chat.id,

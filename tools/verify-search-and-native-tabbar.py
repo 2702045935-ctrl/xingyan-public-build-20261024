@@ -152,8 +152,11 @@ require(
     "lunar typography",
 )
 require(
-    "isDark ? UIColor(hex: 0x61656C) : .tertiaryLabel" in CHATS,
-    "dark conversation timestamps must use the softer secondary tone",
+    "let timeColor = isDark\n"
+    "            ? UIColor(hex: 0x61656C)\n"
+    "            : UIColor(hex: 0x8696A0)" in CHATS,
+    "conversation timestamps must keep the dark secondary tone and the "
+    "WhatsApp white light tone",
 )
 require(
     "weight: chatsIsDark ? .medium : .semibold" in CHATS

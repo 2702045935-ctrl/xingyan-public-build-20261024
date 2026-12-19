@@ -57,9 +57,9 @@ require(
 require(
     'UIConfig.fixedDark("lineColor", 0xE2E2E7, 0x2C2C2E)' in CORE
     and 'UIConfig.fixedDark("navLineColor", 0xD8D8DE, 0x2C2C2E)' in CORE
-    and "static let iconInk = Color.dyn(0x3C3C43, 0xAEAEB2)" in CHATS
+    and "static let iconInk = Color.dyn(0x54656F, 0xAEAEB2)" in CHATS
     and "fill(C.fieldBg)" in CHATS
-    and "static let selectedChipFill = Color.dyn(0x17191C, 0x0A84FF)" in CHATS
+    and "static let selectedChipFill = Color.dyn(0x111B21, 0x0A84FF)" in CHATS
     and "static let selectedChipInk = Color.dyn(0xFFFFFF, 0xFFFFFF)" in CHATS,
     "dark mode must follow Messages' black canvas, neutral raised surfaces and weakest separators",
 )
@@ -123,13 +123,13 @@ require(
     and "NativeScrollEdgeElementBridge(" in CONTACTS
     and "private var chatsPageFill: Color {\n        if chatsIsDark {\n            return AppCanvas.color("
     in CHATS
-    and "return C.chatsRowBg" in CHATS
+    and "return ChatListVisual.whatsAppWhiteCanvas" in CHATS
     and "chatsIsDark ? Color(hex: 0x17181D) : chatsTopFill" in CHATS
     and "base: chatsChromeFill" in CHATS
     and "active: chatTopScrolled > 0" in CHATS
     and "messagesStyle: true" in CHATS
     and "matchesBaseSurface: true" in CHATS
-    and "private var chatsSearchFill: Color {\n        chatsIsDark\n            ? C.searchBg\n            : C.fieldBg"
+    and "private var chatsSearchFill: Color {\n        chatsIsDark\n            ? C.searchBg\n            : ChatListVisual.whatsAppWhiteField"
     in CHATS,
     "root tab pages must share the same app canvas without changing the native tab bar",
 )

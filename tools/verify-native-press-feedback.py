@@ -48,8 +48,10 @@ require(
     and "let animateSendInsert = isAppend" in NATIVE
     and "!UIAccessibility.isReduceMotionEnabled" in NATIVE
     and "String(describing: $0) == tail" in NATIVE
-    and "animatingDifferences: animated || animateSendInsert" in NATIVE
+    and "animatingDifferences: animated && !isAppend" in NATIVE
     and "func playOutgoingOrbitArrival()" in BUBBLE
+    and "bubbleView.alpha = 1" in BUBBLE
+    and "bubbleView.alpha = 0" not in BUBBLE
     and "usingSpringWithDamping: 0.80" in BUBBLE
     and 'forKey: "chat.send.orbit.sheen"' in BUBBLE
     and 'forKey: "chat.send.orbit.star"' in BUBBLE
@@ -57,8 +59,8 @@ require(
     and "orbitSparkPath(" in BUBBLE
     and "clearOutgoingArrivalEffect()" in BUBBLE
     and "cell.playOutgoingOrbitArrival()" in NATIVE,
-    "outgoing feedback must combine native collection insertion with one "
-    "signature orbit sheen and star arrival on the newly sent bubble",
+    "outgoing feedback must keep one signature transform/sheen/star arrival "
+    "without fading the bubble or its text from transparent",
 )
 require(
     "struct TabBarTouchLayer: UIViewRepresentable" in MAIN

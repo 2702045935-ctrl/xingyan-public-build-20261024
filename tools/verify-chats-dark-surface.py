@@ -18,9 +18,9 @@ require(
     "AppCanvas.isDark(appearance: app.appearance, scheme: scheme)" in CHATS
     and "private var chatsPageFill: Color {\n        if chatsIsDark {\n            return AppCanvas.color("
     in CHATS
-    and "return C.chatsRowBg" in CHATS
+    and "return ChatListVisual.whatsAppWhiteCanvas" in CHATS
     and "private var chatsTopFill: Color" in CHATS
-    and "if chatsIsDark {\n            return Color(hex: 0x17181D)\n        }\n        return Color(hex: 0xFAF9FE)"
+    and "if chatsIsDark {\n            return Color(hex: 0x17181D)\n        }\n        return ChatListVisual.whatsAppWhiteChrome"
     in CHATS
     and "chatsIsDark ? Color(hex: 0x17181D) : chatsTopFill" in CHATS
     and "private var chatsTopRule: Color {\n        chatsIsDark\n            ? Color(hex: 0x2A2C31)\n            : chatsRule.opacity(0.50)\n    }"
@@ -36,15 +36,15 @@ require(
     and ".background(chatsRowFill.ignoresSafeArea())" in CHATS
     and ".background(chatsRowFill)\n        .accessibilityElement(children: .combine)" in CHATS
     and "private var chatsRowFill: Color" in CHATS
-    and "private var chatsSearchFill: Color {\n        chatsIsDark\n            ? C.searchBg\n            : C.fieldBg"
+    and "private var chatsSearchFill: Color {\n        chatsIsDark\n            ? C.searchBg\n            : ChatListVisual.whatsAppWhiteField"
     in CHATS
-    and "private var chatsRowFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x1B1C20)\n            : C.chatsRowBg" in CHATS
-    and "let rowBg = isDark\n            ? UIColor(hex: 0x1B1C20)\n            : UIColor(C.chatsRowBg)" in CHATS
+    and "private var chatsRowFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x1B1C20)\n            : ChatListVisual.whatsAppWhiteRow" in CHATS
+    and "let rowBg = isDark\n            ? UIColor(hex: 0x1B1C20)\n            : UIColor(hex: 0xFFFFFF)" in CHATS
     and 'UIConfig.fixedDark("chatsRowBg", 0xFFFFFF, 0x191919)' in CORE
     and "AppInfo.isIPhoneAir" not in CHATS,
     "dark chrome must use deeper lunar charcoal #17181D while rows and "
-    "unfilled list space keep #1B1C20; light chrome uses subtle lavender-white "
-    "#FAF9FE above white rows",
+    "unfilled list space keep #1B1C20; light chrome uses WhatsApp white "
+    "#F7F8FA above pure-white rows with #F0F2F5 fields",
 )
 require(
     "officialConversationRow" in CHATS
@@ -84,9 +84,10 @@ require(
 )
 require(
     "chatsIsDark\n            ? C.searchBg" in CHATS
-    and "? C.searchBg\n            : C.fieldBg" in CHATS
-    and "chatsIsDark ? Color(hex: 0x8E8E93) : Color(hex: 0x72767D)" in CHATS
-    and "chatsIsDark\n            ? C.hairline.opacity(0.38)\n            : Color.black.opacity(0.045)" in CHATS
+    and "? C.searchBg\n            : ChatListVisual.whatsAppWhiteField" in CHATS
+    and "chatsIsDark ? Color(hex: 0x8E8E93) : Color(hex: 0x667781)" in CHATS
+    and "chatsIsDark\n            ? C.hairline.opacity(0.38)\n"
+        "            : ChatListVisual.whatsAppWhiteDivider.opacity(0.72)" in CHATS
     and "0x121212" not in CHATS
     and "darkSearchFill" not in CHATS
     and ".stroke(chatsSearchBorder, lineWidth: 0.5)" in CHATS,
@@ -120,13 +121,15 @@ require(
     "the unread empty state must use the production all-clear hierarchy",
 )
 require(
-    "isDark ? UIColor(hex: 0x9EA1A8) : .secondaryLabel" in CHATS
-    and "let timeColor = isDark ? UIColor(hex: 0x61656C) : .tertiaryLabel" in CHATS
-    and "static let conversationPreviewInk = Color.dyn(0x8E8E93, 0x9C9CA1)" in CHATS
-    and "static let timeInk = Color.dyn(0xC7C7CC, 0x4D4D50)" in CHATS
-    and "let titleColor: UIColor = isDark\n            ? UIColor(hex: 0xF1F2F4)\n            : UIColor(hex: 0x17191C)"
+    "isDark ? UIColor(hex: 0x9EA1A8) : UIColor(hex: 0x667781)" in CHATS
+    and "let timeColor = isDark\n"
+        "            ? UIColor(hex: 0x61656C)\n"
+        "            : UIColor(hex: 0x8696A0)" in CHATS
+    and "static let conversationPreviewInk = Color.dyn(0x667781, 0x9C9CA1)" in CHATS
+    and "static let timeInk = Color.dyn(0x8696A0, 0x4D4D50)" in CHATS
+    and "let titleColor: UIColor = isDark\n            ? UIColor(hex: 0xF1F2F4)\n            : UIColor(hex: 0x111B21)"
     in CHATS,
-    "chat-list title, preview and time must use the Apple Messages hierarchy",
+    "chat-list title, preview and time must use the WhatsApp white hierarchy",
 )
 require(
     0xF2F2F4 > 0x9C9CA1 > 0x4D4D50 > 0,
@@ -137,7 +140,7 @@ require(
     "lunar conversation rows must preserve the three-level text hierarchy",
 )
 require(
-    0x17191C < 0x8E8E93 < 0xC7C7CC,
+    0x111B21 < 0x667781 < 0x8696A0,
     "light title, preview and time must remain strictly ordered with time weakest",
 )
 
@@ -162,10 +165,10 @@ def contrast(foreground: int, background: int) -> float:
 
 
 require(
-    contrast(0x17191C, 0xFFFFFF) > contrast(0x8E8E93, 0xFFFFFF) * 2
-    and contrast(0x8E8E93, 0xFFFFFF) > contrast(0xC7C7CC, 0xFFFFFF) * 1.25,
+    contrast(0x111B21, 0xFFFFFF) > contrast(0x667781, 0xFFFFFF) * 2
+    and contrast(0x667781, 0xFFFFFF) > contrast(0x8696A0, 0xFFFFFF) * 1.12,
     "light conversation text must keep a measured three-level contrast "
-    "hierarchy on WhatsApp luminous white",
+    "hierarchy on WhatsApp white",
 )
 require(
     contrast(0xF1F2F4, 0x1B1C20) > contrast(0x9EA1A8, 0x1B1C20) * 2

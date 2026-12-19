@@ -12231,7 +12231,13 @@ struct ChatDetailView: View {
     }
 
     private func canRecall(_ message: Message) -> Bool {
-        !message.isRecalled && !message.id.isEmpty
+        guard !message.isRecalled,
+              !message.id.isEmpty,
+              message.senderId == myId,
+              let createdAt = TimeFmt.date(message.createdAt) else { return false }
+        let minutes = Int(UIConfig.num("chatRecallMinutes", 2).rounded())
+        guard minutes > 0 else { return false }
+        return Date().timeIntervalSince(createdAt) <= Double(minutes) * 60
     }
 
     private func toggleReaction(_ message: Message) {

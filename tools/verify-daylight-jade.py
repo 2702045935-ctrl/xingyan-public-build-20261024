@@ -41,11 +41,14 @@ require(
     and "base: chatsChromeFill" in CHATS
     and "private var chatsHeaderBackdrop: some View" in CHATS
     and "chatsIsDark\n            ? C.searchBg" in CHATS
-    and "? C.searchBg\n            : C.fieldBg" in CHATS
+    and "? C.searchBg\n            : ChatListVisual.whatsAppWhiteField" in CHATS
     and "? UIColor(hex: isDark ? 0x42D98B : 0x1F8F5F)" in CHATS
-    and "isDark ? UIColor(hex: 0x9EA1A8) : .secondaryLabel" in CHATS
-    and "let timeColor = isDark ? UIColor(hex: 0x61656C) : .tertiaryLabel" in CHATS,
-    "conversation surfaces must share the Apple Messages dark hierarchy",
+    and "isDark ? UIColor(hex: 0x9EA1A8) : UIColor(hex: 0x667781)" in CHATS
+    and "let timeColor = isDark\n"
+        "            ? UIColor(hex: 0x61656C)\n"
+        "            : UIColor(hex: 0x8696A0)" in CHATS,
+    "conversation surfaces must keep the dark lunar hierarchy and the "
+    "WhatsApp white light hierarchy",
 )
 require(
     "static var titleFont: UIFont" in ROW

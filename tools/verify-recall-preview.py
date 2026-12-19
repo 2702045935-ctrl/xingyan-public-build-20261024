@@ -53,10 +53,12 @@ require(
     "function recallMessage(user, chatId, messageId, options)" in SERVER
     and "const adminForce = !!(options && options.adminForce);" in SERVER
     and "(!adminForce && !chat.memberIds.includes(user.id))" in SERVER
-    and "/* 产品规则：当前会话成员可以撤回任意一条未撤回消息，" in SERVER
-    and "只能撤回自己的消息" not in SERVER
-    and "管理员关闭了消息撤回" not in SERVER
-    and "const RECALL_WINDOW_MS" not in SERVER
+    and "String(msg.senderId || '') !== String(user.id || '')" in SERVER
+    and "只能撤回自己的消息" in SERVER
+    and "const recallMinutes = Number(readIm().recallMinutes)" in SERVER
+    and "管理员关闭了消息撤回" in SERVER
+    and "Date.now() - Date.parse(String(msg.createdAt)) > recallMinutes * 60 * 1000"
+    in SERVER
     and "byAdmin: adminForce" in SERVER
     and "recallMessage(admin, chatId, parts[2], {\n      adminForce: true"
     in SERVER
@@ -87,7 +89,14 @@ require(
     and "recalledMessageIds.insert(messageId)" in CHAT
     and "recalledMessageIds.removeAll()" in CHAT
     and "private func canRecall(_ message: Message) -> Bool {\n"
-        "        !message.isRecalled && !message.id.isEmpty\n    }" in CHAT
+        "        guard !message.isRecalled,\n"
+        "              !message.id.isEmpty,\n"
+        "              message.senderId == myId,\n"
+        "              let createdAt = TimeFmt.date(message.createdAt) else { return false }\n"
+        "        let minutes = Int(UIConfig.num(\"chatRecallMinutes\", 2).rounded())\n"
+        "        guard minutes > 0 else { return false }\n"
+        "        return Date().timeIntervalSince(createdAt) <= Double(minutes) * 60\n"
+        "    }" in CHAT
     and "if m.isRecalled {\n            var recalledActions: [MsgAction] = []"
     in CHAT
     and "let visible = picked.filter { !$0.isRecalled }" in CHAT

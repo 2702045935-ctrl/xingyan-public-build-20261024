@@ -251,7 +251,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
         collection.alwaysBounceVertical = false
         collection.alwaysBounceHorizontal = false
         collection.isDirectionalLockEnabled = true
-        collection.showsVerticalScrollIndicator = true
+        collection.showsVerticalScrollIndicator = false
         collection.indicatorStyle = dark == true ? .white : .black
         collection.contentInsetAdjustmentBehavior = .never
         collection.contentInset.top = reservedTopInset
@@ -294,6 +294,10 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             scroll: collection,
             dark: dark == true
         )
+        context.coordinator.attachScrollIndicator(
+            to: collection,
+            dark: dark == true
+        )
         context.coordinator.apply(items, animated: false)
         return controller
     }
@@ -319,6 +323,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
         }
         if let collection = controller.collectionView {
             collection.indicatorStyle = dark == true ? .white : .black
+            collection.showsVerticalScrollIndicator = false
             collection.contentInset.top = reservedTopInset
             collection.verticalScrollIndicatorInsets.top = reservedTopInset
             if dragInteractionEnabled && dragSelectionItemIDs != nil {
@@ -333,6 +338,10 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             context.coordinator.attachEdgeBlur(
                 host: controller.view,
                 scroll: collection,
+                dark: dark == true
+            )
+            context.coordinator.attachScrollIndicator(
+                to: collection,
                 dark: dark == true
             )
         }
@@ -376,6 +385,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
         private var bottomEdgeBlurShown = false
         private var edgeScrollDirection = 0
         private var lastEdgeScrollOffset: CGFloat?
+        private var scrollIndicator: NativeChatScrollIndicatorView?
 
         init(parent: NativeChatTimeline) {
             self.parent = parent
@@ -463,6 +473,70 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             publishScrollState(
                 scroll.isDragging || scroll.isDecelerating || scroll.isTracking
             )
+        }
+
+        func attachScrollIndicator(to scroll: UIScrollView, dark: Bool) {
+            let indicator = scrollIndicator ?? NativeChatScrollIndicatorView()
+            if indicator.superview !== scroll {
+                indicator.removeFromSuperview()
+                scroll.addSubview(indicator)
+            }
+            indicator.setDark(dark)
+            scrollIndicator = indicator
+        }
+
+        private func updateScrollIndicator(in scrollView: UIScrollView,
+                                           reveal: Bool) {
+            guard let indicator = scrollIndicator else { return }
+            let insets = scrollView.adjustedContentInset
+            let visibleHeight = scrollView.bounds.height
+                - insets.top
+                - insets.bottom
+            let minimumY = -insets.top
+            let maximumY = max(
+                minimumY,
+                scrollView.contentSize.height
+                    - scrollView.bounds.height
+                    + insets.bottom
+            )
+            let scrollable = maximumY - minimumY
+            guard visibleHeight > 1, scrollable > 0.5 else {
+                indicator.hideImmediately()
+                return
+            }
+            let width: CGFloat = 3.4
+            let trackInset: CGFloat = 8
+            let trackHeight = max(1, visibleHeight - trackInset * 2)
+            let thumbHeight = max(
+                34,
+                min(
+                    trackHeight,
+                    trackHeight * visibleHeight
+                        / max(visibleHeight, scrollView.contentSize.height)
+                )
+            )
+            let progress = min(
+                1,
+                max(0, (scrollView.contentOffset.y - minimumY) / scrollable)
+            )
+            let x = scrollView.contentOffset.x
+                + scrollView.bounds.width
+                - max(insets.right, scrollView.safeAreaInsets.right)
+                - 5
+                - width
+            let y = scrollView.contentOffset.y
+                + insets.top
+                + trackInset
+                + progress * (trackHeight - thumbHeight)
+            indicator.frame = CGRect(
+                x: x,
+                y: y,
+                width: width,
+                height: thumbHeight
+            )
+            if reveal {
+                indicator.reveal()
+            }
         }
 
         func attachEdgeBlur(host: UIView,
@@ -987,7 +1061,8 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                 } == true
             dataSource.apply(
                 snapshot,
-                animatingDifferences: animated || animateSendInsert
+                /* 追尾消息直接落位；历史分页和多选仍保留原来的差异动画。 */
+                animatingDifferences: animated && !isAppend
             ) {
                 [weak self] in
                 guard let self, generation == self.applyGeneration,
@@ -1006,13 +1081,15 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                     if continueNewerRunway {
                         self.requestNewerIfNearEnd()
                     }
-                    if let id = self.order.first(where: {
-                        String(describing: $0) == tail
-                    }), let path = dataSource.indexPath(for: id),
-                       let cell = collection.cellForItem(
-                           at: path
-                       ) as? NativeChatBubbleCell {
-                        cell.playOutgoingOrbitArrival()
+                    if animateSendInsert {
+                        if let id = self.order.first(where: {
+                            String(describing: $0) == tail
+                        }), let path = dataSource.indexPath(for: id),
+                           let cell = collection.cellForItem(
+                               at: path
+                           ) as? NativeChatBubbleCell {
+                            cell.playOutgoingOrbitArrival()
+                        }
                     }
                     return
                 }
@@ -1103,6 +1180,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             edgeScrollDirection = 0
             lastEdgeScrollOffset = scrollView.contentOffset.y
             updateEdgeBlurVisibility(scrollView, active: true)
+            updateScrollIndicator(in: scrollView, reveal: true)
             publishScrollState(true)
         }
 
@@ -1111,6 +1189,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             publishScrollState(decelerate)
             if !decelerate {
                 updateEdgeBlurVisibility(scrollView, active: false)
+                scrollIndicator?.fadeOut()
                 edgeScrollDirection = 0
                 lastEdgeScrollOffset = nil
                 flush()
@@ -1119,6 +1198,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
 
         func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
             updateEdgeBlurVisibility(scrollView, active: false)
+            scrollIndicator?.fadeOut()
             edgeScrollDirection = 0
             lastEdgeScrollOffset = nil
             publishScrollState(false)
@@ -1129,9 +1209,6 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             updateBouncePolicy(scrollView)
             let active = scrollView.isDragging
                 || scrollView.isTracking || scrollView.isDecelerating
-            if active, lastScrollState != true {
-                scrollView.flashScrollIndicators()
-            }
             if active { ChatScrollHandle.shared.noteUserMotion() }
             if let previous = lastEdgeScrollOffset {
                 let delta = scrollView.contentOffset.y - previous
@@ -1147,6 +1224,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             if let collection = scrollView as? UICollectionView {
                 publishVisibleRange(collection)
                 updateEdgeBlurVisibility(scrollView, active: active)
+                updateScrollIndicator(in: scrollView, reveal: active)
             }
             if active { requestOlderIfNearStart() }
             if active { requestNewerIfNearEnd() }

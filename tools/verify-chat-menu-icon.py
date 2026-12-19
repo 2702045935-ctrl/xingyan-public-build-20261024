@@ -52,8 +52,8 @@ require(
     "with native glass, 44pt rows, safe-area placement and accessibility",
 )
 require(
-    "static let iconInk = Color.dyn(0x3C3C43, 0xAEAEB2)" in VIEW
-    and "static let utilityIconInk = Color.dyn(0x888C93, 0x8E8E93)" in VIEW
+    "static let iconInk = Color.dyn(0x54656F, 0xAEAEB2)" in VIEW
+    and "static let utilityIconInk = Color.dyn(0x667781, 0x8E8E93)" in VIEW
     and "Image(systemName: \"magnifyingglass\")\n                    .font(.system(size: 15, weight: .medium))" in VIEW,
     "chat chrome icons must use the restrained system-gray icon hierarchy",
 )

@@ -657,7 +657,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             translationX: 5,
             y: 7
         ).scaledBy(x: 0.93, y: 0.88)
-        bubbleView.alpha = 0
+        /* 发送只做位移回弹，不再把气泡和文字从透明淡入。 */
+        bubbleView.alpha = 1
         UIView.animate(
             withDuration: 0.50,
             delay: 0,
@@ -670,7 +671,6 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             ]
         ) {
             self.bubbleView.transform = .identity
-            self.bubbleView.alpha = 1
         }
 
         guard model?.style == .text else { return }
