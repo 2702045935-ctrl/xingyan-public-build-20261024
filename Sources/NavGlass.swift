@@ -93,7 +93,7 @@ struct NativeGlassHeaderMaterial: UIViewRepresentable {
 /// 顶栏的可靠磨砂层。Liquid Glass 在部分自定义导航容器里几乎透明，
 /// 这里直接使用系统材质模糊，保证内容进入标题区后确实被遮住。
 struct NativeFrostedHeaderMaterial: UIViewRepresentable {
-    var heavy = false
+    var chrome = false
     @Environment(\.colorScheme) private var scheme
 
     func makeUIView(context: Context) -> UIVisualEffectView {
@@ -111,8 +111,8 @@ struct NativeFrostedHeaderMaterial: UIViewRepresentable {
     private var effect: UIVisualEffect {
         let style: UIBlurEffect.Style
         if scheme == .dark {
-            style = heavy
-                ? .systemThickMaterialDark
+            style = chrome
+                ? .systemChromeMaterialDark
                 : .systemThinMaterialDark
         } else {
             style = .systemThinMaterialLight
@@ -379,7 +379,7 @@ struct NativeTopGlassMask: View {
                                                 .opacity(materialOpacity)
                                         } else {
                                             NativeFrostedHeaderMaterial(
-                                                heavy: baseFrosted
+                                                chrome: baseFrosted
                                             )
                                                 .opacity(materialOpacity)
                                         }
@@ -388,18 +388,18 @@ struct NativeTopGlassMask: View {
                                         base
                                     } else if baseFrosted {
                                         // Dark conversation scroll mask: let the
-                                        // thick system material erase glyph shapes
-                                        // completely while a translucent deep-lunar
-                                        // wash keeps the glass tone and hierarchy.
+                                        // native chrome material carry the strong
+                                        // blur while a thin deep-lunar wash and
+                                        // cool specular keep the glass airy.
                                         LinearGradient(
                                             stops: [
-                                                .init(color: base.opacity(0.56),
-                                                      location: 0),
-                                                .init(color: base.opacity(0.46),
-                                                      location: 0.58),
                                                 .init(color: base.opacity(0.36),
-                                                      location: 0.88),
+                                                      location: 0),
                                                 .init(color: base.opacity(0.28),
+                                                      location: 0.58),
+                                                .init(color: base.opacity(0.20),
+                                                      location: 0.88),
+                                                .init(color: base.opacity(0.14),
                                                       location: 1)
                                             ],
                                             startPoint: .top,
@@ -408,7 +408,7 @@ struct NativeTopGlassMask: View {
                                         .overlay(alignment: .top) {
                                             LinearGradient(
                                                 colors: [
-                                                    Color.white.opacity(0.045),
+                                                    Color.white.opacity(0.06),
                                                     Color.clear
                                                 ],
                                                 startPoint: .top,
