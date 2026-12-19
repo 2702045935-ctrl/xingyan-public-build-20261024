@@ -31,7 +31,11 @@ require(
     and "timeMinWidthConstraint" in NATIVE
     and "static let timeRailWidth: CGFloat = 52" in NATIVE
     and "timeLabel.widthAnchor.constraint(\n            greaterThanOrEqualToConstant: NativeChatRowMetrics.timeRailWidth\n        )" in NATIVE
-    and "timeLabel.firstBaselineAnchor.constraint(\n                equalTo: titleLabel.firstBaselineAnchor\n            )" in NATIVE
+    and "static let timeBaselineLift: CGFloat = 4" in NATIVE
+    and "timeLabel.firstBaselineAnchor.constraint(\n"
+        "                equalTo: titleLabel.firstBaselineAnchor,\n"
+        "                constant: -NativeChatRowMetrics.timeBaselineLift\n"
+        "            )" in NATIVE
     and "previewTrailingConstraint?.constant = -rowTrailing\n" in NATIVE
     and "unreadLabel.trailingAnchor.constraint(equalTo: avatarView.trailingAnchor" in NATIVE
     and "unreadLabel.centerYAnchor.constraint(equalTo: avatarView.topAnchor" in NATIVE
@@ -75,12 +79,12 @@ pay_row = CHATS[
     CHATS.index("private var weatherConversationRow")
 ]
 require(
-    "VStack(alignment: .leading,\n"
-    "                           spacing: NativeChatRowMetrics.titlePreviewSpacing)"
-    in pay_row
+    "VStack(alignment: .leading," in pay_row
+    and "spacing: NativeChatRowMetrics.titlePreviewSpacing)" in pay_row
     and "Text(payOfficialConversationPreview)" in pay_row
     and "ChatListTextColumn {" not in pay_row
-    and "Spacer(minLength: 8)" in pay_row
+    and "ZStack(alignment: .topTrailing)" in pay_row
+    and "ChatListVisual.minimumTimeWidth + 8" in pay_row
     and ".fixedSize(horizontal: false, vertical: true)" in pay_row
     and ".frame(height: payOfficialConversationRowHeight)" in pay_row
     and "private var payOfficialConversationRowHeight: CGFloat" in CHATS
@@ -88,7 +92,8 @@ require(
     in CHATS
     and "case .pay:\n            return payOfficialConversationRowHeight" in CHATS,
     "the payment conversation row must keep its two-line title and preview "
-    "column visible beside the time rail, including enlarged admin fonts",
+    "column visible beside a top-aligned time rail, including enlarged admin "
+    "fonts",
 )
 require(
     "static let titleFontSize: CGFloat = 17" in NATIVE
@@ -156,13 +161,15 @@ require(
 require(
     "private struct ChatListTextColumn" in CHATS
     and "HStack(alignment: .firstTextBaseline, spacing: 0)" in CHATS
+    and ".offset(y: -NativeChatRowMetrics.timeBaselineLift)" in CHATS
     and "spacing: NativeChatRowMetrics.titlePreviewSpacing" in CHATS
     and CHATS.count("ChatListTextColumn {") >= 4
     and "digestUnreadBadge(officialAccounts.digestUnread)" in CHATS
     and ".offset(x: 2, y: -2)" in CHATS
     and ".minimumScaleFactor(0.86)" in CHATS,
-    "native and SwiftUI rows must share one centered title, preview and "
-    "time-baseline grid without hiding row metadata",
+    "native and SwiftUI rows must share one centered title/preview grid while "
+    "the timestamp sits four points above the title baseline, not on it, "
+    "without hiding row metadata",
 )
 require(
     "private func chatListMetaSlot" in CHATS

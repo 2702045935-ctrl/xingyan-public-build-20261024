@@ -60,7 +60,8 @@ private enum ChatListVisual {
 
 /// SwiftUI conversation rows share the native row's optical grid:
 /// one 48pt avatar column, one identity column, and a 52pt right metadata
-/// rail whose first baseline is locked to the conversation title.
+/// rail whose timestamp sits a few points above the conversation title
+/// baseline, matching WeChat's upper-right optical position.
 private struct ChatListTextColumn<Title: View, Subtitle: View, Meta: View>: View {
     let title: Title
     let subtitle: Subtitle
@@ -84,6 +85,7 @@ private struct ChatListTextColumn<Title: View, Subtitle: View, Meta: View>: View
                 Spacer(minLength: 8)
                 meta
                     .layoutPriority(1)
+                    .offset(y: -NativeChatRowMetrics.timeBaselineLift)
             }
             subtitle
         }
@@ -2909,42 +2911,51 @@ struct ChatsView: View {
                                radius: 14, circle: true)
                     }
 
-                    VStack(alignment: .leading,
-                           spacing: NativeChatRowMetrics.titlePreviewSpacing) {
-                        HStack(spacing: 5) {
-                            Text(payOfficialRowName)
+                    ZStack(alignment: .topTrailing) {
+                        VStack(alignment: .leading,
+                               spacing: NativeChatRowMetrics.titlePreviewSpacing) {
+                            HStack(spacing: 5) {
+                                Text(payOfficialRowName)
+                                    .font(NativeChatRowMetrics.swiftFont(
+                                        NativeChatRowMetrics.titleFontSize,
+                                        weight: chatsIsDark ? .medium : .semibold,
+                                        textStyle: .headline
+                                    ))
+                                    .foregroundStyle(ChatListVisual.ink)
+                                    .shadow(
+                                        color: Color.black.opacity(
+                                            chatsIsDark ? 0.28 : 0
+                                        ),
+                                        radius: 0.55,
+                                        y: 0.6
+                                    )
+                                    .lineLimit(1)
+                                Image(systemName: "checkmark.seal.fill")
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .foregroundStyle(PayVisual.tint)
+                            }
+                            Text(payOfficialConversationPreview)
                                 .font(NativeChatRowMetrics.swiftFont(
-                                    NativeChatRowMetrics.titleFontSize,
-                                    weight: chatsIsDark ? .medium : .semibold,
-                                    textStyle: .headline
+                                    ChatListVisual.previewFontSize,
+                                    weight: .regular,
+                                    textStyle: .body
                                 ))
-                                .foregroundStyle(ChatListVisual.ink)
-                                .shadow(
-                                    color: Color.black.opacity(
-                                        chatsIsDark ? 0.28 : 0
-                                    ),
-                                    radius: 0.55,
-                                    y: 0.6
+                                .foregroundStyle(
+                                    ChatListVisual.conversationPreviewInk
                                 )
                                 .lineLimit(1)
-                            Image(systemName: "checkmark.seal.fill")
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(PayVisual.tint)
                         }
-                        Text(payOfficialConversationPreview)
-                            .font(NativeChatRowMetrics.swiftFont(
-                                ChatListVisual.previewFontSize,
-                                weight: .regular,
-                                textStyle: .body
-                            ))
-                            .foregroundStyle(ChatListVisual.conversationPreviewInk)
-                            .lineLimit(1)
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
-                    .layoutPriority(1)
-                    Spacer(minLength: 8)
-                    chatListMetaSlot {
-                        Text(payOfficialConversationTime)
+                        .padding(
+                            .trailing,
+                            ChatListVisual.minimumTimeWidth + 8
+                        )
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .layoutPriority(1)
+
+                        chatListMetaSlot {
+                            Text(payOfficialConversationTime)
+                        }
                     }
                 }
                 .padding(.leading, ChatListVisual.contentLeading)

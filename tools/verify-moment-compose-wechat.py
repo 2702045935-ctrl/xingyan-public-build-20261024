@@ -44,14 +44,29 @@ require(
 )
 require(
     "let gap: CGFloat = 6" in VIEW
-    and "repeating: GridItem(.fixed(side), spacing: gap), count: 3" in VIEW
+    and "repeating: GridItem(.flexible(), spacing: gap), count: 3" in VIEW
+    and ".aspectRatio(1, contentMode: .fit)" in VIEW
     and 'Image(systemName: "plus")' in VIEW
-    and "let side = (L.width - 32 - gap * 2) / 3" in VIEW,
-    "selected media must use the compact WeChat three-column grid",
+    and 'Text(Tr("添加"))' in VIEW
+    and "private var composerMediaSection" in VIEW,
+    "selected media must use a responsive square WeChat three-column grid "
+    "inside the polished media card",
 )
-location = VIEW.index('composerRow(icon: "location"')
-visibility = VIEW.index('composerRow(icon: "eye"', location)
-remind = VIEW.index('composerRow(icon: "at"', visibility)
+composer_grid = VIEW[
+    VIEW.index("private var composerGrid"):
+    VIEW.index("private var nearbyComposerRow")
+]
+require(
+    "LinearGradient(" not in composer_grid
+    and ".shadow(" not in composer_grid
+    and "strokeBorder" in composer_grid,
+    "the media composer must stay restrained: flat thumbnails, one quiet "
+    "hairline and no sweep, glow or floating shadow decoration",
+)
+settings = VIEW.index("private var composerSettingsGroup")
+location = VIEW.index('icon: "location"', settings)
+visibility = VIEW.index('icon: "eye"', location)
+remind = VIEW.index('icon: "at"', visibility)
 row_surfaces = VIEW[location:VIEW.index("private var visibilityName", visibility)]
 require(
     location < visibility < remind
@@ -93,11 +108,31 @@ require(
 require(
     ".fullScreenCover(isPresented: $posting)" in VIEW
     and ".scrollDismissesKeyboard(.interactively)" in VIEW
-    and ".background(composerSurface.ignoresSafeArea())" in VIEW
+    and "private var composerCanvas: Color" in VIEW
+    and "Color.dyn(0xF4F4F7, 0x09090B)" in VIEW
+    and ".background(composerCanvas.ignoresSafeArea())" in VIEW
     and "NativeGlassHeaderMaterial(forcedDark: scheme == .dark)" in VIEW
-    and "composerSurface\n                        .opacity(scheme == .dark ? 0.76 : 0.84)"
-    in VIEW,
-    "the composer must use one immersive, keyboard-interactive canvas",
+    and "composerSurface\n                    .opacity(scheme == .dark ? 0.76 : 0.84)"
+    in VIEW
+    and "private var publishSheetHeader" in VIEW
+    and 'Text(Tr("生活圈"))' in VIEW
+    and "private var publishErrorBanner" in VIEW
+    and "private var publishProgressCard" in VIEW
+    and "private var composerWritingCard" in VIEW
+    and "private var composerAssistBar" in VIEW
+    and "private var composerSettingsGroup" in VIEW
+    and "private func composerRowBadge" in VIEW
+    and "in: RoundedRectangle(cornerRadius: 16, style: .continuous)"
+    in VIEW
+    and "0x007AFF" not in VIEW[settings:VIEW.index("private var canPublish")]
+    and "0xFF9500" not in VIEW[settings:VIEW.index("private var canPublish")]
+    and "0x5856D6" not in VIEW[settings:VIEW.index("private var canPublish")]
+    and "Color.primary.opacity(scheme == .dark ? 0.055 : 0.045)"
+    in VIEW
+    and ".frame(maxWidth: 620)" in VIEW,
+    "the composer must use one immersive, keyboard-interactive canvas with "
+    "a centered responsive column, inset writing/media/settings cards, "
+    "quiet neutral row badges and fixed glass chrome",
 )
 require(
     "python3 tools/verify-moment-compose-wechat.py" in WORKFLOW,

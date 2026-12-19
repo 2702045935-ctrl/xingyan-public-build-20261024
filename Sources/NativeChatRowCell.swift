@@ -29,6 +29,7 @@ enum NativeChatRowMetrics {
     static let avatarGap: CGFloat = 12
     static let dividerLeading: CGFloat = 76
     static let timeRailWidth: CGFloat = 52
+    static let timeBaselineLift: CGFloat = 4
     static let titlePreviewSpacing: CGFloat = 5
     static let titleFontSize: CGFloat = 17
     static let previewFontSize: CGFloat = 14
@@ -949,7 +950,8 @@ final class NativeChatRowCell: UITableViewCell {
 
             timeTrailing,
             timeLabel.firstBaselineAnchor.constraint(
-                equalTo: titleLabel.firstBaselineAnchor
+                equalTo: titleLabel.firstBaselineAnchor,
+                constant: -NativeChatRowMetrics.timeBaselineLift
             ),
             timeLabel.heightAnchor.constraint(greaterThanOrEqualToConstant: 18),
             timeMinWidth,

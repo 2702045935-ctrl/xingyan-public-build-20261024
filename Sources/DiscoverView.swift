@@ -6571,228 +6571,39 @@ struct MomentsView: View {
 
     private var publishSheet: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 0) {
-                Button {
-                    closeComposer()
-                } label: {
-                    Text(Tr("取消"))
-                        .font(pfStyled(size: 16.5, weight: .regular))
-                        .foregroundStyle(C.label)
-                        .frame(height: L.navH)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(SystemComposerPressStyle())
-
-                Spacer(minLength: 12)
-
-                Button { publish() } label: {
-                    Text(uploading ? Tr("发动态中…") : Tr("发动态"))
-                        .font(pfStyled(size: 16.5, weight: .semibold))
-                        .foregroundStyle(
-                            canPublish
-                                ? Color.black.opacity(0.88)
-                                : C.subLabel.opacity(0.62)
-                        )
-                        .padding(.horizontal, 14)
-                        .frame(minWidth: 76, minHeight: 34)
-                        .background(
-                            canPublish
-                                ? Color(hex: 0xFFD60A)
-                                : Color.clear,
-                            in: Capsule(style: .continuous)
-                        )
-                        .frame(height: L.navH)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(SystemComposerPressStyle())
-                .disabled(!canPublish)
-            }
-            .padding(.horizontal, 16)
-            .frame(height: L.navH)
-            .background {
-                ZStack {
-                    NativeGlassHeaderMaterial(forcedDark: scheme == .dark)
-                    composerSurface
-                        .opacity(scheme == .dark ? 0.76 : 0.84)
-                }
-                .ignoresSafeArea(edges: .top)
-            }
-            .overlay(alignment: .bottom) {
-                Rectangle()
-                    .fill(composerRule.opacity(0.72))
-                    .frame(height: 0.5)
-            }
+            publishSheetHeader
 
             if !publishError.isEmpty {
-                HStack(alignment: .top, spacing: 9) {
-                    Image(systemName: "exclamationmark.circle.fill")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundColor(C.red)
-                    Text(publishError)
-                        .font(pf(13.5))
-                        .foregroundColor(C.label)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 11)
-                .background(Color.dyn(0xFFF5F5, 0x241719))
-                .overlay(alignment: .bottom) {
-                    Rectangle()
-                        .fill(C.hairline)
-                        .frame(height: 0.5)
-                }
+                publishErrorBanner
+                    .frame(maxWidth: 620)
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 10)
             }
 
             ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 14) {
 
                     if uploading {
-                        VStack(spacing: 6) {
-                            ProgressView(value: publishProgress)
-                                .progressViewStyle(.linear)
-                                .tint(Color(hex: 0xFFD60A))
-                            HStack(spacing: 6) {
-                                Text(publishStatus.isEmpty ? Tr("正在发布动态…") : publishStatus)
-                                    .font(pf(12))
-                                    .foregroundColor(C.subLabel)
-                                    .lineLimit(1)
-                                Spacer(minLength: 0)
-                                Text("\(Int(min(1, max(0, publishProgress)) * 100))%")
-                                    .font(pf(12, .medium))
-                                    .foregroundColor(C.subLabel)
-                                    .monospacedDigit()
-                            }
-                        }
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 9)
-                        .background(composerSurface)
-                        .overlay(alignment: .bottom) {
-                            Rectangle()
-                                .fill(composerRule)
-                                .frame(height: 0.5)
-                        }
+                        publishProgressCard
                     }
 
-                    ZStack(alignment: .topLeading) {
-                        if draft.isEmpty {
-                            Text(Tr("这一刻的想法…"))
-                                .font(pf(17))
-                                .foregroundColor(C.subLabel)
-                                .padding(.top, 8)
-                                .padding(.leading, 5)
-                                .allowsHitTesting(false)
-                        }
-                        TextEditor(text: $draft)
-                            .font(pf(17))
-                            .frame(minHeight: 104)
-                            .scrollContentBackground(.hidden)
-                    }
-                    .padding(.horizontal, 12)
-                    .background(composerSurface)
+                    composerWritingCard
 
-                    if !draftMomentTags.isEmpty {
-                        momentTagPreview
-                            .padding(.horizontal, 16)
-                            .padding(.top, 10)
-                            .transition(.opacity)
-                    }
+                    composerMediaSection
 
-                    HStack(spacing: 8) {
-                        if !aiWriterHint.isEmpty {
-                            Text(aiWriterHint)
-                                .font(pf(11.5))
-                                .foregroundColor(C.subLabel)
-                                .lineLimit(1)
-                            if aiPreviousDraft != nil {
-                                Button {
-                                    guard let previous = aiPreviousDraft else { return }
-                                    draft = previous
-                                    aiPreviousDraft = nil
-                                    aiWriterHint = ""
-                                } label: {
-                                    Text(Tr("撤销"))
-                                        .font(pf(11.5, .medium))
-                                        .foregroundColor(Color(hex: 0x07C160))
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                        Spacer(minLength: 0)
-                        Button {
-                            writeMomentDraft()
-                        } label: {
-                            HStack(spacing: 5) {
-                                if aiWriting {
-                                    ProgressView()
-                                        .controlSize(.mini)
-                                        .tint(Color(hex: 0x07C160))
-                                } else {
-                                    Image(systemName: "sparkles")
-                                        .font(.system(size: 11.5, weight: .semibold))
-                                }
-                                Text(aiWriting
-                                     ? Tr("正在帮你想…")
-                                     : draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                                        ? Tr("AI 帮写")
-                                        : Tr("AI 润色"))
-                                    .font(pf(12.5, .medium))
-                            }
-                            .foregroundColor(Color(hex: 0x07C160))
-                            .padding(.horizontal, 11)
-                            .frame(height: 30)
-                            .background {
-                                Capsule(style: .continuous)
-                                    .fill(Color(hex: 0x07C160).opacity(scheme == .dark ? 0.16 : 0.09))
-                            }
-                            .contentShape(Capsule(style: .continuous))
-                        }
-                        .buttonStyle(SystemComposerPressStyle())
-                        .disabled(aiWriting || uploading)
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 9)
-
-                    composerGrid
-                        .padding(.horizontal, 16)
-                        .padding(.top, 14)
-
-                    VStack(spacing: 0) {
-                        HairLine(inset: 16)
-                        composerRow(icon: "location", title: Tr("所在位置"),
-                                    value: draftLocation.isEmpty ? Tr("不显示位置") : draftLocation) {
-                            showLocation = true
-                        }
-                        HairLine(inset: 16)
-                        nearbyComposerRow
-                        HairLine(inset: 16)
-                        composerRow(icon: "eye", title: Tr("谁可以看"), value: visibilityName) {
-                            withAnimation(.easeOut(duration: 0.18)) {
-                                showVisibility.toggle()
-                            }
-                        }
-                        if showVisibility {
-                            visibilityInlineOptions
-                                .transition(.opacity.combined(
-                                    with: .move(edge: .top)
-                                ))
-                        }
-                        HairLine(inset: 16)
-                        composerRow(icon: "at", title: Tr("提醒谁看"),
-                                    value: remindIds.isEmpty ? "" : "\(remindIds.count) 个人") {
-                            pickMode = "at"
-                            showPick = true
-                        }
-                    }
-                    .background(composerSurface)
-                    .padding(.top, 18)
+                    composerSettingsGroup
                 }
-                .padding(.bottom, 30)
+                .frame(maxWidth: 620)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 16)
+                .padding(.top, 14)
+                .padding(.bottom, 34)
             }
             .scrollDismissesKeyboard(.interactively)
         }
 
-        .background(composerSurface.ignoresSafeArea())
+        .background(composerCanvas.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .interactiveDismissDisabled(uploading)
         .swipeBack {
@@ -6835,6 +6646,355 @@ struct MomentsView: View {
                 Button(Tr("继续编辑"), role: .cancel) { }
                 Button(Tr("不保留"), role: .destructive) { resetComposer() }
             }
+    }
+
+    private var publishSheetHeader: some View {
+        ZStack {
+            HStack(spacing: 12) {
+                Button {
+                    closeComposer()
+                } label: {
+                    Text(Tr("取消"))
+                        .font(pfStyled(size: 16.5, weight: .regular))
+                        .foregroundStyle(C.label)
+                        .lineLimit(1)
+                        .frame(minWidth: 56, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(SystemComposerPressStyle())
+
+                Spacer(minLength: 8)
+
+                Button {
+                    publish()
+                } label: {
+                    HStack(spacing: 5) {
+                        if uploading {
+                            ProgressView()
+                                .controlSize(.mini)
+                                .tint(Color.black.opacity(0.72))
+                        }
+                        Text(uploading ? Tr("发动态中…") : Tr("发动态"))
+                    }
+                    .font(pfStyled(size: 15.5, weight: .semibold))
+                    .lineLimit(1)
+                    .foregroundStyle(
+                        canPublish || uploading
+                            ? Color.black.opacity(0.88)
+                            : C.subLabel.opacity(0.62)
+                    )
+                    .padding(.horizontal, 14)
+                    .frame(minWidth: 76, minHeight: 34)
+                    .background(
+                        canPublish
+                            ? Color(hex: 0xFFD60A)
+                            : (uploading
+                                ? Color(hex: 0xFFD60A).opacity(0.58)
+                                : Color.clear),
+                        in: Capsule(style: .continuous)
+                    )
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(SystemComposerPressStyle())
+                .disabled(!canPublish)
+            }
+
+            Text(Tr("生活圈"))
+                .font(pfStyled(size: 15.5, weight: .semibold))
+                .foregroundStyle(C.label.opacity(0.86))
+                .lineLimit(1)
+                .allowsHitTesting(false)
+        }
+        .padding(.horizontal, 16)
+        .frame(height: max(44, L.navH))
+        .background {
+            ZStack {
+                NativeGlassHeaderMaterial(forcedDark: scheme == .dark)
+                composerSurface
+                    .opacity(scheme == .dark ? 0.76 : 0.84)
+            }
+            .ignoresSafeArea(edges: .top)
+        }
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(composerRule.opacity(0.72))
+                .frame(height: 0.5)
+        }
+    }
+
+    private var publishErrorBanner: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "exclamationmark.circle.fill")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundColor(C.red)
+                .frame(width: 30, height: 30)
+                .background(C.red.opacity(0.10), in: Circle())
+            Text(publishError)
+                .font(pf(13.5))
+                .foregroundColor(C.label)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 5)
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .background(
+            Color.dyn(0xFFF5F5, 0x241719),
+            in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(C.red.opacity(0.12), lineWidth: 0.5)
+        }
+    }
+
+    private var publishProgressCard: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "arrow.up.circle.fill")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(Color(hex: 0xFFD60A))
+                .frame(width: 30, height: 30)
+            VStack(spacing: 8) {
+                HStack(spacing: 8) {
+                    Text(publishStatus.isEmpty ? Tr("正在发布动态…") : publishStatus)
+                        .font(pf(12.5, .medium))
+                        .foregroundColor(C.label)
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                    Text("\(Int(min(1, max(0, publishProgress)) * 100))%")
+                        .font(pf(12, .semibold))
+                        .foregroundColor(C.subLabel)
+                        .monospacedDigit()
+                }
+                ProgressView(value: publishProgress)
+                    .progressViewStyle(.linear)
+                    .tint(Color(hex: 0xFFD60A))
+            }
+        }
+        .padding(14)
+        .background(
+            composerSurface,
+            in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(composerRule.opacity(0.55), lineWidth: 0.5)
+        }
+    }
+
+    private var composerWritingCard: some View {
+        VStack(spacing: 0) {
+            ZStack(alignment: .topLeading) {
+                if draft.isEmpty {
+                    Text(Tr("这一刻的想法…"))
+                        .font(pf(17))
+                        .foregroundColor(C.subLabel.opacity(0.86))
+                        .padding(.top, 15)
+                        .padding(.leading, 18)
+                        .allowsHitTesting(false)
+                }
+                TextEditor(text: $draft)
+                    .font(pf(17))
+                    .lineSpacing(4)
+                    .frame(minHeight: 104)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 10)
+                    .scrollContentBackground(.hidden)
+                    .background(Color.clear)
+            }
+
+            if !draftMomentTags.isEmpty {
+                HairLine(inset: 16)
+                momentTagPreview
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 11)
+                    .background(
+                        Color.primary.opacity(scheme == .dark ? 0.028 : 0.018)
+                    )
+                    .transition(.opacity)
+            }
+
+            HairLine(inset: 16)
+            composerAssistBar
+        }
+        .background(
+            composerSurface,
+            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(composerRule.opacity(0.55), lineWidth: 0.5)
+        }
+    }
+
+    private var composerAssistBar: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "sparkles")
+                .font(.system(size: 11.5, weight: .semibold))
+                .foregroundStyle(Color(hex: 0x07C160))
+                .frame(width: 26, height: 26)
+                .background(
+                    Color(hex: 0x07C160).opacity(scheme == .dark ? 0.16 : 0.09),
+                    in: Circle()
+                )
+            if !aiWriterHint.isEmpty {
+                Text(aiWriterHint)
+                    .font(pf(11.5))
+                    .foregroundColor(C.subLabel)
+                    .lineLimit(1)
+                if aiPreviousDraft != nil {
+                    Button {
+                        guard let previous = aiPreviousDraft else { return }
+                        draft = previous
+                        aiPreviousDraft = nil
+                        aiWriterHint = ""
+                    } label: {
+                        Text(Tr("撤销"))
+                            .font(pf(11.5, .medium))
+                            .foregroundColor(Color(hex: 0x07C160))
+                            .padding(.horizontal, 7)
+                            .frame(height: 24)
+                            .background(
+                                Color(hex: 0x07C160).opacity(
+                                    scheme == .dark ? 0.15 : 0.08
+                                ),
+                                in: Capsule(style: .continuous)
+                            )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            Spacer(minLength: 0)
+            Button {
+                writeMomentDraft()
+            } label: {
+                HStack(spacing: 5) {
+                    if aiWriting {
+                        ProgressView()
+                            .controlSize(.mini)
+                            .tint(Color(hex: 0x07C160))
+                    } else {
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 11.5, weight: .semibold))
+                    }
+                    Text(aiWriting
+                         ? Tr("正在帮你想…")
+                         : draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                            ? Tr("AI 帮写")
+                            : Tr("AI 润色"))
+                        .font(pf(12.5, .medium))
+                }
+                .foregroundColor(Color(hex: 0x07C160))
+                .padding(.horizontal, 11)
+                .frame(height: 32)
+                .background {
+                    Capsule(style: .continuous)
+                        .fill(
+                            Color(hex: 0x07C160).opacity(
+                                scheme == .dark ? 0.16 : 0.09
+                            )
+                        )
+                }
+                .overlay {
+                    Capsule(style: .continuous)
+                        .strokeBorder(
+                            Color(hex: 0x07C160).opacity(0.13),
+                            lineWidth: 0.55
+                        )
+                }
+                .contentShape(Capsule(style: .continuous))
+            }
+            .buttonStyle(SystemComposerPressStyle())
+            .disabled(aiWriting || uploading)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+    }
+
+    private var composerMediaSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 7) {
+                Image(systemName: "photo.on.rectangle.angled")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(C.subLabel)
+                    .frame(width: 18, height: 24)
+                Text(Tr("图片"))
+                    .font(pf(13.5, .semibold))
+                    .foregroundStyle(C.label)
+                Text("·")
+                    .font(pf(13.5, .semibold))
+                    .foregroundStyle(C.subLabel.opacity(0.48))
+                Text(Tr("视频"))
+                    .font(pf(13.5, .semibold))
+                    .foregroundStyle(C.label)
+                Spacer(minLength: 8)
+                Text("\(picked.count + (pickedVideo == nil ? 0 : 1))/9")
+                    .font(pf(11.5, .medium))
+                    .foregroundStyle(C.subLabel)
+                    .monospacedDigit()
+            }
+
+            composerGrid
+        }
+        .padding(12)
+        .background(
+            composerSurface,
+            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(composerRule.opacity(0.55), lineWidth: 0.5)
+        }
+    }
+
+    private var composerSettingsGroup: some View {
+        VStack(spacing: 0) {
+            composerRow(
+                icon: "location",
+                title: Tr("所在位置"),
+                value: draftLocation.isEmpty ? Tr("不显示位置") : draftLocation
+            ) {
+                showLocation = true
+            }
+            HairLine(inset: 52)
+            nearbyComposerRow
+            HairLine(inset: 52)
+            composerRow(
+                icon: "eye",
+                title: Tr("谁可以看"),
+                value: visibilityName
+            ) {
+                withAnimation(.easeOut(duration: 0.18)) {
+                    showVisibility.toggle()
+                }
+            }
+            if showVisibility {
+                visibilityInlineOptions
+                    .transition(.opacity.combined(
+                        with: .move(edge: .top)
+                    ))
+            }
+            HairLine(inset: 52)
+            composerRow(
+                icon: "at",
+                title: Tr("提醒谁看"),
+                value: remindIds.isEmpty ? "" : "\(remindIds.count) 个人"
+            ) {
+                pickMode = "at"
+                showPick = true
+            }
+        }
+        .background(
+            composerSurface,
+            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(composerRule.opacity(0.55), lineWidth: 0.5)
+        }
     }
 
     private var canPublish: Bool {
@@ -6903,6 +7063,10 @@ struct MomentsView: View {
         )
     }
 
+    private var composerCanvas: Color {
+        Color.dyn(0xF4F4F7, 0x09090B)
+    }
+
     private var composerSurface: Color {
         Color.dyn(0xFFFFFF, 0x111111)
     }
@@ -6913,51 +7077,120 @@ struct MomentsView: View {
 
     private var composerGrid: some View {
         let gap: CGFloat = 6
-        let side = (L.width - 32 - gap * 2) / 3
-        return LazyVGrid(columns: Array(repeating: GridItem(.fixed(side), spacing: gap), count: 3),
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: gap), count: 3),
                          alignment: .leading, spacing: gap) {
 
             if pickedVideo != nil {
                 ZStack(alignment: .topTrailing) {
-                    ZStack {
-                        if let c = videoCover {
-                            Image(uiImage: c)
-                                .resizable()
-                                .scaledToFill()
-                        } else {
-                            C.searchBg
-                        }
-                        Color.black.opacity(videoProgress > 0.01 ? 0.42 : 0.22)
-                        VStack(spacing: 6) {
-                            if videoProgress > 0.01 {
-
-                                ZStack {
-                                    Circle().stroke(Color.white.opacity(0.30), lineWidth: 4)
-                                        .frame(width: 50, height: 50)
-                                    Circle()
-                                        .trim(from: 0, to: max(0.04, min(1, videoProgress)))
-                                        .stroke(Color.white, style: StrokeStyle(lineWidth: 4, lineCap: .round))
-                                        .rotationEffect(.degrees(-90))
-                                        .frame(width: 50, height: 50)
-                                    Text("\(Int(min(1, videoProgress) * 100))%")
-                                        .font(pfStyled(size: 12.5, weight: .semibold))
-                                        .foregroundColor(.white)
+                    Color.clear
+                        .aspectRatio(1, contentMode: .fit)
+                        .overlay {
+                            ZStack {
+                                if let c = videoCover {
+                                    Image(uiImage: c)
+                                        .resizable()
+                                        .scaledToFill()
+                                } else {
+                                    C.searchBg
                                 }
-                            } else {
-                                Image(systemName: "play.circle.fill")
-                                    .font(.system(size: 30))
-                                    .foregroundColor(.white.opacity(0.95))
-                            }
-                            if videoSeconds > 0, videoProgress <= 0.01 {
-                                Text(String(format: "%02d:%02d", videoSeconds / 60, videoSeconds % 60))
-                                    .font(pfStyled(size: 11, weight: .medium))
-                                    .foregroundColor(.white)
+                                Color.black.opacity(
+                                    videoProgress > 0.01 ? 0.42 : 0.20
+                                )
+                                VStack(spacing: 6) {
+                                    if videoProgress > 0.01 {
+                                        ZStack {
+                                            Circle()
+                                                .stroke(
+                                                    Color.white.opacity(0.30),
+                                                    lineWidth: 3.5
+                                                )
+                                                .frame(width: 46, height: 46)
+                                            Circle()
+                                                .trim(
+                                                    from: 0,
+                                                    to: max(
+                                                        0.04,
+                                                        min(1, videoProgress)
+                                                    )
+                                                )
+                                                .stroke(
+                                                    Color.white,
+                                                    style: StrokeStyle(
+                                                        lineWidth: 3.5,
+                                                        lineCap: .round
+                                                    )
+                                                )
+                                                .rotationEffect(.degrees(-90))
+                                                .frame(width: 46, height: 46)
+                                            Text(
+                                                "\(Int(min(1, videoProgress) * 100))%"
+                                            )
+                                            .font(
+                                                pfStyled(
+                                                    size: 12,
+                                                    weight: .semibold
+                                                )
+                                            )
+                                            .foregroundColor(.white)
+                                            .monospacedDigit()
+                                        }
+                                    } else {
+                                        Image(systemName: "play.circle.fill")
+                                            .font(.system(size: 30))
+                                            .foregroundColor(.white.opacity(0.95))
+                                    }
+                                }
+                                if videoSeconds > 0, videoProgress <= 0.01 {
+                                    VStack {
+                                        Spacer()
+                                        HStack {
+                                            Text(
+                                                String(
+                                                    format: "%02d:%02d",
+                                                    videoSeconds / 60,
+                                                    videoSeconds % 60
+                                                )
+                                            )
+                                            .font(
+                                                pfStyled(
+                                                    size: 10.5,
+                                                    weight: .semibold
+                                                )
+                                            )
+                                            .foregroundColor(.white)
+                                            .monospacedDigit()
+                                            .padding(.horizontal, 6)
+                                            .frame(height: 20)
+                                            .background(
+                                                Color.black.opacity(0.38),
+                                                in: Capsule(style: .continuous)
+                                            )
+                                            Spacer()
+                                        }
+                                        .padding(7)
+                                    }
+                                }
                             }
                         }
-                    }
-                    .frame(width: side, height: side)
-                    .clipped()
-                    .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+                        .clipped()
+                        .clipShape(
+                            RoundedRectangle(
+                                cornerRadius: 10,
+                                style: .continuous
+                            )
+                        )
+                        .overlay {
+                            RoundedRectangle(
+                                cornerRadius: 10,
+                                style: .continuous
+                            )
+                            .strokeBorder(
+                                Color.white.opacity(
+                                    scheme == .dark ? 0.08 : 0.26
+                                ),
+                                lineWidth: 0.5
+                            )
+                        }
                     if !uploading {
                         Button {
                             pickedVideo = nil
@@ -6967,24 +7200,50 @@ struct MomentsView: View {
                             videoProgress = 0
                         } label: {
                             Image(systemName: "xmark")
-                                .font(.system(size: 10, weight: .bold))
+                                .font(.system(size: 9.5, weight: .bold))
                                 .foregroundColor(.white)
-                                .frame(width: 18, height: 18)
-                                .background(Circle().fill(Color.black.opacity(0.6)))
+                                .frame(width: 22, height: 22)
+                                .background(
+                                    Color.black.opacity(0.56),
+                                    in: Circle()
+                                )
+                                .frame(width: 32, height: 32)
+                                .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .offset(x: 6, y: -6)
+                        .padding(2)
+                        .accessibilityLabel(Tr("删除"))
                     }
                 }
             }
             ForEach(picked.indices, id: \.self) { i in
                 ZStack(alignment: .topTrailing) {
-                    Image(uiImage: picked[i])
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: side, height: side)
+                    Color.clear
+                        .aspectRatio(1, contentMode: .fit)
+                        .overlay {
+                            Image(uiImage: picked[i])
+                                .resizable()
+                                .scaledToFill()
+                        }
                         .clipped()
-                        .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+                        .clipShape(
+                            RoundedRectangle(
+                                cornerRadius: 10,
+                                style: .continuous
+                            )
+                        )
+                        .overlay {
+                            RoundedRectangle(
+                                cornerRadius: 10,
+                                style: .continuous
+                            )
+                            .strokeBorder(
+                                Color.white.opacity(
+                                    scheme == .dark ? 0.08 : 0.26
+                                ),
+                                lineWidth: 0.5
+                            )
+                        }
                         .contentShape(Rectangle())
                         .onDrag {
                             dragIndex = i
@@ -6996,31 +7255,76 @@ struct MomentsView: View {
                         picked.remove(at: i)
                     } label: {
                         Image(systemName: "xmark")
-                            .font(.system(size: 10, weight: .bold))
+                            .font(.system(size: 9.5, weight: .bold))
                             .foregroundColor(.white)
-                            .frame(width: 18, height: 18)
-                            .background(Circle().fill(Color.black.opacity(0.6)))
+                            .frame(width: 22, height: 22)
+                            .background(
+                                Color.black.opacity(0.56),
+                                in: Circle()
+                            )
+                            .frame(width: 32, height: 32)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .offset(x: 6, y: -6)
+                    .padding(2)
+                    .accessibilityLabel(Tr("删除"))
                 }
             }
             if picked.count < 9 && pickedVideo == nil {
-
-                ZStack {
-                    RoundedRectangle(cornerRadius: 4, style: .continuous)
-                        .fill(C.searchBg)
-                    Image(systemName: "plus")
-                        .font(.system(size: 26, weight: .light))
-                        .foregroundColor(C.subLabel)
-                }
-                .frame(width: side, height: side)
-                .contentShape(Rectangle())
-                .onTapGesture { showMomentAlbum = true }
-                .onLongPressGesture(minimumDuration: 0.45, maximumDistance: 26) {
-                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                    showCamera = true
-                }
+                Color.clear
+                    .aspectRatio(1, contentMode: .fit)
+                    .overlay {
+                        ZStack {
+                            RoundedRectangle(
+                                cornerRadius: 10,
+                                style: .continuous
+                            )
+                            .fill(C.searchBg)
+                            RoundedRectangle(
+                                cornerRadius: 10,
+                                style: .continuous
+                            )
+                            .strokeBorder(
+                                C.subLabel.opacity(
+                                    scheme == .dark ? 0.16 : 0.13
+                                ),
+                                lineWidth: 0.5
+                            )
+                            VStack(spacing: 7) {
+                                Image(systemName: "plus")
+                                    .font(
+                                        .system(
+                                            size: 19,
+                                            weight: .regular
+                                        )
+                                    )
+                                    .foregroundColor(C.subLabel)
+                                Text(Tr("添加"))
+                                    .font(pf(11, .medium))
+                                    .foregroundStyle(C.subLabel)
+                            }
+                        }
+                    }
+                    .clipShape(
+                        RoundedRectangle(
+                            cornerRadius: 10,
+                            style: .continuous
+                        )
+                    )
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        UISelectionFeedbackGenerator().selectionChanged()
+                        showMomentAlbum = true
+                    }
+                    .onLongPressGesture(
+                        minimumDuration: 0.45,
+                        maximumDistance: 26
+                    ) {
+                        UIImpactFeedbackGenerator(style: .light)
+                            .impactOccurred()
+                        showCamera = true
+                    }
+                    .accessibilityLabel(Tr("添加"))
             }
         }
     }
@@ -7031,11 +7335,9 @@ struct MomentsView: View {
             set: { setNearbyVisibility($0) }
         )) {
             HStack(spacing: 10) {
-                Image(systemName: nearbyVisible
-                      ? "location.fill" : "location")
-                    .font(.system(size: 15))
-                    .foregroundColor(nearbyVisible ? C.green : C.label)
-                    .frame(width: 20)
+                composerRowBadge(
+                    icon: nearbyVisible ? "location.fill" : "location"
+                )
                 VStack(alignment: .leading, spacing: 2) {
                     Text(Tr("附近"))
                         .font(pf(16))
@@ -7056,28 +7358,41 @@ struct MomentsView: View {
         }
         .toggleStyle(SwitchToggleStyle(tint: C.green))
         .disabled(nearbyLocating || uploading)
-        .padding(.horizontal, 16)
-        .frame(minHeight: 56)
+        .padding(.horizontal, 14)
+        .frame(minHeight: 62)
         .accessibilityLabel(Tr("附近"))
         .accessibilityValue(nearbyVisible ? Tr("已开启") : Tr("未开启"))
     }
 
-    private func composerRow(icon: String, title: String, value: String,
+    private func composerRowBadge(icon: String) -> some View {
+        Image(systemName: icon)
+            .font(.system(size: 14.5, weight: .regular))
+            .foregroundStyle(C.label.opacity(0.86))
+            .frame(width: 28, height: 28)
+            .background(
+                Color.primary.opacity(scheme == .dark ? 0.055 : 0.045),
+                in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+            )
+    }
+
+    private func composerRow(icon: String,
+                             title: String,
+                             value: String,
                              tap: @escaping () -> Void) -> some View {
         Button(action: tap) {
             HStack(spacing: 10) {
-                Image(systemName: icon)
-                    .font(.system(size: 15))
-                    .foregroundColor(C.label)
-                    .frame(width: 20)
+                composerRowBadge(icon: icon)
                 Text(title).font(pf(16)).foregroundColor(C.label)
                 Spacer(minLength: 8)
                 if !value.isEmpty {
-                    Text(value).font(pf(15)).foregroundColor(C.subLabel).lineLimit(1)
+                    Text(value)
+                        .font(pf(14.5))
+                        .foregroundColor(C.subLabel)
+                        .lineLimit(1)
                 }
                 Chevron(size: 9, line: 1.6)
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 14)
             .frame(height: 50)
             .contentShape(Rectangle())
         }
@@ -7152,7 +7467,7 @@ struct MomentsView: View {
                             : C.subLabel.opacity(0.34)
                     )
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 14)
             .frame(minHeight: 50)
             .contentShape(Rectangle())
         }
