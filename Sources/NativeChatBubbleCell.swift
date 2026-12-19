@@ -182,6 +182,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
 
     private var model: NativeChatBubbleModel?
     var selectionID: String { model?.id ?? "" }
+    private var arrivalEffectToken = UUID()
+    private var arrivalEffectLayers: [CALayer] = []
     private var bodyTextCache: NSAttributedString?
     private var bodyTextCacheID = ""
     private var bodyTextCacheTitle = ""
@@ -594,6 +596,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
 
     override func prepareForReuse() {
         super.prepareForReuse()
+        clearOutgoingArrivalEffect()
         contentView.alpha = 1
         bubbleView.transform = .identity
         bubbleView.alpha = 1
@@ -635,20 +638,33 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         avatarView.invalidate()
     }
 
-    func playOutgoingArrivalBounce() {
+    private func clearOutgoingArrivalEffect() {
+        arrivalEffectToken = UUID()
+        arrivalEffectLayers.forEach { $0.removeFromSuperlayer() }
+        arrivalEffectLayers.removeAll(keepingCapacity: true)
+    }
+
+    /// Signature outgoing arrival: the bubble lifts in from the trailing
+    /// composer edge, while a single cold-white sheen crosses text bubbles
+    /// and a small warm star ignites at the upper trailing shoulder.
+    /// Everything is one-shot Core Animation and is torn down after settle.
+    func playOutgoingOrbitArrival() {
         guard model?.mine == true,
-              !UIAccessibility.isReduceMotionEnabled else { return }
+              !UIAccessibility.isReduceMotionEnabled,
+              bubbleView.bounds.width > 4,
+              bubbleView.bounds.height > 4 else { return }
+        clearOutgoingArrivalEffect()
         bubbleView.layer.removeAllAnimations()
         bubbleView.transform = CGAffineTransform(
-            translationX: 0,
-            y: 3
-        ).scaledBy(x: 0.94, y: 0.89)
-        bubbleView.alpha = 0.72
+            translationX: 5,
+            y: 7
+        ).scaledBy(x: 0.93, y: 0.88)
+        bubbleView.alpha = 0
         UIView.animate(
-            withDuration: 0.38,
+            withDuration: 0.50,
             delay: 0,
-            usingSpringWithDamping: 0.66,
-            initialSpringVelocity: 0.42,
+            usingSpringWithDamping: 0.80,
+            initialSpringVelocity: 0.30,
             options: [
                 .allowUserInteraction,
                 .beginFromCurrentState,
@@ -658,6 +674,216 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             self.bubbleView.transform = .identity
             self.bubbleView.alpha = 1
         }
+
+        guard model?.style == .text else { return }
+        let bounds = bubbleView.bounds
+        let token = UUID()
+        arrivalEffectToken = token
+
+        if let bubblePath = bubbleLayer.path {
+            let sweep = CAGradientLayer()
+            sweep.frame = bounds
+            sweep.startPoint = CGPoint(x: 0, y: 0.18)
+            sweep.endPoint = CGPoint(x: 1, y: 0.82)
+            let sheen = UIColor(
+                red: 0.95,
+                green: 0.99,
+                blue: 1.0,
+                alpha: 1
+            )
+            let ice = UIColor(
+                red: 0.78,
+                green: 0.91,
+                blue: 1.0,
+                alpha: 1
+            )
+            sweep.colors = [
+                UIColor.clear.cgColor,
+                ice.withAlphaComponent(0.11).cgColor,
+                sheen.withAlphaComponent(0.34).cgColor,
+                ice.withAlphaComponent(0.11).cgColor,
+                UIColor.clear.cgColor
+            ]
+            sweep.locations = [
+                NSNumber(value: -0.72),
+                NSNumber(value: -0.58),
+                NSNumber(value: -0.45),
+                NSNumber(value: -0.32),
+                NSNumber(value: -0.18)
+            ]
+            sweep.opacity = 0
+            sweep.zPosition = 40
+            let mask = CAShapeLayer()
+            mask.frame = sweep.bounds
+            mask.path = bubblePath
+            mask.fillColor = UIColor.black.cgColor
+            sweep.mask = mask
+            bubbleView.layer.addSublayer(sweep)
+            arrivalEffectLayers.append(sweep)
+
+            let slide = CAKeyframeAnimation(keyPath: "locations")
+            slide.values = [
+                [
+                    NSNumber(value: -0.72),
+                    NSNumber(value: -0.58),
+                    NSNumber(value: -0.45),
+                    NSNumber(value: -0.32),
+                    NSNumber(value: -0.18)
+                ],
+                [
+                    NSNumber(value: 0.36),
+                    NSNumber(value: 0.50),
+                    NSNumber(value: 0.63),
+                    NSNumber(value: 0.76),
+                    NSNumber(value: 0.90)
+                ],
+                [
+                    NSNumber(value: 1.08),
+                    NSNumber(value: 1.22),
+                    NSNumber(value: 1.35),
+                    NSNumber(value: 1.48),
+                    NSNumber(value: 1.62)
+                ]
+            ]
+            slide.keyTimes = [0, 0.58, 1]
+            let fade = CAKeyframeAnimation(keyPath: "opacity")
+            fade.values = [0, 1, 0.72, 0]
+            fade.keyTimes = [0, 0.18, 0.72, 1]
+            let group = CAAnimationGroup()
+            group.animations = [slide, fade]
+            group.beginTime = CACurrentMediaTime() + 0.02
+            group.duration = 0.52
+            group.timingFunction = CAMediaTimingFunction(
+                controlPoints: 0.22, 0.61, 0.36, 1.0
+            )
+            sweep.add(group, forKey: "chat.send.orbit.sheen")
+        }
+
+        let star = makeOrbitSpark(
+            side: 20,
+            outer: 7.2,
+            waist: 0.18,
+            color: UIColor(red: 1.0, green: 0.95, blue: 0.86, alpha: 1),
+            glow: 3.0
+        )
+        let origin = CGPoint(
+            x: max(star.bounds.width * 0.5, bounds.maxX - 9),
+            y: min(bounds.maxY - 5, 10)
+        )
+        star.position = origin
+        bubbleView.layer.addSublayer(star)
+        arrivalEffectLayers.append(star)
+
+        let scale = CAKeyframeAnimation(keyPath: "transform.scale")
+        scale.values = [0.10, 1.08, 0.92, 0.08]
+        scale.keyTimes = [0, 0.34, 0.68, 1]
+        let starFade = CAKeyframeAnimation(keyPath: "opacity")
+        starFade.values = [0, 1.0, 0.82, 0]
+        starFade.keyTimes = [0, 0.24, 0.68, 1]
+        let drift = CAKeyframeAnimation(keyPath: "position")
+        drift.values = [
+            NSValue(cgPoint: origin),
+            NSValue(cgPoint: CGPoint(x: origin.x + 0.8, y: origin.y - 1.8)),
+            NSValue(cgPoint: CGPoint(x: origin.x + 1.8, y: origin.y - 3.6))
+        ]
+        drift.keyTimes = [0, 0.55, 1]
+        let starGroup = CAAnimationGroup()
+        starGroup.animations = [scale, starFade, drift]
+        starGroup.beginTime = CACurrentMediaTime() + 0.14
+        starGroup.duration = 0.42
+        starGroup.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        star.add(starGroup, forKey: "chat.send.orbit.star")
+
+        let micro = makeOrbitSpark(
+            side: 10,
+            outer: 3.4,
+            waist: 0.20,
+            color: UIColor(red: 0.86, green: 0.95, blue: 1.0, alpha: 1),
+            glow: 2.0
+        )
+        let microOrigin = CGPoint(
+            x: min(bounds.maxX - 4, origin.x - 9),
+            y: min(bounds.maxY - 4, origin.y + 7)
+        )
+        micro.position = microOrigin
+        bubbleView.layer.addSublayer(micro)
+        arrivalEffectLayers.append(micro)
+
+        let microScale = CAKeyframeAnimation(keyPath: "transform.scale")
+        microScale.values = [0.10, 0.92, 0.10]
+        microScale.keyTimes = [0, 0.42, 1]
+        let microFade = CAKeyframeAnimation(keyPath: "opacity")
+        microFade.values = [0, 0.86, 0]
+        microFade.keyTimes = [0, 0.30, 1]
+        let microGroup = CAAnimationGroup()
+        microGroup.animations = [microScale, microFade]
+        microGroup.beginTime = CACurrentMediaTime() + 0.24
+        microGroup.duration = 0.32
+        microGroup.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        micro.add(microGroup, forKey: "chat.send.orbit.star.glint")
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.76) {
+            [weak self] in
+            guard let self, self.arrivalEffectToken == token else { return }
+            self.clearOutgoingArrivalEffect()
+        }
+    }
+
+    private func makeOrbitSpark(
+        side: CGFloat,
+        outer: CGFloat,
+        waist: CGFloat,
+        color: UIColor,
+        glow: CGFloat
+    ) -> CAShapeLayer {
+        let layer = CAShapeLayer()
+        layer.bounds = CGRect(x: 0, y: 0, width: side, height: side)
+        let center = CGPoint(x: side / 2, y: side / 2)
+        layer.path = Self.orbitSparkPath(
+            center: center,
+            outer: outer,
+            waist: waist
+        ).cgPath
+        layer.fillColor = color.cgColor
+        layer.shadowColor = color.cgColor
+        layer.shadowOpacity = 0.50
+        layer.shadowRadius = glow
+        layer.shadowOffset = .zero
+        layer.opacity = 0
+        layer.zPosition = 41
+        return layer
+    }
+
+    private static func orbitSparkPath(
+        center: CGPoint,
+        outer: CGFloat,
+        waist: CGFloat
+    ) -> UIBezierPath {
+        let path = UIBezierPath()
+        let pull = outer * waist
+        let top = CGPoint(x: center.x, y: center.y - outer)
+        let right = CGPoint(x: center.x + outer, y: center.y)
+        let bottom = CGPoint(x: center.x, y: center.y + outer)
+        let left = CGPoint(x: center.x - outer, y: center.y)
+        path.move(to: top)
+        path.addQuadCurve(
+            to: right,
+            controlPoint: CGPoint(x: center.x + pull, y: center.y - pull)
+        )
+        path.addQuadCurve(
+            to: bottom,
+            controlPoint: CGPoint(x: center.x + pull, y: center.y + pull)
+        )
+        path.addQuadCurve(
+            to: left,
+            controlPoint: CGPoint(x: center.x - pull, y: center.y + pull)
+        )
+        path.addQuadCurve(
+            to: top,
+            controlPoint: CGPoint(x: center.x - pull, y: center.y - pull)
+        )
+        path.close()
+        return path
     }
 
     @discardableResult

@@ -1012,7 +1012,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                        let cell = collection.cellForItem(
                            at: path
                        ) as? NativeChatBubbleCell {
-                        cell.playOutgoingArrivalBounce()
+                        cell.playOutgoingOrbitArrival()
                     }
                     return
                 }
