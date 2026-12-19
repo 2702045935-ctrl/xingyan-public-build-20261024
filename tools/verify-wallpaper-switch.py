@@ -55,12 +55,16 @@ require(
 )
 require(
     "private var scheme: ColorScheme {\n"
-    "        wallpaperAppearanceScheme ?? systemScheme\n"
+    "        wallpaperAppearanceScheme ?? resolvedSystemScheme\n"
     "    }" in CHAT
+    and "private var resolvedSystemScheme: ColorScheme" in CHAT
+    and "AppCanvas.isDark(appearance: app.appearance, scheme: systemScheme)" in CHAT
     and "private var wallpaperAppearanceScheme: ColorScheme?" in CHAT
+    and "guard !path.isEmpty else { return nil }" in CHAT
+    and "case .auto:\n            return nil" in CHAT
     and "case .blackBlur:\n            return .dark" in CHAT
     and "case .whiteBlur:\n            return .light" in CHAT
-    and 'case "solid:white":\n            return .light' in CHAT
+    and 'case "solid:white":\n            break' in CHAT
     and 'case "solid:black":\n            return .dark' in CHAT
     and "backgroundLuminancePath == path" in CHAT
     and "ChatWallpaperMemoryCache.shared.luminance(for: path)" in CHAT
@@ -72,9 +76,9 @@ require(
     and "private var topBarUsesLightInk: Bool {\n"
         "        scheme == .dark\n    }" in CHAT
     and "backgroundLuminancePath = path" in CHAT,
-    "a custom wallpaper must automatically select one complete light or dark "
-    "chat appearance from its sampled luminance; solid tones stay fixed and "
-    "the default wallpaper alone continues to follow the system",
+    "automatic chat backgrounds must follow the app's explicit light/dark "
+    "selection immediately; only manual effects or original-image sampling "
+    "may override that appearance",
 )
 require(
     "enum ChatWallpaperTone" in SCENE
@@ -84,6 +88,8 @@ require(
     and "cacheWallpaperLuminance(image, path: path)" in BACKGROUND
     and "ChatWallpaperMemoryCache.shared.putLuminance(" in BACKGROUND
     and "private var previewAppearanceScheme: ColorScheme" in BACKGROUND
+    and "let currentScheme = AppCanvas.isDark(" in BACKGROUND
+    and "case .auto:\n            return currentScheme" in BACKGROUND
     and "ChatWallpaperTone.prefersDark(for: luminance)" in BACKGROUND
     and ".environment(\\.colorScheme, appearance)" in BACKGROUND,
     "selected wallpapers must pre-sample their tone off the main thread so "
@@ -108,7 +114,10 @@ require(
     "self == .auto\n"
     "            ? (scheme == .dark ? .blackBlur : .whiteBlur)\n"
     "            : self" in BACKGROUND
-    and "store.effect(chatId: chatId)" in BACKGROUND,
+    and "store.effect(chatId: chatId)" in BACKGROUND
+    and "func resetEffects()" in BACKGROUND
+    and "if path == \"auto\" {\n            store.resetEffects()" in BACKGROUND
+    and "ChatBgStore.shared.setEffect(.auto, chatId: chatId)" in BACKGROUND,
     "automatic wallpaper rendering must choose black blur in dark and white "
     "blur in light while keeping manual effects available as explicit overrides",
 )

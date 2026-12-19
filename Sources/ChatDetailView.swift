@@ -1797,8 +1797,13 @@ struct ChatDetailView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var systemScheme
+    private var resolvedSystemScheme: ColorScheme {
+        AppCanvas.isDark(appearance: app.appearance, scheme: systemScheme)
+            ? .dark
+            : .light
+    }
     private var scheme: ColorScheme {
-        wallpaperAppearanceScheme ?? systemScheme
+        wallpaperAppearanceScheme ?? resolvedSystemScheme
     }
     @State private var chatTypographyRevision = 0
 
@@ -3674,26 +3679,30 @@ struct ChatDetailView: View {
         backgroundEffect.resolved(for: scheme)
     }
 
-    /// A custom wallpaper owns the whole chat appearance. Its sampled luminance
-    /// selects either the complete light or complete dark presentation, so the
-    /// top rail, composer, rows and bubbles never split into two themes. The
-    /// default wallpaper has no custom image and keeps following the system.
+    /// Automatic backgrounds always follow the app's light/dark selection.
+    /// Only an explicit black/white blur choice or an unfiltered original image
+    /// may use the wallpaper's own tone; the default canvas still follows the app.
     private var wallpaperAppearanceScheme: ColorScheme? {
         if ChatTheme.usesClearGlass { return .light }
+        let path = normalizedChatBackground(backgroundPath)
+        /* 默认基础背景永远跟随 App 当前深浅；旧的模糊选项不能把它锁死
+           在另一套外观里。只有真正选择了自定义/纯色壁纸才由壁纸决定。 */
+        guard !path.isEmpty else { return nil }
         switch backgroundEffect {
         case .blackBlur:
             return .dark
         case .whiteBlur:
             return .light
-        case .auto, .original:
+        case .auto:
+            return nil
+        case .original:
             break
         }
-        let path = normalizedChatBackground(backgroundPath)
         switch path {
-        case "solid:white":
-            return .light
         case "solid:black":
             return .dark
+        case "solid:white":
+            break
         default:
             break
         }

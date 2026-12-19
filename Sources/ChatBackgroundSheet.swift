@@ -199,7 +199,20 @@ final class ChatBgStore: ObservableObject {
     }
 
     func setEffect(_ effect: ChatBackgroundEffect, chatId: String = "") {
-        UserDefaults.standard.set(effect.rawValue, forKey: effectKey(chatId))
+        if effect == .auto {
+            UserDefaults.standard.removeObject(forKey: effectKey(chatId))
+        } else {
+            UserDefaults.standard.set(effect.rawValue, forKey: effectKey(chatId))
+        }
+        version += 1
+    }
+
+    func resetEffects() {
+        let defaults = UserDefaults.standard
+        for key in defaults.dictionaryRepresentation().keys
+        where key.hasPrefix("chris.chatBgFx.") {
+            defaults.removeObject(forKey: key)
+        }
         version += 1
     }
 
@@ -1249,20 +1262,26 @@ struct ChatBackgroundSheet: View {
 
     private var previewAppearanceScheme: ColorScheme {
         _ = previewToneRevision
+        let currentScheme = AppCanvas.isDark(
+            appearance: app.appearance,
+            scheme: scheme
+        ) ? ColorScheme.dark : ColorScheme.light
         switch selectedEffect {
         case .blackBlur:
             return .dark
         case .whiteBlur:
             return .light
-        case .auto, .original:
+        case .auto:
+            return currentScheme
+        case .original:
             break
         }
         let path = resolvedPreviewPath
         switch path {
-        case "solid:white":
-            return .light
         case "solid:black":
             return .dark
+        case "solid:white":
+            break
         default:
             break
         }
@@ -1270,7 +1289,7 @@ struct ChatBackgroundSheet: View {
               let luminance = ChatWallpaperMemoryCache.shared.luminance(
                 for: path
               ) else {
-            return scheme
+            return currentScheme
         }
         return ChatWallpaperTone.prefersDark(for: luminance) ? .dark : .light
     }
@@ -1391,6 +1410,9 @@ struct ChatBackgroundSheet: View {
             return
         }
         store.setGlobal(storedPath)
+        if path == "auto" {
+            store.resetEffects()
+        }
         ChatThemeStore.shared.clearAll()
         if var me = app.me {
             me.chatBackground = storedPath
@@ -1498,6 +1520,9 @@ struct ChatBackgroundSheet: View {
         ChatThemeStore.shared.clear(chatId: chatId)
         let clean = normalizedChatBackground(path)
         ChatBgStore.shared.set(chatId, clean)
+        if clean.isEmpty || clean == "auto" {
+            ChatBgStore.shared.setEffect(.auto, chatId: chatId)
+        }
         guard var me = app.me else { return }
         var map = me.chatBackgrounds ?? [:]
         if clean.isEmpty || clean == "auto" {
