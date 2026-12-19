@@ -3115,7 +3115,9 @@ struct ChatDetailView: View {
     }
 
     private var whatsAppChatSubtitle: String {
-        if loadingAllGroupHistory { return navTitle }
+        if loadingAllGroupHistory {
+            return Tr("正在同步全部消息…")
+        }
         if isPeerTyping {
             return isGroup ? typingIndicatorText : "对方正在输入…"
         }
@@ -3267,7 +3269,10 @@ struct ChatDetailView: View {
     }
 
     private var whatsAppChatHeader: some View {
-        let title = loadingAllGroupHistory ? Tr("正在同步全部消息…") : navTitle
+        let cleanedTitle = navTitle.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        let title = cleanedTitle.isEmpty ? Tr("会话") : cleanedTitle
         let groupCount = isGroup && liveGroupMemberCount > 0
             && !loadingAllGroupHistory ? liveGroupMemberCount : 0
         let displayTitle = groupCount > 0
@@ -3283,29 +3288,24 @@ struct ChatDetailView: View {
                     lightInk: topBarUsesLightInk,
                     prominent: true
                 ) {
-                    HStack(spacing: 0) {
-                        Button(action: back) {
-                            Image(systemName: "chevron.left")
-                                .font(.system(size: 18.5, weight: .semibold))
-                                .foregroundStyle(adaptiveTopInk)
-                                .frame(
-                                    width: ChatChromeMetrics.headerControl,
-                                    height: ChatChromeMetrics.headerControl
-                                )
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(
-                            ChatHeaderButtonStyle(ink: adaptiveTopInk)
-                        )
-                        .accessibilityLabel(Tr("返回"))
-
+                    Button(action: back) {
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: 18.5, weight: .semibold))
+                            .foregroundStyle(adaptiveTopInk)
+                            .frame(
+                                width: ChatChromeMetrics.headerControl,
+                                height: ChatChromeMetrics.headerControl
+                            )
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(
+                        ChatHeaderButtonStyle(ink: adaptiveTopInk)
+                    )
+                    .accessibilityLabel(Tr("返回"))
+                    .overlay(alignment: .topTrailing) {
                         if let badge = leftUnreadBadge {
-                            Rectangle()
-                                .fill(adaptiveTopInk.opacity(0.10))
-                                .frame(width: 0.5, height: 17)
                             badge
-                                .padding(.leading, 3)
-                                .padding(.trailing, 7)
+                                .offset(x: 4, y: -3)
                         }
                     }
                 }
@@ -3320,19 +3320,21 @@ struct ChatDetailView: View {
                 Button {
                     if isGroup { showGroupInfo = true } else { showChatInfo = true }
                 } label: {
-                    HStack(spacing: 7) {
+                    HStack(spacing: 8) {
                         whatsAppChatAvatar
                             .frame(
                                 width: ChatChromeMetrics.headerAvatar,
                                 height: ChatChromeMetrics.headerAvatar
                             )
 
-                        VStack(alignment: .leading, spacing: 0.5) {
+                        VStack(alignment: .leading, spacing: 1) {
                             Text(title)
                                 .font(pf(16.5, .semibold))
                                 .foregroundStyle(adaptiveTopInk)
                                 .lineLimit(1)
                                 .truncationMode(.tail)
+                                .minimumScaleFactor(0.88)
+                                .allowsTightening(true)
 
                             if isPeerTyping {
                                 chatTypingIndicator
@@ -3349,15 +3351,18 @@ struct ChatDetailView: View {
                                         .monospacedDigit()
                                         .lineLimit(1)
                                         .truncationMode(.tail)
+                                        .minimumScaleFactor(0.86)
+                                        .allowsTightening(true)
                                 }
-                                .font(pf(11, .regular))
+                                .font(pf(11.5, .regular))
                                 .foregroundStyle(
-                                    adaptiveTopInk.opacity(0.74)
+                                    adaptiveTopInk.opacity(0.78)
                                 )
                             }
                         }
+                        .layoutPriority(1)
                     }
-                    .padding(.horizontal, 8)
+                    .padding(.horizontal, 6)
                     .frame(height: ChatChromeMetrics.headerControl)
                     .contentShape(Capsule())
                 }
@@ -8355,25 +8360,43 @@ struct ChatDetailView: View {
 
     private var leftUnreadBadge: AnyView? {
         guard unreadHere > 0 else { return nil }
+        let count = unreadHere
+        let overflow = UnreadBadgeText.isOverflow(count)
         return AnyView(
             Button {
                 userScrolledSinceEntry = true
                 clearVisibleUnreadProgress()
                 scrollTick += 1
             } label: {
-                RollingValueText(
-                    text: UnreadBadgeText.value(unreadHere),
-                    font: systemTextFont(11.5, .semibold,
-                                         relativeTo: .caption1),
-                    color: adaptiveTopInk.opacity(0.90),
-                    height: 15
-                )
-                    .padding(.horizontal, 2)
-                    .frame(minWidth: 20, minHeight: 20)
-                    .contentShape(Rectangle())
+                Text(UnreadBadgeText.value(count))
+                    .font(systemTextFont(
+                        overflow ? 8 : 9.5,
+                        .bold,
+                        relativeTo: .caption2
+                    ))
+                    .tracking(overflow ? -0.7 : 0)
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.78)
+                    .padding(.horizontal, count > 9 ? 4.5 : 3.5)
+                    .frame(minWidth: 18, minHeight: 18)
+                    .background {
+                        Capsule(style: .continuous)
+                            .fill(ChatNotificationVisual.gradient)
+                    }
+                    .overlay {
+                        Capsule(style: .continuous)
+                            .stroke(
+                                Color.dyn(0xFFFFFF, 0x000000),
+                                lineWidth: 1.25
+                            )
+                    }
+                    .contentShape(Capsule())
             }
             .buttonStyle(XDesignPressStyle())
-            .padding(.trailing, 2)
+            .accessibilityLabel(
+                Tr("未读消息") + " " + UnreadBadgeText.value(count)
+            )
         )
     }
 

@@ -48,7 +48,7 @@ require(
         "                                        )" in CHAT
     and "struct XingyanSendButtonSurface: View" in FIELD
     and "if clearGlass {" in FIELD
-    and "Color(hex: 0x6DE8B2)" in FIELD,
+    and "Color(hex: 0x5BE1A4)" in FIELD,
     "the hold-to-talk controls must use the fixed Xingyan brand colour "
     "through the shared Xingyan send surface and keep the clear-glass override",
 )

@@ -101,8 +101,15 @@ require(
     "ChatHeaderGlassGroup(lightInk: topBarUsesLightInk)" in CHAT
     and "if let badge = leftUnreadBadge" in CHAT
     and "Image(systemName: \"chevron.left\")" in CHAT
-    and ".fill(adaptiveTopInk.opacity(0.10))" in CHAT,
-    "the native back chevron and unread count must share one glass control",
+    and ".overlay(alignment: .topTrailing)" in CHAT
+    and "badge\n                                .offset(x: 4, y: -3)"
+    in CHAT
+    and ".fill(adaptiveTopInk.opacity(0.10))" not in CHAT[
+        CHAT.index("private var whatsAppChatHeader: some View"):
+        CHAT.index("private var chatTopNavigation: AnyView")
+    ],
+    "the native back chevron must own one compact glass control while the "
+    "unread count floats on its upper-right edge instead of squeezing the title",
 )
 require(
     "let onVisibleRange: ((Item.ID, Item.ID) -> Void)?" in LIST

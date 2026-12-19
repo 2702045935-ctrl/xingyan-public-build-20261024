@@ -162,9 +162,10 @@ struct ComposerTapBounceModifier: ViewModifier {
     }
 }
 
-/// Xingyan's own send mark: a faceted star-dart, never a stock system arrow.
-/// The continuous squircle, jade/beach color ladder and restrained bevel match
-/// the rest of the product's controls.
+/// Xingyan's own send control uses the Apple Messages circular proportion,
+/// with a custom rounded ascent mark and a restrained jade jewel surface.
+/// The compact geometry stays legible in the inline composer, the full-screen
+/// editor, voice preview and Moments comment field.
 struct XingyanSendButtonSurface: View {
     var side: CGFloat = 36
     var clearGlass = false
@@ -174,18 +175,11 @@ struct XingyanSendButtonSurface: View {
     var progress: CGFloat = 0
     var progressTint: Color = OrbitTheme.jadeHighlight
 
-    private var shape: RoundedRectangle {
-        RoundedRectangle(
-            cornerRadius: max(10, side * 0.36),
-            style: .continuous
-        )
-    }
-
     private var colors: [Color] {
         guard active else {
             return [
-                Color(hex: 0xB8BEC5).opacity(0.62),
-                Color(hex: 0x7C858F).opacity(0.52)
+                Color(hex: 0xB9BEC5).opacity(0.76),
+                Color(hex: 0x838B94).opacity(0.68)
             ]
         }
         if let islandDark {
@@ -203,15 +197,15 @@ struct XingyanSendButtonSurface: View {
         }
         if clearGlass {
             return [
-                Color(hex: 0x4A5057),
-                Color(hex: 0x1B1E22),
-                Color(hex: 0x090A0B)
+                Color(hex: 0x555A61),
+                Color(hex: 0x24282D),
+                Color(hex: 0x0B0C0E)
             ]
         }
         return [
-            Color(hex: 0x6DE8B2),
-            Color(hex: 0x29CC87),
-            Color(hex: 0x147B58)
+            Color(hex: 0x5BE1A4),
+            Color(hex: 0x24C986),
+            Color(hex: 0x117F59)
         ]
     }
 
@@ -224,7 +218,7 @@ struct XingyanSendButtonSurface: View {
 
     var body: some View {
         ZStack {
-            shape
+            Circle()
                 .fill(
                     LinearGradient(
                         colors: colors,
@@ -232,102 +226,69 @@ struct XingyanSendButtonSurface: View {
                         endPoint: .bottomTrailing
                     )
                 )
-            shape
+
+            Circle()
                 .fill(
-                    LinearGradient(
+                    RadialGradient(
                         colors: [
-                            Color.white.opacity(active ? 0.25 : 0.10),
-                            Color.clear,
-                            Color.black.opacity(active ? 0.13 : 0.04)
+                            Color.white.opacity(active ? 0.24 : 0.12),
+                            Color.clear
                         ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
+                        center: .top,
+                        startRadius: 0,
+                        endRadius: side * 0.78
                     )
                 )
-            shape
+
+            Circle()
                 .strokeBorder(
                     LinearGradient(
                         colors: [
-                            Color.white.opacity(active ? 0.58 : 0.30),
-                            Color.white.opacity(0.10),
-                            Color.black.opacity(0.18)
+                            Color.white.opacity(active ? 0.50 : 0.32),
+                            Color.white.opacity(0.08),
+                            Color.black.opacity(active ? 0.15 : 0.05)
                         ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     ),
-                    lineWidth: 0.7
+                    lineWidth: 0.65
                 )
 
-            if armed {
-                Image(systemName: "checkmark")
-                    .font(
-                        .system(
-                            size: side * 0.42,
-                            weight: .bold
-                        )
-                    )
-                    .foregroundStyle(
-                        Color.white.opacity(active ? 0.98 : 0.62)
-                    )
-            } else {
-                Canvas { context, size in
-                    let w = size.width
-                    let h = size.height
-                    let ink = Color.white.opacity(
-                        active ? 0.98 : 0.62
-                    )
+            Canvas { context, size in
+                let w = size.width
+                let h = size.height
+                let ink = Color.white.opacity(
+                    active ? 0.98 : 0.68
+                )
+                let stroke = StrokeStyle(
+                    lineWidth: max(2.0, size.width * 0.105),
+                    lineCap: .round,
+                    lineJoin: .round
+                )
 
-                    var left = Path()
-                    left.move(to: CGPoint(x: 0.08 * w, y: 0.55 * h))
-                    left.addCurve(
-                        to: CGPoint(x: 0.50 * w, y: 0.10 * h),
-                        control1: CGPoint(x: 0.22 * w, y: 0.42 * h),
-                        control2: CGPoint(x: 0.38 * w, y: 0.22 * h)
-                    )
-                    left.addLine(to: CGPoint(x: 0.50 * w, y: 0.69 * h))
-                    left.addCurve(
-                        to: CGPoint(x: 0.14 * w, y: 0.59 * h),
-                        control1: CGPoint(x: 0.39 * w, y: 0.58 * h),
-                        control2: CGPoint(x: 0.26 * w, y: 0.58 * h)
-                    )
-                    left.closeSubpath()
-                    context.fill(left, with: .color(ink))
+                if armed {
+                    var check = Path()
+                    check.move(to: CGPoint(x: 0.22 * w, y: 0.51 * h))
+                    check.addLine(to: CGPoint(x: 0.42 * w, y: 0.71 * h))
+                    check.addLine(to: CGPoint(x: 0.78 * w, y: 0.31 * h))
+                    context.stroke(check, with: .color(ink), style: stroke)
+                } else {
+                    var stem = Path()
+                    stem.move(to: CGPoint(x: 0.50 * w, y: 0.80 * h))
+                    stem.addLine(to: CGPoint(x: 0.50 * w, y: 0.25 * h))
+                    context.stroke(stem, with: .color(ink), style: stroke)
 
-                    var right = Path()
-                    right.move(to: CGPoint(x: 0.92 * w, y: 0.55 * h))
-                    right.addCurve(
-                        to: CGPoint(x: 0.50 * w, y: 0.10 * h),
-                        control1: CGPoint(x: 0.78 * w, y: 0.42 * h),
-                        control2: CGPoint(x: 0.62 * w, y: 0.22 * h)
-                    )
-                    right.addLine(to: CGPoint(x: 0.50 * w, y: 0.69 * h))
-                    right.addCurve(
-                        to: CGPoint(x: 0.86 * w, y: 0.59 * h),
-                        control1: CGPoint(x: 0.61 * w, y: 0.58 * h),
-                        control2: CGPoint(x: 0.74 * w, y: 0.58 * h)
-                    )
-                    right.closeSubpath()
-                    context.fill(
-                        right,
-                        with: .color(ink.opacity(0.72))
-                    )
-
-                    var tail = Path()
-                    tail.move(to: CGPoint(x: 0.50 * w, y: 0.42 * h))
-                    tail.addLine(to: CGPoint(x: 0.59 * w, y: 0.88 * h))
-                    tail.addLine(to: CGPoint(x: 0.50 * w, y: 0.78 * h))
-                    tail.addLine(to: CGPoint(x: 0.41 * w, y: 0.88 * h))
-                    tail.closeSubpath()
-                    context.fill(
-                        tail,
-                        with: .color(ink.opacity(0.90))
-                    )
+                    var head = Path()
+                    head.move(to: CGPoint(x: 0.25 * w, y: 0.49 * h))
+                    head.addLine(to: CGPoint(x: 0.50 * w, y: 0.23 * h))
+                    head.addLine(to: CGPoint(x: 0.75 * w, y: 0.49 * h))
+                    context.stroke(head, with: .color(ink), style: stroke)
                 }
-                .frame(width: side * 0.56, height: side * 0.56)
             }
+            .frame(width: side * 0.56, height: side * 0.56)
 
             if progress > 0.01 {
-                shape
+                Circle()
                     .trim(from: 0, to: min(1, progress))
                     .stroke(
                         progressTint,
@@ -342,14 +303,14 @@ struct XingyanSendButtonSurface: View {
         }
         .frame(width: side, height: side)
         .shadow(
-            color: glow.opacity(active ? 0.32 : 0.08),
-            radius: side * 0.22,
-            y: side * 0.09
+            color: glow.opacity(active ? 0.20 : 0.06),
+            radius: side * 0.15,
+            y: side * 0.06
         )
         .shadow(
-            color: Color.black.opacity(active ? 0.16 : 0.06),
-            radius: 1.5,
-            y: 0.8
+            color: Color.black.opacity(active ? 0.10 : 0.04),
+            radius: 1,
+            y: 0.6
         )
         .accessibilityHidden(true)
     }

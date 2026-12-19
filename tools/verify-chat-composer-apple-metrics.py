@@ -122,8 +122,9 @@ require(
     and "controller: composerTapBounce" in composer_body
     and "NativeComposerFrostedMaterial()" not in composer_body
     and "XingyanSendButtonSurface(" in composer_body
-    and "Xingyan's own send mark" in FIELD
+    and "Xingyan's own send control" in FIELD
     and "struct XingyanSendButtonSurface: View" in FIELD
+    and "Apple Messages circular proportion" in FIELD
     and "composerDockShape.stroke(" not in composer_body,
     "the composer must share the emoji panel's native glass without a second "
     "frosted material or custom edge stack",

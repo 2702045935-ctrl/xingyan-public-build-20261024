@@ -103,9 +103,14 @@ require(
     and "- spacing - center.width" in CHAT
     and "let groupCount = isGroup && liveGroupMemberCount > 0" in header
     and "groupMemberCountCopy(groupCount)" in header
+    and 'let title = cleanedTitle.isEmpty ? Tr("会话") : cleanedTitle' in header
     and "Text(title)" in header
+    and ".minimumScaleFactor(0.88)" in header
     and "Text(whatsAppChatSubtitle)" in header
+    and ".minimumScaleFactor(0.86)" in header
     and ".monospacedDigit()" in header
+    and "if loadingAllGroupHistory {\n            return Tr(\"正在同步全部消息…\")"
+    in CHAT
     and "ChatHeaderMoreGlyph(ink: adaptiveTopInk)" in header
     and header.count("ChatHeaderGlassGroup") == 3
     and "Spacer(minLength:" not in header
