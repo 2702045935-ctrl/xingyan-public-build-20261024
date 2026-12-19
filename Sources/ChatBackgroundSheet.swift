@@ -7,6 +7,10 @@ enum ChatBackgroundEffect: String, CaseIterable, Identifiable {
     case blackBlur
     case whiteBlur
 
+    /// Black and white blur are derived from the app appearance. Legacy
+    /// stored values remain readable, but only Auto and Original are choices.
+    static let selectableCases: [ChatBackgroundEffect] = [.auto, .original]
+
     var id: String { rawValue }
 
     var title: String {
@@ -28,11 +32,12 @@ enum ChatBackgroundEffect: String, CaseIterable, Identifiable {
     }
 
     func resolved(for scheme: ColorScheme) -> ChatBackgroundEffect {
-        // Automatic wallpapers follow the resolved light/dark appearance:
-        // dark leaves use the black treatment, light leaves use the white one.
-        self == .auto
-            ? (scheme == .dark ? .blackBlur : .whiteBlur)
-            : self
+        switch self {
+        case .auto, .blackBlur, .whiteBlur:
+            return scheme == .dark ? .blackBlur : .whiteBlur
+        case .original:
+            return .original
+        }
     }
 }
 
@@ -188,21 +193,37 @@ final class ChatBgStore: ObservableObject {
 
     func effect(chatId: String = "") -> ChatBackgroundEffect {
         let local = UserDefaults.standard.string(forKey: effectKey(chatId)) ?? ""
-        if let value = ChatBackgroundEffect(rawValue: local) { return value }
+        if let value = ChatBackgroundEffect(rawValue: local) {
+            return normalizedEffect(value)
+        }
         if !chatId.isEmpty {
             let global = UserDefaults.standard.string(forKey: globalEffectKey) ?? ""
-            if let value = ChatBackgroundEffect(rawValue: global) { return value }
+            if let value = ChatBackgroundEffect(rawValue: global) {
+                return normalizedEffect(value)
+            }
         }
         return .auto
     }
 
     func setEffect(_ effect: ChatBackgroundEffect, chatId: String = "") {
-        if effect == .auto {
+        let clean = normalizedEffect(effect)
+        if clean == .auto {
             UserDefaults.standard.removeObject(forKey: effectKey(chatId))
         } else {
-            UserDefaults.standard.set(effect.rawValue, forKey: effectKey(chatId))
+            UserDefaults.standard.set(clean.rawValue, forKey: effectKey(chatId))
         }
         version += 1
+    }
+
+    private func normalizedEffect(
+        _ effect: ChatBackgroundEffect
+    ) -> ChatBackgroundEffect {
+        switch effect {
+        case .blackBlur, .whiteBlur:
+            return .auto
+        case .auto, .original:
+            return effect
+        }
     }
 
     func resetEffects() {
@@ -348,7 +369,7 @@ struct ChatBackgroundSheet: View {
             } header: {
                 Text(Tr("纯色"))
             } footer: {
-                Text(Tr("白色壁纸使用浅色聊天界面，黑色壁纸使用深色聊天界面。"))
+                Text(Tr("纯白和深空黑都会跟随应用深浅自动切换。"))
             }
 
             Section {
@@ -362,7 +383,7 @@ struct ChatBackgroundSheet: View {
                         }
                     )
                 ) {
-                    ForEach(ChatBackgroundEffect.allCases) { effect in
+                    ForEach(ChatBackgroundEffect.selectableCases) { effect in
                         Label(Tr(effect.title), systemImage: effect.symbol)
                             .tag(effect)
                     }
@@ -372,7 +393,7 @@ struct ChatBackgroundSheet: View {
             } header: {
                 Text(Tr("显示效果"))
             } footer: {
-                Text(Tr("“自动”会根据壁纸明暗切换聊天深浅，并自动选择黑模糊或白模糊。"))
+                Text(Tr("自动会严格跟随应用深浅，并选择黑模糊或白模糊。"))
             }
 
             if busy {
@@ -881,7 +902,7 @@ struct ChatBackgroundSheet: View {
             count: 4
         )
         return LazyVGrid(columns: columns, spacing: 8) {
-            ForEach(ChatBackgroundEffect.allCases) { effect in
+            ForEach(ChatBackgroundEffect.selectableCases) { effect in
                 let selected = selectedEffect == effect
                 Button {
                     UISelectionFeedbackGenerator().selectionChanged()
@@ -1265,11 +1286,7 @@ struct ChatBackgroundSheet: View {
             scheme: scheme
         ) ? ColorScheme.dark : ColorScheme.light
         switch selectedEffect {
-        case .blackBlur:
-            return .dark
-        case .whiteBlur:
-            return .light
-        case .auto:
+        case .auto, .blackBlur, .whiteBlur:
             return currentScheme
         case .original:
             break

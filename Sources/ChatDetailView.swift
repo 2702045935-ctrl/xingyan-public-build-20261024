@@ -3689,11 +3689,7 @@ struct ChatDetailView: View {
            在另一套外观里。只有真正选择了自定义/纯色壁纸才由壁纸决定。 */
         guard !path.isEmpty else { return nil }
         switch backgroundEffect {
-        case .blackBlur:
-            return .dark
-        case .whiteBlur:
-            return .light
-        case .auto:
+        case .auto, .blackBlur, .whiteBlur:
             return nil
         case .original:
             break

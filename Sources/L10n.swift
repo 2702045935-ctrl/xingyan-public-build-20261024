@@ -2186,6 +2186,8 @@ enum L10n {
         "退出后可从群聊重新进入": "Rejoin from the group chat after leaving",
         "选项": "Option",
         "卡片": "Card",
+        "纯白和深空黑都会跟随应用深浅自动切换。": "Pure white and deep black both follow the app appearance automatically.",
+        "自动会严格跟随应用深浅，并选择黑模糊或白模糊。": "Auto strictly follows the app appearance and chooses black or white blur.",
 
     ]
 
