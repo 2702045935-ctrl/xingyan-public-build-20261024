@@ -84,11 +84,15 @@ require(
     "var showsGroupSenderPrefix: Bool = false" in NATIVE
     and "configuration.showsGroupSenderPrefix" in NATIVE
     and "NativeChatRowMetrics.previewEmphasisFont" in NATIVE
-    and "configuration.titleColor.withAlphaComponent" in NATIVE
+    and "private static func groupSenderInk(isLight: Bool) -> UIColor" in NATIVE
+    and "let separator = \": \"" in NATIVE
+    and "compactHead" in NATIVE
+    and "memberText: isGroup ? \"\" : (chat.memberShort ?? \"\")" in CHATS
     and "showsGroupSenderPrefix: showsGroupSenderPrefix" in CHATS
     and "showsSenderName: !sender.isEmpty" in DETAIL,
-    "group rows must emphasize the sender prefix in previews and keep one "
-    "sender label per message run",
+    "group rows must use one normalized sender separator, a restrained "
+    "sender ink tier and compact long names while keeping one sender label "
+    "per message run",
 )
 require(
     'avatarPath.contains("/uploads/group-")' in GROUP_INFO

@@ -370,6 +370,7 @@ final class NativeChatRowCell: UITableViewCell {
         foreground.layer.removeAllAnimations()
         configuration = nil
         titleLabel.text = nil
+        titleLabel.attributedText = nil
         previewLabel.attributedText = nil
         previewStickerToken = UUID()
         previewStickerView.stopAnimating()
@@ -412,14 +413,22 @@ final class NativeChatRowCell: UITableViewCell {
             ? NativeChatRowMetrics.titleEmphasisFont
             : NativeChatRowMetrics.titleFont
         let resolvedTitleFont = titleLabel.font ?? NativeChatRowMetrics.titleFont
+        titleLabel.attributedText = NSAttributedString(
+            string: configuration.title,
+            attributes: [
+                .font: resolvedTitleFont,
+                .foregroundColor: configuration.titleColor,
+                .kern: -0.16
+            ]
+        )
         let baselines = NativeChatRowMetrics.baselineConstants(
             titleFont: resolvedTitleFont,
             previewFont: NativeChatRowMetrics.previewFont
         )
         titleLabel.layer.shadowColor = UIColor.black.cgColor
-        titleLabel.layer.shadowOpacity = configuration.isLight ? 0.055 : 0.28
-        titleLabel.layer.shadowRadius = 0.55
-        titleLabel.layer.shadowOffset = CGSize(width: 0, height: 0.6)
+        titleLabel.layer.shadowOpacity = configuration.isLight ? 0.04 : 0.16
+        titleLabel.layer.shadowRadius = 0.42
+        titleLabel.layer.shadowOffset = CGSize(width: 0, height: 0.45)
         titleLabel.layer.masksToBounds = false
         officialBadge.isHidden = !configuration.showsOfficialMark
         previewLabel.font = NativeChatRowMetrics.previewFont
@@ -574,14 +583,52 @@ final class NativeChatRowCell: UITableViewCell {
     }
 
     private func styledPreview(_ configuration: NativeChatRowConfiguration) -> NSAttributedString {
-        let text = configuration.mentionPrefix + configuration.preview
+        let prefix = configuration.mentionPrefix
         let prefixLength = (configuration.mentionPrefix as NSString).length
-        let bodyLength = (configuration.preview as NSString).length
+        var body = configuration.preview
+        var groupSenderRange: NSRange?
+        if configuration.showsGroupSenderPrefix,
+           let colon = body.firstIndex(where: { $0 == "：" || $0 == ":" }) {
+            let head = String(body[..<colon])
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            let tailStart = body.index(after: colon)
+            let tail = String(body[tailStart...]).trimmingCharacters(
+                in: .whitespacesAndNewlines
+            )
+            let invalidHead = head.isEmpty
+                || head.count > 24
+                || head.hasPrefix("[")
+                || head.localizedCaseInsensitiveContains("http")
+                || head.rangeOfCharacter(
+                    from: CharacterSet(charactersIn: "/\\@")
+                ) != nil
+                || head.allSatisfy { $0.isNumber || $0.isWhitespace }
+            if !invalidHead, !tail.isEmpty {
+                let limit = (Lang.isEnglish || Lang.isRussian) ? 20 : 14
+                let compactHead: String
+                if head.count > limit {
+                    compactHead = String(head.prefix(limit - 1))
+                        .trimmingCharacters(in: .whitespacesAndNewlines) + "…"
+                } else {
+                    compactHead = head
+                }
+                let separator = ": "
+                body = compactHead + separator + tail
+                let senderLength = ((compactHead + separator) as NSString).length
+                groupSenderRange = NSRange(
+                    location: 0,
+                    length: senderLength
+                )
+            }
+        }
+        let text = prefix + body
+        let bodyLength = (body as NSString).length
         let result = NSMutableAttributedString(
             string: text,
             attributes: [
                 .font: NativeChatRowMetrics.previewFont,
-                .foregroundColor: configuration.previewColor
+                .foregroundColor: configuration.previewColor,
+                .kern: -0.06
             ]
         )
         let paragraph = NSMutableParagraphStyle()
@@ -602,7 +649,6 @@ final class NativeChatRowCell: UITableViewCell {
 
         let bodyRange = NSRange(location: prefixLength, length: bodyLength)
         guard bodyLength > 0 else { return result }
-        let body = configuration.preview
         let bodyText = body as NSString
         let kind = configuration.previewKind
 
@@ -636,32 +682,14 @@ final class NativeChatRowCell: UITableViewCell {
             return result
         }
 
-        if configuration.showsGroupSenderPrefix,
-           let colon = body.firstIndex(where: { $0 == "：" || $0 == ":" }) {
-            let head = String(body[..<colon])
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-            let tailStart = body.index(after: colon)
-            let tail = String(body[tailStart...]).trimmingCharacters(
-                in: .whitespacesAndNewlines
-            )
-            let invalidHead = head.isEmpty
-                || head.count > 24
-                || head.hasPrefix("[")
-                || head.localizedCaseInsensitiveContains("http")
-                || head.rangeOfCharacter(
-                    from: CharacterSet(charactersIn: "/\\@")
-                ) != nil
-                || head.allSatisfy { $0.isNumber || $0.isWhitespace }
-            if !invalidHead, !tail.isEmpty {
-                let senderLength = (String(body[...colon]) as NSString).length
-                result.addAttributes([
-                    .font: NativeChatRowMetrics.previewEmphasisFont,
-                    .foregroundColor: configuration.titleColor.withAlphaComponent(
-                        configuration.isLight ? 0.78 : 0.84
-                    )
-                ], range: NSRange(location: prefixLength,
-                                  length: senderLength))
-            }
+        if let range = groupSenderRange {
+            result.addAttributes([
+                .font: NativeChatRowMetrics.previewEmphasisFont,
+                .foregroundColor: Self.groupSenderInk(
+                    isLight: configuration.isLight
+                )
+            ], range: NSRange(location: prefixLength + range.location,
+                              length: range.length))
         }
 
         if let tag = Self.tokenRegex.firstMatch(
@@ -693,6 +721,10 @@ final class NativeChatRowCell: UITableViewCell {
             }
         }
         return result
+    }
+
+    private static func groupSenderInk(isLight: Bool) -> UIColor {
+        isLight ? UIColor(hex: 0x454A52) : UIColor(hex: 0xC4C7CE)
     }
 
     private static let mentionRegex = try! NSRegularExpression(

@@ -97,9 +97,11 @@ require(
     and "static var titleFont: UIFont" in NATIVE
     and "font(titleFontSize, weight: .regular, textStyle: .headline)" in NATIVE
     and "font(titleFontSize, weight: .medium, textStyle: .headline)" in NATIVE
-    and "titleLabel.layer.shadowOpacity = configuration.isLight ? 0.055 : 0.28"
+    and "titleLabel.layer.shadowOpacity = configuration.isLight ? 0.04 : 0.16"
     in NATIVE
-    and "titleLabel.layer.shadowRadius = 0.55" in NATIVE
+    and "titleLabel.layer.shadowRadius = 0.42" in NATIVE
+    and ".kern: -0.16" in NATIVE
+    and ".kern: -0.06" in NATIVE
     and "static var previewFont: UIFont" in NATIVE
     and "font(previewFontSize, weight: .regular, textStyle: .body)" in NATIVE
     and "static var timeFont: UIFont" in NATIVE

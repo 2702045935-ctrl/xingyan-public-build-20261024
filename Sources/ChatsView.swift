@@ -522,9 +522,9 @@ struct ChatRow: View, Equatable {
             let count = chat.memberCount ?? chat.memberIds?.count ?? 0
             if count > 0 {
                 return Text(sessionCopy(
-                    zh: "\(count)人星友连接",
-                    en: "\(count) Xingyan friends connected",
-                    ru: "\(count) подключений Xingyan"
+                    zh: "\(count) 位成员",
+                    en: "\(count) members",
+                    ru: "\(count) участников"
                 )).foregroundColor(ChatListVisual.conversationPreviewInk)
             }
         }
@@ -3319,9 +3319,9 @@ struct ChatsView: View {
         } else if preview.isEmpty, isGroup, chat.lastMessage == nil {
             let count = chat.memberCount ?? chat.memberIds?.count ?? 0
             if count > 0 {
-                preview = sessionCopy(zh: "\(count)人星友连接",
-                                      en: "\(count) Xingyan friends connected",
-                                      ru: "\(count) подключений Xingyan")
+                preview = sessionCopy(zh: "\(count) 位成员",
+                                      en: "\(count) members",
+                                      ru: "\(count) участников")
             }
         }
         preview = normalizedConversationLine(
@@ -3401,7 +3401,7 @@ struct ChatsView: View {
             unread: chat.unreadCount,
             unreadMuted: chat.muted == true,
             isManuallyUnread: chat.flagged == true,
-            memberText: chat.memberShort ?? "",
+            memberText: isGroup ? "" : (chat.memberShort ?? ""),
             memberColor: memberColor,
             onOpen: { openRow(chat) },
             onAvatar: (chat.botRank ?? 9) < 9 ? { botCardChat = chat } : nil,
@@ -3528,9 +3528,9 @@ struct ChatsView: View {
         if chat.type == "group" {
             let count = chat.memberCount ?? chat.memberIds?.count ?? 0
             if count > 0 {
-                return sessionCopy(zh: "\(count)人星友连接",
-                                   en: "\(count) Xingyan friends connected",
-                                   ru: "\(count) подключений Xingyan")
+                return sessionCopy(zh: "\(count) 位成员",
+                                   en: "\(count) members",
+                                   ru: "\(count) участников")
             }
             return sessionCopy(zh: "群聊", en: "Group chat", ru: "Групповой чат")
         }

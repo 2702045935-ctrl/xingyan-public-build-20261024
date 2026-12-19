@@ -123,7 +123,7 @@ require(
     and "font(titleFontSize, weight: .medium, textStyle: .headline)" in ROW
     and "titleLabel.font = configuration.showsOfficialMark\n            ? NativeChatRowMetrics.titleEmphasisFont\n            : NativeChatRowMetrics.titleFont"
     in ROW
-    and "titleLabel.layer.shadowOpacity = configuration.isLight ? 0.055 : 0.28"
+    and "titleLabel.layer.shadowOpacity = configuration.isLight ? 0.04 : 0.16"
     in ROW
     and "UIColor(hex: 0xF1F2F4)" in CHATS,
     "ordinary conversation names must use regular weight while official "
