@@ -1311,6 +1311,75 @@ private struct ChatHeaderGlassGroup<Content: View>: View {
     }
 }
 
+/// A nearly invisible feathered blur behind the floating chat header.
+/// It deliberately uses a mask instead of a full-width tint: the wallpaper
+/// remains continuous and the transition disappears before the message area.
+private final class ChatTopFeatherBlurUIView: UIView {
+    private let blurView = UIVisualEffectView(
+        effect: UIBlurEffect(style: .systemUltraThinMaterial)
+    )
+    private let gradientMask = CAGradientLayer()
+    private var appliedDark: Bool?
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        isOpaque = false
+        backgroundColor = .clear
+        blurView.isUserInteractionEnabled = false
+        blurView.isOpaque = false
+        blurView.backgroundColor = .clear
+        blurView.contentView.isOpaque = false
+        blurView.contentView.backgroundColor = .clear
+        addSubview(blurView)
+        gradientMask.type = .axial
+        gradientMask.startPoint = CGPoint(x: 0.5, y: 0)
+        gradientMask.endPoint = CGPoint(x: 0.5, y: 1)
+        gradientMask.colors = [
+            UIColor.white.withAlphaComponent(0.105).cgColor,
+            UIColor.white.withAlphaComponent(0.050).cgColor,
+            UIColor.white.withAlphaComponent(0.014).cgColor,
+            UIColor.white.withAlphaComponent(0).cgColor
+        ]
+        gradientMask.locations = [0, 0.34, 0.70, 1]
+        layer.mask = gradientMask
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    func apply(dark: Bool) {
+        guard appliedDark != dark else { return }
+        appliedDark = dark
+        overrideUserInterfaceStyle = dark ? .dark : .light
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        blurView.frame = bounds
+        gradientMask.frame = bounds
+        CATransaction.commit()
+    }
+}
+
+private struct ChatTopFeatherBlur: UIViewRepresentable {
+    let dark: Bool
+
+    func makeUIView(context: Context) -> ChatTopFeatherBlurUIView {
+        let view = ChatTopFeatherBlurUIView()
+        view.apply(dark: dark)
+        return view
+    }
+
+    func updateUIView(_ view: ChatTopFeatherBlurUIView,
+                      context: Context) {
+        view.apply(dark: dark)
+    }
+}
+
 private struct ChatHeaderNavigationLayout: Layout {
     var spacing: CGFloat = 8
     var centerMaxWidth: CGFloat = 220
@@ -3735,10 +3804,6 @@ struct ChatDetailView: View {
         scheme == .dark
     }
 
-    private var newsMaskColor: Color {
-        Color(uiColor: .systemGroupedBackground)
-    }
-
     private static func prefersLightInk(for luminance: Double) -> Bool {
         ChatWallpaperTone.prefersDark(for: luminance)
     }
@@ -4074,7 +4139,7 @@ struct ChatDetailView: View {
                 .zIndex(1)
 
             if isStarWorld && newsMode {
-                NewsFeedView(compact: true)
+                NewsFeedView(compact: true, transparentChrome: true)
                     .zIndex(12)
             }
 
@@ -4295,13 +4360,7 @@ struct ChatDetailView: View {
                 chatTopNavigation
             }
             .background {
-                Group {
-                    if isStarWorld && newsMode {
-                        newsMaskColor
-                    } else {
-                        Color.clear
-                    }
-                }
+                ChatTopFeatherBlur(dark: scheme == .dark)
                 .ignoresSafeArea(edges: .top)
             }
             if isGroup && !selectMode && !groupAnnouncement.isEmpty

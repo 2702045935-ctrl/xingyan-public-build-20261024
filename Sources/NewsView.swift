@@ -9,6 +9,7 @@ private struct NewsTopic: Identifiable {
 struct NewsFeedView: View {
 
     var compact: Bool = false
+    var transparentChrome: Bool = false
 
     var refreshToken: Int = 0
 
@@ -141,7 +142,7 @@ struct NewsFeedView: View {
             }
             .padding(.bottom, 28)
         }
-        .background(newsPageBg)
+        .background(transparentChrome ? Color.clear : newsPageBg)
         .refreshable { await load(tab) }
     }
 
@@ -162,7 +163,7 @@ struct NewsFeedView: View {
         }
         .padding(.horizontal, 16)
         .frame(height: 42)
-        .background(newsPageBg)
+        .background(transparentChrome ? Color.clear : newsPageBg)
         .overlay(alignment: .bottom) { HairLine() }
         .onTapGesture {
             guard channels.count > 1 else { return }

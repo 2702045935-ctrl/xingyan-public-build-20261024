@@ -7,6 +7,7 @@ CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 TIMELINE = (ROOT / "Sources" / "NativeChatTimeline.swift").read_text(
     encoding="utf-8"
 )
+NEWS = (ROOT / "Sources" / "NewsView.swift").read_text(encoding="utf-8")
 NATIVE_PLUS = (ROOT / "Sources" / "NativePlusPanel.swift").read_text(
     encoding="utf-8"
 )
@@ -35,6 +36,21 @@ require(
     and "ChatEmojiPanelMaterial(shape: AnyShape(shape))" in CHAT
     and "ChatPanelNativeGlassMaterial()" in CHAT,
     "chat must not apply a full page or material edge mask",
+)
+require(
+    "private final class ChatTopFeatherBlurUIView" in CHAT
+    and "private struct ChatTopFeatherBlur" in CHAT
+    and "ChatTopFeatherBlur(dark: scheme == .dark)" in CHAT
+    and "withAlphaComponent(0.105)" in CHAT
+    and "withAlphaComponent(0.050)" in CHAT
+    and "withAlphaComponent(0.014)" in CHAT
+    and "gradientMask.locations = [0, 0.34, 0.70, 1]" in CHAT
+    and "newsMaskColor" not in CHAT
+    and "NewsFeedView(compact: true, transparentChrome: true)" in CHAT
+    and "var transparentChrome: Bool = false" in NEWS
+    and "background(transparentChrome ? Color.clear : newsPageBg)" in NEWS,
+    "chat top must use an almost invisible feathered blur and transparent "
+    "embedded news chrome instead of a full-width solid colour",
 )
 require(
     "collection.topEdgeEffect.style = .soft" in TIMELINE
