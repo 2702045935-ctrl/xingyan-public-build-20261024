@@ -68,6 +68,10 @@ require(
     and "height: { _ in NativeChatRowMetrics.rowHeight }" in SHEET
     and "private var aggregateNavigationBar: some View" in SHEET
     and "private func aggregateSectionHeader(" in SHEET
+    and "private func highlighted(" in SHEET
+    and 'highlighted(Tr("通知中心"), base: C.label)' in SHEET
+    and 'return ["通知", "未读", "有人@我", "仍需查看", "新消息"]' in SHEET
+    and ".foregroundStyle(AppSemanticColor.highlight)" in SHEET
     and "UnreadAggregateVisual.canvas" in SHEET
     and "UnreadAggregateVisual.chassis" in SHEET
     and "RoundedRectangle(cornerRadius: 30, style: .continuous)" in SHEET

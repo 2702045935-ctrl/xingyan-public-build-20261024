@@ -19,6 +19,70 @@ struct UnreadAggregateSheet: View {
         return "[有人@我] "
     }
 
+    private var highlightTerms: [String] {
+        if Lang.isRussian {
+            return ["уведомл", "непрочит", "упомянули", "нужно"]
+        }
+        if Lang.isEnglish {
+            return ["notification", "unread", "mentioned", "new"]
+        }
+        return ["通知", "未读", "有人@我", "仍需查看", "新消息"]
+    }
+
+    private func highlighted(
+        _ text: String,
+        base: Color,
+        accent: Color = AppSemanticColor.highlight
+    ) -> Text {
+        let source = text as NSString
+        let terms = highlightTerms
+            .filter { !$0.isEmpty }
+            .sorted { $0.count > $1.count }
+        var output = Text("")
+        var cursor = 0
+        while cursor < source.length {
+            var best: NSRange?
+            for term in terms {
+                let range = source.range(
+                    of: term,
+                    options: [.caseInsensitive],
+                    range: NSRange(
+                        location: cursor,
+                        length: source.length - cursor
+                    )
+                )
+                guard range.location != NSNotFound else { continue }
+                if best == nil || range.location < best!.location {
+                    best = range
+                }
+            }
+            guard let match = best else {
+                let tail = Text(source.substring(from: cursor))
+                    .foregroundColor(base)
+                output = output + tail
+                break
+            }
+            if match.location > cursor {
+                let prefix = Text(
+                    source.substring(
+                        with: NSRange(
+                            location: cursor,
+                            length: match.location - cursor
+                        )
+                    )
+                )
+                .foregroundColor(base)
+                output = output + prefix
+            }
+            let hit = Text(source.substring(with: match))
+                .foregroundColor(accent)
+                .fontWeight(.semibold)
+            output = output + hit
+            cursor = match.location + match.length
+        }
+        return output
+    }
+
     private var aggregateIsDark: Bool {
         AppCanvas.isDark(appearance: app.appearance, scheme: scheme)
     }
@@ -193,9 +257,8 @@ struct UnreadAggregateSheet: View {
 
     private var aggregateNavigationBar: some View {
         ZStack {
-            Text(Tr("通知中心"))
+            highlighted(Tr("通知中心"), base: C.label)
                 .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(C.label)
                 .lineLimit(1)
 
             HStack {
@@ -241,16 +304,15 @@ struct UnreadAggregateSheet: View {
                 )
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(Tr("有通知的会话"))
+                highlighted(Tr("有通知的会话"), base: C.label)
                     .font(.system(size: 15.5, weight: .semibold))
-                    .foregroundStyle(C.label)
                     .lineLimit(1)
-                Text(
+                highlighted(
                     "\(rows.count) \(Tr("个会话")) · "
-                        + Tr("只显示仍需查看的消息")
+                        + Tr("只显示仍需查看的消息"),
+                    base: C.subLabel
                 )
                 .font(.system(size: 12.5, weight: .regular))
-                .foregroundStyle(C.subLabel)
                 .lineLimit(1)
             }
 
@@ -265,12 +327,11 @@ struct UnreadAggregateSheet: View {
                             design: .rounded
                         )
                     )
-                    .foregroundStyle(C.label)
+                    .foregroundStyle(AppSemanticColor.highlight)
                     .monospacedDigit()
                     .lineLimit(1)
-                Text(Tr("条未读"))
+                highlighted(Tr("条未读"), base: C.time)
                     .font(.system(size: 11.5, weight: .medium))
-                    .foregroundStyle(C.time)
                     .lineLimit(1)
             }
         }
@@ -294,9 +355,8 @@ struct UnreadAggregateSheet: View {
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(C.time.opacity(0.76))
 
-            Text(Tr("没有未读消息"))
+            highlighted(Tr("没有未读消息"), base: C.label)
                 .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(C.label)
 
             Text(Tr("所有会话都已读完"))
                 .font(.system(size: 13.5, weight: .regular))
