@@ -1251,13 +1251,12 @@ struct ChatsView: View {
         return C.chatsRowBg
     }
     private var chatsTopFill: Color {
-        // Light mode gives the chrome the system grouped canvas so it stays
-        // distinct from the white conversation rows. Dark mode uses a deeper
-        // lunar charcoal above the #1B1C20 rows.
+        // Light mode uses a calibrated lavender-white above the white rows.
+        // Dark mode uses a deeper lunar charcoal above the #1B1C20 rows.
         if chatsIsDark {
             return Color(hex: 0x17181D)
         }
-        return C.pageBg
+        return Color(hex: 0xF4F1FB)
     }
     private var chatsChromeFill: Color {
         chatsIsDark ? Color(hex: 0x17181D) : chatsTopFill
