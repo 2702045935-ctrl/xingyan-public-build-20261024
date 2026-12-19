@@ -111,7 +111,8 @@ require(
     and "composerPlusControl\n\n                HStack(alignment: .top"
     in COMPOSER
     and ".padding(.trailing, composerCanExpand ? 32 : 0)" in COMPOSER
-    and ".padding(.leading, 3)" in COMPOSER
+    and ".padding(.leading, 3)" not in COMPOSER
+    and "HStack(spacing: ChatComposerMetrics.controlSpacing)" in COMPOSER
     and "composerPlaceholderInk" in CHAT
     and ".lineLimit(1)" in COMPOSER
     and ".truncationMode(.tail)" in COMPOSER

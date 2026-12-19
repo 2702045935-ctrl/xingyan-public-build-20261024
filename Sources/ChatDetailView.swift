@@ -368,7 +368,8 @@ private enum ChatComposerMetrics {
     static let textFieldMinHeight: CGFloat = ChatChromeMetrics.composerVisual
     static let controlSide: CGFloat = 36
     static let plusControlSide: CGFloat = 36
-    static let rowSpacing: CGFloat = 8
+    static let rowSpacing: CGFloat = 6
+    static let controlSpacing: CGFloat = 4
     static let innerHorizontalPadding: CGFloat = 4
     static let innerVerticalPadding: CGFloat = 0
     static let outerHorizontalPadding: CGFloat = 8
@@ -9907,7 +9908,7 @@ struct ChatDetailView: View {
                 }
                 if input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && draftImages.isEmpty {
 
-                    HStack(spacing: 2) {
+                    HStack(spacing: ChatComposerMetrics.controlSpacing) {
                         Button {
                             toggleEmojiPanel()
                         } label: {
@@ -9935,10 +9936,9 @@ struct ChatDetailView: View {
                         .xHitExpansion()
                         .accessibilityLabel(Tr("表情"))
                     }
-                    .padding(.leading, 3)
                     .frame(height: ChatComposerMetrics.textFieldMinHeight)
                 } else {
-                    HStack(spacing: 2) {
+                    HStack(spacing: ChatComposerMetrics.controlSpacing) {
                         if !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                             Button {
                                 toggleEmojiPanel()
@@ -9985,7 +9985,6 @@ struct ChatDetailView: View {
                         .accessibilityLabel(Tr("发送"))
                         .transition(.scale(scale: 0.72).combined(with: .opacity))
                     }
-                    .padding(.leading, 3)
                     .frame(height: ChatComposerMetrics.textFieldMinHeight)
                 }
             }

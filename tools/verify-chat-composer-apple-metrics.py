@@ -29,7 +29,8 @@ require(
     and "static let textFieldMinHeight: CGFloat = ChatChromeMetrics.composerVisual" in CHAT
     and "static let controlSide: CGFloat = 36" in CHAT
     and "static let plusControlSide: CGFloat = 36" in CHAT
-    and "static let rowSpacing: CGFloat = 8" in CHAT
+    and "static let rowSpacing: CGFloat = 6" in CHAT
+    and "static let controlSpacing: CGFloat = 4" in CHAT
     and "static let innerHorizontalPadding: CGFloat = 4" in CHAT
     and "static let innerVerticalPadding: CGFloat = 0" in CHAT
     and "static let outerHorizontalPadding: CGFloat = 8" in CHAT
