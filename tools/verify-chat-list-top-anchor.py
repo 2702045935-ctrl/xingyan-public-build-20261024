@@ -37,7 +37,7 @@ require(
 require(
     "table.showsVerticalScrollIndicator = !dark" in NATIVE
     and "table.indicatorStyle = dark ? .white : .black" in NATIVE
-    and "private final class NativeChatScrollIndicatorView: UIView" in NATIVE
+    and "fileprivate final class NativeChatScrollIndicatorView: UIView" in NATIVE
     and "CAGradientLayer()" in NATIVE
     and "UIColor(red: 0.84, green: 0.87, blue: 0.93, alpha: 0.66)" in NATIVE
     and "indicator.reveal()" in NATIVE

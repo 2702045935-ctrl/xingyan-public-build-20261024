@@ -122,7 +122,7 @@ private final class ChatRefreshControl: UIRefreshControl {
 
 /// Dark conversation lists use a quiet cold-platinum capsule instead of the
 /// system's coarse white indicator. Light mode keeps the stock UIKit bar.
-private final class NativeChatScrollIndicatorView: UIView {
+fileprivate final class NativeChatScrollIndicatorView: UIView {
     private let gradientLayer = CAGradientLayer()
     private var hideWorkItem: DispatchWorkItem?
     private var wantsVisible = false
@@ -466,7 +466,7 @@ where Item.ID: Hashable {
         var allowsContextMenu: Bool
         var registersScroll: Bool
         weak var table: UITableView?
-        var scrollIndicator: NativeChatScrollIndicatorView?
+        fileprivate var scrollIndicator: NativeChatScrollIndicatorView?
         var dataSource: UITableViewDiffableDataSource<Int, Item.ID>?
         private var order: [Item.ID] = []
         private var lastZone = -1

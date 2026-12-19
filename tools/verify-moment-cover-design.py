@@ -140,8 +140,7 @@ require(
     and "queue.play()" in DISCOVER
     and "momentCoverPlaybackRevision &+= 1" in DISCOVER
     and DISCOVER.count("(momentCoverPlaybackRevision)") >= 2
-    and "let loaded = try? await API.shared.me()" in DISCOVER
-    and "let fresh = loaded" in DISCOVER,
+    and "let fresh = try? await API.shared.me()" in DISCOVER,
     "cover playback must stage picked media, resolve remote media origins "
     "through the pinned download path, start the exact queue instance, and "
     "rebuild playback after refresh or return",

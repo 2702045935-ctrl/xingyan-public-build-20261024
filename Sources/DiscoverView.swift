@@ -6443,8 +6443,7 @@ struct MomentsView: View {
         Task { @MainActor in
             let finished = await withPullTimeout(seconds: 6) {
                 if self.coverEditable,
-                   let loaded = try? await API.shared.me(),
-                   let fresh = loaded {
+                   let fresh = try? await API.shared.me() {
                     self.app.me = fresh
                 }
                 await self.reload()
