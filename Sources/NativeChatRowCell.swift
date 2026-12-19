@@ -314,6 +314,8 @@ final class NativeChatRowCell: UITableViewCell {
     private let timeLabel = UILabel()
     private let unreadFill = UIView()
     private let unreadGradient = CAGradientLayer()
+    private let unreadSpecular = CAGradientLayer()
+    private let unreadRim = CAShapeLayer()
     private let unreadLabel = PaddingLabel(insets: .zero)
     private let unreadBell = UIImageView()
     private let divider = UIView()
@@ -361,6 +363,21 @@ final class NativeChatRowCell: UITableViewCell {
         CATransaction.setDisableActions(true)
         unreadGradient.frame = unreadFill.bounds
         unreadGradient.cornerRadius = unreadFill.layer.cornerRadius
+        unreadSpecular.frame = CGRect(
+            x: 1.25,
+            y: 1.25,
+            width: max(0, unreadFill.bounds.width - 2.5),
+            height: max(0, unreadFill.bounds.height * 0.46)
+        )
+        unreadSpecular.cornerRadius = min(
+            8,
+            unreadSpecular.bounds.height / 2
+        )
+        unreadRim.frame = unreadFill.bounds
+        unreadRim.path = UIBezierPath(
+            roundedRect: unreadFill.bounds.insetBy(dx: 0.75, dy: 0.75),
+            cornerRadius: max(0, unreadFill.layer.cornerRadius - 0.75)
+        ).cgPath
         unreadFill.layer.shadowPath = UIBezierPath(
             roundedRect: unreadFill.bounds,
             cornerRadius: unreadFill.layer.cornerRadius
@@ -475,14 +492,11 @@ final class NativeChatRowCell: UITableViewCell {
         unreadHeightConstraint?.constant = 18
         unreadCenterYConstraint?.constant = 7
         if !configuration.isManuallyUnread, configuration.unread > 0 {
-            unreadFill.layer.shadowOpacity = 0
-            unreadFill.layer.shadowRadius = 0
-            unreadFill.layer.shadowOffset = .zero
             let unreadText = String(max(0, configuration.unread))
             let digits = unreadText.count
             let badgeFont = NativeChatRowMetrics.font(
                 digits >= 4 ? 8 : (digits == 3 ? 9 : 10),
-                weight: .semibold,
+                weight: .bold,
                 textStyle: .caption2
             )
             unreadLabel.attributedText = nil
@@ -493,15 +507,17 @@ final class NativeChatRowCell: UITableViewCell {
             unreadFill.layer.cornerRadius = 9
             unreadFill.backgroundColor = ChatNotificationVisual.ui
             unreadFill.layer.shadowColor = UIColor.black.cgColor
-            unreadFill.layer.shadowOpacity = 0
-            unreadFill.layer.shadowRadius = 0
-            unreadFill.layer.shadowOffset = .zero
+            unreadFill.layer.shadowOpacity = configuration.isLight
+                ? 0.14
+                : 0.28
+            unreadFill.layer.shadowRadius = 2
+            unreadFill.layer.shadowOffset = CGSize(width: 0, height: 1)
             unreadGradient.colors = [
                 ChatNotificationVisual.uiTop.cgColor,
                 ChatNotificationVisual.ui.cgColor,
                 ChatNotificationVisual.uiDepth.cgColor
             ]
-            unreadGradient.locations = [0, 0.56, 1]
+            unreadGradient.locations = [0, 0.48, 1]
             unreadLabel.layer.borderWidth = 1.25
             unreadLabel.layer.borderColor = configuration.badgeRing.cgColor
             unreadLabel.clipsToBounds = true
@@ -865,8 +881,22 @@ final class NativeChatRowCell: UITableViewCell {
         )
         previewBaselineConstraint = previewBaseline
         unreadFill.layer.insertSublayer(unreadGradient, at: 0)
-        unreadGradient.startPoint = CGPoint(x: 0.5, y: 0)
+        unreadGradient.startPoint = CGPoint(x: 0.42, y: 0)
         unreadGradient.endPoint = CGPoint(x: 0.5, y: 1)
+        unreadSpecular.colors = [
+            UIColor.white.withAlphaComponent(0.42).cgColor,
+            UIColor.white.withAlphaComponent(0.09).cgColor,
+            UIColor.clear.cgColor
+        ]
+        unreadSpecular.locations = [0, 0.54, 1]
+        unreadSpecular.startPoint = CGPoint(x: 0.5, y: 0)
+        unreadSpecular.endPoint = CGPoint(x: 0.5, y: 1)
+        unreadSpecular.masksToBounds = true
+        unreadFill.layer.insertSublayer(unreadSpecular, above: unreadGradient)
+        unreadRim.fillColor = UIColor.clear.cgColor
+        unreadRim.strokeColor = UIColor.white.withAlphaComponent(0.22).cgColor
+        unreadRim.lineWidth = 0.55
+        unreadFill.layer.insertSublayer(unreadRim, above: unreadSpecular)
         unreadFill.isUserInteractionEnabled = false
         unreadFill.isHidden = true
         unreadFill.layer.masksToBounds = false

@@ -41,9 +41,14 @@ require(
     and "unreadLabel.centerYAnchor.constraint(equalTo: avatarView.topAnchor" in NATIVE
     and "private let unreadFill = UIView()" in NATIVE
     and "private let unreadGradient = CAGradientLayer()" in NATIVE
+    and "private let unreadSpecular = CAGradientLayer()" in NATIVE
+    and "private let unreadRim = CAShapeLayer()" in NATIVE
     and "ChatNotificationVisual.uiTop.cgColor" in NATIVE
     and "ChatNotificationVisual.uiDepth.cgColor" in NATIVE
-    and "unreadFill.layer.shadowOpacity = 0" in NATIVE
+    and "unreadFill.layer.insertSublayer(unreadSpecular, above: unreadGradient)" in NATIVE
+    and "unreadFill.layer.insertSublayer(unreadRim, above: unreadSpecular)" in NATIVE
+    and "unreadFill.layer.shadowOpacity = configuration.isLight" in NATIVE
+    and "unreadFill.layer.shadowRadius = 2" in NATIVE
     and "unreadFill.backgroundColor = ChatNotificationVisual.ui\n" in NATIVE
     and "unreadLabel.layer.borderWidth = 1.25" in NATIVE
     and "unreadHeightConstraint?.constant = 18" in NATIVE
@@ -70,9 +75,12 @@ require(
     "let unreadText = String(max(0, chat.unreadCount))" in avatar_badge
     and "Text(unreadText)" in avatar_badge
     and "Capsule().fill(ChatNotificationVisual.gradient)" in avatar_badge
+    and "ChatNotificationVisual.specular" in avatar_badge
+    and "Color.white.opacity(0.20)" in avatar_badge
     and "Circle()\n                    .fill(ChatListVisual.utilityIconInk)" not in avatar_badge
     and "UnreadBadgeText.value(chat.unreadCount)" not in avatar_badge,
-    "avatar unread indicators must always show the numeric count instead of a dot",
+    "avatar unread indicators must keep the numeric count while sharing the "
+    "layered red pill, top specular, inner rim and restrained depth shadow",
 )
 pay_row = CHATS[
     CHATS.index("private var payOfficialConversationRow"):

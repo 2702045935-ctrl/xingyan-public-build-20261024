@@ -77,10 +77,14 @@ require(
     "private var recentActivityGroup: some View" in SIDEBAR
     and "private var recentInsetRule: some View" in SIDEBAR
     and SIDEBAR.count('Text(Tr("更多"))') >= 3
+    and SIDEBAR.count(".frame(minHeight: 58)") >= 3
+    and SIDEBAR.count(".frame(minWidth: 38, minHeight: 44)") >= 3
+    and "private struct AccountSidebarPreviewPressStyle" in SIDEBAR
     and "route { showGames = true }" in SIDEBAR
     and "route { showMusic = true }" in SIDEBAR
     and "route { showMiniApps = true }" in SIDEBAR,
-    "each recent category must expose an explicit More destination",
+    "each recent category must use one compact WeChat/Apple-style row with "
+    "direct launchers and an explicit More destination",
 )
 require(
     "AccountSidebarOverlay(" in MAIN
@@ -134,6 +138,10 @@ require(
     and SIDEBAR.index("sidebarWallpaperGhost")
         < SIDEBAR.index("panelTint\n                Rectangle().fill(panelColorGlow)")
     and SIDEBAR.count(".strokeBorder(cardStroke, lineWidth: 0.5)") >= 3
+    and "Rectangle()\n                    .fill(rule.opacity(0.52))"
+    in SIDEBAR
+    and ".tracking(0.24)" in SIDEBAR
+    and "AccountSidebarMetrics.sectionTitleHeight - 2" in SIDEBAR
     and "active: isOpen" in SIDEBAR
     and "level: active ? max(0, app.me?.qqLevel ?? 0) : 0" in SIDEBAR,
     "the sidebar must keep lunar #151517 and soft-white #F7F5F2 as its "

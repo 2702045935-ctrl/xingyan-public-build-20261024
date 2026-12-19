@@ -658,11 +658,12 @@ private struct AccountSidebarPanel: View {
         HStack(alignment: .center, spacing: 10) {
             VStack(alignment: .leading, spacing: 1) {
                 Text("星言")
-                    .font(pf(16.5, .semibold))
+                    .font(pf(17, .semibold))
                     .foregroundStyle(primaryInk)
                 Text(Tr("账号与设置"))
-                    .font(pf(11, .regular))
+                    .font(pf(10.5, .medium))
                     .foregroundStyle(tertiaryInk)
+                    .tracking(0.24)
             }
             Spacer(minLength: 8)
             SidebarThemeSwitch()
@@ -692,10 +693,10 @@ private struct AccountSidebarPanel: View {
 
     private func categoryGlyph(_ symbol: String, tint: Color) -> some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 10.5, style: .continuous)
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
                 .fill(tint)
 
-            RoundedRectangle(cornerRadius: 10.5, style: .continuous)
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
                 .fill(
                     LinearGradient(
                         colors: [
@@ -709,12 +710,12 @@ private struct AccountSidebarPanel: View {
                 )
 
             Image(systemName: symbol)
-                .font(.system(size: 16.5, weight: .semibold))
+                .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(Color.white.opacity(0.98))
         }
-        .frame(width: 38, height: 38)
+        .frame(width: 34, height: 34)
         .overlay {
-            RoundedRectangle(cornerRadius: 10.5, style: .continuous)
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
                 .stroke(
                     Color.white.opacity(scheme == .dark ? 0.12 : 0.24),
                     lineWidth: 0.4
@@ -762,19 +763,19 @@ private struct AccountSidebarPanel: View {
         Rectangle()
             .fill(rule.opacity(0.82))
             .frame(height: 0.5)
-            .padding(.leading, 64)
-            .padding(.trailing, 14)
+            .padding(.leading, 54)
+            .padding(.trailing, 12)
     }
 
     private var playedGamesPanel: some View {
         let displayedGames = recentGames.isEmpty
             ? Array(gameCatalog.prefix(3))
             : Array(recentGames.prefix(3))
-        return VStack(alignment: .leading, spacing: 12) {
+        return HStack(spacing: 6) {
             Button {
                 route { showGames = true }
             } label: {
-                HStack(spacing: 12) {
+                HStack(spacing: 8) {
                     categoryGlyph(
                         "gamecontroller.fill",
                         tint: AccountSidebarAtmosphere.game
@@ -784,8 +785,9 @@ private struct AccountSidebarPanel: View {
                         Text(recentGames.isEmpty
                              ? Tr("热门游戏")
                              : Tr("常玩"))
-                            .font(pf(15.5, .semibold))
+                            .font(pf(14.5, .semibold))
                             .foregroundStyle(primaryInk)
+                            .lineLimit(1)
                         Text(recentGames.isEmpty
                              ? (displayedGames.isEmpty
                                 ? Tr("探索游戏")
@@ -793,86 +795,69 @@ private struct AccountSidebarPanel: View {
                              : "\(recentGames.count) " + Tr("款常玩"))
                             .font(pf(11.5))
                             .foregroundStyle(tertiaryInk)
+                            .lineLimit(1)
                     }
-                    Spacer(minLength: 8)
-                    HStack(spacing: 3) {
-                        Text(Tr("更多"))
-                            .font(pf(12, .medium))
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 9.5, weight: .semibold))
-                    }
-                    .foregroundStyle(tertiaryInk)
+                    Spacer(minLength: 0)
                 }
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .buttonStyle(AccountSidebarPressStyle())
 
-            if displayedGames.isEmpty {
-                Button {
-                    route { showGames = true }
-                } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: "sparkles")
-                        Text(Tr("进入游戏中心"))
-                        Spacer(minLength: 0)
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 10.5, weight: .semibold))
-                            .foregroundStyle(tertiaryInk.opacity(0.65))
-                    }
-                    .font(pf(13.5, .medium))
-                    .foregroundStyle(primaryInk)
-                    .padding(.horizontal, 2)
-                    .frame(height: 38)
-                }
-                .buttonStyle(.plain)
-            } else {
-                HStack(spacing: 8) {
-                    ForEach(displayedGames) { game in
-                        Button {
-                            route {
-                                GameRecentStore.record(game.id)
-                                recentGames.removeAll { $0.id == game.id }
-                                recentGames.insert(game, at: 0)
-                                launchedGame = game
-                            }
-                        } label: {
-                            VStack(spacing: 7) {
-                                sidebarGameIcon(game)
-                                Text(game.name)
-                                    .font(pf(10.5, .medium))
-                                    .foregroundStyle(primaryInk)
-                                    .lineLimit(1)
-                                    .frame(maxWidth: .infinity)
-                            }
-                            .padding(.vertical, 6)
-                            .frame(maxWidth: .infinity)
-                            .contentShape(Rectangle())
+            HStack(spacing: 2) {
+                ForEach(displayedGames) { game in
+                    Button {
+                        route {
+                            GameRecentStore.record(game.id)
+                            recentGames.removeAll { $0.id == game.id }
+                            recentGames.insert(game, at: 0)
+                            launchedGame = game
                         }
-                        .buttonStyle(AccountSidebarCardPressStyle())
+                    } label: {
+                        sidebarGameIcon(game)
+                            .frame(width: 32, height: 44)
+                            .contentShape(Rectangle())
                     }
+                    .buttonStyle(AccountSidebarPreviewPressStyle())
+                    .accessibilityLabel(game.name)
                 }
             }
+
+            Button {
+                route { showGames = true }
+            } label: {
+                HStack(spacing: 2) {
+                    Text(Tr("更多"))
+                        .font(pf(11.5, .medium))
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 9.5, weight: .semibold))
+                }
+                .foregroundStyle(tertiaryInk)
+                .frame(minWidth: 38, minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(AccountSidebarPressStyle())
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
+        .padding(.horizontal, 12)
+        .frame(minHeight: 58)
     }
 
     private func sidebarGameIcon(_ game: MiniApp) -> some View {
-        MiniAppArtwork(app: game, preferIcon: true, emojiSize: 18)
-        .frame(width: 42, height: 42)
+        MiniAppArtwork(app: game, preferIcon: true, emojiSize: 14)
+        .frame(width: 28, height: 28)
         .background(AccountSidebarAtmosphere.game.opacity(
             scheme == .dark ? 0.20 : 0.12
         ))
-        .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 
     private var listenedMusicPanel: some View {
         let recents = Array(musicLibrary.recents.prefix(3))
-        return VStack(alignment: .leading, spacing: 12) {
+        return HStack(spacing: 6) {
             Button {
                 route { showMusic = true }
             } label: {
-                HStack(spacing: 12) {
+                HStack(spacing: 8) {
                     categoryGlyph(
                         "waveform",
                         tint: AccountSidebarAtmosphere.music
@@ -880,92 +865,76 @@ private struct AccountSidebarPanel: View {
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text(Tr("常听"))
-                            .font(pf(15.5, .semibold))
+                            .font(pf(14.5, .semibold))
                             .foregroundStyle(primaryInk)
+                            .lineLimit(1)
                         Text(recents.isEmpty
                              ? Tr("打开音乐")
                              : "\(recents.count) " + Tr("首常听"))
                             .font(pf(11.5))
                             .foregroundStyle(tertiaryInk)
+                            .lineLimit(1)
                     }
-                    Spacer(minLength: 8)
-                    HStack(spacing: 3) {
-                        Text(Tr("更多"))
-                            .font(pf(12, .medium))
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 9.5, weight: .semibold))
-                    }
-                    .foregroundStyle(tertiaryInk)
+                    Spacer(minLength: 0)
                 }
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .buttonStyle(AccountSidebarPressStyle())
 
-            if recents.isEmpty {
-                Button {
-                    route { showMusic = true }
-                } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: "music.note")
-                        Text(Tr("去听一首"))
-                        Spacer(minLength: 0)
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 10.5, weight: .semibold))
-                            .foregroundStyle(tertiaryInk.opacity(0.65))
-                    }
-                    .font(pf(13.5, .medium))
-                    .foregroundStyle(primaryInk)
-                    .padding(.horizontal, 2)
-                    .frame(height: 38)
-                }
-                .buttonStyle(.plain)
-            } else {
-                HStack(spacing: 8) {
-                    ForEach(recents) { recent in
-                        Button {
-                            playRecentMusic(recent)
-                        } label: {
-                            VStack(spacing: 7) {
-                                sidebarMusicCover(recent)
-                                Text(recent.title)
-                                    .font(pf(10.5, .medium))
-                                    .foregroundStyle(primaryInk)
-                                    .lineLimit(1)
-                                    .frame(maxWidth: .infinity)
-                            }
-                            .padding(.vertical, 6)
-                            .frame(maxWidth: .infinity)
+            HStack(spacing: 2) {
+                ForEach(recents) { recent in
+                    Button {
+                        playRecentMusic(recent)
+                    } label: {
+                        sidebarMusicCover(recent)
+                            .frame(width: 32, height: 44)
                             .contentShape(Rectangle())
-                        }
-                        .buttonStyle(AccountSidebarCardPressStyle())
                     }
+                    .buttonStyle(AccountSidebarPreviewPressStyle())
+                    .accessibilityLabel(recent.title)
                 }
             }
+
+            Button {
+                route { showMusic = true }
+            } label: {
+                HStack(spacing: 2) {
+                    Text(Tr("更多"))
+                        .font(pf(11.5, .medium))
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 9.5, weight: .semibold))
+                }
+                .foregroundStyle(tertiaryInk)
+                .frame(minWidth: 38, minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(AccountSidebarPressStyle())
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
+        .padding(.horizontal, 12)
+        .frame(minHeight: 58)
     }
 
     private func sidebarMusicCover(_ recent: MusicRecent) -> some View {
         ZStack {
             MusicCover(path: recent.cover ?? "",
-                       size: 42,
-                       radius: 11,
+                       size: 28,
+                       radius: 8,
                        seed: recent.artworkSeed)
             if musicPlayer.current?.id == recent.id && musicPlayer.playing {
                 Image(systemName: "waveform")
-                    .font(.system(size: 15, weight: .bold))
+                    .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(.white)
                     .shadow(color: .black.opacity(0.34),
                             radius: 2,
                             y: 1)
             }
         }
-        .frame(width: 42, height: 42)
+        .frame(width: 28, height: 28)
         .overlay {
             if musicPlayer.current?.id == recent.id {
-                RoundedRectangle(cornerRadius: 11, style: .continuous)
-                    .stroke(AppSemanticColor.highlight, lineWidth: 1.2)
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .stroke(AppSemanticColor.highlight, lineWidth: 1.1)
             }
         }
     }
@@ -982,11 +951,11 @@ private struct AccountSidebarPanel: View {
 
     private var recentMiniAppsPanel: some View {
         let recents = Array(recentMiniApps.prefix(3))
-        return VStack(alignment: .leading, spacing: 12) {
+        return HStack(spacing: 6) {
             Button {
                 route { showMiniApps = true }
             } label: {
-                HStack(spacing: 12) {
+                HStack(spacing: 8) {
                     categoryGlyph(
                         "square.grid.2x2.fill",
                         tint: AccountSidebarAtmosphere.miniApp
@@ -994,82 +963,66 @@ private struct AccountSidebarPanel: View {
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text(Tr("小程序"))
-                            .font(pf(15.5, .semibold))
+                            .font(pf(14.5, .semibold))
                             .foregroundStyle(primaryInk)
+                            .lineLimit(1)
                         Text(recents.isEmpty
                              ? Tr("打开小程序")
                              : "\(recents.count) " + Tr("个小程序"))
                             .font(pf(11.5))
                             .foregroundStyle(tertiaryInk)
+                            .lineLimit(1)
                     }
-                    Spacer(minLength: 8)
-                    HStack(spacing: 3) {
-                        Text(Tr("更多"))
-                            .font(pf(12, .medium))
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 9.5, weight: .semibold))
-                    }
-                    .foregroundStyle(tertiaryInk)
+                    Spacer(minLength: 0)
                 }
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .buttonStyle(AccountSidebarPressStyle())
 
-            if recents.isEmpty {
-                Button {
-                    route { showMiniApps = true }
-                } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: "square.stack.3d.up")
-                        Text(Tr("浏览小程序"))
-                        Spacer(minLength: 0)
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 10.5, weight: .semibold))
-                            .foregroundStyle(tertiaryInk.opacity(0.65))
-                    }
-                    .font(pf(13.5, .medium))
-                    .foregroundStyle(primaryInk)
-                    .padding(.horizontal, 2)
-                    .frame(height: 38)
-                }
-                .buttonStyle(.plain)
-            } else {
-                HStack(spacing: 8) {
-                    ForEach(recents) { mini in
-                        Button {
-                            route {
-                                MiniAppRecentStore.record(mini.id)
-                                app.launchMiniApp(mini)
-                            }
-                        } label: {
-                            VStack(spacing: 7) {
-                                sidebarMiniAppIcon(mini)
-                                Text(mini.name)
-                                    .font(pf(10.5, .medium))
-                                    .foregroundStyle(primaryInk)
-                                    .lineLimit(1)
-                                    .frame(maxWidth: .infinity)
-                            }
-                            .padding(.vertical, 6)
-                            .frame(maxWidth: .infinity)
-                            .contentShape(Rectangle())
+            HStack(spacing: 2) {
+                ForEach(recents) { mini in
+                    Button {
+                        route {
+                            MiniAppRecentStore.record(mini.id)
+                            app.launchMiniApp(mini)
                         }
-                        .buttonStyle(AccountSidebarCardPressStyle())
+                    } label: {
+                        sidebarMiniAppIcon(mini)
+                            .frame(width: 32, height: 44)
+                            .contentShape(Rectangle())
                     }
+                    .buttonStyle(AccountSidebarPreviewPressStyle())
+                    .accessibilityLabel(mini.name)
                 }
             }
+
+            Button {
+                route { showMiniApps = true }
+            } label: {
+                HStack(spacing: 2) {
+                    Text(Tr("更多"))
+                        .font(pf(11.5, .medium))
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 9.5, weight: .semibold))
+                }
+                .foregroundStyle(tertiaryInk)
+                .frame(minWidth: 38, minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(AccountSidebarPressStyle())
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
+        .padding(.horizontal, 12)
+        .frame(minHeight: 58)
     }
 
     private func sidebarMiniAppIcon(_ mini: MiniApp) -> some View {
-        MiniAppArtwork(app: mini, preferIcon: true, emojiSize: 18)
-        .frame(width: 42, height: 42)
+        MiniAppArtwork(app: mini, preferIcon: true, emojiSize: 14)
+        .frame(width: 28, height: 28)
         .background(AccountSidebarAtmosphere.miniApp.opacity(
             scheme == .dark ? 0.18 : 0.10
         ))
-        .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 
     @MainActor
@@ -1113,7 +1066,7 @@ private struct AccountSidebarPanel: View {
 
     private var profileButton: some View {
         Button(action: onOpenProfile) {
-            VStack(alignment: .leading, spacing: 13) {
+            VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 13) {
                     Avatar(
                         path: app.me?.avatarPath ?? "",
@@ -1126,11 +1079,11 @@ private struct AccountSidebarPanel: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(app.me?.name ?? Tr("星言用户"))
                             .nicknameStyle(.identity)
-                            .font(pf(20, .semibold))
+                            .font(pf(19.5, .semibold))
                             .foregroundStyle(primaryInk)
                             .lineLimit(1)
                         Text(accountLine)
-                            .font(pfStyled(size: 11.5, weight: .medium,
+                            .font(pfStyled(size: 11, weight: .medium,
                                            design: .monospaced))
                             .tracking(0.12)
                             .foregroundStyle(tertiaryInk)
@@ -1142,7 +1095,7 @@ private struct AccountSidebarPanel: View {
                                       : accent)
                                 .frame(width: 5.5, height: 5.5)
                             Text(statusText)
-                                .font(pf(11.5, .medium))
+                                .font(pf(11, .medium))
                                 .foregroundStyle(secondaryInk)
                                 .lineLimit(1)
                         }
@@ -1153,6 +1106,11 @@ private struct AccountSidebarPanel: View {
                         .font(.system(size: 11.5, weight: .semibold))
                         .foregroundStyle(tertiaryInk.opacity(0.62))
                 }
+                .padding(.bottom, 11)
+
+                Rectangle()
+                    .fill(rule.opacity(0.52))
+                    .frame(height: 0.5)
 
                 HStack(spacing: 0) {
                     profileMetric(
@@ -1172,9 +1130,10 @@ private struct AccountSidebarPanel: View {
                         title: Tr("获赞")
                     )
                 }
+                .padding(.top, 10)
             }
             .padding(.horizontal, 14)
-            .padding(.vertical, 14)
+            .padding(.vertical, 12)
             .background {
                 RoundedRectangle(
                     cornerRadius: AccountSidebarMetrics.cardRadius,
@@ -1194,7 +1153,7 @@ private struct AccountSidebarPanel: View {
         .buttonStyle(AccountSidebarCardPressStyle())
         .padding(.horizontal, AccountSidebarMetrics.horizontal)
         .padding(.top, 2)
-        .padding(.bottom, 6)
+        .padding(.bottom, 4)
         .accessibilityLabel(Tr("打开个人资料"))
     }
 
@@ -1481,13 +1440,14 @@ private struct AccountSidebarPanel: View {
     private func sectionTitle(_ title: String) -> some View {
         HStack(spacing: 0) {
             Text(title)
-                .font(pf(12, .semibold))
-                .foregroundStyle(secondaryInk)
+                .font(pf(11.5, .semibold))
+                .foregroundStyle(secondaryInk.opacity(0.90))
+                .tracking(0.28)
             Spacer(minLength: 0)
         }
-        .frame(height: AccountSidebarMetrics.sectionTitleHeight,
+        .frame(height: max(22, AccountSidebarMetrics.sectionTitleHeight - 2),
                alignment: .bottomLeading)
-        .padding(.top, 14)
+        .padding(.top, 16)
         .padding(.horizontal, AccountSidebarMetrics.horizontal)
     }
 
@@ -1630,5 +1590,21 @@ private struct AccountSidebarCardPressStyle: ButtonStyle {
             }
             .scaleEffect(configuration.isPressed ? 0.992 : 1)
             .animation(.easeOut(duration: 0.09), value: configuration.isPressed)
+    }
+}
+
+private struct AccountSidebarPreviewPressStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(
+                configuration.isPressed && !reduceMotion ? 0.91 : 1
+            )
+            .opacity(configuration.isPressed ? 0.76 : 1)
+            .animation(
+                reduceMotion ? nil : .easeOut(duration: 0.08),
+                value: configuration.isPressed
+            )
     }
 }

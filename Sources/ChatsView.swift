@@ -32,12 +32,11 @@ private enum ChatListVisual {
     static let dividerLeading = NativeChatRowMetrics.dividerLeading
     static let previewFontSize = NativeChatRowMetrics.previewFontSize
 
-    /* WhatsApp 浅色不是单块纯白，而是四级白：纯白列表、微冷白顶栏、
-       浅灰白输入框和一条很轻的暖灰分隔线。深色层级保持原值不动。 */
+    /* WhatsApp 浅色保留三层白：纯白列表与搜索框、微冷白顶栏和一条很轻的
+       暖灰分隔线。深色层级保持原值不动。 */
     static let whatsAppWhiteCanvas = Color(hex: 0xFFFFFF)
     static let whatsAppWhiteChrome = Color(hex: 0xF7F8FA)
     static let whatsAppWhiteRow = Color(hex: 0xFFFFFF)
-    static let whatsAppWhiteField = Color(hex: 0xF0F2F5)
     static let whatsAppWhiteDivider = Color(hex: 0xE9EDEF)
 
     static let ink = Color.dyn(0x111B21, 0xF2F2F4)
@@ -1014,8 +1013,33 @@ struct ChatRow: View, Equatable {
                 .minimumScaleFactor(0.72)
                 .padding(.horizontal, chat.unreadCount > 9 ? 5 : 0)
                 .frame(minWidth: 18, minHeight: 18)
-                .background(Capsule().fill(ChatNotificationVisual.gradient))
+                .background(
+                    Capsule().fill(ChatNotificationVisual.gradient)
+                        .shadow(
+                            color: Color.black.opacity(
+                                chatsIsDark ? 0.30 : 0.15
+                            ),
+                            radius: 2,
+                            y: 1
+                        )
+                )
                 .overlay(Capsule().stroke(ChatListVisual.badgeRing, lineWidth: 1.25))
+                .overlay {
+                    Capsule()
+                        .strokeBorder(
+                            Color.white.opacity(0.20),
+                            lineWidth: 0.5
+                        )
+                        .padding(0.75)
+                }
+                .overlay(alignment: .top) {
+                    Capsule()
+                        .fill(ChatNotificationVisual.specular)
+                        .frame(height: 8)
+                        .padding(.horizontal, 1.5)
+                        .padding(.top, 1)
+                        .allowsHitTesting(false)
+                }
         }
     }
 
@@ -1306,7 +1330,7 @@ struct ChatsView: View {
     private var chatsSearchFill: Color {
         chatsIsDark
             ? C.searchBg
-            : ChatListVisual.whatsAppWhiteField
+            : ChatListVisual.whatsAppWhiteRow
     }
     private var chatsSearchBorder: Color {
         chatsIsDark

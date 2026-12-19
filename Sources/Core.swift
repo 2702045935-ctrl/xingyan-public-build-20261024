@@ -3715,16 +3715,35 @@ struct UnreadBadge: View {
 
                 .background(Capsule().fill(ChatNotificationVisual.gradient))
                 .overlay(Capsule().stroke(border, lineWidth: 1.2))
-                .shadow(color: Color.black.opacity(0.07),
-                        radius: 1.2, y: 0.6)
+                .overlay {
+                    Capsule()
+                        .strokeBorder(
+                            Color.white.opacity(0.20),
+                            lineWidth: 0.5
+                        )
+                        .padding(0.75)
+                }
+                .overlay(alignment: .top) {
+                    Capsule()
+                        .fill(ChatNotificationVisual.specular)
+                        .frame(height: 8)
+                        .padding(.horizontal, 1.5)
+                        .padding(.top, 1)
+                        .allowsHitTesting(false)
+                }
+                .shadow(
+                    color: Color.black.opacity(0.16),
+                    radius: 2,
+                    y: 1
+                )
         }
     }
 }
 
 enum ChatNotificationVisual {
     static let ui = UIColor(hex: 0xFA5151)
-    static let uiTop = UIColor(hex: 0xFF5E5E)
-    static let uiDepth = UIColor(hex: 0xEE4848)
+    static let uiTop = UIColor(hex: 0xFF716A)
+    static let uiDepth = UIColor(hex: 0xDB353C)
     static var color: Color { Color(uiColor: ui) }
     static var gradient: LinearGradient {
         LinearGradient(
@@ -3732,6 +3751,17 @@ enum ChatNotificationVisual {
                 Color(uiColor: uiTop),
                 Color(uiColor: ui),
                 Color(uiColor: uiDepth)
+            ],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+    }
+    static var specular: LinearGradient {
+        LinearGradient(
+            colors: [
+                Color.white.opacity(0.44),
+                Color.white.opacity(0.10),
+                Color.clear
             ],
             startPoint: .top,
             endPoint: .bottom
@@ -3752,7 +3782,8 @@ struct UnreadDot: View {
                     .fill(
                         LinearGradient(
                             colors: [
-                                Color.white.opacity(0.20),
+                                Color.white.opacity(0.42),
+                                Color.white.opacity(0.08),
                                 Color.clear
                             ],
                             startPoint: .top,
@@ -3765,7 +3796,15 @@ struct UnreadDot: View {
                     .allowsHitTesting(false)
             }
             .overlay(Circle().stroke(border, lineWidth: 1.4))
-            .shadow(color: .black.opacity(0.07), radius: 1, y: 0.5)
+            .overlay {
+                Circle()
+                    .strokeBorder(
+                        Color.white.opacity(0.20),
+                        lineWidth: 0.5
+                    )
+                    .padding(0.75)
+            }
+            .shadow(color: .black.opacity(0.18), radius: 1.8, y: 0.9)
     }
 }
 

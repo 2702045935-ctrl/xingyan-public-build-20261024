@@ -36,7 +36,7 @@ require(
     and ".background(chatsRowFill.ignoresSafeArea())" in CHATS
     and ".background(chatsRowFill)\n        .accessibilityElement(children: .combine)" in CHATS
     and "private var chatsRowFill: Color" in CHATS
-    and "private var chatsSearchFill: Color {\n        chatsIsDark\n            ? C.searchBg\n            : ChatListVisual.whatsAppWhiteField"
+    and "private var chatsSearchFill: Color {\n        chatsIsDark\n            ? C.searchBg\n            : ChatListVisual.whatsAppWhiteRow"
     in CHATS
     and "private var chatsRowFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x1B1C20)\n            : ChatListVisual.whatsAppWhiteRow" in CHATS
     and "let rowBg = isDark\n            ? UIColor(hex: 0x1B1C20)\n            : UIColor(hex: 0xFFFFFF)" in CHATS
@@ -44,7 +44,7 @@ require(
     and "AppInfo.isIPhoneAir" not in CHATS,
     "dark chrome must use deeper lunar charcoal #17181D while rows and "
     "unfilled list space keep #1B1C20; light chrome uses WhatsApp white "
-    "#F7F8FA above pure-white rows with #F0F2F5 fields",
+    "#F7F8FA above pure-white rows and the search field shares that row white",
 )
 require(
     "officialConversationRow" in CHATS
@@ -84,7 +84,7 @@ require(
 )
 require(
     "chatsIsDark\n            ? C.searchBg" in CHATS
-    and "? C.searchBg\n            : ChatListVisual.whatsAppWhiteField" in CHATS
+    and "? C.searchBg\n            : ChatListVisual.whatsAppWhiteRow" in CHATS
     and "chatsIsDark ? Color(hex: 0x8E8E93) : Color(hex: 0x667781)" in CHATS
     and "chatsIsDark\n            ? C.hairline.opacity(0.38)\n"
         "            : ChatListVisual.whatsAppWhiteDivider.opacity(0.72)" in CHATS
