@@ -36,10 +36,12 @@ require(
 require(
     "private func updateContactsScrollMask" not in CONTACTS
     and "navScrolled" not in CONTACTS
-    and "NativeTopScrollObserver(onScrollViewReady: { scroll in" in CONTACTS
+    and "NativeTopScrollObserver(\n                                    onChange: { y in"
+    in CONTACTS
+    and "active: contactsTopScrolled > 0" in CONTACTS
     and "NativeTopScrollRegistry.shared.contacts = scroll" in CONTACTS,
-    "contacts must keep a stable same-base header without a toggled mask "
-    "state that can flicker",
+    "contacts must keep a stable header state while sharing the frosted "
+    "scroll mask",
 )
 require(
     "avatar: StressAvatarFixture.path(index)" in FIXTURE

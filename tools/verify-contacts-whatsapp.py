@@ -89,12 +89,18 @@ require(
     "contacts must use the same dark row surface as conversations",
 )
 require(
-    "NativeTopGlassMask(" not in VIEW
+    "NativeTopGlassMask(" in VIEW
+    and "active: contactsTopScrolled > 0" in VIEW
+    and "base: contactsCanvas" in VIEW
+    and "messagesStyle: true" in VIEW
+    and "baseFrosted: true" in VIEW
+    and "matchesBaseSurface: !usesDarkContacts" in VIEW
     and "navScrolled" not in VIEW
-    and "contactsCanvas\n                            if #available(iOS 26.0, *) {"
+    and "NativeTopScrollObserver(\n                                    onChange: { y in"
     in VIEW
-    and "NativeTopScrollObserver(onScrollViewReady: { scroll in" in VIEW,
-    "the contacts header must stay on one stable same-base surface",
+    and "NativeTopScrollRegistry.shared.contacts = scroll" in VIEW,
+    "the contacts header must use the shared frosted scroll mask while "
+    "keeping the contacts canvas base",
 )
 require(
     "AvatarSystemEdge(shape: shape)" in CORE

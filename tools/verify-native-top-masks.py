@@ -112,25 +112,31 @@ require(
     and "chatTopHeader\n                        .background" in CHATS,
     "resting search must stay at the legacy position while the mask activates only after scrolling",
 )
-require("NativeTopGlassMask(" not in CONTACTS
-        and "private func updateContactsScrollMask" not in CONTACTS
-        and "navScrolled" not in CONTACTS
-        and "ZStack {\n                            contactsCanvas\n                            if #available(iOS 26.0, *) {"
-        in CONTACTS
-        and "NativeTopScrollObserver(onScrollViewReady: { scroll in" in CONTACTS
-        and "NativeScrollEdgeElementBridge(" in CONTACTS
-        and ".saturation(0.30)" in CONTACTS
-        and ".brightness(-0.16)" in CONTACTS
-        and ".opacity(0.08)" in CONTACTS
-        and ".blendMode(.multiply)" in CONTACTS
-        and "NativeTopScrollRegistry.shared.contacts = scroll" in CONTACTS
-        and "onScrollViewReady:" in NAV
-        and "var retries = 80" in NAV
-        and "topScrollTracking($navScrolled" not in CONTACTS
-        and "TopGlassBar(" not in CONTACTS
-        and "TopGlassLine(" not in CONTACTS,
-    "contacts must keep one stable same-base header surface without a "
-    "scroll-driven mask toggle")
+require(
+    "NativeTopGlassMask(" in CONTACTS
+    and "active: contactsTopScrolled > 0" in CONTACTS
+    and "base: contactsCanvas" in CONTACTS
+    and "messagesStyle: true" in CONTACTS
+    and "baseFrosted: true" in CONTACTS
+    and "matchesBaseSurface: !usesDarkContacts" in CONTACTS
+    and "private func updateContactsScrollMask" not in CONTACTS
+    and "navScrolled" not in CONTACTS
+    and "NativeTopScrollObserver(\n                                    onChange: { y in"
+    in CONTACTS
+    and "NativeScrollEdgeElementBridge(" in CONTACTS
+    and ".saturation(0.30)" in CONTACTS
+    and ".brightness(-0.16)" in CONTACTS
+    and ".opacity(0.08)" in CONTACTS
+    and ".blendMode(.multiply)" in CONTACTS
+    and "NativeTopScrollRegistry.shared.contacts = scroll" in CONTACTS
+    and "onScrollViewReady:" in NAV
+    and "var retries = 80" in NAV
+    and "topScrollTracking($navScrolled" not in CONTACTS
+    and "TopGlassBar(" not in CONTACTS
+    and "TopGlassLine(" not in CONTACTS,
+    "contacts must use the shared dark Chrome frosted scroll mask while "
+    "keeping the native edge bridge and light surface unchanged",
+)
 require(
     "guard let window = view.window else { return nil }" in NAV
     and "let reference = view.convert(view.bounds, to: window)" in NAV

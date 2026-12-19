@@ -25,12 +25,17 @@ require(
     "the bottom dock must remain the shared native material source",
 )
 require(
-    "NativeTopGlassMask(" not in CONTACTS
-    and "contactsCanvas\n                            if #available(iOS 26.0, *) {"
-    in CONTACTS
+    "NativeTopGlassMask(" in CONTACTS
+    and "active: contactsTopScrolled > 0" in CONTACTS
+    and "base: contactsCanvas" in CONTACTS
+    and "messagesStyle: true" in CONTACTS
+    and "baseFrosted: true" in CONTACTS
+    and "matchesBaseSurface: !usesDarkContacts" in CONTACTS
+    and "NativeScrollEdgeElementBridge(" in CONTACTS
     and "navScrolled" not in CONTACTS
     and "NativeTabDockGlassSurface(surface: contactsTopFill)" not in CONTACTS,
-    "the contacts header must stay on one stable same-base surface",
+    "the contacts header must share the native frosted scroll mask while "
+    "remaining on the contacts canvas",
 )
 require(
     "python3 tools/verify-contact-top-dock-match.py" in WORKFLOW,

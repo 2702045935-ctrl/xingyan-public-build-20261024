@@ -115,7 +115,7 @@ require(
     and "usesDarkContacts\n            ? C.searchBg\n            : Color(uiColor: .secondarySystemGroupedBackground)" in CONTACTS
     and "private var contactsCanvas: Color {\n        AppCanvas.color(" in CONTACTS
     and "contactsTopHeader" in CONTACTS
-    and ".background {\n                        ZStack {\n                            contactsCanvas"
+    and "NativeTopGlassMask(\n                                active: contactsTopScrolled > 0,\n                                base: contactsCanvas,"
     in CONTACTS
     and "NativeScrollEdgeElementBridge(" in CONTACTS
     and "private var chatsPageFill: Color {\n        if chatsIsDark {\n            return AppCanvas.color("
