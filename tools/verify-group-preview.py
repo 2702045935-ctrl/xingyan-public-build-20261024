@@ -85,7 +85,7 @@ require(
 require(
     "var showsGroupSenderPrefix: Bool = false" in NATIVE
     and "configuration.showsGroupSenderPrefix" in NATIVE
-    and "NativeChatRowMetrics.previewEmphasisFont" in NATIVE
+    and ".font: NativeChatRowMetrics.previewEmphasisFont,\n                .foregroundColor: Self.groupSenderInk(" not in NATIVE
     and "private static func groupSenderInk(isLight: Bool) -> UIColor" in NATIVE
     and "let separator = \": \"" in NATIVE
     and "compactHead" in NATIVE

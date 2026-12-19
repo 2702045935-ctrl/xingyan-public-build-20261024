@@ -507,11 +507,6 @@ struct ChatRow: View, Equatable {
                     textStyle: .headline
                 ))
                 .foregroundStyle(ChatListVisual.ink)
-                .shadow(
-                    color: Color.black.opacity(chatsIsDark ? 0.28 : 0),
-                    radius: 0.55,
-                    y: 0.6
-                )
                 .lineLimit(1)
                 .truncationMode(.tail)
 
@@ -2677,13 +2672,6 @@ struct ChatsView: View {
                             .foregroundStyle(
                                 chatsIsDark ? Color(hex: 0xFAFAFC) : ChatListVisual.ink
                             )
-                            .shadow(
-                                color: Color.black.opacity(
-                                    chatsIsDark ? 0.28 : 0
-                                ),
-                                radius: 0.55,
-                                y: 0.6
-                            )
                             .lineLimit(1)
                     } subtitle: {
                         Text(officialRowSubtitle)
@@ -2790,13 +2778,6 @@ struct ChatsView: View {
                             textStyle: .headline
                         ))
                         .foregroundStyle(ChatListVisual.ink)
-                        .shadow(
-                            color: Color.black.opacity(
-                                chatsIsDark ? 0.28 : 0
-                            ),
-                            radius: 0.55,
-                            y: 0.6
-                        )
                         .lineLimit(1)
                 } subtitle: {
                     Text("\(officialAccounts.digestAccounts.count) "
@@ -2946,13 +2927,6 @@ struct ChatsView: View {
                                         textStyle: .headline
                                     ))
                                     .foregroundStyle(ChatListVisual.ink)
-                                    .shadow(
-                                        color: Color.black.opacity(
-                                            chatsIsDark ? 0.28 : 0
-                                        ),
-                                        radius: 0.55,
-                                        y: 0.6
-                                    )
                                     .lineLimit(1)
                                 Image(systemName: "checkmark.seal.fill")
                                     .font(.system(size: 11, weight: .semibold))
@@ -3074,13 +3048,6 @@ struct ChatsView: View {
                                 textStyle: .headline
                             ))
                             .foregroundStyle(ChatListVisual.ink)
-                            .shadow(
-                                color: Color.black.opacity(
-                                    chatsIsDark ? 0.28 : 0
-                                ),
-                                radius: 0.55,
-                                y: 0.6
-                            )
                             .lineLimit(1)
                     } subtitle: {
                         Text(weatherRowSubtitle)

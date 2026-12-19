@@ -159,9 +159,9 @@ require(
     "weight: chatsIsDark ? .medium : .semibold" in CHATS
     and "weight: chatsIsDark ? .regular : .medium" in CHATS
     and "chatsIsDark ? Color(hex: 0xFAFAFC) : ChatListVisual.ink" in CHATS
-    and "chatsIsDark ? 0.28 : 0" in CHATS,
-    "light and dark conversation rows must keep separate title depth without "
-    "changing the light baseline into a shadowed hierarchy",
+    and "chatsIsDark ? 0.28 : 0" not in CHATS,
+    "conversation title hierarchy must stay typographic and clean, without "
+    "the muddy shadow treatment on selected rows",
 )
 require(
     "configuration.showsOfficialMark\n            ? emphasisFont\n            : regularFont"

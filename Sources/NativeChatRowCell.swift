@@ -30,7 +30,7 @@ enum NativeChatRowMetrics {
     static let dividerLeading: CGFloat = 76
     static let timeRailWidth: CGFloat = 52
     static let timeBaselineLift: CGFloat = 4
-    static let titlePreviewSpacing: CGFloat = 5
+    static let titlePreviewSpacing: CGFloat = 3
     static let titleFontSize: CGFloat = 17
     static let previewFontSize: CGFloat = 14
     static let timeFontSize: CGFloat = 12
@@ -710,7 +710,6 @@ final class NativeChatRowCell: UITableViewCell {
 
         if let range = groupSenderRange {
             result.addAttributes([
-                .font: NativeChatRowMetrics.previewEmphasisFont,
                 .foregroundColor: Self.groupSenderInk(
                     isLight: configuration.isLight
                 )

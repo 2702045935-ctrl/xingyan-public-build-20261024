@@ -135,7 +135,7 @@ require(
     and "NativeChatRowMetrics.invalidateScaleCache()" in NATIVE_LIST
     and "static func swiftFont(" in NATIVE
     and CHATS.count("NativeChatRowMetrics.swiftFont(") >= 11
-    and "static let titlePreviewSpacing: CGFloat = 5" in NATIVE
+    and "static let titlePreviewSpacing: CGFloat = 3" in NATIVE
     and "static func baselineConstants(" in NATIVE
     and "let top = max(rowVerticalPadding, (rowHeight - stackHeight) * 0.5)" in NATIVE
     and "titleBaselineConstraint?.constant = baselines.title" in NATIVE
