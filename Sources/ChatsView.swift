@@ -1252,12 +1252,15 @@ struct ChatsView: View {
     }
     private var chatsTopFill: Color {
         // Light mode keeps chrome and rows on one continuous raised surface.
-        // Dark mode locks resting chrome to the shared #191919 canvas so the
-        // #1B1C20 rows lift one quiet layer above it.
-        chatsPageFill
+        // Dark mode uses the lunar cold-charcoal surface for the entire
+        // conversation page so chrome, rows and unfilled list read as one.
+        if chatsIsDark {
+            return Color(hex: 0x1B1C20)
+        }
+        return chatsPageFill
     }
     private var chatsChromeFill: Color {
-        chatsIsDark ? Color(hex: 0x191919) : chatsTopFill
+        chatsIsDark ? Color(hex: 0x1B1C20) : chatsTopFill
     }
     private var chatsRowFill: Color {
         chatsIsDark
