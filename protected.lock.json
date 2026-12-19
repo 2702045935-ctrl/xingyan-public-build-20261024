@@ -68,8 +68,8 @@
     },
     {
       "path": "Sources/DiscoverView.swift",
-      "size": 320865,
-      "sha256": "d8c92c432b73b40ce9f5c212ed940864204f8fe4b9b9f5badb9527f7f643f543"
+      "size": 321311,
+      "sha256": "7fdb1388079f8bac80ca268b6ef099758fd7d2d719e72ed9e412a315c9e088b8"
     },
     {
       "path": "Sources/MomentMediaLayout.swift",
@@ -78,8 +78,8 @@
     },
     {
       "path": "Sources/MomentStressFixture.swift",
-      "size": 4266,
-      "sha256": "7ee5952f4e6f65b8ba5f33081ab45e5d103fc4642ac899d5a474597126aa1794"
+      "size": 4848,
+      "sha256": "303c888a0d6e7c0f7a0590f76270599f6e516120c74538118b214f08b2642112"
     },
     {
       "path": "Sources/MediaPicker.swift",

@@ -51,6 +51,22 @@ enum MomentStressFixture {
         return value
     }
 
+    /// Personal Moments stress rows exercise the same ownership and management
+    /// path as real personal posts without materializing the million-row feed.
+    static func personalMoment(at index: Int, owner: User?) -> Moment? {
+        guard var value = moment(at: index) else { return nil }
+        if let owner {
+            value.authorId = owner.id
+            value.author = User(
+                id: owner.id,
+                nickname: owner.name,
+                avatar: owner.avatarPath
+            )
+            value.mine = true
+        }
+        return value
+    }
+
     private static func makeMoment(at index: Int) -> Moment {
         let bodySamples = [
             "生活圈原生滚动压力测试。",

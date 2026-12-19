@@ -3504,7 +3504,15 @@ struct MomentsView: View {
                 ? MomentStressFixture.count
                 : nil,
             virtualMomentAt: MomentStressFixture.isActive
-                ? { MomentStressFixture.moment(at: $0) }
+                ? { index in
+                    if mineOnly {
+                        return MomentStressFixture.personalMoment(
+                            at: index,
+                            owner: app.me
+                        )
+                    }
+                    return MomentStressFixture.moment(at: index)
+                }
                 : nil,
             dayLabel: { moment in
                 momentDayLabel(moment.createdAt)
@@ -3934,7 +3942,7 @@ struct MomentsView: View {
             HStack(spacing: 8) {
                 personalStatPill(
                     symbol: "rectangle.stack.fill",
-                    value: "\(displayedMoments.count)",
+                    value: "\(personalMomentCount)",
                     title: Tr("动态")
                 )
                 personalStatPill(
@@ -4429,6 +4437,12 @@ struct MomentsView: View {
 
     private var personalAlbumHeaderHeight: CGFloat {
         mineOnly ? 214 : 0
+    }
+
+    private var personalMomentCount: Int {
+        MomentStressFixture.isActive
+            ? MomentStressFixture.count
+            : displayedMoments.count
     }
 
     private var personalAlbumStats: MomentPersonalStats {

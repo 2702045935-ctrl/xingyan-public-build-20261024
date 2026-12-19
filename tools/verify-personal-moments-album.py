@@ -34,6 +34,16 @@ require(
     "of rescanning the entire loaded timeline on every header redraw",
 )
 require(
+    "static func personalMoment(at index: Int, owner: User?) -> Moment?"
+    in (ROOT / "Sources" / "MomentStressFixture.swift").read_text(encoding="utf-8")
+    and "MomentStressFixture.personalMoment(\n                            at: index,\n                            owner: app.me\n                        )"
+    in VIEW
+    and "MomentStressFixture.isActive\n            ? MomentStressFixture.count\n            : displayedMoments.count"
+    in VIEW,
+    "personal Moments million-row stress must stay virtual, owned by the "
+    "current user and free of a materialized timeline array",
+)
+require(
     'Text(Tr("我的生活圈"))' in VIEW
     and 'Text(Tr("发布"))' in VIEW
     and 'title: Tr("动态")' in VIEW
