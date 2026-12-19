@@ -338,16 +338,19 @@ private struct XingyanPresenceDot: View {
 
 @MainActor
 private func wechatSmallGroupTitle(for chat: Chat,
-                                   app: AppState) -> String? {
+                                   app: AppState,
+                                   preservesNamedGroup: Bool) -> String? {
     let isGroup = chat.type == "group" || (chat.memberCount ?? 0) > 2
     guard isGroup else { return nil }
-    let rawTitle = (chat.title ?? "")
-        .trimmingCharacters(in: .whitespacesAndNewlines)
-    if !rawTitle.isEmpty,
-       rawTitle != "未知用户",
-       rawTitle != "群聊",
-       rawTitle != "新的会话" {
-        return nil
+    if preservesNamedGroup {
+        let rawTitle = (chat.title ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        if !rawTitle.isEmpty,
+           rawTitle != "未知用户",
+           rawTitle != "群聊",
+           rawTitle != "新的会话" {
+            return nil
+        }
     }
     let memberIds = chat.memberIds ?? []
     let count = max(chat.memberCount ?? 0, memberIds.count)
@@ -360,6 +363,22 @@ private func wechatSmallGroupTitle(for chat: Chat,
     }
     guard names.count == count else { return nil }
     return names.joined(separator: "、")
+}
+
+private func conversationGroupCountCopy(
+    _ count: Int,
+    refined: Bool
+) -> String {
+    let zh = refined ? "\(count) 位成员" : "\(count)人星友连接"
+    let en = refined
+        ? "\(count) members"
+        : "\(count) Xingyan friends connected"
+    let ru = refined
+        ? "\(count) участников"
+        : "\(count) подключений Xingyan"
+    if Lang.isRussian { return ru }
+    if Lang.isEnglish { return en }
+    return zh
 }
 
 struct ChatRow: View, Equatable {
@@ -409,7 +428,11 @@ struct ChatRow: View, Equatable {
     }
 
     private var displayTitle: String {
-        if let smallGroupTitle = wechatSmallGroupTitle(for: chat, app: app) {
+        if let smallGroupTitle = wechatSmallGroupTitle(
+            for: chat,
+            app: app,
+            preservesNamedGroup: chatsIsDark
+        ) {
             return smallGroupTitle
         }
         let raw = (chat.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -472,12 +495,12 @@ struct ChatRow: View, Equatable {
             Text(displayTitle)
                 .font(NativeChatRowMetrics.swiftFont(
                     NativeChatRowMetrics.titleFontSize,
-                    weight: .regular,
+                    weight: chatsIsDark ? .regular : .medium,
                     textStyle: .headline
                 ))
                 .foregroundStyle(ChatListVisual.ink)
                 .shadow(
-                    color: Color.black.opacity(chatsIsDark ? 0.28 : 0.055),
+                    color: Color.black.opacity(chatsIsDark ? 0.28 : 0),
                     radius: 0.55,
                     y: 0.6
                 )
@@ -521,10 +544,9 @@ struct ChatRow: View, Equatable {
         if raw.isEmpty, isGroupAvatar, chat.lastMessage == nil {
             let count = chat.memberCount ?? chat.memberIds?.count ?? 0
             if count > 0 {
-                return Text(sessionCopy(
-                    zh: "\(count) 位成员",
-                    en: "\(count) members",
-                    ru: "\(count) участников"
+                return Text(conversationGroupCountCopy(
+                    count,
+                    refined: chatsIsDark
                 )).foregroundColor(ChatListVisual.conversationPreviewInk)
             }
         }
@@ -2618,7 +2640,7 @@ struct ChatsView: View {
                         Text(officialRowName)
                             .font(NativeChatRowMetrics.swiftFont(
                                 NativeChatRowMetrics.titleFontSize,
-                                weight: .medium,
+                                weight: chatsIsDark ? .medium : .semibold,
                                 textStyle: .headline
                             ))
                             .foregroundStyle(
@@ -2626,7 +2648,7 @@ struct ChatsView: View {
                             )
                             .shadow(
                                 color: Color.black.opacity(
-                                    chatsIsDark ? 0.28 : 0.055
+                                    chatsIsDark ? 0.28 : 0
                                 ),
                                 radius: 0.55,
                                 y: 0.6
@@ -2733,13 +2755,13 @@ struct ChatsView: View {
                     Text(Tr("订阅号消息"))
                         .font(NativeChatRowMetrics.swiftFont(
                             NativeChatRowMetrics.titleFontSize,
-                            weight: .medium,
+                            weight: chatsIsDark ? .medium : .semibold,
                             textStyle: .headline
                         ))
                         .foregroundStyle(ChatListVisual.ink)
                         .shadow(
                             color: Color.black.opacity(
-                                chatsIsDark ? 0.28 : 0.055
+                                chatsIsDark ? 0.28 : 0
                             ),
                             radius: 0.55,
                             y: 0.6
@@ -2888,13 +2910,13 @@ struct ChatsView: View {
                             Text(payOfficialRowName)
                                 .font(NativeChatRowMetrics.swiftFont(
                                     NativeChatRowMetrics.titleFontSize,
-                                    weight: .medium,
+                                    weight: chatsIsDark ? .medium : .semibold,
                                     textStyle: .headline
                                 ))
                                 .foregroundStyle(ChatListVisual.ink)
                                 .shadow(
                                     color: Color.black.opacity(
-                                        chatsIsDark ? 0.28 : 0.055
+                                        chatsIsDark ? 0.28 : 0
                                     ),
                                     radius: 0.55,
                                     y: 0.6
@@ -3008,13 +3030,13 @@ struct ChatsView: View {
                         Text(weatherRowName)
                             .font(NativeChatRowMetrics.swiftFont(
                                 NativeChatRowMetrics.titleFontSize,
-                                weight: .medium,
+                                weight: chatsIsDark ? .medium : .semibold,
                                 textStyle: .headline
                             ))
                             .foregroundStyle(ChatListVisual.ink)
                             .shadow(
                                 color: Color.black.opacity(
-                                    chatsIsDark ? 0.28 : 0.055
+                                    chatsIsDark ? 0.28 : 0
                                 ),
                                 radius: 0.55,
                                 y: 0.6
@@ -3264,7 +3286,11 @@ struct ChatsView: View {
             ?? (sender != app.me?.id ? sender : nil)
         let peer = peerId.flatMap { app.contact(for: $0) }
         let rawTitle = normalizedConversationLine(chat.title ?? "", limit: 80)
-        let displayTitle = wechatSmallGroupTitle(for: chat, app: app)
+        let displayTitle = wechatSmallGroupTitle(
+            for: chat,
+            app: app,
+            preservesNamedGroup: chatsIsDark
+        )
             ?? (rawTitle.isEmpty || rawTitle == "未知用户"
                 ? (peer?.name ?? "会话")
                 : rawTitle)
@@ -3316,9 +3342,10 @@ struct ChatsView: View {
         } else if preview.isEmpty, isGroup, chat.lastMessage == nil {
             let count = chat.memberCount ?? chat.memberIds?.count ?? 0
             if count > 0 {
-                preview = sessionCopy(zh: "\(count) 位成员",
-                                      en: "\(count) members",
-                                      ru: "\(count) участников")
+                preview = conversationGroupCountCopy(
+                    count,
+                    refined: chatsIsDark
+                )
             }
         }
         preview = normalizedConversationLine(
@@ -3335,6 +3362,7 @@ struct ChatsView: View {
         if showsMusicPreview { preview = musicLine }
         let lastSenderId = chat.lastMessage?.senderId ?? ""
         let showsGroupSenderPrefix = isGroup
+            && chatsIsDark
             && !lastSenderId.isEmpty
             && lastSenderId != app.me?.id
             && draft.isEmpty
@@ -3398,7 +3426,7 @@ struct ChatsView: View {
             unread: chat.unreadCount,
             unreadMuted: chat.muted == true,
             isManuallyUnread: chat.flagged == true,
-            memberText: isGroup ? "" : (chat.memberShort ?? ""),
+            memberText: isDark && isGroup ? "" : (chat.memberShort ?? ""),
             memberColor: memberColor,
             onOpen: { openRow(chat) },
             onAvatar: (chat.botRank ?? 9) < 9 ? { botCardChat = chat } : nil,
@@ -3525,9 +3553,10 @@ struct ChatsView: View {
         if chat.type == "group" {
             let count = chat.memberCount ?? chat.memberIds?.count ?? 0
             if count > 0 {
-                return sessionCopy(zh: "\(count) 位成员",
-                                   en: "\(count) members",
-                                   ru: "\(count) участников")
+                return conversationGroupCountCopy(
+                    count,
+                    refined: chatsIsDark
+                )
             }
             return sessionCopy(zh: "群聊", en: "Group chat", ru: "Групповой чат")
         }

@@ -1667,15 +1667,11 @@ private struct FiveBarVoiceGlyph: View {
 private struct StarWhisperLine: View {
     let text: String
     let ink: Color
-    let surface: Color
-    let border: Color
     let accent: Color
     let active: Bool
-    var plain: Bool = false
     var wechatGroup: Bool = false
 
     @State private var arrived = false
-    @State private var bloom = false
 
     var body: some View {
         HStack(spacing: wechatGroup ? 0 : 5) {
@@ -1689,29 +1685,8 @@ private struct StarWhisperLine: View {
                 .foregroundStyle(ink)
                 .multilineTextAlignment(.center)
         }
-        .padding(.horizontal, plain ? 2 : 11)
-        .padding(.vertical, plain ? 0 : 5)
-        .background {
-            if !plain {
-                ZStack {
-                    Capsule(style: .continuous).fill(C.floatingSurface)
-                    Capsule(style: .continuous).fill(surface)
-                }
-            }
-        }
-        .overlay {
-            if !plain {
-                Capsule(style: .continuous).stroke(border, lineWidth: 0.6)
-            }
-        }
-        .overlay {
-            if active && !plain {
-                Capsule(style: .continuous)
-                    .stroke(accent.opacity(bloom ? 0 : 0.42), lineWidth: 1)
-                    .scaleEffect(bloom ? 1.16 : 0.98)
-                    .opacity(bloom ? 0 : 1)
-            }
-        }
+        .padding(.horizontal, 2)
+        .padding(.vertical, 2)
         .scaleEffect(arrived ? 1 : 0.92)
         .opacity(arrived ? 1 : 0)
         .onAppear {
@@ -1728,12 +1703,8 @@ private struct StarWhisperLine: View {
 
     private func play() {
         arrived = false
-        bloom = false
         withAnimation(.spring(response: 0.34, dampingFraction: 0.72)) {
             arrived = true
-        }
-        withAnimation(.easeOut(duration: 0.82).delay(0.08)) {
-            bloom = true
         }
     }
 }
@@ -1827,7 +1798,7 @@ struct ChatDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var systemScheme
     private var scheme: ColorScheme {
-        ChatTheme.usesClearGlass ? .light : systemScheme
+        wallpaperAppearanceScheme ?? systemScheme
     }
     @State private var chatTypographyRevision = 0
 
@@ -1838,6 +1809,7 @@ struct ChatDetailView: View {
     @State private var receiptReadSeq = 0
     @State private var senderAvatarCache: [String: String] = [:]
     @State private var groupSenderProfilesLoaded = false
+    @State private var backgroundLuminancePath = ""
     @State private var backgroundLuminance: Double? = nil
     @State private var backgroundTopLuminance: Double? = nil
     @State private var backgroundBottomLuminance: Double? = nil
@@ -3702,77 +3674,56 @@ struct ChatDetailView: View {
         backgroundEffect.resolved(for: scheme)
     }
 
-    private var senderNameUsesLightInk: Bool {
-        if ChatTheme.usesClearGlass { return false }
-        switch resolvedBackgroundEffect {
-        case .blackBlur: return true
-        case .whiteBlur: return false
-        case .original, .auto: break
+    /// A custom wallpaper owns the whole chat appearance. Its sampled luminance
+    /// selects either the complete light or complete dark presentation, so the
+    /// top rail, composer, rows and bubbles never split into two themes. The
+    /// default wallpaper has no custom image and keeps following the system.
+    private var wallpaperAppearanceScheme: ColorScheme? {
+        if ChatTheme.usesClearGlass { return .light }
+        switch backgroundEffect {
+        case .blackBlur:
+            return .dark
+        case .whiteBlur:
+            return .light
+        case .auto, .original:
+            break
         }
         let path = normalizedChatBackground(backgroundPath)
         switch path {
         case "solid:white":
-            return false
+            return .light
         case "solid:black":
-            return true
+            return .dark
         default:
             break
         }
-        if let backgroundLuminance { return backgroundLuminance < 0.46 }
-        return scheme == .dark
+        guard !path.isEmpty else { return nil }
+        let sampled = backgroundLuminancePath == path
+            ? backgroundLuminance
+            : nil
+        if let luminance = sampled
+            ?? ChatWallpaperMemoryCache.shared.luminance(for: path) {
+            return Self.prefersLightInk(for: luminance) ? .dark : .light
+        }
+        return nil
+    }
+
+    private var senderNameUsesLightInk: Bool {
+        scheme == .dark
     }
 
     private var adaptiveSystemInk: Color {
         senderNameUsesLightInk
-            ? Color.white.opacity(0.92)
-            : Color(hex: 0x3F4247)
+            ? Color.white.opacity(0.94)
+            : Color(hex: 0x262A30)
     }
 
     private var composerUsesLightInk: Bool {
-        if ChatTheme.usesClearGlass { return false }
-        switch resolvedBackgroundEffect {
-        case .blackBlur: return true
-        case .whiteBlur: return false
-        case .original, .auto: break
-        }
-        let path = normalizedChatBackground(backgroundPath)
-        switch path {
-        case "solid:white":
-            return false
-        case "solid:black":
-            return true
-        default:
-            break
-        }
-        if let backgroundBottomLuminance {
-            return Self.prefersLightInk(for: backgroundBottomLuminance)
-        }
-        if !path.isEmpty { return true }
-        return senderNameUsesLightInk
+        scheme == .dark
     }
 
     private var topBarUsesLightInk: Bool {
-        if ChatTheme.usesClearGlass { return false }
-        if isStarWorld && newsMode { return scheme == .dark }
-        switch resolvedBackgroundEffect {
-        case .blackBlur: return true
-        case .whiteBlur: return false
-        case .original, .auto: break
-        }
-        let path = normalizedChatBackground(backgroundPath)
-        switch path {
-        case "solid:white":
-            return false
-        case "solid:black":
-            return true
-        default:
-            break
-        }
-        if let backgroundTopLuminance {
-            return Self.prefersLightInk(for: backgroundTopLuminance)
-        }
-        if !path.isEmpty { return true }
-        return senderNameUsesLightInk
+        scheme == .dark
     }
 
     private var newsMaskColor: Color {
@@ -3780,11 +3731,7 @@ struct ChatDetailView: View {
     }
 
     private static func prefersLightInk(for luminance: Double) -> Bool {
-        let lightInkLuminance = 0.86
-        let darkInkLuminance = 0.018
-        let lightContrast = (lightInkLuminance + 0.05) / (luminance + 0.05)
-        let darkContrast = (luminance + 0.05) / (darkInkLuminance + 0.05)
-        return lightContrast > darkContrast
+        ChatWallpaperTone.prefersDark(for: luminance)
     }
 
     private var adaptiveTopInk: Color {
@@ -3811,14 +3758,14 @@ struct ChatDetailView: View {
 
     private var adaptiveSystemSecondaryInk: Color {
         senderNameUsesLightInk
-            ? Color.white.opacity(0.78)
-            : Color(hex: 0x62666C)
+            ? Color.white.opacity(0.76)
+            : Color(hex: 0x60666D)
     }
 
     private var adaptiveSystemSurface: Color {
         senderNameUsesLightInk
-            ? Color.black.opacity(0.40)
-            : Color.white.opacity(0.76)
+            ? Color.black.opacity(0.42)
+            : Color.white.opacity(0.84)
     }
 
     private var adaptiveSystemBorder: Color {
@@ -3870,6 +3817,7 @@ struct ChatDetailView: View {
     private func refreshBackgroundLuminance() async {
         let path = normalizedChatBackground(backgroundPath)
         guard !path.isEmpty else {
+            backgroundLuminancePath = ""
             backgroundLuminance = nil
             backgroundTopLuminance = nil
             backgroundBottomLuminance = nil
@@ -3877,8 +3825,15 @@ struct ChatDetailView: View {
             wallpaperBottomTint = nil
             return
         }
+        if backgroundLuminancePath != path {
+            backgroundLuminancePath = path
+            backgroundLuminance = nil
+            backgroundTopLuminance = nil
+            backgroundBottomLuminance = nil
+        }
         switch path {
         case "solid:white":
+            backgroundLuminancePath = path
             backgroundLuminance = 1
             backgroundTopLuminance = 1
             backgroundBottomLuminance = 1
@@ -3886,6 +3841,7 @@ struct ChatDetailView: View {
             wallpaperBottomTint = .white
             return
         case "solid:black":
+            backgroundLuminancePath = path
             backgroundLuminance = 0
             backgroundTopLuminance = 0
             backgroundBottomLuminance = 0
@@ -3928,12 +3884,17 @@ struct ChatDetailView: View {
                                           path: String) async {
         guard let cgImage = image.cgImage else { return }
         let samples = await Task.detached(priority: .utility) {
-            Self.backgroundLuminanceSamples(cgImage)
+            ChatWallpaperTone.samples(cgImage)
         }.value
         guard !Task.isCancelled,
               path == normalizedChatBackground(backgroundPath),
               let samples else { return }
+        backgroundLuminancePath = path
         backgroundLuminance = samples.full[0]
+        ChatWallpaperMemoryCache.shared.putLuminance(
+            samples.full[0],
+            for: path
+        )
         backgroundTopLuminance = samples.top[0]
         backgroundBottomLuminance = samples.bottom[0]
         wallpaperTopTint = Color(
@@ -3946,58 +3907,6 @@ struct ChatDetailView: View {
             green: samples.bottom[2],
             blue: samples.bottom[3]
         )
-    }
-
-    private static func backgroundLuminanceSamples(
-        _ image: CGImage
-    ) -> (full: [Double], top: [Double], bottom: [Double])? {
-        let source = CIImage(cgImage: image)
-        let context = CIContext(options: [.workingColorSpace: NSNull()])
-        let colorSpace = CGColorSpaceCreateDeviceRGB()
-
-        func sample(_ normalizedRect: CGRect) -> [Double]? {
-            let extent = source.extent
-            let sampleRect = CGRect(
-                x: extent.minX + normalizedRect.minX * extent.width,
-                y: extent.minY + normalizedRect.minY * extent.height,
-                width: normalizedRect.width * extent.width,
-                height: normalizedRect.height * extent.height
-            )
-            let output = source.applyingFilter("CIAreaAverage", parameters: [
-                kCIInputExtentKey: CIVector(cgRect: sampleRect)
-            ])
-            var pixel = [UInt8](repeating: 0, count: 4)
-            pixel.withUnsafeMutableBytes { raw in
-                guard let base = raw.baseAddress else { return }
-                context.render(output,
-                               toBitmap: base,
-                               rowBytes: 4,
-                               bounds: CGRect(x: 0, y: 0, width: 1, height: 1),
-                               format: .RGBA8,
-                               colorSpace: colorSpace)
-            }
-            func linear(_ value: UInt8) -> Double {
-                let c = Double(value) / 255
-                return c <= 0.04045
-                    ? c / 12.92
-                    : pow((c + 0.055) / 1.055, 2.4)
-            }
-            let luminance = 0.2126 * linear(pixel[0])
-                + 0.7152 * linear(pixel[1])
-                + 0.0722 * linear(pixel[2])
-            return [
-                luminance,
-                Double(pixel[0]) / 255,
-                Double(pixel[1]) / 255,
-                Double(pixel[2]) / 255
-            ]
-        }
-
-        guard let full = sample(CGRect(x: 0, y: 0, width: 1, height: 1)),
-              let top = sample(CGRect(x: 0, y: 0.66, width: 1, height: 0.34)),
-              let bottom = sample(CGRect(x: 0, y: 0, width: 1, height: 0.34))
-        else { return nil }
-        return (full, top, bottom)
     }
 
     private var groupAnnouncementDocument: String {
@@ -4148,7 +4057,10 @@ struct ChatDetailView: View {
                             guard dismissDragActive else { return }
                             dismissDragActive = false
                             ScrollGate.shared.setScrolling(false)
-                        }
+                        },
+                    including: (
+                        focused || panel != .none
+                    ) ? .all : .none
                 )
                 .zIndex(1)
 
@@ -5293,7 +5205,6 @@ struct ChatDetailView: View {
 
     var body: some View {
         AnyView(chatDetailCovers)
-        .environment(\.colorScheme, scheme)
         .overlay {
             ZStack {
                 if let playback = patStarlightPlayback {
@@ -5501,6 +5412,7 @@ struct ChatDetailView: View {
                 app.ensureChatVisible(chat, latest: latest)
             }
         }
+        .environment(\.colorScheme, scheme)
     }
 
     @ViewBuilder
@@ -5790,6 +5702,7 @@ struct ChatDetailView: View {
                 "gap:\(gapAfter(message))",
                 runStart ? "run-start" : "run-continued",
                 "font:\(AppFontPrefs.family):\(Int((AppFontPrefs.scale * 100).rounded())):\(chatTypographyRevision)",
+                senderNameUsesLightInk ? "system-light" : "system-dark",
                 usesPlainDefaultChatChrome ? "plain" : "styled"
             ].joined(separator: "|")
         case .outbox(let pending):
@@ -5806,6 +5719,7 @@ struct ChatDetailView: View {
                 "gap:\(pendingGapAfter(pending))",
                 chatOffline ? "offline" : "online",
                 ChatTheme.preset.rawValue,
+                senderNameUsesLightInk ? "system-light" : "system-dark",
                 "font:\(AppFontPrefs.family):\(Int((AppFontPrefs.scale * 100).rounded())):\(chatTypographyRevision)"
             ].joined(separator: "|")
         case .sendingVideo:
@@ -5882,7 +5796,8 @@ struct ChatDetailView: View {
             withReuseIdentifier: NativeChatBubbleCell.reuseIdentifier,
             for: indexPath
         ) as? NativeChatBubbleCell else { return nil }
-        let model = nativeBubbleModel(item)
+        var model = nativeBubbleModel(item)
+        model.usesLightSystemInk = senderNameUsesLightInk
         cell.configure(
             model,
             dark: scheme == .dark,
@@ -7888,12 +7803,11 @@ struct ChatDetailView: View {
 
                 StarWhisperLine(
                     text: message.patText(myId: myId),
-                    ink: adaptiveSystemSecondaryInk,
-                    surface: adaptiveSystemSurface,
-                    border: adaptiveSystemBorder,
-                    accent: adaptiveMicInk,
+                    ink: adaptiveSystemInk.opacity(0.92),
+                    accent: senderNameUsesLightInk
+                        ? Color(hex: 0xFFD98A)
+                        : Color(hex: 0x9B4A00),
                     active: patAnimatingId == message.id,
-                    plain: false,
                     wechatGroup: isGroup
                 )
                     .frame(maxWidth: .infinity)
@@ -7960,7 +7874,7 @@ struct ChatDetailView: View {
                 SelectionCheck(
                     selected: selected.contains(message.id),
                     size: 22,
-                    idleInk: ChatTheme.secondary
+                    idleInk: adaptiveSystemSecondaryInk
                 )
                     .padding(.leading, 10)
             }
@@ -8337,8 +8251,8 @@ struct ChatDetailView: View {
 
     private func groupSenderNameColor(_ message: Message) -> Color {
         senderNameUsesLightInk
-            ? Color.white.opacity(0.62)
-            : Color.dyn(0x8A8A8E, 0x8E9296)
+            ? Color.white.opacity(0.82)
+            : Color(hex: 0x4E545B)
     }
 
     private func senderAvatarFor(_ message: Message) -> String {
@@ -14272,6 +14186,53 @@ struct MessageRow: View {
         return senderAvatarPath
     }
 
+    private var systemUsesLightInk: Bool {
+        !ChatTheme.usesClearGlass && senderNameUsesLightInk
+    }
+
+    private var systemPrimaryInk: Color {
+        if ChatTheme.usesClearGlass { return Color(hex: 0x0A0B0C) }
+        return systemUsesLightInk
+            ? Color.white.opacity(0.94)
+            : Color(hex: 0x262A30)
+    }
+
+    private var systemSecondaryInk: Color {
+        if ChatTheme.usesClearGlass {
+            return Color(hex: 0x111315).opacity(0.58)
+        }
+        return systemUsesLightInk
+            ? Color.white.opacity(0.76)
+            : Color(hex: 0x60666D)
+    }
+
+    private var systemTertiaryInk: Color {
+        if ChatTheme.usesClearGlass {
+            return Color(hex: 0x111315).opacity(0.52)
+        }
+        return systemUsesLightInk
+            ? Color.white.opacity(0.64)
+            : Color(hex: 0x747A82)
+    }
+
+    private var systemSurface: Color {
+        systemUsesLightInk
+            ? Color.black.opacity(0.42)
+            : Color.white.opacity(0.84)
+    }
+
+    private var systemBorder: Color {
+        systemUsesLightInk
+            ? Color.white.opacity(0.16)
+            : Color.black.opacity(0.07)
+    }
+
+    private var systemAccent: Color {
+        systemUsesLightInk
+            ? Color(hex: 0x62E6A2)
+            : Color(hex: 0x117A50)
+    }
+
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
             if mine { Spacer(minLength: 0) }
@@ -14388,18 +14349,18 @@ struct MessageRow: View {
             HStack(spacing: 5) {
                 Image(systemName: "sparkles")
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundColor(C.green)
+                    .foregroundColor(systemAccent)
                 Text(Tr("语音转文字"))
                     .font(pf(11.5, .medium))
-                    .foregroundColor(C.green)
+                    .foregroundColor(systemAccent)
                 Spacer(minLength: 8)
                 if !asrBusy {
                     Text(Tr("点按复制"))
                         .font(pf(10.5, .medium))
-                        .foregroundColor(C.time)
+                        .foregroundColor(systemTertiaryInk)
                     Image(systemName: "doc.on.doc")
                         .font(.system(size: 10.5))
-                        .foregroundColor(C.time)
+                        .foregroundColor(systemTertiaryInk)
                 }
             }
             if asrBusy {
@@ -14407,12 +14368,12 @@ struct MessageRow: View {
                     ProgressView().scaleEffect(0.65)
                     Text(Tr("正在识别…"))
                         .font(pf(13))
-                        .foregroundColor(C.subLabel)
+                        .foregroundColor(systemSecondaryInk)
                 }
             } else {
                 Text(asrText)
                     .font(pf(13.5, .regular))
-                    .foregroundColor(C.label)
+                    .foregroundColor(systemPrimaryInk)
                     .lineSpacing(2.5)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
@@ -14420,13 +14381,13 @@ struct MessageRow: View {
         }
         .padding(.horizontal, 11)
         .padding(.vertical, 9)
-        .background(C.cardBg,
+        .background(systemSurface,
                     in: RoundedRectangle(cornerRadius: 11, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 11, style: .continuous)
-                .stroke(C.green.opacity(0.22), lineWidth: 0.8)
+                .stroke(systemBorder, lineWidth: 0.8)
         )
-        .shadow(color: Color.black.opacity(0.06), radius: 5, x: 0, y: 2)
+        .shadow(color: Color.black.opacity(0.08), radius: 6, x: 0, y: 2)
         .frame(maxWidth: 240, alignment: .leading)
         .contentShape(Rectangle())
         .onTapGesture {
@@ -14444,9 +14405,7 @@ struct MessageRow: View {
         if message.isRecalled {
             Text(mine ? "你撤回了一条消息" : "对方撤回了一条消息")
                 .font(pf(12.5, .regular))
-                .foregroundColor(senderNameUsesLightInk
-                                 ? Color.white.opacity(0.92)
-                                 : Color(hex: 0x3F4247))
+                .foregroundColor(systemPrimaryInk.opacity(0.92))
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
                 .background(
@@ -14454,9 +14413,7 @@ struct MessageRow: View {
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
                             .fill(C.floatingSurface)
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .fill(senderNameUsesLightInk
-                                  ? Color.black.opacity(0.40)
-                                  : Color.white.opacity(0.76))
+                            .fill(systemSurface)
                     }
                 )
         } else {

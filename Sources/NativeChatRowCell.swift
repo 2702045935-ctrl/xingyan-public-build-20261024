@@ -49,6 +49,17 @@ enum NativeChatRowMetrics {
         font(titleFontSize, weight: .medium, textStyle: .headline)
     }
 
+    /// Light conversation rows intentionally retain the 12/18 optical setup:
+    /// a medium headline with a semibold official/emphasis variant. Dark rows
+    /// keep their later, lighter lunar hierarchy.
+    static var lightTitleFont: UIFont {
+        font(titleFontSize, weight: .medium, textStyle: .headline)
+    }
+
+    static var lightTitleEmphasisFont: UIFont {
+        font(titleFontSize, weight: .semibold, textStyle: .headline)
+    }
+
     static var previewFont: UIFont {
         font(previewFontSize, weight: .regular, textStyle: .body)
     }
@@ -409,10 +420,18 @@ final class NativeChatRowCell: UITableViewCell {
         contentView.isOpaque = true
         titleLabel.text = configuration.title
         titleLabel.textColor = configuration.titleColor
-        titleLabel.font = configuration.showsOfficialMark
-            ? NativeChatRowMetrics.titleEmphasisFont
+        let emphasisFont = configuration.isLight
+            ? NativeChatRowMetrics.lightTitleEmphasisFont
+            : NativeChatRowMetrics.titleEmphasisFont
+        let regularFont = configuration.isLight
+            ? NativeChatRowMetrics.lightTitleFont
             : NativeChatRowMetrics.titleFont
-        let resolvedTitleFont = titleLabel.font ?? NativeChatRowMetrics.titleFont
+        titleLabel.font = configuration.showsOfficialMark
+            ? emphasisFont
+            : regularFont
+        let resolvedTitleFont = titleLabel.font ?? regularFont
+        titleLabel.allowsDefaultTighteningForTruncation = configuration.isLight
+        previewLabel.allowsDefaultTighteningForTruncation = configuration.isLight
         let baselines = NativeChatRowMetrics.baselineConstants(
             titleFont: resolvedTitleFont,
             previewFont: NativeChatRowMetrics.previewFont

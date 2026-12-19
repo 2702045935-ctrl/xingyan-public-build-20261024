@@ -97,10 +97,9 @@ require(
     and "selectCoverVideo(url)" in DISCOVER
     and "skipServerTranscode: true" in DISCOVER
     and "private struct MomentCoverVideoView: View" in DISCOVER
-    and "AVPlayerLooper(" in DISCOVER
-    and "private func releasePlayback()" in DISCOVER
-    and "player?.removeAllItems()" in DISCOVER
-    and "looper?.disableLooping()" in DISCOVER
+    and "AVPlayer(url: url)" in DISCOVER
+    and "player.playImmediately(atRate: 1)" in DISCOVER
+    and "forName: .AVPlayerItemDidPlayToEndTime" in DISCOVER
     and "UIApplication.didReceiveMemoryWarningNotification" in DISCOVER
     and "momentCoverVideo" in DISCOVER,
     "Moments covers must support original local video playback before background upload",
@@ -108,27 +107,28 @@ require(
 require(
     "let playsAudio: Bool" in DISCOVER
     and "playsAudio: coverLocked" in DISCOVER
-    and "queue.isMuted = !playsAudio" in DISCOVER
-    and "player?.isMuted = !value" in DISCOVER
-    and "if value, active {\n                player?.play()" in DISCOVER,
+    and "player?.isMuted = !playsAudio" in DISCOVER
+    and "if active {\n                player?.playImmediately(atRate: 1)" in DISCOVER,
     "expanded Moments covers must play original audio while thumbnails "
     "remain muted, and collapse must mute immediately",
 )
 require(
-    "MomentCoverPlayerLayerView(player: player)" in DISCOVER
-    and ".opacity(player == nil ? 0 : 1)" in DISCOVER
+    "MomentCoverPlayerLayerView(\n                    url: resolvedURL,\n                    active: active,\n                    playsAudio: playsAudio\n                )"
+    in DISCOVER
     and "coverPoster\n                .opacity(videoReady ? 0 : 1)" in DISCOVER
-    and "itemObservation = item?.observe(" in DISCOVER
+    and "layerObservation = host.playerLayer.observe(" in DISCOVER
+    and "itemObservation = player.currentItem?.observe(" in DISCOVER
+    and "layer.isReadyForDisplay" in DISCOVER
     and "player.currentItem?.status == .readyToPlay" in DISCOVER
-    and "queue.automaticallyWaitsToMinimizeStalling = true" in DISCOVER
+    and "player.automaticallyWaitsToMinimizeStalling = false" in DISCOVER
     and "FileManager.default.fileExists(atPath: coverVideoOverride)"
     in DISCOVER
     and "if coverVideoOverride == remote {\n"
         "                    clearCoverVideoOverride()\n"
         "                }" in DISCOVER,
-    "covered video playback must stay renderable while its poster fades "
-    "above it, retry from item readiness, and hand remote playback back to "
-    "the fresh signed profile URL",
+    "covered video playback must own one native AVPlayer per visible row, "
+    "reveal once the layer has a ready frame, loop through the end "
+    "notification, and hand remote playback back to the fresh profile URL",
 )
 require(
     "private actor MomentCoverVideoCache" in DISCOVER
@@ -137,12 +137,13 @@ require(
     and "LocalStore.localURL(clean)" in DISCOVER
     and "let staged = await stageCoverVideo(url)" in DISCOVER
     and "var uploadURL = staged ?? url" in DISCOVER
-    and "queue.play()" in DISCOVER
+    and "resolvedURL = resolved" in DISCOVER
+    and "player.playImmediately(atRate: 1)" in DISCOVER
     and "momentCoverPlaybackRevision &+= 1" in DISCOVER
     and DISCOVER.count("(momentCoverPlaybackRevision)") >= 2
     and "let fresh = try? await API.shared.me()" in DISCOVER,
     "cover playback must stage picked media, resolve remote media origins "
-    "through the pinned download path, start the exact queue instance, and "
+    "through the pinned download path, start immediately, and "
     "rebuild playback after refresh or return",
 )
 require(
@@ -150,9 +151,9 @@ require(
     and ".antialiased(true)" in DISCOVER
     and "maxSide: 2560" in DISCOVER
     and "maximumSize = CGSize(width: 1440, height: 2200)" in DISCOVER
-    and "item.preferredForwardBufferDuration = 1.5" in DISCOVER
-    and "preventsDisplaySleepDuringVideoPlayback = false" in DISCOVER,
-    "cover photos and videos must use high-quality fill and a stable buffered first frame",
+    and ".frame(maxWidth: .infinity, maxHeight: .infinity)" in DISCOVER,
+    "cover photos and videos must use high-quality fill, a full-bleed player "
+    "surface, and a stable first frame",
 )
 require(
     "let depthBlurView = NativeMomentViewportBlurView()" in NATIVE

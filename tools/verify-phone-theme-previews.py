@@ -33,7 +33,12 @@ require(
 )
 require(
     ".frame(width: 184, height: 304)" in WALLPAPER
-    and "wallpaperArtwork(path: path, effect: effect)" in WALLPAPER
+    and "wallpaperArtwork(\n"
+        "                path: path,\n"
+        "                effect: effect,\n"
+        "                dark: appearance == .dark\n"
+        "            )" in WALLPAPER
+    and ".environment(\\.colorScheme, appearance)" in WALLPAPER
     and 'previewBubble(Tr("你好"), mine: false)' in WALLPAPER
     and 'previewBubble(Tr("好"), mine: true)' in WALLPAPER
     and 'Text(Tr("输入消息"))' in WALLPAPER

@@ -106,6 +106,24 @@ require(
     "feedback and an explicit not-interested action",
 )
 require(
+    "private var isNearbyIslandFeed: Bool" in VIEW
+    and "private enum NearbyIslandPalette" in VIEW
+    and "private struct NearbyIslandScene: View" in VIEW
+    and "private struct NearbyIslandBackdrop: View" in VIEW
+    and "private struct NearbyIslandHeader: View" in VIEW
+    and "private struct NearbyIslandWavePattern: View" in VIEW
+    and "private struct NearbyIslandMedallion: View" in VIEW
+    and "NearbyIslandBackdrop(dark: momentsIsDark)" in VIEW
+    and "NearbyIslandHeader(" in VIEW
+    and "lighthouseBase" in VIEW
+    and "palmBase" in VIEW
+    and "NearbyIslandWavePattern(opacity:" in VIEW
+    and "private func nearbyIslandActionButton(" in VIEW,
+    "the nearby beach scope must use a dedicated island scene with sea, "
+    "waves, islands, lighthouse, palm, island-glass banner and medallion "
+    "states rather than a generic themed feed",
+)
+require(
     "reranking must cap a single author in the first page" in TEST
     and "not interested must suppress that author" in TEST
     and "close fresh content must outrank far stale content" in TEST,

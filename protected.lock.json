@@ -3,8 +3,8 @@
   "files": [
     {
       "path": "Sources/ChatDetailView.swift",
-      "size": 672066,
-      "sha256": "8d68a5f3c9278b6edd394e0809fd70ea3799270ccde7a10ca8f3d62dcd9b1ad9"
+      "size": 669996,
+      "sha256": "5107440605c2c8e1262319d33ded4225469ad3bea94be57702383b50b6f6b245"
     },
     {
       "path": "Sources/ChatDeferred.swift",
@@ -18,8 +18,8 @@
     },
     {
       "path": "Sources/ChatBackgroundSheet.swift",
-      "size": 55647,
-      "sha256": "2fb1585d2a251b4036ea326466d5c23847bda017cb19d3941b26265c13bf9b2c"
+      "size": 57782,
+      "sha256": "fb6682a3ec922d7f59d4874c87059f5634a0ad335c8c4a1ced5d09b381b9dffb"
     },
     {
       "path": "Sources/ChatComposerField.swift",
@@ -43,13 +43,13 @@
     },
     {
       "path": "Sources/ChatWallpaperEffect.swift",
-      "size": 58199,
-      "sha256": "d84d88d32942d513d6a02689f2a26368e72dca3ff4a9a5c365e65733584d3fe6"
+      "size": 61630,
+      "sha256": "8dcdb5036c25500af3989a1203f553b6ca7a06952824ccde55b5993f3e775ed5"
     },
     {
       "path": "Sources/ChatsView.swift",
-      "size": 182292,
-      "sha256": "8ea5c46c98c5a75ae29db75a646d66b734c0eea60708365deed5fad1a533856e"
+      "size": 183011,
+      "sha256": "e604528a50fd6db8f142be8f32f67dedb6e4a2a15645f34d9059b7a5a1a0316e"
     },
     {
       "path": "Sources/NativeChatList.swift",
@@ -58,8 +58,8 @@
     },
     {
       "path": "Sources/NativeChatRowCell.swift",
-      "size": 67649,
-      "sha256": "02393d86e46bcf257ea5a3313034c9090fd34f163577819cd45f2c90b75f2626"
+      "size": 68496,
+      "sha256": "77989c52b982850a97438f687cc8bca3584fe1f93b4474a8330cbd65cd03d8e4"
     },
     {
       "path": "Sources/WeChatMessageCards.swift",
@@ -68,8 +68,8 @@
     },
     {
       "path": "Sources/DiscoverView.swift",
-      "size": 331075,
-      "sha256": "f0075cc4cd67dcd2a84d825c9ec2e4967ed71a40131a4ef112d735eb1213264c"
+      "size": 357899,
+      "sha256": "fe8f4c02e870acb979765555d9145e3363524e85572439f8fa524be76015c620"
     },
     {
       "path": "Sources/MomentMediaLayout.swift",

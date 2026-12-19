@@ -59,8 +59,9 @@ require(
     and "poster: cover" in DISCOVER
     and "posterImage: coverPreview" in DISCOVER
     and "private struct MomentCoverPlayerLayerView: UIViewRepresentable" in DISCOVER
-    and "MomentCoverPlayerLayerView(player: player)" in DISCOVER
-    and ".opacity(player == nil ? 0 : 1)" in DISCOVER
+    and "MomentCoverPlayerLayerView(\n                    url: resolvedURL,\n                    active: active,\n                    playsAudio: playsAudio\n                )" in DISCOVER
+    and "player.automaticallyWaitsToMinimizeStalling = false" in DISCOVER
+    and "forName: .AVPlayerItemDidPlayToEndTime" in DISCOVER
     and "coverPoster\n                .opacity(videoReady ? 0 : 1)" in DISCOVER,
     "the player layer must stay renderable while the poster fades above it, "
     "and only a local video override may outrank the server URL",

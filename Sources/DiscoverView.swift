@@ -1756,9 +1756,7 @@ private struct MomentCoverVideoView: View {
     let playsAudio: Bool
     let poster: String
     let posterImage: UIImage?
-    @State private var asset: AVURLAsset?
-    @State private var player: AVQueuePlayer?
-    @State private var looper: AVPlayerLooper?
+    @State private var resolvedURL: URL?
     @State private var videoReady = false
     @State private var generatedPoster: UIImage?
 
@@ -1774,35 +1772,31 @@ private struct MomentCoverVideoView: View {
                 endPoint: .bottomTrailing
             )
 
-            MomentCoverPlayerLayerView(player: player) { ready in
-                guard videoReady != ready else { return }
-                withAnimation(.easeOut(duration: ready ? 0.16 : 0.08)) {
-                    videoReady = ready
+            if let resolvedURL {
+                MomentCoverPlayerLayerView(
+                    url: resolvedURL,
+                    active: active,
+                    playsAudio: playsAudio
+                ) { ready in
+                    guard videoReady != ready else { return }
+                    withAnimation(.easeOut(duration: ready ? 0.16 : 0.08)) {
+                        videoReady = ready
+                    }
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .opacity(player == nil ? 0 : 1)
 
             coverPoster
                 .opacity(videoReady ? 0 : 1)
                 .allowsHitTesting(false)
         }
-        .task(id: "\(identity)|\(active)") {
-            await preparePlayback()
-        }
-        .onChange(of: playsAudio) { value in
-            player?.isMuted = !value
-            if value, active {
-                player?.play()
-            }
-        }
-        .onDisappear {
-            releasePlayback()
+        .task(id: identity) {
+            await resolvePlayback()
         }
         .onReceive(NotificationCenter.default.publisher(
             for: UIApplication.didReceiveMemoryWarningNotification
         )) { _ in
             generatedPoster = nil
-            releasePlayback()
         }
     }
 
@@ -1824,11 +1818,7 @@ private struct MomentCoverVideoView: View {
         }
     }
 
-    private func preparePlayback() async {
-        guard active else {
-            releasePlayback()
-            return
-        }
+    private func resolvePlayback() async {
         let resolved: URL?
         if let localURL, Self.playable(localURL) {
             resolved = localURL
@@ -1841,15 +1831,15 @@ private struct MomentCoverVideoView: View {
         }
         guard !Task.isCancelled else { return }
         guard let resolved else {
-            asset = nil
-            releasePlayback()
+            resolvedURL = nil
+            videoReady = false
             return
         }
-        let prepared = AVURLAsset(url: resolved)
-        asset = prepared
-        startPlayback(with: prepared)
+        resolvedURL = resolved
+        videoReady = false
 
         guard posterImage == nil, generatedPoster == nil else { return }
+        let prepared = AVURLAsset(url: resolved)
         let generator = AVAssetImageGenerator(asset: prepared)
         generator.appliesPreferredTrackTransform = true
         generator.maximumSize = CGSize(width: 1440, height: 2200)
@@ -1861,42 +1851,6 @@ private struct MomentCoverVideoView: View {
               ).image,
               !Task.isCancelled else { return }
         generatedPoster = UIImage(cgImage: frame)
-    }
-
-    private func startPlayback(with prepared: AVURLAsset) {
-        if let player, player.currentItem?.status != .failed {
-            player.isMuted = !playsAudio
-            player.play()
-            return
-        }
-        releasePlayback()
-        let queue = AVQueuePlayer()
-        queue.isMuted = !playsAudio
-        queue.volume = 1
-        queue.automaticallyWaitsToMinimizeStalling = true
-        queue.actionAtItemEnd = .none
-        queue.allowsExternalPlayback = false
-        queue.preventsDisplaySleepDuringVideoPlayback = false
-        let item = AVPlayerItem(asset: prepared)
-        item.preferredForwardBufferDuration = 1.5
-        looper = AVPlayerLooper(
-            player: queue,
-            templateItem: item
-        )
-        player = queue
-        videoReady = false
-        // Start the exact queue instance we created; never depend on a
-        // SwiftUI @State write becoming readable in the same call stack.
-        queue.play()
-    }
-
-    private func releasePlayback() {
-        player?.pause()
-        looper?.disableLooping()
-        looper = nil
-        player?.removeAllItems()
-        player = nil
-        videoReady = false
     }
 
     private static func playable(_ url: URL) -> Bool {
@@ -1912,10 +1866,16 @@ private struct MomentCoverVideoView: View {
 
 private final class MomentCoverPlayerHost: UIView {
     override class var layerClass: AnyClass { AVPlayerLayer.self }
+
+    var playerLayer: AVPlayerLayer {
+        layer as! AVPlayerLayer
+    }
 }
 
 private struct MomentCoverPlayerLayerView: UIViewRepresentable {
-    let player: AVPlayer?
+    let url: URL
+    let active: Bool
+    let playsAudio: Bool
     let onReady: (Bool) -> Void
 
     func makeCoordinator() -> Coordinator {
@@ -1925,111 +1885,128 @@ private struct MomentCoverPlayerLayerView: UIViewRepresentable {
     func makeUIView(context: Context) -> MomentCoverPlayerHost {
         let view = MomentCoverPlayerHost()
         view.backgroundColor = .clear
-        guard let layer = view.layer as? AVPlayerLayer else { return view }
-        layer.backgroundColor = UIColor.clear.cgColor
-        layer.player = player
-        layer.videoGravity = .resizeAspectFill
-        context.coordinator.observe(layer, player: player)
+        view.playerLayer.backgroundColor = UIColor.clear.cgColor
+        view.playerLayer.videoGravity = .resizeAspectFill
+        context.coordinator.prepare(
+            url: url,
+            in: view,
+            active: active,
+            playsAudio: playsAudio
+        )
         return view
     }
 
     func updateUIView(_ view: MomentCoverPlayerHost,
                       context: Context) {
         context.coordinator.onReady = onReady
-        guard let layer = view.layer as? AVPlayerLayer else { return }
-        if layer.player !== player {
-            layer.player = player
-        }
-        context.coordinator.observe(layer, player: player)
+        context.coordinator.prepare(
+            url: url,
+            in: view,
+            active: active,
+            playsAudio: playsAudio
+        )
     }
 
     static func dismantleUIView(_ view: MomentCoverPlayerHost,
                                 coordinator: Coordinator) {
-        coordinator.stopObserving()
-        (view.layer as? AVPlayerLayer)?.player = nil
+        coordinator.stop()
+        view.playerLayer.player = nil
     }
 
     final class Coordinator {
         var onReady: (Bool) -> Void
-        private weak var observedLayer: AVPlayerLayer?
-        private weak var observedPlayer: AVPlayer?
+        private weak var host: MomentCoverPlayerHost?
+        private var player: AVPlayer?
+        private var currentURL: URL?
+        private var active = false
+        private var endObserver: NSObjectProtocol?
         private var layerObservation: NSKeyValueObservation?
-        private var statusObservation: NSKeyValueObservation?
         private var itemObservation: NSKeyValueObservation?
-        private weak var observedItem: AVPlayerItem?
-        private var timeObservation: Any?
         private var reportedReady = false
 
         init(onReady: @escaping (Bool) -> Void) {
             self.onReady = onReady
         }
 
-        func observe(_ layer: AVPlayerLayer, player: AVPlayer?) {
-            let item = player?.currentItem
-            guard observedLayer !== layer
-                    || observedPlayer !== player
-                    || observedItem !== item else {
-                refresh(layer: layer, player: player)
-                return
+        func prepare(url: URL,
+                     in host: MomentCoverPlayerHost,
+                     active: Bool,
+                     playsAudio: Bool) {
+            self.host = host
+            if currentURL != url || player == nil {
+                install(url: url, in: host)
             }
-            stopObserving()
-            observedLayer = layer
-            observedPlayer = player
-            observedItem = item
-            layerObservation = layer.observe(
+            self.active = active
+            player?.isMuted = !playsAudio
+            if active {
+                player?.playImmediately(atRate: 1)
+            } else {
+                player?.pause()
+            }
+            refresh()
+        }
+
+        private func install(url: URL, in host: MomentCoverPlayerHost) {
+            stop()
+            let player = AVPlayer(url: url)
+            player.isMuted = true
+            player.automaticallyWaitsToMinimizeStalling = false
+            player.actionAtItemEnd = .pause
+            player.allowsExternalPlayback = false
+            self.player = player
+            currentURL = url
+            host.playerLayer.player = player
+
+            layerObservation = host.playerLayer.observe(
                 \.isReadyForDisplay,
                 options: [.initial, .new]
             ) { [weak self] _, _ in
                 DispatchQueue.main.async { self?.refresh() }
             }
-            statusObservation = player?.observe(
-                \.timeControlStatus,
-                options: [.initial, .new]
-            ) { [weak self] _, _ in
-                DispatchQueue.main.async { self?.refresh() }
-            }
-            itemObservation = item?.observe(
+            itemObservation = player.currentItem?.observe(
                 \.status,
                 options: [.initial, .new]
-            ) { [weak self] _, _ in
-                DispatchQueue.main.async { self?.refresh() }
+            ) { [weak self, weak player] item, _ in
+                DispatchQueue.main.async {
+                    guard let self, let player else { return }
+                    if item.status == .readyToPlay, self.active {
+                        player.playImmediately(atRate: 1)
+                    }
+                    self.refresh()
+                }
             }
-            guard let player else { return }
-            timeObservation = player.addPeriodicTimeObserver(
-                forInterval: CMTime(seconds: 0.1, preferredTimescale: 600),
+            endObserver = NotificationCenter.default.addObserver(
+                forName: .AVPlayerItemDidPlayToEndTime,
+                object: player.currentItem,
                 queue: .main
             ) { [weak self, weak player] _ in
-                guard let self, let player else { return }
-                self.refresh(layer: self.observedLayer, player: player)
+                guard let self, let player, self.active else { return }
+                player.seek(to: .zero)
+                player.playImmediately(atRate: 1)
             }
-            refresh(layer: layer, player: player)
+            refresh()
         }
 
-        func stopObserving() {
+        func stop() {
             layerObservation?.invalidate()
             layerObservation = nil
-            statusObservation?.invalidate()
-            statusObservation = nil
             itemObservation?.invalidate()
             itemObservation = nil
-            if let timeObservation, let player = observedPlayer {
-                player.removeTimeObserver(timeObservation)
+            if let endObserver {
+                NotificationCenter.default.removeObserver(endObserver)
             }
-            timeObservation = nil
-            observedLayer = nil
-            observedPlayer = nil
-            observedItem = nil
+            endObserver = nil
+            player?.pause()
+            player?.replaceCurrentItem(with: nil)
+            player = nil
+            currentURL = nil
+            host?.playerLayer.player = nil
             report(false)
         }
 
-        private func refresh(layer: AVPlayerLayer? = nil,
-                             player: AVPlayer? = nil) {
-            guard let layer = layer ?? observedLayer,
-                  let player = player ?? observedPlayer else {
-                report(false)
-                return
-            }
-            guard layer.isReadyForDisplay else {
+        private func refresh() {
+            guard let player,
+                  let layer = host?.playerLayer else {
                 report(false)
                 return
             }
@@ -2037,16 +2014,10 @@ private struct MomentCoverPlayerLayerView: UIViewRepresentable {
                 report(false)
                 return
             }
-            if player.currentItem?.status == .readyToPlay,
-               player.timeControlStatus == .playing {
-                report(true)
-                return
-            }
-            // Keep the proven video layer visible while AVPlayerLooper swaps
-            // loop items or rebuffers; releasePlayback clears it explicitly.
-            if !reportedReady {
-                report(false)
-            }
+            report(
+                layer.isReadyForDisplay
+                    && player.currentItem?.status == .readyToPlay
+            )
         }
 
         private func report(_ ready: Bool) {
@@ -2792,6 +2763,652 @@ private func stableMomentLikes(
     return friends + others
 }
 
+private enum NearbyIslandPalette {
+    static func skyTop(_ dark: Bool) -> Color {
+        dark ? Color(hex: 0x061725) : Color(hex: 0xDDF6F1)
+    }
+    static func skyMid(_ dark: Bool) -> Color {
+        dark ? Color(hex: 0x0A2B3A) : Color(hex: 0xBFE9E4)
+    }
+    static func horizon(_ dark: Bool) -> Color {
+        dark ? Color(hex: 0x0B4753) : Color(hex: 0x67C8C0)
+    }
+    static func seaTop(_ dark: Bool) -> Color {
+        dark ? Color(hex: 0x0A3544) : Color(hex: 0x32A6B0)
+    }
+    static func seaBottom(_ dark: Bool) -> Color {
+        dark ? Color(hex: 0x031B28) : Color(hex: 0x0B6579)
+    }
+    static func sun(_ dark: Bool) -> Color {
+        dark ? Color(hex: 0xEAF6FF) : Color(hex: 0xFFF2BF)
+    }
+    static func island(_ dark: Bool) -> Color {
+        dark ? Color(hex: 0x143F3C) : Color(hex: 0x3D8A70)
+    }
+    static func islandDeep(_ dark: Bool) -> Color {
+        dark ? Color(hex: 0x0A282A) : Color(hex: 0x1F5B4D)
+    }
+    static func sand(_ dark: Bool) -> Color {
+        dark ? Color(hex: 0x30433A) : Color(hex: 0xF2DFB5)
+    }
+    static func sandLight(_ dark: Bool) -> Color {
+        dark ? Color(hex: 0x3C5045) : Color(hex: 0xFFF0CD)
+    }
+    static func foam(_ dark: Bool) -> Color {
+        dark ? Color(hex: 0xC9F4F5) : Color(hex: 0xFFFFFF)
+    }
+    static func gold(_ dark: Bool) -> Color {
+        dark ? Color(hex: 0xFFE0A0) : Color(hex: 0xFFD36C)
+    }
+    static func coral(_ dark: Bool) -> Color {
+        dark ? Color(hex: 0xFF9C93) : Color(hex: 0xD66C5B)
+    }
+    static func bannerTop(_ dark: Bool) -> Color {
+        dark ? Color(hex: 0x0B3B48) : Color(hex: 0x0A5A69)
+    }
+    static func bannerBottom(_ dark: Bool) -> Color {
+        dark ? Color(hex: 0x082D3B) : Color(hex: 0x0A4658)
+    }
+    static func cardTop(_ dark: Bool) -> Color {
+        dark ? Color(hex: 0x0C3D4A) : Color(hex: 0x0A596A)
+    }
+    static func cardBottom(_ dark: Bool) -> Color {
+        dark ? Color(hex: 0x041D2A) : Color(hex: 0x073D50)
+    }
+}
+
+private struct NearbyIslandScene: View {
+    let dark: Bool
+
+    var body: some View {
+        Canvas { context, size in
+            let w = max(1, size.width)
+            let h = max(1, size.height)
+            let horizon = h * 0.54
+            let sunColor = NearbyIslandPalette.sun(dark)
+            let foam = NearbyIslandPalette.foam(dark)
+
+            let skyRect = CGRect(x: 0, y: 0, width: w, height: horizon + 2)
+            context.fill(
+                Path(skyRect),
+                with: .linearGradient(
+                    Gradient(colors: [
+                        NearbyIslandPalette.skyTop(dark),
+                        NearbyIslandPalette.skyMid(dark),
+                        NearbyIslandPalette.horizon(dark)
+                    ]),
+                    startPoint: CGPoint(x: w * 0.12, y: 0),
+                    endPoint: CGPoint(x: w * 0.86, y: horizon)
+                )
+            )
+
+            let sun = CGPoint(x: w * 0.79, y: h * 0.34)
+            let sunRadius = max(9, min(w * 0.075, h * 0.115))
+            let glowRadius = sunRadius * 3.2
+            context.fill(
+                Path(ellipseIn: CGRect(
+                    x: sun.x - glowRadius,
+                    y: sun.y - glowRadius,
+                    width: glowRadius * 2,
+                    height: glowRadius * 2
+                )),
+                with: .radialGradient(
+                    Gradient(colors: [
+                        sunColor.opacity(dark ? 0.62 : 0.72),
+                        sunColor.opacity(0.16),
+                        .clear
+                    ]),
+                    center: sun,
+                    startRadius: sunRadius * 0.2,
+                    endRadius: glowRadius
+                )
+            )
+            context.fill(
+                Path(ellipseIn: CGRect(
+                    x: sun.x - sunRadius,
+                    y: sun.y - sunRadius,
+                    width: sunRadius * 2,
+                    height: sunRadius * 2
+                )),
+                with: .color(sunColor.opacity(0.96))
+            )
+
+            let seaRect = CGRect(x: 0, y: horizon, width: w, height: h - horizon)
+            context.fill(
+                Path(seaRect),
+                with: .linearGradient(
+                    Gradient(colors: [
+                        NearbyIslandPalette.seaTop(dark),
+                        NearbyIslandPalette.seaBottom(dark)
+                    ]),
+                    startPoint: CGPoint(x: w * 0.18, y: horizon),
+                    endPoint: CGPoint(x: w * 0.82, y: h)
+                )
+            )
+
+            var farLeft = Path()
+            farLeft.move(to: CGPoint(x: 0, y: horizon + 2))
+            farLeft.addCurve(
+                to: CGPoint(x: w * 0.19, y: horizon - h * 0.075),
+                control1: CGPoint(x: w * 0.05, y: horizon - h * 0.02),
+                control2: CGPoint(x: w * 0.11, y: horizon - h * 0.09)
+            )
+            farLeft.addCurve(
+                to: CGPoint(x: w * 0.40, y: horizon + 2),
+                control1: CGPoint(x: w * 0.25, y: horizon - h * 0.09),
+                control2: CGPoint(x: w * 0.33, y: horizon - h * 0.02)
+            )
+            farLeft.closeSubpath()
+            context.fill(
+                farLeft,
+                with: .linearGradient(
+                    Gradient(colors: [
+                        NearbyIslandPalette.island(dark),
+                        NearbyIslandPalette.islandDeep(dark)
+                    ]),
+                    startPoint: CGPoint(x: w * 0.18, y: horizon - h * 0.08),
+                    endPoint: CGPoint(x: w * 0.2, y: horizon + 2)
+                )
+            )
+
+            var farRight = Path()
+            farRight.move(to: CGPoint(x: w * 0.58, y: horizon + 2))
+            farRight.addCurve(
+                to: CGPoint(x: w * 0.76, y: horizon - h * 0.055),
+                control1: CGPoint(x: w * 0.64, y: horizon - h * 0.025),
+                control2: CGPoint(x: w * 0.70, y: horizon - h * 0.07)
+            )
+            farRight.addCurve(
+                to: CGPoint(x: w + 2, y: horizon - h * 0.02),
+                control1: CGPoint(x: w * 0.86, y: horizon - h * 0.075),
+                control2: CGPoint(x: w * 0.94, y: horizon - h * 0.03)
+            )
+            farRight.addLine(to: CGPoint(x: w + 2, y: horizon + 2))
+            farRight.closeSubpath()
+            context.fill(
+                farRight,
+                with: .linearGradient(
+                    Gradient(colors: [
+                        NearbyIslandPalette.island(dark),
+                        NearbyIslandPalette.islandDeep(dark)
+                    ]),
+                    startPoint: CGPoint(x: w * 0.78, y: horizon - h * 0.07),
+                    endPoint: CGPoint(x: w * 0.78, y: horizon + 2)
+                )
+            )
+
+            let lighthouseHeight = min(48, max(8, h * 0.17))
+            let lighthouseWidth = lighthouseHeight * 0.34
+            let lighthouseBase = CGPoint(x: w * 0.23, y: horizon - h * 0.032)
+            let lampY = lighthouseBase.y - lighthouseHeight
+            let lampGlow = lighthouseHeight * 0.58
+            let gold = NearbyIslandPalette.gold(dark)
+            context.fill(
+                Path(ellipseIn: CGRect(
+                    x: lighthouseBase.x - lampGlow,
+                    y: lampY - lampGlow,
+                    width: lampGlow * 2,
+                    height: lampGlow * 2
+                )),
+                with: .radialGradient(
+                    Gradient(colors: [
+                        gold.opacity(0.72),
+                        gold.opacity(0.18),
+                        .clear
+                    ]),
+                    center: CGPoint(x: lighthouseBase.x, y: lampY),
+                    startRadius: 0,
+                    endRadius: lampGlow
+                )
+            )
+            var tower = Path()
+            tower.move(to: CGPoint(
+                x: lighthouseBase.x - lighthouseWidth * 0.28,
+                y: lampY + lighthouseHeight * 0.16
+            ))
+            tower.addLine(to: CGPoint(
+                x: lighthouseBase.x + lighthouseWidth * 0.28,
+                y: lampY + lighthouseHeight * 0.16
+            ))
+            tower.addLine(to: CGPoint(
+                x: lighthouseBase.x + lighthouseWidth * 0.50,
+                y: lighthouseBase.y
+            ))
+            tower.addLine(to: CGPoint(
+                x: lighthouseBase.x - lighthouseWidth * 0.50,
+                y: lighthouseBase.y
+            ))
+            tower.closeSubpath()
+            context.fill(
+                tower,
+                with: .color(Color(hex: dark ? 0xAFC8CF : 0xFFF7E6))
+            )
+            context.fill(
+                Path(CGRect(
+                    x: lighthouseBase.x - lighthouseWidth * 0.36,
+                    y: lampY + lighthouseHeight * 0.42,
+                    width: lighthouseWidth * 0.72,
+                    height: max(1.4, lighthouseHeight * 0.10)
+                )),
+                with: .color(NearbyIslandPalette.coral(dark).opacity(0.86))
+            )
+            context.fill(
+                Path(CGRect(
+                    x: lighthouseBase.x - lighthouseWidth * 0.22,
+                    y: lampY,
+                    width: lighthouseWidth * 0.44,
+                    height: lighthouseHeight * 0.20
+                )),
+                with: .color(gold.opacity(0.98))
+            )
+            var roof = Path()
+            roof.move(to: CGPoint(
+                x: lighthouseBase.x - lighthouseWidth * 0.28,
+                y: lampY + 1
+            ))
+            roof.addLine(to: CGPoint(
+                x: lighthouseBase.x + lighthouseWidth * 0.28,
+                y: lampY + 1
+            ))
+            roof.addLine(to: CGPoint(
+                x: lighthouseBase.x,
+                y: lampY - lighthouseHeight * 0.22
+            ))
+            roof.closeSubpath()
+            context.fill(
+                roof,
+                with: .color(NearbyIslandPalette.coral(dark).opacity(0.88))
+            )
+
+            let boatX = w * 0.49
+            let boatY = horizon + h * 0.055
+            let sailHeight = min(28, max(6, h * 0.09))
+            var sail = Path()
+            sail.move(to: CGPoint(x: boatX, y: boatY - sailHeight))
+            sail.addLine(to: CGPoint(
+                x: boatX + sailHeight * 0.46,
+                y: boatY - sailHeight * 0.06
+            ))
+            sail.addLine(to: CGPoint(x: boatX, y: boatY - sailHeight * 0.06))
+            sail.closeSubpath()
+            context.fill(sail, with: .color(Color.white.opacity(0.88)))
+            var hull = Path()
+            hull.move(to: CGPoint(x: boatX - sailHeight * 0.34, y: boatY))
+            hull.addLine(to: CGPoint(x: boatX + sailHeight * 0.56, y: boatY))
+            hull.addLine(to: CGPoint(
+                x: boatX + sailHeight * 0.34,
+                y: boatY + sailHeight * 0.20
+            ))
+            hull.addLine(to: CGPoint(
+                x: boatX - sailHeight * 0.20,
+                y: boatY + sailHeight * 0.20
+            ))
+            hull.closeSubpath()
+            context.fill(
+                hull,
+                with: .color(NearbyIslandPalette.coral(dark).opacity(0.92))
+            )
+
+            var shore = Path()
+            shore.move(to: CGPoint(x: w * 0.56, y: h + 2))
+            shore.addCurve(
+                to: CGPoint(x: w * 0.76, y: h * 0.78),
+                control1: CGPoint(x: w * 0.61, y: h * 0.92),
+                control2: CGPoint(x: w * 0.67, y: h * 0.82)
+            )
+            shore.addCurve(
+                to: CGPoint(x: w + 2, y: h * 0.70),
+                control1: CGPoint(x: w * 0.86, y: h * 0.76),
+                control2: CGPoint(x: w * 0.95, y: h * 0.76)
+            )
+            shore.addLine(to: CGPoint(x: w + 2, y: h + 2))
+            shore.closeSubpath()
+            context.fill(
+                shore,
+                with: .linearGradient(
+                    Gradient(colors: [
+                        NearbyIslandPalette.sandLight(dark),
+                        NearbyIslandPalette.sand(dark)
+                    ]),
+                    startPoint: CGPoint(x: w * 0.82, y: h * 0.70),
+                    endPoint: CGPoint(x: w * 0.82, y: h)
+                )
+            )
+            var shoreline = Path()
+            shoreline.move(to: CGPoint(x: w * 0.57, y: h))
+            shoreline.addCurve(
+                to: CGPoint(x: w * 0.76, y: h * 0.78),
+                control1: CGPoint(x: w * 0.62, y: h * 0.92),
+                control2: CGPoint(x: w * 0.67, y: h * 0.82)
+            )
+            shoreline.addCurve(
+                to: CGPoint(x: w, y: h * 0.70),
+                control1: CGPoint(x: w * 0.86, y: h * 0.76),
+                control2: CGPoint(x: w * 0.94, y: h * 0.76)
+            )
+            context.stroke(
+                shoreline,
+                with: .color(foam.opacity(0.44)),
+                style: StrokeStyle(lineWidth: max(0.8, h * 0.004), lineCap: .round)
+            )
+
+            let palmBase = CGPoint(x: w * 0.83, y: h * 0.80)
+            let trunkHeight = min(76, max(12, h * 0.23))
+            let crown = CGPoint(x: palmBase.x + trunkHeight * 0.12,
+                                y: palmBase.y - trunkHeight)
+            var trunk = Path()
+            trunk.move(to: palmBase)
+            trunk.addQuadCurve(
+                to: crown,
+                control: CGPoint(
+                    x: palmBase.x - trunkHeight * 0.12,
+                    y: palmBase.y - trunkHeight * 0.48
+                )
+            )
+            context.stroke(
+                trunk,
+                with: .color(Color(hex: dark ? 0x3C5A47 : 0x6A5135)),
+                style: StrokeStyle(
+                    lineWidth: max(2.2, min(5, h * 0.014)),
+                    lineCap: .round
+                )
+            )
+            let leafColor = Color(hex: dark ? 0x3B8A67 : 0x2F7B58)
+            let leafOffsets: [(CGFloat, CGFloat)] = [
+                (-trunkHeight * 0.56, -trunkHeight * 0.10),
+                (trunkHeight * 0.56, -trunkHeight * 0.12),
+                (-trunkHeight * 0.38, trunkHeight * 0.10),
+                (trunkHeight * 0.42, trunkHeight * 0.08),
+                (0, -trunkHeight * 0.28)
+            ]
+            for offset in leafOffsets {
+                let end = CGPoint(x: crown.x + offset.0, y: crown.y + offset.1)
+                var leaf = Path()
+                leaf.move(to: crown)
+                leaf.addQuadCurve(
+                    to: end,
+                    control: CGPoint(
+                        x: (crown.x + end.x) * 0.5,
+                        y: min(crown.y, end.y) - trunkHeight * 0.10
+                    )
+                )
+                context.stroke(
+                    leaf,
+                    with: .color(leafColor.opacity(0.94)),
+                    style: StrokeStyle(
+                        lineWidth: max(1.8, min(4.2, h * 0.011)),
+                        lineCap: .round
+                    )
+                )
+            }
+
+            for index in 0..<7 {
+                let t = CGFloat(index)
+                let width = max(5, sunRadius * 3.9 - t * 3.8)
+                let rect = CGRect(
+                    x: sun.x - width * 0.5,
+                    y: horizon + h * 0.055 + t * max(6, h * 0.028),
+                    width: width,
+                    height: max(1.2, h * 0.006)
+                )
+                context.fill(
+                    Path(rect),
+                    with: .color(sunColor.opacity(max(0.05, 0.32 - t * 0.036)))
+                )
+            }
+
+            for index in 0..<4 {
+                let y = horizon + h * (0.11 + CGFloat(index) * 0.09)
+                var wave = Path()
+                wave.move(to: CGPoint(x: 0, y: y))
+                wave.addCurve(
+                    to: CGPoint(x: w * 0.54, y: y),
+                    control1: CGPoint(x: w * 0.16, y: y - h * 0.025),
+                    control2: CGPoint(x: w * 0.36, y: y + h * 0.030)
+                )
+                wave.addCurve(
+                    to: CGPoint(x: w, y: y - h * 0.006),
+                    control1: CGPoint(x: w * 0.70, y: y - h * 0.028),
+                    control2: CGPoint(x: w * 0.86, y: y + h * 0.018)
+                )
+                context.stroke(
+                    wave,
+                    with: .color(foam.opacity(max(0.05, 0.19 - CGFloat(index) * 0.03))),
+                    style: StrokeStyle(
+                        lineWidth: max(0.7, h * 0.004),
+                        lineCap: .round
+                    )
+                )
+            }
+        }
+    }
+}
+
+private struct NearbyIslandWavePattern: View {
+    var opacity: Double = 0.14
+
+    var body: some View {
+        Canvas { context, size in
+            let w = max(1, size.width)
+            let h = max(1, size.height)
+            for index in 0..<3 {
+                let y = h * (0.34 + CGFloat(index) * 0.24)
+                var wave = Path()
+                wave.move(to: CGPoint(x: -w * 0.08, y: y))
+                wave.addCurve(
+                    to: CGPoint(x: w * 0.54, y: y),
+                    control1: CGPoint(x: w * 0.14, y: y - h * 0.18),
+                    control2: CGPoint(x: w * 0.34, y: y + h * 0.20)
+                )
+                wave.addCurve(
+                    to: CGPoint(x: w * 1.08, y: y - h * 0.03),
+                    control1: CGPoint(x: w * 0.70, y: y - h * 0.18),
+                    control2: CGPoint(x: w * 0.88, y: y + h * 0.14)
+                )
+                context.stroke(
+                    wave,
+                    with: .color(Color.white.opacity(opacity)),
+                    style: StrokeStyle(lineWidth: 1, lineCap: .round)
+                )
+            }
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+private struct NearbyIslandBackdrop: View {
+    let dark: Bool
+
+    var body: some View {
+        ZStack {
+            LinearGradient(
+                colors: [
+                    NearbyIslandPalette.skyTop(dark),
+                    NearbyIslandPalette.horizon(dark).opacity(0.86),
+                    NearbyIslandPalette.seaTop(dark),
+                    NearbyIslandPalette.seaBottom(dark)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            NearbyIslandWavePattern(opacity: dark ? 0.11 : 0.18)
+        }
+    }
+}
+
+private struct NearbyIslandHeader: View {
+    let dark: Bool
+    let height: CGFloat
+    let compact: Bool
+    let radiusKm: Double
+
+    var body: some View {
+        ZStack(alignment: .bottomLeading) {
+            NearbyIslandScene(dark: dark)
+
+            if !compact {
+                LinearGradient(
+                    colors: [
+                        .clear,
+                        Color.black.opacity(dark ? 0.42 : 0.24)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: 138)
+                .frame(maxHeight: .infinity, alignment: .bottom)
+                .allowsHitTesting(false)
+
+                HStack(alignment: .bottom, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(Tr("附近海边"))
+                            .font(pf(26, .bold))
+                            .foregroundStyle(.white)
+                            .shadow(
+                                color: Color.black.opacity(0.28),
+                                radius: 8,
+                                y: 3
+                            )
+                        HStack(spacing: 6) {
+                            Image(systemName: "wave.3.right")
+                                .font(.system(size: 11, weight: .semibold))
+                            Text(Tr("真实定位 · 同一片海，离你更近的动态"))
+                                .font(pf(12.2, .medium))
+                        }
+                        .foregroundStyle(.white.opacity(0.84))
+                    }
+
+                    Spacer(minLength: 8)
+
+                    HStack(spacing: 5) {
+                        Image(systemName: "location.north.fill")
+                            .font(.system(size: 10, weight: .bold))
+                        Text("\(Int(radiusKm)) km")
+                            .font(pf(12, .semibold).monospacedDigit())
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 11)
+                    .frame(height: 32)
+                    .background(.ultraThinMaterial, in: Capsule(style: .continuous))
+                    .overlay {
+                        Capsule(style: .continuous)
+                            .stroke(Color.white.opacity(0.30), lineWidth: 0.65)
+                    }
+                }
+                .padding(.horizontal, max(18, L.safeLeft + 16))
+                .padding(.bottom, 24)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: max(1, height))
+        .clipped()
+    }
+}
+
+private struct NearbyIslandMedallion: View {
+    let dark: Bool
+    let symbol: String
+    let tint: Color
+    let loading: Bool
+
+    var body: some View {
+        ZStack {
+            Canvas { context, size in
+                let w = max(1, size.width)
+                let h = max(1, size.height)
+                let rect = CGRect(origin: .zero, size: size)
+                context.fill(
+                    Path(ellipseIn: rect),
+                    with: .linearGradient(
+                        Gradient(colors: [
+                            NearbyIslandPalette.skyTop(dark),
+                            NearbyIslandPalette.horizon(dark),
+                            NearbyIslandPalette.seaBottom(dark)
+                        ]),
+                        startPoint: CGPoint(x: w * 0.15, y: 0),
+                        endPoint: CGPoint(x: w * 0.9, y: h)
+                    )
+                )
+                let sun = NearbyIslandPalette.sun(dark)
+                context.fill(
+                    Path(ellipseIn: CGRect(
+                        x: w * 0.67,
+                        y: h * 0.17,
+                        width: w * 0.18,
+                        height: w * 0.18
+                    )),
+                    with: .color(sun.opacity(0.90))
+                )
+                var island = Path()
+                island.move(to: CGPoint(x: 0, y: h * 0.78))
+                island.addCurve(
+                    to: CGPoint(x: w * 0.48, y: h * 0.57),
+                    control1: CGPoint(x: w * 0.18, y: h * 0.70),
+                    control2: CGPoint(x: w * 0.34, y: h * 0.61)
+                )
+                island.addCurve(
+                    to: CGPoint(x: w, y: h * 0.74),
+                    control1: CGPoint(x: w * 0.65, y: h * 0.58),
+                    control2: CGPoint(x: w * 0.83, y: h * 0.67)
+                )
+                island.addLine(to: CGPoint(x: w, y: h))
+                island.addLine(to: CGPoint(x: 0, y: h))
+                island.closeSubpath()
+                context.fill(
+                    island,
+                    with: .linearGradient(
+                        Gradient(colors: [
+                            NearbyIslandPalette.island(dark),
+                            NearbyIslandPalette.islandDeep(dark)
+                        ]),
+                        startPoint: CGPoint(x: w * 0.5, y: h * 0.55),
+                        endPoint: CGPoint(x: w * 0.5, y: h)
+                    )
+                )
+                for index in 0..<2 {
+                    let y = h * (0.78 + CGFloat(index) * 0.12)
+                    var wave = Path()
+                    wave.move(to: CGPoint(x: 0, y: y))
+                    wave.addCurve(
+                        to: CGPoint(x: w, y: y - h * 0.03),
+                        control1: CGPoint(x: w * 0.35, y: y + h * 0.08),
+                        control2: CGPoint(x: w * 0.65, y: y - h * 0.08)
+                    )
+                    context.stroke(
+                        wave,
+                        with: .color(Color.white.opacity(0.34 - CGFloat(index) * 0.10)),
+                        style: StrokeStyle(lineWidth: 1, lineCap: .round)
+                    )
+                }
+            }
+            .clipShape(Circle())
+
+            Circle()
+                .stroke(Color.white.opacity(0.34), lineWidth: 0.8)
+
+            if loading {
+                ProgressView()
+                    .tint(.white)
+                    .scaleEffect(1.06)
+            } else {
+                Image(systemName: symbol)
+                    .font(.system(size: 21, weight: .semibold))
+                    .foregroundStyle(tint)
+                    .frame(width: 42, height: 42)
+                    .background(
+                        Circle().fill(Color.black.opacity(0.24))
+                    )
+                    .overlay {
+                        Circle()
+                            .stroke(Color.white.opacity(0.28), lineWidth: 0.6)
+                    }
+            }
+        }
+        .frame(width: 88, height: 88)
+        .shadow(color: Color.black.opacity(0.24), radius: 12, y: 6)
+    }
+}
+
 struct MomentsView: View {
     private enum FeedScope: String {
         case friends
@@ -2851,6 +3468,10 @@ struct MomentsView: View {
 
     private var isPublicMomentFeed: Bool {
         target == nil && !mineOnly
+    }
+
+    private var isNearbyIslandFeed: Bool {
+        isPublicMomentFeed && feedScope == .nearby
     }
 
     @StateObject private var nearbyLocator = NearbyLocator()
@@ -3087,7 +3708,12 @@ struct MomentsView: View {
     private var momentsCanvas: some View {
         ZStack(alignment: .top) {
 
-            momentsBackground.ignoresSafeArea()
+            if isNearbyIslandFeed {
+                NearbyIslandBackdrop(dark: momentsIsDark)
+                    .ignoresSafeArea()
+            } else {
+                momentsBackground.ignoresSafeArea()
+            }
 
             momentsTimeline
 
@@ -3638,14 +4264,28 @@ struct MomentsView: View {
             )
 
             if isLandscapeMomentLayout {
-                landscapeMomentProfileRail
+                if isNearbyIslandFeed {
+                    NearbyIslandHeader(
+                        dark: momentsIsDark,
+                        height: L.height,
+                        compact: false,
+                        radiusKm: nearbyRadiusKm
+                    )
                     .frame(width: landscapeMomentRailWidth)
                     .transition(.opacity)
+                } else {
+                    landscapeMomentProfileRail
+                        .frame(width: landscapeMomentRailWidth)
+                        .transition(.opacity)
+                }
             }
         }
         .padding(.leading, L.safeLeft)
         .padding(.trailing, L.safeRight)
-        .background(momentsBackground.ignoresSafeArea(edges: .horizontal))
+        .background(
+            (isNearbyIslandFeed ? Color.clear : momentsBackground)
+                .ignoresSafeArea(edges: .horizontal)
+        )
         .ignoresSafeArea(edges: .top)
         .task(id: pullY > 0 || pulling) {
             await monitorMomentPull()
@@ -3715,7 +4355,14 @@ struct MomentsView: View {
             },
             scrollRequest: momentScrollRequest,
             header: { extra in
-                if landscape {
+                if isNearbyIslandFeed {
+                    NearbyIslandHeader(
+                        dark: momentsIsDark,
+                        height: feedHeaderHeight + extra,
+                        compact: landscape,
+                        radiusKm: nearbyRadiusKm
+                    )
+                } else if landscape {
                     Color.clear
                         .frame(height: landscapeTopInset + extra)
                 } else {
@@ -5258,53 +5905,75 @@ struct MomentsView: View {
     }
 
     private var nearbyFeedBanner: some View {
-        HStack(spacing: 8) {
-            Group {
+        HStack(spacing: 10) {
+            ZStack {
+                Circle()
+                    .fill(Color.white.opacity(0.14))
+                    .frame(width: 32, height: 32)
                 switch nearbyFeedState {
                 case .locating, .loading:
                     ProgressView()
                         .controlSize(.mini)
-                        .tint(C.label)
+                        .tint(.white)
                 case .ready:
                     Image(systemName: "location.fill")
-                        .foregroundStyle(Color(hex: 0x347CEC))
+                        .foregroundStyle(NearbyIslandPalette.gold(momentsIsDark))
                 case .denied:
                     Image(systemName: "location.slash.fill")
-                        .foregroundStyle(Color(hex: 0xE8902E))
+                        .foregroundStyle(NearbyIslandPalette.gold(momentsIsDark))
                 case .empty:
                     Image(systemName: "scope")
-                        .foregroundStyle(C.subLabel)
+                        .foregroundStyle(Color.white.opacity(0.84))
                 case .failed:
                     Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundStyle(C.red)
+                        .foregroundStyle(NearbyIslandPalette.coral(momentsIsDark))
                 case .idle:
                     Image(systemName: "location")
-                        .foregroundStyle(C.subLabel)
+                        .foregroundStyle(Color.white.opacity(0.78))
                 }
             }
-            .font(.system(size: 12, weight: .semibold))
-            .frame(width: 18, height: 18)
+            .font(.system(size: 13, weight: .semibold))
+            .frame(width: 32, height: 32)
 
-            Text(nearbyBannerText)
-                .font(pf(11.5, .medium))
-                .foregroundStyle(C.label.opacity(0.90))
-                .lineLimit(1)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(Tr("真实定位 · 附近海边"))
+                    .font(pf(11.3, .semibold))
+                    .foregroundStyle(Color.white.opacity(0.94))
+                    .lineLimit(1)
+                Text(nearbyBannerText)
+                    .font(pf(10.4, .medium))
+                    .foregroundStyle(Color.white.opacity(0.72))
+                    .lineLimit(1)
+            }
 
             Spacer(minLength: 4)
 
             nearbyBannerAction
         }
-        .padding(.horizontal, 11)
-        .frame(height: 36)
-        .background(
-            C.cardBg.opacity(scheme == .dark ? 0.90 : 0.94),
-            in: Capsule(style: .continuous)
-        )
-        .overlay {
-            Capsule(style: .continuous)
-                .strokeBorder(C.hairline.opacity(0.66), lineWidth: 0.55)
+        .padding(.leading, 10)
+        .padding(.trailing, 8)
+        .frame(height: 48)
+        .background {
+            ZStack {
+                LinearGradient(
+                    colors: [
+                        NearbyIslandPalette.bannerTop(momentsIsDark),
+                        NearbyIslandPalette.bannerBottom(momentsIsDark)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+                NearbyIslandWavePattern(opacity: 0.12)
+            }
+            .clipShape(
+                RoundedRectangle(cornerRadius: 19, style: .continuous)
+            )
         }
-        .shadow(color: Color.black.opacity(0.10), radius: 8, y: 3)
+        .overlay {
+            RoundedRectangle(cornerRadius: 19, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.24), lineWidth: 0.65)
+        }
+        .shadow(color: Color.black.opacity(0.20), radius: 14, y: 6)
         .transition(.move(edge: .top).combined(with: .opacity))
     }
 
@@ -5335,13 +6004,17 @@ struct MomentsView: View {
                         .font(.system(size: 8.5, weight: .bold))
                 }
                 .font(pf(10.5, .semibold).monospacedDigit())
-                .foregroundStyle(Color(hex: 0x347CEC))
-                .padding(.horizontal, 7)
-                .frame(height: 24)
+                .foregroundStyle(Color(hex: 0xDDFBFF))
+                .padding(.horizontal, 9)
+                .frame(height: 28)
                 .background(
-                    Color(hex: 0x347CEC).opacity(0.10),
+                    Color.white.opacity(0.15),
                     in: Capsule(style: .continuous)
                 )
+                .overlay {
+                    Capsule(style: .continuous)
+                        .stroke(Color.white.opacity(0.24), lineWidth: 0.55)
+                }
             }
             .accessibilityLabel(Tr("附近范围"))
         case .empty:
@@ -5351,13 +6024,17 @@ struct MomentsView: View {
             } label: {
                 Text(Tr("扩大范围"))
                     .font(pf(10.5, .semibold))
-                    .foregroundStyle(Color(hex: 0x347CEC))
-                    .padding(.horizontal, 8)
-                    .frame(height: 24)
+                    .foregroundStyle(Color(hex: 0xDDFBFF))
+                    .padding(.horizontal, 10)
+                    .frame(height: 28)
                     .background(
-                        Color(hex: 0x347CEC).opacity(0.10),
+                        Color.white.opacity(0.15),
                         in: Capsule(style: .continuous)
                     )
+                    .overlay {
+                        Capsule(style: .continuous)
+                            .stroke(Color.white.opacity(0.24), lineWidth: 0.55)
+                    }
             }
             .buttonStyle(.plain)
         case .denied:
@@ -5370,13 +6047,17 @@ struct MomentsView: View {
             } label: {
                 Text(Tr("去设置"))
                     .font(pf(10.5, .semibold))
-                    .foregroundStyle(Color(hex: 0xE8902E))
-                    .padding(.horizontal, 8)
-                    .frame(height: 24)
+                    .foregroundStyle(NearbyIslandPalette.gold(momentsIsDark))
+                    .padding(.horizontal, 10)
+                    .frame(height: 28)
                     .background(
-                        Color(hex: 0xE8902E).opacity(0.10),
+                        Color.white.opacity(0.14),
                         in: Capsule(style: .continuous)
                     )
+                    .overlay {
+                        Capsule(style: .continuous)
+                            .stroke(Color.white.opacity(0.22), lineWidth: 0.55)
+                    }
             }
             .buttonStyle(.plain)
         case .failed:
@@ -5385,13 +6066,17 @@ struct MomentsView: View {
             } label: {
                 Text(Tr("重试"))
                     .font(pf(10.5, .semibold))
-                    .foregroundStyle(C.red)
-                    .padding(.horizontal, 8)
-                    .frame(height: 24)
+                    .foregroundStyle(Color(hex: 0xFFD3CE))
+                    .padding(.horizontal, 10)
+                    .frame(height: 28)
                     .background(
-                        C.red.opacity(0.10),
+                        Color.white.opacity(0.14),
                         in: Capsule(style: .continuous)
                     )
+                    .overlay {
+                        Capsule(style: .continuous)
+                            .stroke(Color.white.opacity(0.22), lineWidth: 0.55)
+                    }
             }
             .buttonStyle(.plain)
         default:
@@ -5406,7 +6091,7 @@ struct MomentsView: View {
         case .loading:
             return Tr("正在按距离与兴趣精排")
         case .ready:
-            return Tr("附近海边") + " · " + Tr("距离 / 兴趣 / 互动 / 新鲜度")
+            return Tr("距离 / 兴趣 / 互动 / 新鲜度")
         case .empty:
             return Tr("\(Int(nearbyRadiusKm)) km 内暂无公开动态")
         case .denied:
@@ -5418,99 +6103,128 @@ struct MomentsView: View {
 
     private var nearbyFeedStateView: some View {
         VStack(spacing: 14) {
-            ZStack {
-                Circle()
-                    .fill(Color(hex: 0x347CEC).opacity(0.10))
-                    .frame(width: 64, height: 64)
-                switch nearbyFeedState {
-                case .locating, .loading:
-                    ProgressView()
-                        .tint(Color(hex: 0x347CEC))
-                case .denied:
-                    Image(systemName: "location.slash.fill")
-                        .font(.system(size: 24, weight: .medium))
-                        .foregroundStyle(Color(hex: 0xE8902E))
-                case .failed:
-                    Image(systemName: "location.badge.exclamationmark")
-                        .font(.system(size: 24, weight: .medium))
-                        .foregroundStyle(C.red)
-                default:
-                    Image(systemName: "scope")
-                        .font(.system(size: 24, weight: .medium))
-                        .foregroundStyle(Color(hex: 0x347CEC))
-                }
-            }
+            NearbyIslandMedallion(
+                dark: momentsIsDark,
+                symbol: nearbyStateSymbol,
+                tint: nearbyStateTint,
+                loading: nearbyFeedState == .locating
+                    || nearbyFeedState == .loading
+            )
             Text(nearbyStateTitle)
-                .font(pf(17, .semibold))
-                .foregroundStyle(C.label)
+                .font(pf(18, .semibold))
+                .foregroundStyle(.white)
             Text(nearbyStateDetail)
-                .font(pf(13))
-                .foregroundStyle(C.subLabel)
+                .font(pf(12.8))
+                .foregroundStyle(Color.white.opacity(0.76))
                 .multilineTextAlignment(.center)
                 .lineSpacing(3)
             if nearbyFeedState == .denied {
-                Button {
+                nearbyIslandActionButton(Tr("打开定位设置")) {
                     if let url = URL(
                         string: UIApplication.openSettingsURLString
                     ) {
                         UIApplication.shared.open(url)
                     }
-                } label: {
-                    Text(Tr("打开定位设置"))
-                        .font(pf(14, .semibold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 18)
-                        .frame(height: 38)
-                        .background(
-                            Color(hex: 0x347CEC),
-                            in: Capsule(style: .continuous)
-                        )
                 }
-                .buttonStyle(.plain)
             } else if nearbyFeedState == .failed {
-                Button {
+                nearbyIslandActionButton(Tr("重新定位")) {
                     Task { await reload() }
-                } label: {
-                    Text(Tr("重新定位"))
-                        .font(pf(14, .semibold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 18)
-                        .frame(height: 38)
-                        .background(
-                            Color(hex: 0x347CEC),
-                            in: Capsule(style: .continuous)
-                        )
                 }
-                .buttonStyle(.plain)
             } else if nearbyFeedState == .empty {
-                Button {
+                nearbyIslandActionButton(
+                    Tr("扩大到") + " \(Int(nearbyRadiusKm)) km"
+                ) {
                     nearbyRadiusKm = min(30, nearbyRadiusKm * 2)
                     Task { await reload() }
-                } label: {
-                    Text(Tr("扩大到") + " \(Int(nearbyRadiusKm)) km")
-                        .font(pf(14, .semibold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 18)
-                        .frame(height: 38)
-                        .background(
-                            Color(hex: 0x347CEC),
-                            in: Capsule(style: .continuous)
-                        )
                 }
-                .buttonStyle(.plain)
             }
         }
+        .padding(.horizontal, 24)
         .padding(.vertical, 26)
-        .frame(maxWidth: 310)
-        .background(
-            C.cardBg.opacity(scheme == .dark ? 0.90 : 0.96),
-            in: RoundedRectangle(cornerRadius: 24, style: .continuous)
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .strokeBorder(C.hairline.opacity(0.62), lineWidth: 0.6)
+        .frame(maxWidth: 328)
+        .background {
+            ZStack {
+                LinearGradient(
+                    colors: [
+                        NearbyIslandPalette.cardTop(momentsIsDark),
+                        NearbyIslandPalette.cardBottom(momentsIsDark)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+                NearbyIslandWavePattern(opacity: 0.15)
+            }
+            .clipShape(
+                RoundedRectangle(cornerRadius: 28, style: .continuous)
+            )
         }
-        .shadow(color: Color.black.opacity(0.12), radius: 16, y: 8)
+        .overlay {
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.26), lineWidth: 0.7)
+        }
+        .shadow(color: Color.black.opacity(0.24), radius: 22, y: 12)
+    }
+
+    private func nearbyIslandActionButton(
+        _ title: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 7) {
+                Text(title)
+                    .font(pf(14, .semibold))
+                Image(systemName: "arrow.right")
+                    .font(.system(size: 11, weight: .bold))
+            }
+            .foregroundStyle(Color(hex: 0x073746))
+            .padding(.horizontal, 18)
+            .frame(height: 40)
+            .background(
+                LinearGradient(
+                    colors: [
+                        Color(hex: 0xFFF4D4),
+                        Color(hex: 0xD5F5EF)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ),
+                in: Capsule(style: .continuous)
+            )
+            .overlay {
+                Capsule(style: .continuous)
+                    .stroke(Color.white.opacity(0.72), lineWidth: 0.7)
+            }
+            .shadow(color: Color.black.opacity(0.16), radius: 8, y: 4)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var nearbyStateSymbol: String {
+        switch nearbyFeedState {
+        case .locating, .loading:
+            return "location.fill"
+        case .denied:
+            return "location.slash.fill"
+        case .failed:
+            return "exclamationmark.triangle.fill"
+        case .empty:
+            return "scope"
+        case .ready:
+            return "location.north.fill"
+        case .idle:
+            return "location"
+        }
+    }
+
+    private var nearbyStateTint: Color {
+        switch nearbyFeedState {
+        case .denied, .ready:
+            return NearbyIslandPalette.gold(momentsIsDark)
+        case .failed:
+            return NearbyIslandPalette.coral(momentsIsDark)
+        default:
+            return Color.white.opacity(0.92)
+        }
     }
 
     private var nearbyStateTitle: String {

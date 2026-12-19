@@ -71,14 +71,16 @@ require(
 )
 require(
     "private func wechatSmallGroupTitle(" in CHATS
+    and "preservesNamedGroup: Bool" in CHATS
+    and "if preservesNamedGroup {" in CHATS
     and 'if !rawTitle.isEmpty' in CHATS
     and 'rawTitle != "未知用户"' in CHATS
     and 'rawTitle != "群聊"' in CHATS
     and "guard count > 1, count < 5, !memberIds.isEmpty" in CHATS
     and 'names.joined(separator: "、")' in CHATS
-    and CHATS.count("wechatSmallGroupTitle(for: chat, app: app)") >= 2,
-    "named groups must keep their real name; only unnamed small groups join "
-    "fewer than five member names with an ideographic comma",
+    and CHATS.count("preservesNamedGroup: chatsIsDark") >= 2,
+    "dark rows keep real named groups while light rows restore the 12/18 "
+    "small-group title behavior",
 )
 require(
     "var showsGroupSenderPrefix: Bool = false" in NATIVE
@@ -87,12 +89,14 @@ require(
     and "private static func groupSenderInk(isLight: Bool) -> UIColor" in NATIVE
     and "let separator = \": \"" in NATIVE
     and "compactHead" in NATIVE
-    and "memberText: isGroup ? \"\" : (chat.memberShort ?? \"\")" in CHATS
+    and "let showsGroupSenderPrefix = isGroup\n            && chatsIsDark" in CHATS
+    and "memberText: isDark && isGroup ? \"\" : (chat.memberShort ?? \"\")" in CHATS
+    and "private func conversationGroupCountCopy(" in CHATS
+    and 'refined ? "\\(count) 位成员" : "\\(count)人星友连接"' in CHATS
     and "showsGroupSenderPrefix: showsGroupSenderPrefix" in CHATS
     and "showsSenderName: !sender.isEmpty" in DETAIL,
-    "group rows must use one normalized sender separator, a restrained "
-    "sender ink tier and compact long names while keeping one sender label "
-    "per message run",
+    "dark group rows keep the refined sender-prefix hierarchy while light "
+    "rows restore the 12/18 member count and badge layout",
 )
 require(
     'avatarPath.contains("/uploads/group-")' in GROUP_INFO

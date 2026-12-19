@@ -183,10 +183,16 @@ require(
     "static let avatarSize = NativeChatRowMetrics.avatarSize" in CHATS
     and "static let avatarGap = NativeChatRowMetrics.avatarGap" in CHATS
     and "return max(baseRowHeight, textStack + rowVerticalPadding * 2)" in ROW
-    and "? NativeChatRowMetrics.titleEmphasisFont" in ROW
-    and ": NativeChatRowMetrics.titleFont" in ROW
+    and "let emphasisFont = configuration.isLight" in ROW
+    and "let regularFont = configuration.isLight" in ROW
+    and "titleLabel.font = configuration.showsOfficialMark\n"
+        "            ? emphasisFont\n"
+        "            : regularFont" in ROW
+    and "static var lightTitleFont: UIFont" in ROW
+    and "static var lightTitleEmphasisFont: UIFont" in ROW
     and "textStyle: .headline" in ROW,
-    "conversation rows must use the tighter avatar grid and one medium title weight",
+    "conversation rows must keep the tighter avatar grid while light rows "
+    "restore the 12/18 medium/semibold hierarchy",
 )
 require(
     "private enum OfficialRowVisual" in CHATS

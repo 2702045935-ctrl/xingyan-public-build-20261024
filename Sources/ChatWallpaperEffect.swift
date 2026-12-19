@@ -9,10 +9,12 @@ final class ChatWallpaperMemoryCache {
     static let shared = ChatWallpaperMemoryCache()
 
     private let cache = NSCache<NSString, UIImage>()
+    private let luminanceCache = NSCache<NSString, NSNumber>()
 
     private init() {
         cache.countLimit = 4
         cache.totalCostLimit = 64 * 1024 * 1024
+        luminanceCache.countLimit = 64
     }
 
     func get(_ path: String) -> UIImage? {
@@ -39,6 +41,92 @@ final class ChatWallpaperMemoryCache {
             forKey: ImageCacheKey.stablePath(path) as NSString,
             cost: pixels
         )
+    }
+
+    func luminance(for path: String) -> Double? {
+        guard !path.isEmpty else { return nil }
+        return luminanceCache.object(
+            forKey: ImageCacheKey.stablePath(path) as NSString
+        )?.doubleValue
+    }
+
+    func putLuminance(_ value: Double, for path: String) {
+        guard !path.isEmpty else { return }
+        luminanceCache.setObject(
+            NSNumber(value: value),
+            forKey: ImageCacheKey.stablePath(path) as NSString
+        )
+    }
+}
+
+/// Shared one-shot luminance sampling for wallpaper appearance and the
+/// picker preview. CIContext is reused and all rendering stays off the main
+/// thread; the result is only three tiny averages, never a live filter.
+enum ChatWallpaperTone {
+    private static let context = CIContext(options: [
+        .cacheIntermediates: false,
+        .workingColorSpace: NSNull()
+    ])
+
+    static func prefersDark(for luminance: Double) -> Bool {
+        let lightInkLuminance = 0.86
+        let darkInkLuminance = 0.018
+        let lightContrast = (lightInkLuminance + 0.05) / (luminance + 0.05)
+        let darkContrast = (luminance + 0.05) / (darkInkLuminance + 0.05)
+        return lightContrast > darkContrast
+    }
+
+    static func samples(
+        _ image: CGImage
+    ) -> (full: [Double], top: [Double], bottom: [Double])? {
+        let source = CIImage(cgImage: image)
+        let colorSpace = CGColorSpaceCreateDeviceRGB()
+
+        func sample(_ normalizedRect: CGRect) -> [Double]? {
+            let extent = source.extent
+            let sampleRect = CGRect(
+                x: extent.minX + normalizedRect.minX * extent.width,
+                y: extent.minY + normalizedRect.minY * extent.height,
+                width: normalizedRect.width * extent.width,
+                height: normalizedRect.height * extent.height
+            )
+            let output = source.applyingFilter("CIAreaAverage", parameters: [
+                kCIInputExtentKey: CIVector(cgRect: sampleRect)
+            ])
+            var pixel = [UInt8](repeating: 0, count: 4)
+            pixel.withUnsafeMutableBytes { raw in
+                guard let base = raw.baseAddress else { return }
+                context.render(
+                    output,
+                    toBitmap: base,
+                    rowBytes: 4,
+                    bounds: CGRect(x: 0, y: 0, width: 1, height: 1),
+                    format: .RGBA8,
+                    colorSpace: colorSpace
+                )
+            }
+            func linear(_ value: UInt8) -> Double {
+                let c = Double(value) / 255
+                return c <= 0.04045
+                    ? c / 12.92
+                    : pow((c + 0.055) / 1.055, 2.4)
+            }
+            let luminance = 0.2126 * linear(pixel[0])
+                + 0.7152 * linear(pixel[1])
+                + 0.0722 * linear(pixel[2])
+            return [
+                luminance,
+                Double(pixel[0]) / 255,
+                Double(pixel[1]) / 255,
+                Double(pixel[2]) / 255
+            ]
+        }
+
+        guard let full = sample(CGRect(x: 0, y: 0, width: 1, height: 1)),
+              let top = sample(CGRect(x: 0, y: 0.66, width: 1, height: 0.34)),
+              let bottom = sample(CGRect(x: 0, y: 0, width: 1, height: 0.34))
+        else { return nil }
+        return (full, top, bottom)
     }
 }
 

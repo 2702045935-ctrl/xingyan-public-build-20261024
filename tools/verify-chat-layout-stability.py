@@ -130,13 +130,15 @@ require(
     and "case .pat:" in BUBBLE
     and "systemLabel.frame = layout.systemFrame" in BUBBLE
     and "systemFrame: systemFrame" in BUBBLE
-    and "plain: false,\n                    wechatGroup: isGroup" in CHAT,
-    "pat and starlight rows must keep their label inside the visible bubble",
+    and "StarWhisperLine(" in CHAT
+    and "wechatGroup: isGroup" in CHAT,
+    "pat and starlight rows must keep their label in the visible text lane "
+    "without an outer bubble frame",
 )
 require(
     "private static func nativeSystemText(" in BUBBLE
     and "let attributed = nativeSystemText(" in BUBBLE
-    and "clearGlass ? .white : resolvedPatSurface" in BUBBLE
+    and "usesLightSystemInk: model.usesLightSystemInk" in BUBBLE
     and "([\"邀请\", \"加入了群聊\", \"加入\", \"已成为朋友\"" in BUBBLE
     and "([\"移出\", \"退出\", \"踢出\", \"撤回\"]," in BUBBLE
     and "([\"解散\", \"删除\", \"拉黑\", \"黑名单\"], .systemRed)" in BUBBLE

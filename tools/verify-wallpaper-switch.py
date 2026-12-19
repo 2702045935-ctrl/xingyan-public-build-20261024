@@ -4,6 +4,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+CELL = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(
+    encoding="utf-8"
+)
 INFO = (ROOT / "Sources" / "GroupInfoView.swift").read_text(encoding="utf-8")
 THEME = (ROOT / "Sources" / "ChatThemes.swift").read_text(encoding="utf-8")
 SCENE = (ROOT / "Sources" / "ChatWallpaperEffect.swift").read_text(encoding="utf-8")
@@ -47,9 +50,59 @@ require(
     and "Color.black.opacity(darkVeil)" in CHAT
     and "Color.white.opacity(lightVeil)" in CHAT
     and "case .auto, .original:\n                Color.clear" in CHAT,
-    "wallpaper effects must follow the user's light/dark choice and keep a "
-    "static readability veil only for explicit blur effects while original "
-    "wallpapers stay unfiltered",
+    "wallpaper effects must keep a static readability veil only for explicit "
+    "blur effects while original wallpapers stay unfiltered",
+)
+require(
+    "private var scheme: ColorScheme {\n"
+    "        wallpaperAppearanceScheme ?? systemScheme\n"
+    "    }" in CHAT
+    and "private var wallpaperAppearanceScheme: ColorScheme?" in CHAT
+    and "case .blackBlur:\n            return .dark" in CHAT
+    and "case .whiteBlur:\n            return .light" in CHAT
+    and 'case "solid:white":\n            return .light' in CHAT
+    and 'case "solid:black":\n            return .dark' in CHAT
+    and "backgroundLuminancePath == path" in CHAT
+    and "ChatWallpaperMemoryCache.shared.luminance(for: path)" in CHAT
+    and "return Self.prefersLightInk(for: luminance) ? .dark : .light" in CHAT
+    and "private var senderNameUsesLightInk: Bool {\n"
+        "        scheme == .dark\n    }" in CHAT
+    and "private var composerUsesLightInk: Bool {\n"
+        "        scheme == .dark\n    }" in CHAT
+    and "private var topBarUsesLightInk: Bool {\n"
+        "        scheme == .dark\n    }" in CHAT
+    and "backgroundLuminancePath = path" in CHAT,
+    "a custom wallpaper must automatically select one complete light or dark "
+    "chat appearance from its sampled luminance; solid tones stay fixed and "
+    "the default wallpaper alone continues to follow the system",
+)
+require(
+    "enum ChatWallpaperTone" in SCENE
+    and "static func samples(" in SCENE
+    and "func luminance(for path: String) -> Double?" in SCENE
+    and "func putLuminance(_ value: Double, for path: String)" in SCENE
+    and "cacheWallpaperLuminance(image, path: path)" in BACKGROUND
+    and "ChatWallpaperMemoryCache.shared.putLuminance(" in BACKGROUND
+    and "private var previewAppearanceScheme: ColorScheme" in BACKGROUND
+    and "ChatWallpaperTone.prefersDark(for: luminance)" in BACKGROUND
+    and ".environment(\\.colorScheme, appearance)" in BACKGROUND,
+    "selected wallpapers must pre-sample their tone off the main thread so "
+    "the picker preview and first chat frame already open in the correct "
+    "appearance",
+)
+require(
+    "var usesLightSystemInk = false" in CELL
+    and "let systemLight = !clearGlass && model.usesLightSystemInk" in CELL
+    and "timeLabel.textColor = adaptiveSecondary" in CELL
+    and "asrLabel.backgroundColor = clearGlass" in CELL
+    and "senderNameUsesLightInk ? \"system-light\" : \"system-dark\"" in CHAT
+    and "model.usesLightSystemInk = senderNameUsesLightInk" in CHAT
+    and "private var systemPrimaryInk: Color" in CHAT
+    and "private var systemSurface: Color" in CHAT
+    and ".foregroundColor(systemPrimaryInk.opacity(0.92))" in CHAT,
+    "every wallpaper-level chat label must follow the sampled backdrop "
+    "luminance in both native and SwiftUI rows, including timestamps, "
+    "sender names, receipts, transcription and system notices",
 )
 require(
     "self == .auto ? .original : self" in BACKGROUND

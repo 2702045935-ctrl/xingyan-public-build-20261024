@@ -121,28 +121,46 @@ require(
     and "font(titleFontSize, weight: .regular, textStyle: .headline)" in ROW
     and "static var titleEmphasisFont: UIFont" in ROW
     and "font(titleFontSize, weight: .medium, textStyle: .headline)" in ROW
-    and "titleLabel.font = configuration.showsOfficialMark\n            ? NativeChatRowMetrics.titleEmphasisFont\n            : NativeChatRowMetrics.titleFont"
+    and "static var lightTitleFont: UIFont {\n"
+        "        font(titleFontSize, weight: .medium, textStyle: .headline)"
+    in ROW
+    and "static var lightTitleEmphasisFont: UIFont {\n"
+        "        font(titleFontSize, weight: .semibold, textStyle: .headline)"
+    in ROW
+    and "let emphasisFont = configuration.isLight\n"
+        "            ? NativeChatRowMetrics.lightTitleEmphasisFont\n"
+        "            : NativeChatRowMetrics.titleEmphasisFont" in ROW
+    and "let regularFont = configuration.isLight\n"
+        "            ? NativeChatRowMetrics.lightTitleFont\n"
+        "            : NativeChatRowMetrics.titleFont" in ROW
+    and "titleLabel.font = configuration.showsOfficialMark\n"
+        "            ? emphasisFont\n"
+        "            : regularFont"
     in ROW
     and "titleLabel.layer.shadowOpacity = 0" in ROW
     and ".kern: -0.16" not in ROW
     and "titleLabel.allowsDefaultTighteningForTruncation = false" in ROW
+    and "titleLabel.allowsDefaultTighteningForTruncation = configuration.isLight" in ROW
+    and "previewLabel.allowsDefaultTighteningForTruncation = configuration.isLight" in ROW
     and "UIColor(hex: 0xF1F2F4)" in CHATS,
-    "conversation typography must use native system tracking without fake "
-    "shadows or truncation tightening; ordinary names stay regular while "
-    "official names keep medium emphasis",
+    "light conversation rows must retain the 12/18 medium/semibold optical "
+    "hierarchy and default tightening while dark rows keep their lighter "
+    "lunar typography",
 )
 require(
     "isDark ? UIColor(hex: 0x61656C) : .tertiaryLabel" in CHATS,
     "dark conversation timestamps must use the softer secondary tone",
 )
 require(
-    "NativeChatRowMetrics.swiftFont(\n                                NativeChatRowMetrics.titleFontSize,\n                                weight: .medium,\n                                textStyle: .headline\n                            )" in CHATS
+    "weight: chatsIsDark ? .medium : .semibold" in CHATS
+    and "weight: chatsIsDark ? .regular : .medium" in CHATS
     and "chatsIsDark ? Color(hex: 0xFAFAFC) : ChatListVisual.ink" in CHATS
-    and "chatsIsDark ? 0.28 : 0.055" in CHATS,
-    "official conversation names must share the dark optical treatment",
+    and "chatsIsDark ? 0.28 : 0" in CHATS,
+    "light and dark conversation rows must keep separate title depth without "
+    "changing the light baseline into a shadowed hierarchy",
 )
 require(
-    "configuration.showsOfficialMark\n            ? NativeChatRowMetrics.titleEmphasisFont"
+    "configuration.showsOfficialMark\n            ? emphasisFont\n            : regularFont"
     in ROW,
     "native official account names must use the stronger official weight",
 )

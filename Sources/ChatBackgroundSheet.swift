@@ -227,6 +227,7 @@ struct ChatBackgroundSheet: View {
 
     @State private var picking = false
     @State private var busy = false
+    @State private var previewToneRevision = 0
     @State private var composingImage: UIImage?
     @State private var composingSource: UIImage?
     @State private var showingComposer = false
@@ -335,7 +336,7 @@ struct ChatBackgroundSheet: View {
             } header: {
                 Text(Tr("纯色"))
             } footer: {
-                Text(Tr("纯色壁纸始终可用，并会跟随深浅模式使用相应层级。"))
+                Text(Tr("白色壁纸使用浅色聊天界面，黑色壁纸使用深色聊天界面。"))
             }
 
             Section {
@@ -359,7 +360,7 @@ struct ChatBackgroundSheet: View {
             } header: {
                 Text(Tr("显示效果"))
             } footer: {
-                Text(Tr("“自动”会保留原图，由聊天控件自适应对比。"))
+                Text(Tr("“自动”和“原景”会根据壁纸明暗自动切换整套聊天深浅。"))
             }
 
             if busy {
@@ -665,10 +666,11 @@ struct ChatBackgroundSheet: View {
 
     @ViewBuilder
     private func wallpaperArtwork(path: String,
-                                  effect: ChatBackgroundEffect) -> some View {
+                                  effect: ChatBackgroundEffect,
+                                  dark: Bool? = nil) -> some View {
         if let solid = renderedChatBackgroundSolidColor(
             path,
-            dark: scheme == .dark
+            dark: dark ?? (scheme == .dark)
         ) {
             solid
         } else if !path.isEmpty {
@@ -1235,16 +1237,53 @@ struct ChatBackgroundSheet: View {
         .buttonStyle(.plain)
     }
 
-    private var backgroundPreview: some View {
+    private var resolvedPreviewPath: String {
         let currentPath = current == "auto"
             ? (inChat ? effectiveGlobalChatBackground(app.me?.chatBackground) : "auto")
             : current
-        let path = currentPath == "auto"
+        return currentPath == "auto"
             ? effectiveDefaultChatBackground(app.defaultChatBackground)
             : normalizedChatBackground(currentPath)
-        let effect = selectedEffect.resolved(for: scheme)
+    }
+
+    private var previewAppearanceScheme: ColorScheme {
+        _ = previewToneRevision
+        switch selectedEffect {
+        case .blackBlur:
+            return .dark
+        case .whiteBlur:
+            return .light
+        case .auto, .original:
+            break
+        }
+        let path = resolvedPreviewPath
+        switch path {
+        case "solid:white":
+            return .light
+        case "solid:black":
+            return .dark
+        default:
+            break
+        }
+        guard !path.isEmpty,
+              let luminance = ChatWallpaperMemoryCache.shared.luminance(
+                for: path
+              ) else {
+            return scheme
+        }
+        return ChatWallpaperTone.prefersDark(for: luminance) ? .dark : .light
+    }
+
+    private var backgroundPreview: some View {
+        let path = resolvedPreviewPath
+        let appearance = previewAppearanceScheme
+        let effect = selectedEffect.resolved(for: appearance)
         return ZStack {
-            wallpaperArtwork(path: path, effect: effect)
+            wallpaperArtwork(
+                path: path,
+                effect: effect,
+                dark: appearance == .dark
+            )
 
             LinearGradient(
                 colors: [
@@ -1290,6 +1329,7 @@ struct ChatBackgroundSheet: View {
             }
             .padding(12)
         }
+        .environment(\.colorScheme, appearance)
         .frame(width: 184, height: 304)
         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         .overlay {
@@ -1297,7 +1337,7 @@ struct ChatBackgroundSheet: View {
                 .stroke(Color.primary.opacity(0.10), lineWidth: 0.7)
         }
         .shadow(
-            color: Color.black.opacity(scheme == .dark ? 0.24 : 0.07),
+            color: Color.black.opacity(appearance == .dark ? 0.24 : 0.07),
             radius: 8,
             y: 3
         )
@@ -1480,12 +1520,28 @@ struct ChatBackgroundSheet: View {
         app.me = me
     }
 
+    private func cacheWallpaperLuminance(_ image: UIImage, path: String) {
+        guard let cgImage = image.cgImage else { return }
+        Task { @MainActor in
+            let luminance = await Task.detached(priority: .utility) {
+                ChatWallpaperTone.samples(cgImage)?.full[0]
+            }.value
+            guard let luminance else { return }
+            ChatWallpaperMemoryCache.shared.putLuminance(
+                luminance,
+                for: path
+            )
+            previewToneRevision &+= 1
+        }
+    }
+
     private func primeBackgroundCache(path: String, cacheKey: String = "", image: UIImage? = nil) {
         guard !path.isEmpty, path != "auto" else { return }
         guard chatBackgroundSolidColor(path) == nil else { return }
         if let image = image {
             ImageStore.shared.put(path, image)
             ChatWallpaperMemoryCache.shared.put(path, image)
+            cacheWallpaperLuminance(image, path: path)
             Task.detached(priority: .utility) {
                 // Wallpaper is already rendered at the user's crop and native
                 // ceiling by WallpaperCropView. Keep that exact pixel result
@@ -1508,6 +1564,7 @@ struct ChatBackgroundSheet: View {
         if let cached = ImageStore.shared.get(cacheKey) {
             ImageStore.shared.put(path, cached)
             ChatWallpaperMemoryCache.shared.put(path, cached)
+            cacheWallpaperLuminance(cached, path: path)
             return
         }
         Task.detached(priority: .utility) {
@@ -1515,6 +1572,13 @@ struct ChatBackgroundSheet: View {
                 let image = RemoteImage.downsampled(data, maxSide: chatWallpaperDecodeSide()) {
                 ImageStore.shared.put(path, image)
                 ChatWallpaperMemoryCache.shared.put(path, image)
+                if let cgImage = image.cgImage,
+                   let luminance = ChatWallpaperTone.samples(cgImage)?.full[0] {
+                    ChatWallpaperMemoryCache.shared.putLuminance(
+                        luminance,
+                        for: path
+                    )
+                }
                 ImageStore.shared.diskWrite(path, data)
             }
         }

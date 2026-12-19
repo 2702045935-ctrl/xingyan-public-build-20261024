@@ -97,12 +97,19 @@ require(
     and "static var titleFont: UIFont" in NATIVE
     and "font(titleFontSize, weight: .regular, textStyle: .headline)" in NATIVE
     and "font(titleFontSize, weight: .medium, textStyle: .headline)" in NATIVE
+    and "static var lightTitleFont: UIFont" in NATIVE
+    and "static var lightTitleEmphasisFont: UIFont" in NATIVE
+    and "font(titleFontSize, weight: .semibold, textStyle: .headline)" in NATIVE
+    and "let emphasisFont = configuration.isLight" in NATIVE
+    and "let regularFont = configuration.isLight" in NATIVE
     and "titleLabel.layer.shadowOpacity = 0" in NATIVE
     and "titleLabel.layer.shadowRadius = 0" in NATIVE
     and ".kern: -0.16" not in NATIVE
     and ".kern: -0.06" not in NATIVE
     and "titleLabel.allowsDefaultTighteningForTruncation = false" in NATIVE
     and "previewLabel.allowsDefaultTighteningForTruncation = false" in NATIVE
+    and "titleLabel.allowsDefaultTighteningForTruncation = configuration.isLight" in NATIVE
+    and "previewLabel.allowsDefaultTighteningForTruncation = configuration.isLight" in NATIVE
     and "static var previewFont: UIFont" in NATIVE
     and "font(previewFontSize, weight: .regular, textStyle: .body)" in NATIVE
     and "static var timeFont: UIFont" in NATIVE

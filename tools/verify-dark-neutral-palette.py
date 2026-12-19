@@ -101,11 +101,14 @@ require(
     and "backgroundColor = UIColor(C.momentsBg)" in MOMENT_ROW
     and "contentView.backgroundColor = UIColor(C.momentsBg)" in MOMENT_ROW
     and "momentsBackground.ignoresSafeArea()" in DISCOVER
-    and ".background(momentsBackground.ignoresSafeArea(edges: .horizontal))"
+    and "(isNearbyIslandFeed ? Color.clear : momentsBackground)"
+        "\n                .ignoresSafeArea(edges: .horizontal)" in DISCOVER
+    and "if isNearbyIslandFeed {\n                NearbyIslandBackdrop"
     in DISCOVER
     and "ScrollActiveGlassMask(base: momentsBackground" in DISCOVER,
-    "the moments canvas, feed and scroll mask must share the deeper "
-    "#151517 dark surface",
+    "the standard moments canvas, feed and scroll mask must share the "
+    "deeper #151517 dark surface while the explicit nearby island scope "
+    "uses its own ocean scene",
 )
 require(
     ".background(C.pageBg.ignoresSafeArea())" in MAIN_TAB

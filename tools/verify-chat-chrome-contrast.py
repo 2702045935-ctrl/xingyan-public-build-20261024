@@ -64,8 +64,12 @@ require(
     "the chat header must use native control fills and the Messages-style top rail",
 )
 require(
-    CHAT.count("if !path.isEmpty { return true }") >= 2,
-    "unsampled custom wallpapers must default to light chrome instead of system light ink",
+    "private var wallpaperAppearanceScheme: ColorScheme?" in CHAT
+    and "return Self.prefersLightInk(for: luminance) ? .dark : .light" in CHAT
+    and "private var composerUsesLightInk: Bool {\n        scheme == .dark\n    }" in CHAT
+    and "private var topBarUsesLightInk: Bool {\n        scheme == .dark\n    }" in CHAT,
+    "one sampled wallpaper appearance must drive the whole chat chrome so "
+    "the top rail, bubbles, system ink and composer never split themes",
 )
 require(
     "private struct ChatHeaderGlassGroup" in CHAT
@@ -78,8 +82,7 @@ require(
     "chat header must restore the original back, title, call and menu controls",
 )
 require(
-    "Self.prefersLightInk(for: backgroundBottomLuminance)" in CHAT
-    and "? Color.white.opacity(0.88)\n            : Color(hex: 0x343A3E)" in CHAT
+    "? Color.white.opacity(0.88)\n            : Color(hex: 0x343A3E)" in CHAT
     and "NativeMediaGlassSurface(" in CHAT
     and "struct ChatEmojiPanelMaterial" in PANELS
     and "clear: true" in PANELS
@@ -121,9 +124,15 @@ require(
 require(
     "static let timeInk = Color.dyn(0x62666D, 0xAEAEB2)" in CHAT
     and CELL.count("UIColor(ChatTheme.secondary)") >= 8
+    and "let systemLight = !clearGlass && model.usesLightSystemInk" in CELL
+    and "timeLabel.textColor = adaptiveSecondary" in CELL
     and "timeLabel.textColor = clearGlass\n"
         "            ? UIColor(hex: 0x0A0B0C).withAlphaComponent(0.52)\n"
-        "            : UIColor(ChatTheme.secondary)" in CELL
+        "            : (dark\n"
+        "                ? UIColor.white.withAlphaComponent(0.78)\n"
+        "                : UIColor(hex: 0x60666D))" in CELL
+    and "let materialDark = ChatTheme.usesClearGlass" in CELL
+    and "model?.usesLightSystemInk" in CELL
     and "secondaryLabel" not in CELL
     and "tertiaryLabel" not in CELL,
     "chat timestamps, delivery states, sender names and secondary card copy "

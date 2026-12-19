@@ -66,6 +66,14 @@ require(
     "navigation-backed pages must defer edge-back to UIKit's native pop gesture",
 )
 require(
+    "including: (\n"
+    "                        focused || panel != .none\n"
+    "                    ) ? .all : .none" in CHAT_DETAIL
+    and "guard focused || panel != .none else { return }" in CHAT_DETAIL,
+    "chat detail drag-to-dismiss must stay out of the gesture arena while "
+    "no keyboard or panel is open so the native left-edge pop remains live",
+)
+require(
     "deadline: .now() + 0.22" in SEARCH
     and "deadline: .now() + 0.12" not in CONTACTS
     and CONTACTS.count("await Task.yield()") >= 2
