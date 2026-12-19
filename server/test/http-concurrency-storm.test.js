@@ -54,9 +54,10 @@ const MAX_STORM_SOCKETS = Math.max(
 );
 const HTTP_AGENT = new http.Agent({
   keepAlive: true,
-  /* Retire idle sockets before the isolated server's 60s keep-alive expiry.
-     Long moment storms otherwise race client reuse against the server close. */
-  timeout: 30000,
+  /* The isolated Node server uses its 5s keep-alive expiry. Retire idle
+     sockets just before that boundary so the storm never reuses a socket the
+     server is already closing. */
+  timeout: 4000,
   maxSockets: MAX_STORM_SOCKETS,
   maxFreeSockets: MAX_STORM_SOCKETS,
   scheduling: 'lifo'
