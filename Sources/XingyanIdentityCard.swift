@@ -72,6 +72,7 @@ struct XingyanIdentityCompactCard: View {
     let avatar: String
     var footer: String = Tr("查看名片")
     var showsFooter = true
+    var ambientGlow = true
 
     @Environment(\.colorScheme) private var scheme
 
@@ -200,21 +201,23 @@ struct XingyanIdentityCompactCard: View {
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
-                RadialGradient(
-                    colors: [
-                        XingyanIdentityVisual.accent.opacity(
-                            scheme == .dark ? 0.14 : 0.09
-                        ),
-                        .clear
-                    ],
-                    center: .topTrailing,
-                    startRadius: 4,
-                    endRadius: 180
-                )
-                .clipShape(RoundedRectangle(
-                    cornerRadius: XingyanIdentityVisual.radius,
-                    style: .continuous
-                ))
+                if ambientGlow {
+                    RadialGradient(
+                        colors: [
+                            XingyanIdentityVisual.accent.opacity(
+                                scheme == .dark ? 0.14 : 0.09
+                            ),
+                            .clear
+                        ],
+                        center: .topTrailing,
+                        startRadius: 4,
+                        endRadius: 180
+                    )
+                    .clipShape(RoundedRectangle(
+                        cornerRadius: XingyanIdentityVisual.radius,
+                        style: .continuous
+                    ))
+                }
             }
         }
         .overlay {

@@ -168,7 +168,6 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private let cardFooterLabel = UILabel()
     private let cardFooterAction = UILabel()
     private let cardFooterChevron = UIImageView()
-    private var cardGlowLayer: CAGradientLayer?
     private let titleLabel = UILabel()
     private let chatRecordMetaLabel = UILabel()
     private let bodyLabel = UILabel()
@@ -1678,18 +1677,6 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         }
     }
 
-    private func userCardGlowLayer() -> CAGradientLayer {
-        if let cardGlowLayer { return cardGlowLayer }
-        let glow = CAGradientLayer()
-        glow.startPoint = CGPoint(x: 0, y: 0)
-        glow.endPoint = CGPoint(x: 1, y: 1)
-        glow.cornerCurve = .continuous
-        glow.isHidden = true
-        bubbleView.layer.insertSublayer(glow, above: bubbleLayer)
-        cardGlowLayer = glow
-        return glow
-    }
-
     private func applyTimeMaterial(dark inputDark: Bool) {
         let clearGlass = ChatTheme.usesClearGlass
         let dark = clearGlass ? false : inputDark
@@ -1836,25 +1823,6 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             cornerRadius: min(radius, bubbleView.bounds.height / 2)
         )
         bubbleLayer.path = path.cgPath
-        if model.isUserCard {
-            let glow = userCardGlowLayer()
-            glow.frame = bubbleView.bounds
-            glow.cornerRadius = min(
-                radius,
-                bubbleView.bounds.height / 2
-            )
-            glow.cornerCurve = .continuous
-            glow.isHidden = false
-            let accent = UIColor(XingyanIdentityVisual.accent)
-            glow.colors = [
-                accent.withAlphaComponent(dark ? 0.18 : 0.10).cgColor,
-                UIColor.clear.cgColor,
-                UIColor.white
-                    .withAlphaComponent(dark ? 0.045 : 0.26).cgColor
-            ]
-        } else {
-            cardGlowLayer?.isHidden = true
-        }
         if glassActive {
             bubbleGlassView.frame = bubbleView.bounds
             bubbleGlassView.layer.cornerRadius = min(

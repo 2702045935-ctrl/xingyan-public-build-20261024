@@ -108,7 +108,8 @@ struct UserCardBubble: View {
         XingyanIdentityCompactCard(
             name: info.name,
             username: info.username,
-            avatar: info.avatar
+            avatar: info.avatar,
+            ambientGlow: false
         )
     }
 }

@@ -50,19 +50,23 @@ require(
     "private enum NativeUserCardMetrics" in NATIVE
     and "var isUserCard = false" in NATIVE
     and "var cardAvatarPath = \"\"" in NATIVE
-    and "private var cardGlowLayer: CAGradientLayer?" in NATIVE
+    and "cardGlowLayer" not in NATIVE
+    and "userCardGlowLayer" not in NATIVE
     and "NativeUserCardMetrics.avatarSide" in NATIVE
     and "NativeUserCardMetrics.height" in NATIVE
     and "loadImage(avatarPath)" in NATIVE
     and "model.isUserCard = true" in CHAT_DETAIL
     and "model.cardAvatarPath = rawAvatar.isEmpty" in CHAT_DETAIL
     and '"avatar": user.avatarPath' in SHARE,
-    "the actual sent message card must render the contact avatar, handle, "
-    "footer and light-effect card surface instead of the generic icon row",
+    "the actual sent message card must render the contact avatar, handle and "
+    "footer on a clean card surface without ambient glow",
 )
 require(
     "XingyanIdentityCompactCard(" in CHAT
     and "XingyanIdentityCompactCard(" in SHARE
+    and "ambientGlow: false" in CHAT
+    and "var ambientGlow = true" in VISUAL
+    and "if ambientGlow {\n                    RadialGradient(" in VISUAL
     and "private var cardSurface" in PROFILE
     and "private var header" in PROFILE
     and "XingyanIdentityVisual.chipFill" in PROFILE,
