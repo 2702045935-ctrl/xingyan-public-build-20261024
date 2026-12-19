@@ -7210,7 +7210,7 @@ struct ChatDetailView: View {
            latest.senderId != myId {
             return false
         }
-        Date() >= max(followOwnSendUntil, initialOpenQuietUntil)
+        return Date() >= max(followOwnSendUntil, initialOpenQuietUntil)
     }
 
     private var atBottomNow: Bool {
