@@ -1323,9 +1323,7 @@ struct ChatsView: View {
             : chatsRule.opacity(0.50)
     }
     private var chatsSearchFill: Color {
-        chatsIsDark
-            ? C.searchBg
-            : ChatListVisual.whatsAppWhiteRow
+        chatsRowFill
     }
     private var chatsSearchBorder: Color {
         chatsIsDark

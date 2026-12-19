@@ -40,8 +40,8 @@ require(
     "chatsIsDark ? Color(hex: 0x17181D) : chatsTopFill" in CHATS
     and "base: chatsChromeFill" in CHATS
     and "private var chatsHeaderBackdrop: some View" in CHATS
-    and "chatsIsDark\n            ? C.searchBg" in CHATS
-    and "? C.searchBg\n            : ChatListVisual.whatsAppWhiteRow" in CHATS
+    and "private var chatsSearchFill: Color {\n        chatsRowFill\n    }"
+    in CHATS
     and "? UIColor(hex: isDark ? 0x42D98B : 0x1F8F5F)" in CHATS
     and "isDark ? UIColor(hex: 0x9EA1A8) : UIColor(hex: 0x8E8E93)" in CHATS
     and "let timeColor = isDark ? UIColor(hex: 0x61656C) : .tertiaryLabel" in CHATS,

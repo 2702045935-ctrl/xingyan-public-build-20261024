@@ -36,7 +36,7 @@ require(
     and ".background(chatsRowFill.ignoresSafeArea())" in CHATS
     and ".background(chatsRowFill)\n        .accessibilityElement(children: .combine)" in CHATS
     and "private var chatsRowFill: Color" in CHATS
-    and "private var chatsSearchFill: Color {\n        chatsIsDark\n            ? C.searchBg\n            : ChatListVisual.whatsAppWhiteRow"
+    and "private var chatsSearchFill: Color {\n        chatsRowFill\n    }"
     in CHATS
     and "private var chatsRowFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x1B1C20)\n            : ChatListVisual.whatsAppWhiteRow" in CHATS
     and "let rowBg = isDark\n            ? UIColor(hex: 0x1B1C20)\n            : UIColor(hex: 0xFFFFFF)" in CHATS
@@ -83,13 +83,13 @@ require(
     "reused native rows must clear old text and render on an opaque surface",
 )
 require(
-    "chatsIsDark\n            ? C.searchBg" in CHATS
-    and "? C.searchBg\n            : ChatListVisual.whatsAppWhiteRow" in CHATS
+    "private var chatsSearchFill: Color {\n        chatsRowFill\n    }"
+    in CHATS
     and "chatsIsDark ? Color(hex: 0x8E8E93) : Color(hex: 0x667781)" in CHATS
     and "chatsIsDark\n            ? C.hairline.opacity(0.38)\n"
         "            : ChatListVisual.whatsAppWhiteDivider.opacity(0.72)" in CHATS
     and "0x121212" not in CHATS
-    and "darkSearchFill" not in CHATS
+    and "C.searchBg" not in CHATS
     and ".stroke(chatsSearchBorder, lineWidth: 0.5)" in CHATS,
     "dark search must share the exact conversation-row surface",
 )

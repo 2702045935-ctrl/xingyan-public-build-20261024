@@ -129,7 +129,7 @@ require(
     and "active: chatTopScrolled > 0" in CHATS
     and "messagesStyle: true" in CHATS
     and "matchesBaseSurface: true" in CHATS
-    and "private var chatsSearchFill: Color {\n        chatsIsDark\n            ? C.searchBg\n            : ChatListVisual.whatsAppWhiteRow"
+    and "private var chatsSearchFill: Color {\n        chatsRowFill\n    }"
     in CHATS,
     "root tab pages must share the same app canvas without changing the native tab bar",
 )
