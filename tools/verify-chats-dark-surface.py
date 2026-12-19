@@ -121,15 +121,14 @@ require(
     "the unread empty state must use the production all-clear hierarchy",
 )
 require(
-    "isDark ? UIColor(hex: 0x9EA1A8) : UIColor(hex: 0x667781)" in CHATS
-    and "let timeColor = isDark\n"
-        "            ? UIColor(hex: 0x61656C)\n"
-        "            : UIColor(hex: 0x8696A0)" in CHATS
-    and "static let conversationPreviewInk = Color.dyn(0x667781, 0x9C9CA1)" in CHATS
-    and "static let timeInk = Color.dyn(0x8696A0, 0x4D4D50)" in CHATS
+    "isDark ? UIColor(hex: 0x9EA1A8) : UIColor(hex: 0x8E8E93)" in CHATS
+    and "let timeColor = isDark ? UIColor(hex: 0x61656C) : .tertiaryLabel" in CHATS
+    and "static let conversationPreviewInk = Color.dyn(0x8E8E93, 0x9C9CA1)" in CHATS
+    and "static let timeInk = Color.dyn(0xC7C7CC, 0x4D4D50)" in CHATS
     and "let titleColor: UIColor = isDark\n            ? UIColor(hex: 0xF1F2F4)\n            : UIColor(hex: 0x111B21)"
     in CHATS,
-    "chat-list title, preview and time must use the WhatsApp white hierarchy",
+    "chat-list title keeps WhatsApp ink while preview and time restore the "
+    "Apple Messages hierarchy",
 )
 require(
     0xF2F2F4 > 0x9C9CA1 > 0x4D4D50 > 0,
@@ -140,7 +139,7 @@ require(
     "lunar conversation rows must preserve the three-level text hierarchy",
 )
 require(
-    0x111B21 < 0x667781 < 0x8696A0,
+    0x111B21 < 0x8E8E93 < 0xC7C7CC,
     "light title, preview and time must remain strictly ordered with time weakest",
 )
 
@@ -165,8 +164,8 @@ def contrast(foreground: int, background: int) -> float:
 
 
 require(
-    contrast(0x111B21, 0xFFFFFF) > contrast(0x667781, 0xFFFFFF) * 2
-    and contrast(0x667781, 0xFFFFFF) > contrast(0x8696A0, 0xFFFFFF) * 1.12,
+    contrast(0x111B21, 0xFFFFFF) > contrast(0x8E8E93, 0xFFFFFF) * 2
+    and contrast(0x8E8E93, 0xFFFFFF) > contrast(0xC7C7CC, 0xFFFFFF) * 1.25,
     "light conversation text must keep a measured three-level contrast "
     "hierarchy on WhatsApp white",
 )

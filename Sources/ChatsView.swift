@@ -43,10 +43,10 @@ private enum ChatListVisual {
     static let ink = Color.dyn(0x111B21, 0xF2F2F4)
     static let iconInk = Color.dyn(0x54656F, 0xAEAEB2)
     static let utilityIconInk = Color.dyn(0x667781, 0x8E8E93)
-    static let previewInk = Color.dyn(0x667781, 0x9C9CA1)
-    static let conversationPreviewInk = Color.dyn(0x667781, 0x9C9CA1)
+    static let previewInk = Color.dyn(0x8E8E93, 0x9C9CA1)
+    static let conversationPreviewInk = Color.dyn(0x8E8E93, 0x9C9CA1)
     static let previewAccentInk = Color.dyn(0xFA5151, 0xFA5151)
-    static let timeInk = Color.dyn(0x8696A0, 0x4D4D50)
+    static let timeInk = Color.dyn(0xC7C7CC, 0x4D4D50)
     static let rule = Color(UIColor { trait in
         trait.userInterfaceStyle == .dark
             ? UIColor(hex: 0x202022)
@@ -3384,14 +3384,12 @@ struct ChatsView: View {
             : UIColor(hex: 0x111B21)
         let previewColor = showsMusicPreview
             ? UIColor(hex: isDark ? 0x42D98B : 0x1F8F5F)
-            : (isDark ? UIColor(hex: 0x9EA1A8) : UIColor(hex: 0x667781))
+            : (isDark ? UIColor(hex: 0x9EA1A8) : UIColor(hex: 0x8E8E93))
         let memberColor = nativePeerColor(chat.memberColor)
         let rowBg = isDark
             ? UIColor(hex: 0x1B1C20)
             : UIColor(hex: 0xFFFFFF)
-        let timeColor = isDark
-            ? UIColor(hex: 0x61656C)
-            : UIColor(hex: 0x8696A0)
+        let timeColor = isDark ? UIColor(hex: 0x61656C) : .tertiaryLabel
         return NativeChatRowConfiguration(
             title: displayTitle,
             titleColor: titleColor,
