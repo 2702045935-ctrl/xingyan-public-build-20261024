@@ -22,7 +22,7 @@ final class ComposerTextView: UITextView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        if bounds.height > 1, bounds.width > 1 {
+        if bounds.height > 1, bounds.width > 20 {
             layoutManager.ensureLayout(for: textContainer)
             let used = ceil(layoutManager.usedRect(for: textContainer).height)
             // Keep the insertion point on the same baseline as the placeholder
@@ -74,23 +74,27 @@ final class ComposerTapBounceController: ObservableObject {
     func pulse(reduceMotion: Bool) {
         resetTask?.cancel()
         guard !reduceMotion else {
-            scale = 1
+            if scale != 1 { scale = 1 }
             return
         }
-        withAnimation(.easeOut(duration: 0.045)) {
-            scale = 0.935
+        if abs(scale - 0.935) > 0.001 {
+            withAnimation(.easeOut(duration: 0.045)) {
+                scale = 0.935
+            }
         }
         resetTask = Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: 45_000_000)
             guard !Task.isCancelled, let self else { return }
-            withAnimation(
-                .interactiveSpring(
-                    response: 0.42,
-                    dampingFraction: 0.28,
-                    blendDuration: 0.015
-                )
-            ) {
-                self.scale = 1
+            if self.scale != 1 {
+                withAnimation(
+                    .interactiveSpring(
+                        response: 0.42,
+                        dampingFraction: 0.28,
+                        blendDuration: 0.015
+                    )
+                ) {
+                    self.scale = 1
+                }
             }
         }
     }
@@ -616,8 +620,8 @@ struct ChatComposerTextField: UIViewRepresentable {
         )
         view.setContentHuggingPriority(.defaultLow, for: .horizontal)
         view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        bridge.attach(view) { value in
-            context.coordinator.parent.text = value
+        bridge.attach(view) { [weak coordinator = context.coordinator] value in
+            coordinator?.parent.text = value
         }
         view.onLayout = { [weak view, weak coordinator = context.coordinator] in
             guard let view, let coordinator else { return }
@@ -631,20 +635,24 @@ struct ChatComposerTextField: UIViewRepresentable {
 
     func updateUIView(_ view: ComposerTextView, context: Context) {
         context.coordinator.parent = self
-        view.onLayout = { [weak view, weak coordinator = context.coordinator] in
-            guard let view, let coordinator else { return }
-            coordinator.reportHeight(view)
+        if bridge.textView !== view {
+            bridge.attach(view) { [weak coordinator = context.coordinator] value in
+                coordinator?.parent.text = value
+            }
         }
-        view.onTapBounce = { [weak coordinator = context.coordinator] in
-            coordinator?.parent.onTapBounce()
+        let fontChanged = view.font != font
+        if fontChanged {
+            view.font = font
         }
-        bridge.attach(view) { value in
-            context.coordinator.parent.text = value
+        if view.tintColor != tintColor {
+            view.tintColor = tintColor
         }
-        view.font = font
-        view.tintColor = tintColor
-        view.textColor = textColor
+        let colorChanged = view.textColor != textColor
+        if colorChanged {
+            view.textColor = textColor
+        }
 
+        var textReplaced = false
         if view.text != text {
             let selected = view.selectedRange
             view.text = text
@@ -653,16 +661,20 @@ struct ChatComposerTextField: UIViewRepresentable {
             let rangeLength = min(selected.length, length - location)
             view.selectedRange = NSRange(location: location, length: rangeLength)
             bridge.rememberSelection(in: view)
+            textReplaced = true
         }
-        bridge.restoreSelection(in: view)
-        view.typingAttributes = composerTypingAttributes(
-            font: font,
-            color: textColor
-        )
+        if fontChanged || colorChanged || textReplaced {
+            view.typingAttributes = composerTypingAttributes(
+                font: font,
+                color: textColor
+            )
+        }
 
         context.coordinator.syncFirstResponder(view)
 
-        context.coordinator.reportHeight(view)
+        if fontChanged || textReplaced {
+            context.coordinator.reportHeight(view)
+        }
     }
 
     final class Coordinator: NSObject, UITextViewDelegate {

@@ -4138,16 +4138,17 @@ struct ChatDetailView: View {
                 .simultaneousGesture(
                     DragGesture(minimumDistance: 8)
                         .onChanged { _ in
+                            guard focused || panel != .none else { return }
                             guard !dismissDragActive else { return }
                             dismissDragActive = true
                             dismissTyping()
                             ScrollGate.shared.setScrolling(true)
                         }
                         .onEnded { _ in
+                            guard dismissDragActive else { return }
                             dismissDragActive = false
                             ScrollGate.shared.setScrolling(false)
-                        },
-                    including: (focused || panel != .none) ? .all : .none
+                        }
                 )
                 .zIndex(1)
 

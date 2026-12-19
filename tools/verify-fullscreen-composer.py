@@ -50,7 +50,10 @@ require(
 require(
     "fileprivate func restoreSelection(in view: UITextView)" in FIELD
     and "if count == 0, lastSelection.location > 0" in FIELD
-    and "bridge.restoreSelection(in: view)" in FIELD
+    and "if bridge.textView !== view" in FIELD
+    and "bridge.attach(view)" in FIELD
+    and "bridge.rememberSelection(in: view)" in FIELD
+    and "context.coordinator.syncFirstResponder(view)" in FIELD
     and "func scrollViewDidScroll(_ scrollView: UIScrollView)" in FIELD
     and "var onScroll: (() -> Void)? = nil" in FIELD,
     "compact and fullscreen editors must share one caret/selection state and "

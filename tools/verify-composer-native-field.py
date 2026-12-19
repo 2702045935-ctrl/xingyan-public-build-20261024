@@ -130,5 +130,17 @@ require(
     "the empty insertion point must share the placeholder baseline so the first "
     "character never jumps the caret",
 )
+require(
+    "bounds.height > 1, bounds.width > 20" in FIELD
+    and "if bridge.textView !== view" in FIELD
+    and "[weak coordinator = context.coordinator]" in FIELD
+    and "if fontChanged || colorChanged || textReplaced" in FIELD
+    and "if fontChanged || textReplaced" in FIELD
+    and "bridge.restoreSelection(in: view)" not in FIELD
+    and "if abs(scale - 0.935) > 0.001" in FIELD,
+    "focus updates must avoid rebinding closure graphs, fighting the caret "
+    "selection, resetting typing attributes or re-laying out unchanged text "
+    "on every tap, so the q-bounce cannot wedge UIKit's focus transaction",
+)
 
 print("composer-native-field: passed")
