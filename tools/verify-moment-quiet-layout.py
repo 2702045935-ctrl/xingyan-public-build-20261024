@@ -76,7 +76,7 @@ require(
     and "moreHeightConstraint = moreButton.heightAnchor.constraint(equalToConstant: 24)" in CARD
     and "moreHeightConstraint.constant = canManage ? 24 : 0" in CARD
     and "nameRow.addGestureRecognizer" not in CARD
-    and "let commentNameColor = MomentSemanticColor.authorNameUI" in CARD,
+    and "let commentNameColor = themedAuthorInk" in CARD,
     "all comments, all liker names, author actions and compact metadata must "
     "keep measured rhythm without truncation holes or gesture overlap",
 )

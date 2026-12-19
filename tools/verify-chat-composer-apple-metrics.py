@@ -24,18 +24,19 @@ require(
     and "static let headerControl: CGFloat = 44" in CHAT
     and "static let headerAvatar: CGFloat = 36" in CHAT
     and "static let floatingControl: CGFloat = 40" in CHAT
-    and "static let composerVisual: CGFloat = 36" in CHAT
+    and "static let composerVisual: CGFloat = 40" in CHAT
     and "private enum ChatComposerMetrics" in CHAT
     and "static let textFieldMinHeight: CGFloat = ChatChromeMetrics.composerVisual" in CHAT
-    and "static let controlSide: CGFloat = ChatChromeMetrics.composerVisual" in CHAT
-    and "static let plusControlSide: CGFloat = ChatChromeMetrics.composerVisual" in CHAT
+    and "static let controlSide: CGFloat = 36" in CHAT
+    and "static let plusControlSide: CGFloat = 36" in CHAT
     and "static let rowSpacing: CGFloat = 8" in CHAT
     and "static let innerHorizontalPadding: CGFloat = 4" in CHAT
     and "static let innerVerticalPadding: CGFloat = 0" in CHAT
     and "static let outerHorizontalPadding: CGFloat = 8" in CHAT
     and "static let outerVerticalPadding: CGFloat = 8" in CHAT,
     "chat controls must use one native scale: 44pt hit targets, a 36pt "
-    "header avatar and composer visuals, and 40pt floating navigation controls",
+    "header avatar, a 40pt Messages input capsule with 36pt circular "
+    "controls, and 40pt floating navigation controls",
 )
 require(
     "private struct FiveBarVoiceGlyph: View" in CHAT
@@ -112,7 +113,9 @@ require(
     and "ComposerTapBounceModifier(" in composer_body
     and "controller: composerTapBounce" in composer_body
     and "NativeComposerFrostedMaterial()" not in composer_body
-    and 'Image(systemName: "arrow.up")' in composer_body
+    and "XingyanSendButtonSurface(" in composer_body
+    and "Xingyan's own send mark" in FIELD
+    and "struct XingyanSendButtonSurface: View" in FIELD
     and "composerDockShape.stroke(" not in composer_body,
     "the composer must share the emoji panel's native glass without a second "
     "frosted material or custom edge stack",

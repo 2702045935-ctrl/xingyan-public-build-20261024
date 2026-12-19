@@ -2763,7 +2763,7 @@ private func stableMomentLikes(
     return friends + others
 }
 
-private enum NearbyIslandPalette {
+enum NearbyIslandPalette {
     static func skyTop(_ dark: Bool) -> Color {
         dark ? Color(hex: 0x061725) : Color(hex: 0xDDF6F1)
     }
@@ -2814,6 +2814,33 @@ private enum NearbyIslandPalette {
     }
     static func cardBottom(_ dark: Bool) -> Color {
         dark ? Color(hex: 0x041D2A) : Color(hex: 0x073D50)
+    }
+    static func feedSurface(_ dark: Bool) -> Color {
+        dark ? Color(hex: 0x06232F) : Color(hex: 0xF2FBF8)
+    }
+    static func socialSurface(_ dark: Bool) -> Color {
+        dark ? Color(hex: 0x0A3441) : Color(hex: 0xE1F3EF)
+    }
+    static func divider(_ dark: Bool) -> Color {
+        dark ? Color(hex: 0x1B4A55) : Color(hex: 0xB8D9D2)
+    }
+    static func primaryInk(_ dark: Bool) -> Color {
+        dark ? Color(hex: 0xF2FBF8) : Color(hex: 0x0B2D34)
+    }
+    static func secondaryInk(_ dark: Bool) -> Color {
+        dark ? Color(hex: 0xA7CDCC) : Color(hex: 0x4F7778)
+    }
+    static func commentTop(_ dark: Bool) -> Color {
+        dark ? Color(hex: 0x061B28) : Color(hex: 0xE4F8F3)
+    }
+    static func commentBottom(_ dark: Bool) -> Color {
+        dark ? Color(hex: 0x031822) : Color(hex: 0xCFEDE9)
+    }
+    static func commentGlass(_ dark: Bool) -> Color {
+        dark ? Color(hex: 0x0C3946).opacity(0.86) : Color.white.opacity(0.68)
+    }
+    static func radiusGlass(_ dark: Bool) -> Color {
+        dark ? Color(hex: 0x0D4351).opacity(0.86) : Color(hex: 0x0B6472).opacity(0.82)
     }
 }
 
@@ -3184,7 +3211,7 @@ private struct NearbyIslandScene: View {
     }
 }
 
-private struct NearbyIslandWavePattern: View {
+struct NearbyIslandWavePattern: View {
     var opacity: Double = 0.14
 
     var body: some View {
@@ -3236,6 +3263,72 @@ private struct NearbyIslandBackdrop: View {
     }
 }
 
+private struct NearbyIslandRadiusPill: View {
+    let radiusKm: Double
+    let dark: Bool
+    var compact = false
+    var showsChevron = false
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Image(systemName: "scope")
+                .font(.system(size: compact ? 9.2 : 10.2, weight: .bold))
+                .foregroundStyle(NearbyIslandPalette.gold(dark))
+            Text("\(Int(radiusKm)) km")
+                .font(
+                    pf(compact ? 10.8 : 12, .semibold)
+                        .monospacedDigit()
+                )
+            if showsChevron {
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 8, weight: .bold))
+                    .opacity(0.82)
+            }
+        }
+        .foregroundStyle(Color.white.opacity(0.96))
+        .padding(.horizontal, compact ? 9 : 11)
+        .frame(height: compact ? 30 : 34)
+        .background {
+            ZStack {
+                LinearGradient(
+                    colors: [
+                        NearbyIslandPalette.radiusGlass(dark),
+                        NearbyIslandPalette.seaTop(dark).opacity(0.90)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+                NearbyIslandWavePattern(
+                    opacity: dark ? 0.07 : 0.12
+                )
+            }
+            .clipShape(Capsule(style: .continuous))
+        }
+        .overlay {
+            Capsule(style: .continuous)
+                .stroke(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(dark ? 0.34 : 0.50),
+                            NearbyIslandPalette.gold(dark).opacity(0.26),
+                            Color.white.opacity(0.08)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 0.65
+                )
+        }
+        .shadow(
+            color: Color.black.opacity(dark ? 0.32 : 0.20),
+            radius: 10,
+            y: 4
+        )
+        .fixedSize(horizontal: true, vertical: false)
+        .accessibilityElement(children: .combine)
+    }
+}
+
 private struct NearbyIslandHeader: View {
     let dark: Bool
     let height: CGFloat
@@ -3280,20 +3373,11 @@ private struct NearbyIslandHeader: View {
 
                     Spacer(minLength: 8)
 
-                    HStack(spacing: 5) {
-                        Image(systemName: "location.north.fill")
-                            .font(.system(size: 10, weight: .bold))
-                        Text("\(Int(radiusKm)) km")
-                            .font(pf(12, .semibold).monospacedDigit())
-                    }
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 11)
-                    .frame(height: 32)
-                    .background(.ultraThinMaterial, in: Capsule(style: .continuous))
-                    .overlay {
-                        Capsule(style: .continuous)
-                            .stroke(Color.white.opacity(0.30), lineWidth: 0.65)
-                    }
+                    NearbyIslandRadiusPill(
+                        radiusKm: radiusKm,
+                        dark: dark
+                    )
+                    .accessibilityLabel(Tr("附近范围"))
                 }
                 .padding(.horizontal, max(18, L.safeLeft + 16))
                 .padding(.bottom, 24)
@@ -3310,6 +3394,15 @@ private struct NearbyIslandMedallion: View {
     let symbol: String
     let tint: Color
     let loading: Bool
+    var size: CGFloat = 88
+
+    private var glyphSide: CGFloat {
+        max(22, size * 0.48)
+    }
+
+    private var iconSize: CGFloat {
+        max(11, size * 0.24)
+    }
 
     var body: some View {
         ZStack {
@@ -3389,12 +3482,12 @@ private struct NearbyIslandMedallion: View {
             if loading {
                 ProgressView()
                     .tint(.white)
-                    .scaleEffect(1.06)
+                    .scaleEffect(size < 60 ? 0.68 : 1.06)
             } else {
                 Image(systemName: symbol)
-                    .font(.system(size: 21, weight: .semibold))
+                    .font(.system(size: iconSize, weight: .semibold))
                     .foregroundStyle(tint)
-                    .frame(width: 42, height: 42)
+                    .frame(width: glyphSide, height: glyphSide)
                     .background(
                         Circle().fill(Color.black.opacity(0.24))
                     )
@@ -3404,8 +3497,12 @@ private struct NearbyIslandMedallion: View {
                     }
             }
         }
-        .frame(width: 88, height: 88)
-        .shadow(color: Color.black.opacity(0.24), radius: 12, y: 6)
+        .frame(width: size, height: size)
+        .shadow(
+            color: Color.black.opacity(0.24),
+            radius: size < 60 ? 6 : 12,
+            y: size < 60 ? 3 : 6
+        )
     }
 }
 
@@ -3739,7 +3836,7 @@ struct MomentsView: View {
                nearbyFeedState != .ready {
                 nearbyFeedStateView
                     .padding(.top, L.navH + 76)
-                    .padding(.horizontal, 28)
+                    .padding(.horizontal, 18)
                     .frame(maxWidth: .infinity, maxHeight: .infinity,
                            alignment: .top)
                     .zIndex(24)
@@ -3824,7 +3921,10 @@ struct MomentsView: View {
             .presentationDragIndicator(.visible)
         }
         .sheet(item: $commentsSheet) { moment in
-            MomentCommentsSheet(moment: moment) {
+            MomentCommentsSheet(
+                moment: moment,
+                islandStyle: isNearbyIslandFeed
+            ) {
                 if feedScope == .nearby {
                     recordMomentFeedback("comment", moment: moment)
                 }
@@ -3844,7 +3944,8 @@ struct MomentsView: View {
             }
         }
         .modifier(MomentLikesPresenter(likes: likesSnapshot,
-                                       isPresented: $showLikes))
+                                       isPresented: $showLikes,
+                                       islandStyle: isNearbyIslandFeed))
     }
 
     private var momentsLifecycle: some View {
@@ -4312,7 +4413,7 @@ struct MomentsView: View {
             revision: momentFeedRevision,
             dark: scheme == .dark,
             mineOnly: mineOnly,
-            dayKey: "\(Lang.code)-\(scheme)-\(app.contacts.count)",
+            dayKey: "\(Lang.code)-\(scheme)-\(app.contacts.count)-\(isNearbyIslandFeed ? "island" : "standard")",
             headerHeight: feedHeaderHeight
                 + (landscape ? 0 : (coverLocked ? coverLockPull : 0)),
             collapseOffset: collapseOffset,
@@ -5615,7 +5716,8 @@ struct MomentsView: View {
                 actionMoment = canonicalMoment(moment)
             },
             allowsMore: !isPublicMomentFeed || feedScope == .nearby,
-            nearbyLikeEffects: feedScope == .nearby && isPublicMomentFeed
+            nearbyLikeEffects: feedScope == .nearby && isPublicMomentFeed,
+            islandTheme: isNearbyIslandFeed
         )
     }
 
@@ -5964,6 +6066,14 @@ struct MomentsView: View {
                     endPoint: .bottomTrailing
                 )
                 NearbyIslandWavePattern(opacity: 0.12)
+                LinearGradient(
+                    colors: [
+                        Color.white.opacity(momentsIsDark ? 0.10 : 0.18),
+                        Color.clear
+                    ],
+                    startPoint: .top,
+                    endPoint: .center
+                )
             }
             .clipShape(
                 RoundedRectangle(cornerRadius: 19, style: .continuous)
@@ -5971,9 +6081,24 @@ struct MomentsView: View {
         }
         .overlay {
             RoundedRectangle(cornerRadius: 19, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.24), lineWidth: 0.65)
+                .stroke(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(0.40),
+                            NearbyIslandPalette.gold(momentsIsDark).opacity(0.24),
+                            Color.white.opacity(0.08)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 0.7
+                )
         }
-        .shadow(color: Color.black.opacity(0.20), radius: 14, y: 6)
+        .shadow(
+            color: Color.black.opacity(momentsIsDark ? 0.30 : 0.20),
+            radius: 16,
+            y: 7
+        )
         .transition(.move(edge: .top).combined(with: .opacity))
     }
 
@@ -5998,23 +6123,12 @@ struct MomentsView: View {
                     }
                 }
             } label: {
-                HStack(spacing: 2) {
-                    Text("\(Int(nearbyRadiusKm)) km")
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 8.5, weight: .bold))
-                }
-                .font(pf(10.5, .semibold).monospacedDigit())
-                .foregroundStyle(Color(hex: 0xDDFBFF))
-                .padding(.horizontal, 9)
-                .frame(height: 28)
-                .background(
-                    Color.white.opacity(0.15),
-                    in: Capsule(style: .continuous)
+                NearbyIslandRadiusPill(
+                    radiusKm: nearbyRadiusKm,
+                    dark: momentsIsDark,
+                    compact: true,
+                    showsChevron: true
                 )
-                .overlay {
-                    Capsule(style: .continuous)
-                        .stroke(Color.white.opacity(0.24), lineWidth: 0.55)
-                }
             }
             .accessibilityLabel(Tr("附近范围"))
         case .empty:
@@ -6102,46 +6216,20 @@ struct MomentsView: View {
     }
 
     private var nearbyFeedStateView: some View {
-        VStack(spacing: 14) {
-            NearbyIslandMedallion(
-                dark: momentsIsDark,
-                symbol: nearbyStateSymbol,
-                tint: nearbyStateTint,
-                loading: nearbyFeedState == .locating
-                    || nearbyFeedState == .loading
-            )
-            Text(nearbyStateTitle)
-                .font(pf(18, .semibold))
-                .foregroundStyle(.white)
-            Text(nearbyStateDetail)
-                .font(pf(12.8))
-                .foregroundStyle(Color.white.opacity(0.76))
-                .multilineTextAlignment(.center)
-                .lineSpacing(3)
-            if nearbyFeedState == .denied {
-                nearbyIslandActionButton(Tr("打开定位设置")) {
-                    if let url = URL(
-                        string: UIApplication.openSettingsURLString
-                    ) {
-                        UIApplication.shared.open(url)
-                    }
-                }
-            } else if nearbyFeedState == .failed {
-                nearbyIslandActionButton(Tr("重新定位")) {
-                    Task { await reload() }
-                }
-            } else if nearbyFeedState == .empty {
-                nearbyIslandActionButton(
-                    Tr("扩大到") + " \(Int(nearbyRadiusKm)) km"
-                ) {
-                    nearbyRadiusKm = min(30, nearbyRadiusKm * 2)
-                    Task { await reload() }
-                }
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                nearbyStateLead
+                Spacer(minLength: 4)
+                nearbyStateAction
+            }
+            VStack(spacing: 10) {
+                nearbyStateLead
+                nearbyStateAction
             }
         }
-        .padding(.horizontal, 24)
-        .padding(.vertical, 26)
-        .frame(maxWidth: 328)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .frame(maxWidth: 360)
         .background {
             ZStack {
                 LinearGradient(
@@ -6152,17 +6240,89 @@ struct MomentsView: View {
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
-                NearbyIslandWavePattern(opacity: 0.15)
+                NearbyIslandWavePattern(opacity: 0.10)
+                LinearGradient(
+                    colors: [
+                        Color.white.opacity(momentsIsDark ? 0.10 : 0.18),
+                        Color.clear
+                    ],
+                    startPoint: .top,
+                    endPoint: .center
+                )
             }
             .clipShape(
-                RoundedRectangle(cornerRadius: 28, style: .continuous)
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
             )
         }
         .overlay {
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.26), lineWidth: 0.7)
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .stroke(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(0.42),
+                            NearbyIslandPalette.gold(momentsIsDark)
+                                .opacity(0.22),
+                            Color.white.opacity(0.08)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 0.65
+                )
         }
-        .shadow(color: Color.black.opacity(0.24), radius: 22, y: 12)
+        .shadow(
+            color: Color.black.opacity(momentsIsDark ? 0.30 : 0.18),
+            radius: 15,
+            y: 7
+        )
+    }
+
+    private var nearbyStateLead: some View {
+        HStack(spacing: 11) {
+            NearbyIslandMedallion(
+                dark: momentsIsDark,
+                symbol: nearbyStateSymbol,
+                tint: nearbyStateTint,
+                loading: nearbyFeedState == .locating
+                    || nearbyFeedState == .loading,
+                size: 50
+            )
+            VStack(alignment: .leading, spacing: 2) {
+                Text(nearbyStateTitle)
+                    .font(pf(15, .semibold))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                Text(nearbyStateDetail)
+                    .font(pf(11.5, .medium))
+                    .foregroundStyle(Color.white.opacity(0.74))
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .layoutPriority(1)
+    }
+
+    @ViewBuilder
+    private var nearbyStateAction: some View {
+        if nearbyFeedState == .denied {
+            nearbyIslandActionButton(Tr("去设置")) {
+                if let url = URL(
+                    string: UIApplication.openSettingsURLString
+                ) {
+                    UIApplication.shared.open(url)
+                }
+            }
+        } else if nearbyFeedState == .failed {
+            nearbyIslandActionButton(Tr("重试")) {
+                Task { await reload() }
+            }
+        } else if nearbyFeedState == .empty {
+            nearbyIslandActionButton(Tr("扩大")) {
+                nearbyRadiusKm = min(30, nearbyRadiusKm * 2)
+                Task { await reload() }
+            }
+        }
     }
 
     private func nearbyIslandActionButton(
@@ -6172,13 +6332,13 @@ struct MomentsView: View {
         Button(action: action) {
             HStack(spacing: 7) {
                 Text(title)
-                    .font(pf(14, .semibold))
+                    .font(pf(12.5, .semibold))
                 Image(systemName: "arrow.right")
                     .font(.system(size: 11, weight: .bold))
             }
             .foregroundStyle(Color(hex: 0x073746))
-            .padding(.horizontal, 18)
-            .frame(height: 40)
+            .padding(.horizontal, 13)
+            .frame(height: 36)
             .background(
                 LinearGradient(
                     colors: [
@@ -7199,33 +7359,51 @@ struct MomentsView: View {
     }
 
     private func reloadNearbyMoments() async {
-        nearbyFeedState = .locating
-        setMomentsWithoutAnimation([])
-        momentTotal = 0
+        let keepsVisibleFeed = nearbyFeedState != .idle
+            && nearbyFeedState != .locating
+            && !moments.isEmpty
+        nearbyFeedState = keepsVisibleFeed ? .loading : .locating
+        if !keepsVisibleFeed {
+            setMomentsWithoutAnimation([])
+            momentTotal = 0
+        }
         hasMoreMoments = false
         momentPrefetchTask?.cancel()
         prefetchedMoments.removeAll(keepingCapacity: true)
         prefetchedHasMore = false
 
+        let cachedLat = nearbyLocator.lat
+        let cachedLng = nearbyLocator.lng
         nearbyLocator.start()
-        for _ in 0..<45 {
-            if Task.isCancelled { return }
-            if nearbyLocator.denied {
-                nearbyFeedState = .denied
+        let lat: Double
+        let lng: Double
+        if let cachedLat, let cachedLng {
+            lat = cachedLat
+            lng = cachedLng
+        } else {
+            for _ in 0..<60 {
+                if Task.isCancelled { return }
+                if nearbyLocator.denied {
+                    nearbyFeedState = .denied
+                    momentFeedRevision &+= 1
+                    return
+                }
+                if nearbyLocator.lat != nil, nearbyLocator.lng != nil {
+                    break
+                }
+                try? await Task.sleep(nanoseconds: 100_000_000)
+            }
+
+            guard let freshLat = nearbyLocator.lat,
+                  let freshLng = nearbyLocator.lng else {
+                nearbyFeedState = nearbyLocator.denied
+                    ? .denied
+                    : .failed
                 momentFeedRevision &+= 1
                 return
             }
-            if nearbyLocator.lat != nil, nearbyLocator.lng != nil {
-                break
-            }
-            try? await Task.sleep(nanoseconds: 180_000_000)
-        }
-
-        guard let lat = nearbyLocator.lat,
-              let lng = nearbyLocator.lng else {
-            nearbyFeedState = nearbyLocator.denied ? .denied : .failed
-            momentFeedRevision &+= 1
-            return
+            lat = freshLat
+            lng = freshLng
         }
 
         nearbyFeedState = .loading
@@ -7251,8 +7429,10 @@ struct MomentsView: View {
             momentFeedRevision &+= 1
             seenNearbyMomentIds.removeAll(keepingCapacity: true)
         } catch {
-            setMomentsWithoutAnimation([])
-            momentTotal = 0
+            if !keepsVisibleFeed {
+                setMomentsWithoutAnimation([])
+                momentTotal = 0
+            }
             hasMoreMoments = false
             nearbyFeedState = nearbyLocator.denied ? .denied : .failed
             momentFeedRevision &+= 1

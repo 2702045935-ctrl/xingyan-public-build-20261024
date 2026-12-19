@@ -15,10 +15,36 @@ private struct MomentLikeNativeItem: Identifiable, Equatable {
 
 struct MomentLikesSheet: View {
     let likes: [MomentLike]
+    var islandStyle: Bool = false
 
     @EnvironmentObject private var app: AppState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
     @State private var query = ""
+
+    private var islandDark: Bool {
+        AppCanvas.isDark(
+            appearance: app.appearance,
+            scheme: colorScheme
+        )
+    }
+
+    private var primaryInk: Color {
+        islandStyle
+            ? NearbyIslandPalette.primaryInk(islandDark)
+            : C.label
+    }
+
+    private var secondaryInk: Color {
+        islandStyle
+            ? NearbyIslandPalette.secondaryInk(islandDark)
+            : C.subLabel
+    }
+
+    private var islandSurface: Color {
+        NearbyIslandPalette.feedSurface(islandDark)
+            .opacity(islandDark ? 0.86 : 0.88)
+    }
 
     private var uniqueLikes: [MomentLike] {
         var seen = Set<String>()
@@ -48,7 +74,11 @@ struct MomentLikesSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             Capsule()
-                .fill(Color.dyn(0xC9C9CE, 0x48484D))
+                .fill(
+                    islandStyle
+                        ? secondaryInk.opacity(0.42)
+                        : Color.dyn(0xC9C9CE, 0x48484D)
+                )
                 .frame(width: 36, height: 5)
                 .padding(.top, 8)
 
@@ -57,14 +87,21 @@ struct MomentLikesSheet: View {
                      ? "\(uniqueLikes.count) likes"
                      : "\(uniqueLikes.count) 人觉得不错")
                     .font(systemTextFont(18, .semibold, relativeTo: .headline))
-                    .foregroundColor(C.label)
+                    .foregroundColor(primaryInk)
                 Spacer(minLength: 0)
                 Button { dismiss() } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 13, weight: .bold))
-                        .foregroundColor(C.subLabel)
+                        .foregroundColor(secondaryInk)
                         .frame(width: 34, height: 34)
-                        .background(Circle().fill(Color.dyn(0xF0F0F3, 0x1C1C1E)))
+                        .background(
+                            Circle().fill(
+                                islandStyle
+                                    ? NearbyIslandPalette
+                                        .socialSurface(islandDark)
+                                    : Color.dyn(0xF0F0F3, 0x1C1C1E)
+                            )
+                        )
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Tr("关闭"))
@@ -77,7 +114,7 @@ struct MomentLikesSheet: View {
                 HStack(spacing: 7) {
                     Image(systemName: "magnifyingglass")
                         .font(.system(size: 13.5, weight: .medium))
-                        .foregroundColor(C.subLabel)
+                        .foregroundColor(secondaryInk)
                     TextField(Lang.isEnglish ? "Search people" : "搜索点赞的人",
                               text: $query)
                         .font(systemTextFont(14.5, .regular, relativeTo: .body))
@@ -86,7 +123,7 @@ struct MomentLikesSheet: View {
                     if !query.isEmpty {
                         Button { query = "" } label: {
                             Image(systemName: "xmark.circle.fill")
-                                .foregroundColor(C.subLabel)
+                                .foregroundColor(secondaryInk)
                         }
                         .buttonStyle(.plain)
                     }
@@ -95,7 +132,12 @@ struct MomentLikesSheet: View {
                 .frame(height: 38)
                 .background(
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(Color.dyn(0xF1F1F4, 0x1C1C1E))
+                        .fill(
+                            islandStyle
+                                ? NearbyIslandPalette
+                                    .socialSurface(islandDark)
+                                : Color.dyn(0xF1F1F4, 0x1C1C1E)
+                        )
                 )
                 .padding(.horizontal, 16)
                 .padding(.bottom, 8)
@@ -118,10 +160,10 @@ struct MomentLikesSheet: View {
                     VStack(spacing: 8) {
                         Image(systemName: "person.crop.circle.badge.questionmark")
                             .font(.system(size: 28, weight: .light))
-                            .foregroundColor(C.subLabel)
+                            .foregroundColor(secondaryInk)
                         Text(Lang.isEnglish ? "No matching people" : "没有找到这个人")
                             .font(systemTextFont(14, .regular, relativeTo: .body))
-                            .foregroundColor(C.subLabel)
+                            .foregroundColor(secondaryInk)
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.top, 54)
@@ -130,9 +172,29 @@ struct MomentLikesSheet: View {
                         .frame(height: max(24, L.safeBottom + 12))
                 }
             }
-            .background(C.pageBg)
+            .background(islandStyle ? Color.clear : C.pageBg)
         }
-        .background(C.pageBg.ignoresSafeArea())
+        .background {
+            if islandStyle {
+                ZStack {
+                    LinearGradient(
+                        colors: [
+                            NearbyIslandPalette.commentTop(islandDark),
+                            NearbyIslandPalette.commentBottom(islandDark)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    NearbyIslandWavePattern(
+                        opacity: islandDark ? 0.10 : 0.17
+                    )
+                    islandSurface
+                }
+                .ignoresSafeArea()
+            } else {
+                C.pageBg.ignoresSafeArea()
+            }
+        }
     }
 
     private var nativeItems: [MomentLikeNativeItem] {
@@ -199,11 +261,11 @@ struct MomentLikesSheet: View {
         HStack(spacing: 6) {
             Text(title)
             Text("\(count)")
-                .foregroundColor(C.subLabel)
+                .foregroundColor(secondaryInk)
             Spacer(minLength: 0)
         }
         .font(systemTextFont(13, .semibold, relativeTo: .caption1))
-        .foregroundColor(C.label)
+        .foregroundColor(primaryInk)
         .padding(.leading, 22)
         .padding(.trailing, 20)
         .padding(.top, 15)
@@ -219,10 +281,18 @@ struct MomentLikesSheet: View {
             if avatar.isEmpty {
                 Text(String(name.prefix(1)))
                     .font(systemTextFont(16, .semibold, relativeTo: .body))
-                    .foregroundColor(MomentSemanticColor.likeName)
+                    .foregroundColor(
+                        islandStyle
+                            ? NearbyIslandPalette.coral(islandDark)
+                            : MomentSemanticColor.likeName
+                    )
                     .frame(width: 43, height: 43)
                     .background(
-                        MomentSemanticColor.likeName.opacity(0.12),
+                        (
+                            islandStyle
+                                ? NearbyIslandPalette.coral(islandDark)
+                                : MomentSemanticColor.likeName
+                        ).opacity(0.12),
                         in: Circle()
                     )
             } else {
@@ -238,11 +308,15 @@ struct MomentLikesSheet: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(name)
                     .font(systemTextFont(15.5, .medium, relativeTo: .body))
-                    .foregroundColor(MomentSemanticColor.likeName)
+                    .foregroundColor(
+                        islandStyle
+                            ? primaryInk
+                            : MomentSemanticColor.likeName
+                    )
                     .lineLimit(1)
                 Text(relationship)
                     .font(systemTextFont(12, .regular, relativeTo: .caption1))
-                    .foregroundColor(C.subLabel)
+                    .foregroundColor(secondaryInk)
             }
 
             Spacer(minLength: 8)
@@ -256,11 +330,12 @@ struct MomentLikesSheet: View {
 struct MomentLikesPresenter: ViewModifier {
     let likes: [MomentLike]
     @Binding var isPresented: Bool
+    var islandStyle: Bool = false
     @EnvironmentObject private var app: AppState
 
     func body(content: Content) -> some View {
         content.sheet(isPresented: $isPresented) {
-            MomentLikesSheet(likes: likes)
+            MomentLikesSheet(likes: likes, islandStyle: islandStyle)
                 .environmentObject(app)
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.hidden)

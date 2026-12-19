@@ -12,6 +12,15 @@ VIEW = (ROOT / "Sources" / "DiscoverView.swift").read_text(encoding="utf-8")
 ROW = (ROOT / "Sources" / "NativeMomentRowCell.swift").read_text(
     encoding="utf-8"
 )
+COMMENTS = (ROOT / "Sources" / "MomentCommentsSheet.swift").read_text(
+    encoding="utf-8"
+)
+FEED = (ROOT / "Sources" / "NativeMomentFeed.swift").read_text(
+    encoding="utf-8"
+)
+LIKES = (ROOT / "Sources" / "MomentLikesViews.swift").read_text(
+    encoding="utf-8"
+)
 TEST = (ROOT / "server" / "test" / "moment-nearby-ranking.test.js").read_text(
     encoding="utf-8"
 )
@@ -107,21 +116,58 @@ require(
 )
 require(
     "private var isNearbyIslandFeed: Bool" in VIEW
-    and "private enum NearbyIslandPalette" in VIEW
+    and "enum NearbyIslandPalette" in VIEW
     and "private struct NearbyIslandScene: View" in VIEW
     and "private struct NearbyIslandBackdrop: View" in VIEW
     and "private struct NearbyIslandHeader: View" in VIEW
-    and "private struct NearbyIslandWavePattern: View" in VIEW
+    and "struct NearbyIslandWavePattern: View" in VIEW
     and "private struct NearbyIslandMedallion: View" in VIEW
+    and "private struct NearbyIslandRadiusPill: View" in VIEW
     and "NearbyIslandBackdrop(dark: momentsIsDark)" in VIEW
     and "NearbyIslandHeader(" in VIEW
+    and "NearbyIslandRadiusPill(" in VIEW
     and "lighthouseBase" in VIEW
     and "palmBase" in VIEW
     and "NearbyIslandWavePattern(opacity:" in VIEW
+    and "static func feedSurface(_ dark: Bool)" in VIEW
+    and "static func socialSurface(_ dark: Bool)" in VIEW
+    and "islandTheme: isNearbyIslandFeed" in VIEW
     and "private func nearbyIslandActionButton(" in VIEW,
     "the nearby beach scope must use a dedicated island scene with sea, "
     "waves, islands, lighthouse, palm, island-glass banner and medallion "
     "states rather than a generic themed feed",
+)
+require(
+    "var islandTheme = false" in ROW
+    and "self.islandTheme = actions.islandTheme" in ROW
+    and "NearbyIslandPalette.feedSurface" in ROW
+    and "NearbyIslandPalette.socialSurface" in ROW
+    and "NearbyIslandPalette.divider" in ROW
+    and "islandStyle: isNearbyIslandFeed" in VIEW
+    and "var islandStyle: Bool" in COMMENTS
+    and "NearbyIslandPalette.feedSurface(islandDark)" in COMMENTS
+    and "NearbyIslandWavePattern(" in COMMENTS
+    and "NearbyIslandPalette.commentGlass(islandDark)" in COMMENTS
+    and "NativeMomentFeed" not in COMMENTS
+    and "var islandStyle: Bool = false" in LIKES
+    and "NearbyIslandPalette.commentTop(islandDark)" in LIKES
+    and "MomentLikesSheet(likes: likes, islandStyle: islandStyle)" in LIKES
+    and "NearbyIslandPalette" not in FEED
+    and "islandTheme" not in FEED,
+    "the nearby theme must recolour the existing presentation cells and "
+    "comments drawer through static palette hooks without touching the "
+    "NativeMomentFeed scroll/prefetch kernel",
+)
+require(
+    "let keepsVisibleFeed = nearbyFeedState != .idle" in VIEW
+    and "if let cachedLat, let cachedLng" in VIEW
+    and "try? await Task.sleep(nanoseconds: 100_000_000)" in VIEW
+    and "ViewThatFits(in: .horizontal)" in VIEW
+    and "private var nearbyStateLead: some View" in VIEW
+    and "size: 50" in VIEW
+    and "private struct NearbyIslandRadiusPill: View" in VIEW,
+    "nearby refresh must reuse cached coordinates, preserve visible rows "
+    "while loading, and use a compact adaptive island status strip",
 )
 require(
     "reranking must cap a single author in the first page" in TEST

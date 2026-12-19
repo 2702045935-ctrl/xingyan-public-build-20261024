@@ -6,6 +6,9 @@ ROOT = Path(__file__).resolve().parents[1]
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 RECORDER = (ROOT / "Sources" / "VoiceRecorder.swift").read_text(encoding="utf-8")
 FILE_SPEECH = (ROOT / "Sources" / "FileSpeech.swift").read_text(encoding="utf-8")
+FIELD = (ROOT / "Sources" / "ChatComposerField.swift").read_text(
+    encoding="utf-8"
+)
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -38,12 +41,16 @@ require(
 )
 require(
     "recorder.willCancel ? C.red : OrbitTheme.jadeDeep" in CHAT
-    and "ChatTheme.usesClearGlass\n"
-        "                                                        ? Color(hex: 0x111314)\n"
-        "                                                        : OrbitTheme.jadeDeep"
-    in CHAT,
+    and "XingyanSendButtonSurface(\n"
+        "                                            side: 32,\n"
+        "                                            clearGlass:\n"
+        "                                                ChatTheme.usesClearGlass\n"
+        "                                        )" in CHAT
+    and "struct XingyanSendButtonSurface: View" in FIELD
+    and "if clearGlass {" in FIELD
+    and "Color(hex: 0x6DE8B2)" in FIELD,
     "the hold-to-talk controls must use the fixed Xingyan brand colour "
-    "outside the clear-glass dark-ink treatment",
+    "through the shared Xingyan send surface and keep the clear-glass override",
 )
 require(
     "private var sentVoiceBubble: some View" in CHAT

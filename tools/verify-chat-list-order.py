@@ -7,6 +7,9 @@ API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
 APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
 NATIVE = (ROOT / "Sources" / "NativeChatList.swift").read_text(encoding="utf-8")
+CARD = (ROOT / "Sources" / "NativeChatDeleteCard.swift").read_text(
+    encoding="utf-8"
+)
 
 
 def require(condition: bool, message: str) -> None:
@@ -133,15 +136,16 @@ require(
 require(
     "private func presentNativeChatDeleteConfirmation(" in NATIVE
     and 'title: Tr("删除这个会话？")' in NATIVE
-    and 'title: Tr("确认删除")' in NATIVE
-    and "let alert = UIAlertController(" in NATIVE
+    and 'title: Tr("确认删除")' in CARD
+    and "NativeChatDeleteCardViewController" in CARD
+    and "UIVisualEffectView" in CARD
+    and "presentNativeChatDeleteCard(" in NATIVE
     and "onCancel: @escaping () -> Void" in NATIVE
     and "onConfirm: @escaping () -> Void" in NATIVE
-    and 'title: Tr("取消")' in NATIVE
-    and "style: .cancel" in NATIVE
-    and "onCancel()" in NATIVE
-    and "style: .destructive" in NATIVE
-    and "onConfirm()" in NATIVE
+    and 'title: Tr("取消")' in CARD
+    and "onCancel: onCancel" in NATIVE
+    and "onConfirm: onConfirm" in NATIVE
+    and "if confirmed {\n                    self.onConfirm()\n                } else {\n                    self.onCancel()\n                }" in CARD
     and "contextMenuConfigurationForRowAt indexPath: IndexPath" in NATIVE
     and "return UIMenu(" in NATIVE
     and "attributes: .destructive" in NATIVE
@@ -149,7 +153,7 @@ require(
     and "UISwipeActionsConfiguration" not in NATIVE
     and "UIContextualAction" not in NATIVE,
     "long-press deletion must use one native context-menu action and one "
-    "native confirmation before committing",
+    "refined system-material confirmation card before committing",
 )
 
 print("chat-list-order: passed")

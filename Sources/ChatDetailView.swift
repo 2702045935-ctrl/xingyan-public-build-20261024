@@ -360,14 +360,14 @@ private enum ChatChromeMetrics {
     static let floatingControl: CGFloat = 40
     static let floatingSpacing: CGFloat = 8
     static let floatingTrailingInset: CGFloat = 12
-    static let composerVisual: CGFloat = 36
+    static let composerVisual: CGFloat = 40
     static let composerHitExpansion: CGFloat = 4
 }
 
 private enum ChatComposerMetrics {
     static let textFieldMinHeight: CGFloat = ChatChromeMetrics.composerVisual
-    static let controlSide: CGFloat = ChatChromeMetrics.composerVisual
-    static let plusControlSide: CGFloat = ChatChromeMetrics.composerVisual
+    static let controlSide: CGFloat = 36
+    static let plusControlSide: CGFloat = 36
     static let rowSpacing: CGFloat = 8
     static let innerHorizontalPadding: CGFloat = 4
     static let innerVerticalPadding: CGFloat = 0
@@ -9325,6 +9325,10 @@ struct ChatDetailView: View {
 
     private var composerPlusControl: some View {
         composerPlusButton
+            .frame(
+                height: ChatComposerMetrics.textFieldMinHeight,
+                alignment: .center
+            )
     }
 
     private var composerPlusButton: some View {
@@ -9584,17 +9588,11 @@ struct ChatDetailView: View {
                                     Button {
                                         sendPendingVoice()
                                     } label: {
-                                        Image(systemName: "arrow.up")
-                                            .font(.system(size: 15, weight: .bold))
-                                            .foregroundStyle(.white)
-                                            .frame(width: 32, height: 32)
-                                            .background(
-                                                Circle().fill(
-                                                    ChatTheme.usesClearGlass
-                                                        ? Color(hex: 0x111314)
-                                                        : OrbitTheme.jadeDeep
-                                                )
-                                            )
+                                        XingyanSendButtonSurface(
+                                            side: 32,
+                                            clearGlass:
+                                                ChatTheme.usesClearGlass
+                                        )
                                     }
                                     .buttonStyle(ComposerSendButtonStyle())
                                     .xHitExpansion()
@@ -9935,47 +9933,10 @@ struct ChatDetailView: View {
                                 sendDraftImages()
                             }
                         } label: {
-                            ZStack {
-                                if ChatTheme.usesClearGlass {
-                                    Circle()
-                                        .fill(Color(hex: 0x111314))
-                                } else {
-                                    Circle()
-                                        .fill(LinearGradient(
-                                            colors: [Color(hex: 0x3DDC74), C.green],
-                                            startPoint: .top,
-                                            endPoint: .bottom
-                                        ))
-                                }
-                                Image(systemName: "arrow.up")
-                                    .font(.system(size: 15.5, weight: .semibold))
-                                    .foregroundStyle(.white)
-                            }
-                                .frame(
-                                    width: ChatComposerMetrics.controlSide,
-                                    height: ChatComposerMetrics.controlSide
-                                )
-                                .overlay {
-                                    Circle()
-                                        .strokeBorder(
-                                            LinearGradient(
-                                                colors: [
-                                                    Color.white.opacity(0.30),
-                                                    Color.white.opacity(0.05)
-                                                ],
-                                                startPoint: .top,
-                                                endPoint: .bottom
-                                            ),
-                                            lineWidth: 0.65
-                                        )
-                                }
-                                .shadow(
-                                    color: Color.black.opacity(
-                                        composerUsesLightInk ? 0.20 : 0.12
-                                    ),
-                                    radius: 2.5,
-                                    y: 1.2
-                                )
+                            XingyanSendButtonSurface(
+                                side: ChatComposerMetrics.controlSide,
+                                clearGlass: ChatTheme.usesClearGlass
+                            )
                         }
                         .buttonStyle(ComposerSendButtonStyle())
                         .xHitExpansion()

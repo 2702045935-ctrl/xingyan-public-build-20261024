@@ -16,6 +16,7 @@ struct NativeMomentActions {
     var contentHeightChanged: ((Moment) -> Void)? = nil
     var allowsMore = true
     var nearbyLikeEffects = false
+    var islandTheme = false
 }
 
 private enum NativeMomentCommentGlyph {
@@ -816,7 +817,7 @@ private final class NativeMomentLikeButton: UIButton {
 
 private final class NativeMomentAvatarView: UIImageView {
     private var requestID = UUID()
-    private let ringColor: UIColor?
+    private var ringColor: UIColor?
 
     init(size: CGFloat, ringColor: UIColor? = nil) {
         self.ringColor = ringColor
@@ -847,6 +848,12 @@ private final class NativeMomentAvatarView: UIImageView {
     private func applyRingColor() {
         layer.borderColor = ringColor?
             .resolvedColor(with: traitCollection).cgColor
+    }
+
+    func setRingColor(_ color: UIColor?) {
+        ringColor = color
+        layer.borderWidth = color == nil ? 0 : 1.5
+        applyRingColor()
     }
 
     func set(path: String, size: CGFloat) {
@@ -1292,6 +1299,41 @@ final class NativeMomentRowCell: UITableViewCell {
     private var onToggleBodyExpanded: (() -> Void)?
     private var configuredLayoutWidth: CGFloat = 0
     private var installedMediaSignature = ""
+    private var islandTheme = false
+
+    private var themedDark: Bool {
+        traitCollection.userInterfaceStyle == .dark
+    }
+
+    private var themedPrimaryInk: UIColor {
+        islandTheme
+            ? UIColor(NearbyIslandPalette.primaryInk(themedDark))
+            : UIColor(C.label)
+    }
+
+    private var themedSecondaryInk: UIColor {
+        islandTheme
+            ? UIColor(NearbyIslandPalette.secondaryInk(themedDark))
+            : UIColor(C.subLabel)
+    }
+
+    private var themedLinkInk: UIColor {
+        islandTheme
+            ? UIColor(NearbyIslandPalette.coral(themedDark))
+            : UIColor(C.link)
+    }
+
+    private var themedAuthorInk: UIColor {
+        islandTheme
+            ? UIColor(NearbyIslandPalette.coral(themedDark))
+            : MomentSemanticColor.authorNameUI
+    }
+
+    private var themedLikeNameInk: UIColor {
+        islandTheme
+            ? UIColor(NearbyIslandPalette.coral(themedDark))
+            : MomentSemanticColor.likeNameUI
+    }
 
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
@@ -1360,6 +1402,7 @@ final class NativeMomentRowCell: UITableViewCell {
         moment = item.moment
         self.actions = actions
         self.bodyExpanded = bodyExpanded
+        self.islandTheme = actions.islandTheme
         self.onToggleBodyExpanded = onToggleBodyExpanded
         let sameMoment = previousMomentID == item.moment.id
         if !sameMoment {
@@ -1384,6 +1427,7 @@ final class NativeMomentRowCell: UITableViewCell {
         }
         backgroundColor = UIColor(C.momentsBg)
         contentView.backgroundColor = UIColor(C.momentsBg)
+        applyVisualTheme()
         topInset.constant = item.isFirst ? 18 : 0
         dividerHost.isHidden = item.isLast
         dividerHeightConstraint.constant = item.isLast
@@ -1405,6 +1449,41 @@ final class NativeMomentRowCell: UITableViewCell {
         configureFooter(text: footerText,
                         waiting: footerWaiting,
                         isLast: item.isLast)
+    }
+
+    private func applyVisualTheme() {
+        let dark = themedDark
+        let surface = islandTheme
+            ? UIColor(NearbyIslandPalette.feedSurface(dark))
+            : UIColor(C.momentsBg)
+        backgroundColor = surface
+        contentView.backgroundColor = surface
+        cardHost.backgroundColor = surface
+        card.backgroundColor = surface
+        stressView.backgroundColor = surface
+        dividerHost.backgroundColor = surface
+        footerView.backgroundColor = surface
+
+        let socialSurface = islandTheme
+            ? UIColor(NearbyIslandPalette.socialSurface(dark))
+            : NativeMomentSocialMetrics.surface
+        socialView.backgroundColor = socialSurface
+        likeAvatarViews.forEach { $0.setRingColor(socialSurface) }
+
+        let line = islandTheme
+            ? UIColor(NearbyIslandPalette.divider(dark))
+            : UIColor(C.hairline)
+        rowDivider.backgroundColor = line.withAlphaComponent(
+            NativeMomentTimelineMetrics.dividerAlpha
+        )
+        socialRule.backgroundColor = line
+
+        stressLabel.textColor = themedSecondaryInk
+        footerSpinner.color = themedSecondaryInk
+        footerLabel.textColor = themedSecondaryInk
+        likeSummaryLabel.textColor = themedSecondaryInk
+            .withAlphaComponent(0.88)
+        socialCommentsLabel.textColor = themedPrimaryInk
     }
 
     func setBodyExpanded(_ expanded: Bool) {
@@ -1929,6 +2008,23 @@ final class NativeMomentRowCell: UITableViewCell {
     }
 
     private func configurePromotion(_ promotion: MomentPromotion?) {
+        let dark = themedDark
+        promotionView.backgroundColor = islandTheme
+            ? UIColor(Color(hex: dark ? 0x0B3440 : 0xF7EDD7))
+            : UIColor(Color.dyn(0xF8F6F1, 0x1B1916))
+        promotionView.layer.borderColor = (
+            islandTheme
+                ? UIColor(NearbyIslandPalette.gold(dark))
+                : UIColor(hex: 0xA66B28)
+        ).withAlphaComponent(0.18).cgColor
+        promotionLabel.backgroundColor = islandTheme
+            ? UIColor(Color(hex: dark ? 0x134653 : 0xF1DDB5))
+            : UIColor(hex: 0xF4E7D5)
+        promotionLabel.textColor = islandTheme
+            ? UIColor(NearbyIslandPalette.gold(dark))
+            : UIColor(hex: 0xA66B28)
+        sponsorLabel.textColor = themedSecondaryInk
+        adLabel.textColor = themedSecondaryInk.withAlphaComponent(0.7)
         promotionHeightConstraint.constant = promotion == nil ? 0 : 34
         promotionView.isHidden = promotion == nil
         guard let promotion else { return }
@@ -1966,6 +2062,13 @@ final class NativeMomentRowCell: UITableViewCell {
             time += "  ·  " + Tr("附近") + " " + distance
         }
         timeLabel.text = time
+        nameLabel.textColor = themedAuthorInk
+        timeLabel.textColor = themedSecondaryInk.withAlphaComponent(0.90)
+        pinnedIcon.tintColor = themedSecondaryInk
+        if var more = moreButton.configuration {
+            more.baseForegroundColor = themedSecondaryInk
+            moreButton.configuration = more
+        }
         self.actions = actions
     }
 
@@ -1997,13 +2100,13 @@ final class NativeMomentRowCell: UITableViewCell {
         paragraph.hyphenationFactor = 0
         value.addAttributes([
             .font: bodyFont,
-            .foregroundColor: UIColor(C.label),
+            .foregroundColor: themedPrimaryInk,
             .paragraphStyle: paragraph
         ], range: range)
         value.enumerateAttribute(.link, in: range) { link, linkRange, _ in
             guard link != nil else { return }
             value.addAttribute(.foregroundColor,
-                               value: UIColor(hex: 0x576B95),
+                               value: themedLinkInk,
                                range: linkRange)
         }
         applyMomentSpecialColors(
@@ -2013,8 +2116,9 @@ final class NativeMomentRowCell: UITableViewCell {
         )
         bodyView.attributedText = value
         bodyView.linkTextAttributes = [
-            .foregroundColor: UIColor(hex: 0x576B95)
+            .foregroundColor: themedLinkInk
         ]
+        expandButton.setTitleColor(themedLinkInk, for: .normal)
         let availableWidth = max(
             120,
             configuredLayoutWidth
@@ -2325,8 +2429,12 @@ final class NativeMomentRowCell: UITableViewCell {
         var likeConfig = UIButton.Configuration.plain()
         likeConfig.image = UIImage(systemName: liked ? "heart.fill" : "heart")
         likeConfig.baseForegroundColor = liked
-            ? UIColor(hex: 0xFF3B4D)
-            : UIColor(C.label).withAlphaComponent(0.94)
+            ? (
+                islandTheme
+                    ? UIColor(NearbyIslandPalette.coral(themedDark))
+                    : UIColor(hex: 0xFF3B4D)
+            )
+            : themedPrimaryInk.withAlphaComponent(0.94)
         likeConfig.contentInsets = .zero
         likeConfig.preferredSymbolConfigurationForImage =
             UIImage.SymbolConfiguration(pointSize: 16, weight: .medium)
@@ -2335,7 +2443,7 @@ final class NativeMomentRowCell: UITableViewCell {
         let comments = moment.comments ?? []
         var commentConfig = UIButton.Configuration.plain()
         commentConfig.image = NativeMomentCommentGlyph.image
-        commentConfig.baseForegroundColor = UIColor(C.label)
+        commentConfig.baseForegroundColor = themedPrimaryInk
             .withAlphaComponent(0.94)
         commentConfig.contentInsets = .zero
         commentButton.configuration = commentConfig
@@ -2368,7 +2476,7 @@ final class NativeMomentRowCell: UITableViewCell {
                     string: "\n",
                     attributes: [
                         .font: commentBodyFont,
-                        .foregroundColor: UIColor(C.label),
+                        .foregroundColor: themedPrimaryInk,
                         .paragraphStyle: paragraph
                     ]
                 ))
@@ -2376,7 +2484,7 @@ final class NativeMomentRowCell: UITableViewCell {
             let name = comment.nickname ?? ""
             let reply = comment.replyToName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             let content = comment.content ?? ""
-            let commentNameColor = MomentSemanticColor.authorNameUI
+            let commentNameColor = themedAuthorInk
             commentText.append(NSAttributedString(
                 string: name,
                 attributes: [
@@ -2390,7 +2498,7 @@ final class NativeMomentRowCell: UITableViewCell {
                     string: "：\(content)",
                     attributes: [
                         .font: commentBodyFont,
-                        .foregroundColor: UIColor(C.label),
+                        .foregroundColor: themedPrimaryInk,
                         .paragraphStyle: paragraph
                     ]
                 ))
@@ -2399,7 +2507,7 @@ final class NativeMomentRowCell: UITableViewCell {
                     string: " 回复 ",
                     attributes: [
                         .font: commentBodyFont,
-                        .foregroundColor: UIColor(C.label),
+                        .foregroundColor: themedPrimaryInk,
                         .paragraphStyle: paragraph
                     ]
                 ))
@@ -2415,7 +2523,7 @@ final class NativeMomentRowCell: UITableViewCell {
                     string: "：\(content)",
                     attributes: [
                         .font: commentBodyFont,
-                        .foregroundColor: UIColor(C.label),
+                        .foregroundColor: themedPrimaryInk,
                         .paragraphStyle: paragraph
                     ]
                 ))
@@ -2650,7 +2758,9 @@ final class NativeMomentRowCell: UITableViewCell {
                     .regular,
                     relativeTo: .subheadline
                 ),
-                .foregroundColor: UIColor(C.label).withAlphaComponent(0.82)
+                .foregroundColor: islandTheme
+                    ? themedSecondaryInk.withAlphaComponent(0.88)
+                    : UIColor(C.label).withAlphaComponent(0.82)
             ]
         )
         let ns = text as NSString
@@ -2669,7 +2779,7 @@ final class NativeMomentRowCell: UITableViewCell {
                         .semibold,
                         relativeTo: .subheadline
                     ),
-                    .foregroundColor: MomentSemanticColor.likeNameUI
+                    .foregroundColor: themedLikeNameInk
                 ],
                 range: range
             )

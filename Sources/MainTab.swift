@@ -154,6 +154,10 @@ struct MainTabView: View {
                 rootTabBar
                     .padding(.leading, L.safeLeft)
                     .padding(.trailing, L.safeRight)
+                    .persistentSystemOverlays(
+                        tab == 0 ? .hidden : .automatic
+                    )
+                    .statusBarHidden(false)
                     .zIndex(20)
             }
         }

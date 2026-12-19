@@ -105,10 +105,12 @@ require(
     "sender names, receipts, transcription and system notices",
 )
 require(
-    "self == .auto ? .original : self" in BACKGROUND
+    "self == .auto\n"
+    "            ? (scheme == .dark ? .blackBlur : .whiteBlur)\n"
+    "            : self" in BACKGROUND
     and "store.effect(chatId: chatId)" in BACKGROUND,
-    "automatic wallpaper rendering must preserve the original image and keep "
-    "the picker preview on the same user-selected effect",
+    "automatic wallpaper rendering must choose black blur in dark and white "
+    "blur in light while keeping manual effects available as explicit overrides",
 )
 require(
     "func canonicalChatBackgroundReference(_ raw: String) -> String" in BACKGROUND

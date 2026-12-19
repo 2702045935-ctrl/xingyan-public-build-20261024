@@ -109,6 +109,10 @@ require(
         "                rootTabBar\n"
         "                    .padding(.leading, L.safeLeft)\n"
         "                    .padding(.trailing, L.safeRight)\n"
+        "                    .persistentSystemOverlays(\n"
+        "                        tab == 0 ? .hidden : .automatic\n"
+        "                    )\n"
+        "                    .statusBarHidden(false)\n"
         "                    .zIndex(20)\n"
         "            }"
     in MAIN
@@ -120,6 +124,20 @@ require(
     and ".padding(.horizontal, 18)" not in DOCK,
     "the dock must overlay full-height scrolling content without reserving "
     "an opaque safe-area strip or cropping the system glass",
+)
+require(
+    "if rootTabBarVisible {\n"
+    "                rootTabBar\n"
+    "                    .padding(.leading, L.safeLeft)\n"
+    "                    .padding(.trailing, L.safeRight)\n"
+    "                    .persistentSystemOverlays(\n"
+    "                        tab == 0 ? .hidden : .automatic\n"
+    "                    )\n"
+    "                    .statusBarHidden(false)\n"
+    "                    .zIndex(20)\n"
+    "            }" in MAIN,
+    "the conversation page must hide the small home-indicator support under "
+    "the dock while keeping the status bar and other tabs unchanged",
 )
 require(
     "python3 tools/verify-tab-apple-transparency.py" in WORKFLOW,

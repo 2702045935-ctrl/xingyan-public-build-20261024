@@ -3,8 +3,8 @@
   "files": [
     {
       "path": "Sources/ChatDetailView.swift",
-      "size": 669996,
-      "sha256": "5107440605c2c8e1262319d33ded4225469ad3bea94be57702383b50b6f6b245"
+      "size": 667601,
+      "sha256": "71e950271fe6f0c2177ca96d77ee080b318117c016f99d7acc94bf65895aaf86"
     },
     {
       "path": "Sources/ChatDeferred.swift",
@@ -18,13 +18,13 @@
     },
     {
       "path": "Sources/ChatBackgroundSheet.swift",
-      "size": 57782,
-      "sha256": "fb6682a3ec922d7f59d4874c87059f5634a0ad335c8c4a1ced5d09b381b9dffb"
+      "size": 57789,
+      "sha256": "9b7defcd1a24b405be8487f8648b8ba080b888289c2556333f65d3dccbede5bf"
     },
     {
       "path": "Sources/ChatComposerField.swift",
-      "size": 27210,
-      "sha256": "1ead910ce6aeaf66d7f8936ee02c17ff6cefcb446e068f508c2a373ab576ec1b"
+      "size": 32956,
+      "sha256": "5cc83def6439df3664179c31fb7ed69cecbd53b4d5c88c3e39d9ddfdac7559ba"
     },
     {
       "path": "Sources/ChatMediaBubbles.swift",
@@ -48,13 +48,13 @@
     },
     {
       "path": "Sources/ChatsView.swift",
-      "size": 183011,
-      "sha256": "e604528a50fd6db8f142be8f32f67dedb6e4a2a15645f34d9059b7a5a1a0316e"
+      "size": 183003,
+      "sha256": "44859e084f1d8d537da4a64d28aa1b472f5f9a2c5f4e036f10b09a6c380511bc"
     },
     {
       "path": "Sources/NativeChatList.swift",
-      "size": 67823,
-      "sha256": "cff0f284f49e01db8756761e5c5a52c054fdced8c036037a6d7f0852e024d76f"
+      "size": 67401,
+      "sha256": "335a691ede69eb72946bb40fcad66e049dcbc1f7b5f4ca8c9e003b5044717739"
     },
     {
       "path": "Sources/NativeChatRowCell.swift",
@@ -68,8 +68,8 @@
     },
     {
       "path": "Sources/DiscoverView.swift",
-      "size": 357899,
-      "sha256": "fe8f4c02e870acb979765555d9145e3363524e85572439f8fa524be76015c620"
+      "size": 363575,
+      "sha256": "65230b19ee366c53b1af8635929f5de61cc87dbb8b7124075ff18ed89f86bb9a"
     },
     {
       "path": "Sources/MomentMediaLayout.swift",
@@ -108,8 +108,8 @@
     },
     {
       "path": "Sources/NativeMomentRowCell.swift",
-      "size": 113226,
-      "sha256": "ce234f8c655b5fdb8aaacb9dcb8df642c645cce20ba5356ee59ee9be3845ca94"
+      "size": 117236,
+      "sha256": "79e66d95afd09f19f04f24af17617947bd726dff250754550c27927e03fb6f80"
     }
   ]
 }

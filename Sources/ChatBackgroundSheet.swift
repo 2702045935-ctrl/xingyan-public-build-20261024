@@ -28,10 +28,11 @@ enum ChatBackgroundEffect: String, CaseIterable, Identifiable {
     }
 
     func resolved(for scheme: ColorScheme) -> ChatBackgroundEffect {
-        // Preserve the user's image quality by default. The composer already
-        // adapts ink and adds a restrained contrast veil, so "auto" must not
-        // wash the whole wallpaper into a blurry substitute.
-        self == .auto ? .original : self
+        // Automatic wallpapers follow the resolved light/dark appearance:
+        // dark leaves use the black treatment, light leaves use the white one.
+        self == .auto
+            ? (scheme == .dark ? .blackBlur : .whiteBlur)
+            : self
     }
 }
 
@@ -360,7 +361,7 @@ struct ChatBackgroundSheet: View {
             } header: {
                 Text(Tr("显示效果"))
             } footer: {
-                Text(Tr("“自动”和“原景”会根据壁纸明暗自动切换整套聊天深浅。"))
+                Text(Tr("“自动”会根据壁纸明暗切换聊天深浅，并自动选择黑模糊或白模糊。"))
             }
 
             if busy {

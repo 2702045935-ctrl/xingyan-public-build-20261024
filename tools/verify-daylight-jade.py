@@ -100,10 +100,10 @@ require(
 require(
     "private struct AccountSidebarFlowLight" not in SIDEBAR
     and "NativeMediaGlassSurface(" not in SIDEBAR
-    and "if scheme == .dark {\n                    Color.black" in SIDEBAR
-    and "NativeGlassHeaderMaterial(forcedDark: false)" in SIDEBAR
+    and "NativeFrostedHeaderMaterial(chrome: false)" in SIDEBAR
+    and "if scheme == .dark {\n                    Color.black" not in SIDEBAR
     and "Rectangle().fill(panelColorGlow)" in SIDEBAR,
-    "dark sidebar must stay pure black and light must keep native material",
+    "the sidebar must use one native frosted material in both appearances",
 )
 require(
     "Color.clear\n                        .frame(height: L.safeTop + chatsHeaderH + chatsSearchH)"

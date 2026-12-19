@@ -26,9 +26,11 @@ require(
     "account sidebar must remain a 320-point overlay with visible main-page reveal",
 )
 require(
-    "static let rowHeight: CGFloat = 52" in SIDEBAR
+    "static let rowHeight: CGFloat = 50" in SIDEBAR
     and "static let profileHeight: CGFloat = 72" in SIDEBAR
-    and "static let avatarSize: CGFloat = 56" in SIDEBAR
+    and "static let avatarSize: CGFloat = 60" in SIDEBAR
+    and "static let cardRadius: CGFloat = 16" in SIDEBAR
+    and 'sectionTitle(Tr("最近使用"))' in SIDEBAR
     and "sectionTitle(Tr(\"快捷\"))" in SIDEBAR
     and "sectionTitle(Tr(\"管理\"))" in SIDEBAR
     and "private var footer: some View" in SIDEBAR,
@@ -37,7 +39,7 @@ require(
 require(
     "if !recentGames.isEmpty" not in SIDEBAR
     and "@State private var gameCatalog: [MiniApp]" in SIDEBAR
-    and 'categoryHeader(Tr("游戏"))' in SIDEBAR
+    and "private var recentActivityGroup: some View" in SIDEBAR
     and "private var playedGamesPanel: some View" in SIDEBAR
     and "GameRecentStore.ids.compactMap" in SIDEBAR
     and "let displayedGames = recentGames.isEmpty\n            ? Array(gameCatalog.prefix(3))\n            : Array(recentGames.prefix(3))"
@@ -51,7 +53,6 @@ require(
 )
 require(
     "if !musicLibrary.recents.isEmpty" in SIDEBAR
-    and 'categoryHeader(Tr("音乐"))' in SIDEBAR
     and "private var listenedMusicPanel: some View" in SIDEBAR
     and "@ObservedObject private var musicLibrary = MusicLibrary.shared" in SIDEBAR
     and "Array(musicLibrary.recents.prefix(3))" in SIDEBAR
@@ -63,7 +64,6 @@ require(
 )
 require(
     "if !recentMiniApps.isEmpty" in SIDEBAR
-    and 'categoryHeader(Tr("小程序"))' in SIDEBAR
     and "private var recentMiniAppsPanel: some View" in SIDEBAR
     and "MiniAppRecentStore.ids.compactMap" in SIDEBAR
     and "MiniAppArtwork(app: mini, preferIcon: true" in SIDEBAR
@@ -74,8 +74,9 @@ require(
     "a full catalog entry",
 )
 require(
-    "private func categoryHeader(_ title: String," in SIDEBAR
-    and 'Text(Tr("更多"))' in SIDEBAR
+    "private var recentActivityGroup: some View" in SIDEBAR
+    and "private var recentInsetRule: some View" in SIDEBAR
+    and SIDEBAR.count('Text(Tr("更多"))') >= 3
     and "route { showGames = true }" in SIDEBAR
     and "route { showMusic = true }" in SIDEBAR
     and "route { showMiniApps = true }" in SIDEBAR,
@@ -116,26 +117,26 @@ require(
     and ".repeatForever(autoreverses: true)" not in SIDEBAR
     and "NativeMediaGlassSurface(" not in SIDEBAR
     and "let liquidGlass" not in SIDEBAR
-    and "if scheme == .dark {\n                    Color.black" in SIDEBAR
-    and "NativeGlassHeaderMaterial(forcedDark: false)" in SIDEBAR
+    and "NativeFrostedHeaderMaterial(chrome: false)" in SIDEBAR
+    and "NativeGlassHeaderMaterial(forcedDark: false)" not in SIDEBAR
     and "panelTint" in SIDEBAR
     and "sidebarWallpaperGhost" in SIDEBAR
     and "ChatWallpaperEffectImage(" in SIDEBAR
     and "renderSize: CGSize(width: 960, height: 1800)" in SIDEBAR
-    and "(scheme == .dark ? 0.64 : 0.72)" in SIDEBAR
-    and "(scheme == .dark ? 0.68 : 0.80)" in SIDEBAR
-    and "(scheme == .dark ? 0.94 : 0.98)" in SIDEBAR
+    and "(scheme == .dark ? 0.22 : 0.28)" in SIDEBAR
+    and "(scheme == .dark ? 0.72 : 0.82)" in SIDEBAR
+    and "(scheme == .dark ? 0.96 : 0.98)" in SIDEBAR
     and SIDEBAR.index("sidebarWallpaperGhost")
         < SIDEBAR.index("panelTint\n                Rectangle().fill(panelColorGlow)")
     and "active: isOpen" in SIDEBAR
     and "level: active ? max(0, app.me?.qqLevel ?? 0) : 0" in SIDEBAR,
-    "the sidebar must keep its black/light material base while embedding the "
-    "global wallpaper as a low-contrast cached depth layer without a retired "
-    "liquid-glass theme branch",
+    "the sidebar must use one native frosted material base with the global "
+    "wallpaper as a restrained depth layer and no opaque dark slab",
 )
 require(
     ".frame(width: 28, height: 28)" in SIDEBAR
-    and "RoundedRectangle(cornerRadius: 7, style: .continuous)" in SIDEBAR
+    and ".symbolRenderingMode(.hierarchical)" in SIDEBAR
+    and "RoundedRectangle(cornerRadius: 7, style: .continuous)" not in SIDEBAR
     and "SupportView()" in SIDEBAR
     and "FeedbackView()" not in SIDEBAR,
     "sidebar actions must use system icon tiles and one unified help center",

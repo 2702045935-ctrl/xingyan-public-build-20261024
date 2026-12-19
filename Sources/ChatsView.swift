@@ -3700,7 +3700,7 @@ struct ChatsView: View {
                                     base: chatsChromeFill,
                                     messagesStyle: true,
                                     baseFrosted: true,
-                                    matchesBaseSurface: !chatsIsDark
+                                    matchesBaseSurface: true
                                 )
                             }
                         }

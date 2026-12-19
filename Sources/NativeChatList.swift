@@ -317,33 +317,18 @@ private func presentNativeChatDeleteConfirmation(
     onCancel: @escaping () -> Void,
     onConfirm: @escaping () -> Void
 ) {
-    guard let view,
-          var presenter = view.window?.rootViewController else {
+    guard let view else {
         onCancel()
         return
     }
-    while let presented = presenter.presentedViewController {
-        presenter = presented
-    }
     SystemHaptics.warning()
-    let alert = UIAlertController(
+    presentNativeChatDeleteCard(
+        from: view,
         title: Tr("删除这个会话？"),
         message: Tr("删除后，这个会话会从你的列表中移除。"),
-        preferredStyle: .alert
+        onCancel: onCancel,
+        onConfirm: onConfirm
     )
-    alert.addAction(UIAlertAction(
-        title: Tr("取消"),
-        style: .cancel
-    ) { _ in
-        onCancel()
-    })
-    alert.addAction(UIAlertAction(
-        title: Tr("确认删除"),
-        style: .destructive
-    ) { _ in
-        onConfirm()
-    })
-    presenter.present(alert, animated: true)
 }
 
 /// 会话页使用 UITableView 的原生点击与长按上下文菜单。行高、预取、选中

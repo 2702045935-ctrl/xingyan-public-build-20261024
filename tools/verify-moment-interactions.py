@@ -111,7 +111,8 @@ require(
     and "nameLabel.textColor = MomentSemanticColor.authorNameUI" in MOMENT_CELL
     and "styledLikeSummary(" in MOMENT_CELL
     and "MomentSemanticColor.likeNameUI" in MOMENT_CELL
-    and "foregroundColor(MomentSemanticColor.likeName)" in LIKE_SHEET
+    and "MomentSemanticColor.likeName" in LIKE_SHEET
+    and "NearbyIslandPalette.coral(islandDark)" in LIKE_SHEET
     and "fallbackName: name" in LIKE_SHEET,
     "moment authors and people who liked must use distinct semantic accent "
     "colors without tinting the surrounding body copy",

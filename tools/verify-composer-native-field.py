@@ -116,7 +116,7 @@ require(
     and ".lineLimit(1)" in COMPOSER
     and ".truncationMode(.tail)" in COMPOSER
     and ".padding(.leading, 2)" not in COMPOSER
-    and "strokeBorder(" in COMPOSER
+    and "XingyanSendButtonSurface(" in COMPOSER
     and "shadow(color: C.green.opacity(0.22)" not in COMPOSER
     and "? singleLineDockHeight / 2" in CHAT
     and "height: ChatComposerMetrics.textFieldMinHeight" in COMPOSER,

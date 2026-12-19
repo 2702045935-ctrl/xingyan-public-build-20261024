@@ -75,6 +75,10 @@ require(
     and "rootTabBar\n"
         "                    .padding(.leading, L.safeLeft)\n"
         "                    .padding(.trailing, L.safeRight)\n"
+        "                    .persistentSystemOverlays(\n"
+        "                        tab == 0 ? .hidden : .automatic\n"
+        "                    )\n"
+        "                    .statusBarHidden(false)\n"
         "                    .zIndex(20)" in main
     and ".ignoresSafeArea(edges: [.horizontal, .bottom])" in main
     and "context.scaleBy(" in tab

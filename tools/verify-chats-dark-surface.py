@@ -27,7 +27,7 @@ require(
     in CHATS
     and "private var chatsHeaderBackdrop: some View" in CHATS
     and "VStack(spacing: 0) {\n            chatsChromeFill\n                .frame(height: L.safeTop + chatsHeaderH + chatsSearchH + 16)" in CHATS
-    and "NativeTopGlassMask(\n                                    active: chatTopScrolled > 0,\n                                    base: chatsChromeFill,\n                                    messagesStyle: true,\n                                    baseFrosted: true,\n                                    matchesBaseSurface: !chatsIsDark\n                                )" in CHATS
+    and "NativeTopGlassMask(\n                                    active: chatTopScrolled > 0,\n                                    base: chatsChromeFill,\n                                    messagesStyle: true,\n                                    baseFrosted: true,\n                                    matchesBaseSurface: true\n                                )" in CHATS
     and "chatsHeaderBackdrop\n\n                NativeChatList(" in CHATS
     and "NativeChatList(\n                    items: entries" in CHATS
     and "secondarySystemBackground" not in CHATS

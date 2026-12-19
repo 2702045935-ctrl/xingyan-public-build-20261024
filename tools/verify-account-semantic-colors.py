@@ -95,16 +95,17 @@ require(
     and "AccountSidebarAtmosphere.game" in SIDEBAR
     and "AccountSidebarAtmosphere.music" in SIDEBAR
     and "AccountSidebarAtmosphere.miniApp" in SIDEBAR
-    and "blur(radius: 34)" in SIDEBAR,
+    and "blur(radius: 34)" not in SIDEBAR,
     "the sidebar must share semantic text, divider, accent and danger tokens "
-    "while keeping restrained per-category atmosphere",
+    "while keeping category colour only in the compact artwork and glyphs",
 )
 require(
-    "if scheme == .dark {\n                    Color.black" in SIDEBAR
+    "NativeFrostedHeaderMaterial(chrome: false)" in SIDEBAR
+    and "if scheme == .dark {\n                    Color.black" not in SIDEBAR
     and "sidebarWallpaperGhost" in SIDEBAR
-    and ".saturation(scheme == .dark ? 0.68 : 0.80)" in SIDEBAR,
-    "semantic color unification must keep the dark sidebar base while the "
-    "wallpaper stays a restrained embedded depth layer",
+    and ".saturation(scheme == .dark ? 0.72 : 0.82)" in SIDEBAR,
+    "semantic colour unification must use one native translucent material "
+    "base with the wallpaper kept as a restrained depth layer",
 )
 require(
     "python3 tools/verify-account-semantic-colors.py" in WORKFLOW,
