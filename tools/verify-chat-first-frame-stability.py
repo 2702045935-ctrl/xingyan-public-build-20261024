@@ -39,6 +39,18 @@ require(
     and CHAT.count("animated: shouldAnimateAutomaticBottomScroll") == 2,
     "the first network reconciliation must pin without a visible bounce",
 )
+incoming_start = CHAT.index("if incomingMessage {")
+incoming_end = CHAT.index("upsertVisibleMessage(message)", incoming_start)
+require(
+    "followOwnSendUntil = .distantPast" in CHAT[incoming_start:incoming_end]
+    and "if let latest = messages.last,\n"
+        "           latest.senderId != myId {\n"
+        "            return false\n"
+        "        }" in CHAT,
+    "incoming messages must clear the outgoing-tail quiet window and snap to "
+    "the tail immediately, while own-message arrival keeps its one-shot "
+    "animation",
+)
 require(
     "collection.alpha = initiallyPinnedToBottom ? 0 : 1" in (ROOT / "Sources" / "NativeStaticList.swift").read_text(encoding="utf-8")
     and "completeInitialBottom" in (ROOT / "Sources" / "NativeStaticList.swift").read_text(encoding="utf-8"),

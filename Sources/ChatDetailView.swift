@@ -6920,6 +6920,14 @@ struct ChatDetailView: View {
         }
 
         if ev.type == "message", ev.chatId == chat.id, let message = ev.message {
+            let incomingMessage = message.senderId != myId
+                && message.kindName != "system"
+            if incomingMessage {
+                // An incoming message must never stay hidden behind the
+                // outgoing-tail quiet window. Own sends still settle through
+                // prepareForOutgoingTailAppend's one-shot animation.
+                followOwnSendUntil = .distantPast
+            }
             upsertVisibleMessage(message)
             playIncomingStickerEffectIfNeeded(message)
             if message.kindName == "announce" {
@@ -6931,8 +6939,6 @@ struct ChatDetailView: View {
             if let seq = message.seq {
                 Realtime.shared.ackDelivery(chatId: chat.id, seq: seq)
             }
-            let incomingMessage = message.senderId != myId
-                && message.kindName != "system"
             if incomingMessage && !atBottomNow {
                 unreadMessageIds.insert(message.id)
                 unreadHere += 1
@@ -7196,6 +7202,14 @@ struct ChatDetailView: View {
     }
 
     private var shouldAnimateAutomaticBottomScroll: Bool {
+        // Incoming messages are already visible by the time SwiftUI reports
+        // the count change. Snap to the new tail in the same frame instead of
+        // spending another quarter second sliding it into view. Outgoing rows
+        // keep their own native arrival animation and initial-open quiet grace.
+        if let latest = messages.last,
+           latest.senderId != myId {
+            return false
+        }
         Date() >= max(followOwnSendUntil, initialOpenQuietUntil)
     }
 
