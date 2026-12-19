@@ -45,11 +45,10 @@ require(
 require(
     "SystemHaptics.soft()" in CHAT
     and "SystemHaptics.medium()" in BUBBLE
-    and "let animateSendInsert = isAppend" in NATIVE
-    and "!UIAccessibility.isReduceMotionEnabled" in NATIVE
     and "String(describing: $0) == tail" in NATIVE
     and "animatingDifferences: animated && !isAppend" in NATIVE
     and "func playOutgoingOrbitArrival()" in BUBBLE
+    and "!UIAccessibility.isReduceMotionEnabled" in BUBBLE
     and "bubbleView.alpha = 1" in BUBBLE
     and "bubbleView.alpha = 0" not in BUBBLE
     and "usingSpringWithDamping: 0.80" in BUBBLE

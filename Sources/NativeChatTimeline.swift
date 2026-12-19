@@ -1052,13 +1052,6 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             if widthChanged {
                 collection.collectionViewLayout.invalidateLayout()
             }
-            let animateSendInsert = isAppend
-                && !UIAccessibility.isReduceMotionEnabled
-                && pendingTailID.map { tail in
-                    nextOrder.contains {
-                        String(describing: $0) == tail
-                    }
-                } == true
             dataSource.apply(
                 snapshot,
                 /* 追尾消息直接落位；历史分页和多选仍保留原来的差异动画。 */
@@ -1081,15 +1074,13 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                     if continueNewerRunway {
                         self.requestNewerIfNearEnd()
                     }
-                    if animateSendInsert {
-                        if let id = self.order.first(where: {
-                            String(describing: $0) == tail
-                        }), let path = dataSource.indexPath(for: id),
-                           let cell = collection.cellForItem(
-                               at: path
-                           ) as? NativeChatBubbleCell {
-                            cell.playOutgoingOrbitArrival()
-                        }
+                    if let id = self.order.first(where: {
+                        String(describing: $0) == tail
+                    }), let path = dataSource.indexPath(for: id),
+                       let cell = collection.cellForItem(
+                           at: path
+                       ) as? NativeChatBubbleCell {
+                        cell.playOutgoingOrbitArrival()
                     }
                     return
                 }

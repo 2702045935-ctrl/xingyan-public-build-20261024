@@ -213,7 +213,7 @@ require(
     and "private let edgeFeather = CAGradientLayer()" not in NATIVE
     and "updateViewportFeather" not in NATIVE
     and "updateEdgeFade" not in NATIVE
-    and "UIAccessibility.isReduceMotionEnabled" in NATIVE
+    and "UIAccessibility.isReduceMotionEnabled" in BUBBLE
     and "contentView.alpha = 1" in BUBBLE,
     "chat scrolling must keep text opacity stable without a viewport "
     "feather or per-cell brightness changes",
