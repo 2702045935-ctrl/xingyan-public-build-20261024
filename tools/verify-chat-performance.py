@@ -103,13 +103,13 @@ require(
     "hidden timestamp material instead of rebuilding them for every cell pass",
 )
 require(
-    "private final class NativeAvatarTonePipeline" in ROW
-    and "private var tasks: [String: Task<UIImage, Never>] = [:]" in ROW
-    and "if let running = tasks[cacheKey]" in ROW
-    and "Task.detached(priority: .utility)" in ROW
-    and "ImageStore.shared.put(toneKey, image)" in ROW,
-    "avatar tone adjustment must be coalesced by stable cache key at utility "
-    "priority instead of launching duplicate high-priority Core Image jobs",
+    "private final class NativeAvatarTonePipeline" not in ROW
+    and "AvatarImageTone.enhanced(source)" not in ROW
+    and "Task.detached(priority: .utility)" not in ROW
+    and "ImageStore.shared.put(toneKey, image)" not in ROW
+    and "let thumbnailKey = cacheKey + \"#150-v2\"" in ROW,
+    "conversation avatars must not launch per-image Core Image grading jobs; "
+    "plain cached source thumbnails are the required low-overhead path",
 )
 require(
     "nativeMessageSignature(message)" in CHAT

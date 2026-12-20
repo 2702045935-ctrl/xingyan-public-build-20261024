@@ -8680,7 +8680,7 @@ function writeFeedbackRows(rows) {
 /* 建一个一对一会话（机器人 / 代发消息 / 欢迎语都用它） */
 function createDirectChat(aId, bId) {
   const chat = {
-    id: uid('c'), type: 'direct', name: '', avatar: '',
+    id: directChatIdForPair(aId, bId), type: 'direct', name: '', avatar: '',
     memberIds: [aId, bId], ownerId: aId, seq: 0, createdAt: now()
   };
   rememberDirectPeerProfiles(chat);
@@ -10252,6 +10252,47 @@ function proxyChatHttpToOwner(req, res, chatId) {
     }
   });
   req.pipe(upstream);
+  return true;
+}
+
+function proxyRawJoinToOwner(req, res, chatId) {
+  const target = chatOwnerTarget(chatId);
+  const ownerPort = target ? Number(target.relayPort) : PORT;
+  if (!ownerPort || ownerPort === PORT) return false;
+  const headers = Object.assign({}, req.headers);
+  delete headers.host;
+  const body = Buffer.isBuffer(req.__rawBody)
+    ? req.__rawBody
+    : Buffer.alloc(0);
+  headers['content-length'] = String(body.length);
+  if (!headers['content-type']) headers['content-type'] = 'application/json';
+  const upstream = http.request({
+    host: target.host || relayHostForPort(ownerPort),
+    port: ownerPort,
+    path: req.url,
+    method: req.method,
+    headers,
+    agent: false
+  }, (response) => {
+    res.statusCode = response.statusCode || 502;
+    Object.keys(response.headers).forEach((name) => {
+      const value = response.headers[name];
+      if (value === undefined
+          || name === 'connection'
+          || name === 'transfer-encoding') return;
+      res.setHeader(name, value);
+    });
+    response.pipe(res);
+  });
+  upstream.setTimeout(20000, () => upstream.destroy());
+  upstream.on('error', () => {
+    if (!res.headersSent) {
+      fail(res, 503, '群分片暂时不可用，请重试');
+    } else {
+      res.destroy();
+    }
+  });
+  upstream.end(body);
   return true;
 }
 
@@ -18239,6 +18280,17 @@ async function handleApi(req, res, pathname, query) {
   if (user && parts[0] === 'chats' && parts[1] && parts.length >= 3
       && proxyChatHttpToOwner(req, res, parts[1])) {
     return;
+  }
+  if (user && parts[0] === 'join' && method === 'POST') {
+    try {
+      const joinBody = await readBody(req);
+      const joinCode = str(joinBody && joinBody.code, 60);
+      const dot = joinCode.lastIndexOf('.');
+      const joinChatId = dot > 0 ? joinCode.slice(0, dot) : '';
+      if (joinChatId && proxyRawJoinToOwner(req, res, joinChatId)) {
+        return;
+      }
+    } catch (_) { /* the regular join route returns the validation error */ }
   }
 
   if (parts[0] === 'payment' && parts[1] === 'provider'
@@ -27575,22 +27627,38 @@ async function handleApi(req, res, pathname, query) {
       return fail(res, 403, '先加为好友才能聊天');
     }
     let chat = directChatBetween(user.id, target.id);
+    let created = false;
     if (!chat) {
-      chat = {
-        id: uid('c'), type: 'direct', name: '', avatar: '',
-        memberIds: [user.id, target.id], ownerId: user.id, seq: 0, createdAt: now()
-      };
-      db.chats.push(chat);
-      saveChats();
-      sendTo(target.id, { type: 'chat', action: 'created', chat: chatSummary(chat, target.id) });
-    } else if ((chat.hiddenFor || []).includes(user.id)) {
+      chat = await openChatForFriendshipAnywhere(
+        user.id,
+        target.id,
+        user,
+        target
+      );
+      if (!chat) return fail(res, 503, '会话创建失败，请稍后重试');
+      created = true;
+    }
+    if ((chat.hiddenFor || []).includes(user.id)) {
       // 从名片/搜索主动打开只恢复当前账号，不能顺带把对方隐藏的会话也放出来。
       chat.hiddenFor = (chat.hiddenFor || []).filter((id) => id !== user.id);
       saveChats();
+      if (typeof fanoutChatRow === 'function') {
+        await fanoutChatRow(chat, false);
+      }
       sendTo(user.id, {
         type: 'chat',
         action: 'updated',
         chat: chatSummary(chat, user.id)
+      });
+    }
+    if (created) {
+      if (typeof fanoutChatRow === 'function') {
+        await fanoutChatRow(chat, false);
+      }
+      sendTo(target.id, {
+        type: 'chat',
+        action: 'created',
+        chat: chatSummary(chat, target.id)
       });
     }
     ok(res, { chat: chatSummary(chat, user.id) });
@@ -28640,16 +28708,33 @@ async function handleApi(req, res, pathname, query) {
     if (!chatId) return fail(res, 404, '这个群二维码无效或者过期了');
     const chat = db.chats.find((c) => c.id === chatId && c.type === 'group');
     if (!chat || chat.dismissed) return fail(res, 404, '这个群已经不在了');
-    if (chat.memberIds.includes(user.id)) return ok(res, { joined: false, already: true, chat: chatSummary(chat, user.id) });
+    if (chat.memberIds.includes(user.id)) {
+      sendTo(user.id, {
+        type: 'chat',
+        action: 'updated',
+        chat: chatSummary(chat, user.id)
+      });
+      return ok(res, { joined: false, already: true, chat: chatSummary(chat, user.id) });
+    }
     const joinCap = Math.max(2, Math.min(10000, Number(readIm().maxGroupMembers) || 100));
     if (chat.memberIds.length >= joinCap) return fail(res, 422, '群人数满了');
     chat.memberIds.push(user.id);
+    chat.hiddenFor = (chat.hiddenFor || []).filter((id) => id !== user.id);
     buildGroupAvatar(chat);
-    const sys = pushSystemMessage(chat, user.nickname + ' 通过群二维码加入了群聊');
+    const sys = pushSystemMessage(chat, user.nickname + ' 通过邀请加入了群聊');
+    saveChats();
+    if (typeof fanoutChatRow === 'function') {
+      await fanoutChatRow(chat, false);
+    }
     onlineMembersOfChat(chat).forEach((id) => sendTo(id, {
       type: 'message', message: sys, chat: chatSummary(chat, id), clientId: null
     }));
-    saveChats();
+    sendTo(user.id, {
+      type: 'chat',
+      action: 'added',
+      chatId: chat.id,
+      chat: chatSummary(chat, user.id)
+    });
     ok(res, { joined: true, chat: chatSummary(chat, user.id) });
     return;
   }

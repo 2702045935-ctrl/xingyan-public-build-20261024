@@ -21,24 +21,24 @@ require(
 )
 require(
     "chatsIsDark ? Color(hex: 0x17181D) : chatsTopFill" in CHATS
-    and "private var chatsRowFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x1B1C20)\n            : ChatListVisual.whatsAppWhiteRow" in CHATS
-    and "isDark\n            ? UIColor(hex: 0x1B1C20)" in CHATS,
-    "dark chrome uses deeper lunar charcoal while rows remain #1B1C20",
+    and "private var chatsRowFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x151517)\n            : ChatListVisual.whatsAppWhiteRow" in CHATS
+    and "isDark\n            ? UIColor(hex: 0x151517)" in CHATS,
+    "dark chrome uses deeper lunar charcoal while rows remain #151517",
 )
 require(
     "AppCanvas.isDark(appearance: app.appearance, scheme: scheme)" in CHATS
-    and "private var chatsPageFill: Color {\n        if chatsIsDark {\n            return AppCanvas.color("
+    and "private var chatsPageFill: Color {\n        if chatsIsDark {\n            return Color(hex: 0x151517)"
     in CHATS
     and "return ChatListVisual.whatsAppWhiteCanvas" in CHATS,
-    "the conversation canvas must keep dark shared with the app and light "
+    "the conversation canvas must keep #151517 dark and light "
     "on the WhatsApp pure-white raised surface",
 )
 require(
     "enum AppCanvas" in CORE
     and "? C.chatRowBg\n            : C.luminousCanvas" in CORE
-    and "AppCanvas.color(appearance: app.appearance, scheme: scheme)" in CHATS
+    and "AppCanvas.isDark(appearance: app.appearance, scheme: scheme)" in CHATS
     and "AppCanvas.color(appearance: app.appearance, scheme: scheme)" in CONTACTS,
-    "chats and contacts must share one page canvas source",
+    "conversation dark rows use #151517 while contacts keep the shared app canvas",
 )
 require(
     "chatsIsDark ? Color(hex: 0x303033)" in CHATS

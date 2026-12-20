@@ -107,6 +107,13 @@ function tokenFrom(req, url) {
 
 function backFor(req, url, body) {
   if (isMediaObjectPath(req.method, url.pathname)) return OWNER_PORTS[0];
+  if (url.pathname === '/api/join' && body && typeof body === 'object') {
+    const code = String(body.code || '');
+    const dot = code.lastIndexOf('.');
+    if (dot > 0) {
+      return OWNER_PORTS[shardFor('chat', code.slice(0, dot))];
+    }
+  }
   const chat = String(url.pathname || '').match(/^\/api\/chats\/([^/]+)/);
   if (chat && !['direct', 'group', 'face', 'export', 'import'].includes(chat[1])) {
     return OWNER_PORTS[shardFor('chat', decodeURIComponent(chat[1]))];
@@ -299,7 +306,7 @@ const server = https.createServer({
     }));
     return;
   }
-  const bodyPath = /^\/api\/(login|account\/state|messages\/[^/]+\/recall)/.test(url.pathname)
+  const bodyPath = /^\/api\/(login|account\/state|join|messages\/[^/]+\/recall)/.test(url.pathname)
     && req.method === 'POST';
   if (bodyPath) {
     const chunks = [];

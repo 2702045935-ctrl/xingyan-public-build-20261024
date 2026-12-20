@@ -5,7 +5,7 @@ import UIKit
 enum ChatAppearancePreset: String, Equatable {
     case whatsapp
 
-    var canvas: Color { Color.dyn(0xFFFFFF, 0x000000) }
+    var canvas: Color { Color.dyn(0xF7F7F6, 0x151517) }
     var panel: Color { Color.dyn(0xF0F2F5, 0x1C1C1E) }
     var mine: Color { Color.dyn(0x2B5D88, 0x2B618C) }
     var other: Color { Color.dyn(0xFFFFFF, 0x222222) }

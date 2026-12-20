@@ -80,7 +80,7 @@ require(
 )
 require(
     "case \"solid:white\", \"solid:black\":\n"
-    "        return dark ? Color(hex: 0x191919) : Color(hex: 0xFFFFFF)"
+    "        return dark ? Color(hex: 0x151517) : Color(hex: 0xF7F7F6)"
     in BACKGROUND
     and 'case "solid:black", "solid:white":\n            return currentScheme'
     in BACKGROUND,
@@ -189,20 +189,20 @@ require(
     "the wallpaper pipeline must not retain the retired color-theme catalog",
 )
 require(
-    "var canvas: Color { Color.dyn(0xFFFFFF, 0x000000) }" in THEME
+    "var canvas: Color { Color.dyn(0xF7F7F6, 0x151517) }" in THEME
     and "case whatsapp" in THEME
     and "ChatThemeBackdrop(preset: preset ?? .whatsapp)" in SCENE
     and "private func whatsappScene(size: CGSize) -> some View" in SCENE
-    and "Color(hex: 0x000000)" in SCENE
+    and "Color(hex: 0x151517)" in SCENE
     and "0xEFEAE2" not in THEME,
-    "the basic black-and-white theme must use the luminous white/black "
+    "the basic chat theme must use the soft chat white and 151517 dark "
     "canvas instead of a flat fallback",
 )
 require(
-    "Color(hex: 0xFFFFFF)" in SCENE
-    and "Color(hex: 0xF6F6F8)" in SCENE
-    and "Color(hex: 0xC6C6CB).opacity(0.20)" in SCENE
-    and "Color(hex: 0xAAAAAF).opacity(0.050)" in SCENE
+    "Color(hex: 0xF7F7F6)" in SCENE
+    and "Color(hex: 0xF5F5F4)" in SCENE
+    and "Color(hex: 0xC6C6CB).opacity(0.11)" in SCENE
+    and "Color(hex: 0xAAAAAF).opacity(0.032)" in SCENE
     and "Color(hex: 0x25D366).opacity(dark ? 0.040 : 0.044)" not in SCENE
     and "ChatPaperFiber" not in SCENE
     and "Color.white.opacity(dark ? 0.024 : 0.035)" in SCENE

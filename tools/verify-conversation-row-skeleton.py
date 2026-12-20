@@ -41,12 +41,15 @@ require(
     "native conversation rows must retain the locked skeleton",
 )
 require(
-    "tileContainer.layer.borderWidth = 0.65" in NATIVE
-    and "UIColor.white.withAlphaComponent(0.12)" in NATIVE
-    and "UIColor.black.withAlphaComponent(0.11)" in NATIVE
-    and "layer.shadowOpacity = 0.10" in NATIVE
-    and "layer.shadowPath = UIBezierPath(ovalIn: bounds).cgPath" in NATIVE,
-    "avatar imagery needs a direction-aware optical rim and restrained contact shadow",
+    "tileContainer.layer.borderWidth = 0" in NATIVE
+    and "tileContainer.layer.borderWidth = 0.65" not in NATIVE
+    and "layer.shadowOpacity = 0" in NATIVE
+    and "layer.shadowOpacity = 0.10" not in NATIVE
+    and "UIColor(hex: 0xD1D7DB)" in NATIVE
+    and "UIColor(hex: 0x3B4A54)" in NATIVE
+    and "layer.shadowPath = UIBezierPath(ovalIn: bounds).cgPath" not in NATIVE,
+    "conversation avatars must sit flat on WhatsApp's clean grid without "
+    "an optical rim, border or contact shadow",
 )
 
 print("conversation-row-skeleton: passed")

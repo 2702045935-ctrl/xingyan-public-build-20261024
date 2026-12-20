@@ -1978,8 +1978,6 @@ struct Avatar: View {
     var sphere = false
     var sphereIntensity: CGFloat = 1
 
-    @Environment(\.colorScheme) private var scheme
-
     var body: some View {
         Group {
             if Avatar.isEyesBot(path) {
@@ -1997,31 +1995,15 @@ struct Avatar: View {
                     .id(ImageCacheKey.stablePath(path))
                     .frame(width: size, height: size)
                     .clipShape(shape)
-                    .saturation(1.045)
-                    .brightness(0.010)
-                    .contrast(1.012)
-            }
-        }
-
-        .overlay {
-            AvatarSystemEdge(shape: shape)
-                .allowsHitTesting(false)
-        }
-        .overlay {
-            if group || sphere {
-                AvatarSphereFinish(
-                    shape: shape,
-                    intensity: sphereIntensity
-                )
-                    .allowsHitTesting(false)
             }
         }
         .overlay {
-            if level >= 4, size >= 56, GrowthFlags.avatarFrame != false {
+            if !circle, !group, level >= 4, size >= 56,
+               GrowthFlags.avatarFrame != false {
                 QQAvatarFrame(
                     level: level,
                     size: size,
-                    circle: circle || UIConfig.avatarCircle,
+                    circle: false,
                     radius: radius
                 )
             }
@@ -2051,63 +2033,16 @@ struct Avatar: View {
         return String(value.prefix(1)).uppercased()
     }
 
-    private var placeholderColors: [Color] {
-        if group {
-            return [Color(hex: 0x5BBE69), Color(hex: 0x238B52)]
-        }
-        let palettes: [[Color]] = [
-            [Color(hex: 0x6787B8), Color(hex: 0x3D5C8C)],
-            [Color(hex: 0x8A78B8), Color(hex: 0x5E4B91)],
-            [Color(hex: 0x4D9D9B), Color(hex: 0x287470)],
-            [Color(hex: 0xC98A56), Color(hex: 0x9A5B31)],
-            [Color(hex: 0xB96F83), Color(hex: 0x88445A)],
-            [Color(hex: 0x777F91), Color(hex: 0x4D5668)]
-        ]
-        let seed = fallbackName.unicodeScalars.reduce(0) {
-            ($0 &+ Int($1.value)) & 0x7fffffff
-        }
-        return palettes[seed % palettes.count]
-    }
-
     private var placeholderAvatar: some View {
-        let colors = placeholderColors
+        let ink = Color.dyn(0xFFFFFF, 0xAEBAC1)
         return ZStack {
-            shape.fill(
-                LinearGradient(
-                    colors: colors,
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            )
-            shape.fill(
-                RadialGradient(
-                    colors: [
-                        Color.white.opacity(scheme == .dark ? 0.14 : 0.24),
-                        .clear
-                    ],
-                    center: .topLeading,
-                    startRadius: 0,
-                    endRadius: max(1, size * 0.72)
-                )
-            )
-            shape.fill(
-                LinearGradient(
-                    colors: [
-                        .clear,
-                        Color.black.opacity(scheme == .dark ? 0.20 : 0.08)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-            )
-
+            shape.fill(Color.dyn(0xD1D7DB, 0x3B4A54))
             if group {
                 Image(systemName: "person.3.fill")
                     .resizable()
                     .scaledToFit()
-                    .frame(width: size * 0.52, height: size * 0.52)
-                    .foregroundStyle(.white.opacity(0.94))
-                    .shadow(color: .black.opacity(0.16), radius: 1, y: 0.5)
+                    .frame(width: size * 0.42, height: size * 0.42)
+                    .foregroundStyle(ink)
             } else if !monogram.isEmpty {
                 Text(monogram)
                     .font(.system(
@@ -2115,75 +2050,20 @@ struct Avatar: View {
                         weight: .semibold,
                         design: .rounded
                     ))
-                    .foregroundStyle(.white.opacity(0.96))
+                    .foregroundStyle(ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.72)
-                    .shadow(color: .black.opacity(0.18), radius: 1, y: 0.5)
             } else {
                 Image(systemName: fallbackIcon)
                     .resizable()
                     .scaledToFit()
-                    .frame(width: size * 0.48, height: size * 0.48)
-                    .foregroundStyle(.white.opacity(0.88))
+                    .frame(width: size * 0.42, height: size * 0.42)
+                    .foregroundStyle(ink)
                     .offset(y: size * 0.025)
             }
         }
         .frame(width: size, height: size)
         .clipShape(shape)
-    }
-}
-
-enum AvatarImageTone {
-    private static let context = CIContext(options: [
-        .cacheIntermediates: false,
-        .useSoftwareRenderer: false
-    ])
-
-    static func enhanced(_ image: UIImage) -> UIImage {
-        guard let input = CIImage(image: image),
-              let filter = CIFilter(name: "CIColorControls") else {
-            return image
-        }
-        filter.setValue(input, forKey: kCIInputImageKey)
-        filter.setValue(1.045, forKey: kCIInputSaturationKey)
-        filter.setValue(0.010, forKey: kCIInputBrightnessKey)
-        filter.setValue(1.012, forKey: kCIInputContrastKey)
-        guard let output = filter.outputImage,
-              let cg = context.createCGImage(output, from: input.extent)
-        else {
-            return image
-        }
-        return UIImage(
-            cgImage: cg,
-            scale: image.scale,
-            orientation: image.imageOrientation
-        )
-    }
-}
-
-private struct AvatarSystemEdge: View {
-    let shape: AnyShape
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        shape.stroke(
-            LinearGradient(
-                colors: scheme == .dark
-                    ? [
-                        Color.white.opacity(0.18),
-                        Color.white.opacity(0.035),
-                        Color.black.opacity(0.32)
-                    ]
-                    : [
-                        Color.white.opacity(0.62),
-                        Color.black.opacity(0.015),
-                        Color.black.opacity(0.13)
-                    ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            ),
-            lineWidth: 0.65
-        )
     }
 }
 
@@ -2470,37 +2350,14 @@ struct GroupAvatarMosaic: View {
                                 cornerRadius: corner,
                                 style: .continuous
                             ))
-                            .overlay {
-                                if GroupMosaicGeometry
-                                    .usesDiagonalOverlap(shownCount) {
-                                    RoundedRectangle(
-                                        cornerRadius: corner,
-                                        style: .continuous
-                                    )
-                                    .stroke(
-                                        Color.dyn(0xE8E8EC, 0x222528),
-                                        lineWidth: size >= 60 ? 1.2 : 0.9
-                                    )
-                                }
-                            }
                             .position(x: box.midX, y: box.midY)
                     }
                 }
             }
         }
         .frame(width: size, height: size)
-        .background(Color.dyn(0xE8E8EC, 0x222528))
+        .background(Color.dyn(0xD1D7DB, 0x3B4A54))
         .clipShape(shape)
-        .overlay {
-            AvatarSystemEdge(shape: shape)
-        }
-        .overlay {
-            AvatarSphereFinish(
-                shape: shape,
-                intensity: sphereIntensity
-            )
-        }
-        .drawingGroup(opaque: false, colorMode: .nonLinear)
         .task(id: memberIds) {
             await refreshMembers()
         }
@@ -2571,11 +2428,11 @@ struct GroupAvatarMosaic: View {
                     size: GroupMosaicGeometry.overflowFontSize(for: size),
                     weight: .semibold
                 ))
-                .foregroundColor(C.subLabel)
+                .foregroundColor(Color.dyn(0xFFFFFF, 0xAEBAC1))
                 .lineLimit(1)
                 .minimumScaleFactor(0.55)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color.dyn(0xE9E9EC, 0x292D32))
+                .background(Color.dyn(0xD1D7DB, 0x3B4A54))
         } else if let path = user?.avatarPath, !path.isEmpty {
             RemoteImage(path: path, icon: "person.fill")
                 .aspectRatio(contentMode: .fill)
@@ -2583,11 +2440,11 @@ struct GroupAvatarMosaic: View {
                 .clipped()
         } else {
             ZStack {
-                Color.dyn(0xEAEAED, 0x2A2D31)
+                Color.dyn(0xD1D7DB, 0x3B4A54)
                 Image(systemName: "person.fill")
                     .font(.system(size: tileIconSize(index: index, count: count),
                                   weight: .regular))
-                    .foregroundColor(Color.dyn(0xC7C7CC, 0x777C84))
+                    .foregroundColor(Color.dyn(0xFFFFFF, 0xAEBAC1))
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }

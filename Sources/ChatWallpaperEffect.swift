@@ -164,7 +164,7 @@ struct ChatThemeBackdrop: View {
                     colors: [
                         Color.white.opacity(dark ? 0.024 : 0.035),
                         Color.clear,
-                        Color.black.opacity(dark ? 0.20 : 0.015)
+                        dark ? Color.clear : Color.black.opacity(0.015)
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
@@ -486,9 +486,9 @@ struct ChatThemeBackdrop: View {
             if dark {
                 LinearGradient(
                     colors: [
-                        Color(hex: 0x000000),
-                        Color(hex: 0x020203),
-                        Color(hex: 0x0A0A0B)
+                        Color(hex: 0x151517),
+                        Color(hex: 0x151517),
+                        Color(hex: 0x151517)
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
@@ -496,8 +496,8 @@ struct ChatThemeBackdrop: View {
 
                 RadialGradient(
                     colors: [
-                        Color.white.opacity(0.085),
-                        Color.white.opacity(0.014),
+                        Color.white.opacity(0.048),
+                        Color.white.opacity(0.010),
                         Color.clear
                     ],
                     center: UnitPoint(x: 0.16, y: 0.08),
@@ -507,7 +507,7 @@ struct ChatThemeBackdrop: View {
 
                 RadialGradient(
                     colors: [
-                        Color(hex: 0xAAAAAF).opacity(0.050),
+                        Color(hex: 0xAAAAAF).opacity(0.032),
                         Color.clear
                     ],
                     center: UnitPoint(x: 0.92, y: 0.80),
@@ -517,9 +517,9 @@ struct ChatThemeBackdrop: View {
 
                 LinearGradient(
                     colors: [
-                        Color.white.opacity(0.030),
+                        Color.white.opacity(0.018),
                         Color.clear,
-                        Color.black.opacity(0.18)
+                        Color.clear
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
@@ -527,9 +527,9 @@ struct ChatThemeBackdrop: View {
             } else {
                 LinearGradient(
                     colors: [
-                        Color(hex: 0xFFFFFF),
-                        Color(hex: 0xFFFFFF),
-                        Color(hex: 0xF6F6F8)
+                        Color(hex: 0xF8F8F7),
+                        Color(hex: 0xF7F7F6),
+                        Color(hex: 0xF5F5F4)
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
@@ -537,8 +537,8 @@ struct ChatThemeBackdrop: View {
 
                 RadialGradient(
                     colors: [
-                        Color.white.opacity(0.98),
-                        Color.white.opacity(0.50),
+                        Color.white.opacity(0.62),
+                        Color.white.opacity(0.24),
                         Color.clear
                     ],
                     center: UnitPoint(x: 0.16, y: 0.06),
@@ -548,7 +548,7 @@ struct ChatThemeBackdrop: View {
 
                 RadialGradient(
                     colors: [
-                        Color(hex: 0xC6C6CB).opacity(0.20),
+                        Color(hex: 0xC6C6CB).opacity(0.11),
                         Color.clear
                     ],
                     center: UnitPoint(x: 0.92, y: 0.82),
@@ -558,8 +558,8 @@ struct ChatThemeBackdrop: View {
 
                 LinearGradient(
                     colors: [
-                        Color.white.opacity(0.85),
-                        Color.white.opacity(0.16),
+                        Color.white.opacity(0.44),
+                        Color.white.opacity(0.08),
                         Color.clear
                     ],
                     startPoint: .topLeading,

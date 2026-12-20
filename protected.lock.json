@@ -3,8 +3,8 @@
   "files": [
     {
       "path": "Sources/ChatDetailView.swift",
-      "size": 670918,
-      "sha256": "d66641cf8d9829476ad82f1c69a9b0b692c6d29537bfa60596ed44ba34904d2d"
+      "size": 668253,
+      "sha256": "eca7036dab1864a0e6839349815763f507ab766d9af596fe15b13268e8af948e"
     },
     {
       "path": "Sources/ChatDeferred.swift",
@@ -19,12 +19,12 @@
     {
       "path": "Sources/ChatBackgroundSheet.swift",
       "size": 58968,
-      "sha256": "cbb21f40a702a5ba8a796eef22fbe6b8c9fc1f214a0495b01d62ab1bf26229ee"
+      "sha256": "862ce73b923f0d73023f115d0fd02b5f0145b45eb44911de2a6c29cc5eb0b3ff"
     },
     {
       "path": "Sources/ChatComposerField.swift",
-      "size": 36577,
-      "sha256": "3f85426218ca51332719757519692adf27e4fdc5129ce5a69767f1e4608fd46f"
+      "size": 36521,
+      "sha256": "e2e45e99d8d9b68c509c8182ca1613660b32bab8a6ed8c3c40cde8724a0b4500"
     },
     {
       "path": "Sources/ChatMediaBubbles.swift",
@@ -39,17 +39,17 @@
     {
       "path": "Sources/ChatThemes.swift",
       "size": 4346,
-      "sha256": "506ef9d8f8666dbfe0a40236045f5a96444c98ab1d4f3542a45c40ad75c55fe9"
+      "sha256": "953d90f0510c9e031f1b7c81333ad47a6a60f76928d39c4ef31ec3ad52808a9c"
     },
     {
       "path": "Sources/ChatWallpaperEffect.swift",
-      "size": 61630,
-      "sha256": "8dcdb5036c25500af3989a1203f553b6ca7a06952824ccde55b5993f3e775ed5"
+      "size": 61623,
+      "sha256": "2415eab29e4e5fd50a6d58760b652b70caf684bff3d34b741b136c8deb4b46c1"
     },
     {
       "path": "Sources/ChatsView.swift",
-      "size": 183529,
-      "sha256": "93de189f73e157b53f13a47fd505471345647d55dd68b8e9c20546064dd24588"
+      "size": 183156,
+      "sha256": "120abf5a17e4906fdccd2f20465f386da9cffb39a1b7ea81099925f2e3ca321c"
     },
     {
       "path": "Sources/NativeChatList.swift",
@@ -58,8 +58,8 @@
     },
     {
       "path": "Sources/NativeChatRowCell.swift",
-      "size": 70735,
-      "sha256": "3d1943fb77441a4c5296a603164b4c9dc4f03194d2fb5b547ac6f8b34a92651c"
+      "size": 64995,
+      "sha256": "085efd66403770b57a1482962cb780c2a569baabf1c5cbbcabb4650a314f87be"
     },
     {
       "path": "Sources/WeChatMessageCards.swift",

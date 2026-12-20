@@ -81,12 +81,14 @@ require(
 require(
     "var fallbackName = \"\"" in CORE
     and "private var monogram: String" in CORE
-    and "private var placeholderColors: [Color]" in CORE
+    and "private var placeholderColors: [Color]" not in CORE
+    and "Color.dyn(0xD1D7DB, 0x3B4A54)" in CORE
+    and "Color.dyn(0xFFFFFF, 0xAEBAC1)" in CORE
     and "private var placeholderAvatar: some View" in CORE
     and "fallbackName: user.name" in CONTACTS
     and "Avatar(\n            path: path," in CONTACTS,
-    "missing avatars must use the shared Apple-style monogram, tonal depth "
-    "and directional edge instead of a page-specific gray tile",
+    "missing avatars must use the shared flat WhatsApp monogram placeholder "
+    "instead of a page-specific gradient tile",
 )
 
 print("contact-flow-layout: passed")

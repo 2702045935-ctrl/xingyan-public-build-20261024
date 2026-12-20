@@ -14,16 +14,17 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "GroupMosaicGeometry.usesDiagonalOverlap(count) ? 1 : 0" in NATIVE
+    "GroupMosaicGeometry.usesDiagonalOverlap(count) ? 1 : 0" not in NATIVE
     and "tileViews.forEach {" in NATIVE
+    and "imageView.layer.borderWidth = 0" in NATIVE
     and "layer.borderColor = tileBorder.cgColor" in NATIVE,
-    "native two- and three-member group avatars must use overlapping tiles",
+    "native group avatars must use clean borderless WhatsApp-style tiles",
 )
 require(
     "} else if users.count == 2 || users.count == 3 {" in PROFILE
     and "GroupMosaicGeometry.frames(" in PROFILE
-    and ".stroke(\n                                Color.dyn(0xE2E2E7, 0x222528)" in PROFILE,
-    "group creation preview must match the overlapping two/three-tile design",
+    and "Color.dyn(0xE2E2E7, 0x222528)" not in PROFILE,
+    "group creation preview must match the clean overlapping two/three-tile design",
 )
 require(
     "static func usesDiagonalOverlap(_ count: Int) -> Bool" in MOSAIC
@@ -42,13 +43,15 @@ require(
     and "let compactScale: Double = side <= 52 ? 0.68" in MOSAIC
     and "static func tileGap(for avatarSide: CGFloat)" in MOSAIC
     and "static func tileCornerRadius(" in MOSAIC
-    and "AvatarSphereFinish(" in MOSAIC
-    and "private final class NativeGroupSphereOverlayView: UIView" in NATIVE
-    and "highlight.type = .radial" in NATIVE
-    and "sphereOverlay.isHidden = !group" in NATIVE
-    and "sphereOverlay.setDark(dark)" in NATIVE,
-    "group avatars must share one static spherical lighting material "
-    "without touching personal avatars",
+    and "AvatarSphereFinish(" not in MOSAIC
+    and "AvatarSystemEdge" not in MOSAIC
+    and "private final class NativeGroupSphereOverlayView: UIView" not in NATIVE
+    and "sphereOverlay" not in NATIVE
+    and "tileContainer.layer.borderWidth = 0" in NATIVE
+    and "layer.shadowOpacity = 0" in NATIVE
+    and "Color.dyn(0xD1D7DB, 0x3B4A54)" in MOSAIC,
+    "conversation group avatars must use flat WhatsApp mosaic tiles without "
+    "spherical gloss, rim light, border or shadow",
 )
 
 print("group-avatar-three: passed")

@@ -85,18 +85,18 @@ require(
 require(
     "var showsGroupSenderPrefix: Bool = false" in NATIVE
     and "configuration.showsGroupSenderPrefix" in NATIVE
-    and ".font: NativeChatRowMetrics.previewEmphasisFont,\n                .foregroundColor: Self.groupSenderInk(" not in NATIVE
+    and ".font: NativeChatRowMetrics.previewEmphasisFont,\n                .foregroundColor: Self.groupSenderInk(" in NATIVE
     and "private static func groupSenderInk(isLight: Bool) -> UIColor" in NATIVE
     and "let separator = \": \"" in NATIVE
     and "compactHead" in NATIVE
-    and "let showsGroupSenderPrefix = isGroup\n            && chatsIsDark" in CHATS
-    and "memberText: isDark && isGroup ? \"\" : (chat.memberShort ?? \"\")" in CHATS
+    and "let showsGroupSenderPrefix = isGroup" in CHATS
+    and "&& (preview.contains(\"：\") || preview.contains(\":\"))" in CHATS
     and "private func conversationGroupCountCopy(" in CHATS
     and 'refined ? "\\(count) 位成员" : "\\(count)人星友连接"' in CHATS
     and "showsGroupSenderPrefix: showsGroupSenderPrefix" in CHATS
     and "showsSenderName: !sender.isEmpty" in DETAIL,
-    "dark group rows keep the refined sender-prefix hierarchy while light "
-    "rows restore the 12/18 member count and badge layout",
+    "WhatsApp-style group rows use one medium sender-prefix hierarchy in "
+    "both light and dark while member counts remain the empty fallback",
 )
 require(
     'avatarPath.contains("/uploads/group-")' in GROUP_INFO

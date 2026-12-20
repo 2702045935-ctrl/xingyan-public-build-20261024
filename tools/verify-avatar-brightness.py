@@ -18,28 +18,26 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "enum AvatarImageTone" in CORE
-    and "private static let context = CIContext(" in CORE
-    and 'CIFilter(name: "CIColorControls")' in CORE
-    and "filter.setValue(1.045, forKey: kCIInputSaturationKey)" in CORE
-    and "filter.setValue(0.010, forKey: kCIInputBrightnessKey)" in CORE
-    and "filter.setValue(1.012, forKey: kCIInputContrastKey)" in CORE
-    and ".saturation(1.045)" in CORE
-    and ".brightness(0.010)" in CORE
-    and ".contrast(1.012)" in CORE,
-    "avatars must stay bright and saturated without lifting text layers",
+    "enum AvatarImageTone" not in CORE
+    and 'CIFilter(name: "CIColorControls")' not in CORE
+    and ".saturation(1.045)" not in CORE
+    and ".brightness(0.010)" not in CORE
+    and ".contrast(1.012)" not in CORE
+    and ".saturation(" not in CORE[CORE.index("struct Avatar: View"):CORE.index("struct AvatarSphereFinish: View")],
+    "avatars must keep the source photo's natural WhatsApp colour without "
+    "per-image Core Image grading or SwiftUI colour filters",
 )
 require(
-    '#wechat-tone' in ROW
-    and "AvatarImageTone.enhanced(source)" in ROW
-    and "NativeAvatarTonePipeline.shared.image(" in ROW
+    '#wechat-tone' not in ROW
+    and "AvatarImageTone.enhanced(source)" not in ROW
+    and "NativeAvatarTonePipeline" not in ROW
     and "ImageStore.shared.putAvatar(thumbnailKey, source)" in ROW
     and "ImageStore.shared.putAvatar(cacheKey, source)" in ROW
     and "ImageStore.shared.loadImage(\n                path,\n                maxSide: 150\n            )"
     in ROW
-    and "ImageStore.shared.put(toneKey, image)" in ROW,
-    "native avatars must load through the shared image pipeline, publish "
-    "the raw image first, then apply coalesced tone enhancement",
+    and "ImageStore.shared.put(toneKey, image)" not in ROW,
+    "native avatars must load once through the shared image pipeline and "
+    "publish the clean source image immediately without a tone job",
 )
 require(
     "python3 tools/verify-avatar-brightness.py" in WORKFLOW,

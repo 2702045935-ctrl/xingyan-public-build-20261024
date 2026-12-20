@@ -32,12 +32,13 @@ private enum ChatListVisual {
     static let dividerLeading = NativeChatRowMetrics.dividerLeading
     static let previewFontSize = NativeChatRowMetrics.previewFontSize
 
-    /* 星言月雾浅色：冷紫灰画布托起纯白会话行，顶栏停在两者之间；搜索框
-       继续与行同白。深色层级和所有文字颜色保持原值不动。 */
-    static let whatsAppWhiteCanvas = Color(hex: 0xE9EBF2)
-    static let whatsAppWhiteChrome = Color(hex: 0xF2F3F8)
+    /* 星言月雾浅色：极淡紫灰画布托起纯白会话行，顶栏是一层柔紫白，
+       分隔线落在画布与顶栏之间；搜索框继续与行同白。深色层级和所有
+       文字颜色保持原值不动。 */
+    static let whatsAppWhiteCanvas = Color(hex: 0xEFEEF5)
+    static let whatsAppWhiteChrome = Color(hex: 0xF7F6FB)
     static let whatsAppWhiteRow = Color(hex: 0xFFFFFF)
-    static let whatsAppWhiteDivider = Color(hex: 0xDFE2EB)
+    static let whatsAppWhiteDivider = Color(hex: 0xE6E3EE)
 
     static let ink = Color.dyn(0x111B21, 0xF2F2F4)
     static let iconInk = Color.dyn(0x54656F, 0xAEAEB2)
@@ -49,7 +50,7 @@ private enum ChatListVisual {
     static let rule = Color(UIColor { trait in
         trait.userInterfaceStyle == .dark
             ? UIColor(hex: 0x202022)
-            : UIColor(hex: 0xE9EDEF)
+            : UIColor(hex: 0xE6E3EE)
     })
     static let badgeRing = Color.dyn(0xFFFFFF, 0x000000)
     static let chipInk = Color.dyn(0x667781, 0xAEAEB2)
@@ -60,60 +61,66 @@ private enum ChatListVisual {
 /// SwiftUI conversation rows share the native row's WhatsApp iOS grid:
 /// one 49pt avatar column, one identity column, and a 52pt right metadata
 /// rail whose timestamp top-aligns to the conversation title line.
-private struct ChatListTextColumn<Title: View, Subtitle: View, Meta: View>: View {
+private struct ChatListTextColumn<Title: View, Subtitle: View, Meta: View, Badge: View>: View {
     let title: Title
     let subtitle: Subtitle
     let meta: Meta
+    let badge: Badge
+    let badgeReserve: CGFloat
 
-    init(@ViewBuilder title: () -> Title,
+    init(badgeReserve: CGFloat,
+         @ViewBuilder title: () -> Title,
          @ViewBuilder subtitle: () -> Subtitle,
-         @ViewBuilder meta: () -> Meta) {
+         @ViewBuilder meta: () -> Meta,
+         @ViewBuilder badge: () -> Badge) {
         self.title = title()
         self.subtitle = subtitle()
         self.meta = meta()
+        self.badge = badge()
+        self.badgeReserve = badgeReserve
     }
 
     var body: some View {
-        VStack(alignment: .leading,
-               spacing: NativeChatRowMetrics.titlePreviewSpacing) {
-            HStack(alignment: .firstTextBaseline, spacing: 0) {
-                HStack(alignment: .center, spacing: 5) {
-                    title
+        ZStack(alignment: .bottomTrailing) {
+            VStack(alignment: .leading,
+                   spacing: NativeChatRowMetrics.titlePreviewSpacing) {
+                HStack(alignment: .firstTextBaseline, spacing: 0) {
+                    HStack(alignment: .center, spacing: 5) {
+                        title
+                    }
+                    Spacer(minLength: 8)
+                    meta
+                        .layoutPriority(1)
+                        .offset(y: -NativeChatRowMetrics.timeBaselineLift)
                 }
-                Spacer(minLength: 8)
-                meta
-                    .layoutPriority(1)
-                    .offset(y: -NativeChatRowMetrics.timeBaselineLift)
+                subtitle
+                    .padding(.trailing, badgeReserve)
             }
-            subtitle
+            badge
+                .offset(y: 1.5)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
+private extension ChatListTextColumn where Badge == EmptyView {
+    init(@ViewBuilder title: () -> Title,
+         @ViewBuilder subtitle: () -> Subtitle,
+         @ViewBuilder meta: () -> Meta) {
+        self.init(
+            badgeReserve: 0,
+            title: title,
+            subtitle: subtitle,
+            meta: meta,
+            badge: { EmptyView() }
+        )
+    }
+}
+
 private enum OfficialRowVisual {
-    static let officialAvatar = LinearGradient(
-        colors: [
-            Color(hex: 0x23C789),
-            Color(hex: 0x118D6A),
-            Color(hex: 0x0A6655)
-        ],
-        startPoint: .topLeading,
-        endPoint: .bottomTrailing
-    )
-
-    static let weatherAvatar = LinearGradient(
-        colors: [
-            Color(hex: 0x64D2FF),
-            Color(hex: 0x2E9BEC),
-            Color(hex: 0x0A6FC2)
-        ],
-        startPoint: .topLeading,
-        endPoint: .bottomTrailing
-    )
-
+    static let officialAvatar = Color(hex: 0x118D6A)
+    static let weatherAvatar = Color(hex: 0x2E9BEC)
     static let weatherSun = Color(hex: 0xFFD60A)
-    static let avatarRim = Color.white.opacity(0.18)
 }
 
 private struct XingyanMainStarTitle: View {
@@ -486,15 +493,15 @@ struct ChatRow: View, Equatable {
                 avatar
             }
         }
-        .overlay(alignment: .topTrailing) {
-            unreadAvatarBadge
-                .offset(x: 2, y: -2)
-                .allowsHitTesting(false)
-        }
     }
 
     private var textColumn: some View {
-        ChatListTextColumn {
+        ChatListTextColumn(
+            badgeReserve: (
+                (chat.flagged == true && chat.bot != "qqnews")
+                    || chat.unreadCount > 0
+            ) ? 28 : 0
+        ) {
             Text(displayTitle)
                 .font(NativeChatRowMetrics.swiftFont(
                     NativeChatRowMetrics.titleFontSize,
@@ -536,8 +543,14 @@ struct ChatRow: View, Equatable {
                 .minimumScaleFactor(0.86)
                 .frame(minWidth: ChatListVisual.minimumTimeWidth,
                        alignment: .trailing)
+        } badge: {
+            if chat.flagged == true, chat.bot != "qqnews" {
+                chatListManualUnreadBadge
+            } else if chat.unreadCount > 0 {
+                chatListUnreadBadge(chat.unreadCount)
             }
         }
+    }
 
     private var mentionPreview: Text {
         let draftText = normalizedConversationLine(draft)
@@ -559,9 +572,39 @@ struct ChatRow: View, Equatable {
         let preview = localizedPreview(raw: raw, kind: kind)
         let mentioned = chat.lastMessage?.mentionMe == true || preview.mentioned
         let showMention = mentioned && chat.unreadCount > 0
-        let body = previewInkText(normalizedConversationLine(preview.text),
-                                  kind: kind,
-                                  highlightMentions: showMention)
+        var previewText = normalizedConversationLine(preview.text)
+        if isGroupAvatar, chat.lastMessage != nil, !previewText.isEmpty {
+            let lastSenderId = chat.lastMessage?.senderId ?? ""
+            let senderName: String
+            if !lastSenderId.isEmpty, lastSenderId == app.me?.id {
+                senderName = sessionCopy(zh: "你", en: "You", ru: "Вы")
+            } else {
+                let explicit = (chat.lastMessage?.senderName ?? "")
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                senderName = explicit.isEmpty
+                    ? (app.contact(for: lastSenderId)?.name ?? "")
+                    : explicit
+            }
+            let compactSender = normalizedConversationLine(
+                senderName,
+                limit: 24
+            )
+            let alreadyPrefixed = [compactSender, "你", "You", "Вы"]
+                .filter { !$0.isEmpty }
+                .contains {
+                    previewText.hasPrefix($0 + "：")
+                        || previewText.hasPrefix($0 + ":")
+                }
+            if !compactSender.isEmpty, !alreadyPrefixed {
+                previewText = compactSender + "：" + previewText
+            }
+        }
+        let body = previewInkText(
+            previewText,
+            kind: kind,
+            highlightMentions: showMention,
+            styleGroupSender: isGroupAvatar
+        )
         guard showMention else { return body }
         return Text(sessionCopy(
             zh: "[有人@我] ",
@@ -887,7 +930,8 @@ struct ChatRow: View, Equatable {
 
     private func previewInkText(_ preview: String,
                                 kind: String = "",
-                                highlightMentions: Bool = false) -> Text {
+                                highlightMentions: Bool = false,
+                                styleGroupSender: Bool = false) -> Text {
         let redPrefixes = [
             "[草稿]", "草稿：", "草稿:", "[未发送]", "[失败]", "发送失败",
             "[Draft]", "Draft:", "[Not sent]", "[Failed]", "Failed to send",
@@ -909,34 +953,66 @@ struct ChatRow: View, Equatable {
             return Text(preview).foregroundColor(ChatListVisual.previewAccentInk)
         }
         let color = ChatListVisual.conversationPreviewInk
-        guard highlightMentions, preview.contains("@") else {
-            return Text(preview).foregroundColor(color)
+        var senderPrefix = Text(verbatim: "")
+        var body = preview
+        if styleGroupSender,
+           let separator = body.firstIndex(where: { $0 == "：" || $0 == ":" }) {
+            let head = String(body[..<separator])
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            let tailStart = body.index(after: separator)
+            let tail = String(body[tailStart...])
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            let invalidHead = head.isEmpty
+                || head.count > 24
+                || head.hasPrefix("[")
+                || head.localizedCaseInsensitiveContains("http")
+                || head.contains("@")
+                || head.contains("/")
+                || head.contains("\\")
+                || tail.isEmpty
+            if !invalidHead {
+                senderPrefix = Text(head + ": ")
+                    .font(NativeChatRowMetrics.swiftFont(
+                        NativeChatRowMetrics.previewFontSize,
+                        weight: .medium,
+                        textStyle: .body
+                    ))
+                    .foregroundColor(
+                        chatsIsDark
+                            ? Color(hex: 0xC4C7CE)
+                            : Color(hex: 0x454A52)
+                    )
+                body = tail
+            }
+        }
+        guard highlightMentions, body.contains("@") else {
+            return senderPrefix + Text(body).foregroundColor(color)
         }
 
         // Keep the sender/system-card colour, but make the actual @ token
         // red as well as the list-level "[someone mentioned me]" marker.
         var output = Text(verbatim: "")
-        var cursor = preview.startIndex
-        while let at = preview[cursor...].firstIndex(of: "@") {
+        var cursor = body.startIndex
+        while let at = body[cursor...].firstIndex(of: "@") {
             if cursor < at {
-                output = output + Text(String(preview[cursor..<at]))
+                output = output + Text(String(body[cursor..<at]))
                     .foregroundColor(color)
             }
-            var end = preview.index(after: at)
-            while end < preview.endIndex,
-                  !preview[end].isWhitespace,
-                  !Self.mentionStopCharacters.contains(preview[end]) {
-                end = preview.index(after: end)
+            var end = body.index(after: at)
+            while end < body.endIndex,
+                  !body[end].isWhitespace,
+                  !Self.mentionStopCharacters.contains(body[end]) {
+                end = body.index(after: end)
             }
-            output = output + Text(String(preview[at..<end]))
+            output = output + Text(String(body[at..<end]))
                 .foregroundColor(ChatListVisual.previewAccentInk)
             cursor = end
         }
-        if cursor < preview.endIndex {
-            output = output + Text(String(preview[cursor...]))
+        if cursor < body.endIndex {
+            output = output + Text(String(body[cursor...]))
                 .foregroundColor(color)
         }
-        return output
+        return senderPrefix + output
     }
 
     private static let mentionStopCharacters: Set<Character> = [
@@ -990,54 +1066,30 @@ struct ChatRow: View, Equatable {
         return sessionCopy(zh: "新的会话", en: "New conversation", ru: "Новый чат")
     }
 
-    @ViewBuilder
-    private var unreadAvatarBadge: some View {
-        if chat.flagged == true, chat.bot != "qqnews" {
-            Image(systemName: "bell.fill")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(ChatListVisual.utilityIconInk)
-                .frame(width: 16, height: 16)
-                .accessibilityLabel(Tr("标为未读"))
-        } else if chat.unreadCount > 0 {
-            let unreadText = String(max(0, chat.unreadCount))
-            Text(unreadText)
-                .font(pfStyled(
-                    size: unreadText.count >= 4 ? 8.5 : 9.5,
-                    weight: .bold
-                ))
-                .foregroundStyle(.white)
-                .lineLimit(1)
-                .minimumScaleFactor(0.72)
-                .padding(.horizontal, chat.unreadCount > 9 ? 5 : 0)
-                .frame(minWidth: 18, minHeight: 18)
-                .background(
-                    Capsule().fill(ChatNotificationVisual.gradient)
-                        .shadow(
-                            color: Color.black.opacity(
-                                chatsIsDark ? 0.30 : 0.15
-                            ),
-                            radius: 2,
-                            y: 1
-                        )
-                )
-                .overlay(Capsule().stroke(ChatListVisual.badgeRing, lineWidth: 1.25))
-                .overlay {
-                    Capsule()
-                        .strokeBorder(
-                            Color.white.opacity(0.20),
-                            lineWidth: 0.5
-                        )
-                        .padding(0.75)
-                }
-                .overlay(alignment: .top) {
-                    Capsule()
-                        .fill(ChatNotificationVisual.specular)
-                        .frame(height: 8)
-                        .padding(.horizontal, 1.5)
-                        .padding(.top, 1)
-                        .allowsHitTesting(false)
-                }
-        }
+    private func chatListUnreadBadge(_ count: Int) -> some View {
+        let value = String(max(0, count))
+        let digits = value.count
+        return Text(value)
+            .font(NativeChatRowMetrics.swiftFont(
+                digits >= 4 ? 9 : (digits == 3 ? 10 : 12),
+                weight: .semibold,
+                textStyle: .caption1
+            ))
+            .foregroundStyle(.white)
+            .lineLimit(1)
+            .minimumScaleFactor(0.82)
+            .padding(.horizontal, digits > 1 ? 5 : 0)
+            .frame(minWidth: 20, minHeight: 20)
+            .background(Capsule().fill(ChatNotificationVisual.ui))
+            .accessibilityLabel("\(count) \(Tr("条未读"))")
+    }
+
+    private var chatListManualUnreadBadge: some View {
+        Image(systemName: "bell.fill")
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(ChatListVisual.utilityIconInk)
+            .frame(width: 20, height: 20)
+            .accessibilityLabel(Tr("标为未读"))
     }
 
     private var avatar: some View {
@@ -1298,7 +1350,7 @@ struct ChatsView: View {
     }
     private var chatsPageFill: Color {
         if chatsIsDark {
-            return AppCanvas.color(appearance: app.appearance, scheme: scheme)
+            return Color(hex: 0x151517)
         }
         return ChatListVisual.whatsAppWhiteCanvas
     }
@@ -1313,7 +1365,7 @@ struct ChatsView: View {
     }
     private var chatsRowFill: Color {
         chatsIsDark
-            ? Color(hex: 0x1B1C20)
+            ? Color(hex: 0x151517)
             : ChatListVisual.whatsAppWhiteRow
     }
     private var chatsRule: Color {
@@ -1811,23 +1863,6 @@ struct ChatsView: View {
                 .minimumScaleFactor(0.86)
                 .frame(minWidth: ChatListVisual.minimumTimeWidth, alignment: .trailing)
         }
-    }
-
-    @ViewBuilder
-    private func digestUnreadBadge(_ count: Int) -> some View {
-        let overflow = UnreadBadgeText.isOverflow(count)
-        let badgeWidth: CGFloat = count > 99 ? 28 : (count > 9 ? 23 : 18)
-        Text(UnreadBadgeText.value(count))
-            .font(systemTextFont(overflow ? 9 : 10,
-                                 .semibold,
-                                 relativeTo: .caption2))
-            .tracking(overflow ? -0.75 : 0)
-            .foregroundStyle(.white)
-            .lineLimit(1)
-            .minimumScaleFactor(0.9)
-            .frame(minWidth: badgeWidth, minHeight: 18)
-            .background(Capsule().fill(ChatNotificationVisual.gradient))
-            .overlay(Capsule().stroke(ChatListVisual.badgeRing, lineWidth: 1.25))
     }
 
     private var navTitle: String {
@@ -2638,25 +2673,13 @@ struct ChatsView: View {
                         ZStack {
                             Circle()
                                 .fill(OfficialRowVisual.officialAvatar)
-                            Circle()
-                                .fill(
-                                    RadialGradient(
-                                        colors: [Color.white.opacity(0.12), .clear],
-                                        center: .topLeading,
-                                        startRadius: 0,
-                                        endRadius: ChatListVisual.avatarSize * 0.68
-                                    )
-                                )
                             Image(systemName: "checkmark.seal.fill")
                                 .font(.system(size: ChatListVisual.avatarSize * 0.40,
                                               weight: .semibold))
                                 .foregroundStyle(.white.opacity(0.94))
-                            Circle()
-                                .strokeBorder(OfficialRowVisual.avatarRim, lineWidth: 0.7)
                         }
                         .frame(width: ChatListVisual.avatarSize,
                                height: ChatListVisual.avatarSize)
-                        .shadow(color: Color.black.opacity(0.16), radius: 3, y: 1.5)
                     } else {
                         Avatar(path: officialRowAvatar,
                                size: ChatListVisual.avatarSize,
@@ -2668,7 +2691,7 @@ struct ChatsView: View {
                         Text(officialRowName)
                             .font(NativeChatRowMetrics.swiftFont(
                                 NativeChatRowMetrics.titleFontSize,
-                                weight: chatsIsDark ? .medium : .semibold,
+                                weight: .medium,
                                 textStyle: .headline
                             ))
                             .foregroundStyle(
@@ -2744,39 +2767,24 @@ struct ChatsView: View {
             HStack(spacing: ChatListVisual.avatarGap) {
                 ZStack {
                     Circle()
-                        .fill(
-                            LinearGradient(
-                                colors: [
-                                    Color(hex: 0x20C7A4),
-                                    Color(hex: 0x147E75)
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
+                        .fill(Color(hex: 0x147E75))
                     Image(systemName: "dot.radiowaves.left.and.right")
                         .font(.system(size: ChatListVisual.avatarSize * 0.36,
                                       weight: .semibold))
                         .foregroundStyle(.white.opacity(0.95))
-                    Circle()
-                        .strokeBorder(Color.white.opacity(0.18), lineWidth: 0.7)
                 }
                 .frame(width: ChatListVisual.avatarSize,
                        height: ChatListVisual.avatarSize)
-                .shadow(color: Color.black.opacity(0.14), radius: 3, y: 1.5)
-                .overlay(alignment: .topTrailing) {
-                    if officialAccounts.digestUnread > 0 {
-                        digestUnreadBadge(officialAccounts.digestUnread)
-                            .offset(x: 2, y: -2)
-                            .allowsHitTesting(false)
-                    }
-                }
 
-                ChatListTextColumn {
+                ChatListTextColumn(
+                    badgeReserve: officialAccounts.digestUnread > 0 ? 28 : 0
+                ) {
                     Text(Tr("订阅号消息"))
                         .font(NativeChatRowMetrics.swiftFont(
                             NativeChatRowMetrics.titleFontSize,
-                            weight: chatsIsDark ? .medium : .semibold,
+                            weight: officialAccounts.digestUnread > 0
+                                ? .semibold
+                                : .medium,
                             textStyle: .headline
                         ))
                         .foregroundStyle(ChatListVisual.ink)
@@ -2794,6 +2802,12 @@ struct ChatsView: View {
                 } meta: {
                     chatListMetaSlot {
                         Text(officialRowTime("digest"))
+                    }
+                } badge: {
+                    if officialAccounts.digestUnread > 0 {
+                        chatListUnreadBadge(
+                            officialAccounts.digestUnread
+                        )
                     }
                 }
             }
@@ -2896,23 +2910,6 @@ struct ChatsView: View {
                 HStack(spacing: ChatListVisual.avatarGap) {
                     if payOfficialRowAvatar.isEmpty {
                         StarPayAvatar(size: ChatListVisual.avatarSize)
-                            .overlay {
-                                Circle()
-                                    .stroke(PayVisual.tint.opacity(0.20),
-                                            lineWidth: 0.8)
-                            }
-                            .overlay(alignment: .bottomTrailing) {
-                                Image(systemName: "checkmark")
-                                    .font(.system(size: 7.5, weight: .bold))
-                                    .foregroundStyle(.white)
-                                    .frame(width: 15, height: 15)
-                                    .background(PayVisual.tint, in: Circle())
-                                    .overlay {
-                                        Circle().stroke(ChatListVisual.badgeRing,
-                                                        lineWidth: 1.2)
-                                    }
-                                    .offset(x: 1.5, y: 1.5)
-                            }
                     } else {
                         Avatar(path: payOfficialRowAvatar, size: ChatListVisual.avatarSize,
                                radius: 14, circle: true)
@@ -2925,7 +2922,7 @@ struct ChatsView: View {
                                 Text(payOfficialRowName)
                                     .font(NativeChatRowMetrics.swiftFont(
                                         NativeChatRowMetrics.titleFontSize,
-                                        weight: chatsIsDark ? .medium : .semibold,
+                                        weight: .medium,
                                         textStyle: .headline
                                     ))
                                     .foregroundStyle(ChatListVisual.ink)
@@ -3015,28 +3012,15 @@ struct ChatsView: View {
                         ZStack {
                             Circle()
                                 .fill(OfficialRowVisual.weatherAvatar)
-                            Circle()
-                                .fill(
-                                    RadialGradient(
-                                        colors: [Color.white.opacity(0.15), .clear],
-                                        center: .topLeading,
-                                        startRadius: 0,
-                                        endRadius: ChatListVisual.avatarSize * 0.68
-                                    )
-                                )
                             Image(systemName: "cloud.sun.fill")
                                 .font(.system(size: ChatListVisual.avatarSize * 0.40,
                                               weight: .semibold))
                                 .symbolRenderingMode(.palette)
                                 .foregroundStyle(.white.opacity(0.96),
                                                  OfficialRowVisual.weatherSun)
-                            Circle()
-                                .strokeBorder(OfficialRowVisual.avatarRim, lineWidth: 0.7)
                         }
                         .frame(width: ChatListVisual.avatarSize,
                                height: ChatListVisual.avatarSize)
-                        .shadow(color: Color(hex: 0x2E9BEC).opacity(0.18),
-                                radius: 3.5, y: 1.5)
                     } else {
                         Avatar(path: weatherRowAvatar, size: ChatListVisual.avatarSize,
                                radius: 14, circle: true)
@@ -3046,7 +3030,7 @@ struct ChatsView: View {
                         Text(weatherRowName)
                             .font(NativeChatRowMetrics.swiftFont(
                                 NativeChatRowMetrics.titleFontSize,
-                                weight: chatsIsDark ? .medium : .semibold,
+                                weight: .medium,
                                 textStyle: .headline
                             ))
                             .foregroundStyle(ChatListVisual.ink)
@@ -3369,12 +3353,39 @@ struct ChatsView: View {
             && chat.unreadCount == 0
         if showsMusicPreview { preview = musicLine }
         let lastSenderId = chat.lastMessage?.senderId ?? ""
+        if isGroup, draft.isEmpty, !showsMusicPreview, !preview.isEmpty {
+            let senderName: String
+            if !lastSenderId.isEmpty, lastSenderId == app.me?.id {
+                senderName = sessionCopy(
+                    zh: "你",
+                    en: "You",
+                    ru: "Вы"
+                )
+            } else {
+                let explicit = (chat.lastMessage?.senderName ?? "")
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                senderName = explicit.isEmpty
+                    ? (app.contact(for: lastSenderId)?.name ?? "")
+                    : explicit
+            }
+            let compactSender = normalizedConversationLine(
+                senderName,
+                limit: 24
+            )
+            let alreadyPrefixed = [compactSender, "你", "You", "Вы"]
+                .filter { !$0.isEmpty }
+                .contains {
+                    preview.hasPrefix($0 + "：")
+                        || preview.hasPrefix($0 + ":")
+                }
+            if !compactSender.isEmpty, !alreadyPrefixed {
+                preview = compactSender + "：" + preview
+            }
+        }
         let showsGroupSenderPrefix = isGroup
-            && chatsIsDark
-            && !lastSenderId.isEmpty
-            && lastSenderId != app.me?.id
             && draft.isEmpty
             && !showsMusicPreview
+            && (preview.contains("：") || preview.contains(":"))
         if chat.unreadCount > 0, mentioned || chat.lastMessage?.mentionMe == true {
             mentionPrefix = sessionCopy(zh: "[有人@我] ",
                                         en: "[Mentioned you] ",
@@ -3390,7 +3401,7 @@ struct ChatsView: View {
             : (isDark ? UIColor(hex: 0x9EA1A8) : UIColor(hex: 0x8E8E93))
         let memberColor = nativePeerColor(chat.memberColor)
         let rowBg = isDark
-            ? UIColor(hex: 0x1B1C20)
+            ? UIColor(hex: 0x151517)
             : UIColor(hex: 0xFFFFFF)
         let timeColor = isDark ? UIColor(hex: 0x61656C) : .tertiaryLabel
         return NativeChatRowConfiguration(
@@ -3415,7 +3426,7 @@ struct ChatsView: View {
             rowBackground: rowBg,
             dividerColor: isDark
                 ? UIColor(hex: 0x32343A)
-                : UIColor(hex: 0xE9EDEF),
+                : UIColor(hex: 0xE6E3EE),
             showsDivider: true,
             badgeRing: rowBg,
             chatId: chat.id,

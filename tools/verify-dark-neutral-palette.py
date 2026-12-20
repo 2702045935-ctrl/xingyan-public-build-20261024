@@ -29,7 +29,7 @@ require(ROW.count("private static func previewTokenColor") == 1
         and "previewKindColor(kind," in ROW,
         "message-type preview tokens must stay neutral in both light and dark chat lists")
 require("unreadLabel.backgroundColor = .clear" in ROW
-        and "ChatNotificationVisual.ui.cgColor" in ROW
+        and "unreadFill.backgroundColor = ChatNotificationVisual.ui" in ROW
         and "unreadLabel.backgroundColor = UIColor.systemBlue" not in ROW,
         "unread counts must use one branded pink notification language")
 for key, light, dark in (
@@ -121,7 +121,7 @@ require(
     and "NativeTopGlassMask(\n                                active: contactsTopScrolled > 0,\n                                base: contactsCanvas,"
     in CONTACTS
     and "NativeScrollEdgeElementBridge(" in CONTACTS
-    and "private var chatsPageFill: Color {\n        if chatsIsDark {\n            return AppCanvas.color("
+    and "private var chatsPageFill: Color {\n        if chatsIsDark {\n            return Color(hex: 0x151517)"
     in CHATS
     and "return ChatListVisual.whatsAppWhiteCanvas" in CHATS
     and "chatsIsDark ? Color(hex: 0x17181D) : chatsTopFill" in CHATS

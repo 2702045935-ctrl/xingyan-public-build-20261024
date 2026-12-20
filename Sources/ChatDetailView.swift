@@ -1320,75 +1320,6 @@ private struct ChatHeaderGlassGroup<Content: View>: View {
     }
 }
 
-/// A nearly invisible feathered blur behind the floating chat header.
-/// It deliberately uses a mask instead of a full-width tint: the wallpaper
-/// remains continuous and the transition disappears before the message area.
-private final class ChatTopFeatherBlurUIView: UIView {
-    private let blurView = UIVisualEffectView(
-        effect: UIBlurEffect(style: .systemUltraThinMaterial)
-    )
-    private let gradientMask = CAGradientLayer()
-    private var appliedDark: Bool?
-
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        isUserInteractionEnabled = false
-        isOpaque = false
-        backgroundColor = .clear
-        blurView.isUserInteractionEnabled = false
-        blurView.isOpaque = false
-        blurView.backgroundColor = .clear
-        blurView.contentView.isOpaque = false
-        blurView.contentView.backgroundColor = .clear
-        addSubview(blurView)
-        gradientMask.type = .axial
-        gradientMask.startPoint = CGPoint(x: 0.5, y: 0)
-        gradientMask.endPoint = CGPoint(x: 0.5, y: 1)
-        gradientMask.colors = [
-            UIColor.white.withAlphaComponent(0.032).cgColor,
-            UIColor.white.withAlphaComponent(0.012).cgColor,
-            UIColor.white.withAlphaComponent(0.003).cgColor,
-            UIColor.white.withAlphaComponent(0).cgColor
-        ]
-        gradientMask.locations = [0, 0.24, 0.56, 1]
-        layer.mask = gradientMask
-    }
-
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
-    func apply(dark: Bool) {
-        guard appliedDark != dark else { return }
-        appliedDark = dark
-        overrideUserInterfaceStyle = dark ? .dark : .light
-    }
-
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        blurView.frame = bounds
-        gradientMask.frame = bounds
-        CATransaction.commit()
-    }
-}
-
-private struct ChatTopFeatherBlur: UIViewRepresentable {
-    let dark: Bool
-
-    func makeUIView(context: Context) -> ChatTopFeatherBlurUIView {
-        let view = ChatTopFeatherBlurUIView()
-        view.apply(dark: dark)
-        return view
-    }
-
-    func updateUIView(_ view: ChatTopFeatherBlurUIView,
-                      context: Context) {
-        view.apply(dark: dark)
-    }
-}
-
 private struct ChatHeaderNavigationLayout: Layout {
     var spacing: CGFloat = 8
     var centerMaxWidth: CGFloat = 220
@@ -3317,22 +3248,19 @@ struct ChatDetailView: View {
                 GroupAvatarMosaic(chatId: liveChat.id,
                                   memberIds: liveChat.memberIds ?? [],
                                   size: ChatChromeMetrics.headerAvatar,
-                                  radius: ChatChromeMetrics.headerAvatar / 2,
-                                  sphereIntensity: 1.45)
+                                  radius: ChatChromeMetrics.headerAvatar / 2)
             } else {
                 Avatar(path: navAvatarPath,
                        size: ChatChromeMetrics.headerAvatar,
                        radius: ChatChromeMetrics.headerAvatar / 2,
                        circle: true, group: isGroup,
-                       fallbackName: liveChat.title ?? "",
-                       sphere: true, sphereIntensity: 1.45)
+                       fallbackName: liveChat.title ?? "")
             }
         }
         .frame(
             width: ChatChromeMetrics.headerAvatar,
             height: ChatChromeMetrics.headerAvatar
         )
-        .shadow(color: Color.black.opacity(0.26), radius: 3, y: 1.4)
         .overlay(alignment: .bottomTrailing) {
             if navAvatarOnline {
                 Circle()
@@ -4353,10 +4281,6 @@ struct ChatDetailView: View {
             VStack(spacing: 0) {
                 chatTopNavigation
             }
-            .background {
-                ChatTopFeatherBlur(dark: scheme == .dark)
-                .ignoresSafeArea(edges: .top)
-            }
             if isGroup && !selectMode && !groupAnnouncement.isEmpty
                 && dismissedAnnouncementSignature != groupAnnouncementSignature {
                 HStack(spacing: 2) {
@@ -4619,7 +4543,7 @@ struct ChatDetailView: View {
                     .allowsHitTesting(!plusButtonDragging)
                 }
 
-                AnyView(Group {
+                Group {
                     if selectMode {
                         ZStack(alignment: .bottom) {
                             MultiSelectBar(
@@ -4698,12 +4622,12 @@ struct ChatDetailView: View {
                             if chat.sysTeam == true,
                                !focused,
                                panel == .none {
-                                AnyView(sysTeamToolsBar)
+                                sysTeamToolsBar
                             }
-                            AnyView(composer)
+                            composer
                         }
                     }
-                })
+                }
                 .background {
                     GeometryReader { proxy in
                         Color.clear.preference(
@@ -10047,15 +9971,15 @@ struct ChatDetailView: View {
                         in: composerMorph,
                         isSource: !showFullComposer
                     )
+                    .modifier(
+                        ComposerTapBounceModifier(
+                            controller: composerTapBounce,
+                            baseScale: 1,
+                            reduceMotion: reduceMotion
+                        )
+                    )
                 }
                 .clipShape(composerDockShape)
-                .modifier(
-                    ComposerTapBounceModifier(
-                        controller: composerTapBounce,
-                        baseScale: 1,
-                        reduceMotion: reduceMotion
-                    )
-                )
             }
             .padding(.horizontal, ChatComposerMetrics.outerHorizontalPadding)
             .padding(.top, ChatComposerMetrics.outerVerticalPadding)

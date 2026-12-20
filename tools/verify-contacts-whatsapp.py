@@ -105,16 +105,13 @@ require(
     "keeping the contacts canvas base",
 )
 require(
-    "AvatarSystemEdge(shape: shape)" in CORE
+    "AvatarSystemEdge" not in CORE
     and "AvatarEdgeFinish" not in CORE
-    and "Color.white.opacity(0.18)" in CORE
-    and "Color.white.opacity(0.62)" in CORE
-    and "Color.black.opacity(0.32)" in CORE
-    and "Color.black.opacity(0.13)" in CORE
-    and "lineWidth: 0.65" in CORE
-    and "if level >= 4, size >= 56" in CORE
+    and "Color.dyn(0xD1D7DB, 0x3B4A54)" in CORE
+    and "Color.dyn(0xFFFFFF, 0xAEBAC1)" in CORE
+    and "if !circle, !group, level >= 4" in CORE
     and ".shadow(\n            color: size >= 56" not in CORE,
-    "list avatars must use system photo cropping, one directional optical rim and no decorative shadow",
+    "list avatars must use flat WhatsApp photo cropping and placeholder fills without decorative rims or shadows",
 )
 require(
     "private var funcStrip" in VIEW

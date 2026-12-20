@@ -3183,16 +3183,6 @@ private struct GroupCreationAvatar: View {
                                 style: .continuous
                             )
                         )
-                        .overlay {
-                            RoundedRectangle(
-                                cornerRadius: corner,
-                                style: .continuous
-                            )
-                            .stroke(
-                                Color.dyn(0xE2E2E7, 0x222528),
-                                lineWidth: 0.9
-                            )
-                        }
                         .position(x: frame.midX, y: frame.midY)
                     }
                 }
@@ -3211,7 +3201,6 @@ private struct GroupCreationAvatar: View {
         }
         .frame(width: size, height: size)
         .clipShape(Circle())
-        .overlay(Circle().stroke(C.hairline, lineWidth: 0.6))
     }
 
     @ViewBuilder

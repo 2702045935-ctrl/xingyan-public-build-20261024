@@ -204,7 +204,7 @@ require(
     and "override func layoutSubviews()" in CHAT_ROW
     and "let safe = window?.safeAreaInsets ?? .zero" in CHAT_ROW
     and "avatarLeadingConstraint?.constant = leading" in CHAT_ROW
-    and "previewTrailingConstraint?.constant = -trailing" in CHAT_ROW
+    and "previewTrailingConstraint?.constant = -(trailing + previewTrailingReserve)" in CHAT_ROW
     and "timeTrailingConstraint?.constant = -trailing" in CHAT_ROW
     and "dividerLeadingConstraint?.constant = dividerLeading" in CHAT_ROW
     and ".padding(.leading, max(16, L.safeLeft + 16))" in CONTACTS

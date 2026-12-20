@@ -314,9 +314,6 @@ final class NativeChatRowCell: UITableViewCell {
     private let mutedBell = UIImageView()
     private let timeLabel = UILabel()
     private let unreadFill = UIView()
-    private let unreadGradient = CAGradientLayer()
-    private let unreadSpecular = CAGradientLayer()
-    private let unreadRim = CAShapeLayer()
     private let unreadLabel = PaddingLabel(insets: .zero)
     private let unreadBell = UIImageView()
     private let divider = UIView()
@@ -333,12 +330,15 @@ final class NativeChatRowCell: UITableViewCell {
     private var unreadWidthConstraint: NSLayoutConstraint?
     private var unreadHeightConstraint: NSLayoutConstraint?
     private var unreadCenterYConstraint: NSLayoutConstraint?
+    private var unreadTrailingConstraint: NSLayoutConstraint?
+    private var unreadBellTrailingConstraint: NSLayoutConstraint?
     private var titleToTimeConstraint: NSLayoutConstraint?
     private var titleToMutedConstraint: NSLayoutConstraint?
     private var titleBaselineConstraint: NSLayoutConstraint?
     private var previewBaselineConstraint: NSLayoutConstraint?
     private var titleRowHeightConstraint: NSLayoutConstraint?
     private var previewStickerToken = UUID()
+    private var previewTrailingReserve: CGFloat = 0
 
     private let rowLeading = NativeChatRowMetrics.rowLeading
     private let avatarSize = NativeChatRowMetrics.avatarSize
@@ -355,35 +355,13 @@ final class NativeChatRowCell: UITableViewCell {
         let leading = rowLeading + max(0, safe.left)
         let trailing = rowTrailing + max(0, safe.right)
         avatarLeadingConstraint?.constant = leading
-        previewTrailingConstraint?.constant = -trailing
+        previewTrailingConstraint?.constant = -(trailing + previewTrailingReserve)
         timeTrailingConstraint?.constant = -trailing
+        unreadTrailingConstraint?.constant = -trailing
+        unreadBellTrailingConstraint?.constant = -trailing
         dividerLeadingConstraint?.constant = dividerLeading
             + max(0, safe.left)
         super.layoutSubviews()
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        unreadGradient.frame = unreadFill.bounds
-        unreadGradient.cornerRadius = unreadFill.layer.cornerRadius
-        unreadSpecular.frame = CGRect(
-            x: 1.25,
-            y: 1.25,
-            width: max(0, unreadFill.bounds.width - 2.5),
-            height: max(0, unreadFill.bounds.height * 0.46)
-        )
-        unreadSpecular.cornerRadius = min(
-            8,
-            unreadSpecular.bounds.height / 2
-        )
-        unreadRim.frame = unreadFill.bounds
-        unreadRim.path = UIBezierPath(
-            roundedRect: unreadFill.bounds.insetBy(dx: 0.75, dy: 0.75),
-            cornerRadius: max(0, unreadFill.layer.cornerRadius - 0.75)
-        ).cgPath
-        unreadFill.layer.shadowPath = UIBezierPath(
-            roundedRect: unreadFill.bounds,
-            cornerRadius: unreadFill.layer.cornerRadius
-        ).cgPath
-        CATransaction.commit()
     }
 
     required init?(coder: NSCoder) {
@@ -417,8 +395,13 @@ final class NativeChatRowCell: UITableViewCell {
         unreadLabel.isHidden = true
         unreadFill.isHidden = true
         unreadBell.isHidden = true
-        unreadHeightConstraint?.constant = 18
-        unreadCenterYConstraint?.constant = 7
+        unreadHeightConstraint?.constant = 20
+        unreadWidthConstraint?.constant = 20
+        unreadCenterYConstraint?.constant = 0
+        previewTrailingReserve = 0
+        previewTrailingConstraint?.constant = -rowTrailing
+        unreadTrailingConstraint?.constant = -rowTrailing
+        unreadBellTrailingConstraint?.constant = -rowTrailing
         titleBaselineConstraint?.constant = NativeChatRowMetrics.titleBaseline
         previewBaselineConstraint?.constant = NativeChatRowMetrics.previewBaseline
         avatarView.invalidate()
@@ -492,37 +475,28 @@ final class NativeChatRowCell: UITableViewCell {
         unreadLabel.isHidden = configuration.isManuallyUnread || configuration.unread <= 0
         unreadFill.isHidden = unreadLabel.isHidden
         unreadLabel.backgroundColor = .clear
-        unreadHeightConstraint?.constant = 18
-        unreadCenterYConstraint?.constant = 7
+        unreadLabel.layer.borderWidth = 0
+        unreadFill.backgroundColor = ChatNotificationVisual.ui
+        unreadFill.layer.shadowOpacity = 0
+        let unread = configuration.unread
+        let digits = String(max(0, unread)).count
+        let badgeFont = NativeChatRowMetrics.font(
+            digits >= 4 ? 9 : (digits == 3 ? 10 : 12),
+            weight: .semibold,
+            textStyle: .caption1
+        )
+        let badgeScale = min(1.35, max(1, badgeFont.pointSize / 12))
+        let badgeHeight = 20 * badgeScale
+        unreadHeightConstraint?.constant = badgeHeight
+        unreadCenterYConstraint?.constant = 0
         if !configuration.isManuallyUnread, configuration.unread > 0 {
             let unreadText = String(max(0, configuration.unread))
-            let digits = unreadText.count
-            let badgeFont = NativeChatRowMetrics.font(
-                digits >= 4 ? 8 : (digits == 3 ? 9 : 10),
-                weight: .bold,
-                textStyle: .caption2
-            )
             unreadLabel.attributedText = nil
             unreadLabel.text = unreadText
             unreadLabel.font = badgeFont
             unreadLabel.textColor = .white
-            unreadLabel.layer.cornerRadius = 9
-            unreadFill.layer.cornerRadius = 9
-            unreadFill.backgroundColor = ChatNotificationVisual.ui
-            unreadFill.layer.shadowColor = UIColor.black.cgColor
-            unreadFill.layer.shadowOpacity = configuration.isLight
-                ? 0.14
-                : 0.28
-            unreadFill.layer.shadowRadius = 2
-            unreadFill.layer.shadowOffset = CGSize(width: 0, height: 1)
-            unreadGradient.colors = [
-                ChatNotificationVisual.uiTop.cgColor,
-                ChatNotificationVisual.ui.cgColor,
-                ChatNotificationVisual.uiDepth.cgColor
-            ]
-            unreadGradient.locations = [0, 0.48, 1]
-            unreadLabel.layer.borderWidth = 1.25
-            unreadLabel.layer.borderColor = configuration.badgeRing.cgColor
+            unreadLabel.layer.cornerRadius = badgeHeight / 2
+            unreadFill.layer.cornerRadius = badgeHeight / 2
             unreadLabel.clipsToBounds = true
             unreadLabel.textAlignment = .center
             unreadFill.setNeedsLayout()
@@ -543,19 +517,28 @@ final class NativeChatRowCell: UITableViewCell {
                 unreadLabel.layer.add(transition, forKey: "unread.roll")
             }
         }
-        let unread = configuration.unread
-        let badgeScale = min(1.4, max(1, unreadLabel.font.pointSize / 10))
-        let digits = String(max(0, unread)).count
-        let numericWidth = ceil(12 + CGFloat(digits) * 5.5)
+        let numericWidth = max(
+            20,
+            ceil(14 + CGFloat(digits) * 6.2)
+        ) * badgeScale
         let unreadWidth: CGFloat = configuration.isManuallyUnread
             ? 16
-            : numericWidth * badgeScale
+            : numericWidth
         unreadWidthConstraint?.constant = unread > 0 ? unreadWidth : 0
-        previewTrailingConstraint?.constant = -rowTrailing
+        let trailingReserve: CGFloat
+        if configuration.isManuallyUnread {
+            trailingReserve = 16 + 8
+        } else if unread > 0 {
+            trailingReserve = numericWidth + 8
+        } else {
+            trailingReserve = 0
+        }
+        previewTrailingReserve = trailingReserve
+        previewTrailingConstraint?.constant = -(rowTrailing + trailingReserve)
 
         /* One row gets one dominant state. Numeric unread/mention stays on the
-           avatar and preview; low-priority growth/member marks return when the
-           row is read instead of competing on every unread conversation. */
+           right metadata rail like WhatsApp; low-priority growth/member marks
+           return when the row is read instead of competing on every row. */
         let showsSecondaryBadges = configuration.unread == 0
             || configuration.unreadMuted
             || configuration.isManuallyUnread
@@ -713,6 +696,7 @@ final class NativeChatRowCell: UITableViewCell {
 
         if let range = groupSenderRange {
             result.addAttributes([
+                .font: NativeChatRowMetrics.previewEmphasisFont,
                 .foregroundColor: Self.groupSenderInk(
                     isLight: configuration.isLight
                 )
@@ -861,13 +845,24 @@ final class NativeChatRowCell: UITableViewCell {
             greaterThanOrEqualToConstant: NativeChatRowMetrics.timeRailWidth
         )
         timeMinWidthConstraint = timeMinWidth
-        let unreadWidth = unreadLabel.widthAnchor.constraint(equalToConstant: 18)
+        let unreadWidth = unreadLabel.widthAnchor.constraint(equalToConstant: 20)
         unreadWidthConstraint = unreadWidth
-        let unreadHeight = unreadLabel.heightAnchor.constraint(equalToConstant: 18)
+        let unreadHeight = unreadLabel.heightAnchor.constraint(equalToConstant: 20)
         unreadHeightConstraint = unreadHeight
-        let unreadCenterY = unreadLabel.centerYAnchor.constraint(equalTo: avatarView.topAnchor,
-                                                                constant: 7)
+        let unreadCenterY = unreadLabel.centerYAnchor.constraint(
+            equalTo: previewLabel.centerYAnchor
+        )
         unreadCenterYConstraint = unreadCenterY
+        let unreadTrailing = unreadLabel.trailingAnchor.constraint(
+            equalTo: foreground.trailingAnchor,
+            constant: -rowTrailing
+        )
+        unreadTrailingConstraint = unreadTrailing
+        let unreadBellTrailing = unreadBell.trailingAnchor.constraint(
+            equalTo: foreground.trailingAnchor,
+            constant: -rowTrailing
+        )
+        unreadBellTrailingConstraint = unreadBellTrailing
         let titleBaseline = titleLabel.firstBaselineAnchor.constraint(
             equalTo: foreground.topAnchor,
             constant: NativeChatRowMetrics.titleBaseline
@@ -882,27 +877,9 @@ final class NativeChatRowCell: UITableViewCell {
             constant: NativeChatRowMetrics.previewBaseline
         )
         previewBaselineConstraint = previewBaseline
-        unreadFill.layer.insertSublayer(unreadGradient, at: 0)
-        unreadGradient.startPoint = CGPoint(x: 0.42, y: 0)
-        unreadGradient.endPoint = CGPoint(x: 0.5, y: 1)
-        unreadSpecular.colors = [
-            UIColor.white.withAlphaComponent(0.42).cgColor,
-            UIColor.white.withAlphaComponent(0.09).cgColor,
-            UIColor.clear.cgColor
-        ]
-        unreadSpecular.locations = [0, 0.54, 1]
-        unreadSpecular.startPoint = CGPoint(x: 0.5, y: 0)
-        unreadSpecular.endPoint = CGPoint(x: 0.5, y: 1)
-        unreadSpecular.masksToBounds = true
-        unreadFill.layer.insertSublayer(unreadSpecular, above: unreadGradient)
-        unreadRim.fillColor = UIColor.clear.cgColor
-        unreadRim.strokeColor = UIColor.white.withAlphaComponent(0.22).cgColor
-        unreadRim.lineWidth = 0.55
-        unreadFill.layer.insertSublayer(unreadRim, above: unreadSpecular)
         unreadFill.isUserInteractionEnabled = false
         unreadFill.isHidden = true
-        unreadFill.layer.masksToBounds = false
-        unreadGradient.masksToBounds = true
+        unreadFill.layer.masksToBounds = true
         let previewTrailing = previewLabel.trailingAnchor.constraint(
             equalTo: foreground.trailingAnchor,
             constant: -rowTrailing
@@ -988,8 +965,7 @@ final class NativeChatRowCell: UITableViewCell {
             timeLabel.heightAnchor.constraint(greaterThanOrEqualToConstant: 18),
             timeMinWidth,
 
-            unreadLabel.trailingAnchor.constraint(equalTo: avatarView.trailingAnchor,
-                                                  constant: 2),
+            unreadTrailing,
             unreadCenterY,
             unreadHeight,
             unreadWidth,
@@ -999,10 +975,10 @@ final class NativeChatRowCell: UITableViewCell {
             unreadFill.widthAnchor.constraint(equalTo: unreadLabel.widthAnchor),
             unreadFill.heightAnchor.constraint(equalTo: unreadLabel.heightAnchor),
 
-            unreadBell.trailingAnchor.constraint(equalTo: avatarView.trailingAnchor,
-                                                 constant: 2),
-            unreadBell.centerYAnchor.constraint(equalTo: avatarView.topAnchor,
-                                                constant: 7),
+            unreadBellTrailing,
+            unreadBell.centerYAnchor.constraint(
+                equalTo: previewLabel.centerYAnchor
+            ),
             unreadBell.widthAnchor.constraint(equalToConstant: 16),
             unreadBell.heightAnchor.constraint(equalToConstant: 16),
 
@@ -1176,113 +1152,8 @@ private final class PaddingLabel: UILabel {
     }
 }
 
-private final class NativeGroupSphereOverlayView: UIView {
-    private let depth = CAGradientLayer()
-    private let highlight = CAGradientLayer()
-
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        isUserInteractionEnabled = false
-        clipsToBounds = true
-        layer.cornerCurve = .continuous
-
-        depth.type = .axial
-        depth.startPoint = CGPoint(x: 0.08, y: 0.04)
-        depth.endPoint = CGPoint(x: 0.92, y: 0.96)
-        layer.addSublayer(depth)
-
-        highlight.type = .radial
-        highlight.startPoint = CGPoint(x: 0.31, y: 0.24)
-        highlight.endPoint = CGPoint(x: 1.02, y: 1.02)
-        highlight.locations = [0, 0.28, 0.62, 1]
-        layer.addSublayer(highlight)
-    }
-
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        depth.frame = bounds
-        highlight.frame = bounds
-        layer.cornerRadius = min(bounds.width, bounds.height) / 2
-    }
-
-    func setDark(_ dark: Bool) {
-        let side = min(bounds.width, bounds.height)
-        let compact = side > 0 && side <= 52
-        let lightScale: CGFloat = compact ? 0.70 : 1
-        let shadeScale: CGFloat = compact ? 0.74 : 1
-        depth.colors = [
-            UIColor.white.withAlphaComponent(0.11 * lightScale).cgColor,
-            UIColor.clear.cgColor,
-            UIColor.black.withAlphaComponent(0.15 * shadeScale).cgColor
-        ]
-        highlight.colors = [
-            UIColor.white.withAlphaComponent(
-                (dark ? 0.22 : 0.30) * lightScale
-            ).cgColor,
-            UIColor.white.withAlphaComponent(0.075 * lightScale).cgColor,
-            UIColor.clear.cgColor,
-            UIColor.black.withAlphaComponent(
-                (dark ? 0.24 : 0.17) * shadeScale
-            ).cgColor
-        ]
-        layer.borderWidth = 0.7
-        layer.borderColor = (
-            dark
-                ? UIColor.white.withAlphaComponent(0.28)
-                : UIColor.white.withAlphaComponent(0.46)
-        ).cgColor
-    }
-}
-
-/// Visible bubbles often show the same sender avatar. Core Image tone
-/// adjustment is CPU-heavy, so coalesce work by stable cache key instead of
-/// launching duplicate jobs for every visible copy of the same avatar.
-private final class NativeAvatarTonePipeline {
-    static let shared = NativeAvatarTonePipeline()
-
-    private let lock = NSLock()
-    private var tasks: [String: Task<UIImage, Never>] = [:]
-
-    func image(cacheKey: String,
-               toneKey: String,
-               source: UIImage) async -> UIImage {
-        if let hit = ImageStore.shared.get(toneKey) {
-            return hit
-        }
-        let task: Task<UIImage, Never>
-        let ownsTask: Bool
-        lock.lock()
-        if let running = tasks[cacheKey] {
-            task = running
-            ownsTask = false
-        } else {
-            let started = Task.detached(priority: .utility) {
-                let image = AvatarImageTone.enhanced(source)
-                ImageStore.shared.put(toneKey, image)
-                return image
-            }
-            tasks[cacheKey] = started
-            task = started
-            ownsTask = true
-        }
-        lock.unlock()
-        let image = await task.value
-        if ownsTask {
-            lock.lock()
-            tasks.removeValue(forKey: cacheKey)
-            lock.unlock()
-        }
-        return image
-    }
-}
-
 final class NativeChatAvatarView: UIView {
     private let tileContainer = UIView()
-    private let sphereOverlay = NativeGroupSphereOverlayView()
     private let tileViews = (0..<GroupMosaicGeometry.previewMemberLimit).map {
         _ in UIImageView()
     }
@@ -1319,11 +1190,9 @@ final class NativeChatAvatarView: UIView {
         tileContainer.layer.cornerRadius = 25
         tileContainer.layer.cornerCurve = .continuous
         tileContainer.backgroundColor = UIColor.secondarySystemFill
-        tileContainer.layer.borderWidth = 0.65
-        layer.shadowColor = UIColor.black.cgColor
-        layer.shadowOpacity = 0.10
-        layer.shadowRadius = 1.35
-        layer.shadowOffset = CGSize(width: 0, height: 0.6)
+        tileContainer.layer.borderWidth = 0
+        layer.shadowOpacity = 0
+        layer.shadowRadius = 0
         musicRing.fillColor = UIColor.clear.cgColor
         musicRing.strokeColor = UIColor(hex: 0x25D366).cgColor
         musicRing.lineWidth = 2
@@ -1331,7 +1200,6 @@ final class NativeChatAvatarView: UIView {
         musicRing.isHidden = true
         layer.addSublayer(musicRing)
         addSubview(tileContainer)
-        addSubview(sphereOverlay)
         tileViews.forEach {
             $0.contentMode = .scaleAspectFill
             $0.clipsToBounds = true
@@ -1382,9 +1250,6 @@ final class NativeChatAvatarView: UIView {
         super.layoutSubviews()
         tileContainer.frame = bounds
         tileContainer.layer.cornerRadius = min(bounds.width, bounds.height) / 2
-        sphereOverlay.frame = bounds
-        sphereOverlay.isHidden = !isGroupAvatar
-        layer.shadowPath = UIBezierPath(ovalIn: bounds).cgPath
         fallbackIcon.frame = bounds.insetBy(dx: bounds.width * 0.27,
                                             dy: bounds.height * 0.27)
         let avatarSide = min(bounds.width, bounds.height)
@@ -1407,8 +1272,7 @@ final class NativeChatAvatarView: UIView {
                 count: count,
                 avatarSide: avatarSide
             )
-            imageView.layer.borderWidth =
-                GroupMosaicGeometry.usesDiagonalOverlap(count) ? 1 : 0
+            imageView.layer.borderWidth = 0
         }
         layoutOverflow(count: count, frames: frames, avatarSide: avatarSide)
         moodLabel.frame = CGRect(x: bounds.width - 16, y: bounds.height - 16, width: 17, height: 17)
@@ -1454,7 +1318,6 @@ final class NativeChatAvatarView: UIView {
             systemName: group ? "person.3.fill" : "person.fill"
         )
         isGroupAvatar = group
-        sphereOverlay.isHidden = !group
         memberCount = group ? max(1, totalGroupMembers) : 1
         let shown = group
             ? Array(paths.prefix(GroupMosaicGeometry.previewMemberLimit))
@@ -1526,22 +1389,25 @@ final class NativeChatAvatarView: UIView {
 
     private func applyAvatarTheme() {
         let dark = traitCollection.userInterfaceStyle == .dark
-        sphereOverlay.setDark(dark)
-        tileContainer.layer.borderColor = (
-            dark ? UIColor.white.withAlphaComponent(0.12)
-                 : UIColor.black.withAlphaComponent(0.11)
-        ).cgColor
+        let placeholder = dark
+            ? UIColor(hex: 0x3B4A54)
+            : UIColor(hex: 0xD1D7DB)
+        let placeholderInk = dark
+            ? UIColor(hex: 0xAEBAC1)
+            : UIColor.white
+        tileContainer.backgroundColor = placeholder
+        tileContainer.layer.borderWidth = 0
+        tileContainer.layer.borderColor = UIColor.clear.cgColor
+        fallbackIcon.tintColor = placeholderInk
         onlineDot.layer.borderColor = (dark ? UIColor.black : UIColor.white).cgColor
-        overflowLabel.backgroundColor = dark
-            ? UIColor(hex: 0x292D32)
-            : UIColor(hex: 0xE9E9EC)
-        let tileBorder = dark
-            ? UIColor(hex: 0x222528)
-            : UIColor(hex: 0xE8E8EC)
+        overflowLabel.backgroundColor = placeholder
+        let tileBorder = UIColor.clear
         tileViews.forEach {
+            $0.backgroundColor = placeholder
+            $0.layer.borderWidth = 0
             $0.layer.borderColor = tileBorder.cgColor
         }
-        overflowLabel.textColor = .secondaryLabel
+        overflowLabel.textColor = placeholderInk
         overflowLabel.font = .systemFont(
             ofSize: GroupMosaicGeometry.overflowFontSize(
                 for: min(bounds.width, bounds.height)
@@ -1663,23 +1529,10 @@ final class NativeChatAvatarView: UIView {
                       cacheKey: String,
                       completion: @escaping (UIImage?) -> Void) {
         let thumbnailKey = cacheKey + "#150-v2"
-        let toneKey = thumbnailKey + "#wechat-tone-v2"
-        if let hit = ImageStore.shared.get(toneKey) {
-            completion(hit)
-            return
-        }
         let publish: (UIImage) -> Void = { source in
             ImageStore.shared.putAvatar(thumbnailKey, source)
             ImageStore.shared.putAvatar(cacheKey, source)
             completion(source)
-            Task {
-                let hit = await NativeAvatarTonePipeline.shared.image(
-                    cacheKey: cacheKey,
-                    toneKey: toneKey,
-                    source: source
-                )
-                await MainActor.run { completion(hit) }
-            }
         }
         if let source = ImageStore.shared.get(thumbnailKey)
             ?? ImageStore.shared.get(cacheKey)

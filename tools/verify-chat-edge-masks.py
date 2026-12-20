@@ -38,19 +38,17 @@ require(
     "chat must not apply a full page or material edge mask",
 )
 require(
-    "private final class ChatTopFeatherBlurUIView" in CHAT
-    and "private struct ChatTopFeatherBlur" in CHAT
-    and "ChatTopFeatherBlur(dark: scheme == .dark)" in CHAT
-    and "withAlphaComponent(0.032)" in CHAT
-    and "withAlphaComponent(0.012)" in CHAT
-    and "withAlphaComponent(0.003)" in CHAT
-    and "gradientMask.locations = [0, 0.24, 0.56, 1]" in CHAT
+    "ChatTopFeatherBlur" not in CHAT
+    and "ChatTopFeatherBlurUIView" not in CHAT
+    and "chatTopNavigation" in CHAT
+    and "NativeFrostedHeaderMaterial(chrome: prominent)" in CHAT
     and "newsMaskColor" not in CHAT
     and "NewsFeedView(compact: true, transparentChrome: true)" in CHAT
     and "var transparentChrome: Bool = false" in NEWS
     and "background(transparentChrome ? Color.clear : newsPageBg)" in NEWS,
-    "chat top must use an almost invisible feathered blur and transparent "
-    "embedded news chrome instead of a full-width solid colour",
+    "chat top must have no full-width mask or feathered blur layer; only "
+    "floating control capsules may carry material, and embedded news chrome "
+    "must remain transparent",
 )
 require(
     "collection.topEdgeEffect.style = .soft" in TIMELINE

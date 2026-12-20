@@ -579,6 +579,13 @@ struct FullScreenComposerView: View {
                 in: morphNamespace,
                 isSource: true
             )
+            .modifier(
+                ComposerTapBounceModifier(
+                    controller: tapBounce,
+                    baseScale: 1,
+                    reduceMotion: reduceMotion
+                )
+            )
         }
         .overlay {
             editorShape.stroke(
@@ -743,13 +750,6 @@ struct FullScreenComposerView: View {
                     .padding(.top, 10)
 
                 editor
-                    .modifier(
-                        ComposerTapBounceModifier(
-                            controller: tapBounce,
-                            baseScale: 1,
-                            reduceMotion: reduceMotion
-                        )
-                    )
                     .padding(.horizontal, 16)
 
                 footer

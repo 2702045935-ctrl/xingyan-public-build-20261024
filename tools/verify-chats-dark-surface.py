@@ -16,11 +16,13 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "AppCanvas.isDark(appearance: app.appearance, scheme: scheme)" in CHATS
-    and "static let whatsAppWhiteCanvas = Color(hex: 0xE9EBF2)" in CHATS
-    and "static let whatsAppWhiteChrome = Color(hex: 0xF2F3F8)" in CHATS
+    and "static let whatsAppWhiteCanvas = Color(hex: 0xEFEEF5)" in CHATS
+    and "static let whatsAppWhiteChrome = Color(hex: 0xF7F6FB)" in CHATS
     and "static let whatsAppWhiteRow = Color(hex: 0xFFFFFF)" in CHATS
-    and "static let whatsAppWhiteDivider = Color(hex: 0xDFE2EB)" in CHATS
+    and "static let whatsAppWhiteDivider = Color(hex: 0xE6E3EE)" in CHATS
     and "private var chatsPageFill: Color {\n        if chatsIsDark {\n            return AppCanvas.color("
+    not in CHATS
+    and "private var chatsPageFill: Color {\n        if chatsIsDark {\n            return Color(hex: 0x151517)"
     in CHATS
     and "return ChatListVisual.whatsAppWhiteCanvas" in CHATS
     and "private var chatsTopFill: Color" in CHATS
@@ -42,12 +44,12 @@ require(
     and "private var chatsRowFill: Color" in CHATS
     and "private var chatsSearchFill: Color {\n        chatsRowFill\n    }"
     in CHATS
-    and "private var chatsRowFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x1B1C20)\n            : ChatListVisual.whatsAppWhiteRow" in CHATS
-    and "let rowBg = isDark\n            ? UIColor(hex: 0x1B1C20)\n            : UIColor(hex: 0xFFFFFF)" in CHATS
+    and "private var chatsRowFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x151517)\n            : ChatListVisual.whatsAppWhiteRow" in CHATS
+    and "let rowBg = isDark\n            ? UIColor(hex: 0x151517)\n            : UIColor(hex: 0xFFFFFF)" in CHATS
     and 'UIConfig.fixedDark("chatsRowBg", 0xFFFFFF, 0x191919)' in CORE
     and "AppInfo.isIPhoneAir" not in CHATS,
     "dark chrome must use deeper lunar charcoal #17181D while rows and "
-    "unfilled list space keep #1B1C20; light chrome uses the Xingyan lunar "
+    "unfilled list space keep #151517; light chrome uses the Xingyan lunar "
     "mist ladder above pure-white rows and the search field shares row white",
 )
 require(
@@ -174,9 +176,9 @@ require(
     "hierarchy on WhatsApp white",
 )
 require(
-    contrast(0xF1F2F4, 0x1B1C20) > contrast(0x9EA1A8, 0x1B1C20) * 2
-    and contrast(0x9EA1A8, 0x1B1C20) > contrast(0x61656C, 0x1B1C20) * 1.25,
-    "lunar conversation text must keep a measured three-level hierarchy on #1B1C20",
+    contrast(0xF1F2F4, 0x151517) > contrast(0x9EA1A8, 0x151517) * 2
+    and contrast(0x9EA1A8, 0x151517) > contrast(0x61656C, 0x151517) * 1.25,
+    "lunar conversation text must keep a measured three-level hierarchy on #151517",
 )
 require(
     "private var chatTopControlInk: Color" in CHATS
@@ -202,16 +204,15 @@ require(
 )
 require(
     "private enum OfficialRowVisual" in CHATS
-    and "Color(hex: 0x23C789)" in CHATS
-    and "Color(hex: 0x118D6A)" in CHATS
-    and "Color(hex: 0x64D2FF)" in CHATS
-    and "Color(hex: 0x2E9BEC)" in CHATS
+    and "static let officialAvatar = Color(hex: 0x118D6A)" in CHATS
+    and "static let weatherAvatar = Color(hex: 0x2E9BEC)" in CHATS
     and "OfficialRowVisual.weatherSun" in CHATS
-    and "PayVisual.tint.opacity(0.20)" in CHATS
+    and "PayVisual.tint.opacity(0.20)" not in CHATS
     and ".foregroundStyle(OfficialAccountVisual.name)\n                                .lineLimit(1)" not in CHATS
     and "OfficialAccountVisual.name" not in CHATS
-    and CHATS.count(".foregroundStyle(ChatListVisual.ink)") >= 3,
-    "official and payment rows must use the normal conversation ink hierarchy",
+    and CHATS.count(".foregroundStyle(ChatListVisual.ink)") >= 2,
+    "official and payment rows must use flat WhatsApp avatars and the "
+    "normal conversation ink hierarchy without decorative gradients",
 )
 require(
     "if pullDown > 0.5 || floorUp {" in CHATS

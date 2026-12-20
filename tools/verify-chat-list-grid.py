@@ -22,7 +22,7 @@ require(
     "static let trailing = NativeChatRowMetrics.rowTrailing" in CHATS
     and "static let minimumTimeWidth = NativeChatRowMetrics.timeRailWidth" in CHATS
     and "private let rowTrailing = NativeChatRowMetrics.rowTrailing" in NATIVE,
-    "native and SwiftUI conversation rows must share the WeChat metadata grid",
+    "native and SwiftUI conversation rows must share the WhatsApp metadata grid",
 )
 require(
     "let titleToTime = titleRow.trailingAnchor.constraint(" in NATIVE
@@ -36,26 +36,25 @@ require(
         "                equalTo: titleLabel.firstBaselineAnchor,\n"
         "                constant: -NativeChatRowMetrics.timeBaselineLift\n"
         "            )" in NATIVE
-    and "previewTrailingConstraint?.constant = -rowTrailing\n" in NATIVE
-    and "unreadLabel.trailingAnchor.constraint(equalTo: avatarView.trailingAnchor" in NATIVE
-    and "unreadLabel.centerYAnchor.constraint(equalTo: avatarView.topAnchor" in NATIVE
+    and "previewTrailingReserve" in NATIVE
+    and "previewTrailingConstraint?.constant = -(trailing + previewTrailingReserve)" in NATIVE
+    and "previewTrailingConstraint?.constant = -(rowTrailing + trailingReserve)" in NATIVE
+    and "unreadLabel.trailingAnchor.constraint(\n            equalTo: foreground.trailingAnchor" in NATIVE
+    and "unreadLabel.centerYAnchor.constraint(\n            equalTo: previewLabel.centerYAnchor" in NATIVE
+    and "unreadBell.centerYAnchor.constraint(\n                equalTo: previewLabel.centerYAnchor" in NATIVE
     and "private let unreadFill = UIView()" in NATIVE
-    and "private let unreadGradient = CAGradientLayer()" in NATIVE
-    and "private let unreadSpecular = CAGradientLayer()" in NATIVE
-    and "private let unreadRim = CAShapeLayer()" in NATIVE
-    and "ChatNotificationVisual.uiTop.cgColor" in NATIVE
-    and "ChatNotificationVisual.uiDepth.cgColor" in NATIVE
-    and "unreadFill.layer.insertSublayer(unreadSpecular, above: unreadGradient)" in NATIVE
-    and "unreadFill.layer.insertSublayer(unreadRim, above: unreadSpecular)" in NATIVE
-    and "unreadFill.layer.shadowOpacity = configuration.isLight" in NATIVE
-    and "unreadFill.layer.shadowRadius = 2" in NATIVE
+    and "unreadGradient" not in NATIVE
+    and "unreadSpecular" not in NATIVE
+    and "unreadRim" not in NATIVE
     and "unreadFill.backgroundColor = ChatNotificationVisual.ui\n" in NATIVE
-    and "unreadLabel.layer.borderWidth = 1.25" in NATIVE
-    and "unreadHeightConstraint?.constant = 18" in NATIVE
-    and "unreadCenterYConstraint?.constant = 7" in NATIVE
+    and "unreadFill.layer.shadowOpacity = 0" in NATIVE
+    and "unreadLabel.layer.borderWidth = 0" in NATIVE
+    and "unreadLabel.layer.cornerRadius = badgeHeight / 2" in NATIVE
+    and "unreadHeightConstraint?.constant = 20" in NATIVE
+    and "unreadCenterYConstraint?.constant = 0" in NATIVE
     and "let unreadText = String(max(0, configuration.unread))" in NATIVE
     and "unreadLabel.text = unreadText" in NATIVE
-    and "let numericWidth = ceil(12 + CGFloat(digits) * 5.5)" in NATIVE
+    and "let numericWidth = max(\n            20,\n            ceil(14 + CGFloat(digits) * 6.2)\n        ) * badgeScale" in NATIVE
     and "UnreadBadgeText.value(configuration.unread)" not in NATIVE
     and 'unreadLabel.text = "●"' not in NATIVE
     and "tileContainer.layer.borderWidth = 0" in NATIVE
@@ -65,22 +64,23 @@ require(
     and "unreadLabel.backgroundColor = .systemRed" not in NATIVE
     and "titleLabel.frame =" not in NATIVE
     and "layoutTitleBadges" not in NATIVE,
-    "conversation metadata must be laid out by Auto Layout, not manual frames",
+    "conversation metadata must use WhatsApp's flat right-rail unread badge "
+    "and reserve preview width through Auto Layout",
 )
-avatar_badge = CHATS[
-    CHATS.index("private var unreadAvatarBadge"):
-    CHATS.index("private var avatar: some View", CHATS.index("private var unreadAvatarBadge"))
+unread_badge = CHATS[
+    CHATS.index("private func chatListUnreadBadge"):
+    CHATS.index("private var avatar: some View", CHATS.index("private func chatListUnreadBadge"))
 ]
 require(
-    "let unreadText = String(max(0, chat.unreadCount))" in avatar_badge
-    and "Text(unreadText)" in avatar_badge
-    and "Capsule().fill(ChatNotificationVisual.gradient)" in avatar_badge
-    and "ChatNotificationVisual.specular" in avatar_badge
-    and "Color.white.opacity(0.20)" in avatar_badge
-    and "Circle()\n                    .fill(ChatListVisual.utilityIconInk)" not in avatar_badge
-    and "UnreadBadgeText.value(chat.unreadCount)" not in avatar_badge,
-    "avatar unread indicators must keep the numeric count while sharing the "
-    "layered red pill, top specular, inner rim and restrained depth shadow",
+    "let value = String(max(0, count))" in unread_badge
+    and "Text(value)" in unread_badge
+    and "Capsule().fill(ChatNotificationVisual.ui)" in unread_badge
+    and "UnreadBadgeText.value(chat.unreadCount)" not in unread_badge
+    and "private var unreadAvatarBadge" not in CHATS
+    and "private var chatListManualUnreadBadge" in CHATS
+    and "badgeReserve:" in CHATS,
+    "unread indicators must sit on WhatsApp's right metadata rail as a flat "
+    "brand badge (or compact manual-unread bell), never on the avatar",
 )
 pay_row = CHATS[
     CHATS.index("private var payOfficialConversationRow"):
@@ -179,13 +179,15 @@ require(
     and "HStack(alignment: .firstTextBaseline, spacing: 0)" in CHATS
     and ".offset(y: -NativeChatRowMetrics.timeBaselineLift)" in CHATS
     and "spacing: NativeChatRowMetrics.titlePreviewSpacing" in CHATS
-    and CHATS.count("ChatListTextColumn {") >= 4
-    and "digestUnreadBadge(officialAccounts.digestUnread)" in CHATS
-    and ".offset(x: 2, y: -2)" in CHATS
+    and CHATS.count("ChatListTextColumn") >= 4
+    and "ZStack(alignment: .bottomTrailing)" in CHATS
+    and "badgeReserve: officialAccounts.digestUnread > 0 ? 28 : 0" in CHATS
+    and "chatListUnreadBadge(" in CHATS
+    and "chatListManualUnreadBadge" in CHATS
+    and "digestUnreadBadge(" not in CHATS
     and ".minimumScaleFactor(0.86)" in CHATS,
-    "native and SwiftUI rows must share one centered title/preview grid while "
-    "the timestamp sits four points above the title baseline, not on it, "
-    "without hiding row metadata",
+    "native and SwiftUI rows must share WhatsApp's centered title/preview "
+    "grid, top-right time and bottom-right unread rail without hiding metadata",
 )
 require(
     "private func chatListMetaSlot" in CHATS
