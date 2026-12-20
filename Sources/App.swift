@@ -488,11 +488,13 @@ final class AppState: ObservableObject {
         guard (prefetched[chat.id] ?? []).isEmpty else { return }
         guard chatPrewarmInFlight.insert(chat.id).inserted else { return }
         let chatId = chat.id
+        let epoch = accountEpoch
         Task.detached(priority: .userInitiated) { [weak self] in
             let cached = LocalStore.cachedChatTail(chatId, limit: 200)
             await MainActor.run {
                 guard let self else { return }
                 self.chatPrewarmInFlight.remove(chatId)
+                guard self.accountEpoch == epoch else { return }
                 self.rememberChatPageMessages(chatId, cached)
             }
         }

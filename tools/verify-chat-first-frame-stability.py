@@ -73,9 +73,12 @@ require(
     and "LocalStore.cachedChatTail(chat.id, limit: 200)" not in CHAT
     and "LocalStore.cachedMessages(" in CHAT
     and "await Task.detached(priority: .userInitiated)" in CHAT
-    and "await loadOutbox()" in CHAT,
+    and "await loadOutbox()" in CHAT
+    and "for pending in outbox" in CHAT
+    and "merged[index] = pending" in CHAT
+    and "merged.append(pending)" in CHAT,
     "view initialization must stay IO-free; supplied prefetch renders first "
-    "while local history and outbox load off-main",
+    "while local history and outbox load off-main and merge live sends",
 )
 require(
     "static func cachedChatTail" in STORE

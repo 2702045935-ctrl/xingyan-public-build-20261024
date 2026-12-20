@@ -7579,7 +7579,17 @@ struct ChatDetailView: View {
             )
         }.value
         guard !Task.isCancelled, chat.id == chatId else { return }
-        outbox = loaded.messages
+        // A send can land while the off-main read is in flight. Merge the
+        // live tail over the disk snapshot instead of dropping that send.
+        var merged = loaded.messages
+        for pending in outbox {
+            if let index = merged.firstIndex(where: { $0.id == pending.id }) {
+                merged[index] = pending
+            } else {
+                merged.append(pending)
+            }
+        }
+        outbox = merged
         if loaded.changed { persistOutboxAfterFrame() }
     }
 
