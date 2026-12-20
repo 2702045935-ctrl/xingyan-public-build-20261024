@@ -1339,12 +1339,12 @@ private final class ChatTopFeatherBlurUIView: UIView {
         gradientMask.startPoint = CGPoint(x: 0.5, y: 0)
         gradientMask.endPoint = CGPoint(x: 0.5, y: 1)
         gradientMask.colors = [
-            UIColor.white.withAlphaComponent(0.105).cgColor,
-            UIColor.white.withAlphaComponent(0.050).cgColor,
-            UIColor.white.withAlphaComponent(0.014).cgColor,
+            UIColor.white.withAlphaComponent(0.032).cgColor,
+            UIColor.white.withAlphaComponent(0.012).cgColor,
+            UIColor.white.withAlphaComponent(0.003).cgColor,
             UIColor.white.withAlphaComponent(0).cgColor
         ]
-        gradientMask.locations = [0, 0.34, 0.70, 1]
+        gradientMask.locations = [0, 0.24, 0.56, 1]
         layer.mask = gradientMask
     }
 

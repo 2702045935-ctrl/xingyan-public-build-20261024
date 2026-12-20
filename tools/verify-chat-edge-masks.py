@@ -41,10 +41,10 @@ require(
     "private final class ChatTopFeatherBlurUIView" in CHAT
     and "private struct ChatTopFeatherBlur" in CHAT
     and "ChatTopFeatherBlur(dark: scheme == .dark)" in CHAT
-    and "withAlphaComponent(0.105)" in CHAT
-    and "withAlphaComponent(0.050)" in CHAT
-    and "withAlphaComponent(0.014)" in CHAT
-    and "gradientMask.locations = [0, 0.34, 0.70, 1]" in CHAT
+    and "withAlphaComponent(0.032)" in CHAT
+    and "withAlphaComponent(0.012)" in CHAT
+    and "withAlphaComponent(0.003)" in CHAT
+    and "gradientMask.locations = [0, 0.24, 0.56, 1]" in CHAT
     and "newsMaskColor" not in CHAT
     and "NewsFeedView(compact: true, transparentChrome: true)" in CHAT
     and "var transparentChrome: Bool = false" in NEWS
