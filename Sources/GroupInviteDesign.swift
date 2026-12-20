@@ -146,69 +146,158 @@ struct GroupInviteAvatar: View {
     }
 }
 
+struct GroupInviteIdentityAvatar: View {
+    let info: GroupInviteCardInfo
+    var size: CGFloat = 52
+    var inviterSize: CGFloat = 20
+    var radius: CGFloat = 14
+
+    @EnvironmentObject private var app: AppState
+
+    private var memberIds: [String] {
+        if !info.memberIds.isEmpty { return info.memberIds }
+        return app.chats.first(where: { $0.id == info.groupId })?.memberIds ?? []
+    }
+
+    private var inviterAvatarPath: String {
+        guard !info.inviterId.isEmpty else { return "" }
+        return app.contact(for: info.inviterId)?.avatarPath ?? ""
+    }
+
+    private var showsInviterBadge: Bool {
+        !info.inviterId.isEmpty
+            || !info.inviterName.trimmingCharacters(
+                in: .whitespacesAndNewlines
+            ).isEmpty
+    }
+
+    var body: some View {
+        Group {
+            if !info.displayAvatar.isEmpty {
+                Avatar(
+                    path: info.displayAvatar,
+                    size: size,
+                    radius: radius,
+                    circle: false,
+                    group: true,
+                    fallbackName: info.groupName
+                )
+            } else {
+                GroupAvatarMosaic(
+                    chatId: info.groupId,
+                    memberIds: memberIds,
+                    size: size,
+                    radius: radius
+                )
+            }
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if showsInviterBadge {
+                Avatar(
+                    path: inviterAvatarPath,
+                    size: inviterSize,
+                    radius: inviterSize / 2,
+                    circle: true,
+                    fallbackName: info.inviterName
+                )
+                .padding(2)
+                .background(ChatMessageSurface.cardFill, in: Circle())
+                .offset(x: 3, y: 3)
+                .accessibilityHidden(true)
+            }
+        }
+    }
+}
+
 struct GroupInviteCardBubble: View {
     let info: GroupInviteCardInfo
 
     var body: some View {
         WeChatMessageCard(width: ChatMessageSurface.cardWidth, padding: 0) {
             VStack(spacing: 0) {
-                HStack(alignment: .center, spacing: 10) {
-                    GroupInviteAvatar(info: info, size: 48, radius: 12)
-                    VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .center, spacing: 12) {
+                    GroupInviteIdentityAvatar(
+                        info: info,
+                        size: 52,
+                        inviterSize: 20,
+                        radius: 14
+                    )
+                    VStack(alignment: .leading, spacing: 1) {
+                        HStack(spacing: 4) {
+                            Image(systemName: "person.2.fill")
+                                .font(.system(size: 9.5, weight: .semibold))
+                            Text(Tr("群聊邀请"))
+                                .font(pf(9.5, .semibold))
+                                .tracking(0.55)
+                        }
+                        .foregroundStyle(GroupInviteVisual.accentDeep)
+
                         Text(info.groupName)
-                            .font(pf(16, .semibold))
+                            .font(pf(15.5, .semibold))
                             .foregroundColor(C.label)
                             .lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)
                         Text(cardDetail)
-                            .font(pf(12.5))
+                            .font(pf(12, .regular))
                             .foregroundColor(C.subLabel)
                             .lineLimit(1)
                     }
                     Spacer(minLength: 0)
                 }
                 .padding(.horizontal, 12)
-                .padding(.vertical, 10)
-                .frame(minHeight: 78)
+                .frame(minHeight: 74)
 
                 Rectangle()
                     .fill(ChatMessageSurface.cardBorder.opacity(0.72))
                     .frame(height: 0.5)
 
-                HStack(spacing: 8) {
-                    Image(systemName: "person.3.fill")
-                        .font(.system(size: 13, weight: .semibold))
+                HStack(spacing: 6) {
+                    Image(systemName: "person.2.fill")
+                        .font(.system(size: 11.5, weight: .semibold))
                         .foregroundStyle(GroupInviteVisual.accent)
-                    Text(Tr("群聊邀请"))
-                        .font(pf(12, .medium))
-                        .foregroundColor(C.subLabel.opacity(0.94))
+                    Text(footerMemberLine)
+                        .font(pf(11.5, .medium))
+                        .foregroundColor(C.subLabel)
+                        .lineLimit(1)
                     Spacer(minLength: 6)
-                    Text(Tr("加入"))
-                        .font(pf(11.5, .semibold))
+                    Text(Tr("加入群聊"))
+                        .font(pf(11, .semibold))
                         .foregroundColor(GroupInviteVisual.accentDeep)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundColor(GroupInviteVisual.accent.opacity(0.92))
+                        .padding(.horizontal, 10)
+                        .frame(height: 22)
+                        .background(
+                            GroupInviteVisual.accentSoft.opacity(0.62),
+                            in: Capsule(style: .continuous)
+                        )
                 }
                 .padding(.horizontal, 12)
                 .frame(height: 32)
-                .background(Color.primary.opacity(0.028))
+                .background(Color.primary.opacity(0.025))
             }
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(
-            [info.groupName, info.inviterLine, Tr("群聊邀请")]
+            [
+                info.groupName,
+                info.inviterLine,
+                info.memberLine,
+                Tr("加入群聊")
+            ]
                 .filter { !$0.isEmpty }
                 .joined(separator: "，")
         )
     }
 
+    private var footerMemberLine: String {
+        let members = info.memberLine.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        return members.isEmpty ? Tr("群聊邀请") : members
+    }
+
     private var cardDetail: String {
-        let members = info.memberLine.trimmingCharacters(in: .whitespacesAndNewlines)
         let inviter = info.inviterLine.trimmingCharacters(in: .whitespacesAndNewlines)
-        if members.isEmpty { return inviter }
-        if inviter.isEmpty { return members }
-        return members + " · " + inviter
+        return inviter
     }
 }
 
@@ -311,7 +400,12 @@ struct GroupInviteLandingView: View {
     private var groupIdentityCard: some View {
         WeChatMessageCard(width: pageWidth, padding: 14) {
             HStack(spacing: 12) {
-                GroupInviteAvatar(info: info, size: 58, radius: 16)
+                GroupInviteIdentityAvatar(
+                    info: info,
+                    size: 62,
+                    inviterSize: 22,
+                    radius: 17
+                )
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(info.groupName)

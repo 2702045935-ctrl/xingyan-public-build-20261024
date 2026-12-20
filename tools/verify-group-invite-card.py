@@ -29,16 +29,23 @@ def require(condition: bool, message: str) -> None:
 require(
     "struct GroupInviteCardInfo" in DESIGN
     and "cardType" in DESIGN
+    and "struct GroupInviteIdentityAvatar: View" in DESIGN
+    and "@EnvironmentObject private var app: AppState" in DESIGN
+    and "GroupAvatarMosaic(" in DESIGN
     and "struct GroupInviteCardBubble: View" in DESIGN
     and "WeChatMessageCard(width: ChatMessageSurface.cardWidth" in DESIGN
     and "private var cardDetail: String" in DESIGN
-    and "GroupInviteAvatar(info: info, size: 48, radius: 12)" in DESIGN
-    and ".frame(minHeight: 78)" in DESIGN
+    and "private var footerMemberLine: String" in DESIGN
+    and "GroupInviteIdentityAvatar(\n                        info: info,\n                        size: 52," in DESIGN
+    and "showsInviterBadge" in DESIGN
+    and ".frame(minHeight: 74)" in DESIGN
     and ".frame(height: 32)" in DESIGN
+    and 'Text(Tr("加入群聊"))' in DESIGN
     and "struct GroupInviteLandingView: View" in DESIGN
     and "API.shared.joinByInvite(code: invitationCode)" in DESIGN
     and "app.presentChatAfterCardDismissal" in CHAT,
-    "group invites need one mainstream card language and a real join page",
+    "group invites need one system-level invite credential with visible "
+    "group and inviter avatars plus a real join page",
 )
 require(
     'Tr("发送群邀请卡")' in INVITE
@@ -57,13 +64,29 @@ require(
 )
 require(
     "var groupInvite: GroupInviteCardInfo?" in CELL
-    and 'UIImage(systemName: "person.3.fill")' in CELL
+    and "var groupInviteId = \"\"" in CELL
+    and "var groupInviteMemberIds: [String] = []" in CELL
+    and "var groupInviteMemberPaths: [String] = []" in CELL
+    and "var groupInviteInviterAvatarPath = \"\"" in CELL
+    and "private let groupInviteAvatarView = NativeChatAvatarView()" in CELL
+    and "private let groupInviteInviterAvatarView = UIImageView()" in CELL
+    and "groupInviteAvatarView.configure(" in CELL
+    and "groupInviteAvatarView.isHidden = false" in CELL
+    and "groupInviteInviterAvatarView.isHidden = !hasInviter" in CELL
+    and "loadGroupInviteInviterAvatar(inviterPath)" in CELL
     and "UIColor(ChatMessageSurface.cardFill)" in CELL
     and "ChatMessageSurface.cardRadius" in CELL
+    and "cardFooterAction.backgroundColor = jade.withAlphaComponent(" in CELL
+    and "cardFooterChevron.isHidden = true" in CELL
+    and "model.groupInviteMemberIds = previewMembers" in CHAT
+    and "model.groupInviteMemberPaths = previewMembers.map" in CHAT
+    and "model.groupInviteInviterAvatarPath" in CHAT
     and "model.footerTitle = Tr(\"群聊邀请\")" in CHAT
+    and "model.footerTrailing = Tr(\"加入群聊\")" in CHAT
     and "GroupInviteLandingView(info: info)" in CHAT
     and "groupInviteCard = invite" in CHAT,
-    "native chat cells must render and open group invite cards",
+    "native chat cells must render the same visible group mosaic/photo and "
+    "inviter avatar as the SwiftUI invitation card",
 )
 require(
     "LocationVisual.accent.opacity(0.42)" in LOCATION

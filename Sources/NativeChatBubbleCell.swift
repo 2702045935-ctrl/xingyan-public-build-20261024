@@ -28,6 +28,7 @@ private enum NativeChatCardMetrics {
     static let richHeight: CGFloat = 106
     static let richFooterHeight: CGFloat = 32
     static let richPreview: CGFloat = 48
+    static let groupInvitePreview: CGFloat = 52
     static let linkHeight: CGFloat = 80
     static let linkPreview: CGFloat = 56
     static let simpleHeight: CGFloat = 58
@@ -85,6 +86,13 @@ struct NativeChatBubbleModel {
     var groupInvite: GroupInviteCardInfo?
     var isUserCard = false
     var cardAvatarPath = ""
+    var groupInviteId = ""
+    var groupInviteAvatarPath = ""
+    var groupInviteMemberIds: [String] = []
+    var groupInviteMemberPaths: [String] = []
+    var groupInviteMemberCount = 0
+    var groupInviteInviterAvatarPath = ""
+    var groupInviteInviterName = ""
     var usesLightSystemInk = false
 }
 
@@ -155,6 +163,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private let reactionPill = UIView()
     private let reactionLabel = UILabel()
     private let iconView = UIImageView()
+    private let groupInviteAvatarView = NativeChatAvatarView()
+    private let groupInviteInviterAvatarView = UIImageView()
     private let cardFooter = UIView()
     private let cardFooterSeparator = UIView()
     private let cardFooterIcon = UIImageView()
@@ -195,6 +205,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private var quoteImageToken = UUID()
     private var galleryToken = UUID()
     private var footerIconToken = UUID()
+    private var inviterAvatarToken = UUID()
     private var linkToken = UUID()
     private var mapToken = UUID()
     private var requestedImage = ""
@@ -392,6 +403,16 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
 
         iconView.contentMode = .scaleAspectFit
         iconView.tintColor = .white
+        groupInviteAvatarView.isHidden = true
+        groupInviteAvatarView.isUserInteractionEnabled = false
+        groupInviteAvatarView.backgroundColor = .clear
+        groupInviteInviterAvatarView.isHidden = true
+        groupInviteInviterAvatarView.contentMode = .scaleAspectFill
+        groupInviteInviterAvatarView.clipsToBounds = true
+        groupInviteInviterAvatarView.layer.cornerRadius = 10
+        groupInviteInviterAvatarView.layer.cornerCurve = .continuous
+        groupInviteInviterAvatarView.layer.borderWidth = 2
+        groupInviteInviterAvatarView.backgroundColor = UIColor(hex: 0xD1D7DB)
         cardFooter.backgroundColor = UIColor.tertiarySystemFill.withAlphaComponent(0.34)
         cardFooter.isHidden = true
         cardFooterSeparator.backgroundColor = UIColor.separator.withAlphaComponent(0.32)
@@ -500,6 +521,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         bubbleView.addSubview(mediaShade)
         bubbleView.addSubview(liveBadge)
         bubbleView.addSubview(iconView)
+        bubbleView.addSubview(groupInviteAvatarView)
+        bubbleView.addSubview(groupInviteInviterAvatarView)
         bubbleView.addSubview(cardFooter)
         bubbleView.addSubview(titleLabel)
         bubbleView.addSubview(chatRecordMetaLabel)
@@ -599,6 +622,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         quoteImageToken = UUID()
         galleryToken = UUID()
         footerIconToken = UUID()
+        inviterAvatarToken = UUID()
         linkToken = UUID()
         mapToken = UUID()
         requestedImage = ""
@@ -607,6 +631,10 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         imageRetryCount = 0
         imageLoadInFlight = false
         imageView.image = nil
+        groupInviteAvatarView.invalidate()
+        groupInviteAvatarView.isHidden = true
+        groupInviteInviterAvatarView.image = nil
+        groupInviteInviterAvatarView.isHidden = true
         bodyLabel.attributedText = nil
         bodyTextView.attributedText = nil
         bodyTextCache = nil
@@ -1069,11 +1097,17 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         iconView.isHidden = true
         iconView.backgroundColor = .clear
         iconView.layer.cornerRadius = 0
+        groupInviteAvatarView.isHidden = true
+        groupInviteAvatarView.invalidate()
+        inviterAvatarToken = UUID()
+        groupInviteInviterAvatarView.image = nil
+        groupInviteInviterAvatarView.isHidden = true
         cardFooter.isHidden = true
         cardFooter.backgroundColor = UIColor.tertiarySystemFill
             .withAlphaComponent(0.34)
         cardFooterIcon.isHidden = true
         cardFooterSymbol.isHidden = true
+        cardFooterChevron.isHidden = false
         cardFooterChevron.tintColor = .quaternaryLabel
         cardFooterSymbol.tintColor = model.groupInvite == nil
             ? UIColor(ChatTheme.link)
@@ -1522,45 +1556,119 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                     )
                 }
             }
-            if model.groupInvite != nil {
+            if let invite = model.groupInvite {
+                let jade = UIColor(GroupInviteVisual.accent)
+                let jadeDeep = UIColor(GroupInviteVisual.accentDeep)
                 titleLabel.font = UIFontMetrics(forTextStyle: .subheadline)
-                    .scaledFont(for: .systemFont(ofSize: 16, weight: .semibold))
+                    .scaledFont(for: .systemFont(ofSize: 15.5, weight: .semibold))
                 titleLabel.numberOfLines = 2
                 detailLabel.numberOfLines = 1
                 detailLabel.font = UIFontMetrics(forTextStyle: .footnote)
-                    .scaledFont(for: .systemFont(ofSize: 12.5, weight: .regular))
-                detailLabel.textColor = UIColor(ChatTheme.secondary)
-                if let invite = model.groupInvite {
-                    let members = invite.memberLine.trimmingCharacters(
-                        in: .whitespacesAndNewlines
-                    )
-                    let inviter = invite.inviterLine.trimmingCharacters(
-                        in: .whitespacesAndNewlines
-                    )
-                    detailLabel.text = [members, inviter]
-                        .filter { !$0.isEmpty }
-                        .joined(separator: " · ")
-                }
+                    .scaledFont(for: .systemFont(ofSize: 12, weight: .regular))
+                detailLabel.textColor = secondary
+                detailLabel.text = invite.inviterLine
+
+                chatRecordMetaLabel.isHidden = false
+                chatRecordMetaLabel.attributedText = NSAttributedString(
+                    string: Tr("群聊邀请"),
+                    attributes: [
+                        .font: UIFontMetrics(forTextStyle: .caption2)
+                            .scaledFont(
+                                for: .systemFont(ofSize: 9.5, weight: .semibold)
+                            ),
+                        .foregroundColor: jadeDeep,
+                        .kern: 0.55
+                    ]
+                )
+
+                cardFooterLabel.text = invite.memberLine.isEmpty
+                    ? model.footerTitle : invite.memberLine
                 cardFooterLabel.font = UIFontMetrics(forTextStyle: .caption1)
                     .scaledFont(for: .systemFont(ofSize: 12, weight: .medium))
+                cardFooterLabel.textColor = secondary
+                cardFooterSymbol.isHidden = false
+                cardFooterSymbol.image = UIImage(systemName: "person.2.fill")
+                cardFooterSymbol.tintColor = jade
+                cardFooterAction.isHidden = false
+                cardFooterAction.text = model.footerTrailing.isEmpty
+                    ? Tr("加入群聊") : model.footerTrailing
                 cardFooterAction.font = UIFontMetrics(forTextStyle: .caption1)
-                    .scaledFont(for: .systemFont(ofSize: 11.5, weight: .semibold))
-                if !model.imagePath.isEmpty {
-                    imageView.isHidden = false
-                    imageView.contentMode = .scaleAspectFill
-                    imageView.layer.cornerRadius = 13
-                    imageView.layer.cornerCurve = .continuous
-                    imageView.backgroundColor = UIColor.secondarySystemFill
-                    loadImage(model.imagePath)
+                    .scaledFont(for: .systemFont(ofSize: 11, weight: .semibold))
+                cardFooterAction.textColor = jadeDeep
+                cardFooterAction.backgroundColor = jade.withAlphaComponent(
+                    dark ? 0.18 : 0.10
+                )
+                cardFooterAction.layer.cornerRadius = 11
+                cardFooterAction.clipsToBounds = true
+                cardFooterAction.textAlignment = .center
+                cardFooterChevron.isHidden = true
+
+                let memberIds = model.groupInviteMemberIds.isEmpty
+                    ? invite.memberIds : model.groupInviteMemberIds
+                let totalMembers = max(
+                    1,
+                    max(
+                        model.groupInviteMemberCount,
+                        max(invite.memberCount, memberIds.count)
+                    )
+                )
+                groupInviteAvatarView.isHidden = false
+                if !invite.displayAvatar.isEmpty {
+                    groupInviteAvatarView.configure(
+                        paths: [invite.displayAvatar],
+                        chatId: invite.groupId,
+                        memberIds: [],
+                        totalGroupMembers: 1,
+                        group: true,
+                        online: false,
+                        listening: false,
+                        mood: ""
+                    )
                 } else {
-                    iconView.isHidden = false
-                    iconView.image = UIImage(systemName: "person.3.fill")
-                    iconView.tintColor = UIColor(GroupInviteVisual.accent)
-                    iconView.layer.shadowOpacity = 0
-                    iconView.layer.shadowColor = nil
-                    iconView.backgroundColor = UIColor(GroupInviteVisual.accentSoft)
-                    iconView.layer.cornerRadius = 13
-                    iconView.layer.cornerCurve = .continuous
+                    let initialPaths = model.groupInviteMemberPaths.isEmpty
+                        ? Array(repeating: "", count: memberIds.count)
+                        : model.groupInviteMemberPaths
+                    groupInviteAvatarView.configure(
+                        paths: initialPaths,
+                        chatId: invite.groupId,
+                        memberIds: memberIds,
+                        totalGroupMembers: totalMembers,
+                        group: true,
+                        online: false,
+                        listening: false,
+                        mood: ""
+                    )
+                }
+                groupInviteAvatarView.accessibilityLabel = invite.groupName
+
+                let inviterPath = model.groupInviteInviterAvatarPath
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                let inviterName = model.groupInviteInviterName
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                let hasInviter = !inviterPath.isEmpty
+                    || !inviterName.isEmpty
+                    || !invite.inviterId.isEmpty
+                groupInviteInviterAvatarView.isHidden = !hasInviter
+                if hasInviter {
+                    groupInviteInviterAvatarView.backgroundColor = dark
+                        ? UIColor(hex: 0x3B4A54)
+                        : UIColor(hex: 0xD1D7DB)
+                    if inviterPath.isEmpty {
+                        groupInviteInviterAvatarView.image = UIImage(
+                            systemName: "person.fill",
+                            withConfiguration: UIImage.SymbolConfiguration(
+                                pointSize: 9.5,
+                                weight: .semibold
+                            )
+                        )
+                        groupInviteInviterAvatarView.tintColor = dark
+                            ? UIColor(hex: 0xAEBAC1)
+                            : .white
+                        groupInviteInviterAvatarView.contentMode = .center
+                    } else {
+                        groupInviteInviterAvatarView.contentMode = .scaleAspectFill
+                        loadGroupInviteInviterAvatar(inviterPath)
+                    }
                 }
             } else if !model.imagePath.isEmpty {
                 titleLabel.numberOfLines = 2
@@ -1994,6 +2102,10 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             }
         case .card:
             chatRecordMetaLabel.frame = .zero
+            if model.groupInvite == nil {
+                groupInviteAvatarView.frame = .zero
+                groupInviteInviterAvatarView.frame = .zero
+            }
             if model.isUserCard {
                 let footerHeight = NativeUserCardMetrics.footerHeight
                 let contentHeight = max(
@@ -2073,6 +2185,107 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                     height: 10
                 )
                 cardFooterAction.frame = .zero
+                break
+            }
+            if model.groupInvite != nil {
+                let footerHeight = NativeChatCardMetrics.richFooterHeight
+                let contentHeight = max(
+                    1,
+                    bubbleView.bounds.height - footerHeight
+                )
+                let previewSide = NativeChatCardMetrics.groupInvitePreview
+                let previewFrame = CGRect(
+                    x: 12,
+                    y: (contentHeight - previewSide) / 2,
+                    width: previewSide,
+                    height: previewSide
+                )
+                groupInviteAvatarView.frame = previewFrame
+                let inviterSide: CGFloat = 20
+                groupInviteInviterAvatarView.frame = CGRect(
+                    x: previewFrame.maxX - 17,
+                    y: previewFrame.maxY - 17,
+                    width: inviterSide,
+                    height: inviterSide
+                )
+                groupInviteInviterAvatarView.layer.cornerRadius =
+                    inviterSide / 2
+                groupInviteInviterAvatarView.layer.borderColor =
+                    UIColor(ChatMessageSurface.cardFill)
+                        .resolvedColor(with: traitCollection).cgColor
+
+                let textX = previewFrame.maxX + 12
+                let textWidth = max(
+                    1,
+                    bubbleView.bounds.width - textX - 12
+                )
+                chatRecordMetaLabel.frame = CGRect(
+                    x: textX,
+                    y: 4,
+                    width: textWidth,
+                    height: 12
+                )
+                titleLabel.frame = CGRect(
+                    x: textX,
+                    y: 15,
+                    width: textWidth,
+                    height: 37
+                )
+                detailLabel.frame = CGRect(
+                    x: textX,
+                    y: 53,
+                    width: textWidth,
+                    height: 15
+                )
+
+                cardFooter.frame = CGRect(
+                    x: 0,
+                    y: bubbleView.bounds.height - footerHeight,
+                    width: bubbleView.bounds.width,
+                    height: footerHeight
+                )
+                cardFooter.layer.cornerRadius = ChatMessageSurface.cardRadius
+                cardFooter.layer.cornerCurve = .continuous
+                cardFooter.layer.maskedCorners = [
+                    .layerMinXMaxYCorner,
+                    .layerMaxXMaxYCorner
+                ]
+                cardFooter.clipsToBounds = true
+                cardFooterSeparator.frame = CGRect(
+                    x: 0,
+                    y: 0,
+                    width: cardFooter.bounds.width,
+                    height: 0.5
+                )
+                cardFooterIcon.frame = .zero
+                cardFooterSymbol.frame = CGRect(
+                    x: 12,
+                    y: 8,
+                    width: 16,
+                    height: 16
+                )
+                let actionText = cardFooterAction.text
+                    ?? Tr("加入群聊")
+                let actionTextWidth = ceil(
+                    (actionText as NSString).size(withAttributes: [
+                        .font: cardFooterAction.font as Any
+                    ]).width
+                )
+                let actionWidth = max(64, actionTextWidth + 20)
+                let actionFrame = CGRect(
+                    x: cardFooter.bounds.width - 12 - actionWidth,
+                    y: (footerHeight - 22) / 2,
+                    width: actionWidth,
+                    height: 22
+                )
+                cardFooterAction.frame = actionFrame
+                cardFooterLabel.frame = CGRect(
+                    x: 34,
+                    y: 0,
+                    width: max(1, actionFrame.minX - 34 - 8),
+                    height: footerHeight
+                )
+                cardFooterChevron.frame = .zero
                 break
             }
             if !model.footerTitle.isEmpty {
@@ -3345,6 +3558,27 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             await MainActor.run {
                 guard self.footerIconToken == token else { return }
                 self.cardFooterIcon.image = image
+            }
+        }
+    }
+
+    private func loadGroupInviteInviterAvatar(_ path: String) {
+        let clean = path.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty else { return }
+        let token = UUID()
+        inviterAvatarToken = token
+        groupInviteInviterAvatarView.image = nil
+        if let cached = ImageStore.shared.getBestAvailable(clean) {
+            groupInviteInviterAvatarView.image = cached
+            return
+        }
+        Task {
+            let image = await ImageStore.shared.loadImage(clean, maxSide: 80)
+            await MainActor.run {
+                guard let image, self.inviterAvatarToken == token else {
+                    return
+                }
+                self.groupInviteInviterAvatarView.image = image
             }
         }
     }

@@ -6249,13 +6249,38 @@ struct ChatDetailView: View {
         case "card":
             model.style = .card
             if let invite = GroupInviteCardInfo(json: message.body) {
+                let inviteMembers = invite.memberIds.isEmpty
+                    ? (chat.memberIds ?? []) : invite.memberIds
+                let previewMembers = Array(
+                    inviteMembers.prefix(
+                        GroupMosaicGeometry.previewMemberLimit
+                    )
+                )
+                let inviter = app.contact(for: invite.inviterId)
                 model.groupInvite = invite
+                model.groupInviteId = invite.groupId
+                model.groupInviteAvatarPath = invite.displayAvatar
+                model.groupInviteMemberIds = previewMembers
+                model.groupInviteMemberPaths = previewMembers.map {
+                    app.contact(for: $0)?.avatarPath ?? ""
+                }
+                model.groupInviteMemberCount = max(
+                    invite.memberCount,
+                    inviteMembers.count
+                )
+                model.groupInviteInviterAvatarPath =
+                    inviter?.avatarPath ?? ""
+                let explicitInviter = invite.inviterName
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                model.groupInviteInviterName = explicitInviter.isEmpty
+                    ? (inviter?.name ?? "")
+                    : explicitInviter
                 model.symbol = "person.3.fill"
                 model.title = invite.groupName
                 model.detail = invite.inviterLine
                 model.footerTitle = Tr("群聊邀请")
-                model.footerSymbol = "person.badge.plus"
-                model.footerTrailing = Tr("加入")
+                model.footerSymbol = "person.2.fill"
+                model.footerTrailing = Tr("加入群聊")
             } else {
                 let info = UserCardInfo(json: message.body)
                 let userId = info?.userId
