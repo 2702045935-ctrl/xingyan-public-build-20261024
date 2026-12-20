@@ -72,8 +72,13 @@ def main() -> None:
     if "persistOutboxAfterFrame()" not in chat_detail \
             or "LocalPersistence.saveOutbox(chatId, snapshot)" not in chat_detail:
         raise AssertionError("chat send outbox is not persisted through SQLite")
-    if "LocalPersistence.loadOutbox(chat.id)" not in chat_detail:
-        raise AssertionError("chat send outbox is not restored from SQLite")
+    if "LocalPersistence.loadOutbox(chatId)" not in chat_detail \
+            or "await loadOutbox()" not in chat_detail \
+            or "ChatDetailView.sanitizedOutbox(" not in chat_detail \
+            or "for pending in outbox" not in chat_detail:
+        raise AssertionError(
+            "chat send outbox is not restored from SQLite off-main"
+        )
     if "UserDefaults.standard.array(forKey: \"chris.outbox.\"" in chat_detail:
         raise AssertionError("chat send path still restores pending messages from UserDefaults")
 
