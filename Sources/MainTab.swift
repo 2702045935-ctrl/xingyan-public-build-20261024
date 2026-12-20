@@ -883,7 +883,7 @@ private struct ChatPresentationBackgroundModifier: ViewModifier {
     @ViewBuilder
     func body(content: Content) -> some View {
         if #available(iOS 16.4, *) {
-            content.presentationBackground(defaultChatCanvasColor())
+            content.presentationBackground(Color.clear)
         } else {
             content
         }

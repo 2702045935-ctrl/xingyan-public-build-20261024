@@ -8,8 +8,8 @@
     },
     {
       "path": "Sources/ChatDeferred.swift",
-      "size": 831,
-      "sha256": "018e7213a4ca94fc2ccd214f2d37ba73ab7620f8737dc97ee11a063ff6678969"
+      "size": 5920,
+      "sha256": "e7f76b89cd6fd44f304f04e877e89e672aab926a302a200a3929b036af63dcb9"
     },
     {
       "path": "Sources/ScrollProbe.swift",

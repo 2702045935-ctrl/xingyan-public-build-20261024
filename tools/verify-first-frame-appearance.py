@@ -30,10 +30,14 @@ require(
 )
 require(
     "ChatPresentationBackgroundModifier" in MAIN_TAB
-    and "presentationBackground(" in MAIN_TAB
+    and "content.presentationBackground(Color.clear)" in MAIN_TAB
     and ".preferredColorScheme(app.preferredScheme)" in MAIN_TAB
     and ".preferredColorScheme(app.preferredScheme)" in DEFERRED
-    and ".background(defaultChatCanvasColor().ignoresSafeArea())" in DEFERRED,
+    and "DeferredChatBackdrop(" in DEFERRED
+    and "ChatDefaultWallpaper(" in DEFERRED
+    and "ChatWallpaperEffectImage(" in DEFERRED
+    and "defaultChatCanvasColor()" not in DEFERRED
+    and "presentationBackground(defaultChatCanvasColor())" not in MAIN_TAB,
     "the full-screen chat cover must own its canvas and appearance on frame zero",
 )
 require(
