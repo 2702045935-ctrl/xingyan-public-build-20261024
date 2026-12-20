@@ -85,11 +85,22 @@ private func composerTypingAttributes(
 
 final class ComposerTapBounceController: ObservableObject {
     @Published private(set) var scale: CGFloat = 1
+    @Published private(set) var focusScale: CGFloat = 1
+    @Published private(set) var sendScale: CGFloat = 1
+    @Published private(set) var voiceScale: CGFloat = 1
     private var resetTask: Task<Void, Never>?
+    private var focusTask: Task<Void, Never>?
+    private var sendTask: Task<Void, Never>?
     private var pulseGeneration = 0
 
     deinit {
         resetTask?.cancel()
+        focusTask?.cancel()
+        sendTask?.cancel()
+    }
+
+    var renderedScale: CGFloat {
+        scale * focusScale * sendScale * voiceScale
     }
 
     func pulse(reduceMotion: Bool) {
@@ -147,6 +158,100 @@ final class ComposerTapBounceController: ObservableObject {
             }
         }
     }
+
+    func pulseFocus(_ focused: Bool, reduceMotion: Bool) {
+        focusTask?.cancel()
+        guard !reduceMotion else {
+            if focusScale != 1 {
+                var transaction = Transaction()
+                transaction.disablesAnimations = true
+                withTransaction(transaction) {
+                    focusScale = 1
+                }
+            }
+            return
+        }
+        focusTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            withAnimation(.easeOut(duration: 0.045)) {
+                self.focusScale = focused ? 0.920 : 0.966
+            }
+            do {
+                try await Task.sleep(nanoseconds: 45_000_000)
+            } catch {
+                return
+            }
+            guard !Task.isCancelled else { return }
+            withAnimation(
+                .interactiveSpring(
+                    response: focused ? 0.46 : 0.36,
+                    dampingFraction: focused ? 0.28 : 0.42,
+                    blendDuration: 0.02
+                )
+            ) {
+                self.focusScale = 1
+            }
+        }
+    }
+
+    func pulseSend(reduceMotion: Bool) {
+        sendTask?.cancel()
+        guard !reduceMotion else {
+            if sendScale != 1 {
+                var transaction = Transaction()
+                transaction.disablesAnimations = true
+                withTransaction(transaction) {
+                    sendScale = 1
+                }
+            }
+            return
+        }
+        sendTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            withAnimation(.easeOut(duration: 0.045)) {
+                self.sendScale = 0.915
+            }
+            do {
+                try await Task.sleep(nanoseconds: 45_000_000)
+            } catch {
+                return
+            }
+            guard !Task.isCancelled else { return }
+            withAnimation(
+                .interactiveSpring(
+                    response: 0.50,
+                    dampingFraction: 0.26,
+                    blendDuration: 0.015
+                )
+            ) {
+                self.sendScale = 1
+            }
+        }
+    }
+
+    func setVoiceHold(_ pressed: Bool, reduceMotion: Bool) {
+        guard !reduceMotion else {
+            if voiceScale != 1 {
+                var transaction = Transaction()
+                transaction.disablesAnimations = true
+                withTransaction(transaction) {
+                    voiceScale = 1
+                }
+            }
+            return
+        }
+        withAnimation(
+            pressed
+                ? .easeOut(duration: 0.065)
+                : .interactiveSpring(
+                    response: 0.46,
+                    dampingFraction: 0.28,
+                    blendDuration: 0.015
+                )
+        ) {
+            voiceScale = pressed ? 0.920 : 1
+        }
+    }
 }
 
 struct ComposerTapBounceModifier: ViewModifier {
@@ -156,7 +261,7 @@ struct ComposerTapBounceModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content.scaleEffect(
-            baseScale * (reduceMotion ? 1 : controller.scale),
+            baseScale * (reduceMotion ? 1 : controller.renderedScale),
             anchor: .bottom
         )
     }

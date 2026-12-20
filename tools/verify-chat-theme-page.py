@@ -43,7 +43,8 @@ require(
     "func activate(_ chatId: String)" in THEME
     and "removeLegacySelection(chatId)" in THEME
     and "func refresh(_ chatId: String)" in THEME
-    and "UserDefaults.standard.removeObject(forKey: legacyKey(chatId))" in THEME
+    and "let key = legacyKey(chatId)" in THEME
+    and "UserDefaults.standard.removeObject(forKey: key)" in THEME
     and "func selected(chatId: String = \"\") -> ChatAppearancePreset" in THEME
     and "        .whatsapp\n" in THEME
     and "func prefersBundledBackground(chatId: String) -> Bool" in THEME
@@ -78,6 +79,21 @@ require(
     and "case champagne" not in THEME
     and "ForEach(ChatAppearancePreset.allCases)" not in THEME,
     "the retired color-theme catalog must not return",
+)
+theme_init_start = CHAT.index("init(chat: Chat,")
+theme_init_end = CHAT.index("@EnvironmentObject var app", theme_init_start)
+theme_task_start = CHAT.index(".task(id: chat.id)")
+require(
+    "ChatThemeStore.shared.activate" not in CHAT[
+        theme_init_start:theme_init_end
+    ]
+    and "ChatThemeStore.shared.activate(chat.id)" in CHAT[
+        theme_task_start:theme_task_start + 220
+    ]
+    and "if currentPreset != .whatsapp" in THEME
+    and "currentPreset = .whatsapp\n            version &+= 1" in THEME,
+    "activating a chat must not publish from view initialization; a fixed "
+    "theme only bumps version when the rendered preset actually changes",
 )
 require(
     "python3 tools/verify-chat-theme-page.py" in WORKFLOW,

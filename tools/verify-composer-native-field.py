@@ -31,10 +31,14 @@ require(
     and "liquid: true" in PANELS
     and ".scaleEffect(focused ?" not in COMPOSER
     and "ComposerTapBounceModifier(" in COMPOSER
-    and "baseScale: composerFocusScale" in COMPOSER
-    and "* composerSendScale" in COMPOSER
-    and "* voiceHoldScale" in COMPOSER
-    and "@State private var voiceHoldScale: CGFloat = 1" in CHAT
+    and "baseScale: 1" in COMPOSER
+    and "controller.renderedScale" in FIELD
+    and "var renderedScale: CGFloat" in FIELD
+    and "@Published private(set) var focusScale: CGFloat = 1" in FIELD
+    and "@Published private(set) var sendScale: CGFloat = 1" in FIELD
+    and "@Published private(set) var voiceScale: CGFloat = 1" in FIELD
+    and "composerTapBounce.setVoiceHold(" in CHAT
+    and "@State private var voiceHoldScale: CGFloat = 1" not in CHAT
     and "private func animateVoiceHold(_ pressed: Bool)" in CHAT
     and ".clipShape(composerDockShape)" in COMPOSER
     and ".padding(.horizontal, ChatComposerMetrics.outerHorizontalPadding)" in COMPOSER

@@ -1820,7 +1820,6 @@ struct ChatDetailView: View {
          onFloatingBack: (() -> Void)? = nil) {
         self.chat = chat
         self.onFloatingBack = onFloatingBack
-        ChatThemeStore.shared.activate(chat.id)
         let hidden = Set(
             UserDefaults.standard.stringArray(forKey: "chris.deleted." + chat.id) ?? []
         )
@@ -1828,14 +1827,26 @@ struct ChatDetailView: View {
             UserDefaults.standard.stringArray(forKey: "chris.recalled." + chat.id) ?? []
         )
         func normalizedSeed(_ source: [Message]) -> [Message] {
-            let sorted = source.sorted { a, b in
+            guard !source.isEmpty else { return [] }
+            func before(_ a: Message, _ b: Message) -> Bool {
                 let ca = a.createdAt ?? "", cb = b.createdAt ?? ""
                 if ca != cb { return ca < cb }
                 let sa = a.seq ?? 0, sb = b.seq ?? 0
                 if sa != sb { return sa < sb }
                 return a.id < b.id
             }
-            return Array(sorted.filter { !hidden.contains($0.id) }.suffix(200))
+            let needsSort = source.indices.dropLast().contains { index in
+                before(source[index + 1], source[index])
+            }
+            let ordered = needsSort ? source.sorted(by: before) : source
+            let capped = ordered.count > 200
+                ? Array(ordered.suffix(200))
+                : ordered
+            if hidden.isEmpty && recalled.isEmpty {
+                return capped
+            }
+            return capped
+                .filter { !hidden.contains($0.id) }
                 .map { row in
                     guard recalled.contains(row.id) else { return row }
                     var next = row
@@ -1843,13 +1854,7 @@ struct ChatDetailView: View {
                     return next
                 }
         }
-        let suppliedSeed = normalizedSeed(initialMessages)
-        var seed = suppliedSeed
-        if seed.isEmpty {
-            seed = normalizedSeed(
-                LocalStore.cachedChatTail(chat.id, limit: 200)
-            )
-        }
+        let seed = normalizedSeed(initialMessages)
         let draft = ChatDraftStore.shared.text(for: chat.id)
         _messages = State(initialValue: seed)
         _loading = State(initialValue: seed.isEmpty)
@@ -1864,9 +1869,10 @@ struct ChatDetailView: View {
         ) {
             _messageReactions = State(initialValue: decoded)
         }
-        _outbox = State(initialValue: Self.sanitizedOutbox(
-            LocalPersistence.loadOutbox(chat.id)
-        ).messages)
+        // Never touch SQLite from view initialization. The first task loads
+        // the outbox off-main; view construction only consumes supplied
+        // in-memory prefetch data.
+        _outbox = State(initialValue: [])
         _input = State(initialValue: draft)
         _lastInputSnapshot = State(initialValue: draft)
         _plusItems = State(initialValue: Self.localPlusItems)
@@ -1910,12 +1916,7 @@ struct ChatDetailView: View {
     @State private var draftSaveTask: Task<Void, Never>?
     @State private var input = ""
     @State private var inputBoxHeight: CGFloat = 39
-    @State private var composerFocusScale: CGFloat = 1
-    @State private var composerFocusBounceTask: Task<Void, Never>?
     @State private var composerTapBounce = ComposerTapBounceController()
-    @State private var composerSendScale: CGFloat = 1
-    @State private var composerSendBounceTask: Task<Void, Never>?
-    @State private var voiceHoldScale: CGFloat = 1
     @State private var dismissDragActive = false
     @State private var loading = true
     @State private var initialCacheReady = false
@@ -5124,7 +5125,7 @@ struct ChatDetailView: View {
             chatUnavailable = true
             if note.userInfo?["clearPending"] as? Bool == true {
                 outbox.removeAll()
-                LocalPersistence.saveOutbox(chat.id, [])
+                persistOutboxAfterFrame()
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .chrisChatAvailable)) { note in
@@ -5299,9 +5300,10 @@ struct ChatDetailView: View {
         }
         .task(id: chat.id) {
             HitchWatch.shared.start("聊天页")
+            ChatThemeStore.shared.activate(chat.id)
             app.markChatReadLocally(chat.id)
             loadDeletedMessageIds()
-            loadOutbox()
+            await loadOutbox()
             reconcileFileTransferOutbox()
             quietOfflineOutboxFailures()
             await load(initial: true)
@@ -7398,7 +7400,7 @@ struct ChatDetailView: View {
         outbox.removeAll { $0.id == pending.id }
         pendingMediaPreviews.removeValue(forKey: pending.id)
         pendingMediaProgress.removeValue(forKey: pending.id)
-        LocalPersistence.saveOutbox(chat.id, outbox)
+        persistOutboxAfterFrame()
         rebuildIndex()
         SystemHaptics.success()
     }
@@ -7566,8 +7568,17 @@ struct ChatDetailView: View {
         }
     }
 
-    private func loadOutbox() {
-        let loaded = Self.sanitizedOutbox(LocalPersistence.loadOutbox(chat.id))
+    @MainActor
+    private func loadOutbox() async {
+        let chatId = chat.id
+        let loaded: (messages: [PendingMsg], changed: Bool) = await Task.detached(
+            priority: .userInitiated
+        ) {
+            ChatDetailView.sanitizedOutbox(
+                LocalPersistence.loadOutbox(chatId)
+            )
+        }.value
+        guard !Task.isCancelled, chat.id == chatId else { return }
         outbox = loaded.messages
         if loaded.changed { persistOutboxAfterFrame() }
     }
@@ -9265,27 +9276,10 @@ struct ChatDetailView: View {
     }
 
     private func animateComposerFocus(_ focused: Bool) {
-        composerFocusBounceTask?.cancel()
-        guard !reduceMotion else {
-            composerFocusScale = 1
-            return
-        }
-        composerFocusBounceTask = Task { @MainActor in
-            withAnimation(.easeOut(duration: 0.045)) {
-                composerFocusScale = focused ? 0.920 : 0.966
-            }
-            try? await Task.sleep(nanoseconds: 45_000_000)
-            guard !Task.isCancelled else { return }
-            withAnimation(
-                .interactiveSpring(
-                    response: focused ? 0.46 : 0.36,
-                    dampingFraction: focused ? 0.28 : 0.42,
-                    blendDuration: 0.02
-                )
-            ) {
-                composerFocusScale = 1
-            }
-        }
+        composerTapBounce.pulseFocus(
+            focused,
+            reduceMotion: reduceMotion
+        )
     }
 
     private func animateComposerTapBounce() {
@@ -9318,45 +9312,14 @@ struct ChatDetailView: View {
     }
 
     private func animateVoiceHold(_ pressed: Bool) {
-        guard !reduceMotion else {
-            voiceHoldScale = 1
-            return
-        }
-        withAnimation(
-            pressed
-                ? .easeOut(duration: 0.065)
-                : .interactiveSpring(
-                    response: 0.46,
-                    dampingFraction: 0.28,
-                    blendDuration: 0.015
-                )
-        ) {
-            voiceHoldScale = pressed ? 0.920 : 1
-        }
+        composerTapBounce.setVoiceHold(
+            pressed,
+            reduceMotion: reduceMotion
+        )
     }
 
     private func animateComposerSend() {
-        composerSendBounceTask?.cancel()
-        guard !reduceMotion else {
-            composerSendScale = 1
-            return
-        }
-        composerSendBounceTask = Task { @MainActor in
-            withAnimation(.easeOut(duration: 0.045)) {
-                composerSendScale = 0.915
-            }
-            try? await Task.sleep(nanoseconds: 45_000_000)
-            guard !Task.isCancelled else { return }
-            withAnimation(
-                .interactiveSpring(
-                    response: 0.50,
-                    dampingFraction: 0.26,
-                    blendDuration: 0.015
-                )
-            ) {
-                composerSendScale = 1
-            }
-        }
+        composerTapBounce.pulseSend(reduceMotion: reduceMotion)
     }
 
     private func toggleComposerPlus() {
@@ -10079,9 +10042,7 @@ struct ChatDetailView: View {
                 .modifier(
                     ComposerTapBounceModifier(
                         controller: composerTapBounce,
-                        baseScale: composerFocusScale
-                            * composerSendScale
-                            * voiceHoldScale,
+                        baseScale: 1,
                         reduceMotion: reduceMotion
                     )
                 )
@@ -11022,7 +10983,7 @@ struct ChatDetailView: View {
                     || reason.contains("你不在这个会话里") {
                     outbox.removeAll { $0.id == p.id }
                     chatUnavailable = true
-                    LocalPersistence.saveOutbox(chat.id, [])
+                    persistOutboxAfterFrame()
                     app.show(reason)
                     break
                 } else if p.kind == "text", reason.contains("敏感词") || reason.contains("稍后再试") {

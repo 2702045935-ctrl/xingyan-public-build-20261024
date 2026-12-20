@@ -35,7 +35,8 @@ require(
     and "ChatThemeStore.shared.prefersBundledBackground(" in CHAT
     and "func prefersBundledBackground(chatId: String) -> Bool" in THEME
     and "        false\n" in THEME
-    and "UserDefaults.standard.removeObject(forKey: legacyKey(chatId))" in THEME
+    and "let key = legacyKey(chatId)" in THEME
+    and "UserDefaults.standard.removeObject(forKey: key)" in THEME
     and "ChatDefaultWallpaper(preset: ChatTheme.preset)" in CHAT,
     "retired theme selections must be cleared and must never override the "
     "chat's local, synced or global wallpaper",

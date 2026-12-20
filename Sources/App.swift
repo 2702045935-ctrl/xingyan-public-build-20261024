@@ -406,10 +406,34 @@ final class AppState: ObservableObject {
             closeFloatingChat()
             return
         }
-        prepareChatForImmediatePresentation(chat)
+        // Notification taps must stay allocation/IO-light on the main actor.
+        // The PiP chat reads its local tail and outbox off-main in .task, so
+        // presenting it never waits on SQLite or a legacy-file migration.
+        ChatThemeStore.shared.activate(chat.id)
         pendingPushChatId = nil
         floatingChatExpanded = true
         floatingChat = chat
+    }
+
+    /// One routing entry for in-app banners and APNs taps. Notifications
+    /// always enter the floating state machine directly and never present or
+    /// dismiss the full-screen chat cover from an overlay callback.
+    @discardableResult
+    func openChatFromNotification(chatId: String) -> Bool {
+        pendingPushChatId = nil
+        guard let chat = chats.first(where: { $0.id == chatId }) else {
+            return false
+        }
+        if openChat?.id == chat.id {
+            closeFloatingChat()
+            return true
+        }
+        if floatingChat?.id == chat.id {
+            floatingChatExpanded = true
+            return true
+        }
+        presentFloatingChat(chat)
+        return true
     }
 
     func dismissInAppGroupNotification() {
@@ -422,20 +446,12 @@ final class AppState: ObservableObject {
     func openInAppGroupNotification(_ note: InAppGroupNotification) {
         guard openingInAppNotificationID != note.messageId else { return }
         openingInAppNotificationID = note.messageId
+        dismissInAppGroupNotification()
+        _ = openChatFromNotification(chatId: note.chatId)
         Task { @MainActor [weak self] in
             await Task.yield()
             self?.openingInAppNotificationID = ""
         }
-        dismissInAppGroupNotification()
-        guard let chat = chats.first(where: { $0.id == note.chatId }) else {
-            return
-        }
-        pendingPushChatId = nil
-        if floatingChat?.id == chat.id {
-            floatingChatExpanded = true
-            return
-        }
-        presentFloatingChat(chat)
     }
 
     func minimizeFloatingChat() {
@@ -459,13 +475,26 @@ final class AppState: ObservableObject {
         )
     }
 
-    /// Navigation must have message pixels available on its first frame. Pull
-    /// the local snapshot into memory before the destination is pushed, while
-    /// the tap pressing the source row is still visible on screen.
+    /// Warm navigations already have their first message page in memory.
+    /// Cold chats prewarm the same bounded snapshot on a utility task so a
+    /// SQLite read or legacy-file migration can never stall the navigation.
     func prepareChatForImmediatePresentation(_ chat: Chat) {
         ChatThemeStore.shared.activate(chat.id)
-        let cached = LocalStore.cachedChatTail(chat.id, limit: 200)
-        rememberChatPageMessages(chat.id, cached)
+        // Warm chats already carry their first page in memory. For a cold
+        // chat, hydrate off-main instead of blocking the navigation frame on
+        // SQLite or a legacy JSON migration; ChatDetailView's task consumes
+        // the same bounded tail as soon as it is ready.
+        guard (prefetched[chat.id] ?? []).isEmpty else { return }
+        guard chatPrewarmInFlight.insert(chat.id).inserted else { return }
+        let chatId = chat.id
+        Task.detached(priority: .userInitiated) {
+            let cached = LocalStore.cachedChatTail(chatId, limit: 200)
+            await MainActor.run { [weak self] in
+                guard let self else { return }
+                self.chatPrewarmInFlight.remove(chatId)
+                self.rememberChatPageMessages(chatId, cached)
+            }
+        }
     }
 
     func presentChatAfterCardDismissal(_ chat: Chat) {
@@ -691,6 +720,7 @@ final class AppState: ObservableObject {
         hiddenTombstoneOwner = ""
         suspiciousChatDropCount = 0
         prefetched.removeAll()
+        chatPrewarmInFlight.removeAll()
         relationshipEdges.removeAll()
         relationshipStateOwner = ""
         relationshipSyncTask?.cancel()
@@ -1784,6 +1814,7 @@ final class AppState: ObservableObject {
     @Published var syncText = ""
 
     var prefetched: [String: [Message]] = [:]
+    private var chatPrewarmInFlight: Set<String> = []
     private var syncInFlight = false
     private var messageEventsInFlight = false
     private var deviceSyncInFlight = false

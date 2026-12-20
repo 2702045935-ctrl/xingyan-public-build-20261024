@@ -64,22 +64,40 @@ require(
     "private static func cachedTailCoversConversation" in CHAT
     and "rows.contains(where: { $0.id == expected.id })" in CHAT
     and "return cachedAt >= expectedAt" in CHAT
-    and "let suppliedSeed = normalizedSeed(initialMessages)" in CHAT
-    and "var seed = suppliedSeed" in CHAT
+    and "let seed = normalizedSeed(initialMessages)" in CHAT
     and "if !rows.isEmpty {\n                messages =" in CHAT,
     "any local tail must render the chat immediately while network reconciles",
 )
 require(
-    "if seed.isEmpty {\n            seed = normalizedSeed(" in CHAT
-    and "LocalStore.cachedChatTail(chat.id, limit: 200)" in CHAT,
-    "the first chat frame must synchronously reuse the local message tail",
+    "if seed.isEmpty {\n            seed = normalizedSeed(" not in CHAT
+    and "LocalStore.cachedChatTail(chat.id, limit: 200)" not in CHAT
+    and "LocalStore.cachedMessages(" in CHAT
+    and "await Task.detached(priority: .userInitiated)" in CHAT
+    and "await loadOutbox()" in CHAT,
+    "view initialization must stay IO-free; supplied prefetch renders first "
+    "while local history and outbox load off-main",
 )
 require(
     "static func cachedChatTail" in STORE
     and "LocalPersistence.loadChatRange(" in STORE
-    and "LocalStore.cachedChatTail(chat.id, limit: 200)" in APP
-    and "LocalStore.cachedChatTail(chat.id, limit: 200)" in CHAT,
-    "chat entry must decode only the bounded first-page tail",
+    and "LocalStore.cachedChatTail(chatId, limit: 200)" in APP
+    and "Task.detached(priority: .userInitiated)" in APP[
+        APP.index("func prepareChatForImmediatePresentation"):
+        APP.index("func presentChatAfterCardDismissal")
+    ]
+    and "LocalStore.cachedChatTail(chat.id, limit: 200)" not in CHAT,
+    "chat entry must prewarm only the bounded first-page tail off-main",
+)
+init_start = CHAT.index("init(chat: Chat,")
+init_end = CHAT.index("@EnvironmentObject var app", init_start)
+init_block = CHAT[init_start:init_end]
+require(
+    "LocalStore.cachedChatTail" not in init_block
+    and "LocalPersistence.loadOutbox" not in init_block
+    and "ChatThemeStore.shared.activate" not in init_block
+    and "_outbox = State(initialValue: [])" in init_block,
+    "chat view construction must not touch SQLite, shared theme publishers "
+    "or any state that can re-enter SwiftUI rendering",
 )
 send_start = CHAT.index("private func send(kind: String")
 send_end = CHAT.index("private func flushOutbox()", send_start)

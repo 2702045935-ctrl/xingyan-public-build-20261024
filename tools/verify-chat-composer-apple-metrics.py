@@ -60,25 +60,35 @@ require(
     "text field, controls, and inset geometry must match the Messages composer",
 )
 require(
-    "@State private var composerFocusScale: CGFloat = 1" in CHAT
-    and "@State private var composerSendScale: CGFloat = 1" in CHAT
+    "@Published private(set) var focusScale: CGFloat = 1" in FIELD
+    and "@Published private(set) var sendScale: CGFloat = 1" in FIELD
+    and "@Published private(set) var voiceScale: CGFloat = 1" in FIELD
+    and "var renderedScale: CGFloat" in FIELD
     and "private func animateComposerFocus(_ focused: Bool)" in CHAT
-    and "composerFocusScale = focused ? 0.920 : 0.966" in CHAT
-    and "response: focused ? 0.46 : 0.36" in CHAT
-    and "dampingFraction: focused ? 0.28 : 0.42" in CHAT
-    and "voiceHoldScale = pressed ? 0.920 : 1" in CHAT
-    and "dampingFraction: 0.28" in CHAT
-    and "response: 0.46" in CHAT
+    and "composerTapBounce.pulseFocus(" in CHAT
+    and "func pulseFocus(_ focused: Bool, reduceMotion: Bool)" in FIELD
+    and "self.focusScale = focused ? 0.920 : 0.966" in FIELD
+    and "response: focused ? 0.46 : 0.36" in FIELD
+    and "dampingFraction: focused ? 0.28 : 0.42" in FIELD
+    and "func setVoiceHold(_ pressed: Bool, reduceMotion: Bool)" in FIELD
+    and "composerTapBounce.setVoiceHold(" in CHAT
+    and "voiceScale = pressed ? 0.920 : 1" in FIELD
+    and "dampingFraction: 0.28" in FIELD
+    and "response: 0.46" in FIELD
     and "private func animateComposerSend()" in CHAT
-    and "composerSendScale = 0.915" in CHAT
-    and "dampingFraction: 0.26" in CHAT
-    and "response: 0.50" in CHAT
+    and "composerTapBounce.pulseSend(reduceMotion: reduceMotion)" in CHAT
+    and "func pulseSend(reduceMotion: Bool)" in FIELD
+    and "self.sendScale = 0.915" in FIELD
+    and "dampingFraction: 0.26" in FIELD
+    and "response: 0.50" in FIELD
     and "ComposerTapBounceModifier(" in CHAT
-    and "baseScale: composerFocusScale" in CHAT
-    and "* composerSendScale" in CHAT
-    and "* voiceHoldScale" in CHAT,
-    "the whole glass composer must use a short compression and native spring "
-    "rebound on focus, blur, voice hold and send",
+    and "baseScale: 1" in CHAT
+    and "controller.renderedScale" in FIELD
+    and "@State private var composerFocusScale" not in CHAT
+    and "@State private var composerSendScale" not in CHAT
+    and "@State private var voiceHoldScale" not in CHAT,
+    "composer rebound state must live in the isolated controller so animation "
+    "frames never invalidate or rebuild the whole chat",
 )
 require(
     "@State private var composerTapBounce = ComposerTapBounceController()" in CHAT

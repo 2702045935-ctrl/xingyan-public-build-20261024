@@ -35,8 +35,8 @@ push_start = MAIN.index(".onReceive(NotificationCenter.default.publisher(for: .c
 push_end = MAIN.index(".onChange(of: app.wantChatsTab)", push_start)
 push_block = MAIN[push_start:push_end]
 require(
-    "app.presentFloatingChat(chat)" in push_block
-    and push_block.index("app.presentFloatingChat(chat)")
+    "app.openChatFromNotification(chatId: chatId)" in push_block
+    and push_block.index("app.openChatFromNotification(chatId: chatId)")
     < push_block.index("selectTab(0)")
     and "app.pendingPushChatId = chatId" in push_block,
     "push taps must prefer the floating chat and only fall back for an unknown conversation",
@@ -141,11 +141,11 @@ require(
     "in both portrait and landscape before the user drags it",
 )
 require(
-    "if let cached = app.chats.first(where: { $0.id == chatId })" in MAIN
-    and "app.presentFloatingChat(cached)\n                    return" in MAIN
-    and MAIN.index("app.presentFloatingChat(cached)")
+    "if app.openChatFromNotification(chatId: chatId) { return }" in MAIN
+    and MAIN.index("app.openChatFromNotification(chatId: chatId)")
         < MAIN.index("await app.loadChats()", MAIN.index("chrisOpenChat")),
-    "a notification tap must open an already-cached chat before any network refresh",
+    "a notification tap must route through the cached floating-chat entry "
+    "before any network refresh",
 )
 require(
     "AVPictureInPictureController" not in FLOATING

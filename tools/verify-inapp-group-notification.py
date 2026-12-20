@@ -31,9 +31,18 @@ require(
     and "func dismissInAppGroupNotification()" in APP
     and "func openInAppGroupNotification(_ note: InAppGroupNotification)" in APP
     and "guard openingInAppNotificationID != note.messageId else { return }" in APP
-    and "presentFloatingChat(chat)" in APP[
+    and "func openChatFromNotification(chatId: String) -> Bool" in APP
+    and "openChatFromNotification(chatId: note.chatId)" in APP[
         APP.index("func openInAppGroupNotification"):
         APP.index("func minimizeFloatingChat")
+    ]
+    and "presentFloatingChat(chat)" in APP[
+        APP.index("func openChatFromNotification"):
+        APP.index("func dismissInAppGroupNotification")
+    ]
+    and "LocalStore.cachedChatTail" not in APP[
+        APP.index("func presentFloatingChat"):
+        APP.index("func openChatFromNotification")
     ]
     and "openChat = chat" not in APP[
         APP.index("func openInAppGroupNotification"):

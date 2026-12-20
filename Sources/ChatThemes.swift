@@ -77,15 +77,23 @@ final class ChatThemeStore: ObservableObject {
 
     private func removeLegacySelection(_ chatId: String) {
         guard !chatId.isEmpty else { return }
-        UserDefaults.standard.removeObject(forKey: legacyKey(chatId))
+        let key = legacyKey(chatId)
+        guard UserDefaults.standard.object(forKey: key) != nil else { return }
+        UserDefaults.standard.removeObject(forKey: key)
     }
 
     func activate(_ chatId: String) {
         removeLegacySelection(chatId)
         guard activeChatId != chatId else { return }
         activeChatId = chatId
-        currentPreset = .whatsapp
-        version &+= 1
+        // Chat now has one fixed system appearance. Switching the active
+        // conversation must not publish a theme change on every view init:
+        // two mounted chats (main + notification PiP) would otherwise keep
+        // invalidating each other during SwiftUI body evaluation.
+        if currentPreset != .whatsapp {
+            currentPreset = .whatsapp
+            version &+= 1
+        }
     }
 
     func refresh(_ chatId: String) {
