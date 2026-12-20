@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 /// 聊天只保留系统黑白外观；壁纸与模糊效果由聊天背景设置独立管理。
-enum ChatAppearancePreset: String {
+enum ChatAppearancePreset: String, Equatable {
     case whatsapp
 
     var canvas: Color { Color.dyn(0xFFFFFF, 0x000000) }
