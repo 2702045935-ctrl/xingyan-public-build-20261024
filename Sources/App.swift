@@ -465,6 +465,7 @@ final class AppState: ObservableObject {
     }
 
     func closeFloatingChat() {
+        guard floatingChat != nil || !floatingChatExpanded else { return }
         floatingChatExpanded = true
         floatingChat = nil
         UIApplication.shared.sendAction(
@@ -487,9 +488,9 @@ final class AppState: ObservableObject {
         guard (prefetched[chat.id] ?? []).isEmpty else { return }
         guard chatPrewarmInFlight.insert(chat.id).inserted else { return }
         let chatId = chat.id
-        Task.detached(priority: .userInitiated) {
+        Task.detached(priority: .userInitiated) { [weak self] in
             let cached = LocalStore.cachedChatTail(chatId, limit: 200)
-            await MainActor.run { [weak self] in
+            await MainActor.run {
                 guard let self else { return }
                 self.chatPrewarmInFlight.remove(chatId)
                 self.rememberChatPageMessages(chatId, cached)
@@ -2554,8 +2555,10 @@ final class AppState: ObservableObject {
         if let i = chats.firstIndex(where: { $0.id == chatId }) {
             let before = chats[i]
             let after = removeReadMentionMarker(from: before)
-            chats[i] = after
-            adjustAuthoritativeUnread(from: before, to: after)
+            if before != after {
+                chats[i] = after
+                adjustAuthoritativeUnread(from: before, to: after)
+            }
         }
         syncIconBadge()
     }
