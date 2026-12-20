@@ -38,7 +38,7 @@ enum XDesign {
 
     enum Layout {
         static let pageInset = Space.md
-        static let conversationRow: CGFloat = 72
+        static let conversationRow: CGFloat = 74
         static let contactRow: CGFloat = 56
         static let compactBar: CGFloat = 44
         static let plusTile: CGFloat = 48

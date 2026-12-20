@@ -50,9 +50,11 @@ require(
 )
 require(
     "static var titleFont: UIFont" in ROW
-    and "font(titleFontSize, weight: .regular, textStyle: .headline)" in ROW
+    and "font(titleFontSize, weight: .medium, textStyle: .headline)" in ROW
+    and "font(titleFontSize, weight: .semibold, textStyle: .headline)" in ROW
     and "textStyle: .headline" in ROW,
-    "conversation title must use the shared Apple nickname optical rhythm",
+    "conversation title must use the WhatsApp medium/semibold optical "
+    "rhythm",
 )
 require(
     "glassEffect(" not in NAV

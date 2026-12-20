@@ -57,10 +57,9 @@ private enum ChatListVisual {
     static let selectedChipInk = Color.dyn(0xFFFFFF, 0xFFFFFF)
 }
 
-/// SwiftUI conversation rows share the native row's optical grid:
-/// one 48pt avatar column, one identity column, and a 52pt right metadata
-/// rail whose timestamp sits a few points above the conversation title
-/// baseline, matching WeChat's upper-right optical position.
+/// SwiftUI conversation rows share the native row's WhatsApp iOS grid:
+/// one 49pt avatar column, one identity column, and a 52pt right metadata
+/// rail whose timestamp top-aligns to the conversation title line.
 private struct ChatListTextColumn<Title: View, Subtitle: View, Meta: View>: View {
     let title: Title
     let subtitle: Subtitle
@@ -499,7 +498,11 @@ struct ChatRow: View, Equatable {
             Text(displayTitle)
                 .font(NativeChatRowMetrics.swiftFont(
                     NativeChatRowMetrics.titleFontSize,
-                    weight: chatsIsDark ? .regular : .medium,
+                    weight: (chat.showsOfficialMark
+                             || chat.unreadCount > 0
+                             || chat.flagged == true)
+                        ? .semibold
+                        : .medium,
                     textStyle: .headline
                 ))
                 .foregroundStyle(ChatListVisual.ink)
@@ -523,8 +526,11 @@ struct ChatRow: View, Equatable {
                 .truncationMode(.tail)
         } meta: {
             Text(TimeFmt.listConversation(chat.listTimestamp))
-                .font(pfStyled(size: 12,
-                               weight: .regular))
+                .font(NativeChatRowMetrics.swiftFont(
+                    NativeChatRowMetrics.timeFontSize,
+                    weight: .regular,
+                    textStyle: .footnote
+                ))
                 .foregroundStyle(ChatListVisual.timeInk)
                 .lineLimit(1)
                 .minimumScaleFactor(0.86)

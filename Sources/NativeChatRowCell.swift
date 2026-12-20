@@ -12,9 +12,10 @@ private func inlineAvatarData(_ path: String) -> Data? {
     )
 }
 
-/// One WeChat-grade optical grid for every conversation row. At the default
-/// settings the type scale is 17 / 14 / 12pt inside a 72pt row, and app font
-/// size, Care Mode and Dynamic Type all feed the exact same scaling path.
+/// One WhatsApp iOS optical grid for every conversation row. At the default
+/// settings the type scale is 17 / 14 / 12pt inside a 74pt row with a 49pt
+/// avatar, and app font size, Care Mode and Dynamic Type all feed the exact
+/// same scaling path.
 enum NativeChatRowMetrics {
     private static var cacheReady = false
     private static var cachedAppScale: CGFloat = -1
@@ -25,16 +26,16 @@ enum NativeChatRowMetrics {
 
     static let rowLeading: CGFloat = 16
     static let rowTrailing: CGFloat = 16
-    static let avatarSize: CGFloat = 48
+    static let avatarSize: CGFloat = 49
     static let avatarGap: CGFloat = 12
-    static let dividerLeading: CGFloat = 76
+    static let dividerLeading: CGFloat = 77
     static let timeRailWidth: CGFloat = 52
     static let timeBaselineLift: CGFloat = 4
-    static let titlePreviewSpacing: CGFloat = 3
+    static let titlePreviewSpacing: CGFloat = 2
     static let titleFontSize: CGFloat = 17
     static let previewFontSize: CGFloat = 14
     static let timeFontSize: CGFloat = 12
-    static let baseRowHeight: CGFloat = 72
+    static let baseRowHeight: CGFloat = 74
     static let rowVerticalPadding: CGFloat = 15
     static let dynamicTypeCap: CGFloat = 1.35
 
@@ -43,16 +44,16 @@ enum NativeChatRowMetrics {
     }
 
     static var titleFont: UIFont {
-        font(titleFontSize, weight: .regular, textStyle: .headline)
-    }
-
-    static var titleEmphasisFont: UIFont {
         font(titleFontSize, weight: .medium, textStyle: .headline)
     }
 
-    /// Light conversation rows intentionally retain the 12/18 optical setup:
-    /// a medium headline with a semibold official/emphasis variant. Dark rows
-    /// keep their later, lighter lunar hierarchy.
+    static var titleEmphasisFont: UIFont {
+        font(titleFontSize, weight: .semibold, textStyle: .headline)
+    }
+
+    /// WhatsApp keeps one SF Pro type hierarchy in both appearances; the
+    /// title remains medium and unread/official rows promote to semibold.
+    /// Light and dark hierarchy is expressed by the established inks.
     static var lightTitleFont: UIFont {
         font(titleFontSize, weight: .medium, textStyle: .headline)
     }
@@ -444,7 +445,9 @@ final class NativeChatRowCell: UITableViewCell {
         let regularFont = configuration.isLight
             ? NativeChatRowMetrics.lightTitleFont
             : NativeChatRowMetrics.titleFont
-        titleLabel.font = configuration.showsOfficialMark
+        let hasUnreadSignal = configuration.isManuallyUnread
+            || configuration.unread > 0
+        titleLabel.font = (configuration.showsOfficialMark || hasUnreadSignal)
             ? emphasisFont
             : regularFont
         let resolvedTitleFont = titleLabel.font ?? regularFont

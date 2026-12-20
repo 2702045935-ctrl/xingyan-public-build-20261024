@@ -43,7 +43,7 @@ require(
     and "static let release = 0.20" in design
     and "static let control = 0.18" in design
     and "static let page = 0.28" in design
-    and "static let conversationRow: CGFloat = 72" in design
+    and "static let conversationRow: CGFloat = 74" in design
     and "static let contactRow: CGFloat = 56" in design,
     "shared spacing, radius, hit, motion and row tokens must stay centralized",
 )
