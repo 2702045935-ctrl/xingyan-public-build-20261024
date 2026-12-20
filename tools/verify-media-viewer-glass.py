@@ -80,11 +80,11 @@ require(
     "bottom action capsule with restrained press feedback",
 )
 require(
-    "NativeMediaGlassSurface(" in CHAT
-    and "clear: !prominent" in CHAT
+    "NativeFrostedHeaderMaterial(chrome: prominent)" in CHAT
+    and ".clipShape(capsule)" in CHAT
     and "private struct ChatHeaderGlassGroup" in CHAT
-    and "showsEdge: true" in CHAT,
-    "chat chrome must use native material without duplicate glass controls",
+    and "lineWidth: 0.5" in CHAT,
+    "chat chrome must use native frosted material without duplicate glass controls",
 )
 require(
     "@State private var chromeVisible = false" in CORE

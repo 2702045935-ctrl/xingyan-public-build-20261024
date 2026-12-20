@@ -25,7 +25,8 @@ require(
     "native glass must rebuild only when its traits actually change",
 )
 require(
-    "shape: AnyShape(capsule),\n                    interactive: false" in CHAT
+    "NativeFrostedHeaderMaterial(chrome: prominent)" in CHAT
+    and ".clipShape(capsule)" in CHAT
     and PANELS.count("interactive: false") >= 2
     and "ChatPanelNativeGlassMaterial" in PANELS
     and "ChatEmojiPanelMaterial" in PANELS

@@ -25,22 +25,23 @@ def require(condition: bool, message: str) -> None:
 require(
     "@Published var inAppGroupNotification: InAppGroupNotification?" in APP
     and "private var inAppGroupNotificationTask: Task<Void, Never>?" in APP
-    and "private var inAppOpenAfterCoverTask: Task<Void, Never>?" in APP
+    and "inAppOpenAfterCoverTask" not in APP
+    and "cancelInAppOpenAfterCover" not in APP
     and "private var openingInAppNotificationID = \"\"" in APP
     and "func dismissInAppGroupNotification()" in APP
     and "func openInAppGroupNotification(_ note: InAppGroupNotification)" in APP
     and "guard openingInAppNotificationID != note.messageId else { return }" in APP
-    and "if openChat?.id == chat.id" in APP
-    and "presentChatAfterCardDismissal(chat)" in APP
-    and "self.prepareChatForImmediatePresentation(chat)" in APP
-    and "self.openChat = chat" in APP
-    and "presentFloatingChat" not in APP[
+    and "presentFloatingChat(chat)" in APP[
+        APP.index("func openInAppGroupNotification"):
+        APP.index("func minimizeFloatingChat")
+    ]
+    and "openChat = chat" not in APP[
         APP.index("func openInAppGroupNotification"):
         APP.index("func minimizeFloatingChat")
     ]
     and "app.dismissInAppGroupNotification()" in APP,
-    "AppState must own the notification lifecycle and route taps into one "
-    "full-screen target chat without stacking a second chat view",
+    "in-app notification taps must enter the existing floating chat state "
+    "machine directly without racing a full-screen cover",
 )
 
 require(

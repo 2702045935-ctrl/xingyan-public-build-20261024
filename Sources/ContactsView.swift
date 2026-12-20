@@ -199,6 +199,7 @@ struct ContactsView: View {
 
     @State private var keyword = ""
     @State private var path = NavigationPath()
+    @State private var activeChatRouteID: String?
     @State private var bubble: String?
     @State private var bubbleTask: Task<Void, Never>?
     @State private var activeContactLetter: String?
@@ -704,13 +705,14 @@ private var funcs: [(String, String, Color, String)] {
             .navigationDestination(for: User.self) { user in
                 ContactCardView(user: user,
                                 onOpenChat: { chat in
-                                    app.prepareChatForImmediatePresentation(chat)
-                                    path.append(chat)
+                                    pushChatRoute(chat)
                                 },
                                 onOpenMoments: { id in path.append("moments:" + id) })
             }
             .navigationDestination(for: Chat.self) { chat in
-                DeferredChatView(chat: chat)
+                DeferredChatView(chat: chat) {
+                    popChatRoute(chat.id)
+                }
             }
             .navigationDestination(for: String.self) { key in
                 if key.hasPrefix("moments:") {
@@ -722,31 +724,27 @@ private var funcs: [(String, String, Color, String)] {
                     AddFriendView()
                 } else if key == "newGroup" {
                     GroupCreateView { chat in
-                        app.prepareChatForImmediatePresentation(chat)
                         Task { @MainActor in
                             await Task.yield()
-                            path.append(chat)
+                            pushChatRoute(chat)
                         }
                     }
                 } else if key == "faceGroup" {
                     FaceGroupView { chat in
-                        app.prepareChatForImmediatePresentation(chat)
                         Task { @MainActor in
                             await Task.yield()
-                            path.append(chat)
+                            pushChatRoute(chat)
                         }
                     }
                 } else if key == "myQR" {
                     MyQRView()
                 } else if key == "groupList" {
                     GroupListView(onOpenChat: { chat in
-                        app.prepareChatForImmediatePresentation(chat)
-                        path.append(chat)
+                        pushChatRoute(chat)
                     })
                 } else if key == "chatOnly" {
                     ChatOnlyFriendsView { chat in
-                        app.prepareChatForImmediatePresentation(chat)
-                        path.append(chat)
+                        pushChatRoute(chat)
                     }
                     .environmentObject(app)
                 } else if key == "starTags" {
@@ -775,7 +773,7 @@ private var funcs: [(String, String, Color, String)] {
         }
 
         .fullScreenCover(isPresented: $showSearch) {
-            SearchPage(onOpenChat: { c in path.append(c) },
+            SearchPage(onOpenChat: { c in pushChatRoute(c) },
                        onOpenUser: { u in path.append(u) },
                        contactsOnly: true)
                 .environmentObject(app)
@@ -794,6 +792,9 @@ private var funcs: [(String, String, Color, String)] {
                 if Task.isCancelled { break }
                 await app.loadContacts()
             }
+        }
+        .onChange(of: path.count) { count in
+            if count == 0 { activeChatRouteID = nil }
         }
         .onChange(of: app.contacts) { _ in
             rebuildDirectory()
@@ -1018,6 +1019,21 @@ private var funcs: [(String, String, Color, String)] {
         case "work": app.show(Tr("企业联系人：还没绑定企业"))
         default: app.show(Tr("我的企业：还没创建企业"))
         }
+    }
+
+    private func pushChatRoute(_ chat: Chat) {
+        guard activeChatRouteID != chat.id else { return }
+        app.prepareChatForImmediatePresentation(chat)
+        activeChatRouteID = chat.id
+        var singleChatRoute = NavigationPath()
+        singleChatRoute.append(chat)
+        path = singleChatRoute
+    }
+
+    private func popChatRoute(_ id: String) {
+        guard activeChatRouteID == id else { return }
+        activeChatRouteID = nil
+        if !path.isEmpty { path.removeLast() }
     }
 
     private func funcRow(_ item: (String, String, Color, String)) -> some View {

@@ -108,8 +108,8 @@ require(
 )
 require(
     "app.prepareChatForImmediatePresentation(chat)\n"
-    "        chatRouteStack.append(chat.id)\n"
-    "        path.append(chat)" in CHATS
+    "        chatRouteStack = [chat.id]\n"
+    "        var singleChatRoute = NavigationPath()" in CHATS
     and CHATS.count("pushChatRoute(chat)") >= 3
     and "pushChatRoute(c)" in CHATS,
     "every chat entry must use the same immediate, idempotent route",

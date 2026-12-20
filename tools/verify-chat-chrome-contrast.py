@@ -26,14 +26,15 @@ require(
     and ".toolbar(.hidden, for: .navigationBar)" in CHAT
     and "private struct ChatHeaderGlassGroup" in CHAT
     and "var prominent = false" in CHAT
-    and "showsEdge: true,\n                    clear: !prominent" in CHAT
+    and "NativeFrostedHeaderMaterial(chrome: prominent)" in CHAT
+    and ".clipShape(capsule)" in CHAT
     and "lightInk: topBarUsesLightInk,\n                    prominent: true" in CHAT
-    and "tint: scheme == .dark\n                        ? Color.black.opacity(prominent ? 0.36 : 0.29)" in CHAT
-    and "Color(hex: 0x111813).opacity(0.09)" in CHAT
+    and "Color.white.opacity(0.11)" in CHAT
+    and "Color.black.opacity(0.065)" in CHAT
     and "ChatTopGlassBackdrop" not in CHAT
     and "ChatImmersiveEdgeMask" not in CHAT
     and "ChatMaterialGrainOverlay()" not in CHAT,
-    "chat header controls must float on one native clear glass surface",
+    "chat header controls must float on shared native frosted capsules",
 )
 require(
     "private var composerPlusButton: some View" in CHAT

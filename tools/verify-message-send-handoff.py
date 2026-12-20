@@ -81,6 +81,9 @@ require(
     and "messages.compactMap { localOutgoingClientId(for: $0) }" in CHAT
     and "NativeGroupItem(id: nativeMessageItemID(message)" in CHAT
     and "NativeGroupItem(id: nativePendingItemID(pending.id)" in CHAT
+    and "let layoutRevision: String" in CHAT
+    and "nativeMessageLayoutRevision(" in CHAT
+    and '"gap:\\(gapAfter(message))|runStart:' in CHAT
     and "following: nativePendingItemID(pending.id)" in CHAT,
     "only confirmed messages authored by this account may inherit the pending "
     "clientId row identity; other senders always keep their server message id",

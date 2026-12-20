@@ -95,13 +95,14 @@ require(
     "Color.black.opacity(interactive ? 0.36 : 0.29)" in PANELS
     and "Color.black.opacity(0.30)" in PANELS
     and "Color.black.opacity(interactive ? 0.34 : 0.28)" in NAV
-    and "Color.black.opacity(prominent ? 0.36 : 0.29)" in CHAT
+    and "NativeFrostedHeaderMaterial(chrome: prominent)" in CHAT
+    and "Color.black.opacity(0.065)" in CHAT
     and "Color.black.opacity(0.36)" in CHAT
     and "Color.black.opacity(0.32)" in CHAT
     and "Color.black.opacity(0.36)" in COMPOSER
     and "Color.black.opacity(0.30)" in COMPOSER,
-    "dark chat glass controls must use the shared transparent black tint "
-    "across composer, panels, headers and floating controls",
+    "dark chat surfaces must keep shared native material and restrained "
+    "transparent contrast across composer, panels, headers and floating controls",
 )
 require(
     "C.floatingSurface" in SOURCES

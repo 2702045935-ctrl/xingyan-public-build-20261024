@@ -29,19 +29,18 @@ require(
 require(
     "private struct ChatHeaderGlassGroup" in CHAT
     and "private var whatsAppChatHeader: some View" in CHAT
-    and "NativeMediaGlassSurface(" in CHAT
-    and "clear: !prominent" in CHAT
+    and "NativeFrostedHeaderMaterial(chrome: prominent)" in CHAT
+    and ".clipShape(capsule)" in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" in CHAT
     and ".glassEffect(" not in CHAT,
-    "the restored header must use floating native clear glass capsules",
+    "the restored header must use floating native frosted capsules",
 )
 require(
     "chatBackdrop" in CHAT
-    and "NativeMediaGlassSurface(" in CHAT
-    and "clear: !prominent" in CHAT
+    and "NativeFrostedHeaderMaterial(chrome: prominent)" in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" in CHAT
     and "ChatTopGlassBackdrop" not in CHAT,
-    "the message surface must retain native glass controls without custom chrome",
+    "the message surface must retain native frosted controls without custom chrome",
 )
 
 print("group-top-frost: passed")

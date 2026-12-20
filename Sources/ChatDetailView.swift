@@ -369,8 +369,7 @@ private enum ChatChromeMetrics {
     static let headerCenterMaxWidth: CGFloat = 220
     static let headerAvatar: CGFloat = 36
     static let floatingControl: CGFloat = 40
-    static let floatingSpacing: CGFloat = 8
-    static let floatingTrailingInset: CGFloat = 12
+    static let floatingSegmentHeight: CGFloat = 42
     static let composerVisual: CGFloat = 40
     static let composerHitExpansion: CGFloat = 4
 }
@@ -995,6 +994,15 @@ private enum NativeGroupItemKind: Equatable {
 private struct NativeGroupItem: Identifiable, Equatable {
     let id: String
     let kind: NativeGroupItemKind
+    let layoutRevision: String
+
+    init(id: String,
+         kind: NativeGroupItemKind,
+         layoutRevision: String = "") {
+        self.id = id
+        self.kind = kind
+        self.layoutRevision = layoutRevision
+    }
 }
 
 private struct ChatContentHeightKey: PreferenceKey {
@@ -1283,7 +1291,6 @@ private struct ChatHeaderGlassGroup<Content: View>: View {
     let lightInk: Bool
     var prominent = false
     private let content: Content
-    @Environment(\.colorScheme) private var scheme
 
     init(lightInk: Bool,
          prominent: Bool = false,
@@ -1297,18 +1304,17 @@ private struct ChatHeaderGlassGroup<Content: View>: View {
         let capsule = Capsule(style: .continuous)
         content
             .background {
-                NativeMediaGlassSurface(
-                    shape: AnyShape(capsule),
-                    interactive: false,
-                    showsEdge: true,
-                    clear: !prominent,
-                    tint: scheme == .dark
-                        ? Color.black.opacity(prominent ? 0.36 : 0.29)
-                        : (lightInk
-                            ? Color(hex: 0x111813).opacity(0.09)
-                            : Color.white.opacity(0.13)),
-                    veilStrength: prominent ? 0.14 : 0.06
-                )
+                NativeFrostedHeaderMaterial(chrome: prominent)
+                    .clipShape(capsule)
+                    .overlay {
+                        capsule.stroke(
+                            lightInk
+                                ? Color.white.opacity(0.11)
+                                : Color.black.opacity(0.065),
+                            lineWidth: 0.5
+                        )
+                        .allowsHitTesting(false)
+                    }
             }
             .environment(\.colorScheme, lightInk ? .dark : .light)
     }
@@ -4159,10 +4165,7 @@ struct ChatDetailView: View {
                     Spacer(minLength: 0)
                     HStack {
                         Spacer(minLength: 0)
-                        VStack(
-                            spacing: ChatChromeMetrics.floatingSpacing
-                        ) {
-
+                        VStack(spacing: 0) {
                             Button {
                                 UISelectionFeedbackGenerator().selectionChanged()
                                 userScrolledSinceEntry = true
@@ -4173,29 +4176,8 @@ struct ChatDetailView: View {
                                     .foregroundStyle(C.label)
                                     .frame(
                                         width: ChatChromeMetrics.floatingControl,
-                                        height: ChatChromeMetrics.floatingControl
+                                        height: ChatChromeMetrics.floatingSegmentHeight
                                     )
-                                    .background {
-                                        NativeMediaGlassSurface(
-                                            shape: AnyShape(Circle()),
-                                            interactive: true,
-                                            showsEdge: true,
-                                            tint: scheme == .dark
-                                                ? Color.black.opacity(0.36)
-                                                : nil
-                                        )
-                                        .frame(
-                                            width: ChatChromeMetrics.floatingControl,
-                                            height: ChatChromeMetrics.floatingControl
-                                        )
-                                        .shadow(
-                                            color: Color.black.opacity(
-                                                scheme == .dark ? 0.24 : 0.14
-                                            ),
-                                            radius: 8,
-                                            y: 3
-                                        )
-                                    }
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(XDesignPressStyle())
@@ -4210,75 +4192,30 @@ struct ChatDetailView: View {
                             )
 
                             if messages.last != nil {
+                                Rectangle()
+                                    .fill(C.hairline.opacity(
+                                        scheme == .dark ? 0.75 : 0.62
+                                    ))
+                                    .frame(
+                                        width: ChatChromeMetrics.floatingControl
+                                            - 14,
+                                        height: 0.5
+                                    )
+                                    .accessibilityHidden(true)
+
                                 Button {
                                     UISelectionFeedbackGenerator()
                                         .selectionChanged()
                                     scrollToLatestConversation()
                                 } label: {
-                                    ZStack(alignment: .topTrailing) {
-                                        Image(systemName: "chevron.down")
-                                            .font(.system(size: 16, weight: .semibold))
-                                            .foregroundStyle(C.label)
-                                            .frame(
-                                                width: ChatChromeMetrics.floatingControl,
-                                                height: ChatChromeMetrics.floatingControl
-                                            )
-                                            .background {
-                                                NativeMediaGlassSurface(
-                                                    shape: AnyShape(Circle()),
-                                                    interactive: true,
-                                                    showsEdge: true,
-                                                    tint: scheme == .dark
-                                                        ? Color.black.opacity(0.36)
-                                                        : nil
-                                                )
-                                                .shadow(
-                                                    color: Color.black.opacity(
-                                                        scheme == .dark
-                                                            ? 0.24
-                                                            : 0.14
-                                                    ),
-                                                    radius: 8,
-                                                    y: 3
-                                                )
-                                            }
-
-                                        if unreadHere > 0 {
-                                            RollingValueText(
-                                                text: UnreadBadgeText.value(
-                                                    unreadHere
-                                                ),
-                                                font: systemTextFont(
-                                                    10,
-                                                    .semibold,
-                                                    relativeTo: .caption2
-                                                ),
-                                                color: .white,
-                                                height: 13
-                                            )
-                                                .padding(.horizontal, unreadHere > 9 ? 5 : 0)
-                                                .frame(minWidth: 18, minHeight: 18)
-                                                .background {
-                                                    Capsule()
-                                                        .fill(ChatNotificationVisual.color)
-                                                }
-                                                .overlay {
-                                                    Capsule()
-                                                        .stroke(
-                                                            scheme == .dark
-                                                                ? Color.black.opacity(0.88)
-                                                                : Color.white.opacity(0.96),
-                                                            lineWidth: 1.5
-                                                        )
-                                                }
-                                                .offset(x: 6, y: -5)
-                                        }
-                                    }
-                                    .frame(
-                                        width: ChatChromeMetrics.floatingControl,
-                                        height: ChatChromeMetrics.floatingControl
-                                    )
-                                    .contentShape(Rectangle())
+                                    Image(systemName: "chevron.down")
+                                        .font(.system(size: 16, weight: .semibold))
+                                        .foregroundStyle(C.label)
+                                        .frame(
+                                            width: ChatChromeMetrics.floatingControl,
+                                            height: ChatChromeMetrics.floatingSegmentHeight
+                                        )
+                                        .contentShape(Rectangle())
                                 }
                                 .buttonStyle(XDesignPressStyle())
                                 .xHitExpansion(
@@ -4290,12 +4227,65 @@ struct ChatDetailView: View {
                                         ? "\(unreadHere) \(Tr("条新消息"))"
                                         : Tr("回到最新消息")
                                 )
+                                .overlay(alignment: .topLeading) {
+                                    if unreadHere > 0 {
+                                        RollingValueText(
+                                            text: UnreadBadgeText.value(
+                                                unreadHere
+                                            ),
+                                            font: systemTextFont(
+                                                10,
+                                                .semibold,
+                                                relativeTo: .caption2
+                                            ),
+                                            color: .white,
+                                            height: 13
+                                        )
+                                            .padding(
+                                                .horizontal,
+                                                unreadHere > 9 ? 5 : 0
+                                            )
+                                            .frame(minWidth: 18, minHeight: 18)
+                                            .background {
+                                                Capsule()
+                                                    .fill(
+                                                        ChatNotificationVisual.color
+                                                    )
+                                            }
+                                            .overlay {
+                                                Capsule()
+                                                    .stroke(
+                                                        scheme == .dark
+                                                            ? Color.black.opacity(0.88)
+                                                            : Color.white.opacity(0.96),
+                                                        lineWidth: 1.5
+                                                    )
+                                            }
+                                            .offset(x: -9, y: -7)
+                                            .allowsHitTesting(false)
+                                    }
+                                }
                             }
                         }
-                        .padding(
-                            .trailing,
-                            ChatChromeMetrics.floatingTrailingInset
-                        )
+                        .background {
+                            NativeMediaGlassSurface(
+                                shape: AnyShape(chatJumpWallShape),
+                                interactive: false,
+                                showsEdge: true,
+                                tint: scheme == .dark
+                                    ? Color.black.opacity(0.36)
+                                    : nil
+                            )
+                            .shadow(
+                                color: Color.black.opacity(
+                                    scheme == .dark ? 0.24 : 0.14
+                                ),
+                                radius: 8,
+                                y: 3
+                            )
+                        }
+                        .clipShape(chatJumpWallShape)
+                        .padding(.trailing, L.safeRight)
                         .padding(.bottom, chatFloatingControlBottomInset)
                     }
                 }
@@ -5702,14 +5692,18 @@ struct ChatDetailView: View {
         var items: [NativeGroupItem] = []
         for message in messages {
             items.append(NativeGroupItem(id: nativeMessageItemID(message),
-                                         kind: .message(message)))
+                                         kind: .message(message),
+                                         layoutRevision: nativeMessageLayoutRevision(
+                                            message
+                                         )))
         }
         let confirmedClientIds = Set(
             messages.compactMap { localOutgoingClientId(for: $0) }
         )
         for pending in outbox where !confirmedClientIds.contains(pending.id) {
             items.append(NativeGroupItem(id: nativePendingItemID(pending.id),
-                                         kind: .outbox(pending)))
+                                         kind: .outbox(pending),
+                                         layoutRevision: "gap:\(pendingGapAfter(pending))"))
         }
         if !sendingMedia.isEmpty {
             items.append(NativeGroupItem(id: "native-sending-video", kind: .sendingVideo))
@@ -5725,6 +5719,14 @@ struct ChatDetailView: View {
             items.append(NativeGroupItem(id: "native-spacer", kind: .spacer))
         }
         return items
+    }
+
+    /// Row height includes the gap to the following message, while a group
+    /// sender label depends on the previous message. Carry both derivations
+    /// into item equality so a neighbour merge cannot leave a stale row
+    /// signature until the next full screen entry.
+    private func nativeMessageLayoutRevision(_ message: Message) -> String {
+        "gap:\(gapAfter(message))|runStart:\(isRunStart(message) ? 1 : 0)"
     }
 
     private func nativePendingItemID(_ clientId: String) -> String {
@@ -9155,6 +9157,16 @@ struct ChatDetailView: View {
 
     private var chatFloatingControlBottomInset: CGFloat {
         max(84, chatComposerOverlayHeight + 12)
+    }
+
+    private var chatJumpWallShape: UnevenRoundedRectangle {
+        UnevenRoundedRectangle(
+            topLeadingRadius: 22,
+            bottomLeadingRadius: 22,
+            bottomTrailingRadius: 0,
+            topTrailingRadius: 0,
+            style: .continuous
+        )
     }
 
     private var composerInputHeight: CGFloat {

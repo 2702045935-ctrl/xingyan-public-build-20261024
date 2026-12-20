@@ -7,6 +7,9 @@ DEFERRED = (ROOT / "Sources" / "ChatDeferred.swift").read_text(encoding="utf-8")
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
 APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
 DETAIL = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+CONTACTS = (ROOT / "Sources" / "ContactsView.swift").read_text(
+    encoding="utf-8"
+)
 
 
 def require(condition: bool, message: str) -> None:
@@ -29,9 +32,23 @@ require(
     and "chatRouteStack.last != chat.id" in CHATS
     and "private func pushChatRoute(_ chat: Chat)" in CHATS
     and "private func popChatRoute(_ id: String)" in CHATS
+    and "chatRouteStack = [chat.id]" in CHATS
+    and "var singleChatRoute = NavigationPath()" in CHATS
+    and "path = singleChatRoute" in CHATS
     and "chatDest(chat) {\n                    popChatRoute(chat.id)" in CHATS
     and "DeferredChatView(chat: chat, onExit: onExit)" in CHATS,
-    "chat navigation must keep a single destination wrapper",
+    "chat navigation must replace any existing chat with one destination layer",
+)
+require(
+    "@State private var activeChatRouteID: String?" in CONTACTS
+    and "private func pushChatRoute(_ chat: Chat)" in CONTACTS
+    and "activeChatRouteID = chat.id" in CONTACTS
+    and "path = singleChatRoute" in CONTACTS
+    and "DeferredChatView(chat: chat) {\n                    popChatRoute(chat.id)"
+    in CONTACTS
+    and "path.append(chat)" not in CONTACTS,
+    "contacts chat entry must use the same single-layer route instead of "
+    "stacking duplicate chat destinations",
 )
 require(
     "app.prepareChatForImmediatePresentation(chat)" in CHATS

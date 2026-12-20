@@ -24,6 +24,7 @@ require(
     and "static let headerControl: CGFloat = 44" in CHAT
     and "static let headerAvatar: CGFloat = 36" in CHAT
     and "static let floatingControl: CGFloat = 40" in CHAT
+    and "static let floatingSegmentHeight: CGFloat = 42" in CHAT
     and "static let composerVisual: CGFloat = 40" in CHAT
     and "private enum ChatComposerMetrics" in CHAT
     and "static let textFieldMinHeight: CGFloat = ChatChromeMetrics.composerVisual" in CHAT

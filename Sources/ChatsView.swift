@@ -1750,8 +1750,10 @@ struct ChatsView: View {
     private func pushChatRoute(_ chat: Chat) {
         guard chatRouteStack.last != chat.id else { return }
         app.prepareChatForImmediatePresentation(chat)
-        chatRouteStack.append(chat.id)
-        path.append(chat)
+        chatRouteStack = [chat.id]
+        var singleChatRoute = NavigationPath()
+        singleChatRoute.append(chat)
+        path = singleChatRoute
     }
 
     private func popChatRoute(_ id: String) {

@@ -21,12 +21,12 @@ require(
     "private struct NativeChatFrostedEdgeMaterial" not in DETAIL
     and "private struct ChatFrostedEdgeMask" not in DETAIL
     and "private struct ChatHeaderGlassGroup" in DETAIL
-    and "NativeMediaGlassSurface(" in DETAIL
-    and "showsEdge: true" in DETAIL
-    and "clear: !prominent" in DETAIL
+    and "NativeFrostedHeaderMaterial(chrome: prominent)" in DETAIL
+    and ".clipShape(capsule)" in DETAIL
+    and "lineWidth: 0.5" in DETAIL
     and "ChatTopGlassBackdrop" not in DETAIL
     and "ChatImmersiveEdgeMask" not in DETAIL,
-    "chat chrome must use the shared floating native clear glass controls",
+    "chat chrome must use shared native frosted capsules",
 )
 require(
     "NativeTopGlassMask" in NAV

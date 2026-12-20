@@ -149,16 +149,18 @@ require(
     and "private func scrollToLatestConversation()" in CHAT
     and "if nativeMessageController.scrollToBottom(animated: true)" in CHAT
     and "scroll.contentSize.height - scroll.bounds.height" in CHAT
-    and 'Image(systemName: "chevron.up")\n                                    .font(.system(size: 16, weight: .semibold))'
-    in CHAT
-    and 'Image(systemName: "chevron.down")\n                                            .font(.system(size: 16, weight: .semibold))'
-    in CHAT
+    and "private var chatJumpWallShape: UnevenRoundedRectangle" in CHAT
+    and "topLeadingRadius: 22" in CHAT
+    and "bottomTrailingRadius: 0" in CHAT
+    and 'Image(systemName: "chevron.up")' in CHAT
+    and 'Image(systemName: "chevron.down")' in CHAT
     and "ChatChromeMetrics.floatingControl" in CHAT
+    and "ChatChromeMetrics.floatingSegmentHeight" in CHAT
     and "ChatChromeMetrics.hitTarget" in CHAT
-    and ".xHitExpansion(\n                                (ChatChromeMetrics.hitTarget"
-    in CHAT,
-    "chat up/down controls must own a rectangular hit area, use the native "
-    "timeline first and fall back to direct scroll offsets when needed",
+    and ".padding(.trailing, L.safeRight)" in CHAT
+    and "chatJumpWallShape" in CHAT,
+    "chat up/down controls must form one wall-hugging half capsule with "
+    "separate hit areas and native timeline scrolling",
 )
 require(
     "struct ComposerQSmileGlyph: View" in GLYPH
