@@ -4878,7 +4878,7 @@ struct ChatDetailView: View {
             Task { await refreshPeerRelation() }
         }) {
             NavigationStack {
-                DirectChatInfoView(chat: chat, onExitChat: exitChatNow)
+                DirectChatInfoView(chat: liveChat, onExitChat: exitChatNow)
                     .environmentObject(app)
             }
         }
@@ -4976,7 +4976,7 @@ struct ChatDetailView: View {
                 .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $showLiveLocation) {
-            LiveLocationView(chat: chat) { sessionId, lat, lng in
+            LiveLocationView(chat: liveChat) { sessionId, lat, lng in
                 sendLiveLocationCard(sessionId: sessionId, lat: lat, lng: lng)
             }
             .environmentObject(app)
@@ -4988,7 +4988,7 @@ struct ChatDetailView: View {
             Task { await load(initial: false); await app.loadChats() }
         }) {
 
-            TransferView(chat: chat, onPaid: { message, transfer in
+            TransferView(chat: liveChat, onPaid: { message, transfer in
                 let fallback = message ?? transfer.flatMap(makeTransferMessage)
                 if let fallback {
                     appendVisibleMessage(fallback)
@@ -5012,7 +5012,7 @@ struct ChatDetailView: View {
         }
 
         .sheet(isPresented: $showSendRedPacket) {
-            RedPacketSendView(chat: chat) { _ in
+            RedPacketSendView(chat: liveChat) { _ in
 
                 if UIConfig.num("redPacketRain", 1) > 0 { rainOn = true }
                 Task { await load(initial: false); await app.loadChats() }
@@ -5041,7 +5041,7 @@ struct ChatDetailView: View {
             }
         }
         .fullScreenCover(isPresented: $showCall) {
-            AICallView(chat: chat)
+            AICallView(chat: liveChat)
         }
         .fullScreenCover(item: $viewer) { item in
 
@@ -5052,7 +5052,7 @@ struct ChatDetailView: View {
         }
         .modifier(TapAvatarCard(cardUser: $cardUser))
         .sheet(isPresented: $botCard) {
-            BotCardView(chat: chat).environmentObject(app)
+            BotCardView(chat: liveChat).environmentObject(app)
         }
         .fullScreenCover(item: $web) { SafariSheet(url: $0.url).ignoresSafeArea() }
         .environment(\.openURL, OpenURLAction { url in
@@ -5068,7 +5068,7 @@ struct ChatDetailView: View {
         .sheet(item: $openLocation) { p in
             Group {
                 if let sessionId = p.liveSessionId, !sessionId.isEmpty {
-                    LiveLocationView(chat: chat,
+                    LiveLocationView(chat: liveChat,
                                      joiningSessionId: sessionId)
                         .environmentObject(app)
                 } else {
@@ -5086,12 +5086,12 @@ struct ChatDetailView: View {
             Task { await refreshPeerRelation() }
         }) {
             NavigationStack {
-                GroupInfoView(chat: chat, onExitChat: exitChatNow)
+                GroupInfoView(chat: liveChat, onExitChat: exitChatNow)
                     .environmentObject(app)
             }
         }
         .fullScreenCover(isPresented: $showSearch) {
-            ChatSearchView(chat: chat)
+            ChatSearchView(chat: liveChat)
         }
         .onReceive(NotificationCenter.default.publisher(for: ChatSearchJump.didRequest)) { note in
             guard let target = ChatSearchJump.destination(from: note),
@@ -5185,7 +5185,7 @@ struct ChatDetailView: View {
             set: { if !$0 { billInfo = nil } }
         )) {
             if let info = billInfo {
-                BillDetailView(chat: chat, info: info)
+                BillDetailView(chat: liveChat, info: info)
             }
         }
 

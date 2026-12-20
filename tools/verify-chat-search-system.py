@@ -26,7 +26,7 @@ def require(condition: bool, message: str) -> None:
 require(
     ".fullScreenCover(isPresented: $showSearch)" in CHAT
     and ".sheet(isPresented: $showSearch)" not in CHAT
-    and "ChatSearchView(chat: chat)" in CHAT,
+    and "ChatSearchView(chat: liveChat)" in CHAT,
     "chat history search must open as a full-screen destination",
 )
 require(

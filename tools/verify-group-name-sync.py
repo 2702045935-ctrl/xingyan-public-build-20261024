@@ -54,6 +54,10 @@ require(
     and "chats[index] = applyingLocalGroupName(" in APP
     and "row = previous.map {\n                applyingLocalGroupName(" in APP
     and "updateActiveGroupNotificationName(" in APP
+    and "syncRenamedGroupSnapshots(" in APP
+    and "live.title = name" in APP
+    and "floatingChat = pip" in APP
+    and "CallCenter.shared.replaceGroupTitle(" in APP
     and "persistCurrentChatList()" in APP,
     "every server chat merge and realtime delivery must pass through the protected local group name",
 )
@@ -70,7 +74,13 @@ require(
     "chat.name" not in CHAT
     and "chat.title" not in CHAT
     and "private var liveChat: Chat" in CHAT
-    and "return liveChat.name" in CHAT,
+    and "return liveChat.name" in CHAT
+    and "DirectChatInfoView(chat: liveChat" in CHAT
+    and "TransferView(chat: liveChat" in CHAT
+    and "AICallView(chat: liveChat)" in CHAT
+    and "GroupInfoView(chat: liveChat" in CHAT
+    and "ChatSearchView(chat: liveChat)" in CHAT
+    and "BillDetailView(chat: liveChat" in CHAT,
     "chat detail must read every visible conversation name from the live chat row",
 )
 require(

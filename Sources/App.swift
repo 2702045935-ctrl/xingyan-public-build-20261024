@@ -3165,6 +3165,10 @@ final class AppState: ObservableObject {
             chatId: chatId,
             name: operation.desiredName
         )
+        syncRenamedGroupSnapshots(
+            chatId: chatId,
+            name: operation.desiredName
+        )
         persistCurrentChatList()
         return operation
     }
@@ -3193,6 +3197,10 @@ final class AppState: ObservableObject {
             chatId: operation.chatId,
             name: settlement.name
         )
+        syncRenamedGroupSnapshots(
+            chatId: operation.chatId,
+            name: settlement.name
+        )
         persistCurrentChatList()
         return settlement
     }
@@ -3216,6 +3224,26 @@ final class AppState: ObservableObject {
               note.chatId == chatId,
               note.groupName != name else { return }
         inAppGroupNotification = note.replacingGroupName(name)
+    }
+
+    private func syncRenamedGroupSnapshots(
+        chatId: String,
+        name: String
+    ) {
+        if var live = openChat, live.id == chatId,
+           live.title != name {
+            live.title = name
+            openChat = live
+        }
+        if var pip = floatingChat, pip.id == chatId,
+           pip.title != name {
+            pip.title = name
+            floatingChat = pip
+        }
+        CallCenter.shared.replaceGroupTitle(
+            chatId: chatId,
+            name: name
+        )
     }
 
     private func persistCurrentChatList() {

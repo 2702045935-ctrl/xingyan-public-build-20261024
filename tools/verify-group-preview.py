@@ -71,16 +71,16 @@ require(
 )
 require(
     "private func wechatSmallGroupTitle(" in CHATS
-    and "preservesNamedGroup: Bool" in CHATS
-    and "if preservesNamedGroup {" in CHATS
+    and "preservesNamedGroup" not in CHATS
     and 'if !rawTitle.isEmpty' in CHATS
     and 'rawTitle != "未知用户"' in CHATS
     and 'rawTitle != "群聊"' in CHATS
+    and 'rawTitle != "新的会话"' in CHATS
     and "guard count > 1, count < 5, !memberIds.isEmpty" in CHATS
     and 'names.joined(separator: "、")' in CHATS
-    and CHATS.count("preservesNamedGroup: chatsIsDark") >= 2,
-    "dark rows keep real named groups while light rows restore the 12/18 "
-    "small-group title behavior",
+    and CHATS.count("wechatSmallGroupTitle(\n") >= 2,
+    "every appearance must keep renamed group titles while only untitled "
+    "small groups fall back to member names",
 )
 require(
     "var showsGroupSenderPrefix: Bool = false" in NATIVE

@@ -346,19 +346,16 @@ private struct XingyanPresenceDot: View {
 
 @MainActor
 private func wechatSmallGroupTitle(for chat: Chat,
-                                   app: AppState,
-                                   preservesNamedGroup: Bool) -> String? {
+                                   app: AppState) -> String? {
     let isGroup = chat.type == "group" || (chat.memberCount ?? 0) > 2
     guard isGroup else { return nil }
-    if preservesNamedGroup {
-        let rawTitle = (chat.title ?? "")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        if !rawTitle.isEmpty,
-           rawTitle != "未知用户",
-           rawTitle != "群聊",
-           rawTitle != "新的会话" {
-            return nil
-        }
+    let rawTitle = (chat.title ?? "")
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+    if !rawTitle.isEmpty,
+       rawTitle != "未知用户",
+       rawTitle != "群聊",
+       rawTitle != "新的会话" {
+        return nil
     }
     let memberIds = chat.memberIds ?? []
     let count = max(chat.memberCount ?? 0, memberIds.count)
@@ -438,8 +435,7 @@ struct ChatRow: View, Equatable {
     private var displayTitle: String {
         if let smallGroupTitle = wechatSmallGroupTitle(
             for: chat,
-            app: app,
-            preservesNamedGroup: chatsIsDark
+            app: app
         ) {
             return smallGroupTitle
         }
@@ -3293,8 +3289,7 @@ struct ChatsView: View {
         let rawTitle = normalizedConversationLine(chat.title ?? "", limit: 80)
         let displayTitle = wechatSmallGroupTitle(
             for: chat,
-            app: app,
-            preservesNamedGroup: chatsIsDark
+            app: app
         )
             ?? (rawTitle.isEmpty || rawTitle == "未知用户"
                 ? (peer?.name ?? "会话")

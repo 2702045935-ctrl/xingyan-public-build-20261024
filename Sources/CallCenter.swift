@@ -755,6 +755,15 @@ final class CallCenter: NSObject, ObservableObject {
         startConnectWatch()
     }
 
+    func replaceGroupTitle(chatId: String, name: String) {
+        guard isGroupCall, groupChatId == chatId,
+              groupTitle != name else { return }
+        groupTitle = name
+        if phase != .connected {
+            peerName = name
+        }
+    }
+
     func acceptGroupCall() {
         guard phase == .incoming || phase == .outgoing else { return }
         if isVideo {
