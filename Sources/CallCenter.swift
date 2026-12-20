@@ -759,7 +759,7 @@ final class CallCenter: NSObject, ObservableObject {
         guard isGroupCall, groupChatId == chatId,
               groupTitle != name else { return }
         groupTitle = name
-        if phase != .connected {
+        if phase != .active {
             peerName = name
         }
     }
