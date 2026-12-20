@@ -177,8 +177,8 @@ struct GroupInviteIdentityAvatar: View {
                 Avatar(
                     path: info.displayAvatar,
                     size: size,
-                    radius: radius,
-                    circle: false,
+                    radius: size / 2,
+                    circle: true,
                     group: true,
                     fallbackName: info.groupName
                 )
