@@ -32,12 +32,12 @@ private enum ChatListVisual {
     static let dividerLeading = NativeChatRowMetrics.dividerLeading
     static let previewFontSize = NativeChatRowMetrics.previewFontSize
 
-    /* WhatsApp 浅色保留三层白：纯白列表与搜索框、微冷白顶栏和一条很轻的
-       暖灰分隔线。深色层级保持原值不动。 */
-    static let whatsAppWhiteCanvas = Color(hex: 0xFFFFFF)
-    static let whatsAppWhiteChrome = Color(hex: 0xF7F8FA)
+    /* 星言月雾浅色：冷紫灰画布托起纯白会话行，顶栏停在两者之间；搜索框
+       继续与行同白。深色层级和所有文字颜色保持原值不动。 */
+    static let whatsAppWhiteCanvas = Color(hex: 0xE9EBF2)
+    static let whatsAppWhiteChrome = Color(hex: 0xF2F3F8)
     static let whatsAppWhiteRow = Color(hex: 0xFFFFFF)
-    static let whatsAppWhiteDivider = Color(hex: 0xE9EDEF)
+    static let whatsAppWhiteDivider = Color(hex: 0xDFE2EB)
 
     static let ink = Color.dyn(0x111B21, 0xF2F2F4)
     static let iconInk = Color.dyn(0x54656F, 0xAEAEB2)
@@ -1316,7 +1316,7 @@ struct ChatsView: View {
     private var chatsTopRule: Color {
         chatsIsDark
             ? Color(hex: 0x2A2C31)
-            : chatsRule.opacity(0.50)
+            : chatsRule.opacity(0.72)
     }
     private var chatsSearchFill: Color {
         chatsRowFill
@@ -1324,7 +1324,7 @@ struct ChatsView: View {
     private var chatsSearchBorder: Color {
         chatsIsDark
             ? C.hairline.opacity(0.38)
-            : ChatListVisual.whatsAppWhiteDivider.opacity(0.72)
+            : ChatListVisual.whatsAppWhiteDivider.opacity(0.90)
     }
     private var chatsSearchInk: Color {
         chatsIsDark ? Color(hex: 0x8E8E93) : Color(hex: 0x667781)
@@ -3746,10 +3746,10 @@ struct ChatsView: View {
 
             }
 
-            // The chrome above paints its own #191919 backdrop; everything
-            // below it shares the row surface so short lists never split into
-            // a second dark tone above the tab bar.
-            .background(chatsRowFill.ignoresSafeArea())
+            // Rows stay pure white in light mode while the unfilled canvas
+            // sits one cool lunar step lower. Dark mode keeps the same shared
+            // row surface all the way down to the dock.
+            .background((chatsIsDark ? chatsRowFill : chatsPageFill).ignoresSafeArea())
             .fullScreenCover(isPresented: $showSearch) {
                 SearchPage(onOpenChat: { c in
                     pushChatRoute(c)
