@@ -752,6 +752,7 @@ struct NativeTabDockGlassSurface: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
+        let tintOpacity: Double = scheme == .dark ? 0.28 : 0.08
         ZStack {
             if reduceTransparency {
                 surface
@@ -759,7 +760,7 @@ struct NativeTabDockGlassSurface: View {
                 Rectangle()
                     .fill(.ultraThinMaterial)
                 Rectangle()
-                    .fill(surface.opacity(0.08))
+                    .fill(surface.opacity(tintOpacity))
             }
         }
     }
@@ -1199,6 +1200,11 @@ struct NativeTabBar: UIViewRepresentable {
             if compactBar?.installedTransparentGlassAppearance != true {
                 let appearance = UITabBarAppearance()
                 appearance.configureWithTransparentBackground()
+                appearance.backgroundColor = UIColor { traits in
+                    traits.userInterfaceStyle == .dark
+                        ? UIColor(hex: 0x151517).withAlphaComponent(0.28)
+                        : .clear
+                }
                 bar.standardAppearance = appearance
                 bar.scrollEdgeAppearance = appearance
                 compactBar?.installedTransparentGlassAppearance = true

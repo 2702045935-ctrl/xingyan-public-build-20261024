@@ -31,14 +31,16 @@ require(
     and "NativeTabDockGlassSurface(surface: surface)" in SOLID
     and "dockBackground\n                .ignoresSafeArea(edges: .bottom)" in SOLID
     and ".fill(.ultraThinMaterial)" in NATIVE
-    and "surface.opacity(0.08)" in NATIVE
-    and "surface.opacity(scheme == .dark ? 0.16 : 0.08)" not in NATIVE
+    and "let tintOpacity: Double = scheme == .dark ? 0.28 : 0.08" in NATIVE
+    and "surface.opacity(tintOpacity)" in NATIVE
+    and "UIColor(hex: 0x151517).withAlphaComponent(0.28)" in NATIVE
+    and "appearance.backgroundColor = UIColor { traits in" in NATIVE
     and "Color.black.opacity(0.06)" not in NATIVE
     and "if reduceTransparency {\n                surface" in NATIVE
     and "ForEach(titles.indices" in SOLID
     and "UITabBar" not in SOLID,
-    "the rendered legacy dock must use the same 8% translucent surface in "
-    "light and dark mode while preserving the unchanged light dock",
+    "the dock must tint dark glass with 151517 while preserving translucent "
+    "material and the unchanged 8% light dock",
 )
 require(
     "UIBlurEffect(" not in SOLID

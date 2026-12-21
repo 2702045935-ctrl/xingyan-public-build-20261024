@@ -67,7 +67,8 @@ require(
     "struct NativeTabDockGlassSurface: View" in TAB
     and "NativeTabDockGlassSurface(surface: surface)" in TAB
     and ".fill(.ultraThinMaterial)" in TAB
-    and "surface.opacity(0.08)" in TAB
+    and "let tintOpacity: Double = scheme == .dark ? 0.28 : 0.08" in TAB
+    and "surface.opacity(tintOpacity)" in TAB
     and "TabGlassBackdrop" not in TAB
     and "UIVisualEffectView" not in TAB,
     "the dock must use the shared restrained native material",
