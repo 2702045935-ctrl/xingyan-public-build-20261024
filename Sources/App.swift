@@ -1042,10 +1042,13 @@ final class AppState: ObservableObject {
 
     private func notifyIncomingRow(_ c: Chat?) {
         if let c {
-            if c.muted == true { return }
             let mid = c.lastMessage?.id ?? ""
             guard LocalNotify.shouldNotify(chatId: c.id, msgId: mid,
                                            at: c.lastMessage?.createdAt) else { return }
+            if c.muted == true {
+                LocalNotify.vibrateForMutedChat()
+                return
+            }
             let isGroup = c.type == "group" || (c.memberCount ?? 0) > 2
             let sender = (c.lastMessage?.senderName ?? "")
                 .trimmingCharacters(in: .whitespacesAndNewlines)

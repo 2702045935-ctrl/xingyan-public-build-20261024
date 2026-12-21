@@ -62,6 +62,11 @@ enum LocalNotify {
         return start < end ? (cur >= start && cur < end) : (cur >= start || cur < end)
     }
 
+    static func vibrateForMutedChat() {
+        guard settings.on, settings.vibrate, !mutedNow() else { return }
+        AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
+    }
+
     @discardableResult
     static func incoming(title: String,
                          body: String,

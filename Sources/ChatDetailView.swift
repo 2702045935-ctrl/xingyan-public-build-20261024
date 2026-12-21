@@ -10770,7 +10770,7 @@ struct ChatDetailView: View {
         persistOutboxAfterFrame()
 
         SystemHaptics.soft()
-        MessageSendSound.play()
+        MessageSendSound.play(isMuted: liveChat.muted == true)
         if kind == "text" || kind == "sticker" {
             playStickerFullscreenEffect(
                 raw: content,

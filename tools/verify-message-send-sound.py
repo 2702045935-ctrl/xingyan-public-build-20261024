@@ -8,6 +8,8 @@ SOURCE = (ROOT / "Sources" / "MessageSendSound.swift").read_text(
     encoding="utf-8"
 )
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
+NOTIFY = (ROOT / "Sources" / "LocalNotify.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -34,7 +36,9 @@ require(
     f"sent-message sound duration is outside the intended range: {duration:.3f}s",
 )
 require(
-    "AudioServicesCreateSystemSoundID" in SOURCE
+    "static func play(isMuted: Bool)" in SOURCE
+    and "guard !isMuted else { return }" in SOURCE
+    and "AudioServicesCreateSystemSoundID" in SOURCE
     and "AudioServicesPlaySystemSound(soundID)" in SOURCE
     and "AVAudioPlayer(contentsOf: url)" in SOURCE
     and "player?.volume = 0.82" in SOURCE
@@ -47,9 +51,21 @@ require(
     "audio session",
 )
 require(
-    CHAT.count("MessageSendSound.play()") == 1
-    and "SystemHaptics.soft()\n        MessageSendSound.play()" in CHAT,
-    "a successful optimistic send must pair one subtle sound with one haptic",
+    CHAT.count("MessageSendSound.play(isMuted: liveChat.muted == true)") == 1
+    and "SystemHaptics.soft()\n"
+        "        MessageSendSound.play(isMuted: liveChat.muted == true)" in CHAT,
+    "a successful optimistic send must pair one subtle sound with one haptic, "
+    "and a muted conversation must suppress its outgoing bubble sound",
+)
+require(
+    "static func vibrateForMutedChat()" in NOTIFY
+    and "guard settings.on, settings.vibrate, !mutedNow() else { return }" in NOTIFY
+    and "if c.muted == true {\n"
+        "                LocalNotify.vibrateForMutedChat()\n"
+        "                return\n"
+        "            }" in APP,
+    "a muted conversation must suppress its incoming sound while preserving "
+    "one deduplicated haptic vibration when vibration is enabled",
 )
 require(
     'cp Sources/xingyan_message_sent.wav "$APP/"' in WORKFLOW

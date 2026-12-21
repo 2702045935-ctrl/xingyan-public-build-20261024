@@ -9,7 +9,8 @@ enum MessageSendSound {
     private static var player: AVAudioPlayer?
     private static var lastPlayedAt = Date.distantPast
 
-    static func play() {
+    static func play(isMuted: Bool) {
+        guard !isMuted else { return }
         guard !CallCenter.shared.phase.isBusy else { return }
         let now = Date()
         guard now.timeIntervalSince(lastPlayedAt) >= 0.055 else { return }

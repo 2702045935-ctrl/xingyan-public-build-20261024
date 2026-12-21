@@ -305,8 +305,8 @@ require(
     and 'if kind == "text" || kind == "sticker"' in CHAT
     and CHAT.count("StickerEmojiEffect.detect(") == 2
     and "StickerEffectPlayback(\n                    micro: micro," in CHAT
-    and "MessageSendSound.play()" in CHAT
-    and CHAT.index("MessageSendSound.play()")
+    and "MessageSendSound.play(isMuted: liveChat.muted == true)" in CHAT
+    and CHAT.index("MessageSendSound.play(isMuted: liveChat.muted == true)")
     < CHAT.index("playStickerFullscreenEffect(\n                raw: content")
     and "upsertVisibleMessage(message)\n            playIncomingStickerEffectIfNeeded(message)"
     in CHAT
