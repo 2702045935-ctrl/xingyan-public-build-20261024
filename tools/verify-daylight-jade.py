@@ -37,7 +37,7 @@ for token in (
     require(token in CORE, "missing shared Apple Messages dark token: " + token)
 
 require(
-    "chatsIsDark ? Color(hex: 0x17181D) : chatsTopFill" in CHATS
+    "chatsIsDark ? Color(hex: 0x191919) : chatsTopFill" in CHATS
     and "base: chatsChromeFill" in CHATS
     and "private var chatsHeaderBackdrop: some View" in CHATS
     and "private var chatsSearchFill: Color {\n        chatsRowFill\n    }"

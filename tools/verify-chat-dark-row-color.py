@@ -20,7 +20,7 @@ require(
     "dark conversation rows must use the fixed #191919 surface",
 )
 require(
-    "chatsIsDark ? Color(hex: 0x17181D) : chatsTopFill" in CHATS
+    "chatsIsDark ? Color(hex: 0x191919) : chatsTopFill" in CHATS
     and "private var chatsRowFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x151517)\n            : ChatListVisual.whatsAppWhiteRow" in CHATS
     and "isDark\n            ? UIColor(hex: 0x151517)" in CHATS,
     "dark chrome uses deeper lunar charcoal while rows remain #151517",

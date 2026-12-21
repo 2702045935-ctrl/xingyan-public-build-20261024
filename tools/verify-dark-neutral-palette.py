@@ -124,7 +124,7 @@ require(
     and "private var chatsPageFill: Color {\n        if chatsIsDark {\n            return Color(hex: 0x151517)"
     in CHATS
     and "return ChatListVisual.whatsAppWhiteCanvas" in CHATS
-    and "chatsIsDark ? Color(hex: 0x17181D) : chatsTopFill" in CHATS
+    and "chatsIsDark ? Color(hex: 0x191919) : chatsTopFill" in CHATS
     and "base: chatsChromeFill" in CHATS
     and "active: chatTopScrolled > 0" in CHATS
     and "messagesStyle: true" in CHATS
