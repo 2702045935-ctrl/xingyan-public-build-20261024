@@ -9564,6 +9564,10 @@ function visibleMoment(m, viewerId) {
     nearbyVisible: m.nearbyVisible === true,
     pinned: m.pinned === true,
     createdAt: m.createdAt,
+    editedAt: m.editedAt || '',
+    remindIds: m.authorId === viewerId && Array.isArray(m.remindIds)
+      ? m.remindIds
+      : [],
     likes: (m.likes || []).filter((l) => __canSeeInteract(l.userId)).map((l) => ({
       userId: l.userId,
       nickname: displayNameFor(viewerId, findUser(l.userId)),
@@ -9753,6 +9757,50 @@ function pushMomentNotice(toUserId, fromUserId, kind, momentId, text, extra) {
     notice: publicMomentNotice(row, toUserId),
     unread,
     momentNoticeUnread: unread
+  });
+}
+
+function pushMomentNoticesBatch(toUserIds, fromUserId, kind, momentId, text, extra) {
+  if (!fromUserId || !Array.isArray(toUserIds) || !toUserIds.length) return;
+  const moment = db.moments.find((row) => row && row.id === momentId);
+  const seen = new Set();
+  const rows = [];
+  for (const raw of toUserIds) {
+    const toUserId = String(raw || '');
+    if (!toUserId || toUserId === fromUserId || seen.has(toUserId)) continue;
+    seen.add(toUserId);
+    rows.push({
+      id: uid('mn'),
+      toUserId,
+      fromUserId,
+      kind,
+      momentId,
+      commentId: (extra && extra.commentId) || '',
+      text: String(text || '').slice(0, 120),
+      momentPreview: String((moment && moment.content) || '').slice(0, 60),
+      momentThumb: String(
+        (moment && Array.isArray(moment.images) && moment.images[0]) || ''
+      ).slice(0, 2000),
+      state: 'unread',
+      at: now()
+    });
+  }
+  if (!rows.length) return;
+  db.momentNotices.push(...rows);
+  if (db.momentNotices.length > 2000) {
+    db.momentNotices.splice(0, db.momentNotices.length - 2000);
+  }
+  saveMomentNotices();
+  queueMomentReplicationRecords(rows.map((notice) => ({ notice })));
+  flushMomentReplication().catch(() => {});
+  rows.forEach((row) => {
+    const unread = momentNoticeUnread(row.toUserId);
+    sendTo(row.toUserId, {
+      type: 'moment-notice',
+      notice: publicMomentNotice(row, row.toUserId),
+      unread,
+      momentNoticeUnread: unread
+    });
   });
 }
 
@@ -29523,6 +29571,48 @@ async function handleApi(req, res, pathname, query) {
     return;
   }
 
+  if (parts[0] === 'moments' && parts[1] === 'notices' && parts.length === 3
+      && parts[2] === 'clear' && method === 'POST') {
+    refreshMomentsFromDisk(false);
+    const changed = [];
+    db.momentNotices.forEach((row) => {
+      if (row && row.toUserId === user.id
+          && momentNoticeState(row) !== 'retracted') {
+        row.state = 'retracted';
+        changed.push(row);
+      }
+    });
+    const seenAt = now();
+    db.momentNoticeSeen[user.id] = seenAt;
+    saveMomentNotices();
+    queueMomentReplicationRecords(
+      changed.map((notice) => ({ notice })).concat([{
+        noticeSeen: { userId: user.id, at: seenAt }
+      }])
+    );
+    await flushMomentReplication();
+    pushMomentNoticeSnapshot(user.id);
+    ok(res, { cleared: changed.length, unread: 0 });
+    return;
+  }
+
+  if (parts[0] === 'moments' && parts[1] === 'notices'
+      && parts.length === 3 && method === 'DELETE') {
+    refreshMomentsFromDisk(false);
+    const id = str(parts[2], 80);
+    const row = db.momentNotices.find((notice) =>
+      notice && String(notice.id) === id && notice.toUserId === user.id
+    );
+    if (!row) return fail(res, 404, '这条通知已经不在了');
+    row.state = 'retracted';
+    saveMomentNotices();
+    queueMomentReplicationRecords([{ noticeDeletedId: id }]);
+    await flushMomentReplication();
+    pushMomentNoticeSnapshot(user.id);
+    ok(res, { deleted: true, unread: momentNoticeUnread(user.id) });
+    return;
+  }
+
   if (parts[0] === 'moments' && parts[1] === 'notices' && parts.length === 2 && method === 'GET') {
     refreshMomentsFromDisk(false);
     const limit = Math.min(100, Math.max(1, Number(query.get('limit')) || 60));
@@ -29537,6 +29627,108 @@ async function handleApi(req, res, pathname, query) {
       unread: momentNoticeUnread(user.id),
       total: active.length
     });
+    return;
+  }
+
+  /* 重新编辑自己的动态：正文、位置、附近与可见范围都可收口到同一份完整记录，
+     不删除原有点赞/评论，也不产生“删旧发新”的重复通知。 */
+  if (parts[0] === 'moments' && parts.length === 2 && method === 'PATCH') {
+    refreshMomentsFromDisk(false);
+    const m = db.moments.find((row) => row && row.id === parts[1]);
+    if (!m) return fail(res, 404, '动态不存在');
+    if (m.authorId !== user.id) return fail(res, 403, '只能编辑自己发的动态');
+    const body = await readBody(req);
+
+    const nextContent = body.content === undefined
+      ? String(m.content || '')
+      : str(body.content, 1000);
+    const nextLocation = body.location === undefined
+      ? String(m.location || '')
+      : str(body.location, 40);
+    if (!nextContent
+        && !(Array.isArray(m.images) && m.images.length)
+        && !m.video) {
+      return fail(res, 422, '写点什么，或者保留图片/视频');
+    }
+
+    const requestedVisibility = body.visibility === undefined
+      ? String(m.visibility || 'public')
+      : String(body.visibility);
+    const nextVisibility = ['public', 'private', 'partial', 'exclude']
+      .includes(requestedVisibility) ? requestedVisibility : 'public';
+    const nextVisibleTo = Array.isArray(body.visibleTo)
+      ? body.visibleTo.map((x) => str(x, 40)).filter(Boolean).slice(0, 200)
+      : (Array.isArray(m.visibleTo) ? m.visibleTo : []);
+    const nextHiddenFrom = Array.isArray(body.hiddenFrom)
+      ? body.hiddenFrom.map((x) => str(x, 40)).filter(Boolean).slice(0, 200)
+      : (Array.isArray(m.hiddenFrom) ? m.hiddenFrom : []);
+    if (nextVisibility === 'public' || nextVisibility === 'private') {
+      nextVisibleTo.length = 0;
+      nextHiddenFrom.length = 0;
+    } else if (nextVisibility === 'partial') {
+      nextHiddenFrom.length = 0;
+    } else if (nextVisibility === 'exclude') {
+      nextVisibleTo.length = 0;
+    }
+
+    let nextNearby = body.nearbyVisible === undefined
+      ? m.nearbyVisible === true
+      : body.nearbyVisible === true;
+    if (nextVisibility !== 'public') nextNearby = false;
+    let nearbyLat = Number(body.nearbyLat);
+    let nearbyLng = Number(body.nearbyLng);
+    const hasProvidedNearby = Number.isFinite(nearbyLat)
+      && Number.isFinite(nearbyLng)
+      && Math.abs(nearbyLat) <= 90
+      && Math.abs(nearbyLng) <= 180;
+    if (!hasProvidedNearby) {
+      nearbyLat = Number(m.nearbyLat);
+      nearbyLng = Number(m.nearbyLng);
+    }
+    const hasNearby = Number.isFinite(nearbyLat)
+      && Number.isFinite(nearbyLng)
+      && Math.abs(nearbyLat) <= 90
+      && Math.abs(nearbyLng) <= 180;
+    if (nextNearby && !hasNearby) {
+      const rows = await nearbySnapshotAcrossShards();
+      const own = rows.find((row) => row && row.id === user.id);
+      if (own) {
+        nearbyLat = Number(own.lat);
+        nearbyLng = Number(own.lng);
+      }
+    }
+    const hasResolvedNearby = Number.isFinite(nearbyLat)
+      && Number.isFinite(nearbyLng)
+      && Math.abs(nearbyLat) <= 90
+      && Math.abs(nearbyLng) <= 180;
+    if (nextNearby && !hasResolvedNearby) {
+      return fail(res, 422, '附近动态需要当前位置');
+    }
+
+    m.content = nextContent;
+    m.location = nextLocation;
+    m.visibility = nextVisibility;
+    m.visibleTo = nextVisibleTo;
+    m.hiddenFrom = nextHiddenFrom;
+    m.nearbyVisible = nextNearby;
+    if (nextNearby && hasResolvedNearby) {
+      m.nearbyLat = nearbyRound(nearbyLat);
+      m.nearbyLng = nearbyRound(nearbyLng);
+    } else {
+      delete m.nearbyLat;
+      delete m.nearbyLng;
+    }
+    m.editedAt = now();
+    saveMoments();
+    await flushMomentReplication();
+    broadcastMoment(m.authorId, {
+      type: 'moment',
+      action: 'update',
+      momentId: m.id,
+      authorId: m.authorId,
+      editedAt: m.editedAt
+    });
+    ok(res, { moment: visibleMoment(m, user.id) });
     return;
   }
 
@@ -29965,11 +30157,23 @@ async function handleApi(req, res, pathname, query) {
       visibility: ['private', 'partial', 'exclude'].includes(String(body.visibility)) ? String(body.visibility) : 'public',
       visibleTo: (Array.isArray(body.visibleTo) ? body.visibleTo : []).map((x) => str(x, 40)).filter(Boolean).slice(0, 200),
       hiddenFrom: (Array.isArray(body.hiddenFrom) ? body.hiddenFrom : []).map((x) => str(x, 40)).filter(Boolean).slice(0, 200),
+      remindIds: [],
       createRequestId: requestId,
       createdAt: now(),
       likes: [],
       comments: []
     };
+    const allowedReminderAudience = new Set(momentAudience(user.id));
+    const rawReminders = Array.isArray(body.remindIds) ? body.remindIds : [];
+    moment.remindIds = Array.from(new Set(
+      rawReminders
+        .map((x) => str(x, 40))
+        .filter((id) => id
+          && id !== user.id
+          && allowedReminderAudience.has(id)
+          && momentVisibleTo(moment, id)
+          && !momentHiddenFromViewer(user.id, id))
+    )).slice(0, 50);
     if (nearbyVisible && hasNearbyLocation) {
       moment.nearbyLat = nearbyRound(nearbyLat);
       moment.nearbyLng = nearbyRound(nearbyLng);
@@ -29982,6 +30186,17 @@ async function handleApi(req, res, pathname, query) {
       return fail(res, 503, '动态保存失败，请重试');
     }
     await flushMomentReplication();
+    if (moment.remindIds.length) {
+      pushMomentNoticesBatch(
+        moment.remindIds,
+        user.id,
+        'remind',
+        moment.id,
+        '',
+        {}
+      );
+      await flushMomentReplication();
+    }
     if (perpetualMomentOutbox) {
       try {
         await perpetualMomentOutbox.enqueue(moment);
@@ -30219,10 +30434,23 @@ async function handleApi(req, res, pathname, query) {
     if (db.moments[idx].authorId !== user.id) return fail(res, 403, '只能删除自己发的动态');
     const [removed] = db.moments.splice(idx, 1);
     saveMoments();
+    const retracted = db.momentNotices.filter((row) =>
+      row && row.momentId === removed.id
+        && momentNoticeState(row) !== 'retracted'
+    );
+    if (retracted.length) {
+      retracted.forEach((row) => { row.state = 'retracted'; });
+      saveMomentNotices();
+      queueMomentReplicationRecords(
+        retracted.map((notice) => ({ notice }))
+      );
+    }
     await flushMomentReplication();
     broadcastMoment(user.id, {
       type: 'moment', action: 'delete', momentId: removed.id, authorId: user.id
     });
+    Array.from(new Set(retracted.map((row) => row.toUserId)))
+      .forEach(pushMomentNoticeSnapshot);
     ok(res, { deleted: true });
     return;
   }
@@ -30231,7 +30459,25 @@ async function handleApi(req, res, pathname, query) {
   if (parts[0] === 'reports' && method === 'POST') {
     const body = await readBody(req);
     const groupReport = body.targetType === 'group';
-    const target = groupReport ? null : findUser(str(body.targetUserId, 40));
+    const momentReport = body.targetType === 'moment';
+    let targetMoment = null;
+    if (momentReport) {
+      refreshMomentsFromDisk(false);
+      targetMoment = db.moments.find((row) =>
+        row && String(row.id) === str(body.momentId || body.targetMomentId, 80)
+      );
+      if (!targetMoment) return fail(res, 404, '被举报的动态不存在');
+      if (!momentOpenableByViewer(targetMoment, user.id)) {
+        return fail(res, 403, '看不到这条动态');
+      }
+      if (targetMoment.authorId !== user.id
+          && !await momentPermissionAllowedAcrossShards(targetMoment, user.id)) {
+        return fail(res, 403, '看不到这条动态');
+      }
+    }
+    const target = groupReport
+      ? null
+      : findUser(momentReport ? targetMoment.authorId : str(body.targetUserId, 40));
     let targetChat = null;
     if (groupReport) {
       targetChat = db.chats.find((c) => c.id === str(body.chatId, 60));
@@ -30243,23 +30489,33 @@ async function handleApi(req, res, pathname, query) {
     const targetName = groupReport
       ? (targetChat.name || str(body.targetName, 60) || '群聊')
       : (target.nickname || target.username);
+    const reportedMomentId = momentReport ? String(targetMoment.id || '') : '';
+    const reportedCommentId = momentReport ? str(body.commentId, 80) : '';
+    const momentExcerpt = targetMoment
+      ? String(targetMoment.content || '').slice(0, 120)
+      : '';
+    const providedContent = str(body.content, 300);
     const row = {
       id: uid('rp'),
       at: now(),
       byUserId: user.id,
       byName: user.nickname || user.username,
-      targetType: groupReport ? 'group' : 'user',
+      targetType: groupReport ? 'group' : (momentReport ? 'moment' : 'user'),
       targetUserId: groupReport ? '' : target.id,
       targetName,
       reason: str(body.reason, 60) || '未填写原因',
-      content: str(body.content, 300),
+      content: providedContent || momentExcerpt,
       chatId: str(body.chatId, 60),
+      momentId: reportedMomentId,
+      momentPreview: momentExcerpt,
+      commentId: reportedCommentId,
       status: 'open'
     };
     opsStore.reports.unshift(row);
     if (opsStore.reports.length > 500) opsStore.reports.length = 500;
     saveReports();
-    audit(req, null, groupReport ? '投诉群聊' : '用户举报', targetName, row.reason);
+    audit(req, null, groupReport ? '投诉群聊' : (momentReport ? '举报生活圈' : '用户举报'),
+      targetName, row.reason);
     ok(res, { reported: true });
     return;
   }

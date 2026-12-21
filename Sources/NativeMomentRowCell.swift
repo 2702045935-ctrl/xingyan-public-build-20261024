@@ -17,6 +17,7 @@ struct NativeMomentActions {
     var allowsMore = true
     var nearbyLikeEffects = false
     var islandTheme = false
+    var allowsLongPressActions = true
 }
 
 private enum NativeMomentCommentGlyph {
@@ -1200,7 +1201,7 @@ private final class NativeMomentMediaControl: UIControl {
     }
 }
 
-final class NativeMomentRowCell: UITableViewCell {
+final class NativeMomentRowCell: UITableViewCell, UIGestureRecognizerDelegate {
     static let reuseIdentifier = "NativeMomentRowCell"
 
     private let rootStack = UIStackView()
@@ -1208,6 +1209,7 @@ final class NativeMomentRowCell: UITableViewCell {
     private let stressLabel = UILabel()
     private let cardHost = UIView()
     private let card = UIView()
+    private var longPressActions: UILongPressGestureRecognizer?
     private let cardStack = UIStackView()
     private let dividerHost = UIView()
     private let rowDivider = UIView()
@@ -1373,6 +1375,19 @@ final class NativeMomentRowCell: UITableViewCell {
         mediaControls.forEach { $0.setPlaybackActive(false) }
         mediaControls.removeAll(keepingCapacity: true)
         installedMediaSignature = ""
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldReceive touch: UITouch) -> Bool {
+        guard gestureRecognizer === longPressActions else { return true }
+        var view = touch.view
+        while let current = view, current !== card {
+            if current is UIControl || current is UITextView {
+                return false
+            }
+            view = current.superview
+        }
+        return true
     }
 
     static func prefetch(_ moment: Moment) {
@@ -1585,6 +1600,16 @@ final class NativeMomentRowCell: UITableViewCell {
         card.layer.borderWidth = 0
         card.layer.borderColor = UIColor.clear.cgColor
         cardHost.addSubview(card)
+        let longPress = UILongPressGestureRecognizer(
+            target: self,
+            action: #selector(handleLongPressActions(_:))
+        )
+        longPress.minimumPressDuration = 0.55
+        longPress.numberOfTouchesRequired = 1
+        longPress.allowableMovement = 18
+        longPress.delegate = self
+        card.addGestureRecognizer(longPress)
+        longPressActions = longPress
         NSLayoutConstraint.activate([
             card.leadingAnchor.constraint(equalTo: cardHost.leadingAnchor),
             card.trailingAnchor.constraint(equalTo: cardHost.trailingAnchor),
@@ -1794,6 +1819,17 @@ final class NativeMomentRowCell: UITableViewCell {
     @objc private func openMore() {
         guard let moment else { return }
         actions?.more(moment)
+    }
+
+    @objc private func handleLongPressActions(_ gesture: UILongPressGestureRecognizer) {
+        guard gesture.state == .began,
+              let moment,
+              let actions,
+              actions.allowsLongPressActions else {
+            return
+        }
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        actions.more(moment)
     }
 
     private func updateDetailRhythm() {
@@ -2051,6 +2087,9 @@ final class NativeMomentRowCell: UITableViewCell {
         moreHeightConstraint.constant = canManage ? 24 : 0
         moreButton.isUserInteractionEnabled = canManage
         var time = TimeFmt.ago(moment.createdAt)
+        if let edited = moment.editedAt, !edited.isEmpty {
+            time += "  ·  " + Tr("已编辑")
+        }
         if let location = moment.location?.trimmingCharacters(in: .whitespacesAndNewlines),
            !location.isEmpty {
             time += "  ·  " + location

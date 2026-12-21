@@ -922,6 +922,8 @@ struct Moment: Codable, Identifiable, Hashable {
     var hiddenFrom: [String]?
     var nearbyVisible: Bool? = nil
     var createdAt: String?
+    var editedAt: String? = nil
+    var remindIds: [String]? = nil
     var likes: [MomentLike]?
     var likedByMe: Bool?
     var comments: [MomentComment]?
@@ -988,7 +990,7 @@ extension MomentNotice {
             result.append(like)
         }
         if let comment = items.first(where: {
-            $0.kind == "comment" || $0.kind == "reply"
+            $0.kind == "comment" || $0.kind == "reply" || $0.kind == "remind"
         }), !result.contains(where: { $0.id == comment.id }) {
             result.append(comment)
         }
@@ -1025,6 +1027,7 @@ extension MomentNotice {
         switch kind ?? "" {
         case "like": return Tr("赞了你的生活圈")
         case "reply": return Tr("回复了你")
+        case "remind": return Tr("提醒你看这条生活圈")
         default: return Tr("评论了你的生活圈")
         }
     }
@@ -7307,6 +7310,24 @@ private struct StarredPayload: Decodable {
         _ = try? await request("POST", "/api/moments/notices/seen", body: [:])
     }
 
+    func clearMomentNotices() async -> String? {
+        do {
+            _ = try await request("POST", "/api/moments/notices/clear", body: [:])
+            return nil
+        } catch {
+            return (error as? APIError)?.errorDescription ?? "消息列表清空失败"
+        }
+    }
+
+    func deleteMomentNotice(id: String) async -> String? {
+        do {
+            _ = try await request("DELETE", "/api/moments/notices/\(id)")
+            return nil
+        } catch {
+            return (error as? APIError)?.errorDescription ?? "通知删除失败"
+        }
+    }
+
     func markMomentsSeen() async {
         _ = try? await request("POST", "/api/moments/seen", body: [:])
     }
@@ -7369,6 +7390,39 @@ private struct StarredPayload: Decodable {
         }
     }
 
+    func editMoment(id: String,
+                    content: String,
+                    location: String,
+                    visibility: String,
+                    visibleTo: [String],
+                    hiddenFrom: [String],
+                    nearbyVisible: Bool,
+                    nearbyLat: Double? = nil,
+                    nearbyLng: Double? = nil) async -> (moment: Moment?, error: String?) {
+        var body: [String: Any] = [
+            "content": content,
+            "location": location,
+            "visibility": visibility,
+            "visibleTo": visibleTo,
+            "hiddenFrom": hiddenFrom,
+            "nearbyVisible": nearbyVisible
+        ]
+        if nearbyVisible, let nearbyLat, let nearbyLng {
+            body["nearbyLat"] = nearbyLat
+            body["nearbyLng"] = nearbyLng
+        }
+        do {
+            let raw = try await request("PATCH", "/api/moments/\(id)", body: body)
+            let payload = try? decode(raw, as: MomentCreatePayload.self)
+            return (payload?.moment, nil)
+        } catch {
+            return (
+                nil,
+                (error as? APIError)?.errorDescription ?? "动态保存失败"
+            )
+        }
+    }
+
     func deleteMomentComment(momentId: String, commentId: String) async -> String? {
         do {
             _ = try await request("DELETE", "/api/moments/\(momentId)/comments/\(commentId)")
@@ -7385,6 +7439,7 @@ private struct StarredPayload: Decodable {
                     videoSeconds: Int = 0, videoW: Int = 0, videoH: Int = 0,
                     visibility: String = "public",
                     visibleTo: [String] = [], hiddenFrom: [String] = [],
+                    remindIds: [String] = [],
                     location: String = "",
                     nearbyVisible: Bool = false,
                     nearbyLat: Double? = nil,
@@ -7393,6 +7448,7 @@ private struct StarredPayload: Decodable {
         var body: [String: Any] = [
             "content": content, "images": images,
             "visibility": visibility, "visibleTo": visibleTo, "hiddenFrom": hiddenFrom,
+            "remindIds": remindIds,
             "location": location,
             "nearbyVisible": nearbyVisible,
             "requestId": requestId
@@ -7716,6 +7772,24 @@ private struct StarredPayload: Decodable {
             "reason": reason,
             "content": content
         ])
+    }
+
+    func reportMoment(momentId: String, authorId: String, reason: String,
+                      content: String, commentId: String = "") async -> String? {
+        var body: [String: Any] = [
+            "targetType": "moment",
+            "momentId": momentId,
+            "targetUserId": authorId,
+            "reason": reason,
+            "content": content
+        ]
+        if !commentId.isEmpty { body["commentId"] = commentId }
+        do {
+            _ = try await request("POST", "/api/reports", body: body)
+            return nil
+        } catch {
+            return (error as? APIError)?.errorDescription ?? "举报提交失败"
+        }
     }
 
     func reportGroup(chatId: String, groupName: String,
