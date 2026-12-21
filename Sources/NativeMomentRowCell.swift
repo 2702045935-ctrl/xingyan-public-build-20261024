@@ -1201,7 +1201,7 @@ private final class NativeMomentMediaControl: UIControl {
     }
 }
 
-final class NativeMomentRowCell: UITableViewCell, UIGestureRecognizerDelegate {
+final class NativeMomentRowCell: UITableViewCell {
     static let reuseIdentifier = "NativeMomentRowCell"
 
     private let rootStack = UIStackView()
@@ -1377,8 +1377,8 @@ final class NativeMomentRowCell: UITableViewCell, UIGestureRecognizerDelegate {
         installedMediaSignature = ""
     }
 
-    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
-                           shouldReceive touch: UITouch) -> Bool {
+    override func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                                    shouldReceive touch: UITouch) -> Bool {
         guard gestureRecognizer === longPressActions else { return true }
         var view = touch.view
         while let current = view, current !== card {

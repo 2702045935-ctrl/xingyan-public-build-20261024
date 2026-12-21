@@ -367,17 +367,9 @@ struct MomentEditSheet: View {
                     Text(Tr("附近"))
                         .font(pf(15.5))
                         .foregroundStyle(C.label)
-                    Text(
-                        nearbyLocating
-                            ? Tr("正在确认当前位置…")
-                            : (visibility != "public"
-                                ? Tr("附近动态需要使用公开范围")
-                                : (nearbyVisible
-                                    ? Tr("会出现在附近海边")
-                                    : Tr("关闭后不会出现在附近动态"))
-                    )
-                    .font(pf(11.5))
-                    .foregroundStyle(C.subLabel)
+                    Text(nearbyDescription)
+                        .font(pf(11.5))
+                        .foregroundStyle(C.subLabel)
                 }
                 Spacer(minLength: 0)
             }
@@ -386,6 +378,16 @@ struct MomentEditSheet: View {
         .disabled(nearbyLocating || saving || visibility != "public")
         .padding(.horizontal, 14)
         .frame(minHeight: 58)
+    }
+
+    private var nearbyDescription: String {
+        if nearbyLocating { return Tr("正在确认当前位置…") }
+        if visibility != "public" {
+            return Tr("附近动态需要使用公开范围")
+        }
+        return nearbyVisible
+            ? Tr("会出现在附近海边")
+            : Tr("关闭后不会出现在附近动态")
     }
 
     private func settingRow(icon: String, title: String, value: String,
