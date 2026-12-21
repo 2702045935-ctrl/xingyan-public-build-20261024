@@ -3651,11 +3651,6 @@ struct MomentsView: View {
 
     @State private var actionMoment: Moment?
     @State private var editingVisibilityMoment: Moment?
-    @State private var editingMoment: Moment?
-    @State private var reportingMoment: Moment?
-    @State private var shareItems: [Any] = []
-    @State private var dismissedMomentIds: Set<String> = []
-    @State private var draftRestoring = false
 
     @State private var viewerPaths: [String] = []
     @State private var viewerIndex: Int?
@@ -3733,38 +3728,6 @@ struct MomentsView: View {
 
     private var coverVideoOverrideKey: String {
         "chris.momentCoverVideo.override." + (app.me?.id ?? "")
-    }
-
-    private var dismissedMomentsKey: String {
-        "chris.moments.dismissed." + (app.me?.id ?? "guest")
-    }
-
-    private var composerHasContent: Bool {
-        !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            || !picked.isEmpty
-            || pickedVideo != nil
-    }
-
-    private var composerDraftSignature: String {
-        let images = picked.map {
-            String(UInt(bitPattern: ObjectIdentifier($0)))
-        }.joined(separator: ",")
-        return [
-            draft,
-            images,
-            pickedVideo?.path ?? "",
-            videoCover.map {
-                String(UInt(bitPattern: ObjectIdentifier($0)))
-            } ?? "",
-            visibility,
-            visibleTo.sorted().joined(separator: ","),
-            hiddenFrom.sorted().joined(separator: ","),
-            remindIds.sorted().joined(separator: ","),
-            draftLocation,
-            nearbyVisible ? "nearby" : "",
-            nearbyPublishLat.map { String(format: "%.6f", $0) } ?? "",
-            nearbyPublishLng.map { String(format: "%.6f", $0) } ?? ""
-        ].joined(separator: "|")
     }
 
     private var coverVideo: String {
@@ -3995,7 +3958,6 @@ struct MomentsView: View {
             sentinelGone = false
             solid = false
             momentsScrollActive = false
-            loadDismissedMomentIDs()
             if !posting, HomeShortcutCenter.shared.consumeMomentComposer() {
                 openComposer()
             }
@@ -4055,14 +4017,6 @@ struct MomentsView: View {
                 nearbyFeedState = .idle
             }
             Task { await reload() }
-        }
-        .onChange(of: scenePhase) { phase in
-            guard phase != .active, posting, !uploading, !draftRestoring else {
-                return
-            }
-            Task { @MainActor in
-                await persistComposerDraft()
-            }
         }
         .task {
 
@@ -4154,23 +4108,7 @@ struct MomentsView: View {
                 Button(Tr("评论")) {
                     commentsSheet = m
                 }
-                if let content = m.content,
-                   !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    Button(Tr("复制文字")) {
-                        UIPasteboard.general.string = content
-                        actionMoment = nil
-                        app.show(Tr("已复制"))
-                    }
-                }
-                Button(Tr("分享")) {
-                    actionMoment = nil
-                    shareMoment(m)
-                }
-                if isMineMoment(m) {
-                    Button(Tr("编辑")) {
-                        actionMoment = nil
-                        editingMoment = m
-                    }
+                if mineOnly {
                     Button(Tr("可见范围")) {
                         editingVisibilityMoment = m
                         actionMoment = nil
@@ -4182,18 +4120,18 @@ struct MomentsView: View {
                         actionMoment = nil
                         remove(m)
                     }
-                } else {
+                }
+                if isPublicMomentFeed && feedScope == .nearby {
                     Button(Tr("不感兴趣"), role: .destructive) {
+                        recordMomentFeedback(
+                            "not_interested",
+                            moment: m
+                        )
+                        setMomentsWithoutAnimation(
+                            moments.filter { $0.id != m.id }
+                        )
+                        momentTotal = max(0, momentTotal - 1)
                         actionMoment = nil
-                        markNotInterested(m)
-                    }
-                    Button(Tr("屏蔽 TA 的生活圈")) {
-                        actionMoment = nil
-                        hideAuthorMoments(m)
-                    }
-                    Button(Tr("举报"), role: .destructive) {
-                        actionMoment = nil
-                        reportingMoment = m
                     }
                 }
             }
@@ -4204,31 +4142,6 @@ struct MomentsView: View {
                 Task { await reload() }
             }
             .environmentObject(app)
-        }
-        .sheet(item: $editingMoment) { moment in
-            MomentEditSheet(moment: moment) { updated in
-                applyEditedMoment(updated)
-                Task {
-                    await reload()
-                    await app.loadMoments()
-                }
-            }
-            .environmentObject(app)
-            .presentationDetents([.large])
-        }
-        .sheet(item: $reportingMoment) { moment in
-            MomentReportSheet(
-                momentId: moment.id,
-                authorId: moment.authorId ?? moment.author?.id ?? "",
-                evidence: String((moment.content ?? "").prefix(120))
-            )
-            .environmentObject(app)
-        }
-        .sheet(isPresented: Binding(
-            get: { !shareItems.isEmpty },
-            set: { if !$0 { shareItems = [] } }
-        )) {
-            MomentSystemShareSheet(items: shareItems)
         }
     }
 
@@ -5804,8 +5717,7 @@ struct MomentsView: View {
             },
             allowsMore: !isPublicMomentFeed || feedScope == .nearby,
             nearbyLikeEffects: feedScope == .nearby && isPublicMomentFeed,
-            islandTheme: isNearbyIslandFeed,
-            allowsLongPressActions: true
+            islandTheme: isNearbyIslandFeed
         )
     }
 
@@ -6555,120 +6467,6 @@ struct MomentsView: View {
         viewerMoment = moment
     }
 
-    private func isMineMoment(_ moment: Moment) -> Bool {
-        moment.mine == true
-            || moment.authorId == app.me?.id
-            || moment.author?.id == app.me?.id
-    }
-
-    private func loadDismissedMomentIDs() {
-        dismissedMomentIds = Set(
-            UserDefaults.standard.stringArray(forKey: dismissedMomentsKey) ?? []
-        )
-    }
-
-    private func persistDismissedMomentIDs() {
-        UserDefaults.standard.set(
-            Array(dismissedMomentIds).sorted(),
-            forKey: dismissedMomentsKey
-        )
-    }
-
-    private func markNotInterested(_ moment: Moment) {
-        let id = moment.id
-        guard !id.isEmpty, !isPendingLocalMoment(moment) else { return }
-        dismissedMomentIds.insert(id)
-        persistDismissedMomentIDs()
-        momentPrefetchTask?.cancel()
-        prefetchedMoments.removeAll { $0.id == id }
-        let next = moments.filter { $0.id != id }
-        setMomentsWithoutAnimation(next)
-        momentTotal = max(0, momentTotal - 1)
-        if target == nil && !mineOnly {
-            LocalStore.saveMoments(next, userId: app.me?.id ?? "")
-        }
-        if viewerMoment?.id == id {
-            viewerIndex = nil
-            viewerMoment = nil
-        }
-        recordMomentFeedback("not_interested", moment: moment)
-        app.show(Tr("已减少类似内容"))
-    }
-
-    private func hideAuthorMoments(_ moment: Moment) {
-        let authorId = moment.authorId ?? moment.author?.id ?? ""
-        guard !authorId.isEmpty, !isMineMoment(moment) else { return }
-        momentPrefetchTask?.cancel()
-        prefetchedMoments.removeAll { $0.authorId == authorId }
-        let next = moments.filter {
-            ($0.authorId ?? $0.author?.id ?? "") != authorId
-        }
-        setMomentsWithoutAnimation(next)
-        momentTotal = max(0, momentTotal - (moments.count - next.count))
-        app.moments.removeAll {
-            ($0.authorId ?? $0.author?.id ?? "") == authorId
-        }
-        if target == nil && !mineOnly {
-            LocalStore.saveMoments(next, userId: app.me?.id ?? "")
-        }
-        Task {
-            let saved = await API.shared.setFriendMeta(
-                userId: authorId,
-                noMoments: true
-            )
-            if saved {
-                app.show(Tr("已屏蔽 TA 的生活圈"))
-            } else {
-                await reload()
-                app.show(Tr("暂时没能屏蔽，请稍后再试"))
-            }
-        }
-    }
-
-    private func shareMoment(_ moment: Moment) {
-        let text = moment.content?
-            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let author = moment.author?.name ?? Tr("星友")
-        var items: [Any] = []
-        if !text.isEmpty {
-            items.append(text)
-        } else {
-            items.append(author + Tr(" 的生活圈"))
-        }
-        let paths = Array((moment.images ?? []).prefix(9))
-        app.show(Tr("正在准备分享内容…"))
-        Task { @MainActor in
-            for path in paths {
-                guard let url = API.shared.assetURL(path),
-                      let data = try? await API.shared.imageData(url),
-                      let image = UIImage(data: data) else {
-                    continue
-                }
-                items.append(image)
-            }
-            if !items.isEmpty {
-                shareItems = items
-            }
-        }
-    }
-
-    private func applyEditedMoment(_ updated: Moment) {
-        let id = updated.id
-        if let index = moments.firstIndex(where: { $0.id == id }) {
-            moments[index] = updated
-        }
-        if let index = prefetchedMoments.firstIndex(where: { $0.id == id }) {
-            prefetchedMoments[index] = updated
-        }
-        if let index = app.moments.firstIndex(where: { $0.id == id }) {
-            app.moments[index] = updated
-        }
-        if viewerMoment?.id == id { viewerMoment = updated }
-        if commentsSheet?.id == id { commentsSheet = updated }
-        momentFeedRevision &+= 1
-        if mineOnly { personalStatsRevision &+= 1 }
-    }
-
     private func openNotice(_ n: MomentNotice) {
         let mid = n.momentId ?? ""
         guard !mid.isEmpty else { return }
@@ -6809,25 +6607,13 @@ struct MomentsView: View {
         .toolbar(.hidden, for: .navigationBar)
         .interactiveDismissDisabled(uploading)
         .swipeBack {
-            guard !uploading else { return }
             nearbyLocationTask?.cancel()
             composerNearbyLocator.stop()
-            saveDraftAndClose()
+            posting = false
         }
         .onDisappear {
             nearbyLocationTask?.cancel()
             composerNearbyLocator.stop()
-        }
-        .task {
-            await restoreComposerDraftIfNeeded()
-        }
-        .task(id: composerDraftSignature) {
-            guard posting, !uploading, !draftRestoring else { return }
-            try? await Task.sleep(nanoseconds: 650_000_000)
-            guard !Task.isCancelled, posting, !uploading, !draftRestoring else {
-                return
-            }
-            await persistComposerDraft()
         }
         .hidesTabBar()
 
@@ -6856,16 +6642,9 @@ struct MomentsView: View {
                 })
             }
 
-            .alert(Tr("保存这次编辑？"), isPresented: $confirmDiscard) {
+            .alert(Tr("不保留这次编辑？"), isPresented: $confirmDiscard) {
                 Button(Tr("继续编辑"), role: .cancel) { }
-                Button(Tr("保存草稿")) {
-                    saveDraftAndClose()
-                }
-                Button(Tr("不保留"), role: .destructive) {
-                    discardComposerDraftAndReset()
-                }
-            } message: {
-                Text(Tr("保存后，下次打开生活圈发布页会自动恢复文字、图片和设置。"))
+                Button(Tr("不保留"), role: .destructive) { resetComposer() }
             }
     }
 
@@ -7953,7 +7732,6 @@ struct MomentsView: View {
             )
             let page = feed.moments.filter {
                 !locallyDeletedMomentIds.contains($0.id)
-                    && !dismissedMomentIds.contains($0.id)
             }
             updateMomentTimeBounds(
                 oldestAt: feed.oldestAt,
@@ -7977,9 +7755,9 @@ struct MomentsView: View {
     }
 
     private func recordMomentFeedback(_ type: String, moment: Moment) {
-        guard !moment.id.isEmpty else { return }
-        guard (isPublicMomentFeed && feedScope == .nearby)
-            || type == "not_interested" else { return }
+        guard isPublicMomentFeed,
+              feedScope == .nearby,
+              !moment.id.isEmpty else { return }
         if type == "impression" {
             guard seenNearbyMomentIds.insert(moment.id).inserted else {
                 return
@@ -8063,13 +7841,7 @@ struct MomentsView: View {
 
             let cached = LocalStore.cachedMoments(userId: app.me?.id ?? "")
             let fallback = cached.isEmpty ? app.moments : cached
-            setMomentsWithoutAnimation(
-                Array(
-                    fallback.filter {
-                        !dismissedMomentIds.contains($0.id)
-                    }.prefix(Self.momentPageSize)
-                )
-            )
+            setMomentsWithoutAnimation(Array(fallback.prefix(Self.momentPageSize)))
             hasMoreMoments = fallback.count > Self.momentPageSize
         }
 
@@ -8180,19 +7952,14 @@ struct MomentsView: View {
         guard moments.last?.id == last.id else { return }
         let known = Set(moments.map(\.id))
         prefetchedMoments = feed.moments.filter {
-            !known.contains($0.id)
-                && !locallyDeletedMomentIds.contains($0.id)
-                && !dismissedMomentIds.contains($0.id)
+            !known.contains($0.id) && !locallyDeletedMomentIds.contains($0.id)
         }
         prefetchedHasMore = feed.hasMore && !prefetchedMoments.isEmpty
     }
 
     @discardableResult
     private func applyNewestMomentPage(_ page: [Moment]) -> [Moment] {
-        var cleanPage = page.filter {
-            !locallyDeletedMomentIds.contains($0.id)
-                && !dismissedMomentIds.contains($0.id)
-        }
+        var cleanPage = page.filter { !locallyDeletedMomentIds.contains($0.id) }
         let pageIds = Set(cleanPage.map(\.id))
         locallyPostedMoments = locallyPostedMoments.filter { !pageIds.contains($0.key) }
         let pendingLocal = locallyPostedMoments.values.sorted {
@@ -8207,9 +7974,7 @@ struct MomentsView: View {
         if moments.count > Self.momentPageSize {
             let pageIds = Set(cleanPage.map(\.id))
             let older = moments.dropFirst(Self.momentPageSize).filter {
-                !pageIds.contains($0.id)
-                    && !locallyDeletedMomentIds.contains($0.id)
-                    && !dismissedMomentIds.contains($0.id)
+                !pageIds.contains($0.id) && !locallyDeletedMomentIds.contains($0.id)
             }
             merged.append(contentsOf: older)
         }
@@ -8362,7 +8127,6 @@ struct MomentsView: View {
     private func publish() {
         guard !uploading else { return }
         let requestId = publishRequestId
-        let draftUserId = app.me?.id ?? ""
         let postingDraft = draft
         let postingImages = picked
         let postingVideo = pickedVideo
@@ -8400,26 +8164,7 @@ struct MomentsView: View {
             : Tr("正在准备视频…")
         resetComposer()
         Task {
-            if !draftUserId.isEmpty {
-                MomentComposerDraftStore.scheduleSave(
-                    userId: draftUserId,
-                    content: postingDraft,
-                    images: postingImages,
-                    video: postingVideo,
-                    videoCover: postingCover,
-                    videoSeconds: postingVideoSeconds,
-                    videoSize: postingVideoWH,
-                    visibility: postingVisibility,
-                    visibleTo: postingVisibleTo,
-                    hiddenFrom: postingHiddenFrom,
-                    remindIds: postingRemindIds,
-                    location: postingLocation,
-                    nearbyVisible: postingNearbyVisible,
-                    nearbyLat: postingNearbyLat,
-                    nearbyLng: postingNearbyLng,
-                    requestId: requestId
-                )
-            }
+
             if let v = postingVideo {
                 do {
                     DispatchQueue.main.async { videoProgress = 0.02 }
@@ -8470,7 +8215,6 @@ struct MomentsView: View {
                         visibility: postingVisibility,
                         visibleTo: postingVisibleTo,
                         hiddenFrom: postingHiddenFrom,
-                        remindIds: postingRemindIds,
                         location: postingLocation,
                         nearbyVisible: postingNearbyVisible,
                         nearbyLat: postingNearbyLat,
@@ -8496,7 +8240,8 @@ struct MomentsView: View {
                         confirmed.videoH = postingVideoWH?.h ?? confirmed.videoH
                         insertLocallyPostedMoment(confirmed)
                     }
-                    MomentComposerDraftStore.clear(userId: draftUserId)
+                    await remindFriends(ids: postingRemindIds,
+                                        content: postingDraft)
                     app.show(Tr("已发布"))
                 } catch {
                     let message = (error as? APIError)?.errorDescription ?? "视频发布失败"
@@ -8631,7 +8376,6 @@ struct MomentsView: View {
                     visibility: postingVisibility,
                     visibleTo: postingVisibleTo,
                     hiddenFrom: postingHiddenFrom,
-                    remindIds: postingRemindIds,
                     location: postingLocation,
                     nearbyVisible: postingNearbyVisible,
                     nearbyLat: postingNearbyLat,
@@ -8646,7 +8390,8 @@ struct MomentsView: View {
                     removeLocallyPostedMoment(optimisticID)
                     insertLocallyPostedMoment(created)
                 }
-                MomentComposerDraftStore.clear(userId: draftUserId)
+                await remindFriends(ids: postingRemindIds,
+                                    content: postingDraft)
                 await MainActor.run {
                     publishProgress = 1
                     publishStatus = Tr("已发布")
@@ -8683,6 +8428,21 @@ struct MomentsView: View {
         }
     }
 
+    private func remindFriends(ids: [String]? = nil,
+                               content: String? = nil) async {
+        let recipients = ids ?? Array(remindIds)
+        guard !recipients.isEmpty else { return }
+        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        let body = content ?? text
+        let tip = "我在朋友圈提到了你" + (body.isEmpty ? "" : "：" + String(body.prefix(30)))
+        for fid in recipients {
+            if let chat = try? await API.shared.openDirect(userId: fid) {
+                _ = try? await API.shared.send(chatId: chat.id, text: tip)
+            }
+        }
+        await app.loadChats()
+    }
+
     private func resetComposer() {
         draft = ""
         picked = []
@@ -8708,106 +8468,19 @@ struct MomentsView: View {
         uploading = false
         publishError = ""
         publishRequestId = UUID().uuidString
-        draftRestoring = false
         posting = false
         tapLockUntil = Date().addingTimeInterval(0.6)
     }
 
     private func openComposer() {
         resetComposer()
-        draftRestoring = true
         posting = true
     }
 
     private func closeComposer() {
-        if composerHasContent {
-            confirmDiscard = true
-        } else {
-            discardComposerDraftAndReset()
-        }
-    }
-
-    private func discardComposerDraftAndReset() {
-        MomentComposerDraftStore.clear(userId: app.me?.id ?? "")
-        resetComposer()
-    }
-
-    private func saveDraftAndClose() {
-        Task { @MainActor in
-            await persistComposerDraft()
-            resetComposer()
-        }
-    }
-
-    @MainActor
-    private func persistComposerDraft() async {
-        guard let userId = app.me?.id, !userId.isEmpty, !uploading else {
-            return
-        }
-        guard composerHasContent else {
-            MomentComposerDraftStore.clear(userId: userId)
-            return
-        }
-        await MomentComposerDraftStore.save(
-            userId: userId,
-            content: draft,
-            images: picked,
-            video: pickedVideo,
-            videoCover: videoCover,
-            videoSeconds: videoSeconds,
-            videoSize: videoWH,
-            visibility: visibility,
-            visibleTo: Array(visibleTo),
-            hiddenFrom: Array(hiddenFrom),
-            remindIds: Array(remindIds),
-            location: draftLocation,
-            nearbyVisible: nearbyVisible,
-            nearbyLat: nearbyPublishLat,
-            nearbyLng: nearbyPublishLng,
-            requestId: publishRequestId
-        )
-    }
-
-    @MainActor
-    private func restoreComposerDraftIfNeeded() async {
-        defer { draftRestoring = false }
-        guard let userId = app.me?.id,
-              let snapshot = MomentComposerDraftStore.load(userId: userId),
-              !composerHasContent,
-              !uploading else {
-            return
-        }
-        let saved = snapshot.draft
-        guard !saved.content.trimmingCharacters(
-            in: .whitespacesAndNewlines
-        ).isEmpty || !snapshot.images.isEmpty || !saved.videoFile.isEmpty else {
-            MomentComposerDraftStore.clear(userId: userId)
-            return
-        }
-        draft = saved.content
-        picked = snapshot.images
-        if !saved.videoFile.isEmpty {
-            pickedVideo = URL(fileURLWithPath: saved.videoFile)
-        } else {
-            pickedVideo = nil
-        }
-        videoCover = snapshot.videoCover
-        videoSeconds = saved.videoSeconds
-        videoWH = saved.videoW > 0 && saved.videoH > 0
-            ? (saved.videoW, saved.videoH) : nil
-        visibility = saved.visibility
-        visibleTo = Set(saved.visibleTo)
-        hiddenFrom = Set(saved.hiddenFrom)
-        remindIds = Set(saved.remindIds)
-        draftLocation = saved.location
-        nearbyVisible = saved.nearbyVisible && saved.visibility == "public"
-        nearbyPublishLat = saved.nearbyLat
-        nearbyPublishLng = saved.nearbyLng
-        nearbyLocating = false
-        publishRequestId = saved.requestId.isEmpty
-            ? UUID().uuidString : saved.requestId
-        publishError = ""
-        app.show(Tr("已恢复上次未发完的草稿"))
+        let hasStuff = !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || !picked.isEmpty || pickedVideo != nil
+        if hasStuff { confirmDiscard = true } else { resetComposer() }
     }
 
     private func prepareVideo(_ url: URL) async {
@@ -9569,9 +9242,7 @@ struct MomentGroupPage: View {
                     }
                 }
             },
-            more: { actionMoment = $0 },
-            allowsMore: readerEnabled,
-            allowsLongPressActions: readerEnabled
+            more: { actionMoment = $0 }
         )
     }
 

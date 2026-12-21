@@ -66,18 +66,10 @@ struct MomentNoticesView: View {
         .alert(Tr("清空消息列表？"), isPresented: $confirmClear) {
             Button(Tr("取消"), role: .cancel) { }
             Button(Tr("清空"), role: .destructive) {
-                Task { @MainActor in
-                    if let error = await API.shared.clearMomentNotices() {
-                        app.show(error)
-                        return
-                    }
-                    withAnimation(.easeOut(duration: 0.2)) {
-                        clearedAt = Date().timeIntervalSince1970
-                    }
-                    await app.refreshMomentNotices()
-                    app.clearMomentNoticeUnread()
-                    app.show(Tr("消息列表已清空"))
+                withAnimation(.easeOut(duration: 0.2)) {
+                    clearedAt = Date().timeIntervalSince1970
                 }
+                app.show(Tr("消息列表已清空"))
             }
         } message: {
             Text(Tr("清空后这一页不再显示之前那些赞和评论；新的消息还会照常进来。"))
@@ -168,13 +160,6 @@ struct MomentNoticesView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .contextMenu {
-            Button(role: .destructive) {
-                Task { await remove(n) }
-            } label: {
-                Label(Tr("删除这条通知"), systemImage: "trash")
-            }
-        }
         .background(C.pageBg)
         .overlay(alignment: .bottom) {
             Rectangle()
@@ -194,16 +179,6 @@ struct MomentNoticesView: View {
         app.clearMomentNoticeUnread()
 
         await API.shared.markMomentNoticesSeen()
-    }
-
-    @MainActor
-    private func remove(_ notice: MomentNotice) async {
-        if let error = await API.shared.deleteMomentNotice(id: notice.id) {
-            app.show(error)
-            return
-        }
-        await app.refreshMomentNotices()
-        app.show(Tr("已删除"))
     }
 
 }

@@ -3,8 +3,8 @@
   "files": [
     {
       "path": "Sources/API.swift",
-      "size": 286760,
-      "sha256": "d5452e4c2084610f9eb4b555d33497f249f9391d463e48ac686b34841811c8e0"
+      "size": 284082,
+      "sha256": "44092db18a9e1b1d5916478bb15cd8ff455c2840f73e9a1ea8eb50cb80297799"
     },
     {
       "path": "Sources/App.swift",

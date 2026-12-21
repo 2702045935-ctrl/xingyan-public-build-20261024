@@ -285,38 +285,6 @@ async function main() {
     assert.ok((response.data.moments || []).some((moment) => moment.id === momentId),
       'new moment must be replicated to the other shard');
 
-    response = await call(servers[0].base, 'PATCH',
-      '/api/moments/' + momentId, {
-        content: '跨分片编辑必须同步',
-        location: '上海',
-        visibility: 'public',
-        visibleTo: [],
-        hiddenFrom: [],
-        nearbyVisible: false
-      }, aliceCookie);
-    assert.strictEqual(response.status, 200, JSON.stringify(response.data));
-    assert.strictEqual(response.data.moment.content, '跨分片编辑必须同步');
-    let editedOnOtherShard = false;
-    const editDeadline = Date.now() + 6000;
-    while (Date.now() < editDeadline) {
-      response = await call(
-        servers[1].base,
-        'GET',
-        '/api/moments/' + momentId,
-        undefined,
-        bobCookie
-      );
-      if (response.status === 200
-          && response.data.moment
-          && response.data.moment.content === '跨分片编辑必须同步') {
-        editedOnOtherShard = true;
-        break;
-      }
-      await new Promise((resolve) => setTimeout(resolve, 120));
-    }
-    assert.strictEqual(editedOnOtherShard, true,
-      'edited moment must replicate to the viewer shard');
-
     const likeNoticePush = aliceSocket.waitFor((event) =>
       event.type === 'moment-notice'
       && event.notice

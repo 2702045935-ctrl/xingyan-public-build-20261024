@@ -3,11 +3,6 @@ import AVKit
 import Photos
 import UIKit
 
-private struct MomentCommentReportTarget: Identifiable {
-    let id: String
-    let comment: MomentComment
-}
-
 struct MomentCommentsSheet: View {
     let initial: Moment
     var islandStyle: Bool
@@ -36,9 +31,6 @@ struct MomentCommentsSheet: View {
     @State private var fullImageActions = false
     @State private var fullActionPath = ""
     @State private var lastCommentCount = 0
-    @State private var visibleCommentLimit = 80
-    @State private var actionComment: MomentComment?
-    @State private var reportTarget: MomentCommentReportTarget?
     @FocusState private var commentFocused: Bool
 
     init(moment: Moment,
@@ -55,10 +47,6 @@ struct MomentCommentsSheet: View {
 
     private var images: [String] { live.images ?? [] }
     private var comments: [MomentComment] { live.comments ?? [] }
-    private var displayedComments: [MomentComment] {
-        guard comments.count > visibleCommentLimit else { return comments }
-        return Array(comments.suffix(visibleCommentLimit))
-    }
     private var likes: [MomentLike] { live.likes ?? [] }
     private var previewHeight: CGFloat {
         min(230, max(170, (L.width - 32) * 0.60))
@@ -110,35 +98,13 @@ struct MomentCommentsSheet: View {
                             if comments.isEmpty {
                                 commentEmptyState
                             } else {
-                                if comments.count > displayedComments.count {
-                                    Button {
-                                        visibleCommentLimit += 80
-                                    } label: {
-                                        HStack(spacing: 6) {
-                                            Image(systemName: "chevron.up")
-                                                .font(.system(size: 10, weight: .semibold))
-                                            Text(
-                                                Tr("查看更早的")
-                                                    + " \(comments.count - displayedComments.count) "
-                                                    + Tr("条评论")
-                                            )
-                                            .font(pf(12.5, .medium))
-                                        }
-                                        .foregroundStyle(accentInk)
-                                        .frame(maxWidth: .infinity)
-                                        .frame(height: 40)
-                                        .background(sheetSurface)
-                                    }
-                                    .buttonStyle(.plain)
-                                    .accessibilityLabel(Tr("加载更早评论"))
-                                }
                                 ForEach(
-                                    Array(displayedComments.enumerated()),
+                                    Array(comments.enumerated()),
                                     id: \.offset
                                 ) { index, comment in
                                     let key = commentKey(comment, index)
                                     Group {
-                                        if canDeleteComment(comment) {
+                                        if comment.userId == app.me?.id {
                                             SwipeDeleteCommentRow(
                                                 rowID: key,
                                                 surface: islandStyle
@@ -242,52 +208,6 @@ struct MomentCommentsSheet: View {
                     }
                 }
             }
-        }
-        .sheet(item: $reportTarget) { target in
-            MomentReportSheet(
-                momentId: live.id,
-                authorId: live.authorId ?? live.author?.id ?? "",
-                commentId: target.comment.id ?? "",
-                evidence: String((target.comment.content ?? "").prefix(120))
-            )
-            .environmentObject(app)
-        }
-        .confirmationDialog(
-            Tr("评论操作"),
-            isPresented: Binding(
-                get: { actionComment != nil },
-                set: { if !$0 { actionComment = nil } }
-            ),
-            titleVisibility: .visible
-        ) {
-            if let item = actionComment {
-                Button(Tr("回复")) {
-                    actionComment = nil
-                    beginReply(item)
-                }
-                Button(Tr("复制")) {
-                    UIPasteboard.general.string = item.content ?? ""
-                    actionComment = nil
-                    app.show(Tr("已复制"))
-                }
-                if !(item.userId == app.me?.id) {
-                    Button(Tr("举报"), role: .destructive) {
-                        let target = MomentCommentReportTarget(
-                            id: item.id ?? UUID().uuidString,
-                            comment: item
-                        )
-                        actionComment = nil
-                        reportTarget = target
-                    }
-                }
-                if canDeleteComment(item), let id = item.id {
-                    Button(Tr("删除"), role: .destructive) {
-                        actionComment = nil
-                        deleteComment(id)
-                    }
-                }
-            }
-            Button(Tr("取消"), role: .cancel) { actionComment = nil }
         }
         .onDisappear { onChanged() }
     }
@@ -667,6 +587,7 @@ struct MomentCommentsSheet: View {
 
     private func commentRow(_ item: MomentComment, index: Int) -> some View {
         let key = commentKey(item, index)
+        let canDelete = item.userId == app.me?.id
         let isAuthor = !(item.userId ?? "").isEmpty && item.userId == live.author?.id
         return HStack(alignment: .top, spacing: 11) {
             commentAvatar(item)
@@ -738,17 +659,11 @@ struct MomentCommentsSheet: View {
         .onTapGesture { beginReply(item) }
         .simultaneousGesture(
             LongPressGesture(minimumDuration: 0.45).onEnded { _ in
-                UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                actionComment = item
+                if canDelete, let id = item.id {
+                    deleteComment(id)
+                }
             }
         )
-    }
-
-    private func canDeleteComment(_ item: MomentComment) -> Bool {
-        item.userId == app.me?.id
-            || live.mine == true
-            || live.authorId == app.me?.id
-            || live.author?.id == app.me?.id
     }
 
     private func commentLikeAction(_ item: MomentComment) -> some View {

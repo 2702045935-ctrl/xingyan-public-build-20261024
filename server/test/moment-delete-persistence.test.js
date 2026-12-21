@@ -22,12 +22,12 @@ function freePort() {
   });
 }
 
-function makeUser(id = 'u_moment_delete', username = 'moment_delete') {
+function makeUser() {
   const salt = crypto.randomBytes(16).toString('hex');
   return {
-    id,
-    username,
-    nickname: username,
+    id: 'u_moment_delete',
+    username: 'moment_delete',
+    nickname: 'Moment Delete',
     avatar: '',
     bio: '',
     phone: '',
@@ -115,20 +115,7 @@ async function main() {
   const turnPort = await freePort();
   let server = null;
   try {
-    const alice = makeUser('u_moment_delete', 'moment_delete');
-    const bob = makeUser('u_moment_reminder', 'moment_reminder');
-    fs.writeFileSync(path.join(dataDir, 'users.json'), JSON.stringify({
-      users: [alice, bob]
-    }));
-    fs.writeFileSync(path.join(dataDir, 'friendships.json'), JSON.stringify({
-      friendships: [{
-        id: 'f_moment_delete_friend',
-        fromId: alice.id,
-        toId: bob.id,
-        status: 'accepted',
-        createdAt: '2026-11-12T00:00:00.000Z'
-      }]
-    }));
+    fs.writeFileSync(path.join(dataDir, 'users.json'), JSON.stringify({ users: [makeUser()] }));
     fs.writeFileSync(path.join(dataDir, 'security.json'), JSON.stringify({
       sliderLogin: 0,
       allowRecharge: 0
@@ -149,92 +136,14 @@ async function main() {
       : login.headers.get('set-cookie') || '';
     const cookie = rawCookie.split(';')[0];
     assert.ok(cookie);
-    const bobLogin = await call(server.base, 'POST', '/api/login', {
-      username: 'moment_reminder',
-      password: PASSWORD
-    });
-    const bobRawCookie = bobLogin.headers.getSetCookie
-      ? bobLogin.headers.getSetCookie()[0]
-      : bobLogin.headers.get('set-cookie') || '';
-    const bobCookie = bobRawCookie.split(';')[0];
-    assert.ok(bobCookie);
 
     const marker = 'delete-persistence-marker';
     const created = await call(server.base, 'POST', '/api/moments', {
-      content: marker + '-before-edit',
+      content: marker,
       images: [],
-      visibility: 'public',
-      remindIds: [bob.id]
+      visibility: 'private'
     }, cookie);
     const momentId = created.data.moment.id;
-    assert.deepStrictEqual(created.data.moment.remindIds, [bob.id]);
-
-    const reminded = await call(
-      server.base,
-      'GET',
-      '/api/moments/notices',
-      undefined,
-      bobCookie
-    );
-    const reminder = (reminded.data.items || [])
-      .find((row) => row.kind === 'remind' && row.momentId === momentId);
-    assert.ok(reminder, 'remindIds must create a native moment notice');
-
-    await call(server.base, 'POST', '/api/moments/' + momentId + '/like',
-      {}, bobCookie);
-    await call(server.base, 'POST', '/api/moments/' + momentId + '/comments',
-      { content: '保留这条评论' }, bobCookie);
-    const edited = await call(server.base, 'PATCH', '/api/moments/' + momentId, {
-      content: marker,
-      location: '上海',
-      visibility: 'public',
-      visibleTo: [],
-      hiddenFrom: [],
-      nearbyVisible: false
-    }, cookie);
-    assert.strictEqual(edited.data.moment.content, marker);
-    assert.strictEqual(edited.data.moment.location, '上海');
-    assert.ok(edited.data.moment.editedAt);
-    assert.strictEqual(edited.data.moment.likes.length, 1);
-    assert.strictEqual(edited.data.moment.comments.length, 1);
-
-    await call(server.base, 'POST', '/api/reports', {
-      targetType: 'moment',
-      momentId,
-      reason: '测试举报',
-      content: '举报链路测试'
-    }, bobCookie);
-    await call(server.base, 'DELETE', '/api/moments/notices/' + reminder.id,
-      undefined, bobCookie);
-    const afterNoticeDelete = await call(
-      server.base,
-      'GET',
-      '/api/moments/notices',
-      undefined,
-      bobCookie
-    );
-    assert.ok(!(afterNoticeDelete.data.items || [])
-      .some((row) => row.id === reminder.id));
-
-    const ownerNotices = await call(
-      server.base,
-      'GET',
-      '/api/moments/notices',
-      undefined,
-      cookie
-    );
-    assert.ok((ownerNotices.data.items || []).length >= 2);
-    await call(server.base, 'POST', '/api/moments/notices/clear',
-      {}, cookie);
-    const ownerCleared = await call(
-      server.base,
-      'GET',
-      '/api/moments/notices',
-      undefined,
-      cookie
-    );
-    assert.strictEqual((ownerCleared.data.items || []).length, 0);
-
     await call(server.base, 'DELETE', '/api/moments/' + momentId, undefined, cookie);
     assert.strictEqual(
       fs.readFileSync(path.join(dataDir, 'moments-log.jsonl'), 'utf8').trim(),
