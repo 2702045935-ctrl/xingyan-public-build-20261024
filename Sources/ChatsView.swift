@@ -487,16 +487,6 @@ struct ChatRow: View, Equatable {
         chat.type == "group" || (chat.memberCount ?? 0) > 2
     }
 
-    private var groupHasOnlineMember: Bool {
-        guard isGroupAvatar else { return false }
-        if let online = chat.onlineMemberIds {
-            return !online.isEmpty
-        }
-        return (chat.memberIds ?? []).contains { id in
-            id != app.me?.id && app.contact(for: id)?.online == true
-        }
-    }
-
     private func loadPeerIfNeeded() async {
         guard let peerId, !peerId.isEmpty,
               app.contact(for: peerId) == nil else { return }
@@ -1117,9 +1107,10 @@ struct ChatRow: View, Equatable {
             }
 
             .overlay(alignment: .bottomTrailing) {
-                if groupHasOnlineMember {
+                if !isGroupAvatar, peer?.online == true {
                     XingyanPresenceDot()
-                } else if let icon = chat.moodIcon, !icon.isEmpty {
+                } else if !isGroupAvatar,
+                          let icon = chat.moodIcon, !icon.isEmpty {
                     Text(icon)
                         .font(pfStyled(size: 9))
                         .frame(width: 17, height: 17)
@@ -3315,12 +3306,6 @@ struct ChatsView: View {
                 ? (peer?.name ?? "会话")
                 : rawTitle)
         let isGroup = chat.type == "group" || (chat.memberCount ?? 0) > 2
-        let groupHasOnline = isGroup && (
-            (chat.onlineMemberIds?.isEmpty == false)
-            || (chat.memberIds ?? []).contains { id in
-                id != app.me?.id && app.contact(for: id)?.online == true
-            }
-        )
         let musicItem = nativeMusicPresenceItem(
             for: chat,
             isGroup: isGroup,
@@ -3332,17 +3317,9 @@ struct ChatsView: View {
         } ?? ""
         let rawAvatar = (chat.avatar ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let displayAvatar = rawAvatar.isEmpty ? (peer?.avatarPath ?? "") : rawAvatar
-        let mosaic = isGroup && (rawAvatar.isEmpty || rawAvatar.contains("/uploads/group-"))
-        let avatarPaths: [String]
-        if mosaic {
-            avatarPaths = Array((chat.memberIds ?? []).prefix(
-                GroupMosaicGeometry.previewMemberLimit
-            )).map { id in
-                app.contact(for: id)?.avatarPath ?? ""
-            }
-        } else {
-            avatarPaths = [displayAvatar]
-        }
+        let usesDefaultGroupAvatar = isGroup
+            && (rawAvatar.isEmpty || rawAvatar.contains("/uploads/group-"))
+        let avatarPaths = usesDefaultGroupAvatar ? [] : [displayAvatar]
 
         let draft = normalizedConversationLine(ChatDraftStore.shared.text(for: chat.id))
         let rawPreview = normalizedConversationLine(chat.lastMessage?.preview ?? "")
@@ -3459,15 +3436,11 @@ struct ChatsView: View {
             badgeRing: rowBg,
             chatId: chat.id,
             avatarPaths: avatarPaths,
-            groupMemberIds: Array((chat.memberIds ?? []).prefix(
-                GroupMosaicGeometry.previewMemberLimit
-            )),
-            groupPreviewTotal: mosaic
-                ? max(chat.memberIds?.count ?? 0, chat.memberCount ?? 0)
-                : 1,
-            avatarIsGroup: mosaic,
+            groupMemberIds: [],
+            groupPreviewTotal: 1,
+            avatarIsGroup: isGroup,
             showsGroupSenderPrefix: showsGroupSenderPrefix,
-            showOnline: !isGroup && peer?.online == true || groupHasOnline,
+            showOnline: !isGroup && peer?.online == true,
             musicListening: musicListening,
             moodIcon: chat.moodIcon ?? "",
             unread: chat.unreadCount,

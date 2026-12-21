@@ -89,13 +89,13 @@ require(
     and "private func inlineAvatarData" in (
         ROOT / "Sources" / "NativeChatRowCell.swift"
     ).read_text(encoding="utf-8")
-    and "API.shared.chatMembersPage(" in (
+    and "let shown = Array(paths.prefix(1))" in (
         ROOT / "Sources" / "NativeChatRowCell.swift"
     ).read_text(encoding="utf-8")
-    and "let limit = GroupMosaicGeometry.previewMemberLimit" in (
+    and "memberCount = 1" in (
         ROOT / "Sources" / "NativeChatRowCell.swift"
     ).read_text(encoding="utf-8"),
-    "member, group and conversation stress rows must load unique inline avatars",
+    "stress rows must load one custom inline avatar or the neutral default group avatar",
 )
 require(
     'environment["XINGYAN_STRESS_GROUPS"].flatMap(Int.init)' in CONFIG

@@ -34,23 +34,23 @@ require(
     "member-count copy is only valid when a group has no last message at all",
 )
 require(
-    "static let previewMemberLimit = 4" in CORE
-    and "GroupMosaicGeometry.previewCount(memberIds.count)" in CORE
-    and "case 2:" in CORE
-    and "case 3:" in CORE
-    and "width: half, height: 1" in CORE
-    and "width: 1, height: half" in CORE
-    and "CGRect(x: half, y: half, width: half, height: half)" in CORE
-    and "usesDiagonalOverlap" not in CORE,
-    "the shared WhatsApp-style mosaic must use at most four clean tiles",
+    "struct GroupAvatarMosaic: View" in CORE
+    and 'fallbackIcon: "person.3.fill"' in CORE
+    and "fetchedMembers" not in CORE
+    and "memberIds.prefix" not in CORE[
+        CORE.index("struct GroupAvatarMosaic: View"):
+        CORE.index("struct QQAvatarFrame: View", CORE.index("struct GroupAvatarMosaic: View"))
+    ],
+    "the shared group avatar must follow WhatsApp's single default icon",
 )
 require(
-    CHATS.count("GroupMosaicGeometry.previewMemberLimit") >= 2
-    and "groupPreviewTotal: mosaic" in CHATS
-    and "(0..<GroupMosaicGeometry.previewMemberLimit).map" in NATIVE
-    and "memberCount > GroupMosaicGeometry.previewMemberLimit" in NATIVE
-    and "GroupMosaicGeometry.overflowText(for: memberCount)" in NATIVE,
-    "conversation rows must pass nine preview members and render overflow",
+    "let usesDefaultGroupAvatar = isGroup" in CHATS
+    and "let avatarPaths = usesDefaultGroupAvatar ? [] : [displayAvatar]" in CHATS
+    and "groupPreviewTotal: 1" in CHATS
+    and "avatarIsGroup: isGroup" in CHATS
+    and "let shown = Array(paths.prefix(1))" in NATIVE
+    and "memberCount = 1" in NATIVE,
+    "conversation rows must render one custom group icon or the neutral default group icon",
 )
 require(
     "groupMemberCount" not in NATIVE
@@ -100,9 +100,9 @@ require(
     "both light and dark while member counts remain the empty fallback",
 )
 require(
-    'avatarPath.contains("/uploads/group-")' in GROUP_INFO
+    '"/uploads/group-"' in GROUP_INFO
     and 'avatarPath.contains("/uploads/group-")' in MORE_PAGES,
-    "generated group-avatar placeholders must stay on the member mosaic fallback",
+    "legacy generated group-avatar paths must stay on the neutral default fallback",
 )
 group_items = GROUP_INFO[
     GROUP_INFO.index("private var groupInfoNativeItems"):
@@ -124,7 +124,7 @@ require(
     "private var usesGeneratedGroupAvatar: Bool" in MORE_PAGES_2
     and "let avatarShape = group" in MORE_PAGES_2
     and "private func inviteActionRow(" in MORE_PAGES_2,
-    "group invite must show the real or mosaic group avatar in both the header "
+    "group invite must show the real or default group avatar in both the header "
     "and QR centre and use a restrained system action list",
 )
 require(

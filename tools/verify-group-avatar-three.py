@@ -6,35 +6,42 @@ ROOT = Path(__file__).resolve().parents[1]
 NATIVE = (ROOT / "Sources" / "NativeChatRowCell.swift").read_text(encoding="utf-8")
 PROFILE = (ROOT / "Sources" / "Profile.swift").read_text(encoding="utf-8")
 MOSAIC = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
+SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
 
 
 def require(condition: bool, message: str) -> None:
     if not condition:
-        raise SystemExit("three-member group avatar verification failed: " + message)
+        raise SystemExit("WhatsApp group avatar verification failed: " + message)
 
 
+mosaic = MOSAIC[
+    MOSAIC.index("struct GroupAvatarMosaic: View"):
+    MOSAIC.index("struct QQAvatarFrame: View", MOSAIC.index("struct GroupAvatarMosaic: View"))
+]
 require(
-    "GroupMosaicGeometry.usesDiagonalOverlap(count) ? 1 : 0" not in NATIVE
-    and "tileViews.forEach {" in NATIVE
-    and "imageView.layer.borderWidth = 0" in NATIVE
-    and "layer.borderColor = tileBorder.cgColor" in NATIVE,
-    "native group avatars must use clean borderless WhatsApp-style tiles",
+    "struct GroupAvatarMosaic: View" in MOSAIC
+    and 'fallbackIcon: "person.3.fill"' in mosaic
+    and "fetchedMembers" not in mosaic
+    and "RemoteImage(" not in mosaic
+    and "memberIds.prefix" not in mosaic
+    and "ZStack(alignment: .topLeading)" not in mosaic,
+    "groups without a custom icon must use WhatsApp's single default group avatar",
 )
 require(
-    "} else if users.count == 2 || users.count == 3 {" in PROFILE
-    and "GroupMosaicGeometry.frames(" in PROFILE
+    "private struct GroupCreationAvatar: View" in PROFILE
+    and "var image: UIImage? = nil" in PROFILE
+    and 'fallbackIcon: "person.3.fill"' in PROFILE
+    and "GroupCreationAvatar(\n                                size: 112" in PROFILE
+    and "GroupMosaicGeometry.frames(" not in PROFILE
     and "Color.dyn(0xE2E2E7, 0x222528)" not in PROFILE,
-    "group creation preview must match the clean two/three-tile design",
+    "group creation must show one editable group icon or the neutral default group avatar",
 )
 require(
-    "static let previewMemberLimit = 4" in MOSAIC
-    and "usesDiagonalOverlap" not in MOSAIC
-    and "diagonalFrames" not in MOSAIC
-    and "CGRect(x: 0, y: 0, width: half, height: 1)" in MOSAIC
-    and "CGRect(x: 0, y: 0, width: 1, height: half)" in MOSAIC
-    and "CGRect(x: half, y: half, width: half, height: half)" in MOSAIC,
-    "shared WhatsApp-style mosaic must use clean equal grids without "
-    "diagonal overlap",
+    "let shown = Array(paths.prefix(1))" in NATIVE
+    and "memberCount = 1" in NATIVE
+    and "NativeGroupAvatarCache.shared.paths(" not in NATIVE
+    and "memberIds.prefix(" not in NATIVE[NATIVE.index("final class NativeChatAvatarView"):],
+    "native conversation avatars must render one custom icon or one default group icon",
 )
 require(
     "struct AvatarSphereFinish: View" in MOSAIC
@@ -49,9 +56,22 @@ require(
     and "sphereOverlay" not in NATIVE
     and "tileContainer.layer.borderWidth = 0" in NATIVE
     and "layer.shadowOpacity = 0" in NATIVE
-    and "Color.dyn(0xD1D7DB, 0x3B4A54)" in MOSAIC,
-    "conversation group avatars must use flat WhatsApp mosaic tiles without "
-    "spherical gloss, rim light, border or shadow",
+    and "Color.dyn(0xD1D7DB, 0x3B4A54)" in MOSAIC
+    and 'fallbackIcon: "person.3.fill"' in mosaic,
+    "default group avatars must stay flat and neutral like WhatsApp",
+)
+server_builder = SERVER[
+    SERVER.index("function buildGroupAvatar(chat)"):
+    SERVER.index("function refreshGroupAvatar(chat)")
+]
+require(
+    "function visibleChatAvatar(chat)" in SERVER
+    and "chat.avatar = ''" in server_builder
+    and "ffmpegExe()" not in server_builder
+    and "-filter_complex" not in server_builder
+    and "if (body.avatar !== undefined)" in SERVER
+    and "avatar: visibleChatAvatar(chat)" in SERVER,
+    "the server must stop generating member mosaics and expose only a single group icon",
 )
 
-print("group-avatar-three: passed")
+print("whatsapp-group-avatar: passed")

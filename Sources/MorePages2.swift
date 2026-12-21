@@ -168,7 +168,9 @@ struct GroupQRView: View {
                         size: 62,
                         radius: 31,
                         circle: chat.type == "group",
-                        group: chat.type == "group"
+                        group: chat.type == "group",
+                        fallbackIcon: chat.type == "group"
+                            ? "person.3.fill" : "person.fill"
                     )
                 }
 
@@ -462,7 +464,9 @@ struct QRCanvas: View {
                                 size: side,
                                 radius: side * 0.16,
                                 circle: group,
-                                group: group
+                                group: group,
+                                fallbackIcon: group
+                                    ? "person.3.fill" : "person.fill"
                             )
                         }
                     }

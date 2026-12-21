@@ -1065,7 +1065,11 @@ private struct PinPayload: Decodable {
     var forced: Bool?
     var pinRevision: Int?
 }
-private struct ChatInfoPayload: Decodable { var name: String?; var announce: String? }
+private struct ChatInfoPayload: Decodable {
+    var name: String?
+    var announce: String?
+    var avatar: String?
+}
 private struct MutePayload: Decodable { var muted: Bool? }
 private struct GroupActionPayload: Decodable { var memberCount: Int?; var left: Bool?; var dismissed: Bool? }
 private struct SearchPayload: Decodable {
@@ -5845,10 +5849,20 @@ private struct StarredPayload: Decodable {
     }
 
     @discardableResult
-    func updateChatInfo(chatId: String, name: String, announce: String) async -> String? {
+    func updateChatInfo(
+        chatId: String,
+        name: String? = nil,
+        announce: String? = nil,
+        avatar: String? = nil
+    ) async -> String? {
+        var body: [String: Any] = [:]
+        if let name { body["name"] = name }
+        if let announce { body["announce"] = announce }
+        if let avatar { body["avatar"] = avatar }
+        guard !body.isEmpty else { return nil }
         do {
             let _: ChatInfoPayload = try await patch("/api/chats/\(chatId)/info",
-                                                     ["name": name, "announce": announce], as: ChatInfoPayload.self)
+                                                     body, as: ChatInfoPayload.self)
             return nil
         } catch { return (error as? APIError)?.errorDescription ?? "保存失败" }
     }
@@ -6330,11 +6344,16 @@ private struct StarredPayload: Decodable {
     }
 
     func createGroup(name: String, memberIds: [String],
+                     avatar: String = "",
                      requestId: String = UUID().uuidString) async throws -> Chat? {
+        var body: [String: Any] = [
+            "name": name,
+            "memberIds": memberIds,
+            "requestId": requestId
+        ]
+        if !avatar.isEmpty { body["avatar"] = avatar }
         let payload: ChatPayload = try await post("/api/chats/group",
-                                                  ["name": name,
-                                                   "memberIds": memberIds,
-                                                   "requestId": requestId],
+                                                  body,
                                                   as: ChatPayload.self)
         return payload.chat
     }

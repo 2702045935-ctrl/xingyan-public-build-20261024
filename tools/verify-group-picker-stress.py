@@ -18,7 +18,9 @@ require(
     and "picked = Set(selected.map(\\.id))" in PROFILE
     and "private var selectedContacts: [User]" in PROFILE
     and "private var selectedPeopleStrip: some View" in PROFILE
-    and "GroupCreationAvatar(users: selectedContacts" in PROFILE
+    and "GroupCreationAvatar(" in PROFILE
+    and "image: groupIconImage" in PROFILE
+    and "NativeAvatarPicker" in PROFILE
     and "private enum GroupPickerStressFixture" in PROFILE
     and "Alexandria Montgomery-Wellington" in PROFILE
     and "عبد الرحمن محمد الطويل" in PROFILE

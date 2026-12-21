@@ -2240,8 +2240,8 @@ enum GroupMosaicGeometry {
 
 }
 
-/// 星群式群头像：没有单独上传群头像时，用前九个成员组成自适应拼图。
-/// 群成员信息优先取本地通讯录；本地不全时只对可见会话补拉一次。
+/// WhatsApp 规则：群没有管理员设置的群图标时，显示统一的默认群像，
+/// 不再用成员头像自动拼图。
 struct GroupAvatarMosaic: View {
     let chatId: String
     let memberIds: [String]
@@ -2249,154 +2249,15 @@ struct GroupAvatarMosaic: View {
     var radius: CGFloat = 6
     var sphereIntensity: CGFloat = 1
 
-    @EnvironmentObject private var app: AppState
-    @State private var fetchedMembers: [User] = []
-    @State private var loaded = false
-    @State private var loadedMemberKey = ""
-
-    private var shownCount: Int {
-        GroupMosaicGeometry.previewCount(memberIds.count)
-    }
-
-    private var slots: [User?] {
-        memberIds.prefix(shownCount).map { id in
-            // AppState.contact(for:) uses the maintained ID index, so large
-            // address books no longer rebuild a full dictionary for every row.
-            app.contact(for: id)
-                ?? fetchedMembers.first(where: { $0.id == id })
-        }
-    }
-
-    private var shape: AnyShape {
-        AnyShape(Circle())
-    }
-
     var body: some View {
-        Group {
-            if memberIds.isEmpty {
-                Avatar(path: "", size: size, radius: radius, group: true)
-            } else {
-                ZStack(alignment: .topLeading) {
-                    ForEach(Array(slots.enumerated()), id: \.offset) { index, user in
-                        let box = tileBox(index: index, count: shownCount)
-                        let corner = tileCornerRadius(
-                            width: box.width,
-                            height: box.height,
-                            count: shownCount
-                        )
-                        tile(user,
-                             index: index,
-                             count: shownCount)
-                            .frame(width: box.width, height: box.height)
-                            .clipShape(RoundedRectangle(
-                                cornerRadius: corner,
-                                style: .continuous
-                            ))
-                            .position(x: box.midX, y: box.midY)
-                    }
-                }
-            }
-        }
-        .frame(width: size, height: size)
-        .background(Color.dyn(0xD1D7DB, 0x3B4A54))
-        .clipShape(shape)
-        .task(id: memberIds) {
-            await refreshMembers()
-        }
-    }
-
-    private func refreshMembers(force: Bool = false) async {
-        guard !memberIds.isEmpty else { return }
-        let memberKey = memberIds.joined(separator: ",")
-        if loaded && !force && loadedMemberKey == memberKey { return }
-        loaded = true
-        loadedMemberKey = memberKey
-        if !force {
-            guard memberIds.contains(where: { app.contact(for: $0) == nil }) else { return }
-        }
-        let previewIds = Set(memberIds.prefix(shownCount))
-        if let result = try? await API.shared.chatMembersPage(
-            chatId: chatId,
-            limit: shownCount,
-            cursor: 0
-        ) {
-            fetchedMembers = result.members.filter { previewIds.contains($0.id) }
-        }
-    }
-
-    private func upsertMember(_ user: User) {
-        if let index = fetchedMembers.firstIndex(where: { $0.id == user.id }) {
-            fetchedMembers[index] = user
-        } else {
-            fetchedMembers.append(user)
-        }
-    }
-
-    private var gap: CGFloat {
-        GroupMosaicGeometry.tileGap(for: size)
-    }
-
-    private func tileBox(index: Int, count: Int)
-        -> (x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat,
-            midX: CGFloat, midY: CGFloat) {
-        let boxes = GroupMosaicGeometry.frames(
-            in: CGRect(x: 0, y: 0, width: size, height: size),
-            count: count,
-            gap: gap
+        Avatar(
+            path: "",
+            size: size,
+            radius: radius,
+            circle: true,
+            group: true,
+            fallbackIcon: "person.3.fill"
         )
-        let box = boxes[min(max(0, index), boxes.count - 1)]
-        let x = box.minX
-        let y = box.minY
-        let width = box.width
-        let height = box.height
-        return (x, y, width, height, x + width / 2, y + height / 2)
-    }
-
-    private func tileCornerRadius(width: CGFloat,
-                                  height: CGFloat,
-                                  count: Int) -> CGFloat {
-        GroupMosaicGeometry.tileCornerRadius(
-            for: CGRect(x: 0, y: 0, width: width, height: height),
-            avatarSide: size,
-            count: count
-        )
-    }
-
-    @ViewBuilder
-    private func tile(_ user: User?, index: Int, count: Int) -> some View {
-        if memberIds.count > GroupMosaicGeometry.previewMemberLimit,
-           index == GroupMosaicGeometry.previewMemberLimit - 1 {
-            Text(GroupMosaicGeometry.overflowText(for: memberIds.count))
-                .font(pfStyled(
-                    size: GroupMosaicGeometry.overflowFontSize(for: size),
-                    weight: .semibold
-                ))
-                .foregroundColor(Color.dyn(0xFFFFFF, 0xAEBAC1))
-                .lineLimit(1)
-                .minimumScaleFactor(0.55)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color.dyn(0xD1D7DB, 0x3B4A54))
-        } else if let path = user?.avatarPath, !path.isEmpty {
-            RemoteImage(path: path, icon: "person.fill")
-                .aspectRatio(contentMode: .fill)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .clipped()
-        } else {
-            ZStack {
-                Color.dyn(0xD1D7DB, 0x3B4A54)
-                Image(systemName: "person.fill")
-                    .font(.system(size: tileIconSize(index: index, count: count),
-                                  weight: .regular))
-                    .foregroundColor(Color.dyn(0xFFFFFF, 0xAEBAC1))
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-    }
-
-    private func tileIconSize(index: Int, count: Int) -> CGFloat {
-        if count == 2 { return size * 0.20 }
-        if count == 3 || count == 4 { return size * 0.20 }
-        return size * 0.13
     }
 }
 

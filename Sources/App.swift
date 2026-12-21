@@ -3368,6 +3368,20 @@ final class AppState: ObservableObject {
         }
     }
 
+    func applyGroupAvatarLocally(chatId: String, avatar: String) {
+        invalidateChatSnapshots()
+        guard let index = chats.firstIndex(where: { $0.id == chatId }) else {
+            return
+        }
+        let value = avatar.trimmingCharacters(in: .whitespacesAndNewlines)
+        chats[index].avatar = value
+        if var cached = optimisticChats[chatId] {
+            cached.avatar = value
+            optimisticChats[chatId] = cached
+        }
+        persistCurrentChatList()
+    }
+
     func recordChatAnnouncementLocally(chatId: String,
                                        announcement: ChatAnnouncement) {
         let text = announcement.text.trimmingCharacters(

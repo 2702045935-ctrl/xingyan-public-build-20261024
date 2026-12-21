@@ -3254,6 +3254,7 @@ struct ChatDetailView: View {
                        size: ChatChromeMetrics.headerAvatar,
                        radius: ChatChromeMetrics.headerAvatar / 2,
                        circle: true, group: isGroup,
+                       fallbackIcon: isGroup ? "person.3.fill" : "person.fill",
                        fallbackName: liveChat.title ?? "")
             }
         }

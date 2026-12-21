@@ -541,13 +541,6 @@ function hexColor(value) {
 function uid(prefix) { return prefix + '_' + crypto.randomBytes(8).toString('hex'); }
 function now() { return new Date().toISOString(); }
 
-/* ------------------------------------------------------------------
-   群头像：和微信一样，把成员头像拼成九宫格（1-4 人 2×2，5-9 人 3×3）
-   用服务器上的 ffmpeg 直接合成一张正方形 PNG，存进 /uploads，
-   这样 App、网页版、后台看到的都是同一张（客户端一行代码都不用改）。
-   ------------------------------------------------------------------ */
-const GROUP_TILE = 128;          // 单格边长（3×3 出图 384×384）
-
 /* 共享实时位置：活跃会话（内存里的，2 小时过期） */
 const liveLocations = new Map();
 const LIVE_LOCATION_TTL = 2 * 60 * 60 * 1000;
@@ -1256,7 +1249,7 @@ function cleanOrphanUploads() {
 function ffmpegExe() {
   if (process.env.FFMPEG_PATH) return process.env.FFMPEG_PATH;
   /* 以前这里写死了 Windows 的绝对路径 —— 部署到 Linux 云服务器上就找不到 ffmpeg，
-     群头像九宫格一直拼不出来（这也是「群头像不显示」的根因）。按系统挑路径。 */
+     ffmpeg 路径仍供聊天图片 / 视频缩略图使用。按系统挑路径。 */
   if (process.platform === 'win32') return 'C:/Users/Administrator/ffmpeg/bin/ffmpeg.exe';
   return '/usr/bin/ffmpeg';
 }
@@ -1299,98 +1292,33 @@ function videoCanSkipServerShrink(file, size) {
   }
 }
 
-/** 头像字段 → ffmpeg 能读的输入：/uploads 本地文件、data:URL 落成临时文件、http 网址原样 */
-function avatarInputFile(avatar) {
-  const a = String(avatar || '').trim();
-  if (!a) return '';
-  const m = /^\/uploads\/([A-Za-z0-9._-]+)/.exec(a);
-  if (m) {
-    const p = path.join(UPLOAD_DIR, m[1]);
-    try { return fs.existsSync(p) ? p : ''; } catch (e) { return ''; }
-  }
-  if (/^https?:\/\//i.test(a)) return a;
-  if (/^data:image\//i.test(a)) {
-    const mm = /^data:image\/([a-zA-Z0-9.+-]+);base64,([\s\S]*)$/.exec(a);
-    if (!mm) return '';
-    try {
-      const ext = mm[1].toLowerCase().replace('jpeg', 'jpg').replace(/[^a-z0-9]/g, '') || 'png';
-      const file = path.join(os.tmpdir(), 'chris_av_' + crypto.randomBytes(6).toString('hex') + '.' + ext);
-      fs.writeFileSync(file, Buffer.from(mm[2], 'base64'));
-      return file;
-    } catch (e) { return ''; }
-  }
-  return '';
-}
-
-/** 把前 9 个成员的头像拼成九宫格写回 chat.avatar；没人有头像就返回 false */
+/** WhatsApp 规则：群头像只能是管理员设置的一张整图。
+    这里只清理历史自动拼图，不再生成或重拼成员头像。 */
 function buildGroupAvatar(chat) {
   if (!chat || chat.type !== 'group') return false;
-  /* 顺序要跟「群聊信息页」的成员格子完全一致：群主排第一，其余按成员顺序 */
-  const ids = fullGroupMemberIds(chat).slice();
-  const ownerFirst = chat.ownerId && ids.includes(chat.ownerId)
-    ? [chat.ownerId].concat(ids.filter((id) => id !== chat.ownerId))
-    : ids;
-  const members = ownerFirst.map((id) => findUser(id)).filter(Boolean).slice(0, 9);
-  if (!members.length) return false;
-  const cols = members.length <= 4 ? 2 : 3;
-  const size = cols * GROUP_TILE;
-  const args = ['-y', '-loglevel', 'error'];
-  const chain = [];
-  chain.push('color=c=black@0.0:s=' + size + 'x' + size + ',format=rgba[bg]');
-  let last = 'bg';
-  /* 成员头像在上传目录里是**加密落盘**的，ffmpeg 直接读会是乱码 ——
-     先解到临时明文文件再喂给它（不这么解，群头像永远拼不出来）。 */
-  const temps = [];
-  members.forEach((u, i) => {
-    let file = avatarInputFile(u.avatar);
-    if (file && path.dirname(file) === UPLOAD_DIR) {
-      try {
-        const tmp = uploadTempPlain(path.basename(file));
-        temps.push(tmp);
-        file = tmp;
-      } catch (err) { file = ''; }
-    } else if (file && path.dirname(file) === os.tmpdir()) {
-      temps.push(file);
-    }
-    /* 没设头像的成员给一块浅灰砖（相当于微信的默认头像），格子不会缺一块 */
-    if (file) args.push('-i', file);
-    else args.push('-f', 'lavfi', '-i', 'color=c=0xE6E6EA:s=' + GROUP_TILE + 'x' + GROUP_TILE);
-    const x = (i % cols) * GROUP_TILE;
-    const y = Math.floor(i / cols) * GROUP_TILE;
-    chain.push('[' + i + ':v]scale=' + GROUP_TILE + ':' + GROUP_TILE
-      + ':force_original_aspect_ratio=increase,crop=' + GROUP_TILE + ':' + GROUP_TILE + ',setsar=1[v' + i + ']');
-    chain.push('[' + last + '][v' + i + ']overlay=' + x + ':' + y + '[o' + i + ']');
-    last = 'o' + i;
-  });
-  const name = 'group-' + chat.id.replace(/[^A-Za-z0-9._-]/g, '') + '.png';
-  const outTmp = path.join(os.tmpdir(), 'chris-' + crypto.randomBytes(6).toString('hex') + '-group.png');
-  const run = spawnSync(ffmpegExe(), args.concat([
-    '-filter_complex', chain.join(';'),
-    '-map', '[' + last + ']',
-    '-frames:v', '1', '-pix_fmt', 'rgba', '-update', '1', outTmp
-  ]), { timeout: 30000 });
-  temps.forEach((t) => { try { fs.unlinkSync(t); } catch (err) { } });
-  if (run.status !== 0 || !fs.existsSync(outTmp)) return false;
-  try {
-    fs.writeFileSync(path.join(UPLOAD_DIR, name), sealUploadBuffer(name, fs.readFileSync(outTmp)));
-  } catch (err) {
-    try { fs.unlinkSync(outTmp); } catch (err2) { }
-    return false;
-  }
-  try { fs.unlinkSync(outTmp); } catch (err) { }
-  chat.avatar = '/uploads/' + name;
-  chat.avatarAuto = true;
-  chat.avatarAt = now();
+  const legacyAuto = chat.avatarAuto
+    || /\/uploads\/group-/i.test(String(chat.avatar || ''));
+  if (!legacyAuto) return false;
+  chat.avatar = '';
+  chat.avatarAuto = false;
+  chat.avatarAt = '';
   return true;
 }
 
-/** 改完头像/群成员后重新拼一次群头像，并把新头像推给群成员 */
+function visibleChatAvatar(chat) {
+  if (!chat) return '';
+  if (chat.type === 'group'
+      && (chat.avatarAuto
+        || /\/uploads\/group-/i.test(String(chat.avatar || '')))) {
+    return '';
+  }
+  return chat.avatar || '';
+}
+
+/** 改完成员后只移除历史自动拼图；管理员设置的群图标保持不动。 */
 function refreshGroupAvatar(chat) {
   if (!chat || chat.type !== 'group') return false;
-  /* 群主自己上传过群头像就不动它 */
-  if (chat.avatar && !chat.avatarAuto) return false;
-  const ok = buildGroupAvatar(chat);
-  if (!ok) return false;
+  if (!buildGroupAvatar(chat)) return false;
   fullGroupMemberIds(chat).forEach((id) => {
     sendTo(id, { type: 'chat', action: 'updated', chat: chatSummary(chat, id) });
   });
@@ -9211,7 +9139,7 @@ function chatSummary(chat, forUserId, lastHint, summaryContext) {
     previewSrc = lastPreviewMessage(visible);
   }
   let title = chat.name;
-  let avatar = chat.avatar || '';
+  let avatar = visibleChatAvatar(chat);
   /* 会话列表里要能显示好友的「状态」小图标（微信就是这样：头像右下角挂一个 emoji） */
   let moodIcon = '';
   let moodText = '';
@@ -9406,6 +9334,7 @@ function fanoutGroupSummary(chat, userId, message, summaryContext,
     previewSender,
     lastSenderName,
     preview,
+    visibleChatAvatar(chat),
     stickerPreview,
     pinned ? 1 : 0,
     pinRevision,
@@ -9420,7 +9349,7 @@ function fanoutGroupSummary(chat, userId, message, summaryContext,
     type: chat.type,
     dismissed: !!chat.dismissed,
     title: chat.name,
-    avatar: chat.avatar || '',
+    avatar: visibleChatAvatar(chat),
     moodIcon: '',
     moodText: '',
     botRank: null,
@@ -26550,7 +26479,7 @@ async function handleApi(req, res, pathname, query) {
     // 改了资料：好友那边和自己在别的设备上都能立刻看到新头像 / 新名字
     friendIds(user.id).forEach((fid) => sendTo(fid, { type: 'profile', user: publicUser(user) }));
     sendTo(user.id, { type: 'profile', user: publicUser(user) });
-    /* 换了头像：把 TA 所在的群头像（九宫格）重拼一遍，否则群里还是旧头像 */
+    /* 换了个人头像只清理历史自动拼图，不再重拼群成员头像 */
     if (body.avatar !== undefined) {
       db.chats.filter((c) => c.type === 'group' && (c.memberIds || []).indexOf(user.id) >= 0)
         .forEach((c) => { if (refreshGroupAvatar(c)) { saveChats(); } });
@@ -27795,7 +27724,7 @@ async function handleApi(req, res, pathname, query) {
       createRequestId: requestId
     };
     db.chats.push(chat);
-    /* 没自带群头像就按成员头像拼一张九宫格（微信那种效果） */
+    /* 没自带群图标就保留 WhatsApp 式默认群像，不再自动拼成员头像 */
     if (!chat.avatar) buildGroupAvatar(chat);
     saveChats();
     members.forEach((id) => {
@@ -27846,7 +27775,7 @@ async function handleApi(req, res, pathname, query) {
     }
     if (created || joined) {
       chat.seq = nextMessageSeq(chat);
-      /* 群成员变了：重拼一次九宫格群头像（面对面建群也是一样） */
+      /* 群成员变化不再重拼群头像；管理员设置的群图标保持不动 */
       buildGroupAvatar(chat);
       const text = created ? '你创建了面对面群聊（数字 ' + code + '）'
         : (user.nickname + ' 通过面对面建群加入，数字 ' + code);
@@ -28624,8 +28553,7 @@ async function handleApi(req, res, pathname, query) {
     return;
   }
 
-  /* 群聊信息页：群成员资料 + 群主 + 建群时间
-     顺序和九宫格群头像一致（群主排第一），客户端照着画成员格子就行 */
+  /* 群聊信息页：群成员资料 + 群主 + 建群时间 */
   if (parts[0] === 'chats' && parts[2] === 'members' && method === 'GET') {
     const chat = db.chats.find((c) => c.id === parts[1]);
     if (!chat) return fail(res, 404, '会话不存在');
@@ -28659,7 +28587,7 @@ async function handleApi(req, res, pathname, query) {
     const nextCursor = cursor + page.length;
     ok(res, {
       name: chat.name || '',
-      avatar: chat.avatar || '',
+      avatar: visibleChatAvatar(chat),
       ownerId: ownerId,
       createdAt: chat.createdAt || '',
       memberCount: members.length,
@@ -28910,12 +28838,26 @@ async function handleApi(req, res, pathname, query) {
       chat.announce = str(body.announce, 500);
       changed = true;
     }
+    if (body.avatar !== undefined) {
+      const avatar = str(body.avatar, 300000);
+      if (avatar && !/^(?:\/uploads\/|https?:\/\/|data:image\/)/i.test(avatar)) {
+        return fail(res, 422, '群图标地址无效');
+      }
+      chat.avatar = avatar;
+      chat.avatarAuto = false;
+      chat.avatarAt = avatar ? now() : '';
+      changed = true;
+    }
     if (!changed) return fail(res, 422, '没有要修改的内容');
     saveChats();
     onlineMembersOfChat(chat).forEach((id) => sendTo(id, {
       type: 'chat', action: 'updated', chat: chatSummary(chat, id)
     }));
-    ok(res, { name: chat.name, announce: chat.announce || '' });
+    ok(res, {
+      name: chat.name,
+      announce: chat.announce || '',
+      avatar: visibleChatAvatar(chat)
+    });
     return;
   }
 
@@ -36186,7 +36128,7 @@ async function handleOps(req, res, parts, query) {
       memberIds: members, ownerId: owner.id, seq: 0, createdAt: now()
     };
     db.chats.push(chat);
-    buildGroupAvatar(chat);            // 九宫格群头像
+    buildGroupAvatar(chat);            // 清理历史自动拼图，保留默认群像
     chat.seq = 1;
     const others = members.slice(1).map((id) => (findUser(id) || {}).nickname || '').filter(Boolean);
     const sysMsg = {
@@ -36202,7 +36144,12 @@ async function handleOps(req, res, parts, query) {
     });
     audit(req, admin, '后台建群', chat.id, name + ' · ' + members.length + ' 人');
     ok(res, {
-      chat: { id: chat.id, name: chat.name, avatar: chat.avatar, memberCount: members.length }
+      chat: {
+        id: chat.id,
+        name: chat.name,
+        avatar: visibleChatAvatar(chat),
+        memberCount: members.length
+      }
     });
     return;
   }

@@ -267,33 +267,22 @@ struct InAppGroupNotificationHost: View {
 }
 
 private struct InAppLocalGroupAvatar: View {
-    @EnvironmentObject private var app: AppState
     @Environment(\.colorScheme) private var scheme
 
     let note: InAppGroupNotification
     let size: CGFloat
 
-    private var memberIds: [String] {
-        Array(note.memberIds.prefix(4))
-    }
-
-    private var usesGeneratedMosaic: Bool {
+    private var usesDefaultGroupAvatar: Bool {
         note.avatar.isEmpty || note.avatar.contains("/uploads/group-")
     }
 
     var body: some View {
-        Group {
-            if usesGeneratedMosaic, !memberIds.isEmpty {
-                mosaic
-            } else {
-                InAppLocalAvatarArt(
-                    path: usesGeneratedMosaic ? "" : note.avatar,
-                    size: size,
-                    fallbackName: note.groupName,
-                    group: true
-                )
-            }
-        }
+        InAppLocalAvatarArt(
+            path: usesDefaultGroupAvatar ? "" : note.avatar,
+            size: size,
+            fallbackName: note.groupName,
+            group: true
+        )
         .frame(width: size, height: size)
         .clipShape(Circle())
         .overlay {
@@ -306,67 +295,6 @@ private struct InAppLocalGroupAvatar: View {
                 )
                 .allowsHitTesting(false)
         }
-    }
-
-    @ViewBuilder
-    private var mosaic: some View {
-        let ids = memberIds
-        let gap: CGFloat = 1.15
-        if ids.count == 1 {
-            memberAvatar(ids[0], size: size)
-        } else if ids.count == 2 {
-            HStack(spacing: gap) {
-                memberAvatar(ids[0], size: size, width: (size - gap) / 2,
-                             height: size)
-                memberAvatar(ids[1], size: size, width: (size - gap) / 2,
-                             height: size)
-            }
-        } else if ids.count == 3 {
-            let largeWidth = (size - gap) * 0.56
-            let columnWidth = size - gap - largeWidth
-            let rowHeight = (size - gap) / 2
-            HStack(spacing: gap) {
-                memberAvatar(ids[0], size: size, width: largeWidth,
-                             height: size)
-                VStack(spacing: gap) {
-                    memberAvatar(ids[1], size: size, width: columnWidth,
-                                 height: rowHeight)
-                    memberAvatar(ids[2], size: size, width: columnWidth,
-                                 height: rowHeight)
-                }
-            }
-        } else {
-            let tile = (size - gap) / 2
-            VStack(spacing: gap) {
-                HStack(spacing: gap) {
-                    memberAvatar(ids[0], size: size, width: tile,
-                                 height: tile)
-                    memberAvatar(ids[1], size: size, width: tile,
-                                 height: tile)
-                }
-                HStack(spacing: gap) {
-                    memberAvatar(ids[2], size: size, width: tile,
-                                 height: tile)
-                    memberAvatar(ids[3], size: size, width: tile,
-                                 height: tile)
-                }
-            }
-        }
-    }
-
-    private func memberAvatar(_ id: String,
-                              size: CGFloat,
-                              width: CGFloat? = nil,
-                              height: CGFloat? = nil) -> some View {
-        let user = app.contact(for: id)
-        return InAppLocalAvatarArt(
-            path: user?.avatarPath ?? "",
-            size: size,
-            fallbackName: user?.name ?? "",
-            group: false
-        )
-        .frame(width: width ?? size, height: height ?? size)
-        .clipped()
     }
 }
 
@@ -433,7 +361,8 @@ private struct InAppLocalAvatarArt: View {
 
     private var placeholderColors: [Color] {
         if group {
-            return [Color(hex: 0x5BBE69), Color(hex: 0x238B52)]
+            let gray = Color.dyn(0xD1D7DB, 0x3B4A54)
+            return [gray, gray]
         }
         let palettes: [[Color]] = [
             [Color(hex: 0x6787B8), Color(hex: 0x3D5C8C)],
