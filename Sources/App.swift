@@ -152,6 +152,10 @@ final class AppState: ObservableObject {
     )?
     private var pendingAvatarSyncTask: Task<Void, Never>?
     private var pendingAvatarSyncRevision = 0
+    private var pendingOnboardingUserID: String =
+        UserDefaults.standard.string(forKey: "chris.pendingOnboarding.userId") ?? ""
+    private var pendingOnboardingSyncTask: Task<Void, Never>?
+    private var pendingOnboardingSyncRevision = 0
 
     @Published var lastAvatar: String = UserDefaults.standard.string(forKey: "chris.lastAvatar") ?? ""
     @Published var lastName: String = UserDefaults.standard.string(forKey: "chris.lastName") ?? ""
@@ -961,6 +965,9 @@ final class AppState: ObservableObject {
         case "friend", "presence", "profile":
             if ev.type == "friend", ev.action == "accepted", let user = ev.user {
                 applyFriendAccepted(user)
+                if let chat = ev.chat {
+                    ensureChatVisible(chat)
+                }
                 refreshTask?.cancel()
                 refreshTask = Task { [weak self] in
                     await self?.loadContacts()
@@ -1554,6 +1561,115 @@ final class AppState: ObservableObject {
         }
     }
 
+    /// Completes onboarding from the local avatar immediately. The upload and
+    /// server completion run behind the new home screen and survive relaunch
+    /// through the same pending-avatar store used by profile editing.
+    func finishNewUserOnboardingLocally(localAvatarPath path: String) {
+        guard !path.isEmpty, var updated = me, !updated.id.isEmpty else { return }
+        pendingAvatarSyncTask?.cancel()
+        pendingAvatarSyncTask = nil
+        pendingAvatarSyncRevision &+= 1
+        pendingAvatar = (updated.id, path)
+        let defaults = UserDefaults.standard
+        defaults.set(updated.id, forKey: "chris.pendingAvatar.userId")
+        defaults.set(path, forKey: "chris.pendingAvatar.path")
+
+        pendingOnboardingUserID = updated.id
+        defaults.set(updated.id, forKey: "chris.pendingOnboarding.userId")
+        updated.avatar = path
+        updated.needsOnboarding = false
+        updated.interests = updated.interests ?? []
+        me = updated
+        applyMyProfileFields(["avatar": path])
+        beginChatHydration(userId: updated.id)
+        let hydrationEpoch = accountEpoch
+        let epoch = accountEpoch
+        rememberLastUser()
+        Task { [weak self] in
+            guard let self else { return }
+            await self.loadContacts()
+            guard self.isCurrentAccount(epoch) else { return }
+            await self.loadChats()
+            guard self.isCurrentAccount(epoch) else { return }
+            await self.syncRecentMessages()
+            await self.syncDeviceChats()
+            self.settleChatHydration(epoch: hydrationEpoch)
+        }
+        schedulePendingOnboardingSync()
+    }
+
+    func schedulePendingOnboardingSync() {
+        guard pendingOnboardingSyncTask == nil,
+              !pendingOnboardingUserID.isEmpty,
+              let currentUserId = me?.id,
+              currentUserId == pendingOnboardingUserID,
+              let pending = pendingAvatar,
+              pending.userId == currentUserId,
+              pending.path.hasPrefix("local-avatar-") else { return }
+        let revision = pendingOnboardingSyncRevision
+        let epoch = accountEpoch
+        pendingOnboardingSyncTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            defer {
+                if self.pendingOnboardingSyncRevision == revision {
+                    self.pendingOnboardingSyncTask = nil
+                }
+            }
+            let retryDelays: [UInt64] = [1, 3, 8, 20, 60]
+            for attempt in 0...retryDelays.count {
+                guard !Task.isCancelled,
+                      self.isCurrentAccount(epoch),
+                      self.pendingOnboardingSyncRevision == revision,
+                      self.pendingOnboardingUserID == pending.userId,
+                      self.pendingAvatar?.path == pending.path else { return }
+                if await self.syncPendingOnboardingOnce(
+                    expectedPath: pending.path
+                ) {
+                    return
+                }
+                guard attempt < retryDelays.count else { return }
+                try? await Task.sleep(
+                    nanoseconds: retryDelays[attempt] * 1_000_000_000
+                )
+            }
+        }
+    }
+
+    @discardableResult
+    private func syncPendingOnboardingOnce(expectedPath: String) async -> Bool {
+        guard let myId = me?.id,
+              pendingOnboardingUserID == myId,
+              let pending = pendingAvatar,
+              pending.userId == myId,
+              pending.path == expectedPath,
+              let data = LocalStore.read(expectedPath)
+                ?? ImageStore.shared.diskRead(expectedPath),
+              let image = UIImage(data: data) else { return false }
+        do {
+            let url = try await API.shared.uploadAvatar(image)
+            await cacheUploadedImage(image, path: url)
+            guard pendingOnboardingUserID == myId,
+                  pendingAvatar?.path == expectedPath else { return true }
+            let updated = try await API.shared.completeOnboarding(
+                avatar: url,
+                interests: me?.interests ?? []
+            )
+            guard updated.id == myId,
+                  pendingOnboardingUserID == myId,
+                  pendingAvatar?.path == expectedPath else { return true }
+            pendingOnboardingUserID = ""
+            UserDefaults.standard.removeObject(
+                forKey: "chris.pendingOnboarding.userId"
+            )
+            confirmMyAvatar(url)
+            LocalStore.remove(expectedPath)
+            applyMyProfileUser(updated)
+            return true
+        } catch {
+            return false
+        }
+    }
+
     func login(phone: String, code: String, register: Bool = false) async throws {
         let user = try await API.shared.loginPhone(phone: phone, code: code, register: register)
         beginAccountTransition()
@@ -1764,6 +1880,7 @@ final class AppState: ObservableObject {
         SecurityAcademyNotifier.scheduleIfNeeded()
         await loadHomeDataParallel()
         schedulePendingMyAvatarSync()
+        schedulePendingOnboardingSync()
     }
 
     private func loadHomeDataParallel() async {
@@ -3774,6 +3891,12 @@ final class AppState: ObservableObject {
             ?? acceptedUser.worksCover
             ?? merged.worksCover
         merged.chatBackground = acceptedUser.chatBackground ?? merged.chatBackground
+        merged.interests = acceptedUser.interests ?? merged.interests
+        if pendingOnboardingUserID == acceptedUser.id {
+            merged.needsOnboarding = false
+        } else if let needsOnboarding = acceptedUser.needsOnboarding {
+            merged.needsOnboarding = needsOnboarding
+        }
         me = merged
         rememberLastUser()
         installMessageStressFixture(myId: merged.id)
@@ -3817,6 +3940,7 @@ final class AppState: ObservableObject {
         guard pendingAvatarSyncTask == nil,
               let pending = pendingAvatar,
               pending.userId == me?.id,
+              pendingOnboardingUserID != pending.userId,
               pending.path.hasPrefix("local-avatar-") else { return }
         let revision = pendingAvatarSyncRevision
         let epoch = accountEpoch
@@ -4799,6 +4923,7 @@ struct RootView: View {
                 if scenePhase == .active && app.me != nil {
                     await app.refreshUI()
                     app.schedulePendingMyAvatarSync()
+                    app.schedulePendingOnboardingSync()
                 }
             }
         }
@@ -4819,6 +4944,7 @@ struct RootView: View {
                     await app.refreshUI()
                     await app.refreshMyProfile()
                     app.schedulePendingMyAvatarSync()
+                    app.schedulePendingOnboardingSync()
                     await app.loadChats()
                     await app.loadContacts()
                     await app.refreshDotCounts()

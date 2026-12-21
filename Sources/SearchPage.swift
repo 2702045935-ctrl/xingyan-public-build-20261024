@@ -1998,7 +1998,8 @@ struct SearchPage: View {
                     path: account.avatar,
                     size: SearchResultMetrics.avatarSide,
                     radius: SearchResultMetrics.avatarSide / 2,
-                    circle: true
+                    circle: true,
+                    fallbackIcon: "megaphone.fill"
                 )
                 .overlay {
                     Circle().stroke(C.hairline.opacity(0.72),
@@ -2833,7 +2834,18 @@ struct SearchPage: View {
         Button {
             openOfficialSearchResult(account)
         } label: {
-            Label {
+            HStack(spacing: 12) {
+                Avatar(
+                    path: account.avatar,
+                    size: 40,
+                    radius: 20,
+                    circle: true,
+                    fallbackIcon: "megaphone.fill"
+                )
+                .overlay {
+                    Circle().stroke(C.hairline.opacity(0.72),
+                                    lineWidth: 0.6)
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(account.title)
                         .font(.body)
@@ -2844,9 +2856,7 @@ struct SearchPage: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
-            } icon: {
-                Image(systemName: "megaphone.fill")
-                    .foregroundStyle(OrbitTheme.jade)
+                Spacer(minLength: 0)
             }
         }
     }

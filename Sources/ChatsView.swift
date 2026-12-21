@@ -1228,6 +1228,7 @@ private struct NativeChatEntry: Identifiable, Equatable {
         case search
         case official
         case pay
+        case weather
         case chat
         case empty
         case bottom
@@ -1569,7 +1570,8 @@ struct ChatsView: View {
     private func chatSnapshot() -> ChatFilterSnapshot {
         let source = stableOfficialConversationRows(activeChatSource)
         let base = source.filter { c in
-            guard c.botRank != 0,
+            guard !isHiddenAssistantConversation(c),
+                  c.botRank != 0,
                   !c.id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             else { return false }
             if ((c.oaId ?? "").isEmpty == false || c.oaDigest == true),
@@ -1605,6 +1607,18 @@ struct ChatsView: View {
             $0.name.contains(keyword) || (($0.lastMessage?.preview ?? "").contains(keyword))
         }
         return ChatFilterSnapshot(list: shown, unreadCounts: counts)
+    }
+
+    private func isHiddenAssistantConversation(_ chat: Chat) -> Bool {
+        let bot = (chat.bot ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+        if bot == "ai" { return true }
+        guard chat.botRank != nil else { return false }
+        let title = (chat.title ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+        return title == "ai 助手" || title == "ai助手"
     }
 
     private func stableOfficialConversationRows(_ chats: [Chat]) -> [Chat] {
@@ -2650,9 +2664,10 @@ struct ChatsView: View {
     }
 
     private var sortedOfficialRowKeys: [String] {
-        let priority = ["digest": 2, "pay": 1]
+        let priority = ["digest": 3, "weather": 2, "pay": 1]
         var keys: [String] = []
         if officialAccounts.hasDigestAccounts { keys.append("digest") }
+        keys.append("weather")
         if officialAccounts.builtInVisible(.pay) { keys.append("pay") }
         return keys.sorted { lhs, rhs in
             let left = priority[lhs, default: 0]
@@ -3131,6 +3146,12 @@ struct ChatsView: View {
                     kind: .pay,
                     signature: "\(appearance)-\(payOfficialRowName)-\(payOfficialPreviewSignature)-\(payOfficialRowAvatar)-\(payOfficialConversationTime)-\(app.me?.ops == true)"
                 ))
+            case "weather":
+                entries.append(NativeChatEntry(
+                    id: "weather",
+                    kind: .weather,
+                    signature: "\(appearance)-\(weatherRowName)-\(weatherRowSubtitle)-\(weatherRowAvatar)-\(officialRowTime("weather"))-\(app.me?.ops == true)"
+                ))
             default:
                 break
             }
@@ -3241,6 +3262,8 @@ struct ChatsView: View {
             digestConversationRow
         case .pay:
             payOfficialConversationRow
+        case .weather:
+            weatherConversationRow
         case .chat:
             if let chat = entry.chat {
                 ChatRow(
@@ -3266,7 +3289,7 @@ struct ChatsView: View {
             return L.safeTop + chatsHeaderH + chatFilterOffset
         case .search:
             return chatsSearchH
-        case .official, .chat:
+        case .official, .weather, .chat:
             return ChatListVisual.rowHeight
         case .pay:
             return payOfficialConversationRowHeight

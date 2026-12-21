@@ -10,6 +10,10 @@ CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
 OFFICIAL = (ROOT / "Sources" / "OfficialAccounts.swift").read_text(
     encoding="utf-8"
 )
+SEARCH = (ROOT / "Sources" / "SearchPage.swift").read_text(encoding="utf-8")
+ACADEMY = (ROOT / "Sources" / "PlatformAcademy.swift").read_text(
+    encoding="utf-8"
+)
 MARK = (ROOT / "Sources" / "OfficialMark.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
@@ -91,10 +95,13 @@ require(
 )
 require(
     OFFICIAL.count('fallbackIcon: "megaphone.fill"') >= 6
+    and SEARCH.count('fallbackIcon: "megaphone.fill"') >= 2
+    and 'fallbackIcon: "megaphone.fill"' in ACADEMY
     and "var fallbackIcon = \"person.fill\"" in (
         ROOT / "Sources" / "Core.swift"
     ).read_text(encoding="utf-8"),
-    "official account avatars must retain a visible identity fallback",
+    "official account avatars must retain a visible identity fallback "
+    "across directory, search and announcement pages",
 )
 require(
     "officialAccounts.sync(list.map(OfficialAccountState.account))" in OFFICIAL,

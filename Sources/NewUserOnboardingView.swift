@@ -111,21 +111,24 @@ struct NewUserOnboardingView: View {
     }
 
     private var onboardingBackground: some View {
-        Color.dyn(0xF7F8FA, 0x111111).ignoresSafeArea()
+        Color(uiColor: .systemGroupedBackground).ignoresSafeArea()
     }
 
     private var heading: some View {
         HStack {
-            HStack(spacing: 7) {
+            HStack(spacing: 9) {
                 ZStack {
-                    Circle().fill(LinearGradient(
-                        colors: [onboardingGreen, onboardingGreenDeep],
-                        startPoint: .topLeading, endPoint: .bottomTrailing))
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .fill(Color(uiColor: .secondarySystemGroupedBackground))
                     Image(systemName: "bubble.left.and.bubble.right.fill")
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundColor(.white)
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundColor(onboardingGreen)
                 }
-                .frame(width: 28, height: 28)
+                .frame(width: 30, height: 30)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .stroke(C.hairline, lineWidth: 0.6)
+                }
                 Text((Lang.isEnglish || Lang.isRussian) ? "Star chat" : "星言")
                     .font(pfStyled(size: 16, weight: .semibold))
                     .foregroundColor(C.label)
@@ -135,10 +138,8 @@ struct NewUserOnboardingView: View {
                 ForEach(0..<2, id: \.self) { index in
                     Capsule()
                         .fill(index <= phase.step
-                              ? LinearGradient(colors: [onboardingGreen, onboardingGreenDeep],
-                                               startPoint: .leading, endPoint: .trailing)
-                              : LinearGradient(colors: [C.subLabel.opacity(0.18), C.subLabel.opacity(0.18)],
-                                               startPoint: .leading, endPoint: .trailing))
+                              ? Color(uiColor: .label)
+                              : Color(uiColor: .tertiaryLabel).opacity(0.32))
                         .frame(width: index == phase.step ? 28 : 12, height: 5)
                         .animation(.spring(response: 0.35, dampingFraction: 0.8), value: phase.step)
                 }
@@ -152,78 +153,96 @@ struct NewUserOnboardingView: View {
         ScrollView(showsIndicators: false) {
             VStack(spacing: 0) {
                 Text(Tr("完善个人资料"))
-                    .font(pfStyled(size: 30, weight: .bold))
+                    .font(pfStyled(size: 28, weight: .bold))
                     .foregroundColor(C.label)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
-                    .padding(.top, 44)
+                    .padding(.top, 38)
                 Text(Tr("设置一张清晰头像，方便联系人和群成员识别你。"))
-                    .font(pfStyled(size: 14.5))
+                    .font(pfStyled(size: 14))
                     .foregroundColor(C.subLabel)
-                    .lineSpacing(5)
+                    .lineSpacing(4)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
-                    .padding(.top, 12)
+                    .padding(.top, 9)
 
                 Button { showPicker = true } label: {
                     ZStack {
                         Circle()
-                            .fill(LinearGradient(
-                                colors: [onboardingGreen, onboardingGreenDeep],
-                                startPoint: .topLeading, endPoint: .bottomTrailing))
-                            .frame(width: 172, height: 172)
-                            .shadow(color: onboardingGreen.opacity(0.16), radius: 16, y: 8)
+                            .fill(Color(uiColor: .secondarySystemGroupedBackground))
+                            .frame(width: 174, height: 174)
+                            .overlay {
+                                Circle()
+                                    .stroke(C.hairline, lineWidth: 0.8)
+                            }
+                            .shadow(color: Color.black.opacity(0.045), radius: 14, y: 5)
 
                         if let avatar {
                             Image(uiImage: avatar)
                                 .resizable()
                                 .scaledToFill()
-                                .frame(width: 158, height: 158)
+                                .frame(width: 160, height: 160)
                                 .clipShape(Circle())
                         } else {
                             Circle()
-                                .fill(Color.dyn(0xFFFFFF, 0x232326))
-                                .frame(width: 158, height: 158)
-                            VStack(spacing: 10) {
-                                Image(systemName: "person.fill")
-                                    .font(.system(size: 48, weight: .light))
-                                    .foregroundColor(C.subLabel.opacity(0.62))
+                                .fill(Color(uiColor: .tertiarySystemGroupedBackground))
+                                .frame(width: 160, height: 160)
+                            VStack(spacing: 9) {
+                                Image(systemName: "person.crop.circle")
+                                    .font(.system(size: 50, weight: .regular))
+                                    .foregroundColor(C.subLabel.opacity(0.66))
                                 if phase.isUploading {
                                     ProgressView().tint(onboardingGreen)
                                 } else {
-                                    Label(Tr("选择头像"), systemImage: "camera.fill")
+                                    Text(Tr("选择头像"))
                                         .font(pfStyled(size: 13, weight: .medium))
                                         .foregroundColor(onboardingGreen)
                                 }
                             }
                         }
 
-                        if avatar != nil && !phase.isUploading {
-                            VStack {
-                                Spacer()
-                                HStack {
-                                    Spacer()
-                                    Image(systemName: "camera.fill")
-                                        .font(.system(size: 14, weight: .semibold))
-                                        .foregroundColor(.white)
-                                        .frame(width: 38, height: 38)
-                                        .background(Circle().fill(Color.black.opacity(0.58)))
-                                        .overlay(Circle().stroke(Color.white.opacity(0.7), lineWidth: 1))
-                                        .offset(x: -5, y: -5)
+                        if !phase.isUploading {
+                            Image(systemName: "camera.fill")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundColor(onboardingGreen)
+                                .frame(width: 42, height: 42)
+                                .background(
+                                    Circle()
+                                        .fill(Color(uiColor: .secondarySystemGroupedBackground))
+                                )
+                                .overlay {
+                                    Circle().stroke(C.hairline, lineWidth: 0.7)
                                 }
-                            }
-                            .frame(width: 172, height: 172)
+                                .shadow(color: Color.black.opacity(0.10), radius: 6, y: 2)
+                                .offset(x: 58, y: 58)
                         }
                     }
-                    .padding(.top, 48)
+                    .padding(.top, 36)
                 }
                 .buttonStyle(OnboardingPressStyle())
                 .disabled(phase.isUploading || phase.isSubmitting)
+                .accessibilityLabel(Tr("选择头像"))
 
-                Text(avatarStatusText)
-                    .font(pfStyled(size: 13.5, weight: .medium))
-                    .foregroundColor(phase.avatarPath.isEmpty ? C.subLabel : onboardingGreen)
-                    .padding(.top, 22)
+                HStack(spacing: 6) {
+                    Image(systemName: phase.avatarPath.isEmpty
+                          ? "photo.on.rectangle"
+                          : "checkmark.circle.fill")
+                        .font(.system(size: 12.5, weight: .semibold))
+                    Text(avatarStatusText)
+                        .font(pfStyled(size: 13, weight: .medium))
+                }
+                .foregroundColor(phase.avatarPath.isEmpty ? C.subLabel : onboardingGreen)
+                .padding(.horizontal, 12)
+                .frame(height: 34)
+                .background(
+                    Color(uiColor: .secondarySystemGroupedBackground),
+                    in: Capsule(style: .continuous)
+                )
+                .overlay {
+                    Capsule(style: .continuous)
+                        .stroke(C.hairline, lineWidth: 0.6)
+                }
+                .padding(.top, 15)
 
                 if !error.isEmpty {
                     Text(error)
@@ -233,12 +252,29 @@ struct NewUserOnboardingView: View {
                         .padding(.top, 12)
                 }
 
-                Text(Tr("建议使用本人照片或能代表你的头像\n之后可以在「我 → 个人资料」里更换"))
-                    .font(pfStyled(size: 12.5))
-                    .foregroundColor(C.subLabel.opacity(0.82))
-                    .multilineTextAlignment(.center)
-                    .lineSpacing(4)
-                    .padding(.top, 24)
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: "lock.shield")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundColor(C.subLabel)
+                        .frame(width: 20)
+                    Text(Tr("建议使用本人照片或能代表你的头像，之后可在「我 → 个人资料」里随时更换。"))
+                        .font(pfStyled(size: 12.5))
+                        .foregroundColor(C.subLabel)
+                        .lineSpacing(3.5)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                }
+                .padding(13)
+                .background(
+                    Color(uiColor: .secondarySystemGroupedBackground),
+                    in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+                )
+                .overlay {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .stroke(C.hairline.opacity(0.8), lineWidth: 0.6)
+                }
+                .padding(.top, 22)
+                .padding(.bottom, 12)
             }
         }
     }
@@ -246,33 +282,46 @@ struct NewUserOnboardingView: View {
     private var welcomeStep: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 0) {
+                ZStack {
+                    Circle()
+                        .fill(Color(uiColor: .secondarySystemGroupedBackground))
+                    Circle()
+                        .stroke(C.hairline, lineWidth: 0.7)
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 22, weight: .bold))
+                        .foregroundColor(onboardingGreen)
+                }
+                .frame(width: 58, height: 58)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 22)
+
                 Text(Tr("欢迎开始使用"))
-                    .font(pfStyled(size: 30, weight: .bold))
+                    .font(pfStyled(size: 28, weight: .bold))
                     .foregroundColor(C.label)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
-                    .padding(.top, 36)
+                    .padding(.top, 16)
                 Text(Tr("账号已经创建。下面是星言的主要功能，进入后可随时在「发现」和「我」中找到。"))
-                    .font(pfStyled(size: 14.5))
+                    .font(pfStyled(size: 14))
                     .foregroundColor(C.subLabel)
-                    .lineSpacing(5)
+                    .lineSpacing(4)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 11)
+                    .padding(.top, 9)
 
                 VStack(spacing: 10) {
                     ForEach(OnboardingFeature.all) { feature in
                         featureCard(feature)
                     }
                 }
-                .padding(.top, 26)
+                .padding(.top, 22)
 
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: "checkmark.shield.fill")
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.system(size: 15, weight: .semibold))
                         .foregroundColor(onboardingGreen)
-                        .padding(.top, 1)
+                        .padding(.top, 2)
                     Text(Tr("头像和资料之后可在「我 → 个人信息」中修改；登录设备与隐私权限在「我 → 设置」中管理。"))
                         .font(pfStyled(size: 12.5))
                         .foregroundColor(C.subLabel)
@@ -282,11 +331,11 @@ struct NewUserOnboardingView: View {
                 .padding(14)
                 .background(
                     RoundedRectangle(cornerRadius: 15, style: .continuous)
-                        .fill(onboardingGreen.opacity(0.06))
+                        .fill(Color(uiColor: .secondarySystemGroupedBackground))
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 15, style: .continuous)
-                        .stroke(onboardingGreen.opacity(0.16), lineWidth: 0.7)
+                        .stroke(C.hairline.opacity(0.82), lineWidth: 0.6)
                 )
                 .padding(.top, 18)
                 .padding(.bottom, 18)
@@ -297,12 +346,12 @@ struct NewUserOnboardingView: View {
     private func featureCard(_ feature: OnboardingFeature) -> some View {
         HStack(spacing: 13) {
             Image(systemName: feature.symbol)
-                .font(.system(size: 18, weight: .semibold))
+                .font(.system(size: 17, weight: .semibold))
                 .foregroundColor(onboardingGreen)
                 .frame(width: 42, height: 42)
                 .background(
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(onboardingGreen.opacity(0.10))
+                        .fill(Color(uiColor: .tertiarySystemGroupedBackground))
                 )
             VStack(alignment: .leading, spacing: 3) {
                 Text(Tr(feature.title))
@@ -316,12 +365,11 @@ struct NewUserOnboardingView: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 14)
-        .frame(minHeight: 72)
-        .background(Color.dyn(0xFFFFFF, 0x1E1E1E))
+        .frame(minHeight: 70)
+        .background(Color(uiColor: .secondarySystemGroupedBackground))
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
-            .stroke(C.hairline, lineWidth: 0.6))
-        .shadow(color: Color.black.opacity(0.035), radius: 8, y: 3)
+            .stroke(C.hairline.opacity(0.82), lineWidth: 0.6))
     }
 
     private var bottomAction: some View {
@@ -356,8 +404,8 @@ struct NewUserOnboardingView: View {
                               : [C.subLabel.opacity(0.28), C.subLabel.opacity(0.28)],
                         startPoint: .leading, endPoint: .trailing))
                 )
-                .shadow(color: canContinue ? onboardingGreen.opacity(0.18) : .clear,
-                        radius: 12, y: 5)
+                .shadow(color: canContinue ? onboardingGreen.opacity(0.12) : .clear,
+                        radius: 8, y: 3)
             }
             .buttonStyle(OnboardingPressStyle())
             .disabled(phase.isUploading || phase.isSubmitting)
@@ -388,11 +436,11 @@ struct NewUserOnboardingView: View {
     private var avatarStatusText: String {
         switch phase {
         case .uploading:
-            return Tr("头像正在上传，请稍候")
+            return Tr("头像已保存在本机，可以继续")
         case .avatarReady, .review, .submitting:
-            return Tr("头像已就绪，可以继续了")
+            return Tr("头像已在本机就绪，可以立即继续")
         case .needsAvatar, .completed:
-            return Tr("点击上传你的专属头像")
+            return Tr("点击选择你的头像")
         }
     }
 
@@ -430,27 +478,22 @@ struct NewUserOnboardingView: View {
         let generation = uploadGeneration
         phase = .uploading
         error = ""
-        Task {
-            do {
-                let path = try await API.shared.upload(image: image)
-                await MainActor.run {
-                    guard uploadGeneration == generation else { return }
-                    phase = .avatarReady(path)
-                }
-            } catch {
-                await MainActor.run {
-                    guard uploadGeneration == generation else { return }
-                    phase = .needsAvatar
-                    self.error = (error as? APIError)?.errorDescription ?? Tr("头像上传失败，请重试")
-                }
-            }
-        }
+        let path = stageLocalAvatarPreview(image)
+        app.markMyAvatarPending(path: path)
+        guard uploadGeneration == generation else { return }
+        phase = .avatarReady(path)
     }
 
     private func finish(path: String) {
         guard case .review = phase else { return }
         phase = .submitting(path)
         error = ""
+        if path.hasPrefix("local-avatar-") {
+            app.finishNewUserOnboardingLocally(localAvatarPath: path)
+            SystemHaptics.success()
+            phase = .completed
+            return
+        }
         Task {
             do {
                 try await app.finishNewUserOnboarding(avatar: path, interests: [])

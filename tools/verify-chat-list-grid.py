@@ -71,12 +71,18 @@ unread_badge = CHATS[
     CHATS.index("private struct ChatListUnreadBadge: View"):
     CHATS.index("private func conversationGroupCountCopy", CHATS.index("private struct ChatListUnreadBadge: View"))
 ]
+avatar_block = CHATS[
+    CHATS.index("private var avatarBlock: some View"):
+    CHATS.index("private var textColumn: some View")
+]
 require(
     "let value = String(max(0, count))" in unread_badge
     and "Text(value)" in unread_badge
     and "Capsule().fill(Color(uiColor: ChatNotificationVisual.ui))" in unread_badge
     and "UnreadBadgeText.value(chat.unreadCount)" not in unread_badge
     and "private var unreadAvatarBadge" not in CHATS
+    and "unread" not in avatar_block.lower()
+    and "badge" not in avatar_block.lower()
     and "private var chatListManualUnreadBadge" in CHATS
     and "badgeReserve:" in CHATS,
     "unread indicators must sit on WhatsApp's right metadata rail as a flat "

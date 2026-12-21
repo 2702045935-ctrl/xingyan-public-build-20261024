@@ -55,6 +55,16 @@ require(
     "distributed relationship state requires durable outbox replication",
 )
 require(
+    "pushRelationMessage(c2, '你们已成为朋友，现在可以开始聊天了'" in SERVER
+    and "pushRelationMessage(c0, '你们已成为朋友，现在可以开始聊天了'" in SERVER
+    and "chat: c2 ? chatSummary(c2, target.id) : null" in SERVER
+    and "chat: c0 ? chatSummary(c0, target.id) : null" in SERVER
+    and "chat: newChat ? chatSummary(newChat, f.fromId) : null" in SERVER
+    and "chat: newChat ? chatSummary(newChat, user.id) : null" in SERVER,
+    "friend acceptance must emit the chat summary and relationship prompt "
+    "for immediate conversation visibility",
+)
+require(
     "struct RelationshipEdge" in API
     and "func relationshipChanges(since:" in API
     and "friendVersion" in API

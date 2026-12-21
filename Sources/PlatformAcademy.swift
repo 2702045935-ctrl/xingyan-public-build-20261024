@@ -237,21 +237,15 @@ struct OfficialNoticeCenterView: View {
         let avatar = UIConfig.text("officialRowAvatar", "").trimmingCharacters(in: .whitespacesAndNewlines)
         let displayName = name.isEmpty ? Tr("官方公告") : name
         return HStack(spacing: 13) {
-            if avatar.isEmpty {
-                Image(systemName: "checkmark.seal.fill")
-                    .font(.system(size: 25, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 56, height: 56)
-                    .background(
-                        LinearGradient(
-                            colors: [Color(hex: 0x25B779), Color(hex: 0x0E6041)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        in: Circle()
-                    )
-            } else {
-                Avatar(path: avatar, size: 56, radius: 28, circle: true)
+            Avatar(
+                path: avatar,
+                size: 56,
+                radius: 28,
+                circle: true,
+                fallbackIcon: "megaphone.fill"
+            )
+            .overlay {
+                Circle().stroke(C.hairline.opacity(0.78), lineWidth: 0.7)
             }
 
             VStack(alignment: .leading, spacing: 5) {

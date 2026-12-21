@@ -1674,8 +1674,6 @@ struct AddFriendView: View {
             UINotification.lightTap()
             if let n = res.pending { app.friendRequests = n }
             app.show(Tr("已通过朋友验证"))
-            await app.loadContacts()
-            await app.loadChats()
             if let chat = res.chat {
                 app.ensureChatVisible(chat)
                 app.openChat = chat
@@ -1683,6 +1681,10 @@ struct AddFriendView: View {
                 app.wantChatsTab = true
             }
             dismiss()
+            Task {
+                await app.loadContacts()
+                await app.loadChats()
+            }
         }
     }
 }

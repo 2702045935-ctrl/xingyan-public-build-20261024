@@ -46,14 +46,30 @@ private struct ContactDirectorySnapshot {
     static func build(contacts: [User], keyword: String) -> Self {
         var contactByID: [String: User] = [:]
         contactByID.reserveCapacity(contacts.count)
-        var sorted: [User] = []
-        sorted.reserveCapacity(contacts.count)
+        var unique: [User] = []
+        unique.reserveCapacity(contacts.count)
+        var identityIndex: [String: Int] = [:]
+        identityIndex.reserveCapacity(contacts.count)
         var initialCache: [Character: String] = [:]
         initialCache.reserveCapacity(96)
         for user in contacts where !contactIsHidden(user) {
-            contactByID[user.id] = user
-            sorted.append(user)
+            let username = (user.username ?? "")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+                .lowercased()
+            let identity = username.isEmpty
+                ? "id:" + user.id
+                : "username:" + username
+            if let index = identityIndex[identity] {
+                if preferContact(user, over: unique[index]) {
+                    unique[index] = user
+                }
+                continue
+            }
+            identityIndex[identity] = unique.count
+            unique.append(user)
         }
+        unique.forEach { contactByID[$0.id] = $0 }
+        var sorted = unique
         sorted.sort {
             $0.name.localizedCompare($1.name) == .orderedAscending
         }
@@ -88,6 +104,15 @@ private struct ContactDirectorySnapshot {
             letters: Set(order),
             isEmpty: sorted.isEmpty
         )
+    }
+
+    private static func preferContact(_ candidate: User,
+                                      over current: User) -> Bool {
+        let left = candidate.createdAt ?? ""
+        let right = current.createdAt ?? ""
+        if left.isEmpty != right.isEmpty { return !left.isEmpty }
+        if left != right { return left < right }
+        return candidate.id < current.id
     }
 
     static func buildVirtualContacts(count: Int) -> Self {
@@ -1889,8 +1914,6 @@ struct ContactCardView: View {
                     UINotification.lightTap()
                     app.show(Tr("已通过朋友验证，现在可以聊天了"))
                     if let n = res.pending { app.friendRequests = n }
-                    await app.loadContacts()
-                    await app.loadChats()
                     if let chat = res.chat {
                         app.ensureChatVisible(chat)
                         app.openChat = chat
@@ -1898,7 +1921,11 @@ struct ContactCardView: View {
                         app.wantChatsTab = true
                     }
                     dismiss()
-                    await load()
+                    Task {
+                        await app.loadContacts()
+                        await app.loadChats()
+                        await load()
+                    }
                 } else {
                     relationOverride = nil
                     await app.loadContacts()

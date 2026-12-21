@@ -14747,7 +14747,19 @@ function saveAiCfg(patch) {
   writeJson(path.join(DATA_DIR, AI_FILE), next);
   return next;
 }
-function findBot(name) { return db.users.find((u) => u.username === name) || null; }
+function findBot(name) {
+  let best = null;
+  for (const user of db.users) {
+    if (!user || user.username !== name) continue;
+    if (!best
+        || String(user.createdAt || '') < String(best.createdAt || '')
+        || (String(user.createdAt || '') === String(best.createdAt || '')
+          && String(user.id || '') < String(best.id || ''))) {
+      best = user;
+    }
+  }
+  return best;
+}
 function botInChat(chat, senderId) {
   if (!chat || chat.type !== 'direct') return null;
   const bot = chat.memberIds.map(findUser).find((u) => u && u.bot);
@@ -15487,8 +15499,22 @@ async function housekeeperCommand(user, text, chat, bot) {
       f.status = 'accepted';
       saveFriendships();
       await clearFriendRemoved(f.fromId, f.toId);
-      openChatForFriendship(f.fromId, f.toId);
-      sendTo(target.id, { type: 'friend', action: 'accepted', user: publicUser(user) });
+      const c2 = openChatForFriendship(f.fromId, f.toId);
+      if (c2) {
+        pushRelationMessage(
+          c2,
+          '你们已成为朋友，现在可以开始聊天了',
+          'friend_added',
+          user.id,
+          target.id
+        );
+      }
+      sendTo(target.id, {
+        type: 'friend',
+        action: 'accepted',
+        user: publicUser(user),
+        chat: c2 ? chatSummary(c2, target.id) : null
+      });
       return '「' + who + '」之前加过你，现在你们互相是好友了，可以聊天了。';
     }
     db.friendships.push({ id: uid('f'), fromId: user.id, toId: target.id, status: 'pending', createdAt: now(),
@@ -26994,6 +27020,7 @@ async function handleApi(req, res, pathname, query) {
     /* 公众号**不算好友**：微信里它们只出现在「通讯录 → 公众号」和会话列表，
        不会混进 A-Z 好友列表（用户反馈的「你又造了 2 个机器人出来」就是这个）。 */
     const isOA = (u) => !!(u && (u.oaId || u.oaDigest));
+    const seenFriendIdentities = new Set();
     const friends = friendIds(user.id).map((id) => {
       const u = findUser(id);
       if (!u || isOA(u)) return null;
@@ -27010,7 +27037,16 @@ async function handleApi(req, res, pathname, query) {
         noMoments: m.noMoments === true
         , qqLevel: qqLevelFor(id)          // 通讯录里昵称后面挂等级图标（QQ 那套）
       }, (m.remark && String(m.remark).trim()) ? { nickname: String(m.remark).trim() } : {});
-    }).filter(Boolean);
+    }).filter(Boolean).sort((a, b) =>
+      String(a.createdAt || '').localeCompare(String(b.createdAt || ''))
+      || String(a.id || '').localeCompare(String(b.id || ''))
+    ).filter((u) => {
+      const username = String(u.username || '').trim().toLowerCase();
+      const identity = username ? 'u:' + username : 'i:' + u.id;
+      if (seenFriendIdentities.has(identity)) return false;
+      seenFriendIdentities.add(identity);
+      return true;
+    });
     const incoming = incomingState
       .map((f) => Object.assign({
         requestId: f.id,
@@ -27154,11 +27190,16 @@ async function handleApi(req, res, pathname, query) {
       );
       if (c2) pushRelationMessage(c2, '你们已成为朋友，现在可以开始聊天了',
         'friend_added', user.id, target.id);
-      sendTo(target.id, { type: 'friend', action: 'accepted', user: publicUser(user) });
+      sendTo(target.id, {
+        type: 'friend',
+        action: 'accepted',
+        user: publicUser(user),
+        chat: c2 ? chatSummary(c2, target.id) : null
+      });
       sendTo(exist.fromId, { type: 'chat', chatId: c2 ? c2.id : '' });
       sendTo(exist.toId, { type: 'chat', chatId: c2 ? c2.id : '' });
       return ok(res, { accepted: true, friend: publicUser(target),
-        chat: chatSummary(c2, user.id) });
+        chat: c2 ? chatSummary(c2, user.id) : null });
     }
     /* 对方关了「加我为朋友时需要验证」→ 直接变成好友，不再等他点同意 */
     if (!tp.needVerify) {
@@ -27186,11 +27227,16 @@ async function handleApi(req, res, pathname, query) {
       );
       if (c0) pushRelationMessage(c0, '你们已成为朋友，现在可以开始聊天了',
         'friend_added', target.id, user.id);
-      sendTo(target.id, { type: 'friend', action: 'accepted', user: publicUser(user) });
+      sendTo(target.id, {
+        type: 'friend',
+        action: 'accepted',
+        user: publicUser(user),
+        chat: c0 ? chatSummary(c0, target.id) : null
+      });
       sendTo(user.id, { type: 'chat', chatId: c0 ? c0.id : '' });
       sendTo(target.id, { type: 'chat', chatId: c0 ? c0.id : '' });
       return ok(res, { accepted: true, friend: publicUser(target),
-        chat: chatSummary(c0, user.id) });
+        chat: c0 ? chatSummary(c0, user.id) : null });
     }
     /* 微信那套：申请里那句「我是XXX」要留着，「新的朋友」页上要显示出来 */
     const f = { id: uid('f'), fromId: user.id, toId: target.id, status: 'pending', createdAt: now(),
@@ -27585,7 +27631,12 @@ async function handleApi(req, res, pathname, query) {
           );
         }
       } catch (e) { /* 提示加不上不影响通过 */ }
-      sendTo(f.fromId, { type: 'friend', action: 'accepted', user: publicUser(user) });
+      sendTo(f.fromId, {
+        type: 'friend',
+        action: 'accepted',
+        user: publicUser(user),
+        chat: newChat ? chatSummary(newChat, f.fromId) : null
+      });
       observeShardShadow('friends.respond', { friendship: f, accept: true });
       sendTo(f.fromId, { type: 'chat', chatId: newChat ? newChat.id : '' });
       sendTo(f.toId, { type: 'chat', chatId: newChat ? newChat.id : '' });
@@ -28716,7 +28767,21 @@ async function handleApi(req, res, pathname, query) {
         findUser(exist.fromId),
         findUser(exist.toId)
       );
-      sendTo(u.id, { type: 'friend', action: 'accepted', user: publicUser(user) });
+      if (c2) {
+        pushRelationMessage(
+          c2,
+          '你们已成为朋友，现在可以开始聊天了',
+          'friend_added',
+          user.id,
+          u.id
+        );
+      }
+      sendTo(u.id, {
+        type: 'friend',
+        action: 'accepted',
+        user: publicUser(user),
+        chat: c2 ? chatSummary(c2, u.id) : null
+      });
       sendTo(exist.fromId, { type: 'chat', chatId: c2 ? c2.id : '' });
       sendTo(exist.toId, { type: 'chat', chatId: c2 ? c2.id : '' });
       ok(res, { accepted: true, user: publicUser(u) });
