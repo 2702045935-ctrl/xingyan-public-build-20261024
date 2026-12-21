@@ -2145,10 +2145,10 @@ struct AvatarSphereFinish: View {
 }
 
 /// Shared geometry keeps the SwiftUI preview and the native table cell in sync.
-/// The latest layout uses individually rounded windows inside the circular
-/// group avatar so nine-person groups remain legible at conversation-row size.
+/// WhatsApp-style group mosaics use at most four large tiles so every face
+/// stays legible at conversation-row size; larger groups use a count tile.
 enum GroupMosaicGeometry {
-    static let previewMemberLimit = 9
+    static let previewMemberLimit = 4
 
     static func previewCount(_ memberCount: Int) -> Int {
         max(1, min(previewMemberLimit, memberCount))
@@ -2157,7 +2157,7 @@ enum GroupMosaicGeometry {
     static func tileGap(for avatarSide: CGFloat) -> CGFloat {
         if avatarSide >= 76 { return 3 }
         if avatarSide >= 60 { return 2.2 }
-        return 1.35
+        return 1.5
     }
 
     static func tileCornerRadius(
@@ -2168,8 +2168,8 @@ enum GroupMosaicGeometry {
         guard count > 1 else { return 0 }
         let shortSide = min(frame.width, frame.height)
         let preferred: CGFloat = avatarSide >= 76
-            ? 5.2
-            : (avatarSide >= 60 ? 4.2 : 2.6)
+            ? 5.4
+            : (avatarSide >= 60 ? 4.2 : 3.0)
         return min(preferred, max(1.4, shortSide * 0.16))
     }
 
@@ -2198,57 +2198,29 @@ enum GroupMosaicGeometry {
 
     static func frames(in bounds: CGRect, count: Int, gap: CGFloat) -> [CGRect] {
         let visibleCount = previewCount(count)
-        if usesDiagonalOverlap(visibleCount) {
-            return diagonalFrames(in: bounds, count: visibleCount)
-        }
-        let third = CGFloat(1) / 3
+        let half: CGFloat = 0.5
         let boxes: [CGRect]
         switch visibleCount {
         case 1:
             boxes = [CGRect(x: 0, y: 0, width: 1, height: 1)]
-        case 4:
+        case 2:
             boxes = [
-                CGRect(x: 0, y: 0, width: 0.5, height: 0.5),
-                CGRect(x: 0.5, y: 0, width: 0.5, height: 0.5),
-                CGRect(x: 0, y: 0.5, width: 0.5, height: 0.5),
-                CGRect(x: 0.5, y: 0.5, width: 0.5, height: 0.5)
+                CGRect(x: 0, y: 0, width: half, height: 1),
+                CGRect(x: half, y: 0, width: half, height: 1)
             ]
-        case 5:
+        case 3:
             boxes = [
-                CGRect(x: 0, y: 0, width: 0.5, height: 0.5),
-                CGRect(x: 0.5, y: 0, width: 0.5, height: 0.5),
-                CGRect(x: 0, y: 0.5, width: third, height: 0.5),
-                CGRect(x: third, y: 0.5, width: third, height: 0.5),
-                CGRect(x: third * 2, y: 0.5, width: third, height: 0.5)
+                CGRect(x: 0, y: 0, width: 1, height: half),
+                CGRect(x: 0, y: half, width: half, height: half),
+                CGRect(x: half, y: half, width: half, height: half)
             ]
-        case 6:
-            boxes = (0..<6).map { index in
-                CGRect(x: CGFloat(index % 3) * third,
-                       y: CGFloat(index / 3) * 0.5,
-                       width: third, height: 0.5)
-            }
-        case 7:
-            boxes = [CGRect(x: 0, y: 0, width: 1, height: 0.4)]
-                + (0..<6).map { index in
-                    CGRect(x: CGFloat(index % 3) * third,
-                           y: 0.4 + CGFloat(index / 3) * 0.3,
-                           width: third, height: 0.3)
-                }
-        case 8:
-            boxes = [
-                CGRect(x: 0, y: 0, width: 0.5, height: 0.4),
-                CGRect(x: 0.5, y: 0, width: 0.5, height: 0.4)
-            ] + (0..<6).map { index in
-                CGRect(x: CGFloat(index % 3) * third,
-                       y: 0.4 + CGFloat(index / 3) * 0.3,
-                       width: third, height: 0.3)
-            }
         default:
-            boxes = (0..<9).map { index in
-                CGRect(x: CGFloat(index % 3) * third,
-                       y: CGFloat(index / 3) * third,
-                       width: third, height: third)
-            }
+            boxes = [
+                CGRect(x: 0, y: 0, width: half, height: half),
+                CGRect(x: half, y: 0, width: half, height: half),
+                CGRect(x: 0, y: half, width: half, height: half),
+                CGRect(x: half, y: half, width: half, height: half)
+            ]
         }
         return boxes.map { box in
             let x = bounds.minX + box.minX * bounds.width
@@ -2266,36 +2238,6 @@ enum GroupMosaicGeometry {
         }
     }
 
-    static func usesDiagonalOverlap(_ count: Int) -> Bool {
-        count == 2 || count == 3
-    }
-
-    private static func diagonalFrames(in bounds: CGRect,
-                                       count: Int) -> [CGRect] {
-        let sideRatio: CGFloat = count == 2 ? 0.62 : 0.53
-        let side = min(bounds.width, bounds.height) * sideRatio
-        let centers: [CGPoint]
-        if count == 2 {
-            centers = [
-                CGPoint(x: 0.35, y: 0.35),
-                CGPoint(x: 0.65, y: 0.65)
-            ]
-        } else {
-            centers = [
-                CGPoint(x: 0.29, y: 0.29),
-                CGPoint(x: 0.69, y: 0.47),
-                CGPoint(x: 0.44, y: 0.73)
-            ]
-        }
-        return centers.map { center in
-            CGRect(
-                x: bounds.minX + center.x * bounds.width - side / 2,
-                y: bounds.minY + center.y * bounds.height - side / 2,
-                width: side,
-                height: side
-            )
-        }
-    }
 }
 
 /// 星群式群头像：没有单独上传群头像时，用前九个成员组成自适应拼图。
@@ -2422,7 +2364,8 @@ struct GroupAvatarMosaic: View {
 
     @ViewBuilder
     private func tile(_ user: User?, index: Int, count: Int) -> some View {
-        if memberIds.count > 9, index == 8 {
+        if memberIds.count > GroupMosaicGeometry.previewMemberLimit,
+           index == GroupMosaicGeometry.previewMemberLimit - 1 {
             Text(GroupMosaicGeometry.overflowText(for: memberIds.count))
                 .font(pfStyled(
                     size: GroupMosaicGeometry.overflowFontSize(for: size),

@@ -1479,10 +1479,12 @@ final class NativeChatAvatarView: UIView {
     private func apply(paths: [String], clearChangedImages: Bool) {
         let requestToken = token
         let shown = Array(paths.prefix(GroupMosaicGeometry.previewMemberLimit))
+        let overflowIndex = memberCount > GroupMosaicGeometry.previewMemberLimit
+            ? GroupMosaicGeometry.previewMemberLimit - 1 : -1
         for (index, imageView) in tileViews.enumerated() {
             let path = index < shown.count ? shown[index] : ""
             let cacheKey = ImageCacheKey.stablePath(path)
-            let visible = index < max(1, shown.count)
+            let visible = index < max(1, shown.count) && index != overflowIndex
             let pathChanged = tilePaths[index] != cacheKey
             imageView.isHidden = !visible
             if pathChanged || path.isEmpty {
