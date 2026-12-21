@@ -77,6 +77,10 @@ require(
     "private enum NativeTabGlyph" in NATIVE
     and "drawLinearGradient(" in NATIVE
     and "let northAmerica = landPath" in NATIVE
+    and "guard selected else {\n            worldOutline(context)\n            return\n        }" in NATIVE
+    and "private static func worldOutline(_ context: CGContext)" in NATIVE
+    and "index == 3 && selected ? .alwaysOriginal : .alwaysTemplate" in NATIVE
+    and "let usesOriginalArtwork = (index == 3 && selected)" in NATIVE
     and "private struct SelectedChatMouths" not in NATIVE
     and "private struct SelectedWorldOrbitMotion" not in NATIVE
     and "private struct RaisedVideoDockSurface" not in NATIVE
@@ -84,8 +88,9 @@ require(
     and ".blendMode(.destinationOut)" not in SOLID
     and ".offset(y: -7)" not in SOLID
     and "ring.lineWidth" not in SOLID,
-    "the quiet dock must retain Xingyan's custom glyph artwork "
-    "without animated mouths, orbit dots, raised pedestals or glossy ink",
+    "the quiet dock must keep the colourful Earth for selected World, draw "
+    "a simple line globe when unselected, and avoid animated mouths, orbit "
+    "dots, raised pedestals or glossy ink",
 )
 require(
     'static var tabIcon: CGFloat { o("tabIcon", compactPhone ? 23 : 24) }'

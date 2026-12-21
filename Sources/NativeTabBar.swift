@@ -60,7 +60,7 @@ private enum NativeTabGlyph {
             context.restoreGState()
         }
         return image.withRenderingMode(
-            index == 3 ? .alwaysOriginal : .alwaysTemplate
+            index == 3 && selected ? .alwaysOriginal : .alwaysTemplate
         )
     }
 
@@ -197,6 +197,10 @@ private enum NativeTabGlyph {
     }
 
     private static func world(_ context: CGContext, selected: Bool) {
+        guard selected else {
+            worldOutline(context)
+            return
+        }
         let globeRect = CGRect(x: 2.35, y: 2.35, width: 20.3, height: 20.3)
         let globe = UIBezierPath(ovalIn: globeRect)
 
@@ -331,6 +335,26 @@ private enum NativeTabGlyph {
             ? UIColor(hex: 0x6CEBC8)
             : UIColor(hex: 0xA6BBC7).withAlphaComponent(0.86)).setStroke()
         globe.stroke()
+    }
+
+    private static func worldOutline(_ context: CGContext) {
+        let globe = UIBezierPath(
+            ovalIn: CGRect(x: 2.35, y: 2.35, width: 20.3, height: 20.3)
+        )
+        globe.lineWidth = Spec.stroke
+        globe.stroke()
+
+        let meridian = UIBezierPath(
+            ovalIn: CGRect(x: 7.8, y: 2.35, width: 9.4, height: 20.3)
+        )
+        meridian.lineWidth = Spec.fineStroke
+        meridian.stroke()
+
+        let equator = UIBezierPath()
+        equator.move(to: CGPoint(x: 2.6, y: 12.5))
+        equator.addLine(to: CGPoint(x: 22.4, y: 12.5))
+        equator.lineWidth = Spec.fineStroke
+        equator.stroke()
     }
 
     private static func landPath(
@@ -1007,7 +1031,7 @@ struct SolidNativeTabBar: View {
     }
 
     private func tabGlyph(_ index: Int, selected: Bool) -> some View {
-        let usesOriginalArtwork = index == 3
+        let usesOriginalArtwork = (index == 3 && selected)
             || (index == 4 && hasAvatarImage)
         return Image(uiImage: icon(index, selected: selected))
             .renderingMode(usesOriginalArtwork ? .original : .template)
