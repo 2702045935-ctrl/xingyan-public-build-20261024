@@ -68,13 +68,13 @@ require(
     "and reserve preview width through Auto Layout",
 )
 unread_badge = CHATS[
-    CHATS.index("private func chatListUnreadBadge"):
-    CHATS.index("private var avatar: some View", CHATS.index("private func chatListUnreadBadge"))
+    CHATS.index("private struct ChatListUnreadBadge: View"):
+    CHATS.index("private func conversationGroupCountCopy", CHATS.index("private struct ChatListUnreadBadge: View"))
 ]
 require(
     "let value = String(max(0, count))" in unread_badge
     and "Text(value)" in unread_badge
-    and "Capsule().fill(ChatNotificationVisual.ui)" in unread_badge
+    and "Capsule().fill(Color(uiColor: ChatNotificationVisual.ui))" in unread_badge
     and "UnreadBadgeText.value(chat.unreadCount)" not in unread_badge
     and "private var unreadAvatarBadge" not in CHATS
     and "private var chatListManualUnreadBadge" in CHATS
@@ -182,7 +182,7 @@ require(
     and CHATS.count("ChatListTextColumn") >= 4
     and "ZStack(alignment: .bottomTrailing)" in CHATS
     and "badgeReserve: officialAccounts.digestUnread > 0 ? 28 : 0" in CHATS
-    and "chatListUnreadBadge(" in CHATS
+    and CHATS.count("ChatListUnreadBadge(") >= 2
     and "chatListManualUnreadBadge" in CHATS
     and "digestUnreadBadge(" not in CHATS
     and ".minimumScaleFactor(0.86)" in CHATS,

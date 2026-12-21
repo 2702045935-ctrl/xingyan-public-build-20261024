@@ -376,6 +376,30 @@ private func wechatSmallGroupTitle(for chat: Chat,
     return names.joined(separator: "、")
 }
 
+private struct ChatListUnreadBadge: View {
+    let count: Int
+
+    var body: some View {
+        let value = String(max(0, count))
+        let digits = value.count
+        Text(value)
+            .font(NativeChatRowMetrics.swiftFont(
+                digits >= 4 ? 9 : (digits == 3 ? 10 : 12),
+                weight: .semibold,
+                textStyle: .caption1
+            ))
+            .foregroundStyle(.white)
+            .lineLimit(1)
+            .minimumScaleFactor(0.82)
+            .padding(.horizontal, digits > 1 ? 5 : 0)
+            .frame(minWidth: 20, minHeight: 20)
+            .background(
+                Capsule().fill(Color(uiColor: ChatNotificationVisual.ui))
+            )
+            .accessibilityLabel("\(count) \(Tr("条未读"))")
+    }
+}
+
 private func conversationGroupCountCopy(
     _ count: Int,
     refined: Bool
@@ -547,7 +571,7 @@ struct ChatRow: View, Equatable {
             if chat.flagged == true, chat.bot != "qqnews" {
                 chatListManualUnreadBadge
             } else if chat.unreadCount > 0 {
-                chatListUnreadBadge(chat.unreadCount)
+                ChatListUnreadBadge(count: chat.unreadCount)
             }
         }
     }
@@ -1064,24 +1088,6 @@ struct ChatRow: View, Equatable {
                                ru: "Смотреть официальные обновления")
         }
         return sessionCopy(zh: "新的会话", en: "New conversation", ru: "Новый чат")
-    }
-
-    private func chatListUnreadBadge(_ count: Int) -> some View {
-        let value = String(max(0, count))
-        let digits = value.count
-        return Text(value)
-            .font(NativeChatRowMetrics.swiftFont(
-                digits >= 4 ? 9 : (digits == 3 ? 10 : 12),
-                weight: .semibold,
-                textStyle: .caption1
-            ))
-            .foregroundStyle(.white)
-            .lineLimit(1)
-            .minimumScaleFactor(0.82)
-            .padding(.horizontal, digits > 1 ? 5 : 0)
-            .frame(minWidth: 20, minHeight: 20)
-            .background(Capsule().fill(ChatNotificationVisual.ui))
-            .accessibilityLabel("\(count) \(Tr("条未读"))")
     }
 
     private var chatListManualUnreadBadge: some View {
@@ -2805,8 +2811,8 @@ struct ChatsView: View {
                     }
                 } badge: {
                     if officialAccounts.digestUnread > 0 {
-                        chatListUnreadBadge(
-                            officialAccounts.digestUnread
+                        ChatListUnreadBadge(
+                            count: officialAccounts.digestUnread
                         )
                     }
                 }
