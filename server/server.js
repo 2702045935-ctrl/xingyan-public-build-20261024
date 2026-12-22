@@ -541,6 +541,9 @@ function hexColor(value) {
 function uid(prefix) { return prefix + '_' + crypto.randomBytes(8).toString('hex'); }
 function now() { return new Date().toISOString(); }
 
+/* WhatsApp 规则：群没有自定义图标时统一返回默认群像，不再用成员头像自动拼图。 */
+const DEFAULT_GROUP_AVATAR = '/group-default.png';
+
 /* 共享实时位置：活跃会话（内存里的，2 小时过期） */
 const liveLocations = new Map();
 const LIVE_LOCATION_TTL = 2 * 60 * 60 * 1000;
@@ -1249,7 +1252,7 @@ function cleanOrphanUploads() {
 function ffmpegExe() {
   if (process.env.FFMPEG_PATH) return process.env.FFMPEG_PATH;
   /* 以前这里写死了 Windows 的绝对路径 —— 部署到 Linux 云服务器上就找不到 ffmpeg，
-     ffmpeg 路径仍供聊天图片 / 视频缩略图使用。按系统挑路径。 */
+     群头像九宫格一直拼不出来（这也是「群头像不显示」的根因）。按系统挑路径。 */
   if (process.platform === 'win32') return 'C:/Users/Administrator/ffmpeg/bin/ffmpeg.exe';
   return '/usr/bin/ffmpeg';
 }
@@ -1292,30 +1295,35 @@ function videoCanSkipServerShrink(file, size) {
   }
 }
 
-/** WhatsApp 规则：群头像只能是管理员设置的一张整图。
-    这里只清理历史自动拼图，不再生成或重拼成员头像。 */
+/** 群使用管理员设置的一张整图；没有图标则统一回落到默认群像。 */
 function buildGroupAvatar(chat) {
   if (!chat || chat.type !== 'group') return false;
-  const legacyAuto = chat.avatarAuto
-    || /\/uploads\/group-/i.test(String(chat.avatar || ''));
-  if (!legacyAuto) return false;
-  chat.avatar = '';
+  const current = String(chat.avatar || '').trim();
+  const custom = !!current
+    && current !== DEFAULT_GROUP_AVATAR
+    && !chat.avatarAuto
+    && !/\/uploads\/group-/i.test(current);
+  if (custom) return false;
+  const changed = current !== DEFAULT_GROUP_AVATAR || !!chat.avatarAuto;
+  chat.avatar = DEFAULT_GROUP_AVATAR;
   chat.avatarAuto = false;
-  chat.avatarAt = '';
-  return true;
+  chat.avatarAt = now();
+  return changed;
 }
 
 function visibleChatAvatar(chat) {
   if (!chat) return '';
-  if (chat.type === 'group'
-      && (chat.avatarAuto
-        || /\/uploads\/group-/i.test(String(chat.avatar || '')))) {
-    return '';
+  if (chat.type === 'group') {
+    const current = String(chat.avatar || '').trim();
+    if (!current || chat.avatarAuto || /\/uploads\/group-/i.test(current)) {
+      return DEFAULT_GROUP_AVATAR;
+    }
+    return current;
   }
   return chat.avatar || '';
 }
 
-/** 改完成员后只移除历史自动拼图；管理员设置的群图标保持不动。 */
+/** 成员变化不再拼图；只把历史自动拼图回收为默认群像。 */
 function refreshGroupAvatar(chat) {
   if (!chat || chat.type !== 'group') return false;
   if (!buildGroupAvatar(chat)) return false;
@@ -26431,7 +26439,7 @@ async function handleApi(req, res, pathname, query) {
     // 改了资料：好友那边和自己在别的设备上都能立刻看到新头像 / 新名字
     friendIds(user.id).forEach((fid) => sendTo(fid, { type: 'profile', user: publicUser(user) }));
     sendTo(user.id, { type: 'profile', user: publicUser(user) });
-    /* 换了个人头像只清理历史自动拼图，不再重拼群成员头像 */
+    /* 换了个人头像不再重拼群头像；历史自动拼图直接回收为默认群像 */
     if (body.avatar !== undefined) {
       db.chats.filter((c) => c.type === 'group' && (c.memberIds || []).indexOf(user.id) >= 0)
         .forEach((c) => { if (refreshGroupAvatar(c)) { saveChats(); } });
@@ -27676,7 +27684,7 @@ async function handleApi(req, res, pathname, query) {
       createRequestId: requestId
     };
     db.chats.push(chat);
-    /* 没自带群图标就保留 WhatsApp 式默认群像，不再自动拼成员头像 */
+    /* 没自带群图标就使用 WhatsApp 式默认群像 */
     if (!chat.avatar) buildGroupAvatar(chat);
     saveChats();
     members.forEach((id) => {
@@ -27727,7 +27735,7 @@ async function handleApi(req, res, pathname, query) {
     }
     if (created || joined) {
       chat.seq = nextMessageSeq(chat);
-      /* 群成员变化不再重拼群头像；管理员设置的群图标保持不动 */
+      /* 群成员变化不再拼图，保持默认群像或管理员设置的单张图标 */
       buildGroupAvatar(chat);
       const text = created ? '你创建了面对面群聊（数字 ' + code + '）'
         : (user.nickname + ' 通过面对面建群加入，数字 ' + code);
@@ -28795,9 +28803,9 @@ async function handleApi(req, res, pathname, query) {
       if (avatar && !/^(?:\/uploads\/|https?:\/\/|data:image\/)/i.test(avatar)) {
         return fail(res, 422, '群图标地址无效');
       }
-      chat.avatar = avatar;
+      chat.avatar = avatar || DEFAULT_GROUP_AVATAR;
       chat.avatarAuto = false;
-      chat.avatarAt = avatar ? now() : '';
+      chat.avatarAt = now();
       changed = true;
     }
     if (!changed) return fail(res, 422, '没有要修改的内容');
@@ -35872,7 +35880,7 @@ async function handleOps(req, res, parts, query) {
       memberIds: members, ownerId: owner.id, seq: 0, createdAt: now()
     };
     db.chats.push(chat);
-    buildGroupAvatar(chat);            // 清理历史自动拼图，保留默认群像
+    buildGroupAvatar(chat);            // 默认群像
     chat.seq = 1;
     const others = members.slice(1).map((id) => (findUser(id) || {}).nickname || '').filter(Boolean);
     const sysMsg = {

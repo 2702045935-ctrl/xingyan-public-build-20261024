@@ -279,6 +279,23 @@ private final class NativeChatAvatarPrefetchLoader {
 enum NativeChatAvatarPrefetcher {
     static func prefetch(_ configuration: NativeChatRowConfiguration) {
         NativeChatAvatarPrefetchLoader.shared.prefetch(paths: configuration.avatarPaths)
+        let expectedGroupTiles = GroupMosaicGeometry.previewCount(
+            configuration.groupPreviewTotal
+        )
+        if configuration.avatarIsGroup,
+           configuration.avatarPaths.filter({ !$0.isEmpty }).count
+                < expectedGroupTiles {
+            let chatId = configuration.chatId
+            let memberIds = configuration.groupMemberIds
+            Task { @MainActor in
+                NativeGroupAvatarCache.shared.paths(
+                    chatId: chatId,
+                    memberIds: memberIds
+                ) { paths in
+                    NativeChatAvatarPrefetchLoader.shared.prefetch(paths: paths)
+                }
+            }
+        }
     }
 }
 
@@ -1301,12 +1318,17 @@ final class NativeChatAvatarView: UIView {
             systemName: group ? "person.3.fill" : "person.fill"
         )
         isGroupAvatar = group
-        memberCount = 1
-        let shown = Array(paths.prefix(1))
+        memberCount = group ? max(1, totalGroupMembers) : 1
+        let shown = group
+            ? Array(paths.prefix(GroupMosaicGeometry.previewMemberLimit))
+            : Array(paths.prefix(1))
         let stableShown = shown.map(ImageCacheKey.stablePath)
         let nextSourceSignature = [
             stableShown.joined(separator: "\u{1F}"),
             chatId,
+            memberIds.prefix(
+                GroupMosaicGeometry.previewMemberLimit
+            ).joined(separator: "\u{1F}"),
             "\(memberCount)",
             group ? "1" : "0"
         ].joined(separator: "\u{1E}")
@@ -1324,6 +1346,23 @@ final class NativeChatAvatarView: UIView {
                 && requestedPaths[index].isEmpty
         }) {
             apply(paths: shown, clearChangedImages: false)
+        }
+        let requestToken = token
+        if sourceChanged,
+           group,
+           !chatId.hasPrefix("stress-chat-"),
+           shown.filter({ !$0.isEmpty }).count
+                < GroupMosaicGeometry.previewCount(memberCount) {
+            NativeGroupAvatarCache.shared.paths(chatId: chatId, memberIds: memberIds) { [weak self] resolved in
+                guard let self, self.token == requestToken else { return }
+                self.apply(
+                    paths: Array(
+                        resolved.prefix(GroupMosaicGeometry.previewMemberLimit)
+                    ),
+                    clearChangedImages: false
+                )
+                self.setNeedsLayout()
+            }
         }
         onlineDot.isHidden = !online
         moodLabel.isHidden = online || mood.isEmpty
@@ -1439,8 +1478,9 @@ final class NativeChatAvatarView: UIView {
 
     private func apply(paths: [String], clearChangedImages: Bool) {
         let requestToken = token
-        let shown = Array(paths.prefix(1))
-        let overflowIndex = -1
+        let shown = Array(paths.prefix(GroupMosaicGeometry.previewMemberLimit))
+        let overflowIndex = memberCount > GroupMosaicGeometry.previewMemberLimit
+            ? GroupMosaicGeometry.previewMemberLimit - 1 : -1
         for (index, imageView) in tileViews.enumerated() {
             let path = index < shown.count ? shown[index] : ""
             let cacheKey = ImageCacheKey.stablePath(path)
@@ -1512,6 +1552,66 @@ final class NativeChatAvatarView: UIView {
                 return
             }
             await MainActor.run { publish(source) }
+        }
+    }
+}
+
+@MainActor
+private final class NativeGroupAvatarCache {
+    static let shared = NativeGroupAvatarCache()
+    private var cached: [String: [String]] = [:]
+    private var cacheOrder: [String] = []
+    private var running: [String: Task<[String], Never>] = [:]
+
+    func paths(chatId: String,
+               memberIds: [String],
+               completion: @escaping @MainActor ([String]) -> Void) {
+        if let hit = cached[chatId] {
+            completion(hit)
+            return
+        }
+        if let task = running[chatId] {
+            Task {
+                let paths = await task.value
+                completion(paths)
+            }
+            return
+        }
+        let limit = GroupMosaicGeometry.previewMemberLimit
+        let ids = Array(memberIds.prefix(limit))
+        let task = Task { () -> [String] in
+            guard let result = try? await API.shared.chatMembersPage(
+                chatId: chatId,
+                limit: limit,
+                cursor: 0
+            ) else {
+                return ids.map { _ in "" }
+            }
+            let byId = Dictionary(
+                result.members.prefix(limit).map { ($0.id, $0) },
+                uniquingKeysWith: { _, latest in latest }
+            )
+            var ordered = ids.compactMap { byId[$0]?.id }
+            for member in result.members.prefix(limit)
+                where ordered.count < limit && !ordered.contains(member.id) {
+                ordered.append(member.id)
+            }
+            return ordered.prefix(limit).map { byId[$0]?.avatarPath ?? "" }
+        }
+        running[chatId] = task
+        Task {
+            let paths = await task.value
+            cached[chatId] = paths
+            cacheOrder.append(chatId)
+            running[chatId] = nil
+            if cacheOrder.count > 1_500 {
+                let dropped = cacheOrder.prefix(300)
+                cacheOrder.removeFirst(dropped.count)
+                for id in dropped {
+                    cached.removeValue(forKey: id)
+                }
+            }
+            completion(paths)
         }
     }
 }

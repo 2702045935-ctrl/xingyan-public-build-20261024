@@ -447,10 +447,9 @@ struct ForwardPickerView: View {
             Avatar(
                 path: raw,
                 size: size,
-                radius: size / 2,
-                circle: true,
-                group: group,
-                fallbackIcon: group ? "person.3.fill" : "person.fill"
+                radius: group ? size * 0.15 : size / 2,
+                circle: !group,
+                group: group
             )
         }
     }

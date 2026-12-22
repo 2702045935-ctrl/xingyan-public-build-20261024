@@ -391,15 +391,31 @@ struct UnreadAggregateSheet: View {
         let displayAvatar = rawAvatar.isEmpty
             ? (peer?.avatarPath ?? "")
             : rawAvatar
-        let usesDefaultGroupAvatar = isGroup
+        let mosaic = isGroup
             && (rawAvatar.isEmpty || rawAvatar.contains("/uploads/group-"))
-        let avatarPaths = usesDefaultGroupAvatar ? [] : [displayAvatar]
+        let memberIds = Array(
+            (chat.memberIds ?? []).prefix(
+                GroupMosaicGeometry.previewMemberLimit
+            )
+        )
+        let avatarPaths = mosaic
+            ? memberIds.map {
+                app.contact(for: $0)?.avatarPath ?? ""
+            }
+            : [displayAvatar]
         let preview = aggregatePreview(chat)
         let kind = chat.lastMessage?.kind ?? ""
         let isDark = aggregateIsDark
         let rowBackground = isDark
             ? UIColor(hex: 0x1B1C20)
             : UIColor(C.chatsRowBg)
+        let groupHasOnline = isGroup && (
+            chat.onlineMemberIds?.isEmpty == false
+            || (chat.memberIds ?? []).contains { id in
+                id != app.me?.id
+                    && app.contact(for: id)?.online == true
+            }
+        )
         let lastSenderId = chat.lastMessage?.senderId ?? ""
         let showsGroupSenderPrefix = isGroup
             && !lastSenderId.isEmpty
@@ -436,11 +452,14 @@ struct UnreadAggregateSheet: View {
             badgeRing: rowBackground,
             chatId: chat.id,
             avatarPaths: avatarPaths,
-            groupMemberIds: [],
-            groupPreviewTotal: 1,
-            avatarIsGroup: isGroup,
+            groupMemberIds: memberIds,
+            groupPreviewTotal: mosaic
+                ? max(chat.memberIds?.count ?? 0, chat.memberCount ?? 0)
+                : 1,
+            avatarIsGroup: mosaic,
             showsGroupSenderPrefix: showsGroupSenderPrefix,
-            showOnline: !isGroup && peer?.online == true,
+            showOnline: (!isGroup && peer?.online == true)
+                || groupHasOnline,
             musicListening: false,
             moodIcon: chat.moodIcon ?? "",
             unread: chat.unreadCount,

@@ -130,10 +130,9 @@ struct GroupInviteAvatar: View {
             Avatar(
                 path: info.displayAvatar,
                 size: size,
-                radius: size / 2,
-                circle: true,
-                group: true,
-                fallbackIcon: "person.3.fill"
+                radius: radius,
+                circle: false,
+                group: true
             )
         } else {
             GroupAvatarMosaic(

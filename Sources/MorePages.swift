@@ -74,14 +74,7 @@ struct GroupListView: View {
                         radius: 13
                     )
                 } else {
-                    Avatar(
-                        path: avatarPath,
-                        size: 46,
-                        radius: 23,
-                        circle: true,
-                        group: true,
-                        fallbackIcon: "person.3.fill"
-                    )
+                    Avatar(path: avatarPath, size: 46, radius: 13, group: true)
                 }
 
                 VStack(alignment: .leading, spacing: 5) {

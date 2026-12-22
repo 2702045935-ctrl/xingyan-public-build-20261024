@@ -2257,8 +2257,6 @@ struct GroupCreateView: View {
     @State private var selectedContactCache: [User] = []
     @State private var groupDirectoryBuilding = true
     @State private var groupDirectoryTask: Task<Void, Never>?
-    @State private var groupIconImage: UIImage?
-    @State private var showGroupIconPicker = false
     @FocusState private var nameFocused: Bool
 
     private var groupPickerStressTarget: Int {
@@ -2340,12 +2338,6 @@ struct GroupCreateView: View {
         }
         .onDisappear {
             groupDirectoryTask?.cancel()
-        }
-        .sheet(isPresented: $showGroupIconPicker) {
-            NativeAvatarPicker { image in
-                groupIconImage = image
-            }
-            .ignoresSafeArea()
         }
     }
 
@@ -2558,10 +2550,7 @@ struct GroupCreateView: View {
 
     private var identityCard: some View {
         HStack(spacing: 15) {
-            GroupCreationAvatar(
-                size: 64,
-                image: groupIconImage
-            )
+            GroupCreationAvatar(users: selectedContacts, size: 64)
                 .overlay(Circle().stroke(Color.primary.opacity(0.08), lineWidth: 0.7))
                 .shadow(color: Color.black.opacity(0.10), radius: 8, y: 3)
 
@@ -2862,34 +2851,8 @@ struct GroupCreateView: View {
     private var groupDetails: some View {
         ScrollView {
             VStack(spacing: 24) {
-                Button {
-                    showGroupIconPicker = true
-                } label: {
-                    VStack(spacing: 9) {
-                        ZStack(alignment: .bottomTrailing) {
-                            GroupCreationAvatar(
-                                size: 112,
-                                image: groupIconImage
-                            )
-                            Image(systemName: "camera.fill")
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(.white)
-                                .frame(width: 34, height: 34)
-                                .background(
-                                    Circle().fill(GroupInviteVisual.accent)
-                                )
-                                .overlay {
-                                    Circle().stroke(C.cardBg, lineWidth: 2)
-                                }
-                                .offset(x: 4, y: 4)
-                        }
-                        Text(Tr(groupIconImage == nil ? "添加群图标" : "更换群图标"))
-                            .font(pf(13, .medium))
-                            .foregroundColor(GroupInviteVisual.accent)
-                    }
-                }
-                .buttonStyle(.plain)
-                .padding(.top, 26)
+                GroupCreationAvatar(users: selectedContacts, size: 112)
+                    .padding(.top, 30)
 
                 VStack(alignment: .leading, spacing: 9) {
                     HStack(spacing: 10) {
@@ -3152,16 +3115,9 @@ struct GroupCreateView: View {
         nameFocused = false
         Task {
             do {
-                let avatarURL: String
-                if let groupIconImage {
-                    avatarURL = try await API.shared.uploadAvatar(groupIconImage)
-                } else {
-                    avatarURL = ""
-                }
                 if let chat = try await API.shared.createGroup(
                     name: groupName,
                     memberIds: Array(memberIds),
-                    avatar: avatarURL,
                     requestId: groupCreateRequestId
                 ) {
                     groupCreateRequestId = UUID().uuidString
@@ -3194,28 +3150,79 @@ private struct GroupCreatePrimaryButtonStyle: ButtonStyle {
 }
 
 private struct GroupCreationAvatar: View {
+    let users: [User]
     let size: CGFloat
-    var image: UIImage? = nil
 
     var body: some View {
-        Group {
-            if let image {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
-            } else {
-                Avatar(
-                    path: "",
-                    size: size,
-                    radius: size / 2,
-                    circle: true,
-                    group: true,
-                    fallbackIcon: "person.3.fill"
+        GeometryReader { geo in
+            let gap = GroupMosaicGeometry.tileGap(for: size)
+            let halfW = (geo.size.width - gap) / 2
+            let halfH = (geo.size.height - gap) / 2
+            if users.count <= 1 {
+                tile(0, width: geo.size.width, height: geo.size.height)
+            } else if users.count == 2 || users.count == 3 {
+                let frames = GroupMosaicGeometry.frames(
+                    in: CGRect(origin: .zero, size: geo.size),
+                    count: users.count,
+                    gap: gap
                 )
+                ZStack(alignment: .topLeading) {
+                    ForEach(Array(frames.enumerated()), id: \.offset) {
+                        index, frame in
+                        let corner = GroupMosaicGeometry.tileCornerRadius(
+                            for: frame,
+                            avatarSide: size,
+                            count: users.count
+                        )
+                        tile(
+                            index,
+                            width: frame.width,
+                            height: frame.height
+                        )
+                        .clipShape(
+                            RoundedRectangle(
+                                cornerRadius: corner,
+                                style: .continuous
+                            )
+                        )
+                        .position(x: frame.midX, y: frame.midY)
+                    }
+                }
+            } else {
+                VStack(spacing: gap) {
+                    HStack(spacing: gap) {
+                        tile(0, width: halfW, height: halfH)
+                        tile(1, width: halfW, height: halfH)
+                    }
+                    HStack(spacing: gap) {
+                        tile(2, width: halfW, height: halfH)
+                        tile(3, width: halfW, height: halfH)
+                    }
+                }
             }
         }
         .frame(width: size, height: size)
         .clipShape(Circle())
+    }
+
+    @ViewBuilder
+    private func tile(_ index: Int, width: CGFloat, height: CGFloat) -> some View {
+        Group {
+            if index < users.count, !users[index].avatarPath.isEmpty {
+                RemoteImage(path: users[index].avatarPath, icon: "person.fill",
+                            maxSide: max(120, size * 2))
+                    .frame(width: width, height: height)
+                    .clipped()
+            } else {
+                ZStack {
+                    C.fieldBg
+                    Image(systemName: "person.fill")
+                        .font(.system(size: 22, weight: .regular))
+                        .foregroundColor(C.subLabel)
+                }
+                .frame(width: width, height: height)
+            }
+        }
     }
 }
 

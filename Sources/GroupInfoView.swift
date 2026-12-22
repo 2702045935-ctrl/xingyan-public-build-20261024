@@ -168,8 +168,6 @@ struct GroupInfoView: View {
 
     @State private var showChatBackground = false
     @State private var showQR = false
-    @State private var showGroupIconPicker = false
-    @State private var updatingGroupIcon = false
 
     @State private var showAdd = false
     @State private var removing = false
@@ -235,19 +233,6 @@ struct GroupInfoView: View {
     }
 
     private var isOwner: Bool { !ownerId.isEmpty && ownerId == app.me?.id }
-
-    private var groupAvatarPath: String {
-        let raw = (liveChat.avatar ?? "")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !raw.isEmpty, !raw.contains("/uploads/group-") else {
-            return ""
-        }
-        return raw
-    }
-
-    private var hasCustomGroupAvatar: Bool {
-        !groupAvatarPath.isEmpty
-    }
 
     private var myAlias: String {
         members.first(where: { $0.id == app.me?.id })?.alias ?? ""
@@ -323,12 +308,6 @@ struct GroupInfoView: View {
 
         .navigationDestination(isPresented: $showAnnounce) { announceEditor }
         .sheet(isPresented: $showAlias) { aliasEditor }
-        .sheet(isPresented: $showGroupIconPicker) {
-            NativeAvatarPicker { image in
-                updateGroupIcon(with: image)
-            }
-            .ignoresSafeArea()
-        }
 
         .navigationDestination(isPresented: Binding(
             get: { cardUser != nil },
@@ -456,48 +435,6 @@ struct GroupInfoView: View {
         }
         if countChanged, !loading, !removing {
             Task { await loadInitialMembers() }
-        }
-    }
-
-    private func updateGroupIcon(with image: UIImage) {
-        guard isOwner, !updatingGroupIcon else { return }
-        updatingGroupIcon = true
-        Task { @MainActor in
-            defer { updatingGroupIcon = false }
-            do {
-                let path = try await API.shared.uploadAvatar(image)
-                if let error = await API.shared.updateChatInfo(
-                    chatId: liveChat.id,
-                    avatar: path
-                ) {
-                    app.show(error)
-                    return
-                }
-                app.applyGroupAvatarLocally(chatId: liveChat.id, avatar: path)
-                app.show(Tr("群图标已更新"))
-                await app.loadChats()
-            } catch {
-                app.show((error as? APIError)?.errorDescription
-                         ?? Tr("群图标上传失败"))
-            }
-        }
-    }
-
-    private func removeGroupIcon() {
-        guard isOwner, !updatingGroupIcon else { return }
-        updatingGroupIcon = true
-        Task { @MainActor in
-            defer { updatingGroupIcon = false }
-            if let error = await API.shared.updateChatInfo(
-                chatId: liveChat.id,
-                avatar: ""
-            ) {
-                app.show(error)
-                return
-            }
-            app.applyGroupAvatarLocally(chatId: liveChat.id, avatar: "")
-            app.show(Tr("已移除群图标"))
-            await app.loadChats()
         }
     }
 
@@ -1112,73 +1049,28 @@ struct GroupInfoView: View {
     private var headCard: some View {
         VStack(spacing: 14) {
             HStack(spacing: 12) {
-                Button {
-                    if isOwner, !updatingGroupIcon {
-                        showGroupIconPicker = true
-                    }
-                } label: {
-                    InfoSignalAvatar(
-                        size: ChatInfoLayout.heroAvatarSize,
-                        radius: ChatInfoLayout.heroAvatarSize / 2,
-                        online: false
-                    ) {
-                        if groupAvatarPath.isEmpty {
-                            GroupAvatarMosaic(
-                                chatId: liveChat.id,
-                                memberIds: [],
-                                size: ChatInfoLayout.heroAvatarSize,
-                                radius: ChatInfoLayout.heroAvatarSize / 2
-                            )
-                        } else {
-                            Avatar(
-                                path: groupAvatarPath,
-                                size: ChatInfoLayout.heroAvatarSize,
-                                radius: ChatInfoLayout.heroAvatarSize / 2,
-                                circle: true,
-                                group: true,
-                                fallbackIcon: "person.3.fill"
-                            )
-                        }
-                    }
-                    .overlay(alignment: .bottomTrailing) {
-                        if isOwner {
-                            ZStack {
-                                Circle()
-                                    .fill(GroupInviteVisual.accent)
-                                if updatingGroupIcon {
-                                    ProgressView()
-                                        .tint(.white)
-                                        .scaleEffect(0.62)
-                                } else {
-                                    Image(systemName: "camera.fill")
-                                        .font(.system(size: 10, weight: .semibold))
-                                        .foregroundStyle(.white)
-                                }
-                            }
-                            .frame(width: 25, height: 25)
-                            .overlay {
-                                Circle().stroke(C.cardBg, lineWidth: 2)
-                            }
-                            .offset(x: 1, y: 1)
-                        }
-                    }
-                }
-                .buttonStyle(.plain)
-                .disabled(!isOwner || updatingGroupIcon)
-                .contextMenu {
-                    if isOwner {
-                        Button {
-                            showGroupIconPicker = true
-                        } label: {
-                            Label(Tr("选择群图标"), systemImage: "photo")
-                        }
-                        if hasCustomGroupAvatar {
-                            Button(role: .destructive) {
-                                removeGroupIcon()
-                            } label: {
-                                Label(Tr("移除群图标"), systemImage: "trash")
-                            }
-                        }
+                InfoSignalAvatar(
+                    size: ChatInfoLayout.heroAvatarSize,
+                    radius: ChatInfoLayout.heroAvatarRadius,
+                    online: groupHasOnlineMember
+                ) {
+                    let avatarPath = (chat.avatar ?? "")
+                        .trimmingCharacters(in: .whitespacesAndNewlines)
+                    if avatarPath.isEmpty
+                        || avatarPath.contains("/uploads/group-") {
+                        GroupAvatarMosaic(
+                            chatId: chat.id,
+                            memberIds: chat.memberIds ?? members.map(\.id),
+                            size: ChatInfoLayout.heroAvatarSize,
+                            radius: ChatInfoLayout.heroAvatarRadius
+                        )
+                    } else {
+                        Avatar(
+                            path: avatarPath,
+                            size: ChatInfoLayout.heroAvatarSize,
+                            radius: ChatInfoLayout.heroAvatarRadius,
+                            group: true
+                        )
                     }
                 }
 
