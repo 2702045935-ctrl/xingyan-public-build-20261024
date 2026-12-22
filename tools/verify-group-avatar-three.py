@@ -25,17 +25,17 @@ require(
     "} else if users.count == 2 || users.count == 3 {" in PROFILE
     and "GroupMosaicGeometry.frames(" in PROFILE
     and "Color.dyn(0xE2E2E7, 0x222528)" not in PROFILE,
-    "group creation preview must match the clean two/three-tile design",
+    "group creation preview must match the clean overlapping two/three-tile design",
 )
 require(
-    "static let previewMemberLimit = 4" in MOSAIC
-    and "usesDiagonalOverlap" not in MOSAIC
-    and "diagonalFrames" not in MOSAIC
-    and "CGRect(x: 0, y: 0, width: half, height: 1)" in MOSAIC
-    and "CGRect(x: 0, y: 0, width: 1, height: half)" in MOSAIC
-    and "CGRect(x: half, y: half, width: half, height: half)" in MOSAIC,
-    "shared WhatsApp-style mosaic must use clean equal grids without "
-    "diagonal overlap",
+    "static func usesDiagonalOverlap(_ count: Int) -> Bool" in MOSAIC
+    and "let sideRatio: CGFloat = count == 2 ? 0.62 : 0.53" in MOSAIC
+    and "CGPoint(x: 0.35, y: 0.35)" in MOSAIC
+    and "CGPoint(x: 0.65, y: 0.65)" in MOSAIC
+    and "CGPoint(x: 0.29, y: 0.29)" in MOSAIC
+    and "CGPoint(x: 0.69, y: 0.47)" in MOSAIC
+    and "CGPoint(x: 0.44, y: 0.73)" in MOSAIC,
+    "shared mosaic must use diagonal overlap for two and three members only",
 )
 require(
     "struct AvatarSphereFinish: View" in MOSAIC

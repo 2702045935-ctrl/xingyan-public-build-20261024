@@ -34,15 +34,14 @@ require(
     "member-count copy is only valid when a group has no last message at all",
 )
 require(
-    "static let previewMemberLimit = 4" in CORE
+    "static let previewMemberLimit = 9" in CORE
     and "GroupMosaicGeometry.previewCount(memberIds.count)" in CORE
-    and "case 2:" in CORE
-    and "case 3:" in CORE
-    and "width: half, height: 1" in CORE
-    and "width: 1, height: half" in CORE
-    and "CGRect(x: half, y: half, width: half, height: half)" in CORE
-    and "usesDiagonalOverlap" not in CORE,
-    "the shared WhatsApp-style mosaic must use at most four clean tiles",
+    and "case 5:" in CORE
+    and "case 6:" in CORE
+    and "case 7:" in CORE
+    and "case 8:" in CORE
+    and "boxes = (0..<9).map" in CORE,
+    "the shared mosaic must make every 5-9 member layout reachable",
 )
 require(
     CHATS.count("GroupMosaicGeometry.previewMemberLimit") >= 2
