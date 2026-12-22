@@ -542,7 +542,16 @@ function uid(prefix) { return prefix + '_' + crypto.randomBytes(8).toString('hex
 function now() { return new Date().toISOString(); }
 
 /* WhatsApp 规则：群没有自定义图标时统一返回默认群像，不再用成员头像自动拼图。 */
-const DEFAULT_GROUP_AVATAR = '/api/group-default-avatar';
+const DEFAULT_GROUP_AVATAR = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgAgMAAACf9p+rAAAADFBMVEV6gIjt7/F1e4OVm6HImqy4AAAABHRSTlP/////bShGeQAAAmdJREFUeNrtlT1oFEEUx3/7LrmYFUIUEUmaI34dxOJKC4sTBCWF+EE0BMRtBLGKplALdQgWIZaCRAtZAmLUJkEQCQgLsbO5xiSIhkNQQwq5wpyJJjsWM7ObNWchWFhkqpv77fvPe2//bxY21+b639bIWOP//aXTYbrLpT+Lrz2mk52koA/eqQYRsh28F7WNERqg3EDqAMByAzAHkP8N+AomAOogYQrk0SWo2kef9KsE5PddsXnmlIycCxOwV60EYhNqLcR9CRiGUXdoF3x2QAp2Yx9aUS5CwXIcGVCF2EW0Ap45XQ+VgSBTYGFjgTEQM2C2ykivi9gC0JGJ0IBmBmCBCIgsyAE51hRQyACSRFtVRuq7ghbFVeggrtr+ChBH8APmvywWYQB0klUNakh4ZNpXrMJqotfdezbkmdZaf8R/27sA0AQwu+N5m99zBvDDYOrx7aTtxcO7xncHAPWKvy1fTNp+4dbSsWGj+rX5/FqPAjyge7FMy3VbwokJGDxoqg5r0DlpE6l9g8rJCDEvkH6X4QxQDyEH/idgT8WC9lcFvLb3CHQBEriI5Sjp1TCgo8T+JWAniLFgPrF5XAJWFIJxWur/VKqcHcUaECvEqOjM+4Iqsn48WScqfxr6fwqWstOa1iEK2ErW3KGTilNQMQfk0J0L0HTDdVFPtkN8D4ESUI8yl4sPAteA5oIDPwMzDQLzrnVpSy6CGE/Hh5LrTBlXC8QvgaMOXLb2F+DhAJyytpIxkAfWu7PzT/H227MHNW9GrRORcWbu+GWAux3j1AMHAGTqPvDhuBs2L71dh4Cbc5vfpb9fvwBcxazNKyFItgAAAABJRU5ErkJggg==';
+
+function isLegacyDefaultGroupAvatar(value) {
+  const current = String(value || '').trim();
+  return !current
+    || current === DEFAULT_GROUP_AVATAR
+    || current === '/group-default.png'
+    || current === '/api/group-default-avatar'
+    || /\/uploads\/group-/i.test(current);
+}
 
 /* 共享实时位置：活跃会话（内存里的，2 小时过期） */
 const liveLocations = new Map();
@@ -1300,9 +1309,8 @@ function buildGroupAvatar(chat) {
   if (!chat || chat.type !== 'group') return false;
   const current = String(chat.avatar || '').trim();
   const custom = !!current
-    && current !== DEFAULT_GROUP_AVATAR
     && !chat.avatarAuto
-    && !/\/uploads\/group-/i.test(current);
+    && !isLegacyDefaultGroupAvatar(current);
   if (custom) return false;
   const changed = current !== DEFAULT_GROUP_AVATAR || !!chat.avatarAuto;
   chat.avatar = DEFAULT_GROUP_AVATAR;
@@ -1315,7 +1323,7 @@ function visibleChatAvatar(chat) {
   if (!chat) return '';
   if (chat.type === 'group') {
     const current = String(chat.avatar || '').trim();
-    if (!current || chat.avatarAuto || /\/uploads\/group-/i.test(current)) {
+    if (chat.avatarAuto || isLegacyDefaultGroupAvatar(current)) {
       return DEFAULT_GROUP_AVATAR;
     }
     return current;
@@ -9342,7 +9350,9 @@ function fanoutGroupSummary(chat, userId, message, summaryContext,
     previewSender,
     lastSenderName,
     preview,
-    visibleChatAvatar(chat),
+    visibleChatAvatar(chat) === DEFAULT_GROUP_AVATAR
+      ? 'default-group'
+      : visibleChatAvatar(chat),
     stickerPreview,
     pinned ? 1 : 0,
     pinRevision,

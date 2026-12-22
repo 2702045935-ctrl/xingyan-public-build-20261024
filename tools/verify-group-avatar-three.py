@@ -59,7 +59,7 @@ server_builder = SERVER[
     SERVER.index("function refreshGroupAvatar(chat)")
 ]
 require(
-    "const DEFAULT_GROUP_AVATAR = '/api/group-default-avatar'" in SERVER
+    "const DEFAULT_GROUP_AVATAR = 'data:image/png;base64," in SERVER
     and "function visibleChatAvatar(chat)" in SERVER
     and "chat.avatar = DEFAULT_GROUP_AVATAR" in server_builder
     and "ffmpegExe()" not in server_builder
