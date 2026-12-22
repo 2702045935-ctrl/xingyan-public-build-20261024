@@ -63,6 +63,40 @@ private final class NativeChatEdgeBlurView: UIView {
     }
 }
 
+/// The collection controller's root view is the scroll view itself. Host it in
+/// a plain container so edge masks stay fixed in viewport coordinates instead
+/// of becoming scrolling content subviews of the collection view.
+final class NativeChatTimelineHostController: UIViewController {
+    let collectionController: UICollectionViewController
+
+    init(layout: UICollectionViewLayout) {
+        collectionController = UICollectionViewController(
+            collectionViewLayout: layout
+        )
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .clear
+        addChild(collectionController)
+        let collectionView = collectionController.view!
+        collectionView.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(collectionView)
+        NSLayoutConstraint.activate([
+            collectionView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            collectionView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            collectionView.topAnchor.constraint(equalTo: view.topAnchor),
+            collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        ])
+        collectionController.didMove(toParent: self)
+    }
+}
+
 final class NativeChatTimelineController {
     fileprivate var scrollToIDHandler: ((String,
                                         UICollectionView.ScrollPosition,
@@ -235,14 +269,15 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
         Coordinator(parent: self)
     }
 
-    func makeUIViewController(context: Context) -> UICollectionViewController {
+    func makeUIViewController(context: Context) -> NativeChatTimelineHostController {
         let layout = UICollectionViewFlowLayout()
         layout.scrollDirection = .vertical
         layout.minimumLineSpacing = 0
         layout.minimumInteritemSpacing = 0
         layout.estimatedItemSize = .zero
 
-        let controller = UICollectionViewController(collectionViewLayout: layout)
+        let host = NativeChatTimelineHostController(layout: layout)
+        let controller = host.collectionController
         controller.view.backgroundColor = .clear
         let collection = controller.collectionView!
         let style = dark.map { $0 ? UIUserInterfaceStyle.dark : .light }
@@ -291,7 +326,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
         context.coordinator.attachController()
         context.coordinator.attachScroll(collection)
         context.coordinator.attachEdgeBlur(
-            host: controller.view,
+            host: host.view,
             scroll: collection,
             dark: dark == true
         )
@@ -300,7 +335,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             dark: dark == true
         )
         context.coordinator.apply(items, animated: false)
-        return controller
+        return host
     }
 
     private func configureChatEdgeEffects(_ collection: UICollectionView) {
@@ -314,15 +349,15 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
         collection.bottomEdgeEffect.isHidden = true
     }
 
-    func updateUIViewController(_ controller: UICollectionViewController,
+    func updateUIViewController(_ controller: NativeChatTimelineHostController,
                                 context: Context) {
         context.coordinator.parent = self
         if let dark {
             let style: UIUserInterfaceStyle = dark ? .dark : .light
             controller.overrideUserInterfaceStyle = style
-            controller.collectionView?.overrideUserInterfaceStyle = style
+            controller.collectionController.collectionView?.overrideUserInterfaceStyle = style
         }
-        if let collection = controller.collectionView {
+        if let collection = controller.collectionController.collectionView {
             collection.indicatorStyle = dark == true ? .white : .black
             collection.showsVerticalScrollIndicator = false
             collection.contentInset.top = reservedTopInset

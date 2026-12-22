@@ -69,6 +69,9 @@ require(
     and "addSubview(blurView)" in TIMELINE
     and "layer.mask = gradientMask" in TIMELINE
     and "blurView.frame = bounds" in TIMELINE
+    and "final class NativeChatTimelineHostController: UIViewController" in TIMELINE
+    and "addChild(collectionController)" in TIMELINE
+    and "host: host.view" in TIMELINE
     and "UIColor.white.withAlphaComponent(0).cgColor" in TIMELINE
     and "UIColor.white.withAlphaComponent(0.24).cgColor" in TIMELINE
     and "UIColor.white.withAlphaComponent(0.72).cgColor" in TIMELINE
