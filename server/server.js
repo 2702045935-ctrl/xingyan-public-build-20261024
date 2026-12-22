@@ -1313,10 +1313,11 @@ function buildGroupAvatar(chat) {
     && !isLegacyDefaultGroupAvatar(current);
   if (custom) return false;
   const changed = current !== DEFAULT_GROUP_AVATAR || !!chat.avatarAuto;
+  if (!changed) return false;
   chat.avatar = DEFAULT_GROUP_AVATAR;
   chat.avatarAuto = false;
   chat.avatarAt = now();
-  return changed;
+  return true;
 }
 
 function visibleChatAvatar(chat) {
@@ -1339,6 +1340,18 @@ function refreshGroupAvatar(chat) {
     sendTo(id, { type: 'chat', action: 'updated', chat: chatSummary(chat, id) });
   });
   return true;
+}
+
+function normalizeStoredGroupAvatars() {
+  let changed = 0;
+  for (const chat of db.chats || []) {
+    if (!chat || chat.type !== 'group' || chat.dismissed) continue;
+    if (buildGroupAvatar(chat)) changed += 1;
+  }
+  if (changed > 0) {
+    saveChats();
+    console.log('[群头像] 已把 ' + changed + ' 个默认群像改为内嵌图片');
+  }
 }
 
 
@@ -30946,6 +30959,7 @@ function serveStatic(req, res, pathname) {
 /* ------------------------------------------------------------------ 启动 */
 
 loadStore();
+normalizeStoredGroupAvatars();
 try {
   if (migrateRelationshipStateOnce()) {
     console.log('[关系状态] 已从旧好友与拉黑数据完成一次迁移');
