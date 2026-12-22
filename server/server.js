@@ -541,15 +541,16 @@ function hexColor(value) {
 function uid(prefix) { return prefix + '_' + crypto.randomBytes(8).toString('hex'); }
 function now() { return new Date().toISOString(); }
 
-/* WhatsApp 规则：群没有自定义图标时统一返回默认群像，不再用成员头像自动拼图。
-   使用公网主入口的短地址，避免内嵌 data URL 在旧客户端的图片链路里失效。 */
-const DEFAULT_GROUP_AVATAR = 'https://mail.xingyanmail.site/xy/api/group-default-avatar';
+/* WhatsApp 规则：没有管理员设置的群图标时，由客户端使用成员头像生成群拼图。 */
+const DEFAULT_GROUP_AVATAR = '';
+const LEGACY_PUBLIC_GROUP_AVATAR = 'https://mail.xingyanmail.site/xy/api/group-default-avatar';
 const LEGACY_EMBEDDED_GROUP_AVATAR = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgAgMAAACf9p+rAAAADFBMVEV6gIjt7/F1e4OVm6HImqy4AAAABHRSTlP/////bShGeQAAAmdJREFUeNrtlT1oFEEUx3/7LrmYFUIUEUmaI34dxOJKC4sTBCWF+EE0BMRtBLGKplALdQgWIZaCRAtZAmLUJkEQCQgLsbO5xiSIhkNQQwq5wpyJJjsWM7ObNWchWFhkqpv77fvPe2//bxY21+b639bIWOP//aXTYbrLpT+Lrz2mk52koA/eqQYRsh28F7WNERqg3EDqAMByAzAHkP8N+AomAOogYQrk0SWo2kef9KsE5PddsXnmlIycCxOwV60EYhNqLcR9CRiGUXdoF3x2QAp2Yx9aUS5CwXIcGVCF2EW0Ap45XQ+VgSBTYGFjgTEQM2C2ykivi9gC0JGJ0IBmBmCBCIgsyAE51hRQyACSRFtVRuq7ghbFVeggrtr+ChBH8APmvywWYQB0klUNakh4ZNpXrMJqotfdezbkmdZaf8R/27sA0AQwu+N5m99zBvDDYOrx7aTtxcO7xncHAPWKvy1fTNp+4dbSsWGj+rX5/FqPAjyge7FMy3VbwokJGDxoqg5r0DlpE6l9g8rJCDEvkH6X4QxQDyEH/idgT8WC9lcFvLb3CHQBEriI5Sjp1TCgo8T+JWAniLFgPrF5XAJWFIJxWur/VKqcHcUaECvEqOjM+4Iqsn48WScqfxr6fwqWstOa1iEK2ErW3KGTilNQMQfk0J0L0HTDdVFPtkN8D4ESUI8yl4sPAteA5oIDPwMzDQLzrnVpSy6CGE/Hh5LrTBlXC8QvgaMOXLb2F+DhAJyytpIxkAfWu7PzT/H227MHNW9GrRORcWbu+GWAux3j1AMHAGTqPvDhuBs2L71dh4Cbc5vfpb9fvwBcxazNKyFItgAAAABJRU5ErkJggg==';
 
 function isLegacyDefaultGroupAvatar(value) {
   const current = String(value || '').trim();
   return !current
     || current === DEFAULT_GROUP_AVATAR
+    || current === LEGACY_PUBLIC_GROUP_AVATAR
     || current === LEGACY_EMBEDDED_GROUP_AVATAR
     || current === '/group-default.png'
     || current === '/api/group-default-avatar'
@@ -1353,7 +1354,7 @@ function normalizeStoredGroupAvatars() {
   }
   if (changed > 0) {
     saveChats();
-    console.log('[群头像] 已把 ' + changed + ' 个默认群像改为统一短地址');
+    console.log('[群头像] 已把 ' + changed + ' 个默认群像恢复为成员拼图');
   }
 }
 

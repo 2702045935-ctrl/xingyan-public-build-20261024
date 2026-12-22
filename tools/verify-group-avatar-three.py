@@ -59,7 +59,8 @@ server_builder = SERVER[
     SERVER.index("function refreshGroupAvatar(chat)")
 ]
 require(
-    "const DEFAULT_GROUP_AVATAR = 'https://mail.xingyanmail.site/xy/api/group-default-avatar'" in SERVER
+    "const DEFAULT_GROUP_AVATAR = ''" in SERVER
+    and "const LEGACY_PUBLIC_GROUP_AVATAR = 'https://mail.xingyanmail.site/xy/api/group-default-avatar'" in SERVER
     and "const LEGACY_EMBEDDED_GROUP_AVATAR = 'data:image/png;base64," in SERVER
     and "function visibleChatAvatar(chat)" in SERVER
     and "chat.avatar = DEFAULT_GROUP_AVATAR" in server_builder
@@ -67,8 +68,8 @@ require(
     and "-filter_complex" not in server_builder
     and "parts[0] === 'group-default-avatar'" in SERVER
     and (ROOT / "server" / "public" / "group-default.png").is_file(),
-    "the server must return one WhatsApp-style default group image and never "
-    "build member mosaics",
+    "the server must leave default group avatars empty so clients render "
+    "WhatsApp-style member mosaics",
 )
 
 print("group-avatar-three: passed")
