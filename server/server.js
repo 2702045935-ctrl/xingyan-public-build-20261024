@@ -542,7 +542,7 @@ function uid(prefix) { return prefix + '_' + crypto.randomBytes(8).toString('hex
 function now() { return new Date().toISOString(); }
 
 /* WhatsApp 规则：群没有自定义图标时统一返回默认群像，不再用成员头像自动拼图。 */
-const DEFAULT_GROUP_AVATAR = '/group-default.png';
+const DEFAULT_GROUP_AVATAR = '/api/group-default-avatar';
 
 /* 共享实时位置：活跃会话（内存里的，2 小时过期） */
 const liveLocations = new Map();
@@ -19825,7 +19825,7 @@ async function handleApi(req, res, pathname, query) {
 
   /* 登录前只开放这几个接口（登录页要用的），其它一律要求先登录。
      这样没账号的黑客连「发现页配了什么、我页配了什么、礼物有哪些」都看不到。 */
-  const PUBLIC_API = ['auth', 'captcha', 'version', 'health', 'lan', 'branding', 'ui', 'badges', 'endpoints', 'register', 'login', 'logout', 'session', 'pair', 'unban', 'account', 'which', 'qr', 'clientlog'];   // CHRIS_FREEZE_V1 加了 account
+  const PUBLIC_API = ['auth', 'captcha', 'version', 'health', 'lan', 'branding', 'ui', 'badges', 'endpoints', 'register', 'login', 'logout', 'session', 'pair', 'unban', 'account', 'which', 'qr', 'clientlog', 'group-default-avatar'];   // CHRIS_FREEZE_V1 加了 account
   if (PUBLIC_API.indexOf(parts[0]) < 0) {
     if (!currentUser(req)) {
       /* 手机在别处登录了（令牌作废）：回一个明确的 code，App 弹「已在别处登录」卡片 */
@@ -19872,6 +19872,20 @@ async function handleApi(req, res, pathname, query) {
       const blocked = teenBlocked(cu, parts, method);
       if (blocked) return fail(res, 403, blocked);
     }
+  }
+
+  if (parts[0] === 'group-default-avatar' && method === 'GET') {
+    fs.readFile(path.join(PUBLIC_DIR, 'group-default.png'), (error, data) => {
+      if (error) return fail(res, 404, '默认群头像不存在');
+      res.writeHead(200, {
+        'Content-Type': 'image/png',
+        'Content-Length': data.length,
+        'Cache-Control': 'public, max-age=86400',
+        'X-Content-Type-Options': 'nosniff'
+      });
+      res.end(data);
+    });
+    return;
   }
 
   if (parts[0] === 'health') {

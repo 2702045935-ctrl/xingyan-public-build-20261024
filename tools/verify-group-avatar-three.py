@@ -59,11 +59,12 @@ server_builder = SERVER[
     SERVER.index("function refreshGroupAvatar(chat)")
 ]
 require(
-    "const DEFAULT_GROUP_AVATAR = '/group-default.png'" in SERVER
+    "const DEFAULT_GROUP_AVATAR = '/api/group-default-avatar'" in SERVER
     and "function visibleChatAvatar(chat)" in SERVER
     and "chat.avatar = DEFAULT_GROUP_AVATAR" in server_builder
     and "ffmpegExe()" not in server_builder
     and "-filter_complex" not in server_builder
+    and "parts[0] === 'group-default-avatar'" in SERVER
     and (ROOT / "server" / "public" / "group-default.png").is_file(),
     "the server must return one WhatsApp-style default group image and never "
     "build member mosaics",
