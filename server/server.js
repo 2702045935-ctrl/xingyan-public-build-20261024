@@ -30960,6 +30960,8 @@ function serveStatic(req, res, pathname) {
 
 loadStore();
 normalizeStoredGroupAvatars();
+setTimeout(normalizeStoredGroupAvatars, 5_000).unref();
+setTimeout(normalizeStoredGroupAvatars, 20_000).unref();
 try {
   if (migrateRelationshipStateOnce()) {
     console.log('[关系状态] 已从旧好友与拉黑数据完成一次迁移');
