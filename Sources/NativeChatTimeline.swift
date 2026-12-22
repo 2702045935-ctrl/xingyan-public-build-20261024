@@ -49,15 +49,16 @@ private final class NativeChatEdgeBlurView: UIView {
         blurView.frame = bounds
         gradientMask.frame = bounds
         let clear = UIColor.white.withAlphaComponent(0).cgColor
-        let soft = UIColor.white.withAlphaComponent(0.26).cgColor
-        let strong = UIColor.white.withAlphaComponent(0.68).cgColor
-        // Native blur only: no opaque page strip and no solid text mask.
-        // The edge is strongest at the viewport boundary and disappears
-        // completely before the middle reading area.
+        let soft = UIColor.white.withAlphaComponent(0.24).cgColor
+        let midStrong = UIColor.white.withAlphaComponent(0.72).cgColor
+        let strong = UIColor.white.withAlphaComponent(0.94).cgColor
+        // WeChat-style native edge mask: solid enough over the navigation
+        // controls to keep text quiet underneath, then one continuous feather
+        // back to the untouched readability surface. No opaque page strip.
         gradientMask.colors = side == .top
-            ? [strong, soft, clear, clear]
-            : [clear, clear, soft, strong]
-        gradientMask.locations = [0, 0.28, 0.70, 1]
+            ? [strong, midStrong, soft, clear]
+            : [clear, soft, midStrong, strong]
+        gradientMask.locations = [0, 0.34, 0.74, 1]
         CATransaction.commit()
     }
 }
@@ -550,7 +551,8 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                 topEdgeBlur.translatesAutoresizingMaskIntoConstraints = false
                 let topHeight = topEdgeBlur.heightAnchor.constraint(
                     equalToConstant: edgeBlurHeight(
-                        parent.reservedTopInset
+                        parent.reservedTopInset,
+                        feather: 24
                     )
                 )
                 NSLayoutConstraint.activate([
@@ -573,7 +575,10 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                 host.addSubview(bottomEdgeBlur)
                 bottomEdgeBlur.translatesAutoresizingMaskIntoConstraints = false
                 let bottomHeight = bottomEdgeBlur.heightAnchor.constraint(
-                    equalToConstant: edgeBlurHeight(parent.reservedBottomInset)
+                    equalToConstant: edgeBlurHeight(
+                        parent.reservedBottomInset,
+                        feather: 12
+                    )
                 )
                 NSLayoutConstraint.activate([
                     bottomEdgeBlur.leadingAnchor.constraint(equalTo: host.leadingAnchor),
@@ -585,16 +590,21 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                 bottomEdgeBlur.alpha = 0
             }
             topEdgeBlurHeight?.constant = edgeBlurHeight(
-                parent.reservedTopInset
+                parent.reservedTopInset,
+                feather: 24
             )
-            bottomEdgeBlurHeight?.constant = edgeBlurHeight(parent.reservedBottomInset)
+            bottomEdgeBlurHeight?.constant = edgeBlurHeight(
+                parent.reservedBottomInset,
+                feather: 12
+            )
             host.bringSubviewToFront(topEdgeBlur)
             host.bringSubviewToFront(bottomEdgeBlur)
             updateEdgeBlurVisibility(scroll)
         }
 
-        private func edgeBlurHeight(_ reservedInset: CGFloat) -> CGFloat {
-            min(104, max(40, reservedInset + 12))
+        private func edgeBlurHeight(_ reservedInset: CGFloat,
+                                    feather: CGFloat) -> CGFloat {
+            min(136, max(48, reservedInset + feather))
         }
 
         private func updateEdgeBlurVisibility(_ scroll: UIScrollView,
@@ -616,12 +626,11 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                     || scroll.isTracking
                     || scroll.isDecelerating
             )
-            let topTarget = moving
-                && edgeScrollDirection < 0
-                ? min(1, topOverlap / 18)
-                : 0
-            let bottomTarget = moving
-                && edgeScrollDirection > 0
+            // WeChat keeps the top mask for as long as history remains behind
+            // the navigation chrome; it only fades out at the actual start of
+            // the conversation. The bottom edge stays movement-reactive.
+            let topTarget = min(1, topOverlap / 14)
+            let bottomTarget = moving && edgeScrollDirection > 0
                 ? min(1, bottomOverlap / 18)
                 : 0
             applyEdgeBlur(

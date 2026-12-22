@@ -70,31 +70,37 @@ require(
     and "layer.mask = gradientMask" in TIMELINE
     and "blurView.frame = bounds" in TIMELINE
     and "UIColor.white.withAlphaComponent(0).cgColor" in TIMELINE
-    and "UIColor.white.withAlphaComponent(0.26).cgColor" in TIMELINE
-    and "UIColor.white.withAlphaComponent(0.68).cgColor" in TIMELINE
-    and "? [strong, soft, clear, clear]" in TIMELINE
-    and ": [clear, clear, soft, strong]" in TIMELINE
+    and "UIColor.white.withAlphaComponent(0.24).cgColor" in TIMELINE
+    and "UIColor.white.withAlphaComponent(0.72).cgColor" in TIMELINE
+    and "UIColor.white.withAlphaComponent(0.94).cgColor" in TIMELINE
+    and "? [strong, midStrong, soft, clear]" in TIMELINE
+    and ": [clear, soft, midStrong, strong]" in TIMELINE
+    and "gradientMask.locations = [0, 0.34, 0.74, 1]" in TIMELINE
+    and "feather: 24" in TIMELINE
+    and "min(136, max(48, reservedInset + feather))" in TIMELINE
     and "let topOverlap = max(" in TIMELINE
     and "let bottomOverlap = max(" in TIMELINE
     and "NativeChatFrostedEdgeMaterial" not in TIMELINE
     and "CADisplayLink" not in TIMELINE,
     "the chat must use one transparent native blur layer per viewport edge "
-    "with a soft mask into complete clarity, no opaque tint and no "
+    "with a WeChat-style strong top mask and soft feather into complete "
+    "clarity, no opaque tint and no "
     "continuously-driven animation",
 )
 require(
     "private var topEdgeBlurShown = false" in TIMELINE
     and "private var bottomEdgeBlurShown = false" in TIMELINE
     and "let moving = active ?? (" in TIMELINE
-    and "&& edgeScrollDirection < 0" in TIMELINE
+    and "let topTarget = min(1, topOverlap / 14)" in TIMELINE
+    and "let bottomTarget = moving && edgeScrollDirection > 0" in TIMELINE
     and "&& edgeScrollDirection > 0" in TIMELINE
     and "view.alpha = target" in TIMELINE
     and "view.alpha = 0" in TIMELINE
     and "private func applyEdgeBlur(" in TIMELINE
     and "updateEdgeBlurVisibility(scrollView, active: active)" in TIMELINE
     and "updateEdgeFade" not in TIMELINE,
-    "only the edge that text is currently entering may blur, driven by drag "
-    "direction and proximity; both edge layers must fade to zero at rest",
+    "the WeChat-style top mask must persist while history sits behind the "
+    "navigation chrome, while the bottom edge remains movement-reactive",
 )
 require(
     "private let edgeFeather = CAGradientLayer()" not in TIMELINE
