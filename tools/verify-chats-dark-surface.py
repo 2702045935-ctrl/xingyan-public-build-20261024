@@ -66,8 +66,8 @@ require(
     and "dividerColor: isDark\n                ? UIColor(hex: 0x32343A)" in CHATS
     and "chatsRule ?" not in CHATS
     and ".fill(isDark ? Color.clear : ChatListVisual.rule)" not in CHATS
-    and "dividerLeading: CGFloat = 77" in ROW,
-    "dark chat rows must align the hairline with the 77pt text grid",
+    and "dividerLeading: CGFloat = 80" in ROW,
+    "dark chat rows must align the hairline with the 80pt text grid",
 )
 require(
     'divider.isHidden = !configuration.showsDivider' in ROW,
@@ -199,8 +199,8 @@ require(
     and "static var lightTitleFont: UIFont" in ROW
     and "static var lightTitleEmphasisFont: UIFont" in ROW
     and "textStyle: .headline" in ROW,
-    "conversation rows must keep the WhatsApp 49pt avatar grid and one "
-    "medium/semibold title hierarchy across light and dark",
+    "conversation rows must keep the WhatsApp 52pt avatar grid and one "
+    "regular/semibold title hierarchy across light and dark",
 )
 require(
     "private enum OfficialRowVisual" in CHATS

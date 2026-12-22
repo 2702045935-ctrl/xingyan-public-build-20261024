@@ -13,7 +13,7 @@ private func inlineAvatarData(_ path: String) -> Data? {
 }
 
 /// One WhatsApp iOS optical grid for every conversation row. At the default
-/// settings the type scale is 17 / 14 / 12pt inside a 74pt row with a 49pt
+/// settings the type scale is 17 / 14 / 12pt inside a 76pt row with a 52pt
 /// avatar, and app font size, Care Mode and Dynamic Type all feed the exact
 /// same scaling path.
 enum NativeChatRowMetrics {
@@ -26,16 +26,16 @@ enum NativeChatRowMetrics {
 
     static let rowLeading: CGFloat = 16
     static let rowTrailing: CGFloat = 16
-    static let avatarSize: CGFloat = 49
+    static let avatarSize: CGFloat = 52
     static let avatarGap: CGFloat = 12
-    static let dividerLeading: CGFloat = 77
-    static let timeRailWidth: CGFloat = 52
+    static let dividerLeading: CGFloat = 80
+    static let timeRailWidth: CGFloat = 48
     static let timeBaselineLift: CGFloat = 4
     static let titlePreviewSpacing: CGFloat = 2
     static let titleFontSize: CGFloat = 17
     static let previewFontSize: CGFloat = 14
     static let timeFontSize: CGFloat = 12
-    static let baseRowHeight: CGFloat = 74
+    static let baseRowHeight: CGFloat = 76
     static let rowVerticalPadding: CGFloat = 15
     static let dynamicTypeCap: CGFloat = 1.35
 
@@ -44,7 +44,7 @@ enum NativeChatRowMetrics {
     }
 
     static var titleFont: UIFont {
-        font(titleFontSize, weight: .medium, textStyle: .headline)
+        font(titleFontSize, weight: .regular, textStyle: .headline)
     }
 
     static var titleEmphasisFont: UIFont {
@@ -52,10 +52,10 @@ enum NativeChatRowMetrics {
     }
 
     /// WhatsApp keeps one SF Pro type hierarchy in both appearances; the
-    /// title remains medium and unread/official rows promote to semibold.
+    /// title remains regular and unread/official rows promote to semibold.
     /// Light and dark hierarchy is expressed by the established inks.
     static var lightTitleFont: UIFont {
-        font(titleFontSize, weight: .medium, textStyle: .headline)
+        font(titleFontSize, weight: .regular, textStyle: .headline)
     }
 
     static var lightTitleEmphasisFont: UIFont {
