@@ -120,6 +120,10 @@ require(
 require(
     "private func visibleOrderAnchor(" in NATIVE
     and "let visibleAnchor = visibleOrderAnchor(" in NATIVE
+    and "targetOrder: nextOrder" in NATIVE
+    and "let targetPositions = Dictionary(" in NATIVE
+    and "anchoring that row would drag the whole viewport" in NATIVE
+    and "if lhs.shift != rhs.shift { return lhs.shift < rhs.shift }" in NATIVE
     and "let indexPath = dataSource.indexPath(for: visibleAnchor.id)" in NATIVE
     and "target.y = table.rectForRow(at: indexPath).minY" in NATIVE,
     "list reorders must anchor the visible conversation instead of an offscreen prefix",

@@ -734,7 +734,11 @@ where Item.ID: Hashable {
             let previousOffset = table.contentOffset
             let minimumYBeforeApply = -table.adjustedContentInset.top
             let keepsTopAnchor = previousOffset.y <= minimumYBeforeApply + 2
-            let visibleAnchor = visibleOrderAnchor(in: table, dataSource: dataSource)
+            let visibleAnchor = visibleOrderAnchor(
+                in: table,
+                dataSource: dataSource,
+                targetOrder: nextOrder
+            )
             applyGeneration += 1
             let generation = applyGeneration
             lookup = nextLookup
@@ -765,6 +769,21 @@ where Item.ID: Hashable {
             UIView.performWithoutAnimation {
                 dataSource.apply(snapshot, animatingDifferences: animated) {
                     applyCompletion()
+                }
+                /* Diffable completion can land on the next run-loop turn.
+                   Restore synchronously as well when UIKit already committed
+                   this non-animated snapshot, so no frame is shown at the
+                   pre-restore offset. */
+                if !table.isTracking,
+                   !table.isDragging,
+                   !table.isDecelerating {
+                    table.layoutIfNeeded()
+                    restoreViewport(
+                        previousOffset: previousOffset,
+                        keepsTopAnchor: keepsTopAnchor,
+                        visibleAnchor: visibleAnchor,
+                        offsetAdjustment: offsetAdjustment
+                    )
                 }
             }
         }
@@ -835,16 +854,41 @@ where Item.ID: Hashable {
         /// and lets layout/polish differences accumulate into a visible hop.
         private func visibleOrderAnchor(
             in table: UITableView,
-            dataSource: UITableViewDiffableDataSource<Int, Item.ID>
+            dataSource: UITableViewDiffableDataSource<Int, Item.ID>,
+            targetOrder: [Item.ID]
         ) -> (id: Item.ID, offset: CGFloat)? {
             let visible = (table.indexPathsForVisibleRows ?? []).sorted()
-            guard let indexPath = visible.first(where: { $0.row >= 2 }),
-                  let id = dataSource.itemIdentifier(for: indexPath) else {
-                return nil
+            guard !visible.isEmpty else { return nil }
+            let targetPositions = Dictionary(
+                uniqueKeysWithValues: targetOrder.enumerated().map {
+                    ($0.element, $0.offset)
+                }
+            )
+            let candidates = visible.compactMap { indexPath
+                -> (id: Item.ID, offset: CGFloat, shift: Int, row: Int)? in
+                guard indexPath.row >= 2,
+                      let id = dataSource.itemIdentifier(for: indexPath),
+                      let targetRow = targetPositions[id] else {
+                    return nil
+                }
+                let offset = table.rectForRow(at: indexPath).minY
+                    - table.contentOffset.y
+                return (
+                    id,
+                    offset,
+                    abs(targetRow - indexPath.row),
+                    indexPath.row
+                )
             }
-            let offset = table.rectForRow(at: indexPath).minY
-                - table.contentOffset.y
-            return (id, offset)
+            /* If one visible chat receives a message and moves to the top,
+               anchoring that row would drag the whole viewport with it.
+               Keep the calmest visible row fixed instead; purely offscreen
+               reorders then pass without any visible hop. */
+            guard let anchor = candidates.min(by: { lhs, rhs in
+                if lhs.shift != rhs.shift { return lhs.shift < rhs.shift }
+                return lhs.row < rhs.row
+            }) else { return nil }
+            return (anchor.id, anchor.offset)
         }
 
         @discardableResult

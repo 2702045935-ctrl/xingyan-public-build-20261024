@@ -20,7 +20,9 @@ require(
     and "target.y += offsetAdjustment" in NATIVE
     and "private func restoreViewport(" in NATIVE
     and "if keepsTopAnchor {\n                target.y = minimumY" in NATIVE
-    and "let visibleAnchor = visibleOrderAnchor(in: table, dataSource: dataSource)" in NATIVE
+    and "let visibleAnchor = visibleOrderAnchor(" in NATIVE
+    and "targetOrder: nextOrder" in NATIVE
+    and "table.layoutIfNeeded()\n                    restoreViewport(" in NATIVE
     and "let indexPath = dataSource.indexPath(for: visibleAnchor.id)" in NATIVE
     and "abs(table.contentOffset.y - target.y) > 0.25" in NATIVE
     and "target.y = keepsTopAnchor ? minimumY : previousOffset.y" in NATIVE,

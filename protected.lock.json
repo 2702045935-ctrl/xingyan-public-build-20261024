@@ -53,8 +53,8 @@
     },
     {
       "path": "Sources/NativeChatList.swift",
-      "size": 69510,
-      "sha256": "786c03d2e6c042d56f972ed881a842f991fda774998225c119e87f210b8167f3"
+      "size": 71507,
+      "sha256": "dd1d0f7f77cd58f67358adf442d4c8d3f295a1c334398b7f1c3db53a43091702"
     },
     {
       "path": "Sources/NativeChatRowCell.swift",
