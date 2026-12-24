@@ -58,7 +58,7 @@ private enum ChatListVisual {
 }
 
 /// SwiftUI conversation rows share the native row's WhatsApp iOS grid:
-/// one 52pt avatar column, one identity column, and a 48pt right metadata
+/// one 55pt avatar column, one identity column, and a 48pt right metadata
 /// rail whose timestamp top-aligns to the conversation title line.
 private struct ChatListTextColumn<Title: View, Subtitle: View, Meta: View, Badge: View>: View {
     let title: Title

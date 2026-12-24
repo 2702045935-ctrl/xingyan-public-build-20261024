@@ -31,7 +31,7 @@ require(
     and "timeMinWidthConstraint" in NATIVE
     and "static let timeRailWidth: CGFloat = 48" in NATIVE
     and "timeLabel.widthAnchor.constraint(\n            greaterThanOrEqualToConstant: NativeChatRowMetrics.timeRailWidth\n        )" in NATIVE
-    and "static let timeBaselineLift: CGFloat = 4" in NATIVE
+    and "static let timeBaselineLift: CGFloat = 6" in NATIVE
     and "timeLabel.firstBaselineAnchor.constraint(\n"
         "                equalTo: titleLabel.firstBaselineAnchor,\n"
         "                constant: -NativeChatRowMetrics.timeBaselineLift\n"
@@ -110,7 +110,7 @@ require(
     "fonts",
 )
 require(
-    "static let titleFontSize: CGFloat = 17" in NATIVE
+    "static let titleFontSize: CGFloat = 16" in NATIVE
     and "static let previewFontSize: CGFloat = 14" in NATIVE
     and "static let timeFontSize: CGFloat = 12" in NATIVE
     and "static var titleFont: UIFont" in NATIVE
@@ -144,11 +144,11 @@ require(
     and CHATS.count("NativeChatRowMetrics.swiftFont(") >= 11
     and "static let rowLeading: CGFloat = 16" in NATIVE
     and "static let rowTrailing: CGFloat = 16" in NATIVE
-    and "static let avatarSize: CGFloat = 52" in NATIVE
-    and "static let avatarGap: CGFloat = 12" in NATIVE
-    and "static let dividerLeading: CGFloat = 80" in NATIVE
-    and "static let baseRowHeight: CGFloat = 76" in NATIVE
-    and "static let titlePreviewSpacing: CGFloat = 2" in NATIVE
+    and "static let avatarSize: CGFloat = 55" in NATIVE
+    and "static let avatarGap: CGFloat = 6" in NATIVE
+    and "static let dividerLeading: CGFloat = 77" in NATIVE
+    and "static let baseRowHeight: CGFloat = 72" in NATIVE
+    and "static let titlePreviewSpacing: CGFloat = 6" in NATIVE
     and "static func baselineConstants(" in NATIVE
     and "let top = max(rowVerticalPadding, (rowHeight - stackHeight) * 0.5)" in NATIVE
     and "titleBaselineConstraint?.constant = baselines.title" in NATIVE
@@ -166,7 +166,7 @@ require(
     and "previewLabel.clipsToBounds = true" in NATIVE
     and "private let avatarGap = NativeChatRowMetrics.avatarGap" in NATIVE
     and "UILayoutGuide()" not in NATIVE,
-    "conversation rows must match WhatsApp's 76pt rhythm with 17/14/12 "
+    "conversation rows must match WeChat's 72pt rhythm with 16/14/12 "
     "typography and fixed text baselines",
 )
 require(
