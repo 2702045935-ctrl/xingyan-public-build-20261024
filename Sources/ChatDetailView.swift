@@ -365,7 +365,9 @@ private enum ChatChromeMetrics {
     static let hitTarget: CGFloat = 44
     static let headerControl: CGFloat = 44
     static let headerSpacing: CGFloat = 8
-    static let headerHorizontalInset: CGFloat = 16
+    // UINavigationBar keeps its bar-item lane 8pt from the screen edge while
+    // the principal title stays on the screen's centre axis.
+    static let headerHorizontalInset: CGFloat = 8
     static let headerCenterMaxWidth: CGFloat = 220
     static let headerAvatar: CGFloat = 36
     static let floatingControl: CGFloat = 40
@@ -3381,83 +3383,65 @@ struct ChatDetailView: View {
             }
 
             ChatHeaderGlassGroup(lightInk: topBarUsesLightInk) {
-                HStack(spacing: 0) {
+                Menu {
                     if !peerIsBlockedByMe {
                         Button {
                             startRealCall(video: true)
                         } label: {
-                            Image(systemName: "video")
-                                .font(.system(size: 18, weight: .medium))
-                                .foregroundStyle(adaptiveTopInk)
-                                .frame(
-                                    width: ChatChromeMetrics.headerControl,
-                                    height: ChatChromeMetrics.headerControl
-                                )
-                                .contentShape(Rectangle())
+                            HStack(spacing: 8) {
+                                Image(systemName: "video")
+                                Text(Tr("视频通话"))
+                            }
                         }
-                        .buttonStyle(
-                            ChatHeaderButtonStyle(ink: adaptiveTopInk)
-                        )
-                        .accessibilityLabel(Tr("视频通话"))
 
                         Button {
                             startRealCall(video: false)
                         } label: {
-                            Image(systemName: "phone")
-                                .font(.system(size: 18, weight: .medium))
-                                .foregroundStyle(adaptiveTopInk)
-                                .frame(
-                                    width: ChatChromeMetrics.headerControl,
-                                    height: ChatChromeMetrics.headerControl
-                                )
-                                .contentShape(Rectangle())
+                            HStack(spacing: 8) {
+                                Image(systemName: "phone")
+                                Text(Tr("语音通话"))
+                            }
                         }
-                        .buttonStyle(
-                            ChatHeaderButtonStyle(ink: adaptiveTopInk)
-                        )
-                        .accessibilityLabel(Tr("语音通话"))
                     }
 
-                    Menu {
-                        Button {
-                            if isGroup { showGroupInfo = true } else { showChatInfo = true }
-                        } label: {
-                            Label(Tr("会话信息"), systemImage: "info.circle")
-                        }
-
-                        if isGroup && !groupAnnouncement.isEmpty {
-                            Button {
-                                announcePage = groupAnnouncementDocument
-                                showAnnouncePage = true
-                            } label: {
-                                Label(Tr("群公告"), systemImage: "megaphone")
-                            }
-                        }
-
-                        Button {
-                            showChatFavorites = true
-                        } label: {
-                            Label(Tr("收藏"), systemImage: "bookmark")
-                        }
-
-                        if isStarWorld {
-                            Button {
-                                withAnimation(.easeInOut(duration: 0.18)) {
-                                    newsMode.toggle()
-                                }
-                            } label: {
-                                Label(Tr("世界"),
-                                      systemImage: "globe.asia.australia")
-                            }
-                        }
+                    Button {
+                        if isGroup { showGroupInfo = true } else { showChatInfo = true }
                     } label: {
-                        ChatHeaderMoreGlyph(ink: adaptiveTopInk)
+                        Label(Tr("会话信息"), systemImage: "info.circle")
                     }
-                    .buttonStyle(
-                        ChatHeaderButtonStyle(ink: adaptiveTopInk)
-                    )
-                    .accessibilityLabel(Tr("更多"))
+
+                    if isGroup && !groupAnnouncement.isEmpty {
+                        Button {
+                            announcePage = groupAnnouncementDocument
+                            showAnnouncePage = true
+                        } label: {
+                            Label(Tr("群公告"), systemImage: "megaphone")
+                        }
+                    }
+
+                    Button {
+                        showChatFavorites = true
+                    } label: {
+                        Label(Tr("收藏"), systemImage: "bookmark")
+                    }
+
+                    if isStarWorld {
+                        Button {
+                            withAnimation(.easeInOut(duration: 0.18)) {
+                                newsMode.toggle()
+                            }
+                        } label: {
+                            Label(Tr("世界"),
+                                  systemImage: "globe.asia.australia")
+                        }
+                    }
+                } label: {
+                    ChatHeaderMoreGlyph(ink: adaptiveTopInk)
                 }
+                .buttonStyle(
+                    ChatHeaderButtonStyle(ink: adaptiveTopInk)
+                )
+                .accessibilityLabel(Tr("更多"))
             }
         }
         .shadow(color: adaptiveTopGlyphShadow, radius: 0.9, x: 0, y: 0.35)
