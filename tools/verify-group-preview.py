@@ -85,13 +85,15 @@ require(
 require(
     "var showsGroupSenderPrefix: Bool = false" in NATIVE
     and "configuration.showsGroupSenderPrefix" in NATIVE
-    and "let separator = rawColon == \"：\" ? \"：\" : \": \"" in NATIVE
+    and "let separator = (Lang.isEnglish || Lang.isRussian)" in NATIVE
+    and "? \": \"\n                    : \"：\"" in NATIVE
     and "groupSenderRange" not in NATIVE
     and "groupSenderInk" not in NATIVE
     and "senderPrefix" not in CHATS[
         CHATS.index("private func previewInkText"):
         CHATS.index("private static let mentionStopCharacters")
     ]
+    and "let colon = (Lang.isEnglish || Lang.isRussian)" in CHATS
     and "body = head + colon + tail" in CHATS
     and "compactHead" in NATIVE
     and "let showsGroupSenderPrefix = isGroup" in CHATS

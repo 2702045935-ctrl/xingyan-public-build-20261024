@@ -979,7 +979,6 @@ struct ChatRow: View, Equatable {
         var body = preview
         if styleGroupSender,
            let separator = body.firstIndex(where: { $0 == "：" || $0 == ":" }) {
-            let rawColon = body[separator]
             let head = String(body[..<separator])
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             let tailStart = body.index(after: separator)
@@ -994,7 +993,9 @@ struct ChatRow: View, Equatable {
                 || head.contains("\\")
                 || tail.isEmpty
             if !invalidHead {
-                let colon = rawColon == "：" ? "：" : ": "
+                let colon = (Lang.isEnglish || Lang.isRussian)
+                    ? ": "
+                    : "："
                 body = head + colon + tail
             }
         }

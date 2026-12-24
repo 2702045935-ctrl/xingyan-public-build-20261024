@@ -601,7 +601,6 @@ final class NativeChatRowCell: UITableViewCell {
         var body = configuration.preview
         if configuration.showsGroupSenderPrefix,
            let colon = body.firstIndex(where: { $0 == "：" || $0 == ":" }) {
-            let rawColon = body[colon]
             let head = String(body[..<colon])
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             let tailStart = body.index(after: colon)
@@ -625,7 +624,9 @@ final class NativeChatRowCell: UITableViewCell {
                 } else {
                     compactHead = head
                 }
-                let separator = rawColon == "：" ? "：" : ": "
+                let separator = (Lang.isEnglish || Lang.isRussian)
+                    ? ": "
+                    : "："
                 body = compactHead + separator + tail
             }
         }
