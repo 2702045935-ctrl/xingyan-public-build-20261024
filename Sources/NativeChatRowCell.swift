@@ -599,9 +599,9 @@ final class NativeChatRowCell: UITableViewCell {
         let prefix = configuration.mentionPrefix
         let prefixLength = (configuration.mentionPrefix as NSString).length
         var body = configuration.preview
-        var groupSenderRange: NSRange?
         if configuration.showsGroupSenderPrefix,
            let colon = body.firstIndex(where: { $0 == "：" || $0 == ":" }) {
+            let rawColon = body[colon]
             let head = String(body[..<colon])
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             let tailStart = body.index(after: colon)
@@ -625,13 +625,8 @@ final class NativeChatRowCell: UITableViewCell {
                 } else {
                     compactHead = head
                 }
-                let separator = ": "
+                let separator = rawColon == "：" ? "：" : ": "
                 body = compactHead + separator + tail
-                let senderLength = ((compactHead + separator) as NSString).length
-                groupSenderRange = NSRange(
-                    location: 0,
-                    length: senderLength
-                )
             }
         }
         let text = prefix + body
@@ -694,16 +689,6 @@ final class NativeChatRowCell: UITableViewCell {
             return result
         }
 
-        if let range = groupSenderRange {
-            result.addAttributes([
-                .font: NativeChatRowMetrics.previewEmphasisFont,
-                .foregroundColor: Self.groupSenderInk(
-                    isLight: configuration.isLight
-                )
-            ], range: NSRange(location: prefixLength + range.location,
-                              length: range.length))
-        }
-
         if let tag = Self.tokenRegex.firstMatch(
                in: body,
                range: NSRange(location: 0, length: bodyText.length)
@@ -733,10 +718,6 @@ final class NativeChatRowCell: UITableViewCell {
             }
         }
         return result
-    }
-
-    private static func groupSenderInk(isLight: Bool) -> UIColor {
-        isLight ? UIColor(hex: 0x454A52) : UIColor(hex: 0xC4C7CE)
     }
 
     private static let mentionRegex = try! NSRegularExpression(

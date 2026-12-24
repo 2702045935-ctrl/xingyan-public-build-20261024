@@ -976,10 +976,10 @@ struct ChatRow: View, Equatable {
             return Text(preview).foregroundColor(ChatListVisual.previewAccentInk)
         }
         let color = ChatListVisual.conversationPreviewInk
-        var senderPrefix = Text(verbatim: "")
         var body = preview
         if styleGroupSender,
            let separator = body.firstIndex(where: { $0 == "：" || $0 == ":" }) {
+            let rawColon = body[separator]
             let head = String(body[..<separator])
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             let tailStart = body.index(after: separator)
@@ -994,26 +994,16 @@ struct ChatRow: View, Equatable {
                 || head.contains("\\")
                 || tail.isEmpty
             if !invalidHead {
-                senderPrefix = Text(head + ": ")
-                    .font(NativeChatRowMetrics.swiftFont(
-                        NativeChatRowMetrics.previewFontSize,
-                        weight: .medium,
-                        textStyle: .body
-                    ))
-                    .foregroundColor(
-                        chatsIsDark
-                            ? Color(hex: 0xC4C7CE)
-                            : Color(hex: 0x454A52)
-                    )
-                body = tail
+                let colon = rawColon == "：" ? "：" : ": "
+                body = head + colon + tail
             }
         }
         guard highlightMentions, body.contains("@") else {
-            return senderPrefix + Text(body).foregroundColor(color)
+            return Text(body).foregroundColor(color)
         }
 
-        // Keep the sender/system-card colour, but make the actual @ token
-        // red as well as the list-level "[someone mentioned me]" marker.
+        // Keep the regular preview colour while making the actual @ token
+        // red, with the list-level "[someone mentioned me]" marker.
         var output = Text(verbatim: "")
         var cursor = body.startIndex
         while let at = body[cursor...].firstIndex(of: "@") {
@@ -1035,7 +1025,7 @@ struct ChatRow: View, Equatable {
             output = output + Text(String(body[cursor...]))
                 .foregroundColor(color)
         }
-        return senderPrefix + output
+        return output
     }
 
     private static let mentionStopCharacters: Set<Character> = [

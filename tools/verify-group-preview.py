@@ -85,9 +85,14 @@ require(
 require(
     "var showsGroupSenderPrefix: Bool = false" in NATIVE
     and "configuration.showsGroupSenderPrefix" in NATIVE
-    and ".font: NativeChatRowMetrics.previewEmphasisFont,\n                .foregroundColor: Self.groupSenderInk(" in NATIVE
-    and "private static func groupSenderInk(isLight: Bool) -> UIColor" in NATIVE
-    and "let separator = \": \"" in NATIVE
+    and "let separator = rawColon == \"：\" ? \"：\" : \": \"" in NATIVE
+    and "groupSenderRange" not in NATIVE
+    and "groupSenderInk" not in NATIVE
+    and "senderPrefix" not in CHATS[
+        CHATS.index("private func previewInkText"):
+        CHATS.index("private static let mentionStopCharacters")
+    ]
+    and "body = head + colon + tail" in CHATS
     and "compactHead" in NATIVE
     and "let showsGroupSenderPrefix = isGroup" in CHATS
     and "&& (preview.contains(\"：\") || preview.contains(\":\"))" in CHATS
@@ -95,8 +100,8 @@ require(
     and 'refined ? "\\(count) 位成员" : "\\(count)人星友连接"' in CHATS
     and "showsGroupSenderPrefix: showsGroupSenderPrefix" in CHATS
     and "showsSenderName: !sender.isEmpty" in DETAIL,
-    "WhatsApp-style group rows use one medium sender-prefix hierarchy in "
-    "both light and dark while member counts remain the empty fallback",
+    "group rows must keep sender and message in one regular preview type scale "
+    "and colour while preserving the localized colon and empty-member fallback",
 )
 require(
     'avatarPath.contains("/uploads/group-")' in GROUP_INFO
