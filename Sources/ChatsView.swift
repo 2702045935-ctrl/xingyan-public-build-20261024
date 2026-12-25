@@ -72,8 +72,8 @@ private enum ChatListVisual {
     static let selectedChipInk = Color.dyn(0xFFFFFF, 0xFFFFFF)
 }
 
-/// SwiftUI conversation rows share the native row's WhatsApp iOS grid:
-/// one 55pt avatar column, one identity column, and a 48pt right metadata
+/// SwiftUI conversation rows share the native row's grid: one 50pt avatar
+/// column, one identity column starting at 77pt, and a 48pt right metadata
 /// rail whose timestamp top-aligns to the conversation title line.
 private struct ChatListTextColumn<Title: View, Subtitle: View, Meta: View, Badge: View>: View {
     let title: Title

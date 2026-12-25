@@ -12,8 +12,8 @@ private func inlineAvatarData(_ path: String) -> Data? {
     )
 }
 
-/// One WhatsApp iOS optical grid for every conversation row. At the default
-/// settings the type scale is 16 / 14 / 12pt inside a 72pt row with a 55pt
+/// One conversation-row optical grid shared by every row. At the default
+/// settings the type scale is 16 / 14 / 12pt inside a 72pt row with a 50pt
 /// avatar, and app font size, Care Mode and Dynamic Type all feed the exact
 /// same scaling path.
 enum NativeChatRowMetrics {
@@ -26,8 +26,8 @@ enum NativeChatRowMetrics {
 
     static let rowLeading: CGFloat = 16
     static let rowTrailing: CGFloat = 16
-    static let avatarSize: CGFloat = 55
-    static let avatarGap: CGFloat = 6
+    static let avatarSize: CGFloat = 50
+    static let avatarGap: CGFloat = 11
     static let dividerLeading: CGFloat = 77
     static let timeRailWidth: CGFloat = 48
     static let timeBaselineLift: CGFloat = 6

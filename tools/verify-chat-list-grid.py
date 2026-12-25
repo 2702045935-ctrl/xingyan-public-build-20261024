@@ -144,8 +144,8 @@ require(
     and CHATS.count("NativeChatRowMetrics.swiftFont(") >= 11
     and "static let rowLeading: CGFloat = 16" in NATIVE
     and "static let rowTrailing: CGFloat = 16" in NATIVE
-    and "static let avatarSize: CGFloat = 55" in NATIVE
-    and "static let avatarGap: CGFloat = 6" in NATIVE
+    and "static let avatarSize: CGFloat = 50" in NATIVE
+    and "static let avatarGap: CGFloat = 11" in NATIVE
     and "static let dividerLeading: CGFloat = 77" in NATIVE
     and "static let baseRowHeight: CGFloat = 72" in NATIVE
     and "static let titlePreviewSpacing: CGFloat = 6" in NATIVE

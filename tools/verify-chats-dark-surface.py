@@ -201,7 +201,7 @@ require(
     and "static var lightTitleFont: UIFont" in ROW
     and "static var lightTitleEmphasisFont: UIFont" in ROW
     and "textStyle: .headline" in ROW,
-    "conversation rows must keep the WeChat 55pt avatar grid and one "
+    "conversation rows must keep the 50pt avatar grid and one "
     "regular/semibold title hierarchy across light and dark",
 )
 require(
