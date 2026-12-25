@@ -31,7 +31,7 @@ require(
     in CHATS
     and "return ChatListVisual.pearlCanvas" in CHATS,
     "the conversation canvas must keep #151517 dark and light "
-    "on the WhatsApp pure-white raised surface",
+    "on the pearl-white raised surface",
 )
 require(
     "enum AppCanvas" in CORE

@@ -17,12 +17,12 @@ enum ChatListLightPalette {
     static let chrome = UIColor(hex: 0xFAF9FC)
     static let row = UIColor(hex: 0xFFFFFF)
     static let divider = UIColor(hex: 0xE7E6ED)
-    static let title = UIColor(hex: 0x17191F)
-    static let icon = UIColor(hex: 0x56606D)
-    static let utilityIcon = UIColor(hex: 0x6F7480)
-    static let preview = UIColor(hex: 0x8B8E98)
-    static let time = UIColor(hex: 0xADAFB9)
-    static let searchInk = UIColor(hex: 0x767A86)
+    static let title = UIColor(hex: 0x171717)
+    static let icon = UIColor(hex: 0x5B6068)
+    static let utilityIcon = UIColor(hex: 0x74777E)
+    static let preview = UIColor(hex: 0xA6A6A6)
+    static let time = UIColor(hex: 0xB2B2B2)
+    static let searchInk = UIColor(hex: 0x7A7C82)
     static let searchBorder = UIColor(hex: 0xDFDEE7)
 }
 
@@ -54,21 +54,21 @@ private enum ChatListVisual {
     static let pearlRow = Color(uiColor: ChatListLightPalette.row)
     static let pearlDivider = Color(uiColor: ChatListLightPalette.divider)
 
-    static let ink = Color.dyn(0x17191F, 0xF2F2F4)
-    static let iconInk = Color.dyn(0x56606D, 0xAEAEB2)
-    static let utilityIconInk = Color.dyn(0x6F7480, 0x8E8E93)
-    static let previewInk = Color.dyn(0x8B8E98, 0x9C9CA1)
-    static let conversationPreviewInk = Color.dyn(0x8B8E98, 0x9C9CA1)
+    static let ink = Color.dyn(0x171717, 0xF2F2F4)
+    static let iconInk = Color.dyn(0x5B6068, 0xAEAEB2)
+    static let utilityIconInk = Color.dyn(0x74777E, 0x8E8E93)
+    static let previewInk = Color.dyn(0xA6A6A6, 0x9C9CA1)
+    static let conversationPreviewInk = Color.dyn(0xA6A6A6, 0x9C9CA1)
     static let previewAccentInk = Color.dyn(0xFA5151, 0xFA5151)
-    static let timeInk = Color.dyn(0xADAFB9, 0x4D4D50)
+    static let timeInk = Color.dyn(0xB2B2B2, 0x4D4D50)
     static let rule = Color(UIColor { trait in
         trait.userInterfaceStyle == .dark
             ? UIColor(hex: 0x202022)
             : ChatListLightPalette.divider
     })
     static let badgeRing = Color.dyn(0xFFFFFF, 0x000000)
-    static let chipInk = Color.dyn(0x6F7480, 0xAEAEB2)
-    static let selectedChipFill = Color.dyn(0x17191F, 0x0A84FF)
+    static let chipInk = Color.dyn(0x74777E, 0xAEAEB2)
+    static let selectedChipFill = Color.dyn(0x171717, 0x0A84FF)
     static let selectedChipInk = Color.dyn(0xFFFFFF, 0xFFFFFF)
 }
 

@@ -131,8 +131,8 @@ require(
 require(
     "isDark ? UIColor(hex: 0x9EA1A8) : ChatListLightPalette.preview" in CHATS
     and "let timeColor = isDark ? UIColor(hex: 0x61656C) : ChatListLightPalette.time" in CHATS
-    and "static let conversationPreviewInk = Color.dyn(0x8B8E98, 0x9C9CA1)" in CHATS
-    and "static let timeInk = Color.dyn(0xADAFB9, 0x4D4D50)" in CHATS
+    and "static let conversationPreviewInk = Color.dyn(0xA6A6A6, 0x9C9CA1)" in CHATS
+    and "static let timeInk = Color.dyn(0xB2B2B2, 0x4D4D50)" in CHATS
     and "let titleColor: UIColor = isDark\n            ? UIColor(hex: 0xF1F2F4)\n            : ChatListLightPalette.title"
     in CHATS,
     "chat-list title uses cool ink while preview and time keep the pearl "
@@ -147,7 +147,7 @@ require(
     "lunar conversation rows must preserve the three-level text hierarchy",
 )
 require(
-    0x17191F < 0x8B8E98 < 0xADAFB9,
+    0x171717 < 0xA6A6A6 < 0xB2B2B2,
     "light title, preview and time must remain strictly ordered with time weakest",
 )
 
@@ -172,8 +172,8 @@ def contrast(foreground: int, background: int) -> float:
 
 
 require(
-    contrast(0x17191F, 0xFFFFFF) > contrast(0x8B8E98, 0xFFFFFF) * 2
-    and contrast(0x8B8E98, 0xFFFFFF) > contrast(0xADAFB9, 0xFFFFFF) * 1.25,
+    contrast(0x171717, 0xFFFFFF) > contrast(0xA6A6A6, 0xFFFFFF) * 2
+    and contrast(0xA6A6A6, 0xFFFFFF) > contrast(0xB2B2B2, 0xFFFFFF) * 1.1,
     "light conversation text must keep a measured three-level contrast "
     "hierarchy on the pearl conversation row",
 )

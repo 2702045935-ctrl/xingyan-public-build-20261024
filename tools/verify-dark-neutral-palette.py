@@ -57,9 +57,9 @@ require(
 require(
     'UIConfig.fixedDark("lineColor", 0xE2E2E7, 0x2C2C2E)' in CORE
     and 'UIConfig.fixedDark("navLineColor", 0xD8D8DE, 0x2C2C2E)' in CORE
-    and "static let iconInk = Color.dyn(0x56606D, 0xAEAEB2)" in CHATS
+    and "static let iconInk = Color.dyn(0x5B6068, 0xAEAEB2)" in CHATS
     and "fill(C.fieldBg)" in CHATS
-    and "static let selectedChipFill = Color.dyn(0x17191F, 0x0A84FF)" in CHATS
+    and "static let selectedChipFill = Color.dyn(0x171717, 0x0A84FF)" in CHATS
     and "static let selectedChipInk = Color.dyn(0xFFFFFF, 0xFFFFFF)" in CHATS,
     "dark mode must follow Messages' black canvas, neutral raised surfaces and weakest separators",
 )
