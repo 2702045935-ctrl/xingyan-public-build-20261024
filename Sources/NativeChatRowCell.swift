@@ -554,7 +554,7 @@ final class NativeChatRowCell: UITableViewCell {
         mutedBell.isHidden = !configuration.unreadMuted
         applyTitleTrailingState(muted: configuration.unreadMuted)
         mutedBell.tintColor = configuration.isLight
-            ? UIColor(hex: 0x8A8A8E)
+            ? ChatListLightPalette.utilityIcon
             : UIColor.white.withAlphaComponent(0.62)
         let nextAvatarSignature = [
             configuration.avatarPaths.joined(separator: "\u{1F}"),

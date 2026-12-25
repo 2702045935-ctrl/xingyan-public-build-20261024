@@ -11,6 +11,21 @@ func normalizedConversationLine(_ input: String, limit: Int = 96) -> String {
     return String(collapsed.prefix(limit))
 }
 
+/// One cool pearl-white palette shared by the native and SwiftUI conversation rows.
+enum ChatListLightPalette {
+    static let canvas = UIColor(hex: 0xF4F3F8)
+    static let chrome = UIColor(hex: 0xFAF9FC)
+    static let row = UIColor(hex: 0xFFFFFF)
+    static let divider = UIColor(hex: 0xE7E6ED)
+    static let title = UIColor(hex: 0x17191F)
+    static let icon = UIColor(hex: 0x56606D)
+    static let utilityIcon = UIColor(hex: 0x6F7480)
+    static let preview = UIColor(hex: 0x8B8E98)
+    static let time = UIColor(hex: 0xADAFB9)
+    static let searchInk = UIColor(hex: 0x767A86)
+    static let searchBorder = UIColor(hex: 0xDFDEE7)
+}
+
 private enum ChatListVisual {
     static var rowHeight: CGFloat { NativeChatRowMetrics.rowHeight }
     static let rowLeading = NativeChatRowMetrics.rowLeading
@@ -32,28 +47,28 @@ private enum ChatListVisual {
     static let dividerLeading = NativeChatRowMetrics.dividerLeading
     static let previewFontSize = NativeChatRowMetrics.previewFontSize
 
-    /* WhatsApp 浅色：纯白列表与行、微冷白顶栏、很轻的暖灰分隔线；
-       搜索框继续与会话行同白。深色层级和所有文字颜色保持原值不动。 */
-    static let whatsAppWhiteCanvas = Color(hex: 0xFFFFFF)
-    static let whatsAppWhiteChrome = Color(hex: 0xF7F8FA)
-    static let whatsAppWhiteRow = Color(hex: 0xFFFFFF)
-    static let whatsAppWhiteDivider = Color(hex: 0xE9EDEF)
+    /* 冷雾珠白：淡冷紫画布、更亮一阶的顶栏、纯白会话行；
+       标题、预览、时间和工具图标共用一套冷灰层级，深色保持原值。 */
+    static let pearlCanvas = Color(uiColor: ChatListLightPalette.canvas)
+    static let pearlChrome = Color(uiColor: ChatListLightPalette.chrome)
+    static let pearlRow = Color(uiColor: ChatListLightPalette.row)
+    static let pearlDivider = Color(uiColor: ChatListLightPalette.divider)
 
-    static let ink = Color.dyn(0x111B21, 0xF2F2F4)
-    static let iconInk = Color.dyn(0x54656F, 0xAEAEB2)
-    static let utilityIconInk = Color.dyn(0x667781, 0x8E8E93)
-    static let previewInk = Color.dyn(0x8E8E93, 0x9C9CA1)
-    static let conversationPreviewInk = Color.dyn(0x8E8E93, 0x9C9CA1)
+    static let ink = Color.dyn(0x17191F, 0xF2F2F4)
+    static let iconInk = Color.dyn(0x56606D, 0xAEAEB2)
+    static let utilityIconInk = Color.dyn(0x6F7480, 0x8E8E93)
+    static let previewInk = Color.dyn(0x8B8E98, 0x9C9CA1)
+    static let conversationPreviewInk = Color.dyn(0x8B8E98, 0x9C9CA1)
     static let previewAccentInk = Color.dyn(0xFA5151, 0xFA5151)
-    static let timeInk = Color.dyn(0xC7C7CC, 0x4D4D50)
+    static let timeInk = Color.dyn(0xADAFB9, 0x4D4D50)
     static let rule = Color(UIColor { trait in
         trait.userInterfaceStyle == .dark
             ? UIColor(hex: 0x202022)
-            : UIColor(hex: 0xE9EDEF)
+            : ChatListLightPalette.divider
     })
     static let badgeRing = Color.dyn(0xFFFFFF, 0x000000)
-    static let chipInk = Color.dyn(0x667781, 0xAEAEB2)
-    static let selectedChipFill = Color.dyn(0x111B21, 0x0A84FF)
+    static let chipInk = Color.dyn(0x6F7480, 0xAEAEB2)
+    static let selectedChipFill = Color.dyn(0x17191F, 0x0A84FF)
     static let selectedChipInk = Color.dyn(0xFFFFFF, 0xFFFFFF)
 }
 
@@ -1349,13 +1364,13 @@ struct ChatsView: View {
         if chatsIsDark {
             return Color(hex: 0x151517)
         }
-        return ChatListVisual.whatsAppWhiteCanvas
+        return ChatListVisual.pearlCanvas
     }
     private var chatsTopFill: Color {
         if chatsIsDark {
             return Color(hex: 0x191919)
         }
-        return ChatListVisual.whatsAppWhiteChrome
+        return ChatListVisual.pearlChrome
     }
     private var chatsChromeFill: Color {
         chatsIsDark ? Color(hex: 0x191919) : chatsTopFill
@@ -1363,10 +1378,10 @@ struct ChatsView: View {
     private var chatsRowFill: Color {
         chatsIsDark
             ? Color(hex: 0x151517)
-            : ChatListVisual.whatsAppWhiteRow
+            : ChatListVisual.pearlRow
     }
     private var chatsRule: Color {
-        chatsIsDark ? Color(hex: 0x303033) : ChatListVisual.whatsAppWhiteDivider
+        chatsIsDark ? Color(hex: 0x303033) : ChatListVisual.pearlDivider
     }
     private var chatsTopRule: Color {
         chatsIsDark
@@ -1379,10 +1394,12 @@ struct ChatsView: View {
     private var chatsSearchBorder: Color {
         chatsIsDark
             ? C.hairline.opacity(0.38)
-            : ChatListVisual.whatsAppWhiteDivider.opacity(0.72)
+            : Color(uiColor: ChatListLightPalette.searchBorder)
     }
     private var chatsSearchInk: Color {
-        chatsIsDark ? Color(hex: 0x8E8E93) : Color(hex: 0x667781)
+        chatsIsDark
+            ? Color(hex: 0x8E8E93)
+            : Color(uiColor: ChatListLightPalette.searchInk)
     }
     private var chatsCardFill: Color {
         chatsRowFill
@@ -3414,15 +3431,15 @@ struct ChatsView: View {
         let isDark = chatsIsDark
         let titleColor: UIColor = isDark
             ? UIColor(hex: 0xF1F2F4)
-            : UIColor(hex: 0x111B21)
+            : ChatListLightPalette.title
         let previewColor = showsMusicPreview
             ? UIColor(hex: isDark ? 0x42D98B : 0x1F8F5F)
-            : (isDark ? UIColor(hex: 0x9EA1A8) : UIColor(hex: 0x8E8E93))
+            : (isDark ? UIColor(hex: 0x9EA1A8) : ChatListLightPalette.preview)
         let memberColor = nativePeerColor(chat.memberColor)
         let rowBg = isDark
             ? UIColor(hex: 0x151517)
-            : UIColor(hex: 0xFFFFFF)
-        let timeColor = isDark ? UIColor(hex: 0x61656C) : .tertiaryLabel
+            : ChatListLightPalette.row
+        let timeColor = isDark ? UIColor(hex: 0x61656C) : ChatListLightPalette.time
         return NativeChatRowConfiguration(
             title: displayTitle,
             titleColor: titleColor,
@@ -3445,7 +3462,7 @@ struct ChatsView: View {
             rowBackground: rowBg,
             dividerColor: isDark
                 ? UIColor(hex: 0x32343A)
-                : UIColor(hex: 0xE9EDEF),
+                : ChatListLightPalette.divider,
             showsDivider: true,
             badgeRing: rowBg,
             chatId: chat.id,

@@ -57,9 +57,9 @@ require(
 require(
     'UIConfig.fixedDark("lineColor", 0xE2E2E7, 0x2C2C2E)' in CORE
     and 'UIConfig.fixedDark("navLineColor", 0xD8D8DE, 0x2C2C2E)' in CORE
-    and "static let iconInk = Color.dyn(0x54656F, 0xAEAEB2)" in CHATS
+    and "static let iconInk = Color.dyn(0x56606D, 0xAEAEB2)" in CHATS
     and "fill(C.fieldBg)" in CHATS
-    and "static let selectedChipFill = Color.dyn(0x111B21, 0x0A84FF)" in CHATS
+    and "static let selectedChipFill = Color.dyn(0x17191F, 0x0A84FF)" in CHATS
     and "static let selectedChipInk = Color.dyn(0xFFFFFF, 0xFFFFFF)" in CHATS,
     "dark mode must follow Messages' black canvas, neutral raised surfaces and weakest separators",
 )
@@ -124,7 +124,7 @@ require(
     and "NativeScrollEdgeElementBridge(" in CONTACTS
     and "private var chatsPageFill: Color {\n        if chatsIsDark {\n            return Color(hex: 0x151517)"
     in CHATS
-    and "return ChatListVisual.whatsAppWhiteCanvas" in CHATS
+    and "return ChatListVisual.pearlCanvas" in CHATS
     and "chatsIsDark ? Color(hex: 0x191919) : chatsTopFill" in CHATS
     and "base: chatsChromeFill" in CHATS
     and "active: chatTopScrolled > 0" in CHATS
