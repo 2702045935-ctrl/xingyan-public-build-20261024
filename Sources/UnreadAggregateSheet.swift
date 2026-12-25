@@ -465,7 +465,9 @@ struct UnreadAggregateSheet: View {
             unread: chat.unreadCount,
             unreadMuted: chat.muted == true,
             isManuallyUnread: chat.flagged == true,
-            memberText: isGroup ? "" : (chat.memberShort ?? ""),
+            memberText: !isGroup && (chat.memberTier?.isEmpty == false)
+                ? (chat.memberShort ?? "")
+                : "",
             memberColor: nil,
             onOpen: { open(chat) },
             onAvatar: nil,

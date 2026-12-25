@@ -101,9 +101,15 @@ require(
     and "private func conversationGroupCountCopy(" in CHATS
     and 'refined ? "\\(count) 位成员" : "\\(count)人星友连接"' in CHATS
     and "showsGroupSenderPrefix: showsGroupSenderPrefix" in CHATS
+    and "let showsMemberBadge = !isGroup" in CHATS
+    and "&& (chat.memberTier?.isEmpty == false)" in CHATS
+    and "memberText: showsMemberBadge ? (chat.memberShort ?? \"\") : \"\""
+    in CHATS
+    and "memberLabel.backgroundColor = configuration.memberColor" in NATIVE
     and "showsSenderName: !sender.isEmpty" in DETAIL,
     "group rows must keep sender and message in one regular preview type scale "
-    "and colour while preserving the localized colon and empty-member fallback",
+    "and colour, reserve no member-badge width in group titles, and preserve "
+    "the localized colon and empty-member fallback",
 )
 require(
     'avatarPath.contains("/uploads/group-")' in GROUP_INFO

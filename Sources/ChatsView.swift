@@ -3440,6 +3440,8 @@ struct ChatsView: View {
             ? UIColor(hex: 0x151517)
             : ChatListLightPalette.row
         let timeColor = isDark ? UIColor(hex: 0x61656C) : ChatListLightPalette.time
+        let showsMemberBadge = !isGroup
+            && (chat.memberTier?.isEmpty == false)
         return NativeChatRowConfiguration(
             title: displayTitle,
             titleColor: titleColor,
@@ -3481,7 +3483,7 @@ struct ChatsView: View {
             unread: chat.unreadCount,
             unreadMuted: chat.muted == true,
             isManuallyUnread: chat.flagged == true,
-            memberText: isDark && isGroup ? "" : (chat.memberShort ?? ""),
+            memberText: showsMemberBadge ? (chat.memberShort ?? "") : "",
             memberColor: memberColor,
             onOpen: { openRow(chat) },
             onAvatar: (chat.botRank ?? 9) < 9 ? { botCardChat = chat } : nil,

@@ -551,6 +551,7 @@ final class NativeChatRowCell: UITableViewCell {
         )
         memberLabel.text = configuration.memberText
         memberLabel.backgroundColor = configuration.memberColor
+            ?? UIColor(hex: 0xE0B44A)
         mutedBell.isHidden = !configuration.unreadMuted
         applyTitleTrailingState(muted: configuration.unreadMuted)
         mutedBell.tintColor = configuration.isLight
