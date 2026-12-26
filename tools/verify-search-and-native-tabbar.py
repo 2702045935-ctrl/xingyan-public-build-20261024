@@ -23,50 +23,25 @@ search_block = CHATS[
     CHATS.index("private var chatsHeaderBackdrop", CHATS.index("private var chatsSearchBar"))
 ]
 require(
-    ".padding(.leading, max(12, L.safeLeft + 12))" in search_block
-    and ".padding(.trailing, max(12, L.safeRight + 12))" in search_block,
-    "conversation search field must use the tighter 12pt inset beyond the "
-    "live window safe area",
+    ".padding(.horizontal, 12)" in search_block,
+    "conversation search field must use the tighter 12pt side inset",
 )
 require(
-    "Capsule(style: .continuous)" in search_block
-    and "RoundedRectangle(cornerRadius: 9" not in search_block,
-    "conversation search field must use the shared capsule geometry",
-)
-require(
-    "Rectangle()" not in search_block
-    and ".opacity(chatTopScrolled > 0 ? 0 : 1)" in CHATS
-    and "value: chatTopScrolled" in CHATS,
-    "the search divider must live in fixed chrome instead of inside the "
-    "reconfigured table row, so pull-to-refresh cannot flash it",
-)
-require(
-    "if #available(iOS 26.0, *) {\n            // Keep the system-drawn Liquid Glass pill"
-    in TAB
-    and "appearance.configureWithTransparentBackground()" in TAB
-    and "bar.standardAppearance = appearance" in TAB
-    and "bar.scrollEdgeAppearance = appearance" in TAB
-    and "appearance.configureWithOpaqueBackground()" in TAB
+    "appearance.configureWithOpaqueBackground()" in TAB
     and "appearance.backgroundEffect = nil" in TAB
     and "appearance.backgroundColor = UIColor(themed)" in TAB
     and "bar.isOpaque = true" in TAB
     and "bar.isTranslucent = false" in TAB
-    and "bar.isOpaque = false" in TAB
-    and "bar.isTranslucent = true" in TAB
-    and "bar.selectionIndicatorImage = nil" in TAB
     and "bar.backgroundColor = .clear" in TAB
     and "FloatingNativeTabBar" not in TAB
     and "static let floatingHeight" not in TAB
-    and "if scheme == .dark {\n            appearance.selectionIndicatorImage = UIImage()"
-    in TAB,
-    "iOS 26 and newer must keep the UIKit tab bar's native adaptive Liquid "
-    "Glass background and system selection indicator, while earlier fallback "
-    "configuration remains explicit",
+    and "configureWithDefaultBackground()" not in TAB,
+    "tab bar must use the standard fixed opaque dock without a glass material",
 )
 require(
-    "chatsIsDark ? Color(hex: 0x17181D) : chatsTopFill" in CHATS
+    "chatsIsDark ? Color(hex: 0x151517) : chatsTopFill" in CHATS
     and "base: chatsChromeFill" in CHATS,
-    "dark conversation chrome must stay on the deeper lunar charcoal surface",
+    "dark conversation chrome must use the near-row blue-black",
 )
 require(
     "SolidNativeTabBar(selection:" in MAIN
@@ -76,24 +51,13 @@ require(
         TAB.index("struct NativeTabBar", TAB.index("struct SolidNativeTabBar"))
     ]
     and "FloatingNativeTabBar" not in MAIN
-    and "if rootTabBarVisible {\n"
-        "                rootTabBar\n"
-        "                    .padding(.leading, L.safeLeft)\n"
-        "                    .padding(.trailing, L.safeRight)\n"
-        "                    .persistentSystemOverlays(\n"
-        "                        tab == 0 ? .hidden : .automatic\n"
-        "                    )\n"
-        "                    .statusBarHidden(false)\n"
-        "                    .zIndex(20)\n"
-        "            }"
-    in MAIN
-    and ".ignoresSafeArea(edges: [.horizontal, .bottom])" in MAIN
+    and ".offset(y: L.safeBottom)" in MAIN
+    and ".ignoresSafeArea(edges: .bottom)" in MAIN
     and "surface: C.tabBg" in MAIN
     and "let surface: Color" in TAB
     and "NativeTabDockGlassSurface(surface: surface)" in TAB
     and "dockBackground\n                .ignoresSafeArea(edges: .bottom)" in SOLID,
-    "the root dock must overlay full-height content and keep the intended "
-    "glass material on the shared surface",
+    "the root dock must keep the intended glass material on the shared surface",
 )
 require(
     "private struct SelectedWorldOrbitMotion" not in TAB
@@ -121,51 +85,23 @@ require(
     "continents and clouds, using the existing Xingyan artwork",
 )
 require(
-    "static var titleFont: UIFont" in ROW
-    and "font(titleFontSize, weight: .regular, textStyle: .headline)" in ROW
-    and "static var titleEmphasisFont: UIFont" in ROW
-    and "font(titleFontSize, weight: .medium, textStyle: .headline)" in ROW
-    and "static var lightTitleFont: UIFont {\n"
-        "        font(titleFontSize, weight: .medium, textStyle: .headline)"
-    in ROW
-    and "static var lightTitleEmphasisFont: UIFont {\n"
-        "        font(titleFontSize, weight: .semibold, textStyle: .headline)"
-    in ROW
-    and "let emphasisFont = configuration.isLight\n"
-        "            ? NativeChatRowMetrics.lightTitleEmphasisFont\n"
-        "            : NativeChatRowMetrics.titleEmphasisFont" in ROW
-    and "let regularFont = configuration.isLight\n"
-        "            ? NativeChatRowMetrics.lightTitleFont\n"
-        "            : NativeChatRowMetrics.titleFont" in ROW
-    and "titleLabel.font = configuration.showsOfficialMark\n"
-        "            ? emphasisFont\n"
-        "            : regularFont"
-    in ROW
-    and "titleLabel.layer.shadowOpacity = 0" in ROW
-    and ".kern: -0.16" not in ROW
-    and "titleLabel.allowsDefaultTighteningForTruncation = false" in ROW
-    and "titleLabel.allowsDefaultTighteningForTruncation = configuration.isLight" in ROW
-    and "previewLabel.allowsDefaultTighteningForTruncation = configuration.isLight" in ROW
-    and "UIColor(hex: 0xF1F2F4)" in CHATS,
-    "light conversation rows must retain the 12/18 medium/semibold optical "
-    "hierarchy and default tightening while dark rows keep their lighter "
-    "lunar typography",
+    "configuration.isLight ? .medium : .regular" in ROW
+    and "titleLabel.layer.shadowOpacity = configuration.isLight ? 0 : 0.22" in ROW
+    and "UIColor(hex: 0xFAFAFC)" in CHATS,
+    "only dark conversation names may use the lighter optical weight",
 )
 require(
-    "let timeColor = isDark ? UIColor(hex: 0x61656C) : .tertiaryLabel" in CHATS,
-    "conversation timestamps must keep the restored light tertiary tone",
+    "isDark ? UIColor(hex: 0x4D4D50) : .tertiaryLabel" in CHATS,
+    "dark conversation timestamps must use the softer secondary tone",
 )
 require(
-    "weight: chatsIsDark ? .medium : .semibold" in CHATS
-    and "weight: chatsIsDark ? .regular : .medium" in CHATS
+    ".font(systemTextFont(\n                                17,\n                                .semibold," in CHATS
     and "chatsIsDark ? Color(hex: 0xFAFAFC) : ChatListVisual.ink" in CHATS
-    and "chatsIsDark ? 0.28 : 0" not in CHATS,
-    "conversation title hierarchy must stay typographic and clean, without "
-    "the muddy shadow treatment on selected rows",
+    and "Color.black.opacity(0.22)" in CHATS,
+    "official conversation names must share the dark optical treatment",
 )
 require(
-    "configuration.showsOfficialMark\n            ? emphasisFont\n            : regularFont"
-    in ROW,
+    "configuration.showsOfficialMark\n                ? .semibold" in ROW,
     "native official account names must use the stronger official weight",
 )
 require(

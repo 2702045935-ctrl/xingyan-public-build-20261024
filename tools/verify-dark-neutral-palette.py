@@ -57,9 +57,9 @@ require(
 require(
     'UIConfig.fixedDark("lineColor", 0xE2E2E7, 0x2C2C2E)' in CORE
     and 'UIConfig.fixedDark("navLineColor", 0xD8D8DE, 0x2C2C2E)' in CORE
-    and "static let iconInk = Color.dyn(0x5B6068, 0xAEAEB2)" in CHATS
+    and "static let iconInk = Color.dyn(0x3C3C43, 0xAEAEB2)" in CHATS
     and "fill(C.fieldBg)" in CHATS
-    and "static let selectedChipFill = Color.dyn(0x171717, 0x0A84FF)" in CHATS
+    and "static let selectedChipFill = Color.dyn(0x17191C, 0x0A84FF)" in CHATS
     and "static let selectedChipInk = Color.dyn(0xFFFFFF, 0xFFFFFF)" in CHATS,
     "dark mode must follow Messages' black canvas, neutral raised surfaces and weakest separators",
 )
@@ -67,8 +67,7 @@ require(
     "struct NativeTabDockGlassSurface: View" in TAB
     and "NativeTabDockGlassSurface(surface: surface)" in TAB
     and ".fill(.ultraThinMaterial)" in TAB
-    and "let tintOpacity: Double = scheme == .dark ? 0.28 : 0.08" in TAB
-    and "surface.opacity(tintOpacity)" in TAB
+    and "surface.opacity(scheme == .dark ? 0.50 : 0.36)" in TAB
     and "TabGlassBackdrop" not in TAB
     and "UIVisualEffectView" not in TAB,
     "the dock must use the shared restrained native material",
@@ -76,13 +75,12 @@ require(
 require(
     "private enum NativeTabBarVisual" in TAB
     and "static var normalInk: Color { Color.dyn(0x74787F, 0x8E8E93) }" in TAB
-    and "static var selectedInk: Color { AppSemanticColor.highlight }" in TAB
-    and "bar.tintColor = UIColor(NativeTabBarVisual.selectedInk)" in TAB
+    and "static var normalGlyphInk: Color { Color.dyn(0x111111, 0xF2F2F7) }" in TAB
+    and "static var selectedInk: Color { Color.dyn(0x117A58, 0x42C693) }" in TAB
+    and "let normalIcon = UIColor(NativeTabBarVisual.normalGlyphInk)" in TAB
     and "let selectedIcon = UIColor(NativeTabBarVisual.selectedInk)" in TAB
-    and "itemAppearance.normal.iconColor" not in TAB
-    and "bar.unselectedItemTintColor" not in TAB
     and "private func glyphStyle" not in TAB
-    and ": NativeTabBarVisual.normalInk)" in TAB
+    and ": NativeTabBarVisual.normalGlyphInk)" in TAB
     and "private struct SelectedChatMouths" not in TAB
     and "private struct SelectedWorldOrbitMotion" not in TAB
     and "private struct RaisedVideoDockSurface" not in TAB
@@ -122,15 +120,13 @@ require(
     and "NativeTopGlassMask(\n                                active: contactsTopScrolled > 0,\n                                base: contactsCanvas,"
     in CONTACTS
     and "NativeScrollEdgeElementBridge(" in CONTACTS
-    and "private var chatsPageFill: Color {\n        if chatsIsDark {\n            return Color(hex: 0x151517)"
-    in CHATS
-    and "return ChatListVisual.pearlCanvas" in CHATS
-    and "chatsIsDark ? Color(hex: 0x191919) : chatsTopFill" in CHATS
+    and "AppCanvas.color(appearance: app.appearance, scheme: scheme)" in CHATS
+    and "chatsIsDark ? Color(hex: 0x151517) : chatsTopFill" in CHATS
     and "base: chatsChromeFill" in CHATS
     and "active: chatTopScrolled > 0" in CHATS
     and "messagesStyle: true" in CHATS
-    and "matchesBaseSurface: true" in CHATS
-    and "private var chatsSearchFill: Color {\n        chatsRowFill\n    }"
+    and "private var chatsSearchFill: Color {\n        chatsIsDark\n            ? C.chatRowBg\n"
+        "            : Color(uiColor: .secondarySystemGroupedBackground)"
     in CHATS,
     "root tab pages must share the same app canvas without changing the native tab bar",
 )

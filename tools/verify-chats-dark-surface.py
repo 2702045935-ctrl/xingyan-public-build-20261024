@@ -16,59 +16,34 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "AppCanvas.isDark(appearance: app.appearance, scheme: scheme)" in CHATS
-    and "enum ChatListLightPalette" in CHATS
-    and "static let canvas = UIColor(hex: 0xF4F3F8)" in CHATS
-    and "static let chrome = UIColor(hex: 0xFAF9FC)" in CHATS
-    and "static let row = UIColor(hex: 0xFFFFFF)" in CHATS
-    and "static let divider = UIColor(hex: 0xE7E6ED)" in CHATS
-    and "private var chatsPageFill: Color {\n        if chatsIsDark {\n            return AppCanvas.color("
-    not in CHATS
-    and "private var chatsPageFill: Color {\n        if chatsIsDark {\n            return Color(hex: 0x151517)"
-    in CHATS
-    and "return ChatListVisual.pearlCanvas" in CHATS
+    and "private var chatsPageFill: Color {\n        AppCanvas.color(" in CHATS
     and "private var chatsTopFill: Color" in CHATS
-    and "if chatsIsDark {\n            return Color(hex: 0x191919)\n        }\n        return ChatListVisual.pearlChrome"
-    in CHATS
-    and "chatsIsDark ? Color(hex: 0x191919) : chatsTopFill" in CHATS
-    and "private var chatsTopRule: Color {\n        chatsIsDark\n            ? Color(hex: 0x2A2C31)\n            : chatsRule.opacity(0.50)\n    }"
-    in CHATS
     and "private var chatsHeaderBackdrop: some View" in CHATS
-    and "VStack(spacing: 0) {\n            chatsChromeFill\n                .frame(height: L.safeTop + chatsHeaderH + chatsSearchH + 16)" in CHATS
-    and "NativeTopGlassMask(\n                                    active: chatTopScrolled > 0,\n                                    base: chatsChromeFill,\n                                    messagesStyle: true,\n                                    baseFrosted: true,\n                                    matchesBaseSurface: true\n                                )" in CHATS
+    and "if chatsIsDark {\n                chatsChromeFill\n" in CHATS
+    and "NativeTopGlassMask(\n                                    active: chatTopScrolled > 0,\n                                    base: chatsChromeFill,\n                                    messagesStyle: true,\n                                    baseFrosted: true\n                                )" in CHATS
     and "chatsHeaderBackdrop\n\n                NativeChatList(" in CHATS
     and "NativeChatList(\n                    items: entries" in CHATS
     and "secondarySystemBackground" not in CHATS
     and "base: chatsChromeFill" in CHATS
     and ".background(chatsTopFill.ignoresSafeArea(edges: .horizontal))" in CHATS
-    and ".background((chatsIsDark ? chatsRowFill : chatsPageFill).ignoresSafeArea())" in CHATS
-    and ".background(chatsRowFill)\n        .accessibilityElement(children: .combine)" in CHATS
+    and ".background(chatsTopFill.ignoresSafeArea())" in CHATS
     and "private var chatsRowFill: Color" in CHATS
-    and "private var chatsSearchFill: Color {\n        chatsRowFill\n    }"
-    in CHATS
-    and "private var chatsRowFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x151517)\n            : ChatListVisual.pearlRow" in CHATS
-    and "let rowBg = isDark\n            ? UIColor(hex: 0x151517)\n            : ChatListLightPalette.row" in CHATS
+    and "Color(uiColor: .secondarySystemGroupedBackground)" in CHATS
+    and "chatsIsDark\n            ? Color(hex: 0x191919)" in CHATS
+    and "private var chatsRowFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x191919)\n            : C.chatsRowBg" in CHATS
+    and "let rowBg = isDark\n            ? UIColor(hex: 0x191919)\n            : UIColor(C.chatsRowBg)" in CHATS
     and 'UIConfig.fixedDark("chatsRowBg", 0xFFFFFF, 0x191919)' in CORE
     and "AppInfo.isIPhoneAir" not in CHATS,
-    "dark chrome must use #191919 while rows and unfilled list space keep "
-    "#151517; light chrome uses the cool pearl canvas, brighter chrome, "
-    "pure-white rows, pearl dividers and a row-white search field",
-)
-require(
-    "officialConversationRow" in CHATS
-    and "payOfficialConversationRow" in CHATS
-    and "digestConversationRow" in CHATS
-    and "weatherConversationRow" in CHATS
-    and CHATS.count(".background(chatsRowFill)") >= 4,
-    "built-in official, payment, digest and weather rows must share the "
-    "same cold-charcoal row surface as native conversations",
+    "dark rows must stay #191919 while light rows use the unified white "
+    "surface without changing the shared canvas",
 )
 require(
     "showsDivider: true" in CHATS
-    and "dividerColor: isDark\n                ? UIColor(hex: 0x32343A)" in CHATS
+    and "dividerColor: isDark\n                ? UIColor(hex: 0x303033)" in CHATS
     and "chatsRule ?" not in CHATS
     and ".fill(isDark ? Color.clear : ChatListVisual.rule)" not in CHATS
-    and "dividerLeading: CGFloat = 77" in ROW,
-    "dark chat rows must align the hairline with the 77pt text grid",
+    and "dividerLeading: CGFloat = 76" in ROW,
+    "dark chat rows must align the hairline with the 76pt text grid",
 )
 require(
     'divider.isHidden = !configuration.showsDivider' in ROW,
@@ -90,14 +65,12 @@ require(
     "reused native rows must clear old text and render on an opaque surface",
 )
 require(
-    "private var chatsSearchFill: Color {\n        chatsRowFill\n    }"
-    in CHATS
-    and "chatsIsDark\n            ? Color(hex: 0x8E8E93)\n"
-        "            : Color(uiColor: ChatListLightPalette.searchInk)" in CHATS
-    and "chatsIsDark\n            ? C.hairline.opacity(0.38)\n"
-        "            : Color(uiColor: ChatListLightPalette.searchBorder)" in CHATS
+    "chatsIsDark\n            ? C.chatRowBg" in CHATS
+    and "Color(uiColor: .secondarySystemGroupedBackground)" in CHATS
+    and "Color(hex: 0x8E8E93) : Color(uiColor: .secondaryLabel)" in CHATS
+    and "chatsIsDark\n            ? C.hairline.opacity(0.38)\n            : Color.black.opacity(0.045)" in CHATS
     and "0x121212" not in CHATS
-    and "C.searchBg" not in CHATS
+    and "darkSearchFill" not in CHATS
     and ".stroke(chatsSearchBorder, lineWidth: 0.5)" in CHATS,
     "dark search must share the exact conversation-row surface",
 )
@@ -129,25 +102,19 @@ require(
     "the unread empty state must use the production all-clear hierarchy",
 )
 require(
-    "isDark ? UIColor(hex: 0x9EA1A8) : ChatListLightPalette.preview" in CHATS
-    and "let timeColor = isDark ? UIColor(hex: 0x61656C) : ChatListLightPalette.time" in CHATS
-    and "static let conversationPreviewInk = Color.dyn(0xA6A6A6, 0x9C9CA1)" in CHATS
-    and "static let timeInk = Color.dyn(0xB2B2B2, 0x4D4D50)" in CHATS
-    and "let titleColor: UIColor = isDark\n            ? UIColor(hex: 0xF1F2F4)\n            : ChatListLightPalette.title"
-    in CHATS,
-    "chat-list title uses cool ink while preview and time keep the pearl "
-    "three-level hierarchy",
+    "isDark ? UIColor(hex: 0x9C9CA1) : .secondaryLabel" in CHATS
+    and "let timeColor = isDark ? UIColor(hex: 0x4D4D50) : .tertiaryLabel" in CHATS
+    and "static let conversationPreviewInk = Color.dyn(0x8E8E93, 0x9C9CA1)" in CHATS
+    and "static let timeInk = Color.dyn(0xC7C7CC, 0x4D4D50)" in CHATS
+    and "let titleColor: UIColor = isDark ? UIColor(hex: 0xFAFAFC) : .label" in CHATS,
+    "chat-list title, preview and time must use the Apple Messages hierarchy",
 )
 require(
     0xF2F2F4 > 0x9C9CA1 > 0x4D4D50 > 0,
     "dark title, preview and time must remain strictly ordered with time weakest",
 )
 require(
-    0xF1F2F4 > 0x9EA1A8 > 0x61656C > 0,
-    "lunar conversation rows must preserve the three-level text hierarchy",
-)
-require(
-    0x171717 < 0xA6A6A6 < 0xB2B2B2,
+    0x000000 < 0x8E8E93 < 0xC7C7CC,
     "light title, preview and time must remain strictly ordered with time weakest",
 )
 
@@ -172,15 +139,15 @@ def contrast(foreground: int, background: int) -> float:
 
 
 require(
-    contrast(0x171717, 0xFFFFFF) > contrast(0xA6A6A6, 0xFFFFFF) * 2
-    and contrast(0xA6A6A6, 0xFFFFFF) > contrast(0xB2B2B2, 0xFFFFFF) * 1.1,
+    contrast(0x000000, 0xFFFFFF) > contrast(0x8E8E93, 0xFFFFFF) * 2
+    and contrast(0x8E8E93, 0xFFFFFF) > contrast(0xC7C7CC, 0xFFFFFF) * 1.25,
     "light conversation text must keep a measured three-level contrast "
-    "hierarchy on the pearl conversation row",
+    "hierarchy on WhatsApp luminous white",
 )
 require(
-    contrast(0xF1F2F4, 0x151517) > contrast(0x9EA1A8, 0x151517) * 2
-    and contrast(0x9EA1A8, 0x151517) > contrast(0x61656C, 0x151517) * 1.25,
-    "lunar conversation text must keep a measured three-level hierarchy on #151517",
+    contrast(0xF2F2F4, 0x191919) > contrast(0x9C9CA1, 0x191919) * 2
+    and contrast(0x9C9CA1, 0x191919) > contrast(0x4D4D50, 0x191919) * 1.25,
+    "dark conversation text must keep a measured three-level hierarchy on #191919",
 )
 require(
     "private var chatTopControlInk: Color" in CHATS
@@ -190,31 +157,26 @@ require(
     "dark conversation search and menu controls must use highlight white",
 )
 require(
-    "static let avatarSize = NativeChatRowMetrics.avatarSize" in CHATS
-    and "static let avatarGap = NativeChatRowMetrics.avatarGap" in CHATS
-    and "return max(baseRowHeight, textStack + rowVerticalPadding * 2)" in ROW
-    and "let emphasisFont = configuration.isLight" in ROW
-    and "let regularFont = configuration.isLight" in ROW
-    and "titleLabel.font = (configuration.showsOfficialMark || hasUnreadSignal)\n"
-        "            ? emphasisFont\n"
-        "            : regularFont" in ROW
-    and "static var lightTitleFont: UIFont" in ROW
-    and "static var lightTitleEmphasisFont: UIFont" in ROW
+    "static let avatarSize: CGFloat = 48" in CHATS
+    and "static let avatarGap: CGFloat = 12" in CHATS
+    and "max(72, (72 + (combinedScale - 1) * 34).rounded())" in ROW
+    and "? .semibold" in ROW
+    and ": (configuration.isLight ? .medium : .regular)" in ROW
     and "textStyle: .headline" in ROW,
-    "conversation rows must keep the 50pt avatar grid and one "
-    "regular/semibold title hierarchy across light and dark",
+    "conversation rows must use the tighter avatar grid and one medium title weight",
 )
 require(
     "private enum OfficialRowVisual" in CHATS
-    and "static let officialAvatar = Color(hex: 0x118D6A)" in CHATS
-    and "static let weatherAvatar = Color(hex: 0x2E9BEC)" in CHATS
+    and "Color(hex: 0x23C789)" in CHATS
+    and "Color(hex: 0x118D6A)" in CHATS
+    and "Color(hex: 0x64D2FF)" in CHATS
+    and "Color(hex: 0x2E9BEC)" in CHATS
     and "OfficialRowVisual.weatherSun" in CHATS
-    and "PayVisual.tint.opacity(0.20)" not in CHATS
+    and "PayVisual.tint.opacity(0.20)" in CHATS
     and ".foregroundStyle(OfficialAccountVisual.name)\n                                .lineLimit(1)" not in CHATS
     and "OfficialAccountVisual.name" not in CHATS
-    and CHATS.count(".foregroundStyle(ChatListVisual.ink)") >= 2,
-    "official and payment rows must use flat WhatsApp avatars and the "
-    "normal conversation ink hierarchy without decorative gradients",
+    and CHATS.count(".foregroundStyle(ChatListVisual.ink)") >= 3,
+    "official and payment rows must use the normal conversation ink hierarchy",
 )
 require(
     "if pullDown > 0.5 || floorUp {" in CHATS

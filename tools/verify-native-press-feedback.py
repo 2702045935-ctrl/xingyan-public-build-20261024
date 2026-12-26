@@ -67,9 +67,8 @@ require(
     and "abs(translation.x) >= 18" in MAIN
     and "abs(translation.x) > abs(translation.y) * 1.25" in MAIN
     and "TabBarTouchLayer(" in TAB
-    and "slideTarget = target" in TAB
     and "let target = dockIndex(at: x, width: width)" in TAB
-    and "endDockPress()" in TAB
+    and "selection = target" in TAB
     and "return min(count - 1, max(0, Int(normalized * CGFloat(count))))"
     in TAB
     and "DragGesture(minimumDistance: 18)" not in TAB,
@@ -77,16 +76,13 @@ require(
     "wrapping at either edge through the native touch layer",
 )
 require(
-    "func handleQuickPress" in MAIN
-    and "quickPress.minimumPressDuration = 0" in MAIN
-    and "onPressBegan: { x in" in TAB
-    and "@State private var pressedTabIndex: Int?" in TAB
-    and "x: pressed ? 0.91 : 1" in TAB
-    and "y: pressed ? 0.84 : 1" in TAB
-    and "anchor: .bottom" in TAB
-    and "dampingFraction: 0.47" in TAB,
-    "each dock button must shrink immediately on touch-down and rebound "
-    "with one per-button jelly spring while preserving horizontal swipe",
+    "private func handleDockLongPressBegan" in TAB
+    and "onVideoPreview?(true)" in TAB
+    and "onUnreadLongPress?()" in TAB
+    and "minimumPressDuration: 0.42" in TAB
+    and "slideTarget = dockIndex(at: x, width: width)" in TAB,
+    "the restored dock must keep native swipe, long-press preview and unread "
+    "aggregate entry",
 )
 
 print("native-press-feedback: passed")

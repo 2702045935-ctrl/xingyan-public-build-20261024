@@ -79,7 +79,7 @@ require(
     and "? [strong, midStrong, soft, clear]" in TIMELINE
     and ": [clear, soft, midStrong, strong]" in TIMELINE
     and "gradientMask.locations = [0, 0.34, 0.74, 1]" in TIMELINE
-    and "feather: 24" in TIMELINE
+    and "feather: 0" in TIMELINE
     and "min(136, max(48, reservedInset + feather))" in TIMELINE
     and "let topOverlap = max(" in TIMELINE
     and "let bottomOverlap = max(" in TIMELINE
@@ -93,17 +93,15 @@ require(
 require(
     "private var topEdgeBlurShown = false" in TIMELINE
     and "private var bottomEdgeBlurShown = false" in TIMELINE
-    and "let moving = active ?? (" in TIMELINE
     and "let topTarget = min(1, topOverlap / 14)" in TIMELINE
-    and "let bottomTarget = moving && edgeScrollDirection > 0" in TIMELINE
-    and "&& edgeScrollDirection > 0" in TIMELINE
+    and "let bottomTarget = min(1, bottomOverlap / 18)" in TIMELINE
     and "view.alpha = target" in TIMELINE
     and "view.alpha = 0" in TIMELINE
     and "private func applyEdgeBlur(" in TIMELINE
     and "updateEdgeBlurVisibility(scrollView, active: active)" in TIMELINE
     and "updateEdgeFade" not in TIMELINE,
-    "the WeChat-style top mask must persist while history sits behind the "
-    "navigation chrome, while the bottom edge remains movement-reactive",
+    "the WeChat-style top and bottom masks must persist while history sits "
+    "behind the navigation chrome and composer",
 )
 require(
     "private let edgeFeather = CAGradientLayer()" not in TIMELINE

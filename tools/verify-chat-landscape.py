@@ -187,27 +187,7 @@ require(
     "iPad panel",
 )
 require(
-    ".ignoresSafeArea(edges: [.horizontal, .bottom])" in MAIN
-    and "rootTabBar\n"
-        "                    .padding(.leading, L.safeLeft)\n"
-        "                    .padding(.trailing, L.safeRight)" in MAIN
-    and ".padding(.leading, L.safeLeft)" in CHATS
-    and ".padding(.trailing, L.safeRight)" in CHATS
-    and ".padding(.leading, max(12, L.safeLeft + 12))" in CHATS
-    and ".padding(.trailing, max(12, L.safeRight + 12))" in CHATS
-    and "static var contentLeading: CGFloat" in CHATS
-    and "static var contentTrailing: CGFloat" in CHATS
-    and "static var contentDividerLeading: CGFloat" in CHATS
-    and CHATS.count(".padding(.leading, ChatListVisual.contentLeading)") == 5
-    and CHATS.count(".padding(.trailing, ChatListVisual.contentTrailing)") == 5
-    and CHATS.count(".padding(.leading, ChatListVisual.contentDividerLeading)") == 4
-    and "override func layoutSubviews()" in CHAT_ROW
-    and "let safe = window?.safeAreaInsets ?? .zero" in CHAT_ROW
-    and "avatarLeadingConstraint?.constant = leading" in CHAT_ROW
-    and "previewTrailingConstraint?.constant = -(trailing + previewTrailingReserve)" in CHAT_ROW
-    and "timeTrailingConstraint?.constant = -trailing" in CHAT_ROW
-    and "dividerLeadingConstraint?.constant = dividerLeading" in CHAT_ROW
-    and ".padding(.leading, max(16, L.safeLeft + 16))" in CONTACTS
+    ".padding(.leading, max(16, L.safeLeft + 16))" in CONTACTS
     and ".padding(.trailing, max(16, L.safeRight + 16))" in CONTACTS
     and ".padding(.trailing, L.safeRight)" in CONTACTS
     and "override func layoutSubviews()" in STRESS_CONTACTS
@@ -224,24 +204,21 @@ require(
     and "solid && !isLandscapeMomentLayout ? 1 : 0" in DISCOVER
     and ".animation(.easeOut(duration: 0.22),\n"
         "                   value: isLandscapeMomentLayout)" in DISCOVER,
-    "landscape chrome must fill the physical viewport while foreground rows "
-    "and controls inset only by the live window safe area; no whole-page "
-    "horizontal gutter is allowed, and the Moments scroll mask must fade "
-    "fully out in the landscape two-pane layout",
+    "non-conversation landscape pages must keep live safe-area insets while "
+    "the restored conversation layout keeps its December 16 fixed grid",
 )
 require(
     "let full = L.height" in CHATS
     and "UIScreen.main.bounds.height" not in CHATS
-    and "chatsContentMaxWidth" not in CHATS
-    and "chatsContentSideInset" not in CHATS
-    and ".frame(maxWidth: .infinity)\n        .frame(height: chatsHeaderH)" in CHATS
-    and ".frame(maxWidth: .infinity)\n        .frame(height: chatsSearchH)" in CHATS
-    and "// 顶栏交互层必须高于其下方的分隔线、筛选条和透明占位。" in CHATS
-    and ".zIndex(4)" in CHATS
+    and "chatsContentMaxWidth" in CHATS
+    and "chatsContentSideInset" in CHATS
+    and ".frame(maxWidth: chatsContentMaxWidth)" in CHATS
+    and ".frame(height: chatsHeaderH)" in CHATS
+    and ".frame(height: chatsSearchH)" in CHATS
     and "let widthChanged = collection.bounds.width > 1" in TIMELINE
     and "collection.collectionViewLayout.invalidateLayout()" in TIMELINE,
-    "conversation chrome must fill the live safe viewport and keep the "
-    "interactive header above decorative overlays after every rotation",
+    "restored conversation chrome must keep its shared width rail and "
+    "invalidate the timeline after rotation",
 )
 require(
     "guard L.width > L.height else { return 240 }" in MEDIA

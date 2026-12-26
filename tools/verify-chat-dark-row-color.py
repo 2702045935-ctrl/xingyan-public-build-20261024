@@ -20,29 +20,26 @@ require(
     "dark conversation rows must use the fixed #191919 surface",
 )
 require(
-    "chatsIsDark ? Color(hex: 0x191919) : chatsTopFill" in CHATS
-    and "private var chatsRowFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x151517)\n            : ChatListVisual.pearlRow" in CHATS
-    and "isDark\n            ? UIColor(hex: 0x151517)" in CHATS,
-    "dark chrome uses deeper lunar charcoal while rows remain #151517",
+    "chatsIsDark ? Color(hex: 0x151517) : chatsTopFill" in CHATS
+    and "chatsIsDark\n            ? Color(hex: 0x191919)" in CHATS
+    and "isDark\n            ? UIColor(hex: 0x191919)" in CHATS,
+    "dark search must share the exact conversation-row background",
 )
 require(
     "AppCanvas.isDark(appearance: app.appearance, scheme: scheme)" in CHATS
-    and "private var chatsPageFill: Color {\n        if chatsIsDark {\n            return Color(hex: 0x151517)"
-    in CHATS
-    and "return ChatListVisual.pearlCanvas" in CHATS,
-    "the conversation canvas must keep #151517 dark and light "
-    "on the pearl-white raised surface",
+    and "private var chatsPageFill: Color {\n        AppCanvas.color(" in CHATS,
+    "the conversation canvas must use the shared application surface",
 )
 require(
     "enum AppCanvas" in CORE
     and "? C.chatRowBg\n            : C.luminousCanvas" in CORE
-    and "AppCanvas.isDark(appearance: app.appearance, scheme: scheme)" in CHATS
+    and "AppCanvas.color(appearance: app.appearance, scheme: scheme)" in CHATS
     and "AppCanvas.color(appearance: app.appearance, scheme: scheme)" in CONTACTS,
-    "conversation dark rows use #151517 while contacts keep the shared app canvas",
+    "chats and contacts must share one page canvas source",
 )
 require(
     "chatsIsDark ? Color(hex: 0x303033)" in CHATS
-    and "? UIColor(hex: 0x32343A)" in CHATS,
+    and "? UIColor(hex: 0x303033)" in CHATS,
     "dark conversation rows need a visible native divider",
 )
 

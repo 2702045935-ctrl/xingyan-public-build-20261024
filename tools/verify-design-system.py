@@ -59,28 +59,19 @@ require(
     and "private enum NativeTabGlyph" in tab
     and "25-unit optical grid" in tab
     and "private enum Spec" in tab
-    and "static let stroke: CGFloat = 1.7" in tab
-    and "static let fineStroke: CGFloat = 1.45" in tab
-    and "static let node: CGFloat = 2.0" in tab
-    and "static let selectedRingStroke: CGFloat = 1.35" in tab
-    and "frontBody.fill()" in tab
-    and "backBody.fill()" in tab
-    and "frontBody.lineWidth = 2.35" in tab
-    and "radius: 10.15" in tab
+    and "static let stroke: CGFloat = 1.55" in tab
+    and "static let fineStroke: CGFloat = 1.35" in tab
+    and "static let node: CGFloat = 2.1" in tab
+    and "static let selectedRingStroke = Spec.stroke" in tab
+    and "frontBody.lineWidth = 4.1" in tab
+    and "backBody.lineWidth = 2.25" in tab
     and "UIGraphicsImageRenderer(" in tab
-    and "format.preferredRange = .extended" in tab
     and "let side = L.tabIcon" in tab
     and "static let standardHeight: CGFloat = 49" in tab
-    and "NativeTabBar.standardHeight + L.safeBottom" in main
-    and "rootTabBar\n"
-        "                    .padding(.leading, L.safeLeft)\n"
-        "                    .padding(.trailing, L.safeRight)\n"
-        "                    .persistentSystemOverlays(\n"
-        "                        tab == 0 ? .hidden : .automatic\n"
-        "                    )\n"
-        "                    .statusBarHidden(false)\n"
-        "                    .zIndex(20)" in main
-    and ".ignoresSafeArea(edges: [.horizontal, .bottom])" in main
+    and "SolidNativeTabBar.standardHeight + L.safeBottom" in main
+    and "SolidNativeTabBar(selection: Binding(" in main
+    and ".safeAreaInset(edge: .bottom, spacing: 0)" in main
+    and ".ignoresSafeArea(edges: rootTabBarVisible ? [] : .bottom)" in main
     and "context.scaleBy(" in tab
     and "NativeTabDockGlassSurface" in tab
     and "XDesign.Layout.plusTile" in plus

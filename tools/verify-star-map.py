@@ -80,9 +80,9 @@ require(
     "if mountedTabs.contains(index)" in MAIN_TAB
     and "StarWorldSystemView(embedded: true, active: tab == 3)" in MAIN_TAB
     and "StarWorldExperienceView" not in MAIN_TAB
-    and ".statusBarHidden(false)\n        .environment(\\.surfaceMotionActive" in MAIN_TAB
-    and MAIN_TAB.count(".statusBarHidden(false)") >= 2,
-    "the world tab must mount the new system page with visible system status bars",
+    and "mountedTab(3) { StarWorldSystemView(embedded: true, active: tab == 3) }"
+    in MAIN_TAB,
+    "the world tab must mount the new system page in the restored tab shell",
 )
 require(
     "UIBackgroundModes" in INFO,

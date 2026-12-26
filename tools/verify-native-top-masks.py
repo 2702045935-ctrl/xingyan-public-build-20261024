@@ -61,10 +61,8 @@ require(
     "messagesStyle: true" in CHATS
     and "baseFrosted: true" in CHATS
     and "base: chatsChromeFill" in CHATS
-    and "matchesBaseSurface: true" in CHATS
-    and "if matchesBaseSurface {\n                        base" in NAV,
-    "the conversation list must keep dark frosted chrome while light mode "
-    "matches the row surface",
+    and "NativeTopGlassMask(" in CHATS,
+    "the conversation list must keep the restored native frosted top chrome",
 )
 require(
     "if baseFrosted {\n                                        NativeFrostedHeaderMaterial()"

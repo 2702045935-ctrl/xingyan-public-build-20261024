@@ -76,9 +76,8 @@ require(
         "            }\n"
         "        }" in LIST
     and "titleRowHeightConstraint?.constant = NativeChatRowMetrics.titleRowHeight" in CELL
-    and "let resolvedTitleFont = titleLabel.font ?? regularFont" in CELL
-    and "titleFont: resolvedTitleFont" in CELL
-    and "previewFont: NativeChatRowMetrics.previewFont" in CELL,
+    and "titleFont: NativeChatRowMetrics.font(" in CELL
+    and "previewFont: previewLabel.font" in CELL,
     "content updates must refresh visible rows in place while reorders restore "
     "the viewport inside the same frame",
 )

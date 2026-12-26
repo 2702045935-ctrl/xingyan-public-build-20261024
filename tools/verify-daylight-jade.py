@@ -37,14 +37,15 @@ for token in (
     require(token in CORE, "missing shared Apple Messages dark token: " + token)
 
 require(
-    "chatsIsDark ? Color(hex: 0x191919) : chatsTopFill" in CHATS
+    "chatsIsDark ? Color(hex: 0x151517) : chatsTopFill" in CHATS
     and "base: chatsChromeFill" in CHATS
     and "private var chatsHeaderBackdrop: some View" in CHATS
-    and "private var chatsSearchFill: Color {\n        chatsRowFill\n    }"
+    and "private var chatsSearchFill: Color {\n        chatsIsDark\n            ? C.chatRowBg\n"
+        "            : Color(uiColor: .secondarySystemGroupedBackground)"
     in CHATS
     and "? UIColor(hex: isDark ? 0x42D98B : 0x1F8F5F)" in CHATS
-    and "isDark ? UIColor(hex: 0x9EA1A8) : ChatListLightPalette.preview" in CHATS
-    and "let timeColor = isDark ? UIColor(hex: 0x61656C) : ChatListLightPalette.time" in CHATS,
+    and "isDark ? UIColor(hex: 0x9C9CA1) : .secondaryLabel" in CHATS
+    and "let timeColor = isDark ? UIColor(hex: 0x4D4D50) : .tertiaryLabel" in CHATS,
     "conversation surfaces must keep the dark lunar hierarchy and the "
     "restored light preview/time hierarchy",
 )
@@ -83,7 +84,7 @@ require(
 )
 require(
     "Color.dyn(0x74787F, 0x8E8E93)" in TAB
-    and "static var selectedInk: Color { AppSemanticColor.highlight }" in TAB
+    and "Color.dyn(0x117A58, 0x42C693)" in TAB
     and "static let jadeHighlight = Color.dyn(0x0A8F6A, 0x42D49D)"
     in (ROOT / "Sources" / "OrbitTheme.swift").read_text(encoding="utf-8"),
     "tab icons must share the neutral Apple hierarchy and jade accent",

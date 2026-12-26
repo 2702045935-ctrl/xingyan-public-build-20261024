@@ -13,31 +13,27 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "NativeChatRowMetrics.rowHeight" in CHATS
-    and "static let rowLeading = NativeChatRowMetrics.rowLeading" in CHATS
-    and "static let trailing = NativeChatRowMetrics.rowTrailing" in CHATS
-    and "static let avatarSize = NativeChatRowMetrics.avatarSize" in CHATS
-    and "static let avatarGap = NativeChatRowMetrics.avatarGap" in CHATS
-    and "static let dividerLeading = NativeChatRowMetrics.dividerLeading" in CHATS
-    and "static var contentLeading: CGFloat" in CHATS
-    and "NativeChatRowMetrics.rowLeading + L.safeLeft" in CHATS
-    and "NativeChatRowMetrics.rowTrailing + L.safeRight" in CHATS
-    and "NativeChatRowMetrics.dividerLeading + L.safeLeft" in CHATS,
+    "private enum ChatListVisual" in CHATS
+    and "static let rowLeading: CGFloat = 16" in CHATS
+    and "static let trailing: CGFloat = 16" in CHATS
+    and "static let avatarSize: CGFloat = 48" in CHATS
+    and "static let avatarGap: CGFloat = 12" in CHATS
+    and "static let dividerLeading: CGFloat = 76" in CHATS
+    and "static let minimumTimeWidth: CGFloat = 52" in CHATS,
     "SwiftUI and native built-in rows must share one horizontal skeleton",
 )
 require(
-    CHATS.count("NativeChatRowMetrics.swiftFont(") >= 11
-    and "static let previewFontSize = NativeChatRowMetrics.previewFontSize" in CHATS
+    "NativeChatRowMetrics.swiftFont(" in CHATS
+    and "static let previewFontSize: CGFloat = 14" in CHATS
     and "static let previewFontSize: CGFloat = 14" in NATIVE,
     "all built-in conversation previews must use the shared 14pt token",
 )
 require(
-    NATIVE.count("private let rowLeading = NativeChatRowMetrics.rowLeading") == 1
-    and NATIVE.count("private let rowTrailing = NativeChatRowMetrics.rowTrailing") == 1
-    and NATIVE.count("private let avatarGap = NativeChatRowMetrics.avatarGap") == 1
-    and NATIVE.count(
-        "private let dividerLeading = NativeChatRowMetrics.dividerLeading"
-    ) == 1,
+    "private let rowLeading: CGFloat = 16" in NATIVE
+    and "private let rowTrailing: CGFloat = 16" in NATIVE
+    and "private let avatarSize: CGFloat = 48" in NATIVE
+    and "private let avatarGap: CGFloat = 12" in NATIVE
+    and "private let dividerLeading: CGFloat = 76" in NATIVE,
     "native conversation rows must retain the locked skeleton",
 )
 require(

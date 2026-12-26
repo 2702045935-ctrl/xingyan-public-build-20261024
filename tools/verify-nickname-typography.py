@@ -46,7 +46,7 @@ require(
     "nickname typography must scale with Dynamic Type and carry optical tracking",
 )
 require(
-    "static let titleFontSize: CGFloat = 16" in NATIVE_CHAT
+    "static let titleFontSize: CGFloat = 17" in NATIVE_CHAT
     and "static let previewFontSize: CGFloat = 14" in NATIVE_CHAT
     and "static var titleFont: UIFont" in NATIVE_CHAT
     and "font(titleFontSize, weight: .regular, textStyle: .headline)"

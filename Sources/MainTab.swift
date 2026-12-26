@@ -61,13 +61,6 @@ struct MainTabView: View {
         return current.isEmpty ? app.lastAvatar : current
     }
 
-    private var rootTabBarHeight: CGFloat {
-        if #available(iOS 26.0, *) {
-            return NativeTabBar.standardHeight
-        }
-        return SolidNativeTabBar.standardHeight
-    }
-
     private var rootTabBarVisible: Bool {
         !app.tabBarHidden
             && app.openChat == nil
@@ -133,37 +126,42 @@ struct MainTabView: View {
     }
 
     private var tabRootStack: some View {
-        ZStack(alignment: .bottom) {
-            ZStack {
-                mountedTab(0) { ChatsView() }
-                mountedTab(1) { ContactsView(initialContacts: app.contacts) }
-                mountedTab(2) {
-                    VideoTabView(
-                        active: tab == 2,
-                        onExit: { selectTab(lastNonVideoTab) }
-                    )
-                }
-                mountedTab(3) { StarWorldSystemView(embedded: true, active: tab == 3) }
-                mountedTab(4) { MeView() }
+        ZStack {
+            mountedTab(0) { ChatsView() }
+            mountedTab(1) { ContactsView(initialContacts: app.contacts) }
+            mountedTab(2) {
+                VideoTabView(
+                    active: tab == 2,
+                    onExit: { selectTab(lastNonVideoTab) }
+                )
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-            // The native dock sits on top of full-height content so system
-            // Liquid Glass samples rows scrolling underneath it, like App Store.
-            if rootTabBarVisible {
-                rootTabBar
-                    .padding(.leading, L.safeLeft)
-                    .padding(.trailing, L.safeRight)
-                    .persistentSystemOverlays(
-                        tab == 0 ? .hidden : .automatic
-                    )
-                    .statusBarHidden(false)
-                    .zIndex(20)
-            }
+            mountedTab(3) { StarWorldSystemView(embedded: true, active: tab == 3) }
+            mountedTab(4) { MeView() }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(C.pageBg.ignoresSafeArea())
-        .ignoresSafeArea(edges: [.horizontal, .bottom])
+        .ignoresSafeArea(edges: rootTabBarVisible ? [] : .bottom)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if rootTabBarVisible {
+                SolidNativeTabBar(selection: Binding(
+                             get: { tab },
+                             set: { selectTab($0) }),
+                             badge: app.showDot("chats", auto: unreadTotal > 0) ? unreadTotal : 0,
+                             contactsDot: app.showDot("contacts", auto: app.friendRequests > 0),
+                             momentsDot: app.showDot("discover", auto: app.momentsUnread > 0),
+                             meDot: app.showDot("me", auto: false),
+                             avatarPath: tabAvatarPath,
+                             surface: C.tabBg,
+                             onVideoPreview: handleVideoDockPreview,
+                             onUnreadLongPress: {
+                                 showUnreadAggregate = true
+                             })
+                    .frame(height: SolidNativeTabBar.standardHeight + L.safeBottom)
+                    .offset(y: L.safeBottom)
+                    .ignoresSafeArea(edges: .bottom)
+                    .transition(.move(edge: .bottom))
+            }
+        }
         .overlay(alignment: .top) {
             if rootTabBarVisible {
                 StatusBarTapScrollTop()
@@ -174,42 +172,6 @@ struct MainTabView: View {
         .offset(x: showAccountSidebar
                 ? AccountSidebarMetrics.contentPush(for: L.width)
                 : 0)
-    }
-
-    @ViewBuilder
-    private var rootTabBar: some View {
-        if #available(iOS 26.0, *) {
-            NativeTabBar(selection: Binding(
-                          get: { tab },
-                          set: { selectTab($0) }),
-                          badge: app.showDot("chats", auto: unreadTotal > 0) ? unreadTotal : 0,
-                          contactsDot: app.showDot("contacts", auto: app.friendRequests > 0),
-                          momentsDot: app.showDot("discover", auto: app.momentsUnread > 0),
-                          meDot: app.showDot("me", auto: false),
-                          avatarPath: tabAvatarPath,
-                          onVideoPreview: handleVideoDockPreview,
-                          onUnreadLongPress: {
-                              showUnreadAggregate = true
-                          })
-            .frame(height: NativeTabBar.standardHeight + L.safeBottom)
-            .transition(.move(edge: .bottom))
-        } else {
-            SolidNativeTabBar(selection: Binding(
-                              get: { tab },
-                              set: { selectTab($0) }),
-                              badge: app.showDot("chats", auto: unreadTotal > 0) ? unreadTotal : 0,
-                              contactsDot: app.showDot("contacts", auto: app.friendRequests > 0),
-                              momentsDot: app.showDot("discover", auto: app.momentsUnread > 0),
-                              meDot: app.showDot("me", auto: false),
-                              avatarPath: tabAvatarPath,
-                              surface: C.tabBg,
-                              onVideoPreview: handleVideoDockPreview,
-                              onUnreadLongPress: {
-                                  showUnreadAggregate = true
-                              })
-            .frame(height: SolidNativeTabBar.standardHeight + L.safeBottom)
-            .transition(.move(edge: .bottom))
-        }
     }
 
     private var baseShell: some View {
@@ -238,7 +200,7 @@ struct MainTabView: View {
             if dockVideoPreviewVisible {
                 DockVideoPeekCard(item: dockVideoPreview)
                     .padding(.bottom,
-                             rootTabBarHeight
+                             SolidNativeTabBar.standardHeight
                                 + L.safeBottom + 12)
                     .transition(
                         .asymmetric(

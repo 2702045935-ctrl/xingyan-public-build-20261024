@@ -13,11 +13,13 @@ private func inlineAvatarData(_ path: String) -> Data? {
 }
 
 /// One conversation-row optical grid shared by every row. At the default
-/// settings the type scale is 16 / 14 / 12pt inside a 72pt row with a 50pt
+/// settings the type scale is 17 / 14 / 12pt inside a 72pt row with a 48pt
 /// avatar, and app font size, Care Mode and Dynamic Type all feed the exact
 /// same scaling path.
 enum NativeChatRowMetrics {
     private static var cacheReady = false
+    private static var cachedDynamicScale: CGFloat?
+    private static var cachedCombinedScale: CGFloat?
     private static var cachedAppScale: CGFloat = -1
     private static var cachedCareScale: CGFloat = -1
     private static var cachedFamily = ""
@@ -26,13 +28,13 @@ enum NativeChatRowMetrics {
 
     static let rowLeading: CGFloat = 16
     static let rowTrailing: CGFloat = 16
-    static let avatarSize: CGFloat = 50
-    static let avatarGap: CGFloat = 11
-    static let dividerLeading: CGFloat = 77
-    static let timeRailWidth: CGFloat = 48
-    static let timeBaselineLift: CGFloat = 6
-    static let titlePreviewSpacing: CGFloat = 6
-    static let titleFontSize: CGFloat = 16
+    static let avatarSize: CGFloat = 48
+    static let avatarGap: CGFloat = 12
+    static let dividerLeading: CGFloat = 76
+    static let timeRailWidth: CGFloat = 52
+    static let timeBaselineLift: CGFloat = 0
+    static let titlePreviewSpacing: CGFloat = 5
+    static let titleFontSize: CGFloat = 17
     static let previewFontSize: CGFloat = 14
     static let timeFontSize: CGFloat = 12
     static let baseRowHeight: CGFloat = 72
@@ -40,7 +42,7 @@ enum NativeChatRowMetrics {
     static let dynamicTypeCap: CGFloat = 1.35
 
     static var titleRowHeight: CGFloat {
-        max(22, ceil(titleFont.lineHeight))
+        max(22, ceil(lightTitleFont.lineHeight))
     }
 
     static var titleFont: UIFont {
@@ -51,11 +53,10 @@ enum NativeChatRowMetrics {
         font(titleFontSize, weight: .semibold, textStyle: .headline)
     }
 
-    /// WhatsApp keeps one SF Pro type hierarchy in both appearances; the
-    /// title remains regular and unread/official rows promote to semibold.
-    /// Light and dark hierarchy is expressed by the established inks.
+    /// The restored December 16 dock/list keeps a medium title in light mode,
+    /// a regular title on the dark canvas, and semibold for official rows.
     static var lightTitleFont: UIFont {
-        font(titleFontSize, weight: .regular, textStyle: .headline)
+        font(titleFontSize, weight: .medium, textStyle: .headline)
     }
 
     static var lightTitleEmphasisFont: UIFont {
@@ -75,12 +76,23 @@ enum NativeChatRowMetrics {
     }
 
     static var rowHeight: CGFloat {
-        let textStack = ceil(
-            max(titleFont.lineHeight, titleEmphasisFont.lineHeight)
-                + titlePreviewSpacing
-                + previewFont.lineHeight
-        )
-        return max(baseRowHeight, textStack + rowVerticalPadding * 2)
+        max(72, (72 + (combinedScale - 1) * 34).rounded())
+    }
+
+    static var dynamicScale: CGFloat {
+        if let cachedDynamicScale { return cachedDynamicScale }
+        let base: CGFloat = 17
+        let scaled = UIFontMetrics(forTextStyle: .body).scaledValue(for: base)
+        let resolved = min(dynamicTypeCap, max(1, scaled / base))
+        cachedDynamicScale = resolved
+        return resolved
+    }
+
+    static var combinedScale: CGFloat {
+        if let cachedCombinedScale { return cachedCombinedScale }
+        let resolved = dynamicScale * CareMode.scale
+        cachedCombinedScale = resolved
+        return resolved
     }
 
     static var titleBaseline: CGFloat {
@@ -104,7 +116,7 @@ enum NativeChatRowMetrics {
         let stackHeight = titleFont.lineHeight
             + titlePreviewSpacing
             + previewFont.lineHeight
-        let top = max(rowVerticalPadding, (rowHeight - stackHeight) * 0.5)
+        let top = max(0, (rowHeight - stackHeight) * 0.5)
         return (
             (top + titleFont.ascender).rounded(),
             (top + titleFont.lineHeight
@@ -142,6 +154,8 @@ enum NativeChatRowMetrics {
 
     static func invalidateScaleCache() {
         cacheReady = false
+        cachedDynamicScale = nil
+        cachedCombinedScale = nil
         cachedFonts.removeAll(keepingCapacity: true)
     }
 
@@ -314,6 +328,7 @@ final class NativeChatRowCell: UITableViewCell {
     private let mutedBell = UIImageView()
     private let timeLabel = UILabel()
     private let unreadFill = UIView()
+    private let unreadGradient = CAGradientLayer()
     private let unreadLabel = PaddingLabel(insets: .zero)
     private let unreadBell = UIImageView()
     private let divider = UIView()
@@ -340,27 +355,30 @@ final class NativeChatRowCell: UITableViewCell {
     private var previewStickerToken = UUID()
     private var previewTrailingReserve: CGFloat = 0
 
-    private let rowLeading = NativeChatRowMetrics.rowLeading
-    private let avatarSize = NativeChatRowMetrics.avatarSize
-    private let avatarGap = NativeChatRowMetrics.avatarGap
-    private let rowTrailing = NativeChatRowMetrics.rowTrailing
-    private let dividerLeading = NativeChatRowMetrics.dividerLeading
+    private let rowLeading: CGFloat = 16
+    private let avatarSize: CGFloat = 48
+    private let avatarGap: CGFloat = 12
+    private let rowTrailing: CGFloat = 16
+    private let dividerLeading: CGFloat = 76
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
         setupViews()
     }
 
     override func layoutSubviews() {
-        let safe = window?.safeAreaInsets ?? .zero
-        let leading = rowLeading + max(0, safe.left)
-        let trailing = rowTrailing + max(0, safe.right)
-        avatarLeadingConstraint?.constant = leading
-        previewTrailingConstraint?.constant = -(trailing + previewTrailingReserve)
-        timeTrailingConstraint?.constant = -trailing
-        unreadTrailingConstraint?.constant = -trailing
-        unreadBellTrailingConstraint?.constant = -trailing
+        avatarLeadingConstraint?.constant = rowLeading
+        previewTrailingConstraint?.constant = -rowTrailing
+        timeTrailingConstraint?.constant = -rowTrailing
         dividerLeadingConstraint?.constant = dividerLeading
-            + max(0, safe.left)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        unreadGradient.frame = unreadFill.bounds
+        unreadGradient.cornerRadius = unreadFill.layer.cornerRadius
+        unreadFill.layer.shadowPath = UIBezierPath(
+            roundedRect: unreadFill.bounds,
+            cornerRadius: unreadFill.layer.cornerRadius
+        ).cgPath
+        CATransaction.commit()
         super.layoutSubviews()
     }
 
@@ -395,13 +413,11 @@ final class NativeChatRowCell: UITableViewCell {
         unreadLabel.isHidden = true
         unreadFill.isHidden = true
         unreadBell.isHidden = true
-        unreadHeightConstraint?.constant = 20
-        unreadWidthConstraint?.constant = 20
-        unreadCenterYConstraint?.constant = 0
+        unreadHeightConstraint?.constant = 18
+        unreadWidthConstraint?.constant = 18
+        unreadCenterYConstraint?.constant = 7
         previewTrailingReserve = 0
         previewTrailingConstraint?.constant = -rowTrailing
-        unreadTrailingConstraint?.constant = -rowTrailing
-        unreadBellTrailingConstraint?.constant = -rowTrailing
         titleBaselineConstraint?.constant = NativeChatRowMetrics.titleBaseline
         previewBaselineConstraint?.constant = NativeChatRowMetrics.previewBaseline
         avatarView.invalidate()
@@ -422,30 +438,33 @@ final class NativeChatRowCell: UITableViewCell {
         contentView.isOpaque = true
         titleLabel.text = configuration.title
         titleLabel.textColor = configuration.titleColor
-        let emphasisFont = configuration.isLight
-            ? NativeChatRowMetrics.lightTitleEmphasisFont
-            : NativeChatRowMetrics.titleEmphasisFont
-        let regularFont = configuration.isLight
-            ? NativeChatRowMetrics.lightTitleFont
-            : NativeChatRowMetrics.titleFont
-        let hasUnreadSignal = configuration.isManuallyUnread
-            || configuration.unread > 0
-        titleLabel.font = (configuration.showsOfficialMark || hasUnreadSignal)
-            ? emphasisFont
-            : regularFont
-        let resolvedTitleFont = titleLabel.font ?? regularFont
+        titleLabel.font = NativeChatRowMetrics.font(
+            17,
+            weight: configuration.showsOfficialMark
+                ? .semibold
+                : (configuration.isLight ? .medium : .regular),
+            textStyle: .headline
+        )
         titleLabel.allowsDefaultTighteningForTruncation = configuration.isLight
         previewLabel.allowsDefaultTighteningForTruncation = configuration.isLight
-        let baselines = NativeChatRowMetrics.baselineConstants(
-            titleFont: resolvedTitleFont,
-            previewFont: NativeChatRowMetrics.previewFont
-        )
-        titleLabel.layer.shadowOpacity = 0
-        titleLabel.layer.shadowRadius = 0
-        titleLabel.layer.shadowOffset = .zero
+        titleLabel.layer.shadowColor = UIColor.black.cgColor
+        titleLabel.layer.shadowOpacity = configuration.isLight ? 0 : 0.22
+        titleLabel.layer.shadowRadius = 0.45
+        titleLabel.layer.shadowOffset = CGSize(width: 0, height: 0.5)
         titleLabel.layer.masksToBounds = false
         officialBadge.isHidden = !configuration.showsOfficialMark
-        previewLabel.font = NativeChatRowMetrics.previewFont
+        previewLabel.font = NativeChatRowMetrics.font(14,
+            weight: .regular,
+            textStyle: .body
+        )
+        let baselines = NativeChatRowMetrics.baselineConstants(
+            titleFont: NativeChatRowMetrics.font(
+                17,
+                weight: .medium,
+                textStyle: .headline
+            ),
+            previewFont: previewLabel.font
+        )
         titleBaselineConstraint?.constant = baselines.title
         previewBaselineConstraint?.constant = baselines.preview
         titleRowHeightConstraint?.constant = NativeChatRowMetrics.titleRowHeight
@@ -461,7 +480,11 @@ final class NativeChatRowCell: UITableViewCell {
         } else {
             loadStickerPreview(stickerPath)
         }
-        timeLabel.font = NativeChatRowMetrics.timeFont
+        timeLabel.font = NativeChatRowMetrics.font(
+            12,
+            weight: .regular,
+            textStyle: .footnote
+        )
         timeMinWidthConstraint?.constant = NativeChatRowMetrics.timeRailWidth
         previewLabel.attributedText = styledPreview(configuration)
         timeLabel.text = configuration.time
@@ -475,28 +498,38 @@ final class NativeChatRowCell: UITableViewCell {
         unreadLabel.isHidden = configuration.isManuallyUnread || configuration.unread <= 0
         unreadFill.isHidden = unreadLabel.isHidden
         unreadLabel.backgroundColor = .clear
-        unreadLabel.layer.borderWidth = 0
-        unreadFill.backgroundColor = ChatNotificationVisual.ui
-        unreadFill.layer.shadowOpacity = 0
-        let unread = configuration.unread
-        let digits = String(max(0, unread)).count
-        let badgeFont = NativeChatRowMetrics.font(
-            digits >= 4 ? 9 : (digits == 3 ? 10 : 12),
-            weight: .semibold,
-            textStyle: .caption1
-        )
-        let badgeScale = min(1.35, max(1, badgeFont.pointSize / 12))
-        let badgeHeight = 20 * badgeScale
-        unreadHeightConstraint?.constant = badgeHeight
-        unreadCenterYConstraint?.constant = 0
+        unreadHeightConstraint?.constant = 18
+        unreadCenterYConstraint?.constant = 7
         if !configuration.isManuallyUnread, configuration.unread > 0 {
+            unreadFill.layer.shadowOpacity = 0
+            unreadFill.layer.shadowRadius = 0
+            unreadFill.layer.shadowOffset = .zero
             let unreadText = String(max(0, configuration.unread))
+            let digits = unreadText.count
+            let badgeFont = NativeChatRowMetrics.font(
+                digits >= 4 ? 8 : (digits == 3 ? 9 : 10),
+                weight: .semibold,
+                textStyle: .caption2
+            )
             unreadLabel.attributedText = nil
             unreadLabel.text = unreadText
             unreadLabel.font = badgeFont
             unreadLabel.textColor = .white
-            unreadLabel.layer.cornerRadius = badgeHeight / 2
-            unreadFill.layer.cornerRadius = badgeHeight / 2
+            unreadLabel.layer.cornerRadius = 9
+            unreadFill.layer.cornerRadius = 9
+            unreadFill.backgroundColor = ChatNotificationVisual.ui
+            unreadFill.layer.shadowColor = UIColor.black.cgColor
+            unreadFill.layer.shadowOpacity = 0
+            unreadFill.layer.shadowRadius = 0
+            unreadFill.layer.shadowOffset = .zero
+            unreadGradient.colors = [
+                ChatNotificationVisual.uiTop.cgColor,
+                ChatNotificationVisual.ui.cgColor,
+                ChatNotificationVisual.uiDepth.cgColor
+            ]
+            unreadGradient.locations = [0, 0.56, 1]
+            unreadLabel.layer.borderWidth = 1.25
+            unreadLabel.layer.borderColor = configuration.badgeRing.cgColor
             unreadLabel.clipsToBounds = true
             unreadLabel.textAlignment = .center
             unreadFill.setNeedsLayout()
@@ -517,28 +550,20 @@ final class NativeChatRowCell: UITableViewCell {
                 unreadLabel.layer.add(transition, forKey: "unread.roll")
             }
         }
-        let numericWidth = max(
-            20,
-            ceil(14 + CGFloat(digits) * 6.2)
-        ) * badgeScale
+        let unread = configuration.unread
+        let badgeScale = min(1.4, max(1, unreadLabel.font.pointSize / 10))
+        let digits = String(max(0, unread)).count
+        let numericWidth = ceil(12 + CGFloat(digits) * 5.5)
         let unreadWidth: CGFloat = configuration.isManuallyUnread
             ? 16
-            : numericWidth
+            : numericWidth * badgeScale
         unreadWidthConstraint?.constant = unread > 0 ? unreadWidth : 0
-        let trailingReserve: CGFloat
-        if configuration.isManuallyUnread {
-            trailingReserve = 16 + 8
-        } else if unread > 0 {
-            trailingReserve = numericWidth + 8
-        } else {
-            trailingReserve = 0
-        }
-        previewTrailingReserve = trailingReserve
-        previewTrailingConstraint?.constant = -(rowTrailing + trailingReserve)
+        previewTrailingReserve = 0
+        previewTrailingConstraint?.constant = -rowTrailing
 
         /* One row gets one dominant state. Numeric unread/mention stays on the
-           right metadata rail like WhatsApp; low-priority growth/member marks
-           return when the row is read instead of competing on every row. */
+           avatar and preview; low-priority growth/member marks return when
+           the row is read instead of competing on every unread conversation. */
         let showsSecondaryBadges = configuration.unread == 0
             || configuration.unreadMuted
             || configuration.isManuallyUnread
@@ -555,7 +580,7 @@ final class NativeChatRowCell: UITableViewCell {
         mutedBell.isHidden = !configuration.unreadMuted
         applyTitleTrailingState(muted: configuration.unreadMuted)
         mutedBell.tintColor = configuration.isLight
-            ? ChatListLightPalette.utilityIcon
+            ? UIColor(hex: 0x8A8A8E)
             : UIColor.white.withAlphaComponent(0.62)
         let nextAvatarSignature = [
             configuration.avatarPaths.joined(separator: "\u{1F}"),
@@ -828,22 +853,19 @@ final class NativeChatRowCell: UITableViewCell {
             greaterThanOrEqualToConstant: NativeChatRowMetrics.timeRailWidth
         )
         timeMinWidthConstraint = timeMinWidth
-        let unreadWidth = unreadLabel.widthAnchor.constraint(equalToConstant: 20)
+        let unreadWidth = unreadLabel.widthAnchor.constraint(equalToConstant: 18)
         unreadWidthConstraint = unreadWidth
-        let unreadHeight = unreadLabel.heightAnchor.constraint(equalToConstant: 20)
+        let unreadHeight = unreadLabel.heightAnchor.constraint(equalToConstant: 18)
         unreadHeightConstraint = unreadHeight
-        let unreadCenterY = unreadLabel.centerYAnchor.constraint(
-            equalTo: previewLabel.centerYAnchor
-        )
+        let unreadCenterY = unreadLabel.centerYAnchor.constraint(equalTo: avatarView.topAnchor,
+                                                                 constant: 7)
         unreadCenterYConstraint = unreadCenterY
-        let unreadTrailing = unreadLabel.trailingAnchor.constraint(
-            equalTo: foreground.trailingAnchor,
-            constant: -rowTrailing
-        )
+        let unreadTrailing = unreadLabel.trailingAnchor.constraint(equalTo: avatarView.trailingAnchor,
+                                                                   constant: 2)
         unreadTrailingConstraint = unreadTrailing
         let unreadBellTrailing = unreadBell.trailingAnchor.constraint(
-            equalTo: foreground.trailingAnchor,
-            constant: -rowTrailing
+            equalTo: avatarView.trailingAnchor,
+            constant: 2
         )
         unreadBellTrailingConstraint = unreadBellTrailing
         let titleBaseline = titleLabel.firstBaselineAnchor.constraint(
@@ -862,7 +884,11 @@ final class NativeChatRowCell: UITableViewCell {
         previewBaselineConstraint = previewBaseline
         unreadFill.isUserInteractionEnabled = false
         unreadFill.isHidden = true
-        unreadFill.layer.masksToBounds = true
+        unreadFill.layer.masksToBounds = false
+        unreadFill.layer.insertSublayer(unreadGradient, at: 0)
+        unreadGradient.startPoint = CGPoint(x: 0.5, y: 0)
+        unreadGradient.endPoint = CGPoint(x: 0.5, y: 1)
+        unreadGradient.masksToBounds = true
         let previewTrailing = previewLabel.trailingAnchor.constraint(
             equalTo: foreground.trailingAnchor,
             constant: -rowTrailing
@@ -942,8 +968,7 @@ final class NativeChatRowCell: UITableViewCell {
 
             timeTrailing,
             timeLabel.firstBaselineAnchor.constraint(
-                equalTo: titleLabel.firstBaselineAnchor,
-                constant: -NativeChatRowMetrics.timeBaselineLift
+                equalTo: titleLabel.firstBaselineAnchor
             ),
             timeLabel.heightAnchor.constraint(greaterThanOrEqualToConstant: 18),
             timeMinWidth,
@@ -960,7 +985,8 @@ final class NativeChatRowCell: UITableViewCell {
 
             unreadBellTrailing,
             unreadBell.centerYAnchor.constraint(
-                equalTo: previewLabel.centerYAnchor
+                equalTo: avatarView.topAnchor,
+                constant: 7
             ),
             unreadBell.widthAnchor.constraint(equalToConstant: 16),
             unreadBell.heightAnchor.constraint(equalToConstant: 16),

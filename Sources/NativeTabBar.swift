@@ -1,25 +1,25 @@
 import SwiftUI
 import UIKit
-import QuartzCore
 
 private enum NativeTabBarVisual {
     static var normalInk: Color { Color.dyn(0x74787F, 0x8E8E93) }
-    static var selectedInk: Color { AppSemanticColor.highlight }
-    static let badge = UIColor.systemRed
+    static var normalGlyphInk: Color { Color.dyn(0x111111, 0xF2F2F7) }
+    static var selectedInk: Color { Color.dyn(0x117A58, 0x42C693) }
+    static let badge = ChatNotificationVisual.ui
 }
 
 private enum NativeTabGlyph {
     /// Xingyan's native tab language: 25-unit optical grid, one rounded
-    /// 1.8pt SF-weight stroke family and solid selected silhouettes.
+    /// 1.55pt stroke family, circular nodes and solid selected silhouettes.
     private enum Spec {
         static let designSide: CGFloat = 25
-        static let stroke: CGFloat = 1.7
-        static let fineStroke: CGFloat = 1.45
-        static let node: CGFloat = 2.0
+        static let stroke: CGFloat = 1.55
+        static let fineStroke: CGFloat = 1.35
+        static let node: CGFloat = 2.1
         static let smallNode: CGFloat = 1.7
     }
 
-    static let selectedRingStroke: CGFloat = 1.35
+    static let selectedRingStroke = Spec.stroke
 
     static func image(index: Int, selected: Bool) -> UIImage? {
         guard (0...4).contains(index) else { return nil }
@@ -27,7 +27,6 @@ private enum NativeTabGlyph {
         let format = UIGraphicsImageRendererFormat.default()
         format.opaque = false
         format.scale = UIScreen.main.scale
-        format.preferredRange = .extended
         let image = UIGraphicsImageRenderer(
             size: CGSize(width: side, height: side),
             format: format
@@ -60,40 +59,20 @@ private enum NativeTabGlyph {
             context.restoreGState()
         }
         return image.withRenderingMode(
-            index == 3 && selected ? .alwaysOriginal : .alwaysTemplate
+            index == 3 ? .alwaysOriginal : .alwaysTemplate
         )
     }
 
     private static func conversation(_ context: CGContext, selected: Bool) {
-        let bubble = UIBezierPath()
-        bubble.move(to: CGPoint(x: 7.4, y: 3.4))
-        bubble.addLine(to: CGPoint(x: 17.6, y: 3.4))
-        bubble.addCurve(
-            to: CGPoint(x: 22.4, y: 8.2),
-            controlPoint1: CGPoint(x: 20.2, y: 3.4),
-            controlPoint2: CGPoint(x: 22.4, y: 5.6)
+        let bubble = UIBezierPath(
+            roundedRect: CGRect(x: 2.4, y: 3.5, width: 20.2, height: 15),
+            cornerRadius: 4.8
         )
-        bubble.addLine(to: CGPoint(x: 22.4, y: 13.4))
-        bubble.addCurve(
-            to: CGPoint(x: 17.6, y: 18.2),
-            controlPoint1: CGPoint(x: 22.4, y: 16.0),
-            controlPoint2: CGPoint(x: 20.2, y: 18.2)
-        )
-        bubble.addLine(to: CGPoint(x: 9.7, y: 18.2))
-        bubble.addLine(to: CGPoint(x: 5.2, y: 21.1))
-        bubble.addLine(to: CGPoint(x: 6.0, y: 18.2))
-        bubble.addCurve(
-            to: CGPoint(x: 2.6, y: 13.8),
-            controlPoint1: CGPoint(x: 3.8, y: 18.2),
-            controlPoint2: CGPoint(x: 2.6, y: 16.2)
-        )
-        bubble.addLine(to: CGPoint(x: 2.6, y: 8.2))
-        bubble.addCurve(
-            to: CGPoint(x: 7.4, y: 3.4),
-            controlPoint1: CGPoint(x: 2.6, y: 5.6),
-            controlPoint2: CGPoint(x: 4.8, y: 3.4)
-        )
-        bubble.close()
+        let tail = UIBezierPath()
+        tail.move(to: CGPoint(x: 7.1, y: 18.1))
+        tail.addLine(to: CGPoint(x: 5.4, y: 21))
+        tail.addLine(to: CGPoint(x: 10.2, y: 18.4))
+        bubble.append(tail)
         if selected {
             bubble.fill()
         } else {
@@ -113,76 +92,50 @@ private enum NativeTabGlyph {
     }
 
     private static func contacts(_ context: CGContext, selected: Bool) {
-        let backHead = UIBezierPath(
-            ovalIn: CGRect(x: 14.3, y: 5.0, width: 6.1, height: 6.1)
-        )
-        let backBody = UIBezierPath()
-        backBody.move(to: CGPoint(x: 14.8, y: 20.9))
-        backBody.addCurve(
-            to: CGPoint(x: 22.2, y: 20.9),
-            controlPoint1: CGPoint(x: 15.0, y: 17.2),
-            controlPoint2: CGPoint(x: 21.8, y: 17.0)
-        )
-        backBody.addLine(to: CGPoint(x: 15.2, y: 20.9))
-        backBody.close()
-
         let frontHead = UIBezierPath(
-            ovalIn: CGRect(x: 5.0, y: 4.0, width: 8.0, height: 8.0)
+            ovalIn: CGRect(x: 5.2, y: 4.2, width: 7.6, height: 7.6)
+        )
+        let backHead = UIBezierPath(
+            ovalIn: CGRect(x: 13.2, y: 5.2, width: 6.4, height: 6.4)
         )
         let frontBody = UIBezierPath()
-        frontBody.move(to: CGPoint(x: 2.9, y: 21.0))
+        frontBody.move(to: CGPoint(x: 2.8, y: 20.4))
         frontBody.addCurve(
-            to: CGPoint(x: 5.8, y: 15.4),
-            controlPoint1: CGPoint(x: 3.2, y: 18.1),
-            controlPoint2: CGPoint(x: 4.2, y: 16.2)
+            to: CGPoint(x: 15.2, y: 20.4),
+            controlPoint1: CGPoint(x: 3.7, y: 13.7),
+            controlPoint2: CGPoint(x: 14.2, y: 13.7)
         )
-        frontBody.addCurve(
-            to: CGPoint(x: 12.2, y: 15.4),
-            controlPoint1: CGPoint(x: 7.2, y: 14.0),
-            controlPoint2: CGPoint(x: 10.8, y: 14.0)
+        let backBody = UIBezierPath()
+        backBody.move(to: CGPoint(x: 13.8, y: 19.3))
+        backBody.addCurve(
+            to: CGPoint(x: 21.2, y: 18.7),
+            controlPoint1: CGPoint(x: 15.2, y: 14.2),
+            controlPoint2: CGPoint(x: 20.7, y: 14.4)
         )
-        frontBody.addCurve(
-            to: CGPoint(x: 15.1, y: 21.0),
-            controlPoint1: CGPoint(x: 13.8, y: 16.2),
-            controlPoint2: CGPoint(x: 14.8, y: 18.1)
-        )
-        frontBody.close()
-
         if selected {
-            backHead.fill()
-            backBody.fill()
-            context.saveGState()
-            context.setBlendMode(.clear)
-            frontHead.lineWidth = 2.35
-            frontHead.stroke()
-            frontBody.lineWidth = 2.35
-            frontBody.stroke()
-            context.restoreGState()
             frontHead.fill()
-            frontBody.fill()
-        } else {
-            backHead.lineWidth = Spec.fineStroke - 0.1
-            backHead.stroke()
-            backBody.lineWidth = Spec.fineStroke - 0.1
-            backBody.stroke()
-            frontHead.lineWidth = Spec.stroke
-            frontHead.stroke()
-            frontBody.lineWidth = Spec.stroke
+            backHead.fill()
+            frontBody.lineWidth = 4.1
             frontBody.stroke()
+            backBody.lineWidth = 2.25
+            backBody.stroke()
+        } else {
+            for path in [frontHead, backHead, frontBody, backBody] {
+                path.lineWidth = Spec.stroke
+                path.stroke()
+            }
         }
     }
 
     private static func video(_ context: CGContext, selected: Bool) {
-        // Horizontal playback screen: the prior optical profile reads more
-        // clearly as motion at the 24pt dock size than a tall short-video card.
         let frame = UIBezierPath(
-            roundedRect: CGRect(x: 2.5, y: 4.4, width: 20, height: 16.2),
-            cornerRadius: 5.2
+            roundedRect: CGRect(x: 2.5, y: 4.5, width: 20, height: 16),
+            cornerRadius: 5.1
         )
         let play = UIBezierPath()
-        play.move(to: CGPoint(x: 10.5, y: 9.1))
-        play.addLine(to: CGPoint(x: 10.5, y: 15.9))
-        play.addLine(to: CGPoint(x: 16.1, y: 12.5))
+        play.move(to: CGPoint(x: 10.4, y: 9))
+        play.addLine(to: CGPoint(x: 10.4, y: 16))
+        play.addLine(to: CGPoint(x: 16.2, y: 12.5))
         play.close()
         if selected {
             frame.fill()
@@ -197,10 +150,6 @@ private enum NativeTabGlyph {
     }
 
     private static func world(_ context: CGContext, selected: Bool) {
-        guard selected else {
-            worldOutline(context)
-            return
-        }
         let globeRect = CGRect(x: 2.35, y: 2.35, width: 20.3, height: 20.3)
         let globe = UIBezierPath(ovalIn: globeRect)
 
@@ -257,30 +206,10 @@ private enum NativeTabGlyph {
                 from: CGPoint(x: 5, y: 4),
                 to: CGPoint(x: 22, y: 20)
             )
-            context.restoreGState()
-            land.lineJoinStyle = .round
-            land.lineCapStyle = .round
-            land.lineWidth = 0.82
-            landColors[1].withAlphaComponent(
-                selected ? 0.94 : 0.88
-            ).setStroke()
+            land.lineWidth = 0.35
+            UIColor.white.withAlphaComponent(0.18).setStroke()
             land.stroke()
-        }
-
-        if let shade = CGGradient(
-            colorsSpace: CGColorSpaceCreateDeviceRGB(),
-            colors: [
-                UIColor.clear.cgColor,
-                UIColor.black.withAlphaComponent(selected ? 0.24 : 0.18).cgColor
-            ] as CFArray,
-            locations: [0, 1]
-        ) {
-            context.drawLinearGradient(
-                shade,
-                start: CGPoint(x: 7.2, y: 7.0),
-                end: CGPoint(x: 22.0, y: 23.0),
-                options: [.drawsBeforeStartLocation, .drawsAfterEndLocation]
-            )
+            context.restoreGState()
         }
 
         let cloud = UIBezierPath()
@@ -292,7 +221,7 @@ private enum NativeTabGlyph {
         )
         cloud.lineWidth = 1.25
         UIColor.white.withAlphaComponent(
-            selected ? 0.20 : 0.12
+            selected ? 0.24 : 0.14
         ).setStroke()
         cloud.stroke()
 
@@ -305,7 +234,7 @@ private enum NativeTabGlyph {
         )
         cloud2.lineWidth = 0.8
         UIColor.white.withAlphaComponent(
-            selected ? 0.13 : 0.07
+            selected ? 0.16 : 0.09
         ).setStroke()
         cloud2.stroke()
 
@@ -313,7 +242,7 @@ private enum NativeTabGlyph {
             colorsSpace: CGColorSpaceCreateDeviceRGB(),
             colors: [
                 UIColor.white.withAlphaComponent(
-                    selected ? 0.30 : 0.18
+                    selected ? 0.34 : 0.20
                 ).cgColor,
                 UIColor.white.withAlphaComponent(0).cgColor
             ] as CFArray,
@@ -330,31 +259,20 @@ private enum NativeTabGlyph {
         }
         context.restoreGState()
 
-        globe.lineWidth = selected ? 1.45 : 1.15
+        context.saveGState()
+        if selected {
+            context.setShadow(
+                offset: .zero,
+                blur: 2.8,
+                color: UIColor(hex: 0x55E5C1).withAlphaComponent(0.58).cgColor
+            )
+        }
+        globe.lineWidth = selected ? 1.45 : 1.05
         (selected
             ? UIColor(hex: 0x6CEBC8)
-            : UIColor(hex: 0xA6BBC7).withAlphaComponent(0.86)).setStroke()
+            : UIColor(hex: 0xA6BBC7).withAlphaComponent(0.80)).setStroke()
         globe.stroke()
-    }
-
-    private static func worldOutline(_ context: CGContext) {
-        let globe = UIBezierPath(
-            ovalIn: CGRect(x: 2.35, y: 2.35, width: 20.3, height: 20.3)
-        )
-        globe.lineWidth = Spec.stroke
-        globe.stroke()
-
-        let meridian = UIBezierPath(
-            ovalIn: CGRect(x: 7.8, y: 2.35, width: 9.4, height: 20.3)
-        )
-        meridian.lineWidth = Spec.fineStroke
-        meridian.stroke()
-
-        let equator = UIBezierPath()
-        equator.move(to: CGPoint(x: 2.6, y: 12.5))
-        equator.addLine(to: CGPoint(x: 22.4, y: 12.5))
-        equator.lineWidth = Spec.fineStroke
-        equator.stroke()
+        context.restoreGState()
     }
 
     private static func landPath(
@@ -392,8 +310,8 @@ private enum NativeTabGlyph {
     private static func profile(_ context: CGContext, selected: Bool) {
         let orbit = UIBezierPath()
         orbit.addArc(
-            withCenter: CGPoint(x: 12.5, y: 12.5),
-            radius: 10.15,
+            withCenter: CGPoint(x: 12, y: 12),
+            radius: 10.2,
             startAngle: 198 * .pi / 180,
             endAngle: 474 * .pi / 180,
             clockwise: true
@@ -401,29 +319,19 @@ private enum NativeTabGlyph {
         orbit.lineWidth = Spec.fineStroke
         orbit.stroke()
         let head = UIBezierPath(
-            ovalIn: CGRect(x: 8.5, y: 4.8, width: 8.0, height: 8.0)
+            ovalIn: CGRect(x: 8.4, y: 4.2, width: 8.2, height: 8.2)
         )
         let body = UIBezierPath()
-        body.move(to: CGPoint(x: 4.6, y: 20.9))
+        body.move(to: CGPoint(x: 3.6, y: 21.1))
         body.addCurve(
-            to: CGPoint(x: 7.3, y: 15.1),
-            controlPoint1: CGPoint(x: 4.8, y: 18.1),
-            controlPoint2: CGPoint(x: 5.7, y: 16.3)
+            to: CGPoint(x: 21.4, y: 21.1),
+            controlPoint1: CGPoint(x: 5.1, y: 13.8),
+            controlPoint2: CGPoint(x: 19.9, y: 13.8)
         )
-        body.addCurve(
-            to: CGPoint(x: 17.7, y: 15.1),
-            controlPoint1: CGPoint(x: 10.2, y: 13.7),
-            controlPoint2: CGPoint(x: 14.8, y: 13.7)
-        )
-        body.addCurve(
-            to: CGPoint(x: 20.4, y: 20.9),
-            controlPoint1: CGPoint(x: 19.3, y: 16.3),
-            controlPoint2: CGPoint(x: 20.2, y: 18.1)
-        )
-        body.close()
         if selected {
             head.fill()
-            body.fill()
+            body.lineWidth = 4.1
+            body.stroke()
         } else {
             head.lineWidth = Spec.stroke
             head.stroke()
@@ -431,98 +339,19 @@ private enum NativeTabGlyph {
             body.stroke()
         }
         UIBezierPath(
-            ovalIn: CGRect(x: 20.1, y: 4.4, width: 2.8, height: 2.8)
+            ovalIn: CGRect(x: 20, y: 4.8, width: 2.7, height: 2.7)
         ).fill()
-    }
-
-    static func circularAvatar(_ image: UIImage, selected: Bool) -> UIImage {
-        let side = L.tabIcon
-        let size = CGSize(width: side, height: side)
-        let format = UIGraphicsImageRendererFormat.default()
-        format.opaque = false
-        format.scale = UIScreen.main.scale
-        return UIGraphicsImageRenderer(size: size, format: format).image { context in
-            let imageRect = CGRect(origin: .zero, size: size)
-            let path = UIBezierPath(ovalIn: imageRect)
-            context.cgContext.saveGState()
-            path.addClip()
-            let scale = max(imageRect.width / max(1, image.size.width),
-                            imageRect.height / max(1, image.size.height))
-            let drawSize = CGSize(width: image.size.width * scale,
-                                  height: image.size.height * scale)
-            image.draw(in: CGRect(x: imageRect.midX - drawSize.width / 2,
-                                  y: imageRect.midY - drawSize.height / 2,
-                                  width: drawSize.width,
-                                  height: drawSize.height))
-            context.cgContext.restoreGState()
-            if selected {
-                let ring = UIBezierPath(
-                    ovalIn: imageRect.insetBy(dx: 0.7, dy: 0.7)
-                )
-                UIColor(NativeTabBarVisual.selectedInk).setStroke()
-                ring.lineWidth = selectedRingStroke
-                ring.stroke()
-            }
-        }
     }
 }
 
-private final class CompactDotTabBar: UITabBar, UIGestureRecognizerDelegate {
+private final class CompactDotTabBar: UITabBar {
     var clearsNativeBackdrop = false {
         didSet { updateNativeBackdropVisibility() }
-    }
-    var installedTransparentGlassAppearance = false
-    var onLayout: (() -> Void)?
-    var onSwipeSelect: ((Int) -> Void)?
-    var onLongPressBegan: ((Int) -> Void)?
-    var onLongPressEnded: ((Int) -> Void)?
-
-    private var pressedDockIndex: Int?
-    private var lastPressBeganIndex: Int?
-    private var lastPressBeganAt: CFTimeInterval = 0
-
-    private lazy var dockPan: UIPanGestureRecognizer = {
-        let gesture = UIPanGestureRecognizer(
-            target: self,
-            action: #selector(handleDockPan(_:))
-        )
-        gesture.cancelsTouchesInView = true
-        gesture.delegate = self
-        return gesture
-    }()
-
-    private lazy var dockPress: UILongPressGestureRecognizer = {
-        let gesture = UILongPressGestureRecognizer(
-            target: self,
-            action: #selector(handleDockPress(_:))
-        )
-        gesture.minimumPressDuration = 0.42
-        gesture.allowableMovement = 28
-        gesture.cancelsTouchesInView = true
-        gesture.delegate = self
-        return gesture
-    }()
-
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        installDockGestures()
-    }
-
-    required init?(coder: NSCoder) {
-        super.init(coder: coder)
-        installDockGestures()
-    }
-
-    private func installDockGestures() {
-        addGestureRecognizer(dockPan)
-        addGestureRecognizer(dockPress)
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
         updateNativeBackdropVisibility()
-        installButtonPressRecognizers()
-        onLayout?()
     }
 
     private func updateNativeBackdropVisibility() {
@@ -531,148 +360,6 @@ private final class CompactDotTabBar: UITabBar, UIGestureRecognizerDelegate {
             let typeName = String(describing: type(of: child))
             guard typeName.contains("BarBackground") else { continue }
             child.isHidden = clearsNativeBackdrop
-        }
-    }
-
-    override func gestureRecognizerShouldBegin(
-        _ gestureRecognizer: UIGestureRecognizer
-    ) -> Bool {
-        guard gestureRecognizer === dockPan,
-              let pan = gestureRecognizer as? UIPanGestureRecognizer
-        else { return true }
-        let translation = pan.translation(in: self)
-        return abs(translation.x) >= 8
-            && abs(translation.x) > abs(translation.y) * 1.25
-    }
-
-    func gestureRecognizer(
-        _ gestureRecognizer: UIGestureRecognizer,
-        shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
-    ) -> Bool {
-        true
-    }
-
-    @objc private func handleDockPan(_ gesture: UIPanGestureRecognizer) {
-        switch gesture.state {
-        case .ended:
-            let index = dockIndex(atX: gesture.location(in: self).x)
-            onSwipeSelect?(index)
-        case .cancelled, .failed:
-            break
-        default:
-            break
-        }
-    }
-
-    @objc private func handleDockPress(
-        _ gesture: UILongPressGestureRecognizer
-    ) {
-        switch gesture.state {
-        case .began:
-            let index = dockIndex(atX: gesture.location(in: self).x)
-            pressedDockIndex = index
-            emitLongPressBegan(index)
-        case .ended, .cancelled, .failed:
-            guard let index = pressedDockIndex else { return }
-            pressedDockIndex = nil
-            onLongPressEnded?(index)
-        default:
-            break
-        }
-    }
-
-    @objc private func handleButtonDockPress(
-        _ gesture: UILongPressGestureRecognizer
-    ) {
-        switch gesture.state {
-        case .began:
-            let index = dockIndex(atX: gesture.location(in: self).x)
-            pressedDockIndex = index
-            emitLongPressBegan(index)
-        case .ended, .cancelled, .failed:
-            guard let index = pressedDockIndex else { return }
-            pressedDockIndex = nil
-            onLongPressEnded?(index)
-        default:
-            break
-        }
-    }
-
-    private func emitLongPressBegan(_ index: Int) {
-        guard index == 0 || index == 2 else { return }
-        let now = CACurrentMediaTime()
-        if lastPressBeganIndex == index,
-           now - lastPressBeganAt < 0.35 {
-            return
-        }
-        lastPressBeganIndex = index
-        lastPressBeganAt = now
-        onLongPressBegan?(index)
-    }
-
-    private func installButtonPressRecognizers() {
-        var buttons: [UIView] = []
-        collectTabButtons(in: self, into: &buttons)
-        let ordered = buttons
-            .filter { !$0.isHidden }
-            .map { ($0, $0.convert($0.bounds, to: self)) }
-            .sorted { $0.1.midX < $1.1.midX }
-        for (index, entry) in ordered.enumerated() where index == 0 || index == 2 {
-            let button = entry.0
-            if button.gestureRecognizers?.contains(where: {
-                $0.name == "chris.dock.button.press"
-            }) == true {
-                continue
-            }
-            let recognizer = UILongPressGestureRecognizer(
-                target: self,
-                action: #selector(handleButtonDockPress(_:))
-            )
-            recognizer.name = "chris.dock.button.press"
-            recognizer.minimumPressDuration = 0.42
-            recognizer.allowableMovement = 28
-            recognizer.cancelsTouchesInView = true
-            recognizer.delegate = self
-            button.addGestureRecognizer(recognizer)
-        }
-    }
-
-    private func dockIndex(atX x: CGFloat) -> Int {
-        var buttons: [UIView] = []
-        collectTabButtons(in: self, into: &buttons)
-        let ordered = buttons
-            .filter { !$0.isHidden }
-            .map { ($0, $0.convert($0.bounds, to: self)) }
-            .sorted { $0.1.midX < $1.1.midX }
-        if ordered.count == 5 {
-            if let exact = ordered.firstIndex(where: {
-                $0.1.insetBy(dx: -8, dy: 0).contains(
-                    CGPoint(x: x, y: bounds.midY)
-                )
-            }) {
-                return exact
-            }
-            if let nearest = ordered.enumerated().min(by: {
-                abs($0.element.1.midX - x) < abs($1.element.1.midX - x)
-            }) {
-                return nearest.offset
-            }
-        }
-        let width = max(1, bounds.width)
-        let normalized = min(max(0.001, x / width), 0.999)
-        return min(4, max(0, Int(normalized * 5)))
-    }
-
-    private func collectTabButtons(
-        in view: UIView,
-        into result: inout [UIView]
-    ) {
-        for child in view.subviews {
-            if String(describing: type(of: child)).contains("TabBarButton") {
-                result.append(child)
-            } else {
-                collectTabButtons(in: child, into: &result)
-            }
         }
     }
 }
@@ -752,7 +439,6 @@ struct NativeTabDockGlassSurface: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
-        let tintOpacity: Double = scheme == .dark ? 0.28 : 0.08
         ZStack {
             if reduceTransparency {
                 surface
@@ -760,15 +446,19 @@ struct NativeTabDockGlassSurface: View {
                 Rectangle()
                     .fill(.ultraThinMaterial)
                 Rectangle()
-                    .fill(surface.opacity(tintOpacity))
+                    .fill(surface.opacity(scheme == .dark ? 0.50 : 0.36))
+                if scheme == .dark {
+                    Rectangle()
+                        .fill(Color.black.opacity(0.06))
+                }
             }
         }
     }
 }
 
-/// Pre-iOS 26 dock. Newer systems use the native UIKit tab bar and its
-/// Liquid Glass material; earlier systems receive this restrained translucent
-/// fallback with the same Xingyan glyphs and per-button feedback.
+/// Fixed, ordinary bottom dock. iOS 26 always adds a Liquid Glass layer to
+/// UITabBar, even when its tab-bar appearance is configured as opaque, so the
+/// product dock is drawn as a regular SwiftUI control instead.
 struct SolidNativeTabBar: View {
     static let standardHeight: CGFloat = 49
 
@@ -776,7 +466,6 @@ struct SolidNativeTabBar: View {
     @StateObject private var avatarLoader = TabAvatarLoader.shared
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let badge: Int
     let contactsDot: Bool
@@ -791,7 +480,6 @@ struct SolidNativeTabBar: View {
     @State private var longPressIndex: Int?
     @State private var lastLongPressAt = Date.distantPast
     @State private var slideTarget: Int?
-    @State private var pressedTabIndex: Int?
 
     private var titles: [String] {
         [C.tabText0, C.tabText1, C.tabTextVideo, C.tabText2, C.tabText3]
@@ -831,15 +519,6 @@ struct SolidNativeTabBar: View {
                         onLongPressEnded: { _ in
                             handleDockLongPressEnded()
                         },
-                        onPressBegan: { x in
-                            beginDockPress(x, width: proxy.size.width)
-                        },
-                        onPressMoved: { x in
-                            moveDockPress(x, width: proxy.size.width)
-                        },
-                        onPressEnded: { _ in
-                            endDockPress()
-                        },
                         onSlide: { x in
                             handleDockSlide(
                                 x,
@@ -859,7 +538,7 @@ struct SolidNativeTabBar: View {
         }
         .overlay(alignment: .top) {
             Rectangle()
-                .fill(C.hairline.opacity(scheme == .dark ? 0.34 : 0.24))
+                .fill(C.hairline.opacity(0.72))
                 .frame(height: 0.5)
         }
         .onAppear { avatarLoader.prepare(avatarPath) }
@@ -871,19 +550,11 @@ struct SolidNativeTabBar: View {
     }
 
     private func tabButton(_ index: Int, selected: Bool) -> some View {
-        let pressed = pressedTabIndex == index && !reduceMotion
-        return Button {
+        Button {
             SystemHaptics.selection()
             selection = index
         } label: {
             standardTabLabel(index, selected: selected)
-                .scaleEffect(
-                    x: pressed ? 0.91 : 1,
-                    y: pressed ? 0.84 : 1,
-                    anchor: .bottom
-                )
-                .offset(y: pressed ? 1.5 : 0)
-                .opacity(pressed ? 0.78 : 1)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(titles[index])
@@ -908,7 +579,6 @@ struct SolidNativeTabBar: View {
         let index = dockIndex(at: x, width: width)
         SystemHaptics.selection()
         selection = index
-        endDockPress()
     }
 
     private func handleDockLongPressBegan(_ x: CGFloat, width: CGFloat) {
@@ -931,66 +601,20 @@ struct SolidNativeTabBar: View {
             onVideoPreview?(false)
         }
         longPressIndex = nil
-        endDockPress()
     }
 
     private func handleDockSlide(_ x: CGFloat, width: CGFloat) {
         guard longPressIndex == nil else { return }
-        let target = dockIndex(at: x, width: width)
-        guard slideTarget != target else { return }
-        slideTarget = target
-        setDockPress(target)
+        slideTarget = dockIndex(at: x, width: width)
     }
 
     private func finishDockSlide(_ x: CGFloat, width: CGFloat) {
         guard longPressIndex == nil else { return }
         let target = dockIndex(at: x, width: width)
         slideTarget = nil
-        guard target != selection else {
-            endDockPress()
-            return
-        }
+        guard target != selection else { return }
         SystemHaptics.selection()
         selection = target
-        endDockPress()
-    }
-
-    private func beginDockPress(_ x: CGFloat, width: CGFloat) {
-        setDockPress(dockIndex(at: x, width: width))
-    }
-
-    private func moveDockPress(_ x: CGFloat, width: CGFloat) {
-        guard longPressIndex == nil else { return }
-        let target = dockIndex(at: x, width: width)
-        guard pressedTabIndex != target else { return }
-        setDockPress(target)
-    }
-
-    private func setDockPress(_ index: Int) {
-        guard !reduceMotion else {
-            pressedTabIndex = index
-            return
-        }
-        withAnimation(.easeOut(duration: 0.065)) {
-            pressedTabIndex = index
-        }
-    }
-
-    private func endDockPress() {
-        guard pressedTabIndex != nil else { return }
-        if reduceMotion {
-            pressedTabIndex = nil
-        } else {
-            withAnimation(
-                .interactiveSpring(
-                    response: 0.42,
-                    dampingFraction: 0.47,
-                    blendDuration: 0.02
-                )
-            ) {
-                pressedTabIndex = nil
-            }
-        }
     }
 
     private func standardTabLabel(_ index: Int,
@@ -1008,7 +632,7 @@ struct SolidNativeTabBar: View {
                               weight: selected ? .medium : .regular))
                 .foregroundStyle(selected
                                  ? NativeTabBarVisual.selectedInk
-                                 : NativeTabBarVisual.normalInk)
+                                 : NativeTabBarVisual.normalGlyphInk)
                 .lineLimit(1)
                 .minimumScaleFactor(0.82)
                 .frame(height: max(12, L.tabLabel + 2))
@@ -1026,19 +650,19 @@ struct SolidNativeTabBar: View {
         }
         if index == 4, !avatarPath.isEmpty,
            let avatar = avatarLoader.image(for: avatarPath) {
-            return NativeTabGlyph.circularAvatar(avatar, selected: selected)
+            return Self.circularAvatar(avatar, selected: selected)
         }
         return NativeTabGlyph.image(index: index, selected: selected) ?? UIImage()
     }
 
     private func tabGlyph(_ index: Int, selected: Bool) -> some View {
-        let usesOriginalArtwork = (index == 3 && selected)
+        let usesOriginalArtwork = index == 3
             || (index == 4 && hasAvatarImage)
         return Image(uiImage: icon(index, selected: selected))
             .renderingMode(usesOriginalArtwork ? .original : .template)
             .foregroundStyle(selected
                              ? NativeTabBarVisual.selectedInk
-                             : NativeTabBarVisual.normalInk)
+                             : NativeTabBarVisual.normalGlyphInk)
             .frame(width: L.tabIcon, height: L.tabIcon)
     }
 
@@ -1046,32 +670,45 @@ struct SolidNativeTabBar: View {
     private func badgeView(_ index: Int) -> some View {
         if index == 0, badge > 0 {
             Text(UnreadBadgeText.value(badge))
-                .font(.system(size: 11.5, weight: .semibold))
+                .font(.system(size: 9, weight: .bold, design: .rounded))
                 .foregroundStyle(.white)
-                .monospacedDigit()
-                .tracking(UnreadBadgeText.isOverflow(badge) ? -0.7 : 0)
-                .padding(.horizontal, badge > 9 ? 5 : 0)
-                .frame(minWidth: 18, minHeight: 18)
+                .padding(.horizontal, 4)
+                .frame(minWidth: 15, minHeight: 15)
                 .background(Capsule().fill(Color(uiColor: NativeTabBarVisual.badge)))
-                .offset(x: 7, y: -5)
+                .offset(x: 7, y: -4)
         } else if (index == 1 && contactsDot)
                     || (index == 3 && momentsDot)
                     || (index == 4 && meDot) {
-            let dotSize: CGFloat = index == 3 ? 7 : 8
-            let dotX: CGFloat = index == 3 ? 3 : 4
-            let dotY: CGFloat = index == 3 ? 0 : -1
             Circle()
                 .fill(Color(uiColor: NativeTabBarVisual.badge))
-                .frame(width: dotSize, height: dotSize)
-                .offset(x: dotX, y: dotY)
+                .frame(width: 7, height: 7)
+                .offset(x: 3, y: -1)
         }
     }
 
+    private static func circularAvatar(_ image: UIImage, selected _: Bool) -> UIImage {
+        let side = L.tabIcon
+        let size = CGSize(width: side, height: side)
+        return UIGraphicsImageRenderer(size: size).image { context in
+            let imageRect = CGRect(origin: .zero, size: size)
+            let path = UIBezierPath(ovalIn: imageRect)
+            context.cgContext.saveGState()
+            path.addClip()
+            let scale = max(imageRect.width / max(1, image.size.width),
+                            imageRect.height / max(1, image.size.height))
+            let drawSize = CGSize(width: image.size.width * scale,
+                                  height: image.size.height * scale)
+            image.draw(in: CGRect(x: imageRect.midX - drawSize.width / 2,
+                                  y: imageRect.midY - drawSize.height / 2,
+                                  width: drawSize.width,
+                                  height: drawSize.height))
+            context.cgContext.restoreGState()
+        }
+    }
 }
 
-/// Native UIKit dock. On iOS 26 and newer this keeps UIKit's default
-/// App Store-style Liquid Glass background and system selection treatment;
-/// earlier systems are routed to SolidNativeTabBar by MainTab.
+/// Legacy UIKit dock retained only as a source-compatible fallback. MainTab
+/// renders SolidNativeTabBar so iOS 26 cannot inject its Liquid Glass layer.
 struct NativeTabBar: UIViewRepresentable {
     static let standardHeight: CGFloat = 49
 
@@ -1083,15 +720,9 @@ struct NativeTabBar: UIViewRepresentable {
     let momentsDot: Bool
     let meDot: Bool
     let avatarPath: String
-    var onVideoPreview: ((Bool) -> Void)? = nil
-    var onUnreadLongPress: (() -> Void)? = nil
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(
-            selection: $selection,
-            onVideoPreview: onVideoPreview,
-            onUnreadLongPress: onUnreadLongPress
-        )
+        Coordinator(selection: $selection)
     }
 
     func makeUIView(context: Context) -> UITabBar {
@@ -1117,32 +748,13 @@ struct NativeTabBar: UIViewRepresentable {
                          image: NativeTabGlyph.image(index: 4, selected: false),
                          selectedImage: NativeTabGlyph.image(index: 4, selected: true))
         ]
-        bar.onSwipeSelect = { [weak coordinator = context.coordinator] index in
-            coordinator?.selectFromDock(index)
-        }
-        bar.onLongPressBegan = { [weak coordinator = context.coordinator] index in
-            coordinator?.dockLongPressBegan(index)
-        }
-        bar.onLongPressEnded = { [weak coordinator = context.coordinator] index in
-            coordinator?.dockLongPressEnded(index)
-        }
-        bar.onLayout = { [weak coordinator = context.coordinator] in
-            coordinator?.positionWorldDot()
-        }
         applyColors(bar)
         refresh(bar)
-        context.coordinator.updateWorldDot(
-            in: bar,
-            visible: momentsDot
-        )
         return bar
     }
 
     func updateUIView(_ bar: UITabBar, context: Context) {
         context.coordinator.selection = $selection
-        context.coordinator.currentSelection = selection
-        context.coordinator.onVideoPreview = onVideoPreview
-        context.coordinator.onUnreadLongPress = onUnreadLongPress
         applyColors(bar)
         let titles = [C.tabText0, C.tabText1, C.tabTextVideo, C.tabText2, C.tabText3]
         if let items = bar.items, items.count == titles.count {
@@ -1163,17 +775,23 @@ struct NativeTabBar: UIViewRepresentable {
             selected: selection == 4
         )
         refresh(bar)
-        context.coordinator.updateWorldDot(
-            in: bar,
-            visible: momentsDot
-        )
     }
 
     private func applyColors(_ bar: UITabBar) {
         bar.overrideUserInterfaceStyle = scheme == .dark ? .dark : .light
         bar.tintColor = UIColor(NativeTabBarVisual.selectedInk)
+        bar.unselectedItemTintColor = UIColor(NativeTabBarVisual.normalGlyphInk)
 
+        let appearance = UITabBarAppearance()
+        appearance.configureWithOpaqueBackground()
+        appearance.backgroundEffect = nil
+        let themed = UIConfig.colorIfSet("tabBarColor")
+            ?? UIConfig.colorIfSet("tabBg")
+            ?? C.tabBg
+        appearance.backgroundColor = UIColor(themed)
+        bar.isOpaque = true
         let normalTitle: [NSAttributedString.Key: Any] = [
+            .foregroundColor: UIColor(NativeTabBarVisual.normalGlyphInk),
             .font: XDesign.uiFont(.tab)
         ]
         let selectedTitle: [NSAttributedString.Key: Any] = [
@@ -1184,53 +802,14 @@ struct NativeTabBar: UIViewRepresentable {
             .foregroundColor: UIColor(NativeTabBarVisual.selectedInk),
             .font: XDesign.uiFont(.tab)
         ]
-        if let items = bar.items, items.count == 5 {
-            for item in items {
-                item.setTitleTextAttributes(normalTitle, for: .normal)
-                item.setTitleTextAttributes(selectedTitle, for: .selected)
-            }
-            items[4].setTitleTextAttributes(selectedMyTitle, for: .selected)
-        }
-
-        if #available(iOS 26.0, *) {
-            // Keep the system-drawn Liquid Glass pill, but clear UIKit's
-            // full-width bar background so content passing underneath is
-            // visible through the glass, like App Store.
-            let compactBar = bar as? CompactDotTabBar
-            if compactBar?.installedTransparentGlassAppearance != true {
-                let appearance = UITabBarAppearance()
-                appearance.configureWithTransparentBackground()
-                appearance.backgroundColor = UIColor { traits in
-                    traits.userInterfaceStyle == .dark
-                        ? UIColor(hex: 0x151517).withAlphaComponent(0.28)
-                        : .clear
-                }
-                bar.standardAppearance = appearance
-                bar.scrollEdgeAppearance = appearance
-                compactBar?.installedTransparentGlassAppearance = true
-            }
-            bar.backgroundColor = .clear
-            bar.isOpaque = false
-            bar.isTranslucent = true
-            bar.selectionIndicatorImage = nil
-            (bar as? CompactDotTabBar)?.clearsNativeBackdrop = false
-            return
-        }
-
-        let appearance = UITabBarAppearance()
-        appearance.configureWithOpaqueBackground()
-        appearance.backgroundEffect = nil
-        let themed = UIConfig.colorIfSet("tabBarColor")
-            ?? UIConfig.colorIfSet("tabBg")
-            ?? C.tabBg
-        appearance.backgroundColor = UIColor(themed)
-        bar.isOpaque = true
+        let normalIcon = UIColor(NativeTabBarVisual.normalGlyphInk)
         let selectedIcon = UIColor(NativeTabBarVisual.selectedInk)
         for itemAppearance in [
             appearance.stackedLayoutAppearance,
             appearance.inlineLayoutAppearance,
             appearance.compactInlineLayoutAppearance
         ] {
+            itemAppearance.normal.iconColor = normalIcon
             itemAppearance.normal.titleTextAttributes = normalTitle
             itemAppearance.selected.iconColor = selectedIcon
             itemAppearance.selected.titleTextAttributes = selectedTitle
@@ -1242,9 +821,21 @@ struct NativeTabBar: UIViewRepresentable {
         appearance.compactInlineLayoutAppearance.normal.badgeBackgroundColor = NativeTabBarVisual.badge
         appearance.compactInlineLayoutAppearance.selected.badgeBackgroundColor = NativeTabBarVisual.badge
         appearance.shadowColor = UIColor.separator.withAlphaComponent(0.28)
+        if let items = bar.items, items.count == 5 {
+            items[4].setTitleTextAttributes(normalTitle, for: .normal)
+            items[4].setTitleTextAttributes(selectedMyTitle, for: .selected)
+        }
         if scheme == .dark {
             appearance.selectionIndicatorImage = UIImage()
             bar.selectionIndicatorImage = UIImage()
+        }
+        if #available(iOS 26.0, *) {
+            if #unavailable(iOS 27.0) {
+                let offset = UIOffset(horizontal: 0, vertical: 8)
+                appearance.stackedLayoutAppearance.selected.titlePositionAdjustment = offset
+                appearance.inlineLayoutAppearance.selected.titlePositionAdjustment = offset
+                appearance.compactInlineLayoutAppearance.selected.titlePositionAdjustment = offset
+            }
         }
         bar.standardAppearance = appearance
         bar.scrollEdgeAppearance = appearance
@@ -1258,122 +849,25 @@ struct NativeTabBar: UIViewRepresentable {
         items[0].badgeValue = badge > 0 ? UnreadBadgeText.value(badge) : nil
         items[1].badgeValue = contactsDot ? "" : nil
         items[2].badgeValue = nil
-        items[3].badgeValue = nil
+        items[3].badgeValue = momentsDot ? "" : nil
         items[4].badgeValue = meDot ? "" : nil
         items.forEach { $0.badgeColor = NativeTabBarVisual.badge }
     }
 
     final class Coordinator: NSObject, UITabBarDelegate {
         var selection: Binding<Int>
-        var currentSelection: Int
-        var onVideoPreview: ((Bool) -> Void)?
-        var onUnreadLongPress: (() -> Void)?
         private var appliedAvatarKey = ""
         private let systemMyImage = NativeTabGlyph.image(index: 4, selected: false)
         private let systemMySelected = NativeTabGlyph.image(index: 4, selected: true)
-        private let worldDot: UIView = {
-            let view = UIView()
-            view.backgroundColor = NativeTabBarVisual.badge
-            view.layer.cornerRadius = 3.5
-            view.isUserInteractionEnabled = false
-            view.isAccessibilityElement = false
-            return view
-        }()
-        private weak var worldDotHost: UIView?
 
-        init(
-            selection: Binding<Int>,
-            onVideoPreview: ((Bool) -> Void)?,
-            onUnreadLongPress: (() -> Void)?
-        ) {
+        init(selection: Binding<Int>) {
             self.selection = selection
-            self.currentSelection = selection.wrappedValue
-            self.onVideoPreview = onVideoPreview
-            self.onUnreadLongPress = onUnreadLongPress
         }
 
         func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {
             guard let index = tabBar.items?.firstIndex(where: { $0 === item }) else { return }
             SystemHaptics.selection()
-            currentSelection = index
             selection.wrappedValue = index
-        }
-
-        func selectFromDock(_ index: Int) {
-            guard (0..<5).contains(index), index != currentSelection else {
-                return
-            }
-            SystemHaptics.selection()
-            currentSelection = index
-            selection.wrappedValue = index
-        }
-
-        func dockLongPressBegan(_ index: Int) {
-            if index == 0 {
-                SystemHaptics.light()
-                onUnreadLongPress?()
-            } else if index == 2 {
-                SystemHaptics.selection()
-                onVideoPreview?(true)
-            }
-        }
-
-        func dockLongPressEnded(_ index: Int) {
-            if index == 2 {
-                onVideoPreview?(false)
-            }
-        }
-
-        func updateWorldDot(in bar: UITabBar, visible: Bool) {
-            guard visible else {
-                worldDot.removeFromSuperview()
-                worldDotHost = nil
-                return
-            }
-            var buttons: [UIView] = []
-            collectTabButtons(in: bar, into: &buttons)
-            let ordered = buttons
-                .filter { !$0.isHidden }
-                .map { ($0, $0.convert($0.bounds, to: bar)) }
-                .sorted { $0.1.midX < $1.1.midX }
-            guard ordered.indices.contains(3) else {
-                worldDot.removeFromSuperview()
-                worldDotHost = nil
-                return
-            }
-            let host = ordered[3].0
-            if worldDot.superview !== host {
-                worldDot.removeFromSuperview()
-                host.addSubview(worldDot)
-            }
-            worldDotHost = host
-            positionWorldDot()
-        }
-
-        func positionWorldDot() {
-            guard let host = worldDotHost,
-                  worldDot.superview === host else { return }
-            let bounds = host.bounds
-            worldDot.frame = CGRect(
-                x: bounds.midX + 9,
-                y: 4,
-                width: 7,
-                height: 7
-            )
-        }
-
-        private func collectTabButtons(
-            in view: UIView,
-            into result: inout [UIView]
-        ) {
-            for child in view.subviews {
-                if String(describing: type(of: child))
-                    .contains("TabBarButton") {
-                    result.append(child)
-                } else {
-                    collectTabButtons(in: child, into: &result)
-                }
-            }
         }
 
         fileprivate func applyAvatar(in bar: UITabBar, loader: TabAvatarLoader,
@@ -1392,13 +886,41 @@ struct NativeTabBar: UIViewRepresentable {
                 return
             }
 
-            let circled = NativeTabGlyph.circularAvatar(
-                avatar,
-                selected: selected
-            )
+            let circled = circularAvatar(avatar, selected: selected)
             items[4].image = circled.withRenderingMode(.alwaysOriginal)
             items[4].selectedImage = circled.withRenderingMode(.alwaysOriginal)
             appliedAvatarKey = key
+        }
+
+        private func circularAvatar(_ image: UIImage, selected: Bool) -> UIImage {
+            let side = L.tabIcon
+            let size = CGSize(width: side, height: side)
+            return UIGraphicsImageRenderer(size: size).image { context in
+                let inset: CGFloat = selected ? 1.4 : 0
+                let imageRect = CGRect(origin: .zero, size: size)
+                    .insetBy(dx: inset, dy: inset)
+                let path = UIBezierPath(ovalIn: imageRect)
+                context.cgContext.saveGState()
+                path.addClip()
+                let scale = max(imageRect.width / max(1, image.size.width),
+                                imageRect.height / max(1, image.size.height))
+                let drawSize = CGSize(width: image.size.width * scale,
+                                      height: image.size.height * scale)
+                image.draw(in: CGRect(x: imageRect.midX - drawSize.width / 2,
+                                      y: imageRect.midY - drawSize.height / 2,
+                                      width: drawSize.width,
+                                      height: drawSize.height))
+                context.cgContext.restoreGState()
+                if selected {
+                    let ring = UIBezierPath(
+                        ovalIn: CGRect(origin: .zero, size: size)
+                            .insetBy(dx: 0.75, dy: 0.75)
+                    )
+                    UIColor(NativeTabBarVisual.selectedInk).setStroke()
+                    ring.lineWidth = NativeTabGlyph.selectedRingStroke
+                    ring.stroke()
+                }
+            }
         }
     }
 }

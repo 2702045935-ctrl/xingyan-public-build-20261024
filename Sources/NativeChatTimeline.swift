@@ -587,7 +587,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                 let topHeight = topEdgeBlur.heightAnchor.constraint(
                     equalToConstant: edgeBlurHeight(
                         parent.reservedTopInset,
-                        feather: 24
+                        feather: 0
                     )
                 )
                 NSLayoutConstraint.activate([
@@ -612,7 +612,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                 let bottomHeight = bottomEdgeBlur.heightAnchor.constraint(
                     equalToConstant: edgeBlurHeight(
                         parent.reservedBottomInset,
-                        feather: 12
+                        feather: 0
                     )
                 )
                 NSLayoutConstraint.activate([
@@ -626,11 +626,11 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             }
             topEdgeBlurHeight?.constant = edgeBlurHeight(
                 parent.reservedTopInset,
-                feather: 24
+                feather: 0
             )
             bottomEdgeBlurHeight?.constant = edgeBlurHeight(
                 parent.reservedBottomInset,
-                feather: 12
+                feather: 0
             )
             host.bringSubviewToFront(topEdgeBlur)
             host.bringSubviewToFront(bottomEdgeBlur)
@@ -656,18 +656,11 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                 scroll.contentOffset.y
                     + scroll.adjustedContentInset.top
             )
-            let moving = active ?? (
-                scroll.isDragging
-                    || scroll.isTracking
-                    || scroll.isDecelerating
-            )
-            // WeChat keeps the top mask for as long as history remains behind
-            // the navigation chrome; it only fades out at the actual start of
-            // the conversation. The bottom edge stays movement-reactive.
+            // WeChat keeps the top mask while history remains behind the
+            // navigation chrome and the bottom mask while newer messages
+            // remain behind the composer. Both fade only at the real ends.
             let topTarget = min(1, topOverlap / 14)
-            let bottomTarget = moving && edgeScrollDirection > 0
-                ? min(1, bottomOverlap / 18)
-                : 0
+            let bottomTarget = min(1, bottomOverlap / 18)
             applyEdgeBlur(
                 topEdgeBlur,
                 target: topTarget,

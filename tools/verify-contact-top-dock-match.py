@@ -21,8 +21,7 @@ require(
         "        NativeTabDockGlassSurface(surface: surface)\n"
         "    }" in DOCK
     and ".fill(.ultraThinMaterial)" in DOCK
-    and "let tintOpacity: Double = scheme == .dark ? 0.28 : 0.08" in DOCK
-    and ".fill(surface.opacity(tintOpacity))" in DOCK,
+    and "surface.opacity(scheme == .dark ? 0.50 : 0.36)" in DOCK,
     "the bottom dock must remain the shared native material source",
 )
 require(

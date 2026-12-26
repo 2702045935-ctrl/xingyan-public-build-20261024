@@ -31,16 +31,13 @@ require(
     and "NativeTabDockGlassSurface(surface: surface)" in SOLID
     and "dockBackground\n                .ignoresSafeArea(edges: .bottom)" in SOLID
     and ".fill(.ultraThinMaterial)" in NATIVE
-    and "let tintOpacity: Double = scheme == .dark ? 0.28 : 0.08" in NATIVE
-    and "surface.opacity(tintOpacity)" in NATIVE
-    and "UIColor(hex: 0x151517).withAlphaComponent(0.28)" in NATIVE
-    and "appearance.backgroundColor = UIColor { traits in" in NATIVE
-    and "Color.black.opacity(0.06)" not in NATIVE
+    and "surface.opacity(scheme == .dark ? 0.50 : 0.36)" in NATIVE
+    and "Color.black.opacity(0.06)" in NATIVE
     and "if reduceTransparency {\n                surface" in NATIVE
     and "ForEach(titles.indices" in SOLID
     and "UITabBar" not in SOLID,
-    "the dock must tint dark glass with 151517 while preserving translucent "
-    "material and the unchanged 8% light dock",
+    "the rendered dock must be an ordinary fixed SwiftUI bar with a restrained "
+    "native translucent material",
 )
 require(
     "UIBlurEffect(" not in SOLID
@@ -51,38 +48,13 @@ require(
     "the dock must use one shared system material without a second glass slab",
 )
 require(
-    "C.hairline.opacity(scheme == .dark ? 0.34 : 0.24)" in SOLID,
+    "C.hairline.opacity(0.72)" in SOLID,
     "the translucent dock must retain a restrained separator",
-)
-appearance_block = NATIVE[
-    NATIVE.index("private func applyColors"):
-    NATIVE.index("private func refresh")
-]
-ios26_start = appearance_block.index("if #available(iOS 26.0, *)")
-ios26_block = appearance_block[
-    ios26_start:
-    appearance_block.index("return", ios26_start)
-]
-require(
-    "if #available(iOS 26.0, *) {\n            // Keep the system-drawn Liquid Glass pill"
-    in appearance_block
-    and "appearance.configureWithTransparentBackground()" in ios26_block
-    and "bar.standardAppearance = appearance" in ios26_block
-    and "bar.scrollEdgeAppearance = appearance" in ios26_block
-    and "bar.backgroundColor = .clear" in ios26_block
-    and "bar.isOpaque = false" in ios26_block
-    and "bar.isTranslucent = true" in ios26_block,
-    "iOS 26 must keep the system-drawn Liquid Glass pill while clearing "
-    "UIKit's full-width bar background so scrolling content shows through",
 )
 require(
     "private enum NativeTabGlyph" in NATIVE
     and "drawLinearGradient(" in NATIVE
     and "let northAmerica = landPath" in NATIVE
-    and "guard selected else {\n            worldOutline(context)\n            return\n        }" in NATIVE
-    and "private static func worldOutline(_ context: CGContext)" in NATIVE
-    and "index == 3 && selected ? .alwaysOriginal : .alwaysTemplate" in NATIVE
-    and "let usesOriginalArtwork = (index == 3 && selected)" in NATIVE
     and "private struct SelectedChatMouths" not in NATIVE
     and "private struct SelectedWorldOrbitMotion" not in NATIVE
     and "private struct RaisedVideoDockSurface" not in NATIVE
@@ -90,9 +62,8 @@ require(
     and ".blendMode(.destinationOut)" not in SOLID
     and ".offset(y: -7)" not in SOLID
     and "ring.lineWidth" not in SOLID,
-    "the quiet dock must keep the colourful Earth for selected World, draw "
-    "a simple line globe when unselected, and avoid animated mouths, orbit "
-    "dots, raised pedestals or glossy ink",
+    "the quiet dock must retain Xingyan's custom glyph artwork "
+    "without animated mouths, orbit dots, raised pedestals or glossy ink",
 )
 require(
     'static var tabIcon: CGFloat { o("tabIcon", compactPhone ? 23 : 24) }'
@@ -111,40 +82,11 @@ require(
 )
 require(
     ".frame(height: SolidNativeTabBar.standardHeight + L.safeBottom)" in DOCK
-    and ".offset(y: L.safeBottom)" not in DOCK
-    and "if rootTabBarVisible {\n"
-        "                rootTabBar\n"
-        "                    .padding(.leading, L.safeLeft)\n"
-        "                    .padding(.trailing, L.safeRight)\n"
-        "                    .persistentSystemOverlays(\n"
-        "                        tab == 0 ? .hidden : .automatic\n"
-        "                    )\n"
-        "                    .statusBarHidden(false)\n"
-        "                    .zIndex(20)\n"
-        "            }"
-    in MAIN
-    and ".background(C.pageBg.ignoresSafeArea())\n"
-        "        .ignoresSafeArea(edges: [.horizontal, .bottom])\n"
-        "        .overlay(alignment: .top)" in MAIN
-    and ".safeAreaInset(edge: .bottom, spacing: 0)" not in MAIN
+    and ".offset(y: L.safeBottom)" in DOCK
+    and ".ignoresSafeArea(edges: .bottom)" in DOCK
     and ".clipShape(Capsule(style: .continuous))" not in DOCK
     and ".padding(.horizontal, 18)" not in DOCK,
-    "the dock must overlay full-height scrolling content without reserving "
-    "an opaque safe-area strip or cropping the system glass",
-)
-require(
-    "if rootTabBarVisible {\n"
-    "                rootTabBar\n"
-    "                    .padding(.leading, L.safeLeft)\n"
-    "                    .padding(.trailing, L.safeRight)\n"
-    "                    .persistentSystemOverlays(\n"
-    "                        tab == 0 ? .hidden : .automatic\n"
-    "                    )\n"
-    "                    .statusBarHidden(false)\n"
-    "                    .zIndex(20)\n"
-    "            }" in MAIN,
-    "the conversation page must hide the small home-indicator support under "
-    "the dock while keeping the status bar and other tabs unchanged",
+    "the dock must preserve its original full width and height without capsule cropping",
 )
 require(
     "python3 tools/verify-tab-apple-transparency.py" in WORKFLOW,

@@ -25,32 +25,23 @@ require(
     "var onUnreadLongPress: (() -> Void)? = nil" in TAB
     and "TabBarTouchLayer(" in TAB
     and "minimumPressDuration: 0.42" in TAB
-    and "dockPress" in TAB
     and "onLongPressBegan" in TAB
-    and "dockLongPressBegan" in TAB
-    and "shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer\n"
-        "    ) -> Bool {\n        true\n    }" in TAB
     and "handleDockLongPressBegan" in TAB
     and "if index == 0" in TAB
     and "SystemHaptics.light()" in TAB
     and "onUnreadLongPress?()" in TAB
-    and "private func installButtonPressRecognizers()" in TAB
-    and "chris.dock.button.press" in TAB
-    and "private func emitLongPressBegan(" in TAB
-    and "lastPressBeganIndex == index" in TAB
-    and "private func handleButtonDockPress(" in TAB
     and "handleDockSlide" in TAB
     and "finishDockSlide" in TAB
     and "TabBarTouchLayer(" in (
         ROOT / "Sources" / "MainTab.swift"
     ).read_text(encoding="utf-8"),
-    "the first dock item must keep long press on both the iOS 26 native tab "
-    "bar and the pre-iOS 26 fallback without changing its visual hierarchy",
+    "the restored dock must keep unread long press through the native touch "
+    "layer without changing its visual hierarchy",
 )
 require(
     "@State private var showUnreadAggregate = false" in MAIN
-    and MAIN.count("onUnreadLongPress: {") == 2
-    and MAIN.count("showUnreadAggregate = true") >= 2
+    and MAIN.count("onUnreadLongPress: {") >= 1
+    and MAIN.count("showUnreadAggregate = true") >= 1
     and ".sheet(isPresented: $showUnreadAggregate)" in MAIN
     and "UnreadAggregateSheet()" in MAIN
     and ".environmentObject(app)" in MAIN,
