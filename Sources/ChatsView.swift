@@ -3337,7 +3337,7 @@ struct ChatsView: View {
 
     private func nativeChatEntry(for chat: Chat) -> NativeChatEntry {
         let isNews = chat.bot == "qqnews"
-        NativeChatEntry(
+        return NativeChatEntry(
             id: "chat:\(chat.id)",
             kind: isNews ? .news : .chat,
             signature: "\(nativeChatAppearance)-\(chatContactVisualSignature(chat))-\(chatMusicVisualSignature(chat))",
