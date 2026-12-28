@@ -90,7 +90,9 @@ require(
     "NativeChatRowMetrics.font(\n            17," in NATIVE
     and "NativeChatRowMetrics.font(14," in NATIVE
     and "static let titlePreviewSpacing: CGFloat = 4" in NATIVE
-    and "configuration.showsOfficialMark\n                ? .semibold\n                : .medium"
+    and "weight: (configuration.showsOfficialMark || configuration.isNews)\n"
+        "                ? .semibold\n"
+        "                : .medium,"
     in NATIVE
     and "weight: .medium,\n            textStyle: .footnote" in NATIVE
     and "private let groupCountLabel = UILabel()" in NATIVE

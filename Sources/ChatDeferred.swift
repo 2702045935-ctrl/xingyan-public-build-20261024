@@ -1,4 +1,63 @@
 import SwiftUI
+import UIKit
+
+/// The chat cover is hosted by a NavigationStack. UIKit otherwise leaves the
+/// navigation controller's opaque view visible behind the status-bar safe area.
+/// Clear that ancestor canvas so the wallpaper remains continuous behind time.
+private struct ChatNavigationTransparencyBridge: UIViewControllerRepresentable {
+    final class Controller: UIViewController {
+        override func viewDidLoad() {
+            super.viewDidLoad()
+            view.backgroundColor = .clear
+            view.isOpaque = false
+            applyTransparency()
+        }
+
+        override func viewWillAppear(_ animated: Bool) {
+            super.viewWillAppear(animated)
+            applyTransparency()
+        }
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            applyTransparency()
+        }
+
+        override func didMove(toParent parent: UIViewController?) {
+            super.didMove(toParent: parent)
+            applyTransparency()
+        }
+
+        func applyTransparency() {
+            view.backgroundColor = .clear
+            view.isOpaque = false
+            var visited = Set<ObjectIdentifier>()
+            var current: UIViewController? = self
+            while let controller = current,
+                  visited.insert(ObjectIdentifier(controller)).inserted {
+                controller.view.backgroundColor = .clear
+                controller.view.isOpaque = false
+                if let navigation = controller as? UINavigationController {
+                    navigation.view.backgroundColor = .clear
+                    navigation.view.isOpaque = false
+                    break
+                }
+                current = controller.parent
+            }
+        }
+    }
+
+    func makeUIViewController(context: Context) -> Controller {
+        Controller()
+    }
+
+    func updateUIViewController(
+        _ controller: Controller,
+        context: Context
+    ) {
+        controller.applyTransparency()
+    }
+}
 
 struct DeferredChatView: View {
     @EnvironmentObject private var app: AppState
@@ -34,6 +93,11 @@ struct DeferredChatView: View {
         }
         .preferredColorScheme(app.preferredScheme)
         .background(Color.clear)
+        .background {
+            ChatNavigationTransparencyBridge()
+                .frame(width: 0, height: 0)
+                .allowsHitTesting(false)
+        }
         .onDisappear {
             onExit?()
         }

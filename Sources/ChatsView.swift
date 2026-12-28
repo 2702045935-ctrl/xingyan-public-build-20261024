@@ -1205,14 +1205,59 @@ private enum StressChatWindow {
     }
 }
 
+private enum NativeChatSection: String, Equatable {
+    case pinned
+    case service
+    case group
+    case direct
+    case all
+
+    var title: String {
+        switch self {
+        case .pinned:
+            return Lang.isEnglish
+                ? "Pinned"
+                : (Lang.isRussian ? "Закрепленные" : "置顶")
+        case .service:
+            return Lang.isEnglish
+                ? "News & Services"
+                : (Lang.isRussian ? "Новости и сервисы" : "资讯与服务")
+        case .group:
+            return Lang.isEnglish
+                ? "Groups"
+                : (Lang.isRussian ? "Группы" : "群聊")
+        case .direct:
+            return Lang.isEnglish
+                ? "Direct"
+                : (Lang.isRussian ? "Личные" : "私聊")
+        case .all:
+            return Lang.isEnglish
+                ? "Conversations"
+                : (Lang.isRussian ? "Чаты" : "会话")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .pinned: return "pin.fill"
+        case .service: return "newspaper.fill"
+        case .group: return "person.2.fill"
+        case .direct: return "bubble.left.fill"
+        case .all: return "bubble.left.and.bubble.right.fill"
+        }
+    }
+}
+
 private struct NativeChatEntry: Identifiable, Equatable {
     enum Kind: Equatable {
         case top
         case search
+        case groupHeader
         case official
         case pay
         case weather
         case chat
+        case news
         case empty
         case bottom
     }
@@ -1221,15 +1266,24 @@ private struct NativeChatEntry: Identifiable, Equatable {
     let kind: Kind
     let signature: String
     let chat: Chat?
+    let section: NativeChatSection?
+    let sectionCount: Int
+    var hidesDivider: Bool
 
     init(id: String,
          kind: Kind,
          signature: String = "",
-         chat: Chat? = nil) {
+         chat: Chat? = nil,
+         section: NativeChatSection? = nil,
+         sectionCount: Int = 0,
+         hidesDivider: Bool = false) {
         self.id = id
         self.kind = kind
         self.signature = signature
         self.chat = chat
+        self.section = section
+        self.sectionCount = sectionCount
+        self.hidesDivider = hidesDivider
     }
 }
 
@@ -3166,26 +3220,47 @@ struct ChatsView: View {
         let chatEntries = StressChatWindow.isActive
             ? stressChatEntries
             : snapshot.list.map(nativeChatEntry(for:))
-        let pinnedEntries = chatEntries.filter { $0.chat?.pinned == true }
-        let regularEntries = chatEntries.filter { $0.chat?.pinned != true }
-        entries.append(contentsOf: pinnedEntries)
+        let newsEntry = chatEntries.first { $0.kind == .news }
+        let otherEntries = chatEntries.filter { $0.kind != .news }
+        var pinnedEntries = otherEntries.filter { $0.chat?.pinned == true }
+        if let newsEntry, newsEntry.chat?.pinned == true {
+            pinnedEntries.insert(newsEntry, at: 0)
+        }
+        let regularEntries = otherEntries.filter { $0.chat?.pinned != true }
+        let regularNewsEntry = newsEntry.flatMap {
+            $0.chat?.pinned == true ? nil : $0
+        }
 
+        if !pinnedEntries.isEmpty {
+            entries.append(nativeChatGroupHeader(
+                .pinned,
+                count: StressChatWindow.isActive ? 0 : pinnedEntries.count
+            ))
+            entries.append(contentsOf: StressChatWindow.isActive
+                ? pinnedEntries
+                : closeChatGroup(pinnedEntries))
+        }
+
+        var serviceRows: [NativeChatEntry] = []
+        if let regularNewsEntry {
+            serviceRows.append(regularNewsEntry)
+        }
         for key in sortedOfficialRowKeys {
             switch key {
             case "digest":
-                entries.append(NativeChatEntry(
+                serviceRows.append(NativeChatEntry(
                     id: "digest",
                     kind: .official,
                     signature: "\(appearance)-digest-\(officialAccounts.digestAccounts.count)-\(officialAccounts.digestUnread)-\(officialAccounts.digestActivityAt ?? "")"
                 ))
             case "pay":
-                entries.append(NativeChatEntry(
+                serviceRows.append(NativeChatEntry(
                     id: "pay",
                     kind: .pay,
                     signature: "\(appearance)-\(payOfficialRowName)-\(payOfficialPreviewSignature)-\(payOfficialRowAvatar)-\(payOfficialConversationTime)-\(app.me?.ops == true)"
                 ))
             case "weather":
-                entries.append(NativeChatEntry(
+                serviceRows.append(NativeChatEntry(
                     id: "weather",
                     kind: .weather,
                     signature: "\(appearance)-\(weatherRowName)-\(weatherRowSubtitle)-\(weatherRowAvatar)-\(officialRowTime("weather"))-\(app.me?.ops == true)"
@@ -3195,14 +3270,57 @@ struct ChatsView: View {
             }
         }
 
+        let officialEntries = regularEntries.filter {
+            $0.chat?.isOfficialConversation == true
+        }
+        if !StressChatWindow.isActive {
+            serviceRows.append(contentsOf: officialEntries)
+        }
+        if !serviceRows.isEmpty {
+            entries.append(nativeChatGroupHeader(
+                .service,
+                count: StressChatWindow.isActive ? 0 : serviceRows.count
+            ))
+            entries.append(contentsOf: closeChatGroup(serviceRows))
+        }
+
         if chatEntries.isEmpty {
             entries.append(NativeChatEntry(
                 id: "empty",
                 kind: .empty,
                 signature: "\(appearance)-\(chatListEmptyTitle)-\(chatListEmptyDetail)-\(app.loadError != nil)"
             ))
+        } else if StressChatWindow.isActive {
+            if !regularEntries.isEmpty {
+                entries.append(nativeChatGroupHeader(.all, count: 0))
+                entries.append(contentsOf: regularEntries)
+            }
         } else {
-            entries.append(contentsOf: regularEntries)
+            let personalEntries = regularEntries.filter {
+                $0.chat?.isOfficialConversation != true
+            }
+            let groupEntries = personalEntries.filter {
+                guard let chat = $0.chat else { return false }
+                return chat.type == "group" || (chat.memberCount ?? 0) > 2
+            }
+            let directEntries = personalEntries.filter {
+                guard let chat = $0.chat else { return false }
+                return chat.type != "group" && (chat.memberCount ?? 0) <= 2
+            }
+            if !directEntries.isEmpty {
+                entries.append(nativeChatGroupHeader(
+                    .direct,
+                    count: directEntries.count
+                ))
+                entries.append(contentsOf: closeChatGroup(directEntries))
+            }
+            if !groupEntries.isEmpty {
+                entries.append(nativeChatGroupHeader(
+                    .group,
+                    count: groupEntries.count
+                ))
+                entries.append(contentsOf: closeChatGroup(groupEntries))
+            }
         }
 
         entries.append(NativeChatEntry(
@@ -3218,12 +3336,36 @@ struct ChatsView: View {
     }
 
     private func nativeChatEntry(for chat: Chat) -> NativeChatEntry {
+        let isNews = chat.bot == "qqnews"
         NativeChatEntry(
             id: "chat:\(chat.id)",
-            kind: .chat,
+            kind: isNews ? .news : .chat,
             signature: "\(nativeChatAppearance)-\(chatContactVisualSignature(chat))-\(chatMusicVisualSignature(chat))",
             chat: chat
         )
+    }
+
+    private func nativeChatGroupHeader(
+        _ section: NativeChatSection,
+        count: Int
+    ) -> NativeChatEntry {
+        NativeChatEntry(
+            id: "group:\(section.rawValue)",
+            kind: .groupHeader,
+            signature: "\(nativeChatAppearance)-\(section.rawValue)-\(count)",
+            section: section,
+            sectionCount: count
+        )
+    }
+
+    private func closeChatGroup(
+        _ rows: [NativeChatEntry]
+    ) -> [NativeChatEntry] {
+        var result = rows
+        if !result.isEmpty {
+            result[result.count - 1].hidesDivider = true
+        }
+        return result
     }
 
     private func rebuildStressChatEntries(_ snapshot: ChatFilterSnapshot) {
@@ -3288,6 +3430,72 @@ struct ChatsView: View {
         ].joined(separator: "|")
     }
 
+    private var chatGroupHeaderHeight: CGFloat { 42 }
+
+    private func chatGroupHeader(_ entry: NativeChatEntry) -> some View {
+        let section = entry.section ?? .all
+        let tileFill = chatsIsDark
+            ? Color.white.opacity(0.065)
+            : Color.black.opacity(0.045)
+        let countFill = chatsIsDark
+            ? Color.white.opacity(0.055)
+            : Color.black.opacity(0.04)
+        let titleInk = chatsIsDark
+            ? Color(hex: 0xAEAEB2)
+            : Color(hex: 0x62666D)
+
+        return HStack(spacing: 8) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 6.5, style: .continuous)
+                    .fill(tileFill)
+                Image(systemName: section.symbol)
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .foregroundStyle(ChatListVisual.iconInk)
+            }
+            .frame(width: 22, height: 22)
+            .accessibilityHidden(true)
+
+            Text(section.title)
+                .font(systemTextFont(
+                    12.5,
+                    .semibold,
+                    relativeTo: .caption1
+                ))
+                .foregroundStyle(titleInk)
+                .textCase(nil)
+                .lineLimit(1)
+
+            Spacer(minLength: 12)
+
+            if entry.sectionCount > 0 {
+                Text("\(entry.sectionCount)")
+                    .font(systemTextFont(
+                        11,
+                        .medium,
+                        relativeTo: .caption2
+                    ))
+                    .foregroundStyle(ChatListVisual.utilityIconInk)
+                    .monospacedDigit()
+                    .padding(.horizontal, 7)
+                    .frame(minWidth: 24, minHeight: 20)
+                    .background(countFill, in: Capsule(style: .continuous))
+            }
+        }
+        .padding(.leading, ChatListVisual.rowLeading)
+        .padding(.trailing, ChatListVisual.trailing)
+        .padding(.bottom, 7)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(height: chatGroupHeaderHeight, alignment: .bottom)
+        .background(chatsPageFill)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(
+            entry.sectionCount > 0
+                ? "\(section.title)，\(entry.sectionCount)"
+                : section.title
+        )
+        .allowsHitTesting(false)
+    }
+
     @ViewBuilder
     private func nativeChatEntry(_ entry: NativeChatEntry) -> some View {
         switch entry.kind {
@@ -3296,13 +3504,15 @@ struct ChatsView: View {
                 .frame(height: L.safeTop + chatsHeaderH + chatFilterOffset)
         case .search:
             chatsSearchBar
+        case .groupHeader:
+            chatGroupHeader(entry)
         case .official:
             digestConversationRow
         case .pay:
             payOfficialConversationRow
         case .weather:
             weatherConversationRow
-        case .chat:
+        case .chat, .news:
             if let chat = entry.chat {
                 ChatRow(
                     chat: chat,
@@ -3327,7 +3537,9 @@ struct ChatsView: View {
             return L.safeTop + chatsHeaderH + chatFilterOffset
         case .search:
             return chatsSearchH
-        case .official, .weather, .chat:
+        case .groupHeader:
+            return chatGroupHeaderHeight
+        case .official, .weather, .chat, .news:
             return ChatListVisual.rowHeight
         case .pay:
             return payOfficialConversationRowHeight
@@ -3345,13 +3557,16 @@ struct ChatsView: View {
             ?? (sender != app.me?.id ? sender : nil)
         let peer = peerId.flatMap { app.contact(for: $0) }
         let rawTitle = normalizedConversationLine(chat.title ?? "", limit: 80)
-        let displayTitle = wechatSmallGroupTitle(
-            for: chat,
-            app: app
-        )
-            ?? (rawTitle.isEmpty || rawTitle == "未知用户"
-                ? (peer?.name ?? "会话")
-                : rawTitle)
+        let isNews = chat.bot == "qqnews"
+        let displayTitle = isNews
+            ? newsConversationTitle
+            : (wechatSmallGroupTitle(
+                for: chat,
+                app: app
+            )
+                ?? (rawTitle.isEmpty || rawTitle == "未知用户"
+                    ? (peer?.name ?? "会话")
+                    : rawTitle))
         let isGroup = chat.type == "group" || (chat.memberCount ?? 0) > 2
         let groupHasOnline = isGroup && (
             (chat.onlineMemberIds?.isEmpty == false)
@@ -3372,7 +3587,9 @@ struct ChatsView: View {
         let displayAvatar = rawAvatar.isEmpty ? (peer?.avatarPath ?? "") : rawAvatar
         let mosaic = isGroup && (rawAvatar.isEmpty || rawAvatar.contains("/uploads/group-"))
         let avatarPaths: [String]
-        if mosaic {
+        if isNews {
+            avatarPaths = []
+        } else if mosaic {
             avatarPaths = Array((chat.memberIds ?? []).prefix(
                 GroupMosaicGeometry.previewMemberLimit
             )).map { id in
@@ -3412,7 +3629,11 @@ struct ChatsView: View {
         if preview.isEmpty {
             preview = nativeEmptyPreview(chat)
         }
+        if isNews {
+            preview = newsConversationPreview(preview, chat: chat)
+        }
         let showsMusicPreview = musicListening
+            && !isNews
             && !musicLine.isEmpty
             && draft.isEmpty
             && !mentioned
@@ -3470,6 +3691,7 @@ struct ChatsView: View {
         let timeColor = isDark ? UIColor(hex: 0x4D4D50) : .tertiaryLabel
         let showsMemberBadge = !isGroup
             && (chat.memberTier?.isEmpty == false)
+            && !isNews
         return NativeChatRowConfiguration(
             title: displayTitle,
             titleColor: titleColor,
@@ -3484,7 +3706,7 @@ struct ChatsView: View {
             mentionPrefix: mentionPrefix,
             previewKind: showsMusicPreview
                 ? "music"
-                : (draft.isEmpty ? kind : "draft"),
+                : (isNews ? "news" : (draft.isEmpty ? kind : "draft")),
             highlightMention: !mentionPrefix.isEmpty,
             previewColor: previewColor,
             time: TimeFmt.listConversation(chat.listTimestamp),
@@ -3508,9 +3730,10 @@ struct ChatsView: View {
                 : 0,
             avatarIsGroup: mosaic,
             showsGroupSenderPrefix: showsGroupSenderPrefix,
-            showOnline: !isGroup && peer?.online == true || groupHasOnline,
-            musicListening: musicListening,
-            moodIcon: chat.moodIcon ?? "",
+            showOnline: !isNews
+                && (!isGroup && peer?.online == true || groupHasOnline),
+            musicListening: isNews ? false : musicListening,
+            moodIcon: isNews ? "" : (chat.moodIcon ?? ""),
             unread: chat.unreadCount,
             unreadMuted: chat.muted == true,
             isManuallyUnread: chat.flagged == true,
@@ -3523,7 +3746,9 @@ struct ChatsView: View {
             onHide: { hide(chat, clear: false) },
             onDelete: { remove(chat) },
             onPin: { pinned in togglePin(chat, pinned: pinned) },
-            isPinned: chat.pinned == true
+            isPinned: chat.pinned == true,
+            isNews: isNews,
+            newsBadgeText: isNews ? newsConversationBadge : ""
         )
     }
 
@@ -3632,6 +3857,53 @@ struct ChatsView: View {
         return row.localizedGeneratedPreview(value)
     }
 
+    private var newsConversationTitle: String {
+        sessionCopy(
+            zh: "时刻新闻",
+            en: "Top Stories",
+            ru: "Новости"
+        )
+    }
+
+    private var newsConversationBadge: String {
+        sessionCopy(
+            zh: "热点",
+            en: "LIVE",
+            ru: "ХИТ"
+        )
+    }
+
+    private func newsConversationPreview(
+        _ current: String,
+        chat: Chat
+    ) -> String {
+        let draft = normalizedConversationLine(
+            ChatDraftStore.shared.text(for: chat.id)
+        )
+        if !draft.isEmpty { return current }
+
+        let raw = current.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        let isGenericGreeting = raw.isEmpty
+            || raw == "看看今天的热点"
+            || raw.contains("只报新闻")
+            || raw.contains("我是星联世界")
+        guard isGenericGreeting else { return raw }
+        if chat.unreadCount > 0 {
+            return sessionCopy(
+                zh: "今日热点已更新 · 点击查看快讯",
+                en: "Today's top stories are ready",
+                ru: "Сегодняшние главные новости обновлены"
+            )
+        }
+        return sessionCopy(
+            zh: "今日热点 · 实时更新",
+            en: "Today's top stories · Live",
+            ru: "Главные новости дня · Онлайн"
+        )
+    }
+
     private func nativeEmptyPreview(_ chat: Chat) -> String {
         if chat.bot == "qqnews" {
             return sessionCopy(zh: "看看今天的热点",
@@ -3711,8 +3983,11 @@ struct ChatsView: View {
                         nativeChatHeight(entry)
                     },
                     nativeRow: { entry in
-                        guard entry.kind == .chat, let chat = entry.chat else { return nil }
-                        return nativeChatRowConfiguration(chat)
+                        guard entry.kind == .chat || entry.kind == .news,
+                              let chat = entry.chat else { return nil }
+                        var configuration = nativeChatRowConfiguration(chat)
+                        configuration.showsDivider = !entry.hidesDivider
+                        return configuration
                     },
                     onOffsetChange: { y in
                         let next: CGFloat = y > 8 ? 1 : 0

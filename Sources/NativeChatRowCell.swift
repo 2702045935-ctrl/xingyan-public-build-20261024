@@ -236,6 +236,8 @@ struct NativeChatRowConfiguration {
     var onDelete: () -> Void
     var onPin: (Bool) -> Void
     var isPinned: Bool
+    var isNews: Bool = false
+    var newsBadgeText: String = ""
 }
 
 private final class NativeChatAvatarPrefetchLoader {
@@ -314,13 +316,96 @@ enum NativeChatAvatarPrefetcher {
     }
 }
 
+private final class NativeNewsChatAvatarView: UIView {
+    private let gradient = CAGradientLayer()
+    private let highlight = CAGradientLayer()
+    private let iconView = UIImageView()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        isOpaque = false
+        backgroundColor = .clear
+        layer.masksToBounds = false
+        layer.shadowColor = UIColor.black.cgColor
+        layer.shadowOpacity = 0.18
+        layer.shadowRadius = 2.4
+        layer.shadowOffset = CGSize(width: 0, height: 1.2)
+
+        gradient.colors = [
+            UIColor(hex: 0xFF7167).cgColor,
+            UIColor(hex: 0xE13A50).cgColor,
+            UIColor(hex: 0xA41D3E).cgColor
+        ]
+        gradient.locations = [0, 0.54, 1]
+        gradient.startPoint = CGPoint(x: 0.10, y: 0.06)
+        gradient.endPoint = CGPoint(x: 0.92, y: 0.96)
+        gradient.masksToBounds = true
+        layer.addSublayer(gradient)
+
+        highlight.colors = [
+            UIColor.white.withAlphaComponent(0.32).cgColor,
+            UIColor.white.withAlphaComponent(0.04).cgColor,
+            UIColor.clear.cgColor
+        ]
+        highlight.locations = [0, 0.42, 1]
+        highlight.startPoint = CGPoint(x: 0.18, y: 0.06)
+        highlight.endPoint = CGPoint(x: 0.84, y: 0.90)
+        highlight.masksToBounds = true
+        layer.addSublayer(highlight)
+
+        iconView.image = UIImage(
+            systemName: "newspaper.fill",
+            withConfiguration: UIImage.SymbolConfiguration(
+                pointSize: 20,
+                weight: .semibold
+            )
+        )
+        iconView.tintColor = UIColor.white.withAlphaComponent(0.98)
+        iconView.contentMode = .scaleAspectFit
+        addSubview(iconView)
+        layer.borderWidth = 0.7
+        layer.borderColor = UIColor.white.withAlphaComponent(0.40).cgColor
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let side = min(bounds.width, bounds.height)
+        let radius = max(0, side / 2)
+        gradient.frame = bounds
+        gradient.cornerRadius = radius
+        highlight.frame = bounds
+        highlight.cornerRadius = radius
+        layer.cornerRadius = radius
+        layer.shadowPath = UIBezierPath(
+            ovalIn: bounds.insetBy(dx: 0.5, dy: 0.5)
+        ).cgPath
+        let iconSide = side * 0.45
+        iconView.frame = CGRect(
+            x: bounds.midX - iconSide / 2,
+            y: bounds.midY - iconSide / 2 + 0.25,
+            width: iconSide,
+            height: iconSide
+        )
+    }
+}
+
 final class NativeChatRowCell: UITableViewCell {
     private static let previewAccentInk = UIColor(hex: 0xFA5151)
     private static let utilityInk = UIColor.secondaryLabel
 
     private let foreground = UIView()
     private let avatarView = NativeChatAvatarView()
+    private let newsAvatarView = NativeNewsChatAvatarView()
     private let titleLabel = UILabel()
+    private let newsBadge = PaddingLabel(
+        insets: UIEdgeInsets(top: 1.5, left: 5.5, bottom: 1.5, right: 5.5)
+    )
     private let groupCountLabel = UILabel()
     private let officialBadge = NativeOfficialBadgeView()
     private let memberLabel = PaddingLabel(insets: UIEdgeInsets(top: 1, left: 4, bottom: 1, right: 4))
@@ -399,6 +484,9 @@ final class NativeChatRowCell: UITableViewCell {
         configuration = nil
         titleLabel.text = nil
         titleLabel.attributedText = nil
+        newsBadge.text = nil
+        newsBadge.isHidden = true
+        newsAvatarView.isHidden = true
         groupCountLabel.text = nil
         previewLabel.attributedText = nil
         previewStickerToken = UUID()
@@ -442,6 +530,23 @@ final class NativeChatRowCell: UITableViewCell {
         contentView.isOpaque = true
         titleLabel.text = configuration.title
         titleLabel.textColor = configuration.titleColor
+        newsBadge.isHidden = !configuration.isNews
+        newsBadge.text = configuration.isNews
+            ? configuration.newsBadgeText
+            : nil
+        if configuration.isNews {
+            let ink = configuration.isLight
+                ? UIColor(hex: 0xD52D4B)
+                : UIColor(hex: 0xFF7D89)
+            newsBadge.textColor = ink
+            newsBadge.backgroundColor = ink.withAlphaComponent(
+                configuration.isLight ? 0.10 : 0.17
+            )
+            newsBadge.layer.borderColor = ink
+                .withAlphaComponent(configuration.isLight ? 0.20 : 0.28)
+                .cgColor
+            newsBadge.layer.borderWidth = 0.5
+        }
         groupCountLabel.text = configuration.groupMemberCount > 0
             ? "(\(configuration.groupMemberCount))"
             : nil
@@ -456,7 +561,7 @@ final class NativeChatRowCell: UITableViewCell {
         )
         titleLabel.font = NativeChatRowMetrics.font(
             17,
-            weight: configuration.showsOfficialMark
+            weight: (configuration.showsOfficialMark || configuration.isNews)
                 ? .semibold
                 : .medium,
             textStyle: .headline
@@ -608,16 +713,18 @@ final class NativeChatRowCell: UITableViewCell {
             configuration.avatarIsGroup ? "1" : "0",
             configuration.showOnline ? "1" : "0",
             configuration.musicListening ? "1" : "0",
-            configuration.moodIcon
+            configuration.moodIcon,
+            configuration.isNews ? "news" : "chat"
         ].joined(separator: "\u{1E}")
+        newsAvatarView.isHidden = !configuration.isNews
         if avatarSignature != nextAvatarSignature {
             avatarSignature = nextAvatarSignature
             avatarView.configure(paths: configuration.avatarPaths,
                                  chatId: configuration.chatId,
                                  memberIds: configuration.groupMemberIds,
-                                 totalGroupMembers: configuration.groupPreviewTotal,
-                                 group: configuration.avatarIsGroup,
-                                 online: configuration.showOnline,
+                                  totalGroupMembers: configuration.groupPreviewTotal,
+                                  group: configuration.avatarIsGroup,
+                                  online: configuration.showOnline,
                                  listening: configuration.musicListening,
                                  mood: configuration.moodIcon)
         } else if !avatarView.hasVisibleImage,
@@ -834,11 +941,13 @@ final class NativeChatRowCell: UITableViewCell {
         titleRow.alignment = .center
         titleRow.spacing = 5
         titleRow.addArrangedSubview(titleLabel)
+        titleRow.addArrangedSubview(newsBadge)
         titleRow.addArrangedSubview(groupCountLabel)
         titleRow.addArrangedSubview(officialBadge)
         titleRow.addArrangedSubview(memberLabel)
 
         foreground.addSubview(avatarView)
+        foreground.addSubview(newsAvatarView)
         foreground.addSubview(titleRow)
         foreground.addSubview(mutedBell)
         foreground.addSubview(previewStickerView)
@@ -852,8 +961,10 @@ final class NativeChatRowCell: UITableViewCell {
         [
             foreground,
             avatarView,
+            newsAvatarView,
             titleRow,
             titleLabel,
+            newsBadge,
             groupCountLabel,
             mutedBell,
             officialBadge,
@@ -866,6 +977,24 @@ final class NativeChatRowCell: UITableViewCell {
             unreadBell,
             divider
         ].forEach { $0.translatesAutoresizingMaskIntoConstraints = false }
+
+        newsBadge.font = NativeChatRowMetrics.font(
+            9.5,
+            weight: .semibold,
+            textStyle: .caption2
+        )
+        newsBadge.textAlignment = .center
+        newsBadge.lineBreakMode = .byClipping
+        newsBadge.clipsToBounds = true
+        newsBadge.layer.cornerRadius = 4.5
+        newsBadge.layer.cornerCurve = .continuous
+        newsBadge.setContentCompressionResistancePriority(
+            .required,
+            for: .horizontal
+        )
+        newsBadge.setContentHuggingPriority(.required, for: .horizontal)
+        newsBadge.isHidden = true
+        newsAvatarView.isHidden = true
 
         let timeMinWidth = timeLabel.widthAnchor.constraint(
             greaterThanOrEqualToConstant: NativeChatRowMetrics.timeRailWidth
@@ -960,6 +1089,18 @@ final class NativeChatRowCell: UITableViewCell {
             avatarView.centerYAnchor.constraint(equalTo: foreground.centerYAnchor),
             avatarView.widthAnchor.constraint(equalToConstant: avatarSize),
             avatarView.heightAnchor.constraint(equalToConstant: avatarSize),
+            newsAvatarView.leadingAnchor.constraint(
+                equalTo: avatarView.leadingAnchor
+            ),
+            newsAvatarView.trailingAnchor.constraint(
+                equalTo: avatarView.trailingAnchor
+            ),
+            newsAvatarView.topAnchor.constraint(
+                equalTo: avatarView.topAnchor
+            ),
+            newsAvatarView.bottomAnchor.constraint(
+                equalTo: avatarView.bottomAnchor
+            ),
 
             titleRow.leadingAnchor.constraint(equalTo: avatarView.trailingAnchor,
                                               constant: avatarGap),
@@ -1099,6 +1240,7 @@ final class NativeChatRowCell: UITableViewCell {
             String(configuration.unread),
             configuration.isPinned ? "1" : "0",
             configuration.unreadMuted ? "muted" : "loud",
+            configuration.isNews ? "news" : "chat",
             Lang.code
         ].joined(separator: "\u{1E}")
         guard accessibilitySignature != signature else { return }
