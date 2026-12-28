@@ -114,9 +114,11 @@ require(
 require(
     ".background(C.pageBg.ignoresSafeArea())" in MAIN_TAB
     and ".background(contactsCanvas.ignoresSafeArea())" in CONTACTS
-    and "private var contactsRowFill: Color {\n        usesDarkContacts\n            ? C.chatRowBg\n            : Color(uiColor: .secondarySystemGroupedBackground)" in CONTACTS
+    and "private var contactsRowFill: Color {\n        usesDarkContacts\n            ? C.chatRowBg\n            : Color(uiColor: .secondarySystemGroupedBackground)" not in CONTACTS
+    and "private var contactsRowFill: Color {\n        usesDarkContacts\n            ? C.cardBg\n            : Color(uiColor: .secondarySystemGroupedBackground)" in CONTACTS
     and "private var contactsSearchFill: Color" in CONTACTS
-    and "usesDarkContacts\n            ? C.searchBg\n            : Color(uiColor: .secondarySystemGroupedBackground)" in CONTACTS
+    and "usesDarkContacts\n            ? C.searchBg\n            : Color(uiColor: .secondarySystemGroupedBackground)" not in CONTACTS
+    and "usesDarkContacts\n            ? C.searchBg\n            : Color(uiColor: .tertiarySystemFill)" in CONTACTS
     and "private var contactsCanvas: Color {\n        AppCanvas.color(" in CONTACTS
     and "contactsTopHeader" in CONTACTS
     and "NativeTopGlassMask(\n                                active: contactsTopScrolled > 0,\n                                base: contactsCanvas,"

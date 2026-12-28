@@ -24,7 +24,7 @@ CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
 
 def require(condition: bool, message: str) -> None:
     if not condition:
-        raise SystemExit("contacts WeChat verification failed: " + message)
+        raise SystemExit("contacts native verification failed: " + message)
 
 
 require(
@@ -46,33 +46,40 @@ require(
 require(
     "private var plusButton" in VIEW
     and "Text(C.tabText1)" in VIEW
-    and "systemTextFont(17, .semibold, relativeTo: .headline)" in VIEW,
-    "contacts must use a centered native title with the add control on the trailing edge",
+    and "systemTextFont(28, .bold, relativeTo: .largeTitle)" in VIEW
+    and "tint: .systemBlue" in VIEW
+    and "HStack(spacing: 0)" in VIEW,
+    "contacts must use the native left-aligned large title with the system-blue "
+    "add control on the trailing edge",
 )
 require(
     "ZStack(alignment: .top)" in VIEW
     and "Color.clear\n                                    .frame(height: contactsHeaderHeight)" in VIEW
     and "contactsSearchBar\n"
-        "                                    .padding(.leading, max(12, L.safeLeft + 12))\n"
-        "                                    .padding(.trailing, max(12, L.safeRight + 12))" in VIEW
+        "                                    .padding(.leading, max(16, L.safeLeft + 16))\n"
+        "                                    .padding(.trailing, max(16, L.safeRight + 16))" in VIEW
     and ".safeAreaInset(edge: .top, spacing: 0)" not in VIEW,
     "contacts search must participate in the native list so it scrolls into the mask",
 )
 require(
-    SEARCH_VIEW.count("Capsule(style: .continuous)") >= 2
+    SEARCH_VIEW.count("RoundedRectangle(cornerRadius: 10, style: .continuous)") >= 2
     and ".fill(contactsSearchFill)" in SEARCH_VIEW
     and "contactsSearchBorder" in SEARCH_VIEW
-    and "Spacer(minLength: 0)" not in SEARCH_VIEW
+    and "Spacer(minLength: 0)" in SEARCH_VIEW
+    and ".padding(.horizontal, 10)" in SEARCH_VIEW
+    and "Capsule(style: .continuous)" not in SEARCH_VIEW
     and ".shadow(" not in SEARCH_VIEW
     and ".overlay(alignment: .bottom)" not in SEARCH_VIEW,
-    "contacts search must match the centered conversation search capsule",
+    "contacts search must match the native left-aligned rounded grouped search field",
 )
 require(
     "nativeQuickIcon(item, size: utilityIconSize)" in VIEW
-    and "40 * min(1.18, contactsAccessibilityScale)" in VIEW
+    and "30 * min(1.18, contactsAccessibilityScale)" in VIEW
     and ".frame(height: utilityRowHeight)" in VIEW
-    and ".padding(.leading, L.safeLeft + 69)" in VIEW,
-    "contact utility rows must share the 40pt icon and 69pt text column",
+    and "max(16, L.safeLeft + 16) + utilityIconSize + 12" in VIEW
+    and "RoundedRectangle(cornerRadius: 12, style: .continuous)" in VIEW,
+    "contact utility rows must use the native 30pt Settings-style icon, "
+    "inset grouped card and aligned separator",
 )
 require(
     ".background(contactsCanvas)" in VIEW
@@ -85,10 +92,11 @@ require(
     and "AppCanvas.isDark(appearance: app.appearance, scheme: scheme)" in VIEW
     and "AppCanvas.color(appearance: app.appearance, scheme: scheme)" in VIEW
     and "Color(uiColor: .secondarySystemGroupedBackground)" in VIEW
-    and "? C.chatRowBg" in VIEW
+    and "? C.cardBg" in VIEW
     and "usesDarkContacts ? C.label : Color(uiColor: .label)" in VIEW
     and "usesDarkContacts ? C.subLabel : Color(uiColor: .secondaryLabel)" in VIEW,
-    "contacts must use the same dark row surface as conversations",
+    "contacts must use the native grouped card surface above the page canvas "
+    "in both appearances",
 )
 require(
     "NativeTopGlassMask(" in VIEW
@@ -116,7 +124,8 @@ require(
 require(
     "private var funcStrip" in VIEW
     and "RoundedRectangle(cornerRadius: 16, style: .continuous)" not in VIEW,
-    "utility contact entries must use dividers without a surrounding selection card",
+    "utility contact entries must use an inset grouped card with native "
+    "corner geometry",
 )
 require(
     '"newFriends", "tags", "groups", "chatOnly", "officialAccounts"' in VIEW
@@ -138,32 +147,35 @@ require(
     "flat rounded tile without simulated gradients or glow",
 )
 require(
-    "usesDarkContacts\n            ? C.chatRowBg\n            : Color(uiColor: .secondarySystemGroupedBackground)"
+    "usesDarkContacts\n            ? C.cardBg\n            : Color(uiColor: .secondarySystemGroupedBackground)"
     in VIEW
-    and "usesDarkContacts\n            ? C.hairline.opacity(0.38)\n            : Color.black.opacity(0.045)"
+    and "usesDarkContacts\n            ? C.searchBg\n            : Color(uiColor: .tertiarySystemFill)"
     in VIEW
-    and ".tracking(0.35)" in VIEW
+    and ".tracking(0.40)" in VIEW
     and ".tracking(0.28)" in VIEW
-    and "RoundedRectangle(cornerRadius: 18, style: .continuous)" in VIEW
+    and "RoundedRectangle(cornerRadius: 12, style: .continuous)" in VIEW
     and ".minimumScaleFactor(0.94)" in VIEW
     and ".frame(width: 14, height: 14)" in VIEW,
-    "contacts must use a refined native surface hierarchy and resilient name rhythm",
+    "contacts must use native grouped surfaces, system search fill and "
+    "resilient section/name rhythm",
 )
 require(
     "enum ContactVisual" in VIEW
-    and "static var accent: Color { AppSemanticColor.highlight }" in VIEW
-    and "static var indexFill: Color { AppSemanticColor.highlight }" in VIEW
+    and "static var accent: Color { Color(uiColor: .systemBlue) }" in VIEW
+    and "static var indexFill: Color { Color(uiColor: .systemBlue) }" in VIEW
     and "accent ?? .systemBlue" in INDEX
     and "indexInk ?? .systemBlue" in INDEX
     and "ContactVisual.star" in VIEW,
-    "contact index letters must use the native system blue accent",
+    "contact interactive accents must use the native system blue",
 )
 require(
     'Text(Tr("搜索联系人"))' in SEARCH_VIEW
     and ".frame(height: searchHeight)" in SEARCH_VIEW
     and ".frame(maxWidth: .infinity)" in SEARCH_VIEW
-    and "RoundedRectangle(cornerRadius: 8, style: .continuous)" not in SEARCH_VIEW,
-    "contacts must use the centred WeChat search label without a heavy capsule",
+    and "RoundedRectangle(cornerRadius: 10, style: .continuous)" in SEARCH_VIEW
+    and "Spacer(minLength: 0)" in SEARCH_VIEW,
+    "contacts must use the native left-aligned search field with a quiet "
+    "rounded grouped fill",
 )
 require(
     'Tr("未找到相关联系人")' in VIEW
@@ -217,8 +229,13 @@ require(
 require(
     "@State private var activeContactLetter: String?" in VIEW
     and "activeContactLetter == section.letter" in VIEW
-    and "? Color.white" in VIEW
-    and ".fill(ContactVisual.indexFill)" in VIEW
+    and "? ContactVisual.indexFill" in VIEW
+    and "RoundedRectangle(\n"
+        "                                                             cornerRadius: 6,"
+    in VIEW
+    and "ContactVisual.indexFill\n"
+        "                                                                 .opacity(0.12)"
+    in VIEW
     and ".frame(height: 24)" in VIEW
     and "showsSearch: false" in VIEW
     and "onStar: starUsers.isEmpty ? nil :" in VIEW
@@ -226,9 +243,9 @@ require(
     and "onStar" in INDEX
     and "onHighlight: { letter in\n                                     guard !ContactStressFixture.isActive else {" in VIEW
     and "activeContactLetter = letter" in VIEW,
-    "the picked alphabet letter must turn its matching section pill solid "
-    "and the native rail must keep the starred-contact shortcut without a "
-    "second search glyph below the plus menu",
+    "the picked alphabet letter must use a restrained system-blue tint and "
+    "the native rail must keep the starred-contact shortcut without a second "
+    "search glyph below the plus menu",
 )
 require(
     "withSystemAnimation(.easeOut(duration: 0.12))" not in VIEW
@@ -293,4 +310,4 @@ require(
     "add-friend page must use WhatsApp-level search, actions and result states",
 )
 
-print("contacts-whatsapp: passed")
+print("contacts-native: passed")

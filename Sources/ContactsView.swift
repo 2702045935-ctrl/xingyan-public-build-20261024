@@ -22,8 +22,8 @@ struct ContactSection: Identifiable {
 }
 
 enum ContactVisual {
-    static var accent: Color { AppSemanticColor.highlight }
-    static var indexFill: Color { AppSemanticColor.highlight }
+    static var accent: Color { Color(uiColor: .systemBlue) }
+    static var indexFill: Color { Color(uiColor: .systemBlue) }
     static var star: Color { Color.dyn(0xF2B43B, 0xFFD60A) }
 }
 
@@ -207,7 +207,7 @@ private struct ContactSearchPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .overlay {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .fill(Color.primary.opacity(configuration.isPressed ? 0.055 : 0))
                     .allowsHitTesting(false)
             }
@@ -249,10 +249,10 @@ struct ContactsView: View {
     }
 
     private var contactsHeaderHeight: CGFloat {
-        let preferred = 26 * fontScale * CareMode.scale
+        let preferred = 28 * fontScale * CareMode.scale
         let titleHeight = UIFontMetrics(forTextStyle: .largeTitle)
             .scaledValue(for: preferred)
-        return max(L.navH, ceil(titleHeight + 14))
+        return max(54, ceil(titleHeight + 18))
     }
     private var usesDarkContacts: Bool {
         AppCanvas.isDark(appearance: app.appearance, scheme: scheme)
@@ -272,18 +272,18 @@ struct ContactsView: View {
     }
     private var contactsRowFill: Color {
         usesDarkContacts
-            ? C.chatRowBg
+            ? C.cardBg
             : Color(uiColor: .secondarySystemGroupedBackground)
     }
     private var contactsSearchFill: Color {
         usesDarkContacts
             ? C.searchBg
-            : Color(uiColor: .secondarySystemGroupedBackground)
+            : Color(uiColor: .tertiarySystemFill)
     }
     private var contactsSearchBorder: Color {
         usesDarkContacts
-            ? C.hairline.opacity(0.38)
-            : Color.black.opacity(0.045)
+            ? C.hairline.opacity(0.28)
+            : Color.black.opacity(0.035)
     }
     private var contactsAccessibilityScale: CGFloat {
         switch dynamicTypeSize {
@@ -302,10 +302,10 @@ struct ContactsView: View {
         min(78, max(contactAvatarSize + 16, 56 * contactsAccessibilityScale))
     }
     private var utilityIconSize: CGFloat {
-        40 * min(1.18, contactsAccessibilityScale)
+        30 * min(1.18, contactsAccessibilityScale)
     }
     private var utilityRowHeight: CGFloat {
-        min(72, max(utilityIconSize + 16, 56 * contactsAccessibilityScale))
+        min(64, max(utilityIconSize + 18, 48 * contactsAccessibilityScale))
     }
     private var sectionHeaderHeight: CGFloat {
         min(36, 27 * contactsAccessibilityScale)
@@ -372,8 +372,8 @@ private var funcs: [(String, String, Color, String)] {
                 AnyView(
                     VStack(spacing: 0) {
                         contactsSearchBar
-                            .padding(.leading, max(12, L.safeLeft + 12))
-                            .padding(.trailing, max(12, L.safeRight + 12))
+                            .padding(.leading, max(16, L.safeLeft + 16))
+                            .padding(.trailing, max(16, L.safeRight + 16))
                             .padding(.top, 6)
                             .padding(.bottom, 10)
                         funcStrip
@@ -458,29 +458,28 @@ private var funcs: [(String, String, Color, String)] {
     }
 
     private var contactsTopHeader: some View {
-        ZStack {
+        HStack(spacing: 0) {
             Text(C.tabText1)
-                .font(systemTextFont(17, .semibold, relativeTo: .headline))
+                .font(systemTextFont(28, .bold, relativeTo: .largeTitle))
                 .foregroundStyle(contactsLabel)
+                .lineLimit(1)
+                .minimumScaleFactor(0.82)
                 .accessibilityAddTraits(.isHeader)
-                .frame(maxWidth: .infinity)
-
-            HStack {
-                Spacer(minLength: 0)
-                plusButton
-            }
+            Spacer(minLength: 0)
+            plusButton
         }
         .padding(.leading, max(16, L.safeLeft + 16))
         .padding(.trailing, max(16, L.safeRight + 16))
+        .padding(.top, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .frame(height: contactsHeaderHeight)
-        .offset(y: -16)
     }
 
     private var plusButton: some View {
         NativeNavMenuButton(
             title: Tr("添加"),
             symbol: "plus",
-            tint: UIColor(contactsLabel),
+            tint: .systemBlue,
             items: [
                 NativeNavMenuAction(
                     id: "new-group",
@@ -570,8 +569,8 @@ private var funcs: [(String, String, Color, String)] {
                                     .frame(height: contactsHeaderHeight)
 
                                 contactsSearchBar
-                                    .padding(.leading, max(12, L.safeLeft + 12))
-                                    .padding(.trailing, max(12, L.safeRight + 12))
+                                    .padding(.leading, max(16, L.safeLeft + 16))
+                                    .padding(.trailing, max(16, L.safeRight + 16))
                                     .padding(.top, 6)
                                     .padding(.bottom, 10)
 
@@ -592,7 +591,11 @@ private var funcs: [(String, String, Color, String)] {
                                         if let user = section.user(at: i) {
                                         VStack(spacing: 0) {
                                             NavigationLink(value: user) {
-                                                contactRow(user)
+                                                contactRow(
+                                                    user,
+                                                    showsDivider:
+                                                        i + 1 < section.count
+                                                )
                                             }
                                             .buttonStyle(MenuPressStyle())
                                         }
@@ -603,26 +606,25 @@ private var funcs: [(String, String, Color, String)] {
 
                                         HStack(spacing: 0) {
                                             Text(section.letter)
-                                                 .font(contactsFont(13, .semibold))
-                                                 .tracking(0.35)
+                                                 .font(contactsFont(12.5, .semibold))
+                                                 .tracking(0.40)
                                                  .foregroundStyle(
                                                     activeContactLetter == section.letter
-                                                        ? Color.white
+                                                        ? ContactVisual.indexFill
                                                         : contactsSecondary
                                                  )
-                                                 .padding(.horizontal, 10)
+                                                 .padding(.horizontal, 8)
                                                  .frame(height: 24)
                                                  .background {
                                                      if activeContactLetter == section.letter {
-                                                         Capsule(style: .continuous)
-                                                             .fill(ContactVisual.indexFill)
-                                                             .overlay {
-                                                                 Capsule(style: .continuous)
-                                                                     .strokeBorder(
-                                                                         Color.white.opacity(0.28),
-                                                                         lineWidth: 0.6
-                                                                     )
-                                                             }
+                                                         RoundedRectangle(
+                                                             cornerRadius: 6,
+                                                             style: .continuous
+                                                         )
+                                                         .fill(
+                                                             ContactVisual.indexFill
+                                                                 .opacity(0.12)
+                                                         )
                                                      }
                                                  }
                                                  .accessibilityAddTraits(.isHeader)
@@ -872,23 +874,25 @@ private var funcs: [(String, String, Color, String)] {
         } label: {
             HStack(spacing: 7) {
                 Image(systemName: "magnifyingglass")
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundColor(Color(uiColor: .systemGray))
-                Text(Tr("搜索联系人"))
-                    .font(contactsFont(15))
+                    .font(.system(size: 15, weight: .regular))
                     .foregroundColor(contactsSecondary)
+                Text(Tr("搜索联系人"))
+                    .font(contactsFont(16))
+                    .foregroundColor(contactsSecondary)
+                Spacer(minLength: 0)
             }
+            .padding(.horizontal, 10)
             .frame(maxWidth: .infinity)
             .frame(height: searchHeight)
             .background {
-                Capsule(style: .continuous)
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .fill(contactsSearchFill)
                     .overlay {
-                        Capsule(style: .continuous)
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
                             .stroke(contactsSearchBorder, lineWidth: 0.5)
                     }
             }
-            .contentShape(Capsule(style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
         .buttonStyle(ContactSearchPressStyle())
         .accessibilityLabel(Tr("搜索联系人"))
@@ -902,11 +906,26 @@ private var funcs: [(String, String, Color, String)] {
                     Rectangle()
                         .fill(contactsRule)
                         .frame(height: 0.5)
-                        .padding(.leading, L.safeLeft + 69)
+                        .padding(
+                            .leading,
+                            max(16, L.safeLeft + 16) + utilityIconSize + 12
+                        )
                 }
             }
         }
-        .background(contactsRowFill)
+        .background {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(contactsRowFill)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .stroke(
+                            contactsRule.opacity(usesDarkContacts ? 0.62 : 0.48),
+                            lineWidth: 0.5
+                        )
+                }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .padding(.horizontal, max(16, L.safeLeft + 16))
         .padding(.bottom, 4)
     }
 
@@ -914,11 +933,11 @@ private var funcs: [(String, String, Color, String)] {
         return Button {
             openFunc(item.3)
         } label: {
-            HStack(spacing: 13) {
+            HStack(spacing: 12) {
                 nativeQuickIcon(item, size: utilityIconSize)
 
                 Text(item.0)
-                    .font(contactsFont(16.5))
+                    .font(contactsFont(17))
                     .foregroundColor(contactsLabel)
 
                 Spacer(minLength: 8)
@@ -933,7 +952,7 @@ private var funcs: [(String, String, Color, String)] {
                 }
             }
             .padding(.leading, max(16, L.safeLeft + 16))
-            .padding(.trailing, max(18, L.safeRight + 18))
+            .padding(.trailing, max(16, L.safeRight + 16))
             .frame(height: utilityRowHeight)
             .background(Color.clear)
             .contentShape(Rectangle())
@@ -990,16 +1009,20 @@ private var funcs: [(String, String, Color, String)] {
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .background {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .fill(contactsRowFill)
                 .overlay {
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .stroke(contactsRule.opacity(0.55), lineWidth: 0.5)
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .stroke(
+                            contactsRule.opacity(usesDarkContacts ? 0.62 : 0.48),
+                            lineWidth: 0.5
+                        )
                 }
         }
-        .padding(.leading, max(12, L.safeLeft + 12))
-        .padding(.trailing, max(12, L.safeRight + 12))
-        .padding(.bottom, 8)
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .padding(.leading, max(16, L.safeLeft + 16))
+        .padding(.trailing, max(16, L.safeRight + 16))
+        .padding(.bottom, 4)
         .id("contacts-star")
     }
 
@@ -1153,7 +1176,10 @@ private var funcs: [(String, String, Color, String)] {
         .accessibilityHidden(true)
     }
 
-    private func contactRow(_ user: User) -> some View {
+    private func contactRow(
+        _ user: User,
+        showsDivider: Bool = true
+    ) -> some View {
         HStack(spacing: 12) {
             contactAvatar(user)
             HStack(spacing: 5) {
@@ -1190,10 +1216,12 @@ private var funcs: [(String, String, Color, String)] {
         .frame(height: contactRowHeight)
         .background(contactsRowFill)
         .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(contactsRule)
-                .frame(height: 0.5)
-                .padding(.leading, L.safeLeft + 68)
+            if showsDivider {
+                Rectangle()
+                    .fill(contactsRule)
+                    .frame(height: 0.5)
+                    .padding(.leading, L.safeLeft + 68)
+            }
         }
         .contentShape(Rectangle())
     }
