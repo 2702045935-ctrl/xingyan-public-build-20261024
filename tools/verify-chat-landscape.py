@@ -187,7 +187,11 @@ require(
     "iPad panel",
 )
 require(
-    ".padding(.leading, max(16, L.safeLeft + 16))" in CONTACTS
+    ".ignoresSafeArea(edges: [.horizontal, .bottom])" in MAIN
+    and "rootTabBar\n"
+        "                    .padding(.leading, L.safeLeft)\n"
+        "                    .padding(.trailing, L.safeRight)" in MAIN
+    and ".padding(.leading, max(16, L.safeLeft + 16))" in CONTACTS
     and ".padding(.trailing, max(16, L.safeRight + 16))" in CONTACTS
     and ".padding(.trailing, L.safeRight)" in CONTACTS
     and "override func layoutSubviews()" in STRESS_CONTACTS

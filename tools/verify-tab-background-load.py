@@ -38,7 +38,7 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "VideoTabView(\n                    active: tab == 2" in MAIN
+    "VideoTabView(\n                        active: tab == 2" in MAIN
     and "StarWorldSystemView(embedded: true, active: tab == 3)" in MAIN,
     "inactive bottom tabs must receive an explicit active state",
 )

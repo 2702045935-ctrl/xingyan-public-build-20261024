@@ -27,16 +27,27 @@ require(
     "conversation search field must use the tighter 12pt side inset",
 )
 require(
-    "appearance.configureWithOpaqueBackground()" in TAB
+    "if #available(iOS 26.0, *) {\n            // Keep the system-drawn Liquid Glass pill"
+    in TAB
+    and "appearance.configureWithTransparentBackground()" in TAB
+    and "bar.standardAppearance = appearance" in TAB
+    and "bar.scrollEdgeAppearance = appearance" in TAB
+    and "appearance.configureWithOpaqueBackground()" in TAB
     and "appearance.backgroundEffect = nil" in TAB
     and "appearance.backgroundColor = UIColor(themed)" in TAB
     and "bar.isOpaque = true" in TAB
     and "bar.isTranslucent = false" in TAB
+    and "bar.isOpaque = false" in TAB
+    and "bar.isTranslucent = true" in TAB
+    and "bar.selectionIndicatorImage = nil" in TAB
     and "bar.backgroundColor = .clear" in TAB
     and "FloatingNativeTabBar" not in TAB
     and "static let floatingHeight" not in TAB
-    and "configureWithDefaultBackground()" not in TAB,
-    "tab bar must use the standard fixed opaque dock without a glass material",
+    and "if scheme == .dark {\n            appearance.selectionIndicatorImage = UIImage()"
+    in TAB,
+    "iOS 26 and newer must keep the UIKit tab bar's native adaptive Liquid "
+    "Glass background and system selection indicator, while earlier fallback "
+    "configuration remains explicit",
 )
 require(
     "chatsIsDark ? Color(hex: 0x151517) : chatsTopFill" in CHATS
@@ -51,13 +62,24 @@ require(
         TAB.index("struct NativeTabBar", TAB.index("struct SolidNativeTabBar"))
     ]
     and "FloatingNativeTabBar" not in MAIN
-    and ".offset(y: L.safeBottom)" in MAIN
-    and ".ignoresSafeArea(edges: .bottom)" in MAIN
+    and "if rootTabBarVisible {\n"
+        "                rootTabBar\n"
+        "                    .padding(.leading, L.safeLeft)\n"
+        "                    .padding(.trailing, L.safeRight)\n"
+        "                    .persistentSystemOverlays(\n"
+        "                        tab == 0 ? .hidden : .automatic\n"
+        "                    )\n"
+        "                    .statusBarHidden(false)\n"
+        "                    .zIndex(20)\n"
+        "            }"
+    in MAIN
+    and ".ignoresSafeArea(edges: [.horizontal, .bottom])" in MAIN
     and "surface: C.tabBg" in MAIN
     and "let surface: Color" in TAB
     and "NativeTabDockGlassSurface(surface: surface)" in TAB
     and "dockBackground\n                .ignoresSafeArea(edges: .bottom)" in SOLID,
-    "the root dock must keep the intended glass material on the shared surface",
+    "the root dock must overlay full-height content and keep the intended "
+    "glass material on the shared surface",
 )
 require(
     "private struct SelectedWorldOrbitMotion" not in TAB
