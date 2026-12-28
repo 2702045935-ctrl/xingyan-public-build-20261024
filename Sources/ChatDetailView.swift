@@ -364,12 +364,10 @@ enum ChatFeedMetrics {
 private enum ChatChromeMetrics {
     static let hitTarget: CGFloat = 44
     static let headerControl: CGFloat = 44
-    static let headerSpacing: CGFloat = 8
-    // UINavigationBar keeps its bar-item lane 8pt from the screen edge while
-    // the principal title stays on the screen's centre axis.
     static let headerHorizontalInset: CGFloat = 8
     static let headerCenterMaxWidth: CGFloat = 220
-    static let headerAvatar: CGFloat = 36
+    static let headerAvatar: CGFloat = 50
+    static let messagesHeaderMinHeight: CGFloat = 84
     static let floatingControl: CGFloat = 40
     static let floatingSegmentHeight: CGFloat = 42
     static let composerVisual: CGFloat = 40
@@ -380,11 +378,11 @@ private enum ChatComposerMetrics {
     static let textFieldMinHeight: CGFloat = ChatChromeMetrics.composerVisual
     static let controlSide: CGFloat = 36
     static let plusControlSide: CGFloat = 36
-    static let rowSpacing: CGFloat = 6
-    static let controlSpacing: CGFloat = 4
+    static let rowSpacing: CGFloat = 8
+    static let controlSpacing: CGFloat = 2
     static let innerHorizontalPadding: CGFloat = 4
     static let innerVerticalPadding: CGFloat = 0
-    static let outerHorizontalPadding: CGFloat = 8
+    static let outerHorizontalPadding: CGFloat = 10
     static let outerVerticalPadding: CGFloat = 8
 }
 
@@ -1289,187 +1287,20 @@ private struct TypingPeer {
     var updatedAt: Date
 }
 
-private struct ChatHeaderGlassGroup<Content: View>: View {
-    let lightInk: Bool
-    var prominent = false
-    private let content: Content
-
-    init(lightInk: Bool,
-         prominent: Bool = false,
-         @ViewBuilder content: () -> Content) {
-        self.lightInk = lightInk
-        self.prominent = prominent
-        self.content = content()
-    }
-
-    var body: some View {
-        let capsule = Capsule(style: .continuous)
-        content
-            .background {
-                NativeFrostedHeaderMaterial(chrome: prominent)
-                    .clipShape(capsule)
-                    .overlay {
-                        capsule.stroke(
-                            lightInk
-                                ? Color.white.opacity(0.11)
-                                : Color.black.opacity(0.065),
-                            lineWidth: 0.5
-                        )
-                        .allowsHitTesting(false)
-                    }
-            }
-            .environment(\.colorScheme, lightInk ? .dark : .light)
-    }
-}
-
-private struct ChatHeaderNavigationLayout: Layout {
-    var spacing: CGFloat = 8
-    var centerMaxWidth: CGFloat = 220
-
-    private struct Metrics {
-        let leading: CGSize
-        let center: CGSize
-        let trailing: CGSize
-        let centerX: CGFloat
-    }
-
-    func sizeThatFits(
-        proposal: ProposedViewSize,
-        subviews: Subviews,
-        cache: inout ()
-    ) -> CGSize {
-        let leading = subviews[0].sizeThatFits(
-            ProposedViewSize(width: nil, height: proposal.height)
-        )
-        let trailing = subviews[2].sizeThatFits(
-            ProposedViewSize(width: nil, height: proposal.height)
-        )
-        let intrinsicCenter = subviews[1].sizeThatFits(
-            ProposedViewSize(width: centerMaxWidth, height: proposal.height)
-        )
-        let intrinsicWidth = leading.width + spacing
-            + min(intrinsicCenter.width, centerMaxWidth)
-            + spacing + trailing.width
-        let width = max(0, proposal.width ?? intrinsicWidth)
-        let height = proposal.height
-            ?? max(leading.height, intrinsicCenter.height, trailing.height)
-        return CGSize(width: width, height: height)
-    }
-
-    func placeSubviews(
-        in bounds: CGRect,
-        proposal: ProposedViewSize,
-        subviews: Subviews,
-        cache: inout ()
-    ) {
-        let metrics = metrics(
-            in: bounds.size,
-            proposedHeight: proposal.height,
-            subviews: subviews
-        )
-        let leadingX = bounds.minX
-        let trailingX = bounds.maxX - metrics.trailing.width
-        let centerX = bounds.minX + metrics.centerX
-
-        subviews[0].place(
-            at: CGPoint(
-                x: leadingX,
-                y: bounds.midY - metrics.leading.height / 2
-            ),
-            proposal: ProposedViewSize(
-                width: metrics.leading.width,
-                height: metrics.leading.height
-            )
-        )
-        subviews[1].place(
-            at: CGPoint(
-                x: centerX,
-                y: bounds.midY - metrics.center.height / 2
-            ),
-            proposal: ProposedViewSize(
-                width: metrics.center.width,
-                height: metrics.center.height
-            )
-        )
-        subviews[2].place(
-            at: CGPoint(
-                x: trailingX,
-                y: bounds.midY - metrics.trailing.height / 2
-            ),
-            proposal: ProposedViewSize(
-                width: metrics.trailing.width,
-                height: metrics.trailing.height
-            )
-        )
-    }
-
-    private func metrics(
-        in size: CGSize,
-        proposedHeight: CGFloat?,
-        subviews: Subviews
-    ) -> Metrics {
-        let leading = subviews[0].sizeThatFits(
-            ProposedViewSize(width: nil, height: proposedHeight)
-        )
-        let trailing = subviews[2].sizeThatFits(
-            ProposedViewSize(width: nil, height: proposedHeight)
-        )
-        let availableCenterWidth = max(
-            0,
-            size.width - leading.width - trailing.width - spacing * 2
-        )
-        let centerLimit = min(centerMaxWidth, availableCenterWidth)
-        let measuredCenter = subviews[1].sizeThatFits(
-            ProposedViewSize(width: centerLimit, height: proposedHeight)
-        )
-        let center = CGSize(
-            width: min(measuredCenter.width, centerLimit),
-            height: measuredCenter.height
-        )
-
-        // Match UINavigationBar: keep the principal item visually centred
-        // whenever it can clear both bar-item groups. Move it only by the
-        // minimum amount required to preserve the native 8pt control gap.
-        let idealCenterX = (size.width - center.width) / 2
-        let minimumCenterX = leading.width + spacing
-        let maximumCenterX = size.width - trailing.width
-            - spacing - center.width
-        let centerX: CGFloat
-        if maximumCenterX >= minimumCenterX {
-            centerX = min(
-                max(idealCenterX, minimumCenterX),
-                maximumCenterX
-            )
-        } else {
-            centerX = minimumCenterX
-        }
-
-        return Metrics(
-            leading: leading,
-            center: center,
-            trailing: trailing,
-            centerX: centerX
-        )
-    }
-}
-
 private struct ChatHeaderMoreGlyph: View {
     let ink: Color
 
     var body: some View {
-        HStack(spacing: 3.5) {
-            ForEach(0..<3, id: \.self) { _ in
-                Circle()
-                    .fill(ink)
-                    .frame(width: 3.4, height: 3.4)
-            }
-        }
-        .frame(
-            width: ChatChromeMetrics.headerControl,
-            height: ChatChromeMetrics.headerControl
-        )
-        .contentShape(Rectangle())
-        .accessibilityHidden(true)
+        Image(systemName: "ellipsis")
+            .font(.system(size: 20, weight: .semibold))
+            .symbolRenderingMode(.monochrome)
+            .foregroundStyle(ink)
+            .frame(
+                width: ChatChromeMetrics.headerControl,
+                height: ChatChromeMetrics.headerControl
+            )
+            .contentShape(Rectangle())
+            .accessibilityHidden(true)
     }
 }
 
@@ -1533,77 +1364,6 @@ private struct ComposerStandaloneGlassButtonStyle: ButtonStyle {
                     ),
                 value: configuration.isPressed
             )
-    }
-}
-
-private struct NativeSystemGlassPlusButton: UIViewRepresentable {
-    let active: Bool
-    let ink: UIColor
-    let action: () -> Void
-
-    final class Button: UIButton {
-        override var intrinsicContentSize: CGSize {
-            CGSize(width: 36, height: 36)
-        }
-    }
-
-    final class Coordinator {
-        var action: () -> Void = {}
-        var configuredActive: Bool?
-        var configuredInk: UIColor?
-    }
-
-    func makeCoordinator() -> Coordinator {
-        Coordinator()
-    }
-
-    func makeUIView(context: Context) -> Button {
-        let button = Button(type: .system)
-        button.translatesAutoresizingMaskIntoConstraints = false
-        button.backgroundColor = .clear
-        button.addAction(
-            UIAction { [weak coordinator = context.coordinator] _ in
-                coordinator?.action()
-            },
-            for: .touchUpInside
-        )
-        configure(button, coordinator: context.coordinator, force: true)
-        return button
-    }
-
-    func updateUIView(_ button: Button, context: Context) {
-        context.coordinator.action = action
-        button.accessibilityLabel = Tr("更多功能")
-        configure(button, coordinator: context.coordinator, force: false)
-    }
-
-    private func configure(
-        _ button: Button,
-        coordinator: Coordinator,
-        force: Bool
-    ) {
-        if !force,
-           coordinator.configuredActive == active,
-           coordinator.configuredInk?.isEqual(ink) == true {
-            return
-        }
-        if #available(iOS 26.0, *) {
-            var configuration = button.configuration
-                ?? UIButton.Configuration.glass()
-            configuration.image = UIImage(
-                systemName: "plus",
-                withConfiguration: UIImage.SymbolConfiguration(
-                    pointSize: 18.5,
-                    weight: .medium
-                )
-            )
-            configuration.baseForegroundColor = ink
-            configuration.cornerStyle = .capsule
-            configuration.contentInsets = .zero
-            button.configuration = configuration
-        }
-        coordinator.configuredActive = active
-        coordinator.configuredInk = ink
     }
 }
 
@@ -2988,7 +2748,8 @@ struct ChatDetailView: View {
     @State private var sendingPreviews: [UIImage] = []
     @State private var sendingVideoURL: URL?
     @State private var pendingMediaPreviews: [String: [UIImage]] = [:]
-    @State private var chatHeaderOverlayHeight: CGFloat = L.navH
+    @State private var chatHeaderOverlayHeight: CGFloat =
+        ChatChromeMetrics.messagesHeaderMinHeight
     @State private var landscapeRequesterID = UUID().uuidString
     @State private var chatComposerOverlayHeight: CGFloat = 74
     @State private var pendingMediaProgress: [String: Double] = [:]
@@ -3127,7 +2888,7 @@ struct ChatDetailView: View {
         app.offline || !realtime.networkAvailable
     }
 
-    private var whatsAppChatSubtitle: String {
+    private var messagesChatSubtitle: String {
         if loadingAllGroupHistory {
             return Tr("正在同步全部消息…")
         }
@@ -3243,7 +3004,7 @@ struct ChatDetailView: View {
         return app.contact(for: peer)?.online == true
     }
 
-    private var whatsAppChatAvatar: some View {
+    private var messagesChatAvatar: some View {
         Group {
             if isGroup,
                navAvatarPath.isEmpty || navAvatarPath.contains("/uploads/group-") {
@@ -3267,7 +3028,7 @@ struct ChatDetailView: View {
             if navAvatarOnline {
                 Circle()
                     .fill(Color(hex: 0x4FD229))
-                    .frame(width: 13, height: 13)
+                    .frame(width: 12, height: 12)
                     .overlay {
                         Circle()
                             .stroke(Color.dyn(0xFFFFFF, 0x000000), lineWidth: 2)
@@ -3278,7 +3039,7 @@ struct ChatDetailView: View {
         }
     }
 
-    private var whatsAppChatHeader: some View {
+    private var messagesChatHeader: some View {
         let cleanedTitle = navTitle.trimmingCharacters(
             in: .whitespacesAndNewlines
         )
@@ -3289,100 +3050,38 @@ struct ChatDetailView: View {
             ? title + "，" + groupMemberCountCopy(groupCount)
             : title
 
-        return ChatHeaderNavigationLayout(
-            spacing: ChatChromeMetrics.headerSpacing,
-            centerMaxWidth: ChatChromeMetrics.headerCenterMaxWidth
-        ) {
-            if let back = navBackAction {
-                ChatHeaderGlassGroup(
-                    lightInk: topBarUsesLightInk,
-                    prominent: true
-                ) {
-                    Button(action: back) {
-                        Image(systemName: "chevron.left")
-                            .font(.system(size: 18.5, weight: .semibold))
-                            .foregroundStyle(adaptiveTopInk)
-                            .frame(
-                                width: ChatChromeMetrics.headerControl,
-                                height: ChatChromeMetrics.headerControl
-                            )
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(
-                        ChatHeaderButtonStyle(ink: adaptiveTopInk)
-                    )
-                    .accessibilityLabel(Tr("返回"))
-                    .overlay(alignment: .topTrailing) {
+        return ZStack(alignment: .top) {
+            HStack(spacing: 0) {
+                if let back = navBackAction {
+                    HStack(spacing: 0) {
+                        Button(action: back) {
+                            Image(systemName: "chevron.left")
+                                .font(.system(size: 21, weight: .semibold))
+                                .foregroundStyle(adaptiveTopAccent)
+                                .frame(
+                                    width: ChatChromeMetrics.headerControl,
+                                    height: ChatChromeMetrics.headerControl
+                                )
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(
+                            ChatHeaderButtonStyle(ink: adaptiveTopAccent)
+                        )
+                        .accessibilityLabel(Tr("返回"))
+
                         if let badge = leftUnreadBadge {
                             badge
-                                .offset(x: 4, y: -3)
                         }
                     }
+                } else {
+                    Color.clear.frame(
+                        width: ChatChromeMetrics.headerControl,
+                        height: ChatChromeMetrics.headerControl
+                    )
                 }
-            } else {
-                Color.clear.frame(
-                    width: ChatChromeMetrics.headerControl,
-                    height: ChatChromeMetrics.headerControl
-                )
-            }
 
-            ChatHeaderGlassGroup(lightInk: topBarUsesLightInk) {
-                Button {
-                    if isGroup { showGroupInfo = true } else { showChatInfo = true }
-                } label: {
-                    HStack(spacing: 8) {
-                        whatsAppChatAvatar
-                            .frame(
-                                width: ChatChromeMetrics.headerAvatar,
-                                height: ChatChromeMetrics.headerAvatar
-                            )
+                Spacer(minLength: 0)
 
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(title)
-                                .font(pf(16.5, .semibold))
-                                .foregroundStyle(adaptiveTopInk)
-                                .lineLimit(1)
-                                .truncationMode(.tail)
-                                .minimumScaleFactor(0.88)
-                                .allowsTightening(true)
-
-                            if isPeerTyping {
-                                chatTypingIndicator
-                                    .transition(.opacity
-                                        .combined(with: .move(edge: .top)))
-                            } else if !whatsAppChatSubtitle.isEmpty {
-                                HStack(spacing: 3.5) {
-                                    if chatOffline {
-                                        Circle()
-                                            .fill(Color(hex: 0xE7A23B))
-                                            .frame(width: 4, height: 4)
-                                    }
-                                    Text(whatsAppChatSubtitle)
-                                        .monospacedDigit()
-                                        .lineLimit(1)
-                                        .truncationMode(.tail)
-                                        .minimumScaleFactor(0.86)
-                                        .allowsTightening(true)
-                                }
-                                .font(pf(11.5, .regular))
-                                .foregroundStyle(
-                                    adaptiveTopInk.opacity(0.78)
-                                )
-                            }
-                        }
-                        .layoutPriority(1)
-                    }
-                    .padding(.horizontal, 6)
-                    .frame(height: ChatChromeMetrics.headerControl)
-                    .contentShape(Capsule())
-                }
-                .buttonStyle(
-                    ChatHeaderButtonStyle(ink: adaptiveTopInk)
-                )
-                .accessibilityLabel(displayTitle)
-            }
-
-            ChatHeaderGlassGroup(lightInk: topBarUsesLightInk) {
                 Menu {
                     if !peerIsBlockedByMe {
                         Button {
@@ -3443,11 +3142,67 @@ struct ChatDetailView: View {
                 )
                 .accessibilityLabel(Tr("更多"))
             }
+            .padding(.horizontal, ChatChromeMetrics.headerHorizontalInset)
+            .frame(height: ChatChromeMetrics.headerControl)
+
+            Button {
+                if isGroup { showGroupInfo = true } else { showChatInfo = true }
+            } label: {
+                VStack(spacing: 3) {
+                    messagesChatAvatar
+                        .frame(
+                            width: ChatChromeMetrics.headerAvatar,
+                            height: ChatChromeMetrics.headerAvatar
+                        )
+
+                    Text(title)
+                        .font(pf(16.5, .semibold))
+                        .foregroundStyle(adaptiveTopInk)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .minimumScaleFactor(0.88)
+                        .allowsTightening(true)
+
+                    if isPeerTyping {
+                        chatTypingIndicator
+                            .transition(.opacity
+                                .combined(with: .move(edge: .top)))
+                    } else if !messagesChatSubtitle.isEmpty {
+                        HStack(spacing: 3.5) {
+                            if chatOffline {
+                                Circle()
+                                    .fill(Color(hex: 0xE7A23B))
+                                    .frame(width: 4, height: 4)
+                            }
+                            Text(messagesChatSubtitle)
+                                .monospacedDigit()
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                                .minimumScaleFactor(0.86)
+                                .allowsTightening(true)
+                        }
+                        .font(pf(11.5, .regular))
+                        .foregroundStyle(adaptiveTopInk.opacity(0.78))
+                    }
+                }
+                .padding(.top, 2)
+                .frame(
+                    maxWidth: min(
+                        ChatChromeMetrics.headerCenterMaxWidth,
+                        max(120, L.width - 136)
+                    )
+                )
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(ChatHeaderButtonStyle(ink: adaptiveTopInk))
+            .accessibilityLabel(displayTitle)
         }
         .shadow(color: adaptiveTopGlyphShadow, radius: 0.9, x: 0, y: 0.35)
         .frame(maxWidth: .infinity)
-        .padding(.horizontal, ChatChromeMetrics.headerHorizontalInset)
-        .frame(height: L.navH)
+        .frame(
+            minHeight: ChatChromeMetrics.messagesHeaderMinHeight,
+            alignment: .top
+        )
         .environment(
             \.colorScheme,
             ChatTheme.usesClearGlass ? .light : scheme
@@ -3482,7 +3237,7 @@ struct ChatDetailView: View {
                 }
             )
         }
-        return AnyView(whatsAppChatHeader)
+        return AnyView(messagesChatHeader)
     }
 
     private var chatNavigationTitle: AnyView {
@@ -3736,8 +3491,8 @@ struct ChatDetailView: View {
 
     private var adaptiveTopAccent: Color {
         topBarUsesLightInk
-            ? Color(hex: 0x75C4FF)
-            : Color(hex: 0x0866D8)
+            ? Color(hex: 0x0A84FF)
+            : Color(hex: 0x007AFF)
     }
 
     private var adaptiveTopOutline: Color {
@@ -3802,6 +3557,14 @@ struct ChatDetailView: View {
 
     private var composerTextInk: Color {
         composerUsesLightInk ? .white : Color(hex: 0x111B21)
+    }
+
+    private var composerCaretColor: UIColor {
+        UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(hex: 0x0A84FF)
+                : UIColor(hex: 0x007AFF)
+        }
     }
 
     private var adaptiveComposerStroke: Color {
@@ -8380,7 +8143,6 @@ struct ChatDetailView: View {
     private var leftUnreadBadge: AnyView? {
         guard unreadHere > 0 else { return nil }
         let count = unreadHere
-        let overflow = UnreadBadgeText.isOverflow(count)
         return AnyView(
             Button {
                 userScrolledSinceEntry = true
@@ -8389,30 +8151,22 @@ struct ChatDetailView: View {
             } label: {
                 Text(UnreadBadgeText.value(count))
                     .font(systemTextFont(
-                        overflow ? 8 : 9.5,
-                        .bold,
-                        relativeTo: .caption2
+                        17,
+                        .medium,
+                        relativeTo: .body
                     ))
-                    .tracking(overflow ? -0.7 : 0)
-                    .foregroundStyle(.white)
+                    .monospacedDigit()
+                    .foregroundStyle(adaptiveTopAccent)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.78)
-                    .padding(.horizontal, count > 9 ? 4.5 : 3.5)
-                    .frame(minWidth: 18, minHeight: 18)
-                    .background {
-                        Capsule(style: .continuous)
-                            .fill(ChatNotificationVisual.gradient)
-                    }
-                    .overlay {
-                        Capsule(style: .continuous)
-                            .stroke(
-                                Color.dyn(0xFFFFFF, 0x000000),
-                                lineWidth: 1.25
-                            )
-                    }
-                    .contentShape(Capsule())
+                    .minimumScaleFactor(0.72)
+                    .frame(
+                        minWidth: 20,
+                        minHeight: ChatChromeMetrics.headerControl
+                    )
+                    .padding(.horizontal, 2)
+                    .contentShape(Rectangle())
             }
-            .buttonStyle(XDesignPressStyle())
+            .buttonStyle(ChatHeaderButtonStyle(ink: adaptiveTopAccent))
             .accessibilityLabel(
                 Tr("未读消息") + " " + UnreadBadgeText.value(count)
             )
@@ -9129,21 +8883,20 @@ struct ChatDetailView: View {
             : max(ChatComposerMetrics.textFieldMinHeight, inputBoxHeight)
     }
 
+    private var composerIsEmpty: Bool {
+        input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && draftImages.isEmpty
+    }
+
     private var composerCanExpand: Bool {
-        !voiceMode && !recorder.recording
-            && !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
-
-    private var composerNeedsLightLift: Bool {
-        !composerUsesLightInk
-            && backgroundPath.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
-
-    private var composerBarShape: RoundedRectangle {
-        RoundedRectangle(
-            cornerRadius: min(23, composerInputHeight / 2 + 2),
-            style: .continuous
+        guard !voiceMode, !recorder.recording else { return false }
+        let trimmed = input.trimmingCharacters(
+            in: .whitespacesAndNewlines
         )
+        return trimmed.contains("\n")
+            || trimmed.count >= 64
+            || inputBoxHeight
+                > ChatComposerMetrics.textFieldMinHeight + 0.5
     }
 
     private var composerDockShape: RoundedRectangle {
@@ -9155,12 +8908,6 @@ struct ChatDetailView: View {
             ? singleLineDockHeight / 2
             : min(22, max(18, composerInputHeight * 0.42))
         return RoundedRectangle(cornerRadius: radius, style: .continuous)
-    }
-
-    private var composerDockStroke: Color {
-        composerUsesLightInk
-            ? Color.white.opacity(0.16)
-            : Color.black.opacity(0.075)
     }
 
     private var draftImagesBar: some View {
@@ -9497,65 +9244,24 @@ struct ChatDetailView: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
 
-            HStack(alignment: .top,
+            if let q = quote {
+                inlineQuotePreview(q)
+                    .padding(.horizontal,
+                             ChatComposerMetrics.outerHorizontalPadding + 2)
+                    .padding(.bottom, 6)
+                    .transition(
+                        .opacity.combined(with: .move(edge: .bottom))
+                    )
+            }
+
+            HStack(alignment: .bottom,
                    spacing: ChatComposerMetrics.rowSpacing) {
 
                 composerPlusControl
 
-                HStack(alignment: .top,
-                       spacing: ChatComposerMetrics.rowSpacing) {
-
-                    Button {
-                        if recorder.recording { return }
-                        UISelectionFeedbackGenerator().selectionChanged()
+                HStack(alignment: .bottom, spacing: 0) {
+                    HStack(alignment: .bottom, spacing: 0) {
                         if voiceMode {
-                            if pendingVoiceURL != nil { discardPendingVoice() }
-                            withAnimation(.spring(response: 0.28,
-                                                  dampingFraction: 0.90)) {
-                                voiceMode = false
-                                focused = true
-                            }
-                        } else {
-                            withAnimation(.spring(response: 0.30,
-                                                  dampingFraction: 0.90)) {
-                                focused = false
-                                panel = .none
-                                voiceMode = true
-                            }
-                        }
-                    } label: {
-                        Group {
-                            if recorder.recording {
-                                Image(systemName: "waveform")
-                                    .font(.system(size: 15, weight: .semibold))
-                                    .foregroundStyle(recorder.willCancel ? C.red : OrbitTheme.jadeDeep)
-                            } else if voiceMode {
-                                Image(systemName: "keyboard")
-                                    .font(.system(size: 17.5, weight: .semibold))
-                                    .foregroundStyle(composerUtilityInk)
-                            } else {
-                                FiveBarVoiceGlyph(ink: composerUtilityInk)
-                            }
-                        }
-                        .frame(
-                            width: ChatComposerMetrics.controlSide,
-                            height: ChatComposerMetrics.controlSide
-                        )
-                        .contentShape(Circle())
-                    }
-                    .buttonStyle(ComposerIconButtonStyle(
-                        ink: composerUtilityInk,
-                        active: voiceMode || recorder.recording
-                    ))
-                    .frame(
-                        width: ChatComposerMetrics.controlSide,
-                        height: ChatComposerMetrics.textFieldMinHeight
-                    )
-                    .xHitExpansion()
-                    .accessibilityLabel(Tr(voiceMode ? "切换到键盘" : "切换到语音"))
-
-                HStack(spacing: 0) {
-                    if voiceMode {
 
                         Group {
                             if let url = pendingVoiceURL {
@@ -9791,7 +9497,7 @@ struct ChatDetailView: View {
                                               focused: $focused,
                                               bridge: composerBridge,
                                               font: chatComposerUIFont(),
-                                              tintColor: UIColor(hex: 0x2F7FD8),
+                                              tintColor: composerCaretColor,
                                               textColor: UIColor(composerTextInk),
                                               minHeight: ChatComposerMetrics.textFieldMinHeight,
                                               maxHeight: composerMaxHeight,
@@ -9836,26 +9542,10 @@ struct ChatDetailView: View {
                         }
                     }
                 }
-                .padding(.trailing, composerCanExpand ? 32 : 0)
                 .frame(height: composerInputHeight)
-                .padding(.bottom, quote == nil ? 0 : 58)
-                .background {
-                    composerBarShape.fill(
-                        recorder.recording
-                            ? (recorder.willCancel
-                               ? Color.red.opacity(0.12)
-                               : Color.primary.opacity(0.035))
-                            : Color.clear
-                    )
-                }
-                .overlay(alignment: .bottom) {
-                    if let q = quote {
-                        inlineQuotePreview(q)
-                            .padding(.horizontal, 6)
-                            .padding(.bottom, 6)
-                            .transition(.opacity.combined(with: .move(edge: .bottom)))
-                    }
-                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .layoutPriority(1)
+                .padding(.trailing, composerCanExpand ? 28 : 0)
                 .overlay(alignment: .trailing) {
                     if composerCanExpand {
                         Button {
@@ -9886,89 +9576,10 @@ struct ChatDetailView: View {
                         .accessibilityLabel(Tr("展开编辑"))
                     }
                 }
-                if input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && draftImages.isEmpty {
-
-                    HStack(spacing: ChatComposerMetrics.controlSpacing) {
-                        Button {
-                            toggleEmojiPanel()
-                        } label: {
-                            ComposerQSmileGlyph(
-                                color: ChatTheme.usesClearGlass
-                                    ? Color(hex: 0x0A0B0C)
-                                    : (panel == .emoji
-                                        ? C.green
-                                        : adaptiveEmojiInk)
-                            )
-                                .frame(
-                                    width: ChatComposerMetrics.controlSide,
-                                    height: ChatComposerMetrics.controlSide
-                                )
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(ComposerIconButtonStyle(
-                            ink: ChatTheme.usesClearGlass
-                                ? Color(hex: 0x0A0B0C)
-                                : (panel == .emoji
-                                    ? C.green
-                                    : composerUtilityInk),
-                            active: panel == .emoji
-                        ))
-                        .xHitExpansion()
-                        .accessibilityLabel(Tr("表情"))
-                    }
-                    .frame(height: ChatComposerMetrics.textFieldMinHeight)
-                } else {
-                    HStack(spacing: ChatComposerMetrics.controlSpacing) {
-                        if !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                            Button {
-                                toggleEmojiPanel()
-                            } label: {
-                                ComposerQSmileGlyph(
-                                    color: ChatTheme.usesClearGlass
-                                        ? Color(hex: 0x0A0B0C)
-                                        : (panel == .emoji
-                                            ? C.green
-                                            : adaptiveEmojiInk)
-                                )
-                                    .frame(
-                                        width: ChatComposerMetrics.controlSide,
-                                        height: ChatComposerMetrics.controlSide
-                                    )
-                                    .contentShape(Rectangle())
-                            }
-                            .buttonStyle(ComposerIconButtonStyle(
-                                ink: ChatTheme.usesClearGlass
-                                    ? Color(hex: 0x0A0B0C)
-                                    : (panel == .emoji
-                                        ? C.green
-                                        : composerUtilityInk),
-                                active: panel == .emoji
-                            ))
-                            .xHitExpansion()
-                            .accessibilityLabel(Tr("表情"))
-                        }
-
-                        Button {
-                            if draftImages.isEmpty {
-                                sendText()
-                            } else {
-                                sendDraftImages()
-                            }
-                        } label: {
-                            XingyanSendButtonSurface(
-                                side: ChatComposerMetrics.controlSide,
-                                clearGlass: ChatTheme.usesClearGlass
-                            )
-                        }
-                        .buttonStyle(ComposerSendButtonStyle())
-                        .xHitExpansion()
-                        .accessibilityLabel(Tr("发送"))
-                        .transition(.scale(scale: 0.72).combined(with: .opacity))
-                    }
-                    .frame(height: ChatComposerMetrics.textFieldMinHeight)
-                }
+                composerTrailingControls
             }
-                .padding(.horizontal, ChatComposerMetrics.innerHorizontalPadding)
+                .padding(.leading, 12)
+                .padding(.trailing, ChatComposerMetrics.innerHorizontalPadding)
                 .padding(.vertical, ChatComposerMetrics.innerVerticalPadding)
                 .background {
                     ChatEmojiPanelMaterial(
@@ -9994,7 +9605,7 @@ struct ChatDetailView: View {
             .padding(.top, ChatComposerMetrics.outerVerticalPadding)
             .padding(.bottom, ChatComposerMetrics.outerVerticalPadding)
             .animation(.easeOut(duration: 0.16),
-                       value: input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && draftImages.isEmpty)
+                       value: composerIsEmpty)
 
             composerPanelSurface
         }
@@ -10002,6 +9613,134 @@ struct ChatDetailView: View {
             \.colorScheme,
             ChatTheme.usesClearGlass ? .light : scheme
         )
+    }
+
+    private var composerEmojiControl: some View {
+        let ink = ChatTheme.usesClearGlass
+            ? Color(hex: 0x0A0B0C)
+            : (panel == .emoji ? C.green : composerUtilityInk)
+        return Button {
+            toggleEmojiPanel()
+        } label: {
+            ComposerQSmileGlyph(
+                color: ChatTheme.usesClearGlass
+                    ? Color(hex: 0x0A0B0C)
+                    : (panel == .emoji ? C.green : adaptiveEmojiInk)
+            )
+            .frame(
+                width: ChatComposerMetrics.controlSide,
+                height: ChatComposerMetrics.controlSide
+            )
+            .contentShape(Circle())
+        }
+        .buttonStyle(
+            ComposerIconButtonStyle(
+                ink: ink,
+                active: panel == .emoji
+            )
+        )
+        .xHitExpansion()
+        .accessibilityLabel(Tr("表情"))
+    }
+
+    private var composerVoiceControl: some View {
+        Button {
+            guard !recorder.recording else { return }
+            UISelectionFeedbackGenerator().selectionChanged()
+            withAnimation(
+                .spring(response: 0.30, dampingFraction: 0.90)
+            ) {
+                focused = false
+                panel = .none
+                voiceMode = true
+            }
+        } label: {
+            FiveBarVoiceGlyph(ink: composerUtilityInk)
+                .frame(
+                    width: ChatComposerMetrics.controlSide,
+                    height: ChatComposerMetrics.controlSide
+                )
+                .contentShape(Circle())
+        }
+        .buttonStyle(
+            ComposerIconButtonStyle(
+                ink: composerUtilityInk,
+                active: false
+            )
+        )
+        .xHitExpansion()
+        .accessibilityLabel(Tr("切换到语音"))
+    }
+
+    private var composerKeyboardControl: some View {
+        Button {
+            guard !recorder.recording else { return }
+            UISelectionFeedbackGenerator().selectionChanged()
+            if pendingVoiceURL != nil { discardPendingVoice() }
+            withAnimation(
+                .spring(response: 0.28, dampingFraction: 0.90)
+            ) {
+                voiceMode = false
+                focused = true
+            }
+        } label: {
+            Image(systemName: "keyboard")
+                .font(.system(size: 17.5, weight: .semibold))
+                .foregroundStyle(composerUtilityInk)
+                .frame(
+                    width: ChatComposerMetrics.controlSide,
+                    height: ChatComposerMetrics.controlSide
+                )
+                .contentShape(Circle())
+        }
+        .buttonStyle(
+            ComposerIconButtonStyle(
+                ink: composerUtilityInk,
+                active: voiceMode
+            )
+        )
+        .xHitExpansion()
+        .accessibilityLabel(Tr("切换到键盘"))
+    }
+
+    private var composerSendControl: some View {
+        Button {
+            if draftImages.isEmpty {
+                sendText()
+            } else {
+                sendDraftImages()
+            }
+        } label: {
+            XingyanSendButtonSurface(
+                side: ChatComposerMetrics.controlSide,
+                clearGlass: ChatTheme.usesClearGlass
+            )
+        }
+        .buttonStyle(ComposerSendButtonStyle())
+        .xHitExpansion()
+        .accessibilityLabel(Tr("发送"))
+        .transition(.scale(scale: 0.72).combined(with: .opacity))
+    }
+
+    @ViewBuilder
+    private var composerTrailingControls: some View {
+        HStack(spacing: ChatComposerMetrics.controlSpacing) {
+            if voiceMode {
+                if pendingVoiceURL == nil && !recorder.recording {
+                    composerKeyboardControl
+                }
+            } else if !recorder.recording {
+                if !composerCanExpand {
+                    composerEmojiControl
+                }
+                if composerIsEmpty {
+                    composerVoiceControl
+                } else {
+                    composerSendControl
+                }
+            }
+        }
+        .frame(height: ChatComposerMetrics.textFieldMinHeight)
     }
 
     @ViewBuilder
@@ -10120,7 +9859,7 @@ struct ChatDetailView: View {
             }
         case "voice":
             panel = .none
-            app.show(Tr("按住输入框左边的麦克风说话：松开发送，上滑取消"))
+            app.show(Tr("点输入框右侧语音按钮后按住说话：松开发送，上滑取消"))
         case "redpacket":
             panel = .none
             showSendRedPacket = true

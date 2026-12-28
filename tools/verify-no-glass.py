@@ -71,8 +71,9 @@ require(
     and "NativeTopGlassMask" in NAV
     and "NativeTopGlassMask" not in CHAT
     and "NativeScrollEdgeElementBridge" not in CHAT
-    and "private struct ChatHeaderGlassGroup" in CHAT,
-    "chat chrome must use floating native controls while scroll pages retain "
+    and "private var messagesChatHeader: some View" in CHAT
+    and "ChatHeaderGlassGroup" not in CHAT,
+    "chat chrome must use direct Messages controls while scroll pages retain "
     "the shared native frost",
 )
 require(
@@ -95,8 +96,8 @@ require(
     "Color.black.opacity(interactive ? 0.36 : 0.29)" in PANELS
     and "Color.black.opacity(0.30)" in PANELS
     and "Color.black.opacity(interactive ? 0.34 : 0.28)" in NAV
-    and "NativeFrostedHeaderMaterial(chrome: prominent)" in CHAT
-    and "Color.black.opacity(0.065)" in CHAT
+    and "NativeFrostedHeaderMaterial(chrome: prominent)" not in CHAT
+    and "ChatHeaderGlassGroup" not in CHAT
     and "Color.black.opacity(0.36)" in CHAT
     and "Color.black.opacity(0.32)" in CHAT
     and "Color.black.opacity(0.36)" in COMPOSER

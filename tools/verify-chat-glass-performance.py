@@ -25,13 +25,15 @@ require(
     "native glass must rebuild only when its traits actually change",
 )
 require(
-    "NativeFrostedHeaderMaterial(chrome: prominent)" in CHAT
-    and ".clipShape(capsule)" in CHAT
+    "private var messagesChatHeader: some View" in CHAT
+    and "ChatHeaderGlassGroup" not in CHAT
+    and "NativeFrostedHeaderMaterial(chrome: prominent)" not in CHAT
     and PANELS.count("interactive: false") >= 2
     and "ChatPanelNativeGlassMaterial" in PANELS
     and "ChatEmojiPanelMaterial" in PANELS
     and "ChatPlusPanelMaterial" in PANELS,
-    "chat header and panel glass must avoid unnecessary interactive effects",
+    "the transparent Messages header must not allocate a bar material, "
+    "while the input capsule and panels keep the shared native glass",
 )
 require(
     "python3 tools/verify-chat-glass-performance.py" in WORKFLOW,

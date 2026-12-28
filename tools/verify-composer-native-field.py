@@ -23,8 +23,7 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "private var composerBarShape: RoundedRectangle" in CHAT
-    and "private var composerDockShape: RoundedRectangle" in CHAT
+    "private var composerDockShape: RoundedRectangle" in CHAT
     and "shape: AnyShape(composerDockShape)" in COMPOSER
     and "shape: AnyShape(Circle())" in COMPOSER
     and "struct ChatEmojiPanelMaterial" in PANELS
@@ -42,7 +41,7 @@ require(
     and "private func animateVoiceHold(_ pressed: Bool)" in CHAT
     and ".clipShape(composerDockShape)" in COMPOSER
     and ".padding(.horizontal, ChatComposerMetrics.outerHorizontalPadding)" in COMPOSER
-    and "lightInk ? .dark : .light" in CHAT,
+    and "ChatTheme.usesClearGlass ? .light : scheme" in CHAT,
     "the composer must reuse interactive emoji-panel glass with one native "
     "focus rebound for the input dock and standalone plus control",
 )
@@ -100,21 +99,23 @@ require(
 )
 require(
     "private func inlineQuotePreview(_ q: Message)" in CHAT
-    and ".padding(.bottom, quote == nil ? 0 : 58)" in CHAT
-    and ".overlay(alignment: .bottom) {\n                    if let q = quote" in CHAT
+    and "if let q = quote {\n                inlineQuotePreview(q)" in CHAT
+    and ".padding(.bottom, 6)" in CHAT
     and "inlineQuotePreview(q)" in CHAT
     and 'Image(systemName: "text.quote")' in CHAT
     and 'Text(Tr("引用"))' in CHAT
     and ".background(adaptiveComposerSurface)" not in CHAT,
-    "message quotes must follow the text inside the composer glass",
+    "message quotes must sit in their own elevated reply strip directly above "
+    "the Messages input capsule",
 )
 require(
     COMPOSER.count(
-        ".padding(.horizontal, ChatComposerMetrics.innerHorizontalPadding)"
+        ".padding(.trailing, ChatComposerMetrics.innerHorizontalPadding)"
     ) == 1
-    and "composerPlusControl\n\n                HStack(alignment: .top"
+    and ".padding(.leading, 12)" in COMPOSER
+    and "composerPlusControl\n\n                HStack(alignment: .bottom, spacing: 0)"
     in COMPOSER
-    and ".padding(.trailing, composerCanExpand ? 32 : 0)" in COMPOSER
+    and ".padding(.trailing, composerCanExpand ? 28 : 0)" in COMPOSER
     and ".padding(.leading, 3)" not in COMPOSER
     and "HStack(spacing: ChatComposerMetrics.controlSpacing)" in COMPOSER
     and "composerPlaceholderInk" in CHAT

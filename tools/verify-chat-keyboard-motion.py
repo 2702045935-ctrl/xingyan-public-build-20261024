@@ -44,7 +44,8 @@ require(
     "private func toggleEmojiPanel()" in CHAT
     and "if panel == .emoji {\n            panel = .none\n            focused = true"
     in CHAT
-    and CHAT.count("toggleEmojiPanel()") >= 3
+    and "private var composerEmojiControl: some View" in CHAT
+    and CHAT.count("toggleEmojiPanel()") >= 2
     and "let available = searchFocused" in PANELS
     and "L.height * 0.46" in PANELS,
     "closing the emoji panel must restore keyboard focus and its search "

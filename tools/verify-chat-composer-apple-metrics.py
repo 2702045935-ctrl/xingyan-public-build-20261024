@@ -22,7 +22,8 @@ require(
     "private enum ChatChromeMetrics" in CHAT
     and "static let hitTarget: CGFloat = 44" in CHAT
     and "static let headerControl: CGFloat = 44" in CHAT
-    and "static let headerAvatar: CGFloat = 36" in CHAT
+    and "static let headerAvatar: CGFloat = 50" in CHAT
+    and "static let messagesHeaderMinHeight: CGFloat = 84" in CHAT
     and "static let floatingControl: CGFloat = 40" in CHAT
     and "static let floatingSegmentHeight: CGFloat = 42" in CHAT
     and "static let composerVisual: CGFloat = 40" in CHAT
@@ -30,15 +31,15 @@ require(
     and "static let textFieldMinHeight: CGFloat = ChatChromeMetrics.composerVisual" in CHAT
     and "static let controlSide: CGFloat = 36" in CHAT
     and "static let plusControlSide: CGFloat = 36" in CHAT
-    and "static let rowSpacing: CGFloat = 6" in CHAT
-    and "static let controlSpacing: CGFloat = 4" in CHAT
+    and "static let rowSpacing: CGFloat = 8" in CHAT
+    and "static let controlSpacing: CGFloat = 2" in CHAT
     and "static let innerHorizontalPadding: CGFloat = 4" in CHAT
     and "static let innerVerticalPadding: CGFloat = 0" in CHAT
-    and "static let outerHorizontalPadding: CGFloat = 8" in CHAT
+    and "static let outerHorizontalPadding: CGFloat = 10" in CHAT
     and "static let outerVerticalPadding: CGFloat = 8" in CHAT,
-    "chat controls must use one native scale: 44pt hit targets, a 36pt "
-    "header avatar, a 40pt Messages input capsule with 36pt circular "
-    "controls, and 40pt floating navigation controls",
+    "chat controls must use one Messages scale: 44pt hit targets, a 50pt "
+    "centered header avatar, a 40pt single input capsule with 36pt circular "
+    "controls, 8pt composer separation and 10pt page margins",
 )
 require(
     "private struct FiveBarVoiceGlyph: View" in CHAT
@@ -55,9 +56,11 @@ require(
     "minHeight: ChatComposerMetrics.textFieldMinHeight" in CHAT
     and "width: ChatComposerMetrics.controlSide" in CHAT
     and "height: ChatComposerMetrics.controlSide" in CHAT
-    and ".padding(.horizontal, ChatComposerMetrics.innerHorizontalPadding)" in CHAT
+    and ".padding(.leading, 12)" in CHAT
+    and ".padding(.trailing, ChatComposerMetrics.innerHorizontalPadding)" in CHAT
     and ".padding(.vertical, ChatComposerMetrics.innerVerticalPadding)" in CHAT,
-    "text field, controls, and inset geometry must match the Messages composer",
+    "text field, tail controls and one-pill inset geometry must match the "
+    "Messages composer",
 )
 require(
     "@Published private(set) var focusScale: CGFloat = 1" in FIELD
@@ -137,9 +140,16 @@ require(
     and "Xingyan's own send control" in FIELD
     and "struct XingyanSendButtonSurface: View" in FIELD
     and "Apple Messages circular proportion" in FIELD
+    and "composerTrailingControls" in composer_body
+    and "private var composerEmojiControl: some View" in composer_body
+    and "private var composerVoiceControl: some View" in composer_body
+    and "private var composerKeyboardControl: some View" in composer_body
+    and "private var composerSendControl: some View" in composer_body
+    and "HStack(spacing: ChatComposerMetrics.controlSpacing)" in composer_body
     and "composerDockShape.stroke(" not in composer_body,
-    "the composer must share the emoji panel's native glass without a second "
-    "frosted material or custom edge stack",
+    "the single Messages input capsule must own its text, emoji, voice/send "
+    "and keyboard tail controls on the shared native glass without a second "
+    "dock layer or custom edge stroke",
 )
 plus_button = CHAT[
     CHAT.index("private var composerPlusButton"):
@@ -163,7 +173,7 @@ require(
     and plus_button.index("ChatEmojiPanelMaterial(")
     < plus_button.index("ComposerStandaloneGlassButtonStyle")
     and "ComposerIconButtonStyle" not in plus_button
-    and "composerPlusControl\n\n                HStack(alignment: .top"
+    and "composerPlusControl\n\n                HStack(alignment: .bottom, spacing: 0)"
     in composer_body,
     "the Messages-style plus control must stand alone as a 36pt native "
     "glass circle whose whole surface compresses and springs back with a "

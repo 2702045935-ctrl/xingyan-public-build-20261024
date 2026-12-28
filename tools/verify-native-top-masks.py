@@ -158,13 +158,15 @@ require(
     and "ChatFrostedEdgeMask" not in CHAT
     and "NativeTopGlassMask" not in CHAT
     and "NativeScrollEdgeElementBridge" not in CHAT
-    and "private struct ChatHeaderGlassGroup" in CHAT
+    and "private var messagesChatHeader: some View" in CHAT
+    and "ChatHeaderGlassGroup" not in CHAT
     and "ChatEmojiPanelMaterial(shape: AnyShape(shape))" in CHAT
     and "ChatPanelNativeGlassMaterial()" in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" in CHAT
     and "ChatImmersiveEdgeMask" not in CHAT
     and "ChatTopGlassBackdrop" not in CHAT,
-    "the chat page must keep adaptive capsules without any top or bottom page mask",
+    "the chat page must keep the transparent Messages header and input "
+    "capsule without any top or bottom page mask",
 )
 
 print("native-top-masks: passed")

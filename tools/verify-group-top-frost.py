@@ -17,8 +17,10 @@ require(
     "private struct NativeChatFrostedEdgeMaterial" not in CHAT
     and "private struct ChatFrostedEdgeMask" not in CHAT
     and "chatTopNavigation" in CHAT
-    and "private struct ChatHeaderGlassGroup" in CHAT,
-    "chat top chrome must use the shared floating native glass header",
+    and "private var messagesChatHeader: some View" in CHAT
+    and "private struct ChatHeaderGlassGroup" not in CHAT,
+    "chat top chrome must use the transparent Messages-style header without "
+    "restoring a full-width or multi-capsule glass mask",
 )
 require(
     "sv.topEdgeEffect.style = .automatic" in (
@@ -27,20 +29,24 @@ require(
     "message scrolling must expose the system top-edge effect",
 )
 require(
-    "private struct ChatHeaderGlassGroup" in CHAT
-    and "private var whatsAppChatHeader: some View" in CHAT
-    and "NativeFrostedHeaderMaterial(chrome: prominent)" in CHAT
-    and ".clipShape(capsule)" in CHAT
+    "private var messagesChatHeader: some View" in CHAT
+    and "return ZStack(alignment: .top)" in CHAT
+    and "messagesChatAvatar" in CHAT
+    and "ChatHeaderGlassGroup" not in CHAT
+    and "NativeFrostedHeaderMaterial(chrome: prominent)" not in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" in CHAT
     and ".glassEffect(" not in CHAT,
-    "the restored header must use floating native frosted capsules",
+    "the Messages header must remain a direct transparent identity/action "
+    "layer with no capsule material",
 )
 require(
     "chatBackdrop" in CHAT
-    and "NativeFrostedHeaderMaterial(chrome: prominent)" in CHAT
+    and "private var messagesChatHeader: some View" in CHAT
+    and "ChatHeaderGlassGroup" not in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" in CHAT
     and "ChatTopGlassBackdrop" not in CHAT,
-    "the message surface must retain native frosted controls without custom chrome",
+    "the message surface must retain the transparent chat canvas without "
+    "custom chrome or page masks",
 )
 
 print("group-top-frost: passed")

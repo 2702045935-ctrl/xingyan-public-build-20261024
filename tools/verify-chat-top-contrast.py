@@ -20,13 +20,16 @@ require(
 require(
     "private struct NativeChatFrostedEdgeMaterial" not in DETAIL
     and "private struct ChatFrostedEdgeMask" not in DETAIL
-    and "private struct ChatHeaderGlassGroup" in DETAIL
-    and "NativeFrostedHeaderMaterial(chrome: prominent)" in DETAIL
-    and ".clipShape(capsule)" in DETAIL
-    and "lineWidth: 0.5" in DETAIL
+    and "private struct ChatHeaderGlassGroup" not in DETAIL
+    and "private var messagesChatHeader: some View" in DETAIL
+    and "ZStack(alignment: .top)" in DETAIL
+    and "messagesChatAvatar" in DETAIL
+    and "foregroundStyle(adaptiveTopAccent)" in DETAIL
+    and "ChatHeaderMoreGlyph(ink: adaptiveTopInk)" in DETAIL
     and "ChatTopGlassBackdrop" not in DETAIL
     and "ChatImmersiveEdgeMask" not in DETAIL,
-    "chat chrome must use shared native frosted capsules",
+    "the Messages-style chat header must keep direct native controls on the "
+    "transparent conversation canvas without a full-bar material or mask",
 )
 require(
     "NativeTopGlassMask" in NAV

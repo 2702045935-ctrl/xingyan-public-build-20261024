@@ -41,14 +41,15 @@ require(
     "ChatTopFeatherBlur" not in CHAT
     and "ChatTopFeatherBlurUIView" not in CHAT
     and "chatTopNavigation" in CHAT
-    and "NativeFrostedHeaderMaterial(chrome: prominent)" in CHAT
+    and "private var messagesChatHeader: some View" in CHAT
+    and "ChatHeaderGlassGroup" not in CHAT
+    and "NativeFrostedHeaderMaterial(chrome: prominent)" not in CHAT
     and "newsMaskColor" not in CHAT
     and "NewsFeedView(compact: true, transparentChrome: true)" in CHAT
     and "var transparentChrome: Bool = false" in NEWS
     and "background(transparentChrome ? Color.clear : newsPageBg)" in NEWS,
-    "chat top must have no full-width mask or feathered blur layer; only "
-    "floating control capsules may carry material, and embedded news chrome "
-    "must remain transparent",
+    "chat top must have no full-width mask, feathered blur or frosted header "
+    "capsule layer; embedded news chrome must remain transparent",
 )
 require(
     "collection.topEdgeEffect.style = .soft" in TIMELINE

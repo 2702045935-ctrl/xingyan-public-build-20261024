@@ -24,17 +24,19 @@ require(
     and "private struct ChatFrostedEdgeMask" not in CHAT
     and "ChatFrostedEdgeMask(edge: .bottom" not in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" in CHAT
-    and "private struct ChatHeaderGlassGroup" in CHAT
-    and "var prominent = false" in CHAT
-    and "NativeFrostedHeaderMaterial(chrome: prominent)" in CHAT
-    and ".clipShape(capsule)" in CHAT
-    and "lightInk: topBarUsesLightInk,\n                    prominent: true" in CHAT
-    and "Color.white.opacity(0.11)" in CHAT
-    and "Color.black.opacity(0.065)" in CHAT
+    and "private struct ChatHeaderGlassGroup" not in CHAT
+    and "NativeFrostedHeaderMaterial(chrome: prominent)" not in CHAT
+    and "private var messagesChatHeader: some View" in CHAT
+    and "return ZStack(alignment: .top)" in CHAT
+    and "messagesChatAvatar" in CHAT
+    and "foregroundStyle(adaptiveTopAccent)" in CHAT
+    and "Image(systemName: \"ellipsis\")" in CHAT
+    and "adaptiveTopGlyphShadow" in CHAT
     and "ChatTopGlassBackdrop" not in CHAT
     and "ChatImmersiveEdgeMask" not in CHAT
     and "ChatMaterialGrainOverlay()" not in CHAT,
-    "chat header controls must float on shared native frosted capsules",
+    "the Messages-style header must use direct native controls on the "
+    "transparent canvas instead of the retired floating glass capsules",
 )
 require(
     "private var composerPlusButton: some View" in CHAT
@@ -58,11 +60,12 @@ require(
 )
 require(
     "private var chatTopNavigation: AnyView" in CHAT
-    and "return AnyView(whatsAppChatHeader)" in CHAT
-    and ".environment(\\.colorScheme, lightInk ? .dark : .light)" in CHAT
+    and "return AnyView(messagesChatHeader)" in CHAT
+    and "ChatTheme.usesClearGlass ? .light : scheme" in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" in CHAT
     and "ChatFrostedEdgeMask(edge: .bottom" not in CHAT,
-    "the chat header must use native control fills and the Messages-style top rail",
+    "the chat page must route to the native Messages-style header with no "
+    "full-width edge mask",
 )
 require(
     "private var wallpaperAppearanceScheme: ColorScheme?" in CHAT
@@ -73,14 +76,15 @@ require(
     "the top rail, bubbles, system ink and composer never split themes",
 )
 require(
-    "private struct ChatHeaderGlassGroup" in CHAT
-    and "private var whatsAppChatHeader: some View" in CHAT
+    "private var messagesChatHeader: some View" in CHAT
     and "if let back = navBackAction" in CHAT
     and "Image(systemName: \"video\")" in CHAT
     and "Image(systemName: \"phone\")" in CHAT
+    and "ChatHeaderMoreGlyph(ink: adaptiveTopInk)" in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" in CHAT
     and ".glassEffect(" not in CHAT,
-    "chat header must restore the original back, title, call and menu controls",
+    "the Messages header must keep back, centered identity, calls and the "
+    "native overflow menu without a glass effect wrapper",
 )
 require(
     "? Color.white.opacity(0.88)\n            : Color(hex: 0x343A3E)" in CHAT
@@ -90,38 +94,33 @@ require(
     and "composerUtilityInk.opacity(0.78)" in CHAT,
     "composer controls must use contrast-selected ink on one clear native glass bar",
 )
-header = CHAT.split("private var whatsAppChatHeader: some View", 1)[1].split(
+header = CHAT.split("private var messagesChatHeader: some View", 1)[1].split(
     "private var chatTopNavigation: AnyView", 1
 )[0]
 require(
-    "return ChatHeaderNavigationLayout(" in header
-    and "spacing: ChatChromeMetrics.headerSpacing" in header
-    and "centerMaxWidth: ChatChromeMetrics.headerCenterMaxWidth" in header
-    and "private struct ChatHeaderNavigationLayout: Layout" in CHAT
-    and "let idealCenterX = (size.width - center.width) / 2" in CHAT
-    and "let minimumCenterX = leading.width + spacing" in CHAT
-    and "let maximumCenterX = size.width - trailing.width" in CHAT
-    and "- spacing - center.width" in CHAT
+    "return ZStack(alignment: .top)" in header
+    and "messagesChatAvatar" in header
+    and "if let badge = leftUnreadBadge" in header
+    and "adaptiveTopAccent" in header
+    and "ChatChromeMetrics.messagesHeaderMinHeight" in header
     and "let groupCount = isGroup && liveGroupMemberCount > 0" in header
     and "groupMemberCountCopy(groupCount)" in header
     and 'let title = cleanedTitle.isEmpty ? Tr("会话") : cleanedTitle' in header
     and "Text(title)" in header
     and ".minimumScaleFactor(0.88)" in header
-    and "Text(whatsAppChatSubtitle)" in header
+    and "Text(messagesChatSubtitle)" in header
     and ".minimumScaleFactor(0.86)" in header
     and ".monospacedDigit()" in header
     and "if loadingAllGroupHistory {\n            return Tr(\"正在同步全部消息…\")"
     in CHAT
     and "ChatHeaderMoreGlyph(ink: adaptiveTopInk)" in header
-    and header.count("ChatHeaderGlassGroup") == 3
-    and "Spacer(minLength:" not in header
-    and "ZStack {" not in header
-    and ".frame(maxWidth: 220)" not in header
-    and ".frame(maxWidth: 126)" not in header,
-    "the chat header must follow the native navigation-bar collision layout: "
-    "centre the identity whenever possible, preserve 8pt control gaps and "
-    "44pt side rails, keep the member count on the subtitle line and use "
-    "overflow dots",
+    and "ChatHeaderGlassGroup" not in header
+    and "ChatHeaderNavigationLayout" not in CHAT
+    and "HStack(spacing: 0)" in header
+    and "Spacer(minLength: 0)" in header
+    and "leftUnreadBadge" in header,
+    "the Messages header must reproduce the compact top action row with a "
+    "centered 50pt identity stack, blue back count and native overflow glyph",
 )
 require(
     "python3 tools/verify-chat-chrome-contrast.py" in WORKFLOW,

@@ -98,18 +98,16 @@ require(
     "the back control must preserve the entry snapshot and accumulate newer unread messages",
 )
 require(
-    "ChatHeaderGlassGroup(lightInk: topBarUsesLightInk)" in CHAT
+    "private var messagesChatHeader: some View" in CHAT
     and "if let badge = leftUnreadBadge" in CHAT
     and "Image(systemName: \"chevron.left\")" in CHAT
-    and ".overlay(alignment: .topTrailing)" in CHAT
-    and "badge\n                                .offset(x: 4, y: -3)"
-    in CHAT
-    and ".fill(adaptiveTopInk.opacity(0.10))" not in CHAT[
-        CHAT.index("private var whatsAppChatHeader: some View"):
+    and "foregroundStyle(adaptiveTopAccent)" in CHAT
+    and "badge" in CHAT[
+        CHAT.index("private var messagesChatHeader: some View"):
         CHAT.index("private var chatTopNavigation: AnyView")
     ],
-    "the native back chevron must own one compact glass control while the "
-    "unread count floats on its upper-right edge instead of squeezing the title",
+    "the Messages back lane must place a blue chevron and compact unread "
+    "count side by side without the retired floating red badge or glass capsule",
 )
 require(
     "let onVisibleRange: ((Item.ID, Item.ID) -> Void)?" in LIST

@@ -70,7 +70,8 @@ require(
 )
 require(
     "NativeGlassHeaderMaterial(forcedDark: lightInk)" not in CHAT
-    and "private struct ChatHeaderGlassGroup" in CHAT
+    and "private var messagesChatHeader: some View" in CHAT
+    and "ChatHeaderGlassGroup" not in CHAT
     and "NativeMediaGlassSurface(" in CHAT
     and "clear: true" in CHAT
     and "showsEdge: true" in CHAT
@@ -80,7 +81,8 @@ require(
     and "ChatFrostedEdgeMask(edge: .bottom, base: chatBottomMaskBase)" not in CHAT
     and "Color.white.opacity(effectiveDark ? 0.055 : 0.13)" not in CHAT
     and "Color.black.opacity(effectiveDark ? 0.10 : 0.018)" not in CHAT,
-    "restored chat chrome must use Messages-style native material",
+    "the transparent Messages header and single glass input capsule must "
+    "keep the shared native material without restoring the retired capsules",
 )
 require(
     "Color.dyn(0x74787F, 0x8E8E93)" in TAB

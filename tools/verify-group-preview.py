@@ -65,7 +65,8 @@ require(
     and 'title + "，" + groupMemberCountCopy(groupCount)' in DETAIL
     and "Text(title)" in DETAIL
     and ".font(pf(16.5, .semibold))" in DETAIL
-    and "Text(whatsAppChatSubtitle)" in DETAIL
+    and "Text(messagesChatSubtitle)" in DETAIL
+    and "private var messagesChatHeader: some View" in DETAIL
     and ".monospacedDigit()" in DETAIL
     and 'Text("（\\(groupCount)）")' not in DETAIL
     and ".accessibilityLabel(displayTitle)" in DETAIL,
