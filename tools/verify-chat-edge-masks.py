@@ -65,43 +65,36 @@ require(
     and "private enum NativeChatEdgeBlurSide" in TIMELINE
     and "private let topEdgeBlur = NativeChatEdgeBlurView(side: .top)" in TIMELINE
     and "private let bottomEdgeBlur = NativeChatEdgeBlurView(side: .bottom)" in TIMELINE
-    and "effect: UIBlurEffect(style: .systemUltraThinMaterial)" in TIMELINE
-    and "addSubview(blurView)" in TIMELINE
-    and "layer.mask = gradientMask" in TIMELINE
-    and "blurView.frame = bounds" in TIMELINE
     and "final class NativeChatTimelineHostController: UIViewController" in TIMELINE
     and "addChild(collectionController)" in TIMELINE
-    and "host: host.view" in TIMELINE
-    and "UIColor.white.withAlphaComponent(0).cgColor" in TIMELINE
-    and "UIColor.white.withAlphaComponent(0.24).cgColor" in TIMELINE
-    and "UIColor.white.withAlphaComponent(0.72).cgColor" in TIMELINE
-    and "UIColor.white.withAlphaComponent(0.94).cgColor" in TIMELINE
-    and "? [strong, midStrong, soft, clear]" in TIMELINE
-    and ": [clear, soft, midStrong, strong]" in TIMELINE
-    and "gradientMask.locations = [0, 0.34, 0.74, 1]" in TIMELINE
-    and "feather: 0" in TIMELINE
-    and "min(136, max(48, reservedInset + feather))" in TIMELINE
-    and "let topOverlap = max(" in TIMELINE
-    and "let bottomOverlap = max(" in TIMELINE
+    and "topEdgeBlur.isHidden = true" in TIMELINE
+    and "bottomEdgeBlur.isHidden = true" in TIMELINE
+    and "topEdgeBlur.alpha = 0" in TIMELINE
+    and "bottomEdgeBlur.alpha = 0" in TIMELINE
+    and "host.addSubview(topEdgeBlur)" not in TIMELINE
+    and "host.addSubview(bottomEdgeBlur)" not in TIMELINE
+    and "let topOverlap = max(" not in TIMELINE
+    and "let bottomOverlap = max(" not in TIMELINE
     and "NativeChatFrostedEdgeMaterial" not in TIMELINE
     and "CADisplayLink" not in TIMELINE,
-    "the chat must use one transparent native blur layer per viewport edge "
-    "with a WeChat-style strong top mask and soft feather into complete "
-    "clarity, no opaque tint and no "
-    "continuously-driven animation",
+    "chat timeline edges must stay fully transparent with no mask view, "
+    "blur layer or continuously-driven animation",
 )
 require(
-    "private var topEdgeBlurShown = false" in TIMELINE
-    and "private var bottomEdgeBlurShown = false" in TIMELINE
-    and "let topTarget = min(1, topOverlap / 14)" in TIMELINE
-    and "let bottomTarget = min(1, bottomOverlap / 18)" in TIMELINE
-    and "view.alpha = target" in TIMELINE
-    and "view.alpha = 0" in TIMELINE
-    and "private func applyEdgeBlur(" in TIMELINE
+    "func attachEdgeBlur(" in TIMELINE
+    and "topEdgeBlur.isHidden = true" in TIMELINE
+    and "bottomEdgeBlur.isHidden = true" in TIMELINE
+    and "topEdgeBlur.alpha = 0" in TIMELINE
+    and "bottomEdgeBlur.alpha = 0" in TIMELINE
+    and "host.addSubview(topEdgeBlur)" not in TIMELINE
+    and "host.addSubview(bottomEdgeBlur)" not in TIMELINE
+    and "host.bringSubviewToFront(topEdgeBlur)" not in TIMELINE
+    and "host.bringSubviewToFront(bottomEdgeBlur)" not in TIMELINE
+    and "let topTarget" not in TIMELINE
+    and "let bottomTarget" not in TIMELINE
     and "updateEdgeBlurVisibility(scrollView, active: active)" in TIMELINE
     and "updateEdgeFade" not in TIMELINE,
-    "the WeChat-style top and bottom masks must persist while history sits "
-    "behind the navigation chrome and composer",
+    "chat top and bottom must remain fully transparent with no mask layer",
 )
 require(
     "private let edgeFeather = CAGradientLayer()" not in TIMELINE

@@ -578,63 +578,12 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
         func attachEdgeBlur(host: UIView,
                             scroll: UIScrollView,
                             dark: Bool) {
-            topEdgeBlur.apply(dark: dark)
-            bottomEdgeBlur.apply(dark: dark)
-            if topEdgeBlur.superview !== host {
-                topEdgeBlur.removeFromSuperview()
-                host.addSubview(topEdgeBlur)
-                topEdgeBlur.translatesAutoresizingMaskIntoConstraints = false
-                let topHeight = topEdgeBlur.heightAnchor.constraint(
-                    equalToConstant: edgeBlurHeight(
-                        parent.reservedTopInset,
-                        feather: 0
-                    )
-                )
-                NSLayoutConstraint.activate([
-                    topEdgeBlur.leadingAnchor.constraint(
-                        equalTo: host.leadingAnchor
-                    ),
-                    topEdgeBlur.trailingAnchor.constraint(
-                        equalTo: host.trailingAnchor
-                    ),
-                    topEdgeBlur.topAnchor.constraint(
-                        equalTo: host.topAnchor
-                    ),
-                    topHeight
-                ])
-                topEdgeBlurHeight = topHeight
-                topEdgeBlur.alpha = 0
-            }
-            if bottomEdgeBlur.superview !== host {
-                bottomEdgeBlur.removeFromSuperview()
-                host.addSubview(bottomEdgeBlur)
-                bottomEdgeBlur.translatesAutoresizingMaskIntoConstraints = false
-                let bottomHeight = bottomEdgeBlur.heightAnchor.constraint(
-                    equalToConstant: edgeBlurHeight(
-                        parent.reservedBottomInset,
-                        feather: 0
-                    )
-                )
-                NSLayoutConstraint.activate([
-                    bottomEdgeBlur.leadingAnchor.constraint(equalTo: host.leadingAnchor),
-                    bottomEdgeBlur.trailingAnchor.constraint(equalTo: host.trailingAnchor),
-                    bottomEdgeBlur.bottomAnchor.constraint(equalTo: host.bottomAnchor),
-                    bottomHeight
-                ])
-                bottomEdgeBlurHeight = bottomHeight
-                bottomEdgeBlur.alpha = 0
-            }
-            topEdgeBlurHeight?.constant = edgeBlurHeight(
-                parent.reservedTopInset,
-                feather: 0
-            )
-            bottomEdgeBlurHeight?.constant = edgeBlurHeight(
-                parent.reservedBottomInset,
-                feather: 0
-            )
-            host.bringSubviewToFront(topEdgeBlur)
-            host.bringSubviewToFront(bottomEdgeBlur)
-            updateEdgeBlurVisibility(scroll)
+            // Chat content must meet the top and bottom chrome with no mask,
+            // tint or full-width blur layer.
+            topEdgeBlur.isHidden = true
+            bottomEdgeBlur.isHidden = true
+            topEdgeBlur.alpha = 0
+            bottomEdgeBlur.alpha = 0
         }
 
         private func edgeBlurHeight(_ reservedInset: CGFloat,
@@ -644,33 +593,10 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
 
         private func updateEdgeBlurVisibility(_ scroll: UIScrollView,
                                               active: Bool? = nil) {
-            let bottomOverlap = max(
-                0,
-                scroll.contentSize.height
-                    + scroll.adjustedContentInset.bottom
-                    - scroll.bounds.height
-                    - scroll.contentOffset.y
-            )
-            let topOverlap = max(
-                0,
-                scroll.contentOffset.y
-                    + scroll.adjustedContentInset.top
-            )
-            // WeChat keeps the top mask while history remains behind the
-            // navigation chrome and the bottom mask while newer messages
-            // remain behind the composer. Both fade only at the real ends.
-            let topTarget = min(1, topOverlap / 14)
-            let bottomTarget = min(1, bottomOverlap / 18)
-            applyEdgeBlur(
-                topEdgeBlur,
-                target: topTarget,
-                shown: &topEdgeBlurShown
-            )
-            applyEdgeBlur(
-                bottomEdgeBlur,
-                target: bottomTarget,
-                shown: &bottomEdgeBlurShown
-            )
+            topEdgeBlur.isHidden = true
+            bottomEdgeBlur.isHidden = true
+            topEdgeBlur.alpha = 0
+            bottomEdgeBlur.alpha = 0
         }
 
         private func applyEdgeBlur(

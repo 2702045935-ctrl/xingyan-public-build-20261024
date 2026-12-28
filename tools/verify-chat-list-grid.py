@@ -46,7 +46,7 @@ require(
     and "let numericWidth = ceil(12 + CGFloat(digits) * 5.5)" in NATIVE
     and "UnreadBadgeText.value(configuration.unread)" not in NATIVE
     and 'unreadLabel.text = "●"' not in NATIVE
-    and "tileContainer.layer.borderWidth = 0" in NATIVE
+    and "tileContainer.layer.borderWidth = 0.5" in NATIVE
     and "onlineDot.backgroundColor = .systemGreen" in NATIVE
     and "moodLabel.backgroundColor = .clear" in NATIVE
     and "unreadLabel.backgroundColor = .clear" in NATIVE

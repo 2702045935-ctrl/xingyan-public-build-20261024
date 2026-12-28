@@ -1161,8 +1161,61 @@ private final class PaddingLabel: UILabel {
     }
 }
 
+private final class NativeGroupSphereOverlayView: UIView {
+    private let depth = CAGradientLayer()
+    private let highlight = CAGradientLayer()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        clipsToBounds = true
+        layer.cornerCurve = .continuous
+        depth.type = .axial
+        depth.startPoint = CGPoint(x: 0.08, y: 0.04)
+        depth.endPoint = CGPoint(x: 0.92, y: 0.96)
+        layer.addSublayer(depth)
+        highlight.type = .radial
+        highlight.startPoint = CGPoint(x: 0.31, y: 0.24)
+        highlight.endPoint = CGPoint(x: 1.02, y: 1.02)
+        highlight.locations = [0, 0.28, 0.62, 1]
+        layer.addSublayer(highlight)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        depth.frame = bounds
+        highlight.frame = bounds
+        layer.cornerRadius = min(bounds.width, bounds.height) / 2
+    }
+
+    func setDark(_ dark: Bool) {
+        depth.colors = [
+            UIColor.white.withAlphaComponent(0.11).cgColor,
+            UIColor.clear.cgColor,
+            UIColor.black.withAlphaComponent(0.15).cgColor
+        ]
+        highlight.colors = [
+            UIColor.white.withAlphaComponent(dark ? 0.22 : 0.30).cgColor,
+            UIColor.white.withAlphaComponent(0.075).cgColor,
+            UIColor.clear.cgColor,
+            UIColor.black.withAlphaComponent(dark ? 0.24 : 0.17).cgColor
+        ]
+        layer.borderWidth = 0.7
+        layer.borderColor = (
+            dark
+                ? UIColor.white.withAlphaComponent(0.28)
+                : UIColor.white.withAlphaComponent(0.46)
+        ).cgColor
+    }
+}
+
 final class NativeChatAvatarView: UIView {
     private let tileContainer = UIView()
+    private let sphereOverlay = NativeGroupSphereOverlayView()
     private let tileViews = (0..<GroupMosaicGeometry.previewMemberLimit).map {
         _ in UIImageView()
     }
@@ -1199,9 +1252,11 @@ final class NativeChatAvatarView: UIView {
         tileContainer.layer.cornerRadius = 25
         tileContainer.layer.cornerCurve = .continuous
         tileContainer.backgroundColor = UIColor.secondarySystemFill
-        tileContainer.layer.borderWidth = 0
-        layer.shadowOpacity = 0
-        layer.shadowRadius = 0
+        tileContainer.layer.borderWidth = 0.5
+        layer.shadowColor = UIColor.black.cgColor
+        layer.shadowOpacity = 0.13
+        layer.shadowRadius = 1.8
+        layer.shadowOffset = CGSize(width: 0, height: 0.9)
         musicRing.fillColor = UIColor.clear.cgColor
         musicRing.strokeColor = UIColor(hex: 0x25D366).cgColor
         musicRing.lineWidth = 2
@@ -1209,6 +1264,7 @@ final class NativeChatAvatarView: UIView {
         musicRing.isHidden = true
         layer.addSublayer(musicRing)
         addSubview(tileContainer)
+        addSubview(sphereOverlay)
         tileViews.forEach {
             $0.contentMode = .scaleAspectFill
             $0.clipsToBounds = true
@@ -1259,6 +1315,8 @@ final class NativeChatAvatarView: UIView {
         super.layoutSubviews()
         tileContainer.frame = bounds
         tileContainer.layer.cornerRadius = min(bounds.width, bounds.height) / 2
+        sphereOverlay.frame = bounds
+        sphereOverlay.isHidden = false
         fallbackIcon.frame = bounds.insetBy(dx: bounds.width * 0.27,
                                             dy: bounds.height * 0.27)
         let avatarSide = min(bounds.width, bounds.height)
@@ -1281,7 +1339,7 @@ final class NativeChatAvatarView: UIView {
                 count: count,
                 avatarSide: avatarSide
             )
-            imageView.layer.borderWidth = 0
+            imageView.layer.borderWidth = 0.5
         }
         layoutOverflow(count: count, frames: frames, avatarSide: avatarSide)
         moodLabel.frame = CGRect(x: bounds.width - 16, y: bounds.height - 16, width: 17, height: 17)
@@ -1327,6 +1385,7 @@ final class NativeChatAvatarView: UIView {
             systemName: group ? "person.3.fill" : "person.fill"
         )
         isGroupAvatar = group
+        sphereOverlay.isHidden = false
         memberCount = group ? max(1, totalGroupMembers) : 1
         let shown = group
             ? Array(paths.prefix(GroupMosaicGeometry.previewMemberLimit))
@@ -1398,6 +1457,12 @@ final class NativeChatAvatarView: UIView {
 
     private func applyAvatarTheme() {
         let dark = traitCollection.userInterfaceStyle == .dark
+        sphereOverlay.setDark(dark)
+        tileContainer.layer.borderWidth = 0.5
+        tileContainer.layer.borderColor = (
+            dark ? UIColor.white.withAlphaComponent(0.10)
+                 : UIColor.white.withAlphaComponent(0.42)
+        ).cgColor
         let placeholder = dark
             ? UIColor(hex: 0x3B4A54)
             : UIColor(hex: 0xD1D7DB)
@@ -1405,15 +1470,17 @@ final class NativeChatAvatarView: UIView {
             ? UIColor(hex: 0xAEBAC1)
             : UIColor.white
         tileContainer.backgroundColor = placeholder
-        tileContainer.layer.borderWidth = 0
-        tileContainer.layer.borderColor = UIColor.clear.cgColor
         fallbackIcon.tintColor = placeholderInk
         onlineDot.layer.borderColor = (dark ? UIColor.black : UIColor.white).cgColor
-        overflowLabel.backgroundColor = placeholder
-        let tileBorder = UIColor.clear
+        overflowLabel.backgroundColor = dark
+            ? UIColor(hex: 0x292D32)
+            : UIColor(hex: 0xE9E9EC)
+        let tileBorder = dark
+            ? UIColor(hex: 0x222528)
+            : UIColor(hex: 0xE8E8EC)
         tileViews.forEach {
             $0.backgroundColor = placeholder
-            $0.layer.borderWidth = 0
+            $0.layer.borderWidth = 0.5
             $0.layer.borderColor = tileBorder.cgColor
         }
         overflowLabel.textColor = placeholderInk

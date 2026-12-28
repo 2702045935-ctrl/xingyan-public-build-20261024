@@ -1075,6 +1075,13 @@ struct ChatRow: View, Equatable {
                        group: chat.type == "group" || (chat.memberCount ?? 0) > 2,
                        fallbackName: displayTitle,
                        level: chat.qqLevel ?? 0)
+                    .overlay {
+                        AvatarSphereFinish(
+                            shape: AnyShape(Circle()),
+                            intensity: 1
+                        )
+                        .allowsHitTesting(false)
+                    }
             }
             }
 

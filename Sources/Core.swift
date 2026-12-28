@@ -2356,8 +2356,15 @@ struct GroupAvatarMosaic: View {
             }
         }
         .frame(width: size, height: size)
-        .background(Color.dyn(0xD1D7DB, 0x3B4A54))
+        .background(Color.dyn(0xE8E8EC, 0x222528))
         .clipShape(shape)
+        .overlay {
+            AvatarSphereFinish(
+                shape: shape,
+                intensity: sphereIntensity
+            )
+        }
+        .drawingGroup(opaque: false, colorMode: .nonLinear)
         .task(id: memberIds) {
             await refreshMembers()
         }
