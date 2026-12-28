@@ -698,7 +698,7 @@ private var funcs: [(String, String, Color, String)] {
                                      }
                                      activeContactLetter = letter
                                  },
-                                 showsSearch: true,
+                                 showsSearch: false,
                                  onStar: starUsers.isEmpty ? nil : {
                                      activeContactLetter = nil
                                      proxy.scrollTo(

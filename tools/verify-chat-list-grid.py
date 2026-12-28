@@ -89,12 +89,16 @@ require(
 require(
     "NativeChatRowMetrics.font(\n            17," in NATIVE
     and "NativeChatRowMetrics.font(14," in NATIVE
-    and "static let titlePreviewSpacing: CGFloat = 5" in NATIVE
+    and "static let titlePreviewSpacing: CGFloat = 4" in NATIVE
+    and "configuration.showsOfficialMark\n                ? .semibold\n                : .medium"
+    in NATIVE
+    and "weight: .medium,\n            textStyle: .footnote" in NATIVE
+    and "private let groupCountLabel = UILabel()" in NATIVE
     and "static func baselineConstants(" in NATIVE
     and "let top = max(0, (rowHeight - stackHeight) * 0.5)" in NATIVE
     and "titleBaselineConstraint?.constant = baselines.title" in NATIVE
     and "previewBaselineConstraint?.constant = baselines.preview" in NATIVE
-    and "max(72, (72 + (combinedScale - 1) * 34).rounded())" in NATIVE
+    and "max(74, (74 + (combinedScale - 1) * 34).rounded())" in NATIVE
     and "titleLabel.firstBaselineAnchor.constraint(" in NATIVE
     and "previewLabel.firstBaselineAnchor.constraint(" in NATIVE
     and "constant: NativeChatRowMetrics.titleBaseline" in NATIVE
@@ -106,7 +110,7 @@ require(
     and "previewLabel.clipsToBounds = true" in NATIVE
     and "private let avatarGap: CGFloat = 12" in NATIVE
     and "UILayoutGuide()" not in NATIVE,
-    "conversation rows must match WeChat's 72pt rhythm with fixed text baselines",
+    "conversation rows must match QQ's 74pt rhythm with fixed text baselines",
 )
 require(
     "private let mutedBell = UIImageView()" in NATIVE

@@ -456,6 +456,9 @@ struct UnreadAggregateSheet: View {
             groupPreviewTotal: mosaic
                 ? max(chat.memberIds?.count ?? 0, chat.memberCount ?? 0)
                 : 1,
+            groupMemberCount: isGroup
+                ? max(chat.memberIds?.count ?? 0, chat.memberCount ?? 0)
+                : 0,
             avatarIsGroup: mosaic,
             showsGroupSenderPrefix: showsGroupSenderPrefix,
             showOnline: (!isGroup && peer?.online == true)

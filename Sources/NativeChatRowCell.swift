@@ -13,7 +13,7 @@ private func inlineAvatarData(_ path: String) -> Data? {
 }
 
 /// One conversation-row optical grid shared by every row. At the default
-/// settings the type scale is 17 / 14 / 12pt inside a 72pt row with a 48pt
+/// settings the type scale is 17 / 14 / 12pt inside a 74pt row with a 48pt
 /// avatar, and app font size, Care Mode and Dynamic Type all feed the exact
 /// same scaling path.
 enum NativeChatRowMetrics {
@@ -33,11 +33,11 @@ enum NativeChatRowMetrics {
     static let dividerLeading: CGFloat = 76
     static let timeRailWidth: CGFloat = 52
     static let timeBaselineLift: CGFloat = 0
-    static let titlePreviewSpacing: CGFloat = 5
+    static let titlePreviewSpacing: CGFloat = 4
     static let titleFontSize: CGFloat = 17
     static let previewFontSize: CGFloat = 14
     static let timeFontSize: CGFloat = 12
-    static let baseRowHeight: CGFloat = 72
+    static let baseRowHeight: CGFloat = 74
     static let rowVerticalPadding: CGFloat = 15
     static let dynamicTypeCap: CGFloat = 1.35
 
@@ -72,11 +72,11 @@ enum NativeChatRowMetrics {
     }
 
     static var timeFont: UIFont {
-        font(timeFontSize, weight: .regular, textStyle: .footnote)
+        font(timeFontSize, weight: .medium, textStyle: .footnote)
     }
 
     static var rowHeight: CGFloat {
-        max(72, (72 + (combinedScale - 1) * 34).rounded())
+        max(74, (74 + (combinedScale - 1) * 34).rounded())
     }
 
     static var dynamicScale: CGFloat {
@@ -217,6 +217,7 @@ struct NativeChatRowConfiguration {
     var avatarPaths: [String]
     var groupMemberIds: [String]
     var groupPreviewTotal: Int
+    var groupMemberCount: Int = 0
     var avatarIsGroup: Bool
     var showsGroupSenderPrefix: Bool = false
     var showOnline: Bool
@@ -320,6 +321,7 @@ final class NativeChatRowCell: UITableViewCell {
     private let foreground = UIView()
     private let avatarView = NativeChatAvatarView()
     private let titleLabel = UILabel()
+    private let groupCountLabel = UILabel()
     private let officialBadge = NativeOfficialBadgeView()
     private let memberLabel = PaddingLabel(insets: UIEdgeInsets(top: 1, left: 4, bottom: 1, right: 4))
     private let titleRow = UIStackView()
@@ -397,6 +399,7 @@ final class NativeChatRowCell: UITableViewCell {
         configuration = nil
         titleLabel.text = nil
         titleLabel.attributedText = nil
+        groupCountLabel.text = nil
         previewLabel.attributedText = nil
         previewStickerToken = UUID()
         previewStickerView.stopAnimating()
@@ -409,6 +412,7 @@ final class NativeChatRowCell: UITableViewCell {
         timeLabel.text = nil
         memberLabel.text = nil
         unreadLabel.text = nil
+        groupCountLabel.isHidden = true
         memberLabel.isHidden = true
         unreadLabel.isHidden = true
         unreadFill.isHidden = true
@@ -438,11 +442,23 @@ final class NativeChatRowCell: UITableViewCell {
         contentView.isOpaque = true
         titleLabel.text = configuration.title
         titleLabel.textColor = configuration.titleColor
+        groupCountLabel.text = configuration.groupMemberCount > 0
+            ? "(\(configuration.groupMemberCount))"
+            : nil
+        groupCountLabel.isHidden = configuration.groupMemberCount <= 0
+        groupCountLabel.font = NativeChatRowMetrics.font(
+            12.5,
+            weight: .regular,
+            textStyle: .footnote
+        )
+        groupCountLabel.textColor = configuration.titleColor.withAlphaComponent(
+            configuration.isLight ? 0.48 : 0.58
+        )
         titleLabel.font = NativeChatRowMetrics.font(
             17,
             weight: configuration.showsOfficialMark
                 ? .semibold
-                : (configuration.isLight ? .medium : .regular),
+                : .medium,
             textStyle: .headline
         )
         titleLabel.allowsDefaultTighteningForTruncation = configuration.isLight
@@ -482,7 +498,7 @@ final class NativeChatRowCell: UITableViewCell {
         }
         timeLabel.font = NativeChatRowMetrics.font(
             12,
-            weight: .regular,
+            weight: .medium,
             textStyle: .footnote
         )
         timeMinWidthConstraint?.constant = NativeChatRowMetrics.timeRailWidth
@@ -818,6 +834,7 @@ final class NativeChatRowCell: UITableViewCell {
         titleRow.alignment = .center
         titleRow.spacing = 5
         titleRow.addArrangedSubview(titleLabel)
+        titleRow.addArrangedSubview(groupCountLabel)
         titleRow.addArrangedSubview(officialBadge)
         titleRow.addArrangedSubview(memberLabel)
 
@@ -837,6 +854,7 @@ final class NativeChatRowCell: UITableViewCell {
             avatarView,
             titleRow,
             titleLabel,
+            groupCountLabel,
             mutedBell,
             officialBadge,
             memberLabel,
@@ -1002,6 +1020,10 @@ final class NativeChatRowCell: UITableViewCell {
         titleLabel.numberOfLines = 1
         titleLabel.allowsDefaultTighteningForTruncation = false
         titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        groupCountLabel.setContentCompressionResistancePriority(
+            .required,
+            for: .horizontal
+        )
         mutedBell.image = UIImage(
             systemName: "bell.slash.fill",
             withConfiguration: UIImage.SymbolConfiguration(
@@ -1070,6 +1092,7 @@ final class NativeChatRowCell: UITableViewCell {
     private func configureAccessibility(_ configuration: NativeChatRowConfiguration) {
         let signature = [
             configuration.title,
+            String(configuration.groupMemberCount),
             configuration.preview,
             configuration.mentionPrefix,
             configuration.time,
@@ -1089,6 +1112,11 @@ final class NativeChatRowCell: UITableViewCell {
             : ""
         accessibilityLabel = [
             configuration.title,
+            configuration.groupMemberCount > 0
+                ? localized("\(configuration.groupMemberCount) 位成员",
+                            "\(configuration.groupMemberCount) members",
+                            "\(configuration.groupMemberCount) участников")
+                : "",
             unread,
             configuration.time,
             configuration.mentionPrefix + configuration.preview

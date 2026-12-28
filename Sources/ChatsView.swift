@@ -507,6 +507,20 @@ struct ChatRow: View, Equatable {
                 .lineLimit(1)
                 .truncationMode(.tail)
 
+            if isGroupAvatar {
+                let count = max(chat.memberCount ?? 0, chat.memberIds?.count ?? 0)
+                if count > 0 {
+                    Text("(\(count))")
+                        .font(systemTextFont(12.5,
+                                             .regular,
+                                             relativeTo: .footnote))
+                        .foregroundStyle(
+                            ChatListVisual.ink.opacity(chatsIsDark ? 0.58 : 0.48)
+                        )
+                        .lineLimit(1)
+                }
+            }
+
             MemberBadge(tier: chat.memberTier,
                         short: chat.memberShort,
                         color: chat.memberColor,
@@ -520,7 +534,7 @@ struct ChatRow: View, Equatable {
                 .truncationMode(.tail)
         } meta: {
             Text(TimeFmt.listConversation(chat.listTimestamp))
-                .font(pfStyled(size: 12, weight: .regular))
+                .font(pfStyled(size: 12, weight: .medium))
                 .foregroundStyle(ChatListVisual.timeInk)
                 .lineLimit(1)
                 .minimumScaleFactor(0.86)
@@ -3489,6 +3503,9 @@ struct ChatsView: View {
             groupPreviewTotal: mosaic
                 ? max(chat.memberIds?.count ?? 0, chat.memberCount ?? 0)
                 : 1,
+            groupMemberCount: isGroup
+                ? max(chat.memberIds?.count ?? 0, chat.memberCount ?? 0)
+                : 0,
             avatarIsGroup: mosaic,
             showsGroupSenderPrefix: showsGroupSenderPrefix,
             showOnline: !isGroup && peer?.online == true || groupHasOnline,

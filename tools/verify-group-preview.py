@@ -52,8 +52,11 @@ require(
     "conversation rows must pass nine preview members and render overflow",
 )
 require(
-    "groupMemberCount" not in NATIVE
-    and "groupMemberCount" not in CHATS
+    "var groupMemberCount: Int = 0" in NATIVE
+    and "private let groupCountLabel = UILabel()" in NATIVE
+    and "groupCountLabel.text = configuration.groupMemberCount > 0" in NATIVE
+    and "groupMemberCount: isGroup" in CHATS
+    and 'Text("(\\(count))")' in CHATS
     and 'Text("(\\(liveGroupMemberCount))")' not in DETAIL
     and "private func groupMemberCountCopy(_ count: Int) -> String" in DETAIL
     and 'return "\\(count) 位成员"' in DETAIL
@@ -66,8 +69,8 @@ require(
     and ".monospacedDigit()" in DETAIL
     and 'Text("（\\(groupCount)）")' not in DETAIL
     and ".accessibilityLabel(displayTitle)" in DETAIL,
-    "group headers use a two-line hierarchy with the group name above a "
-    "monospaced member-count subtitle",
+    "group rows show the QQ-style member count beside the group name while "
+    "the chat header keeps its two-line hierarchy",
 )
 require(
     "private func wechatSmallGroupTitle(" in CHATS

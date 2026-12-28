@@ -220,14 +220,15 @@ require(
     and "? Color.white" in VIEW
     and ".fill(ContactVisual.indexFill)" in VIEW
     and ".frame(height: 24)" in VIEW
-    and "showsSearch: true" in VIEW
+    and "showsSearch: false" in VIEW
     and "onStar: starUsers.isEmpty ? nil :" in VIEW
     and "indexActionButton(" in INDEX
     and "onStar" in INDEX
     and "onHighlight: { letter in\n                                     guard !ContactStressFixture.isActive else {" in VIEW
     and "activeContactLetter = letter" in VIEW,
     "the picked alphabet letter must turn its matching section pill solid "
-    "and the native rail must expose search and starred-contact shortcuts",
+    "and the native rail must keep the starred-contact shortcut without a "
+    "second search glyph below the plus menu",
 )
 require(
     "withSystemAnimation(.easeOut(duration: 0.12))" not in VIEW
