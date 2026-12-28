@@ -13,9 +13,15 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "adaptiveTopGlyphShadow" in DETAIL
-    and "? OfficialAccountVisual.glow : adaptiveTopGlyphShadow" in DETAIL,
-    "top-bar glyphs need an adaptive contrast edge",
+    "adaptiveTopGlyphShadow" not in DETAIL
+    and "adaptiveTopOutline" not in DETAIL
+    and "titleOutline: nil" in DETAIL
+    and "private var wallpaperTopContrastUsesLightInk: Bool?" in DETAIL
+    and "private var topBarUsesLightInk: Bool {\n"
+        "        wallpaperTopContrastUsesLightInk ?? (scheme == .dark)\n"
+        "    }" in DETAIL,
+    "top-bar text and glyphs must use sampled wallpaper contrast without "
+    "outlining, stroking or shadow compensation",
 )
 require(
     "private struct NativeChatFrostedEdgeMaterial" not in DETAIL
@@ -37,9 +43,4 @@ require(
     and "ChatMaterialGrainOverlay" not in DETAIL,
     "the message scroll edge must retain one shared system frost implementation",
 )
-require(
-    "titleOutline: adaptiveTopOutline.opacity(0.55)" in DETAIL,
-    "selection-mode title must retain a readable outline",
-)
-
 print("chat-top-contrast: passed")

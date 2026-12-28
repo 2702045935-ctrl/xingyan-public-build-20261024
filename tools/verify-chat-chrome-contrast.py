@@ -31,7 +31,9 @@ require(
     and "messagesChatAvatar" in CHAT
     and "foregroundStyle(adaptiveTopAccent)" in CHAT
     and "Image(systemName: \"ellipsis\")" in CHAT
-    and "adaptiveTopGlyphShadow" in CHAT
+    and "adaptiveTopGlyphShadow" not in CHAT
+    and "adaptiveTopOutline" not in CHAT
+    and ".shadow(color: adaptiveTopGlyphShadow" not in CHAT
     and "ChatTopGlassBackdrop" not in CHAT
     and "ChatImmersiveEdgeMask" not in CHAT
     and "ChatMaterialGrainOverlay()" not in CHAT,
@@ -70,10 +72,20 @@ require(
 require(
     "private var wallpaperAppearanceScheme: ColorScheme?" in CHAT
     and "return Self.prefersLightInk(for: luminance) ? .dark : .light" in CHAT
-    and "private var composerUsesLightInk: Bool {\n        scheme == .dark\n    }" in CHAT
-    and "private var topBarUsesLightInk: Bool {\n        scheme == .dark\n    }" in CHAT,
-    "one sampled wallpaper appearance must drive the whole chat chrome so "
-    "the top rail, bubbles, system ink and composer never split themes",
+    and "private var wallpaperContrastUsesLightInk: Bool?" in CHAT
+    and "private var wallpaperTopContrastUsesLightInk: Bool?" in CHAT
+    and "private var wallpaperBottomContrastUsesLightInk: Bool?" in CHAT
+    and "private var senderNameUsesLightInk: Bool {\n"
+        "        wallpaperContrastUsesLightInk ?? (scheme == .dark)\n"
+        "    }" in CHAT
+    and "private var composerUsesLightInk: Bool {\n"
+        "        wallpaperBottomContrastUsesLightInk ?? (scheme == .dark)\n"
+        "    }" in CHAT
+    and "private var topBarUsesLightInk: Bool {\n"
+        "        wallpaperTopContrastUsesLightInk ?? (scheme == .dark)\n"
+        "    }" in CHAT,
+    "wallpaper luminance must drive sender, top and composer ink "
+    "independently so every wallpaper region keeps system contrast",
 )
 require(
     "private var messagesChatHeader: some View" in CHAT

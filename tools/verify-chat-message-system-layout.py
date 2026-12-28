@@ -99,13 +99,15 @@ require(
     and "nameLabel.numberOfLines = 1" in BUBBLE
     and "nameLabel.lineBreakMode = .byTruncatingTail" in BUBBLE
     and "ceil(ChatFeedMetrics.senderFont.lineHeight) + 3" in BUBBLE
-    and "nameLabel.layer.shadowOpacity = clearGlass" in BUBBLE
+    and "nameLabel.layer.shadowColor = nil" in BUBBLE
+    and "nameLabel.layer.shadowOpacity = 0" in BUBBLE
+    and "nameLabel.layer.shadowRadius = 0" in BUBBLE
     and "avatarView.isAccessibilityElement = !model.senderName.isEmpty" in BUBBLE
     and "avatarView.accessibilityLabel = model.senderName" in BUBBLE
     and "onAvatarTap: { [self] id in\n                openAvatar(id)"
     in CHAT,
-    "group messages must show one refined single-line sender label at each "
-    "run start while keeping the full name available from the avatar",
+    "group sender labels must use solid semantic contrast without any text "
+    "outline or shadow while keeping the full name available from the avatar",
 )
 require(
     CHAT.count("NativeMediaGlassSurface") <= 14

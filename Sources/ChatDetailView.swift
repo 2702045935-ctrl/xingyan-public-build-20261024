@@ -3197,7 +3197,6 @@ struct ChatDetailView: View {
             .buttonStyle(ChatHeaderButtonStyle(ink: adaptiveTopInk))
             .accessibilityLabel(displayTitle)
         }
-        .shadow(color: adaptiveTopGlyphShadow, radius: 0.9, x: 0, y: 0.35)
         .frame(maxWidth: .infinity)
         .frame(
             minHeight: ChatChromeMetrics.messagesHeaderMinHeight,
@@ -3211,11 +3210,11 @@ struct ChatDetailView: View {
 
     private var chatTopNavigation: AnyView {
         if selectMode {
-            return AnyView(
-                NavBar(title: navTitleShown, back: nil,
-                       titleColor: adaptiveTopInk,
-                       titleOutline: adaptiveTopOutline.opacity(0.55),
-                       backColor: adaptiveTopInk,
+                    return AnyView(
+                        NavBar(title: navTitleShown, back: nil,
+                               titleColor: adaptiveTopInk,
+                               titleOutline: nil,
+                               backColor: adaptiveTopInk,
                        titleView: chatNavigationTitle,
                        leftExtra: nil,
                        backGlass: false,
@@ -3250,9 +3249,6 @@ struct ChatDetailView: View {
                         .foregroundStyle(chat.showsOfficialMark
                                          ? AnyShapeStyle(OfficialAccountVisual.name)
                                          : AnyShapeStyle(adaptiveTopInk))
-                        .shadow(color: chat.showsOfficialMark
-                                ? OfficialAccountVisual.glow : adaptiveTopGlyphShadow,
-                                radius: chat.showsOfficialMark ? 3 : 0.9)
                         .lineLimit(1)
                 }
                 if !chatNavigationStatus.isEmpty {
@@ -3463,8 +3459,65 @@ struct ChatDetailView: View {
         return nil
     }
 
+    private var contrastWallpaperPath: String {
+        normalizedChatBackground(backgroundPath)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var currentWallpaperLuminance: Double? {
+        let path = contrastWallpaperPath
+        guard !path.isEmpty else { return nil }
+        if backgroundLuminancePath == path, let sampled = backgroundLuminance {
+            return sampled
+        }
+        return ChatWallpaperMemoryCache.shared.luminance(for: path)
+    }
+
+    /// Resolve ink from what is actually drawn over the wallpaper. Blur
+    /// effects are already dark/light canvases; original wallpapers use their
+    /// sampled luminance instead of the app's color scheme.
+    private var wallpaperContrastUsesLightInk: Bool? {
+        let path = contrastWallpaperPath
+        guard !path.isEmpty else { return nil }
+        if path == "solid:white" || path == "solid:black" {
+            return scheme == .dark
+        }
+        switch resolvedBackgroundEffect {
+        case .blackBlur:
+            return true
+        case .whiteBlur:
+            return false
+        case .auto, .original:
+            break
+        }
+        guard let luminance = currentWallpaperLuminance else { return nil }
+        return Self.prefersLightInk(for: luminance)
+    }
+
+    private var wallpaperTopContrastUsesLightInk: Bool? {
+        let path = contrastWallpaperPath
+        guard !path.isEmpty else { return nil }
+        if resolvedBackgroundEffect == .original,
+           backgroundLuminancePath == path,
+           let luminance = backgroundTopLuminance {
+            return Self.prefersLightInk(for: luminance)
+        }
+        return wallpaperContrastUsesLightInk
+    }
+
+    private var wallpaperBottomContrastUsesLightInk: Bool? {
+        let path = contrastWallpaperPath
+        guard !path.isEmpty else { return nil }
+        if resolvedBackgroundEffect == .original,
+           backgroundLuminancePath == path,
+           let luminance = backgroundBottomLuminance {
+            return Self.prefersLightInk(for: luminance)
+        }
+        return wallpaperContrastUsesLightInk
+    }
+
     private var senderNameUsesLightInk: Bool {
-        scheme == .dark
+        wallpaperContrastUsesLightInk ?? (scheme == .dark)
     }
 
     private var adaptiveSystemInk: Color {
@@ -3474,11 +3527,11 @@ struct ChatDetailView: View {
     }
 
     private var composerUsesLightInk: Bool {
-        scheme == .dark
+        wallpaperBottomContrastUsesLightInk ?? (scheme == .dark)
     }
 
     private var topBarUsesLightInk: Bool {
-        scheme == .dark
+        wallpaperTopContrastUsesLightInk ?? (scheme == .dark)
     }
 
     private static func prefersLightInk(for luminance: Double) -> Bool {
@@ -3493,18 +3546,6 @@ struct ChatDetailView: View {
         topBarUsesLightInk
             ? Color(hex: 0x0A84FF)
             : Color(hex: 0x007AFF)
-    }
-
-    private var adaptiveTopOutline: Color {
-        topBarUsesLightInk
-            ? Color.black.opacity(0.82)
-            : Color.white.opacity(0.86)
-    }
-
-    private var adaptiveTopGlyphShadow: Color {
-        topBarUsesLightInk
-            ? Color.black.opacity(0.52)
-            : Color.white.opacity(0.62)
     }
 
     private var adaptiveSystemSecondaryInk: Color {
@@ -7552,7 +7593,7 @@ struct ChatDetailView: View {
                     )
                 }
             case .auto, .original:
-                Color.clear
+                wallpaperReadabilityVeil
             }
         }
         .ignoresSafeArea()
@@ -7565,24 +7606,33 @@ struct ChatDetailView: View {
     private var wallpaperReadabilityVeil: some View {
         let dark = scheme == .dark
         let luminance = backgroundLuminance ?? (dark ? 0.18 : 0.78)
-        let darkVeil = dark
-            ? (luminance > 0.72 ? 0.12 : 0.035)
-            : 0.0
-        let lightVeil = dark
-            ? 0.0
-            : (luminance < 0.30 ? 0.055 : 0.0)
+        let original = resolvedBackgroundEffect == .original
+            && !contrastWallpaperPath.isEmpty
+        let lightInk = wallpaperContrastUsesLightInk ?? dark
+        let midpoint = max(
+            0,
+            1 - min(1, abs(luminance - 0.18) / 0.22)
+        )
+        let darkVeil = original
+            ? (lightInk ? 0.055 + 0.085 * midpoint : 0)
+            : (dark ? (luminance > 0.72 ? 0.12 : 0.035) : 0)
+        let lightVeil = original
+            ? (lightInk ? 0 : 0.045 + 0.075 * midpoint)
+            : (dark ? 0 : (luminance < 0.30 ? 0.055 : 0))
         return ZStack {
             Color.black.opacity(darkVeil)
             Color.white.opacity(lightVeil)
-            LinearGradient(
-                colors: [
-                    Color.black.opacity(dark ? 0.055 : 0),
-                    Color.clear,
-                    Color.black.opacity(dark ? 0.065 : 0)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
+            if !original {
+                LinearGradient(
+                    colors: [
+                        Color.black.opacity(dark ? 0.055 : 0),
+                        Color.clear,
+                        Color.black.opacity(dark ? 0.065 : 0)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            }
         }
     }
 
