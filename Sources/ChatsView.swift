@@ -13,22 +13,22 @@ func normalizedConversationLine(_ input: String, limit: Int = 96) -> String {
 
 private enum ChatListVisual {
     static var rowHeight: CGFloat { NativeChatRowMetrics.rowHeight }
-    static let rowLeading = NativeChatRowMetrics.rowLeading
+    static let rowLeading: CGFloat = 16
     static let headerLeading: CGFloat = 12
-    static let trailing = NativeChatRowMetrics.rowTrailing
-    static let minimumTimeWidth = NativeChatRowMetrics.timeRailWidth
-    static let avatarSize = NativeChatRowMetrics.avatarSize
-    static let avatarGap = NativeChatRowMetrics.avatarGap
-    static let dividerLeading = NativeChatRowMetrics.dividerLeading
-    static let previewFontSize = NativeChatRowMetrics.previewFontSize
+    static let trailing: CGFloat = 16
+    static let minimumTimeWidth: CGFloat = 52
+    static let avatarSize: CGFloat = 50
+    static let avatarGap: CGFloat = 12
+    static let dividerLeading: CGFloat = 78
+    static let previewFontSize: CGFloat = 15
 
-    static let ink = Color(uiColor: .label)
-    static let iconInk = Color(uiColor: .secondaryLabel)
-    static let utilityIconInk = Color(uiColor: .secondaryLabel)
-    static let previewInk = Color(uiColor: .secondaryLabel)
-    static let conversationPreviewInk = Color(uiColor: .secondaryLabel)
-    static let previewAccentInk = Color(uiColor: .systemBlue)
-    static let timeInk = Color(uiColor: .secondaryLabel)
+    static let ink = Color.dyn(0x000000, 0xF2F2F4)
+    static let iconInk = Color.dyn(0x3C3C43, 0xAEAEB2)
+    static let utilityIconInk = Color.dyn(0x8E8E93, 0x8E8E93)
+    static let previewInk = Color.dyn(0x8E8E93, 0x9C9CA1)
+    static let conversationPreviewInk = Color.dyn(0x8E8E93, 0x9C9CA1)
+    static let previewAccentInk = Color.dyn(0xFA5151, 0xFA5151)
+    static let timeInk = Color.dyn(0xC7C7CC, 0x4D4D50)
     static let rule = Color(UIColor { trait in
         trait.userInterfaceStyle == .dark
             ? UIColor(hex: 0x202022)
@@ -40,20 +40,8 @@ private enum ChatListVisual {
     static let selectedChipInk = Color.dyn(0xFFFFFF, 0xFFFFFF)
 }
 
-/// One system-blue unread mark shared by every conversation-list surface.
-private struct ConversationUnreadDot: View {
-    var body: some View {
-        Circle()
-            .fill(Color(uiColor: .systemBlue))
-            .frame(
-                width: NativeChatRowMetrics.unreadDotSize,
-                height: NativeChatRowMetrics.unreadDotSize
-            )
-    }
-}
-
 /// SwiftUI conversation rows share the native row's optical grid:
-/// one 45pt avatar column, one identity column, and a 52pt right metadata
+/// one 50pt avatar column, one identity column, and a 52pt right metadata
 /// rail whose first baseline is locked to the conversation title.
 private struct ChatListTextColumn<Title: View, Subtitle: View, Meta: View>: View {
     let title: Title
@@ -81,12 +69,7 @@ private struct ChatListTextColumn<Title: View, Subtitle: View, Meta: View>: View
             }
             subtitle
         }
-        .padding(.top, NativeChatRowMetrics.titleTopInset)
-        .frame(
-            maxWidth: .infinity,
-            maxHeight: .infinity,
-            alignment: .topLeading
-        )
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -509,12 +492,9 @@ struct ChatRow: View, Equatable {
                 avatar
             }
         }
-        .overlay(alignment: .leading) {
+        .overlay(alignment: .topTrailing) {
             unreadAvatarBadge
-                .offset(
-                    x: NativeChatRowMetrics.unreadDotLeading
-                        - NativeChatRowMetrics.rowLeading
-                )
+                .offset(x: 2, y: -2)
                 .allowsHitTesting(false)
         }
     }
@@ -522,11 +502,7 @@ struct ChatRow: View, Equatable {
     private var textColumn: some View {
         ChatListTextColumn {
             Text(displayTitle)
-                .font(systemTextFont(
-                    NativeChatRowMetrics.titleFontSize,
-                    chat.unreadCount > 0 ? .semibold : .regular,
-                    relativeTo: .headline
-                ))
+                .font(systemTextFont(17, .medium, relativeTo: .headline))
                 .foregroundStyle(ChatListVisual.ink)
                 .lineLimit(1)
                 .truncationMode(.tail)
@@ -553,20 +529,12 @@ struct ChatRow: View, Equatable {
                 .fixedSize()
         } subtitle: {
             mentionPreview
-                .font(systemTextFont(
-                    NativeChatRowMetrics.previewFontSize,
-                    chat.unreadCount > 0 ? .medium : .regular,
-                    relativeTo: .body
-                ))
-                .lineLimit(2)
+                .font(systemTextFont(14, .regular, relativeTo: .body))
+                .lineLimit(1)
                 .truncationMode(.tail)
         } meta: {
             Text(TimeFmt.listConversation(chat.listTimestamp))
-                .font(systemTextFont(
-                    NativeChatRowMetrics.timeFontSize,
-                    .regular,
-                    relativeTo: .footnote
-                ))
+                .font(pfStyled(size: 12, weight: .medium))
                 .foregroundStyle(ChatListVisual.timeInk)
                 .lineLimit(1)
                 .minimumScaleFactor(0.86)
@@ -1082,9 +1050,26 @@ struct ChatRow: View, Equatable {
 
     @ViewBuilder
     private var unreadAvatarBadge: some View {
-        if chat.unreadCount > 0 || chat.flagged == true {
-            ConversationUnreadDot()
-                .accessibilityLabel(Tr("未读消息"))
+        if chat.flagged == true, chat.bot != "qqnews" {
+            Image(systemName: "bell.fill")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(ChatListVisual.utilityIconInk)
+                .frame(width: 16, height: 16)
+                .accessibilityLabel(Tr("标为未读"))
+        } else if chat.unreadCount > 0 {
+            let unreadText = String(max(0, chat.unreadCount))
+            Text(unreadText)
+                .font(pfStyled(
+                    size: unreadText.count >= 4 ? 8.5 : 9.5,
+                    weight: .bold
+                ))
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.72)
+                .padding(.horizontal, chat.unreadCount > 9 ? 5 : 0)
+                .frame(minWidth: 18, minHeight: 18)
+                .background(Capsule().fill(ChatNotificationVisual.gradient))
+                .overlay(Capsule().stroke(ChatListVisual.badgeRing, lineWidth: 1.25))
         }
     }
 
@@ -1906,10 +1891,19 @@ struct ChatsView: View {
 
     @ViewBuilder
     private func digestUnreadBadge(_ count: Int) -> some View {
-        if count > 0 {
-            ConversationUnreadDot()
-                .accessibilityLabel(Tr("未读消息"))
-        }
+        let overflow = UnreadBadgeText.isOverflow(count)
+        let badgeWidth: CGFloat = count > 99 ? 28 : (count > 9 ? 23 : 18)
+        Text(UnreadBadgeText.value(count))
+            .font(systemTextFont(overflow ? 9 : 10,
+                                 .semibold,
+                                 relativeTo: .caption2))
+            .tracking(overflow ? -0.75 : 0)
+            .foregroundStyle(.white)
+            .lineLimit(1)
+            .minimumScaleFactor(0.9)
+            .frame(minWidth: badgeWidth, minHeight: 18)
+            .background(Capsule().fill(ChatNotificationVisual.gradient))
+            .overlay(Capsule().stroke(ChatListVisual.badgeRing, lineWidth: 1.25))
     }
 
     private var navTitle: String {
@@ -2712,17 +2706,20 @@ struct ChatsView: View {
                                 .semibold,
                                 relativeTo: .headline
                             ))
-                            .foregroundStyle(ChatListVisual.ink)
+                            .foregroundStyle(
+                                chatsIsDark ? Color(hex: 0xFAFAFC) : ChatListVisual.ink
+                            )
+                            .shadow(
+                                color: chatsIsDark ? Color.black.opacity(0.22) : Color.clear,
+                                radius: 0.45,
+                                y: 0.5
+                            )
                             .lineLimit(1)
                     } subtitle: {
                         Text(officialRowSubtitle)
-                            .font(systemTextFont(
-                                15,
-                                .regular,
-                                relativeTo: .body
-                            ))
+                            .font(systemTextFont(14, .regular, relativeTo: .body))
                             .foregroundStyle(ChatListVisual.conversationPreviewInk)
-                            .lineLimit(2)
+                            .lineLimit(1)
                     } meta: {
                         chatListMetaSlot {
                             Text(officialRowTime("official"))
@@ -2737,7 +2734,7 @@ struct ChatsView: View {
                 .overlay(alignment: .bottom) {
                     Rectangle()
                         .fill(chatsRule)
-                        .frame(height: NativeChatRowMetrics.dividerHeight)
+                        .frame(height: 0.5)
                         .padding(.leading, ChatListVisual.dividerLeading)
                 }
             }
@@ -2803,13 +2800,10 @@ struct ChatsView: View {
                 .frame(width: ChatListVisual.avatarSize,
                        height: ChatListVisual.avatarSize)
                 .shadow(color: Color.black.opacity(0.14), radius: 3, y: 1.5)
-                .overlay(alignment: .leading) {
+                .overlay(alignment: .topTrailing) {
                     if officialAccounts.digestUnread > 0 {
                         digestUnreadBadge(officialAccounts.digestUnread)
-                            .offset(
-                                x: NativeChatRowMetrics.unreadDotLeading
-                                    - NativeChatRowMetrics.rowLeading
-                            )
+                            .offset(x: 2, y: -2)
                             .allowsHitTesting(false)
                     }
                 }
@@ -2822,13 +2816,9 @@ struct ChatsView: View {
                 } subtitle: {
                     Text("\(officialAccounts.digestAccounts.count) "
                          + Tr("个订阅号"))
-                        .font(systemTextFont(
-                            ChatListVisual.previewFontSize,
-                            .regular,
-                            relativeTo: .body
-                        ))
+                        .font(systemTextFont(14, .regular, relativeTo: .body))
                         .foregroundStyle(ChatListVisual.conversationPreviewInk)
-                        .lineLimit(2)
+                        .lineLimit(1)
                 } meta: {
                     chatListMetaSlot {
                         Text(officialRowTime("digest"))
@@ -2843,7 +2833,7 @@ struct ChatsView: View {
             .overlay(alignment: .bottom) {
                 Rectangle()
                     .fill(chatsRule)
-                    .frame(height: NativeChatRowMetrics.dividerHeight)
+                    .frame(height: 0.5)
                     .padding(.leading, ChatListVisual.dividerLeading)
             }
         }
@@ -2915,9 +2905,10 @@ struct ChatsView: View {
 
     /// 支付行跟随统一会话行高，不再单独重复缩放字号。
     private var payOfficialConversationRowHeight: CGFloat {
-        let scale = max(1, fontScale)
-        guard scale > 1.001 else { return ChatListVisual.rowHeight }
-        return ceil(ChatListVisual.rowHeight * scale)
+        max(
+            ChatListVisual.rowHeight,
+            ceil(ChatListVisual.rowHeight * max(1, fontScale))
+        )
     }
 
     private var fontScale: CGFloat {
@@ -2982,11 +2973,9 @@ struct ChatsView: View {
                                                  .regular,
                                                  relativeTo: .body))
                             .foregroundStyle(ChatListVisual.conversationPreviewInk)
-                            .lineLimit(2)
+                            .lineLimit(1)
                     }
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, NativeChatRowMetrics.titleTopInset)
-                    .frame(maxHeight: .infinity, alignment: .top)
                     .layoutPriority(1)
                     Spacer(minLength: 8)
                     chatListMetaSlot {
@@ -3001,7 +2990,7 @@ struct ChatsView: View {
                 .overlay(alignment: .bottom) {
                 Rectangle()
                     .fill(chatsRule)
-                    .frame(height: NativeChatRowMetrics.dividerHeight)
+                    .frame(height: 0.5)
                     .padding(.leading, ChatListVisual.dividerLeading)
                 }
             }
@@ -3088,7 +3077,7 @@ struct ChatsView: View {
                                                  .regular,
                                                  relativeTo: .body))
                             .foregroundStyle(ChatListVisual.conversationPreviewInk)
-                            .lineLimit(2)
+                            .lineLimit(1)
                     } meta: {
                         chatListMetaSlot {
                             Text(officialRowTime("weather"))
@@ -3103,7 +3092,7 @@ struct ChatsView: View {
                 .overlay(alignment: .bottom) {
                     Rectangle()
                         .fill(chatsRule)
-                        .frame(height: NativeChatRowMetrics.dividerHeight)
+                        .frame(height: 0.5)
                         .padding(.leading, ChatListVisual.dividerLeading)
                 }
             }
@@ -3545,7 +3534,9 @@ struct ChatsView: View {
     @ViewBuilder
     private func pinnedConversationUnreadDot(_ chat: Chat) -> some View {
         if chat.unreadCount > 0 || chat.flagged == true {
-            ConversationUnreadDot()
+            Circle()
+                .fill(Color(hex: 0x0A84FF))
+                .frame(width: 9, height: 9)
                 .overlay {
                     Circle()
                         .stroke(chatsRowFill, lineWidth: 2)
@@ -3674,12 +3665,14 @@ struct ChatsView: View {
         }
 
         let isDark = chatsIsDark
-        let titleColor: UIColor = .label
-        let previewColor: UIColor = .secondaryLabel
+        let titleColor: UIColor = isDark ? UIColor(hex: 0xFAFAFC) : .label
+        let previewColor = showsMusicPreview
+            ? UIColor(hex: isDark ? 0x42D98B : 0x1F8F5F)
+            : (isDark ? UIColor(hex: 0x9C9CA1) : .secondaryLabel)
         let rowBg = isDark
             ? UIColor(hex: 0x151517)
             : UIColor(C.chatsRowBg)
-        let timeColor: UIColor = .secondaryLabel
+        let timeColor = isDark ? UIColor(hex: 0x4D4D50) : .tertiaryLabel
         return NativeChatRowConfiguration(
             title: displayTitle,
             titleColor: titleColor,
@@ -3701,8 +3694,8 @@ struct ChatsView: View {
             timeColor: timeColor,
             rowBackground: rowBg,
             dividerColor: isDark
-                ? UIColor.separator.withAlphaComponent(0.55)
-                : .clear,
+                ? UIColor(hex: 0x242427)
+                : .separator,
             showsDivider: isDark,
             badgeRing: rowBg,
             chatId: chat.id,

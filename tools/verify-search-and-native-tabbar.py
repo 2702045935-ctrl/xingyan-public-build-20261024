@@ -105,36 +105,25 @@ require(
 )
 require(
     "private let unreadDot = UIView()" in ROW
-    and "unreadDot.backgroundColor = .systemBlue" in ROW
+    and "unreadDot.backgroundColor = UIColor(hex: 0x0A84FF)" in ROW
     and "unreadLabel.isHidden = true" in ROW
     and "unreadFill.isHidden = true" in ROW
-    and "previewTrailingReserve = 0" in ROW
-    and "static let unreadDotLeading: CGFloat = 7.5" in ROW
-    and "static let unreadDotSize: CGFloat = 11" in ROW
-    and "unreadDot.leadingAnchor.constraint(" in ROW
-    and "unreadDot.centerYAnchor.constraint(equalTo: avatarView.centerYAnchor)" in ROW,
-    "iOS 27 unread conversations must use one 11pt blue dot centered to the "
-    "left of the avatar without shortening the preview",
+    and "previewTrailingReserve = hasUnreadDot ? 15 : 0" in ROW,
+    "iOS 27 unread conversations must use one blue dot under the time rail",
 )
 require(
-    "let timeColor: UIColor = .secondaryLabel" in CHATS
-    and "let previewColor: UIColor = .secondaryLabel" in CHATS,
-    "conversation previews and timestamps must use the native iOS secondary "
-    "label tone in both appearances",
+    "isDark ? UIColor(hex: 0x4D4D50) : .tertiaryLabel" in CHATS,
+    "dark conversation timestamps must use the softer secondary tone",
 )
 require(
-    ".foregroundStyle(ChatListVisual.ink)" in CHATS
-    and "Color.black.opacity(0.22)" not in CHATS,
-    "official conversation names must share the same clean system label ink "
-    "without a text shadow",
+    ".font(systemTextFont(\n                                17,\n                                .semibold," in CHATS
+    and "chatsIsDark ? Color(hex: 0xFAFAFC) : ChatListVisual.ink" in CHATS
+    and "Color.black.opacity(0.22)" in CHATS,
+    "official conversation names must share the dark optical treatment",
 )
 require(
-    "let emphasized = configuration.unread > 0" in ROW
-    and "titleLabel.font = resolvedTitleFont" in ROW
-    and "? NativeChatRowMetrics.titleEmphasisFont" in ROW
-    and ": NativeChatRowMetrics.titleFont" in ROW,
-    "native conversation names must use regular weight for read rows and "
-    "semibold weight for unread rows",
+    "titleLabel.font = NativeChatRowMetrics.titleEmphasisFont" in ROW,
+    "native conversation names must use one iMessage semibold title weight",
 )
 require(
     "Color(hex: 0x2BCB8B)" in (ROOT / "Sources" / "OfficialMark.swift").read_text(encoding="utf-8")

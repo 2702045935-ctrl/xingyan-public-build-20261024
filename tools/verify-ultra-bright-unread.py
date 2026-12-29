@@ -33,12 +33,9 @@ require(
     "native conversation badges must use the bright three-stop gradient",
 )
 require(
-    "private struct ConversationUnreadDot" in CHATS
-    and "Color(uiColor: .systemBlue)" in CHATS
-    and CHATS.count("ChatNotificationVisual.gradient") >= 1
+    CHATS.count("ChatNotificationVisual.gradient") >= 2
     and "background(Capsule().fill(C.red))" not in CHATS,
-    "conversation rows must use the authentic iMessage system-blue dot while "
-    "remaining numeric filter badges keep the high-brightness notification red",
+    "conversation and header unread badges must not fall back to dark red",
 )
 require(
     "ChatNotificationVisual.uiTop" in TAB
