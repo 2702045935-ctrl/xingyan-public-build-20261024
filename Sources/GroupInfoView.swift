@@ -3148,7 +3148,7 @@ struct GroupAddMembersView: View {
 
     private var selectedUsers: [User] {
         guard !picked.isEmpty else { return [] }
-        app.contacts.filter { picked.contains($0.id) }
+        return app.contacts.filter { picked.contains($0.id) }
     }
 
     private var inviteInfo: GroupInviteCardInfo {
