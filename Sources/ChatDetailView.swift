@@ -4069,6 +4069,10 @@ struct ChatDetailView: View {
             VStack(spacing: 0) {
                 chatTopNavigation
             }
+            .background {
+                NativeUltraThinFrostedSurface(showsEdge: false)
+                    .ignoresSafeArea(edges: .top)
+            }
             if isGroup && !selectMode && !groupAnnouncement.isEmpty
                 && dismissedAnnouncementSignature != groupAnnouncementSignature {
                 HStack(spacing: 2) {

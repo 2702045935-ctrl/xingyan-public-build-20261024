@@ -1194,16 +1194,20 @@ struct NativeTabBar: UIViewRepresentable {
 
         if #available(iOS 26.0, *) {
             // Keep the system-drawn Liquid Glass pill, but clear UIKit's
-            // full-width bar background so content passing underneath is
-            // visible through the glass, like App Store.
+            // flat full-width bar fill. The safe-area strip below the dock
+            // uses the system's thinnest material with only a trace tint so
+            // content still reads through it like App Store glass.
             let compactBar = bar as? CompactDotTabBar
             if compactBar?.installedTransparentGlassAppearance != true {
                 let appearance = UITabBarAppearance()
                 appearance.configureWithTransparentBackground()
+                appearance.backgroundEffect = UIBlurEffect(
+                    style: .systemUltraThinMaterial
+                )
                 appearance.backgroundColor = UIColor { traits in
                     traits.userInterfaceStyle == .dark
-                        ? UIColor(hex: 0x151517).withAlphaComponent(0.28)
-                        : .clear
+                        ? UIColor(hex: 0x151517).withAlphaComponent(0.045)
+                        : UIColor.white.withAlphaComponent(0.025)
                 }
                 bar.standardAppearance = appearance
                 bar.scrollEdgeAppearance = appearance

@@ -164,11 +164,13 @@ require(
     and "ChatHeaderGlassGroup" not in CHAT
     and "ChatEmojiPanelMaterial(shape: AnyShape(shape))" in CHAT
     and "ChatPanelNativeGlassMaterial()" in CHAT
+    and "NativeUltraThinFrostedSurface(showsEdge: false)" in CHAT
+    and ".ignoresSafeArea(edges: .top)" in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" in CHAT
     and "ChatImmersiveEdgeMask" not in CHAT
     and "ChatTopGlassBackdrop" not in CHAT,
-    "the chat page must keep the transparent Messages header and input "
-    "capsule without any top or bottom page mask",
+    "the chat page must keep one ultra-thin frosted header covering the "
+    "time region and one matching input material without thick masks",
 )
 
 print("native-top-masks: passed")

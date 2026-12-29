@@ -33,7 +33,10 @@ require(
     and ".fill(.ultraThinMaterial)" in NATIVE
     and "let tintOpacity: Double = scheme == .dark ? 0.28 : 0.08" in NATIVE
     and "surface.opacity(tintOpacity)" in NATIVE
-    and "UIColor(hex: 0x151517).withAlphaComponent(0.28)" in NATIVE
+    and "UIBlurEffect(\n                    style: .systemUltraThinMaterial\n                )"
+    in NATIVE
+    and "UIColor(hex: 0x151517).withAlphaComponent(0.045)" in NATIVE
+    and "UIColor.white.withAlphaComponent(0.025)" in NATIVE
     and "appearance.backgroundColor = UIColor { traits in" in NATIVE
     and "Color.black.opacity(0.06)" not in NATIVE
     and "if reduceTransparency {\n                surface" in NATIVE
@@ -67,13 +70,15 @@ require(
     "if #available(iOS 26.0, *) {\n            // Keep the system-drawn Liquid Glass pill"
     in appearance_block
     and "appearance.configureWithTransparentBackground()" in ios26_block
+    and "appearance.backgroundEffect = UIBlurEffect(" in ios26_block
+    and "style: .systemUltraThinMaterial" in ios26_block
     and "bar.standardAppearance = appearance" in ios26_block
     and "bar.scrollEdgeAppearance = appearance" in ios26_block
     and "bar.backgroundColor = .clear" in ios26_block
     and "bar.isOpaque = false" in ios26_block
     and "bar.isTranslucent = true" in ios26_block,
-    "iOS 26 must keep the system-drawn Liquid Glass pill while clearing "
-    "UIKit's full-width bar background so scrolling content shows through",
+    "iOS 26 must keep the system-drawn Liquid Glass pill while giving the "
+    "bottom strip an almost-clear native ultra-thin material",
 )
 require(
     "private enum NativeTabGlyph" in NATIVE

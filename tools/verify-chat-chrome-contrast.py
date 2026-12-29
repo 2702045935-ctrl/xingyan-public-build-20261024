@@ -58,16 +58,20 @@ require(
     and "if panel != .none && !(panel == .emoji && emojiPanelExpanded)"
     not in CHAT,
     "the Messages-style input dock and standalone plus control must float "
-    "on matching wallpaper-aware clear native glass surfaces",
+    "on matching wallpaper-aware ultra-thin frosted surfaces",
 )
 require(
     "private var chatTopNavigation: AnyView" in CHAT
     and "return AnyView(messagesChatHeader)" in CHAT
     and "ChatTheme.usesClearGlass ? .light : scheme" in CHAT
+    and ".background {\n"
+        "                NativeUltraThinFrostedSurface(showsEdge: false)\n"
+        "                    .ignoresSafeArea(edges: .top)\n"
+        "            }" in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" in CHAT
     and "ChatFrostedEdgeMask(edge: .bottom" not in CHAT,
-    "the chat page must route to the native Messages-style header with no "
-    "full-width edge mask",
+    "the chat page must route to the Messages-style header and its single "
+    "ultra-thin frosted layer must cover the status-bar time region",
 )
 require(
     "private var wallpaperAppearanceScheme: ColorScheme?" in CHAT
@@ -102,9 +106,10 @@ require(
     "? Color.white.opacity(0.88)\n            : Color(hex: 0x343A3E)" in CHAT
     and "NativeMediaGlassSurface(" in CHAT
     and "struct ChatEmojiPanelMaterial" in PANELS
-    and "clear: true" in PANELS
+    and "NativeUltraThinFrostedSurface(" in PANELS
     and "composerUtilityInk.opacity(0.78)" in CHAT,
-    "composer controls must use contrast-selected ink on one clear native glass bar",
+    "composer controls must use contrast-selected ink on one ultra-thin "
+    "frosted native bar",
 )
 header = CHAT.split("private var messagesChatHeader: some View", 1)[1].split(
     "private var chatTopNavigation: AnyView", 1
