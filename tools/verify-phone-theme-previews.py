@@ -35,7 +35,6 @@ require(
     ".frame(width: 184, height: 304)" in WALLPAPER
     and "wallpaperArtwork(\n"
         "                path: path,\n"
-        "                effect: effect,\n"
         "                dark: appearance == .dark\n"
         "            )" in WALLPAPER
     and ".environment(\\.colorScheme, appearance)" in WALLPAPER
