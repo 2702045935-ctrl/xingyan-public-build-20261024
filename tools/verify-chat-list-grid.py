@@ -67,12 +67,12 @@ avatar_badge = CHATS[
     CHATS.index("private var avatar: some View", CHATS.index("private var unreadAvatarBadge"))
 ]
 require(
-    "let unreadText = String(max(0, chat.unreadCount))" in avatar_badge
-    and "Text(unreadText)" in avatar_badge
-    and "Capsule().fill(ChatNotificationVisual.gradient)" in avatar_badge
-    and "Circle()\n                    .fill(ChatListVisual.utilityIconInk)" not in avatar_badge
+    "ConversationUnreadDot()" in avatar_badge
+    and "chat.unreadCount > 0 || chat.flagged == true" in avatar_badge
+    and "Capsule().fill(ChatNotificationVisual.gradient)" not in avatar_badge
     and "UnreadBadgeText.value(chat.unreadCount)" not in avatar_badge,
-    "avatar unread indicators must always show the numeric count instead of a dot",
+    "SwiftUI conversation rows must use the same iMessage system-blue unread "
+    "dot instead of a numeric red badge",
 )
 pay_row = CHATS[
     CHATS.index("private var payOfficialConversationRow"):
@@ -156,8 +156,9 @@ require(
     and "spacing: NativeChatRowMetrics.titlePreviewSpacing" in CHATS
     and CHATS.count("ChatListTextColumn {") >= 4
     and "digestUnreadBadge(officialAccounts.digestUnread)" in CHATS
-    and ".offset(x: 2, y: -2)" in CHATS
-    and ".minimumScaleFactor(0.86)" in CHATS,
+    and "private struct ConversationUnreadDot" in CHATS
+    and "Color(uiColor: .systemBlue)" in CHATS
+    and ".offset(x: 2, y: -2)" not in CHATS,
     "native and SwiftUI rows must share one top-locked title, preview and "
     "time-baseline grid without hiding row metadata",
 )

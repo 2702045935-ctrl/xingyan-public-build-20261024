@@ -40,6 +40,18 @@ private enum ChatListVisual {
     static let selectedChipInk = Color.dyn(0xFFFFFF, 0xFFFFFF)
 }
 
+/// One system-blue unread mark shared by every conversation-list surface.
+private struct ConversationUnreadDot: View {
+    var body: some View {
+        Circle()
+            .fill(Color(uiColor: .systemBlue))
+            .frame(
+                width: NativeChatRowMetrics.unreadDotSize,
+                height: NativeChatRowMetrics.unreadDotSize
+            )
+    }
+}
+
 /// SwiftUI conversation rows share the native row's optical grid:
 /// one 45pt avatar column, one identity column, and a 52pt right metadata
 /// rail whose first baseline is locked to the conversation title.
@@ -497,9 +509,12 @@ struct ChatRow: View, Equatable {
                 avatar
             }
         }
-        .overlay(alignment: .topTrailing) {
+        .overlay(alignment: .leading) {
             unreadAvatarBadge
-                .offset(x: 2, y: -2)
+                .offset(
+                    x: NativeChatRowMetrics.unreadDotLeading
+                        - NativeChatRowMetrics.rowLeading
+                )
                 .allowsHitTesting(false)
         }
     }
@@ -1067,26 +1082,9 @@ struct ChatRow: View, Equatable {
 
     @ViewBuilder
     private var unreadAvatarBadge: some View {
-        if chat.flagged == true, chat.bot != "qqnews" {
-            Image(systemName: "bell.fill")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(ChatListVisual.utilityIconInk)
-                .frame(width: 16, height: 16)
-                .accessibilityLabel(Tr("标为未读"))
-        } else if chat.unreadCount > 0 {
-            let unreadText = String(max(0, chat.unreadCount))
-            Text(unreadText)
-                .font(pfStyled(
-                    size: unreadText.count >= 4 ? 8.5 : 9.5,
-                    weight: .bold
-                ))
-                .foregroundStyle(.white)
-                .lineLimit(1)
-                .minimumScaleFactor(0.72)
-                .padding(.horizontal, chat.unreadCount > 9 ? 5 : 0)
-                .frame(minWidth: 18, minHeight: 18)
-                .background(Capsule().fill(ChatNotificationVisual.gradient))
-                .overlay(Capsule().stroke(ChatListVisual.badgeRing, lineWidth: 1.25))
+        if chat.unreadCount > 0 || chat.flagged == true {
+            ConversationUnreadDot()
+                .accessibilityLabel(Tr("未读消息"))
         }
     }
 
@@ -1908,19 +1906,10 @@ struct ChatsView: View {
 
     @ViewBuilder
     private func digestUnreadBadge(_ count: Int) -> some View {
-        let overflow = UnreadBadgeText.isOverflow(count)
-        let badgeWidth: CGFloat = count > 99 ? 28 : (count > 9 ? 23 : 18)
-        Text(UnreadBadgeText.value(count))
-            .font(systemTextFont(overflow ? 9 : 10,
-                                 .semibold,
-                                 relativeTo: .caption2))
-            .tracking(overflow ? -0.75 : 0)
-            .foregroundStyle(.white)
-            .lineLimit(1)
-            .minimumScaleFactor(0.9)
-            .frame(minWidth: badgeWidth, minHeight: 18)
-            .background(Capsule().fill(ChatNotificationVisual.gradient))
-            .overlay(Capsule().stroke(ChatListVisual.badgeRing, lineWidth: 1.25))
+        if count > 0 {
+            ConversationUnreadDot()
+                .accessibilityLabel(Tr("未读消息"))
+        }
     }
 
     private var navTitle: String {
@@ -2814,10 +2803,13 @@ struct ChatsView: View {
                 .frame(width: ChatListVisual.avatarSize,
                        height: ChatListVisual.avatarSize)
                 .shadow(color: Color.black.opacity(0.14), radius: 3, y: 1.5)
-                .overlay(alignment: .topTrailing) {
+                .overlay(alignment: .leading) {
                     if officialAccounts.digestUnread > 0 {
                         digestUnreadBadge(officialAccounts.digestUnread)
-                            .offset(x: 2, y: -2)
+                            .offset(
+                                x: NativeChatRowMetrics.unreadDotLeading
+                                    - NativeChatRowMetrics.rowLeading
+                            )
                             .allowsHitTesting(false)
                     }
                 }
@@ -3553,9 +3545,7 @@ struct ChatsView: View {
     @ViewBuilder
     private func pinnedConversationUnreadDot(_ chat: Chat) -> some View {
         if chat.unreadCount > 0 || chat.flagged == true {
-            Circle()
-                .fill(Color(uiColor: .systemBlue))
-                .frame(width: 9, height: 9)
+            ConversationUnreadDot()
                 .overlay {
                     Circle()
                         .stroke(chatsRowFill, lineWidth: 2)
