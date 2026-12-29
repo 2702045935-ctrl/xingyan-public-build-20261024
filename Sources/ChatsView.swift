@@ -2187,12 +2187,13 @@ struct ChatsView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .frame(height: chatsSearchH)
             .background {
-                Capsule()
-                    .fill(chatsSearchFill)
-                    .overlay {
-                        Capsule()
-                            .stroke(chatsSearchBorder, lineWidth: 0.5)
-                    }
+                NativeMediaGlassSurface(
+                    shape: AnyShape(Capsule(style: .continuous)),
+                    interactive: false,
+                    showsEdge: true,
+                    clear: false,
+                    tint: chatsIsDark ? chatsSearchFill : nil
+                )
             }
             .contentShape(Rectangle())
         }
@@ -2212,6 +2213,15 @@ struct ChatsView: View {
         }
         .ignoresSafeArea(edges: .top)
         .allowsHitTesting(false)
+    }
+
+    private var chatsPageBackground: some View {
+        VStack(spacing: 0) {
+            chatsTopFill
+            Color.clear
+                .frame(height: L.safeBottom)
+        }
+        .ignoresSafeArea()
     }
 
     private var pullDots: some View {
@@ -4043,7 +4053,7 @@ struct ChatsView: View {
 
             }
 
-            .background(chatsTopFill.ignoresSafeArea())
+            .background(chatsPageBackground)
             .fullScreenCover(isPresented: $showSearch) {
                 SearchPage(onOpenChat: { c in
                     pushChatRoute(c)

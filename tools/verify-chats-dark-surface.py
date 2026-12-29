@@ -30,7 +30,9 @@ require(
     and "NativeChatList(\n                    items: entries" in CHATS
     and "Color(uiColor: .secondarySystemBackground)" in CHATS
     and ".background(chatsTopFill.ignoresSafeArea(edges: .horizontal))" in CHATS
-    and ".background(chatsTopFill.ignoresSafeArea())" in CHATS
+    and "private var chatsPageBackground: some View" in CHATS
+    and "Color.clear\n                .frame(height: L.safeBottom)" in CHATS
+    and ".background(chatsPageBackground)" in CHATS
     and "private var chatsRowFill: Color" in CHATS
     and "Color(uiColor: .secondarySystemBackground)" in CHATS
     and "chatsIsDark\n            ? Color(hex: 0x151517)" in CHATS
@@ -76,8 +78,10 @@ require(
     and "chatsIsDark\n            ? Color.white.opacity(0.12)\n            : Color.black.opacity(0.055)" in CHATS
     and "0x121212" not in CHATS
     and "darkSearchFill" not in CHATS
-    and ".stroke(chatsSearchBorder, lineWidth: 0.5)" in CHATS,
-    "iOS 27 search must be a lighter floating surface above the row canvas",
+    and "NativeMediaGlassSurface(" in CHATS
+    and "shape: AnyShape(Capsule(style: .continuous))" in CHATS
+    and "tint: chatsIsDark ? chatsSearchFill : nil" in CHATS,
+    "iOS 27 conversation search must use the native iMessage glass capsule",
 )
 require(
     '"\\(chatsIsDark)-\\(scheme)-\\(Lang.code)' in CHATS
