@@ -62,11 +62,11 @@ require(
     and "latestRevision[chatId] = nextRevision" in STATE
     and "let incomingRevision = max(0, resolved[index].pinRevision ?? 0)" in STATE
     and "let knownRevision = latestRevision[chatId] ?? -1" in STATE
-    and "if incomingRevision < knownRevision," in STATE
+    and "if incomingRevision <= knownRevision," in STATE
     and "resolved[index].pinned = stable" in STATE
     and "pinRevision" in (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8"),
-    "pin state must use a monotonic server revision so stale shard snapshots "
-    "can never overwrite a newer confirmed pin after an arbitrary time window",
+    "pin state must use a monotonic server revision so stale or same-revision "
+    "conflicting shard snapshots can never overwrite a confirmed pin",
 )
 require(
     "if let operation = pending[chatId] {" in apply_block

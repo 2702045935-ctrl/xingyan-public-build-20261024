@@ -104,7 +104,7 @@ final class PinnedConversationState {
             }
             let incomingRevision = max(0, resolved[index].pinRevision ?? 0)
             let knownRevision = latestRevision[chatId] ?? -1
-            if incomingRevision < knownRevision,
+            if incomingRevision <= knownRevision,
                let stable = latestServerPinned[chatId] {
                 if resolved[index].pinned != stable {
                     resolved[index].pinned = stable
