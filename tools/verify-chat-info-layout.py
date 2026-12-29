@@ -62,8 +62,10 @@ require(
     and "ChatInfoLayout.heroAvatarRadius" in INFO
     and "Image(systemName: \"qrcode\")" in INFO
     and "HStack(spacing: 12)" in INFO
-    and "GroupAvatarMosaic(" in INFO,
-    "group and direct identity headers must share one compact avatar geometry",
+    and "GroupAvatarMosaic(" in INFO
+    and "sphereIntensity: 0" in INFO,
+    "group and direct identity headers must share one compact flat avatar "
+    "geometry without spherical gloss",
 )
 require(
     INFO.count(".padding(.horizontal, ChatInfoLayout.pageInset)") >= 16

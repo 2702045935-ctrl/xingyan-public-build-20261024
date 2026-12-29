@@ -200,16 +200,19 @@ require(
 )
 require(
     "Color(hex: 0xF7F7F6)" in SCENE
-    and "Color(hex: 0xF5F5F4)" in SCENE
-    and "Color(hex: 0xC6C6CB).opacity(0.11)" in SCENE
-    and "Color(hex: 0xAAAAAF).opacity(0.032)" in SCENE
+    and "Color(hex: 0x151517)" in SCENE
+    and "Rectangle()\n"
+        "            .fill(dark ? Color(hex: 0x151517) : Color(hex: 0xF7F7F6))"
+    in SCENE
     and "Color(hex: 0x25D366).opacity(dark ? 0.040 : 0.044)" not in SCENE
     and "ChatPaperFiber" not in SCENE
-    and "Color.white.opacity(dark ? 0.024 : 0.035)" in SCENE
     and "if resolved == .blackBlur {\n                    ChatMaterialGrainOverlay()" in SCENE
-    and "if scheme == .dark {\n                ChatMaterialGrainOverlay()" in SCENE,
-    "light wallpapers must stay clear without paper-fibre, grain or a white "
-    "wash while explicit blur and the approved dark treatment keep their depth",
+    and "if scheme == .dark {\n                ChatMaterialGrainOverlay()" not in SCENE
+    and "LinearGradient(" not in SCENE.split(
+        "private func whatsappScene", 1
+    )[1].split("private func auroraScene", 1)[0],
+    "the default Messages wallpaper must be one clean adaptive system canvas "
+    "with no custom sheen, paper fibre, grain or gradient treatment",
 )
 require(
     "if ChatTheme.usesClearGlass {\n                ChatLiquidGlassBackdrop("

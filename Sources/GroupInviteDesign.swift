@@ -187,7 +187,8 @@ struct GroupInviteIdentityAvatar: View {
                     chatId: info.groupId,
                     memberIds: memberIds,
                     size: size,
-                    radius: radius
+                    radius: radius,
+                    sphereIntensity: 0
                 )
             }
         }

@@ -1040,7 +1040,8 @@ struct GroupInfoView: View {
                             chatId: chat.id,
                             memberIds: chat.memberIds ?? members.map(\.id),
                             size: ChatInfoLayout.heroAvatarSize,
-                            radius: ChatInfoLayout.heroAvatarRadius
+                            radius: ChatInfoLayout.heroAvatarRadius,
+                            sphereIntensity: 0
                         )
                     } else {
                         Avatar(

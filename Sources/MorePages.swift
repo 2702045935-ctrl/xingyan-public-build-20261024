@@ -71,7 +71,8 @@ struct GroupListView: View {
                         chatId: chat.id,
                         memberIds: chat.memberIds ?? [],
                         size: 46,
-                        radius: 13
+                        radius: 13,
+                        sphereIntensity: 0
                     )
                 } else {
                     Avatar(path: avatarPath, size: 46, radius: 13, group: true)

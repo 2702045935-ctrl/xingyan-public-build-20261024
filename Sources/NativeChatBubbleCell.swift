@@ -1022,11 +1022,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         nameLabel.isHidden = model.senderName.isEmpty || !model.showsSenderName
         nameLabel.textColor = adaptiveSecondary
         nameLabel.layer.shadowColor = UIColor.black.cgColor
-        nameLabel.layer.shadowOpacity = clearGlass
-            ? 0.04
-            : (systemLight ? 0.20 : 0.045)
-        nameLabel.layer.shadowRadius = 0.45
-        nameLabel.layer.shadowOffset = CGSize(width: 0, height: 0.5)
+        nameLabel.layer.shadowOpacity = 0
+        nameLabel.layer.shadowRadius = 0
+        nameLabel.layer.shadowOffset = .zero
         nameLabel.layer.masksToBounds = false
 
         avatarView.configure(
@@ -1034,7 +1032,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             chatId: model.senderId,
             memberIds: [],
             group: false,
-            online: model.online,
+            online: false,
             listening: false,
             mood: ""
         )

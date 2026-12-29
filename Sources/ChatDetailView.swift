@@ -14005,8 +14005,6 @@ struct MessageRow: View {
 
     @State private var voiceScrub: Double = -1
 
-    @State private var patPulse = false
-
     private var avatarPath: String {
         if let p = message.senderAvatar, !p.isEmpty { return p }
         return senderAvatarPath
@@ -14101,40 +14099,12 @@ struct MessageRow: View {
     }
 
     private var avatarView: some View {
-
-        let lv = (message.senderId == myId)
-            ? GrowthStore.shared.shownLevel
-            : senderQQLevel
-        return Avatar(path: avatarPath, size: avatarSize,
-                      radius: avatarSize / 2,
-                      fallbackName: senderName,
-                      level: lv)
-            .overlay(alignment: .bottomTrailing) {
-                if senderOnline {
-                    Circle()
-                        .fill(Color(hex: 0x4FD229))
-                        .frame(width: max(9, avatarSize * 0.27),
-                               height: max(9, avatarSize * 0.27))
-                        .overlay {
-                            Circle()
-                                .stroke(Color.dyn(0xFFFFFF, 0x000000), lineWidth: 1.7)
-                        }
-                        .offset(x: 1, y: 1)
-                        .accessibilityHidden(true)
-                }
-            }
-            .scaleEffect(patPulse ? 1.10 : 1)
-            .shadow(color: C.green.opacity(patPulse ? 0.30 : 0),
-                    radius: patPulse ? 9 : 0)
-            .animation(.spring(response: 0.24, dampingFraction: 0.62), value: patPulse)
+        Avatar(path: avatarPath, size: avatarSize,
+               radius: avatarSize / 2,
+               fallbackName: senderName,
+               level: 0)
             .contentShape(Rectangle())
-
             .onTapGesture(count: 2) {
-                patPulse = true
-                Task { @MainActor in
-                    try? await Task.sleep(nanoseconds: 190_000_000)
-                    patPulse = false
-                }
                 onPat?(message.senderId ?? "")
             }
             .onTapGesture { onOpenAvatar?(message.senderId ?? "") }
@@ -14145,20 +14115,14 @@ struct MessageRow: View {
                spacing: ChatFeedMetrics.metadataGap) {
             if !senderName.isEmpty {
 
-                HStack(spacing: 4) {
-                    Text(senderName)
-                        .font(pf(12, .medium))
-                        .foregroundColor(senderNameColor ?? (senderNameUsesLightInk
-                                         ? ChatTheme.groupSenderNameOnDark
-                                         : ChatTheme.groupSenderNameOnLight))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.78)
-                    if senderQQLevel > 0,
-                       GrowthFlags.showInChats == true {
-                        QQLevelBadge(level: senderQQLevel, size: 11, maxIcons: 2).fixedSize()
-                    }
-                }
-                .padding(.leading, 3)
+                Text(senderName)
+                    .font(pf(12, .medium))
+                    .foregroundColor(senderNameColor ?? (senderNameUsesLightInk
+                                     ? ChatTheme.groupSenderNameOnDark
+                                     : ChatTheme.groupSenderNameOnLight))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.78)
+                    .padding(.leading, 3)
             }
             content
 

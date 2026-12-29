@@ -132,21 +132,15 @@ enum ChatWallpaperTone {
 
 struct ChatDefaultWallpaper: View {
     var preset: ChatAppearancePreset? = nil
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        ZStack {
-            ChatThemeBackdrop(preset: preset ?? .whatsapp)
-            if scheme == .dark {
-                ChatMaterialGrainOverlay()
-            }
-        }
-        .ignoresSafeArea()
+        ChatThemeBackdrop(preset: preset ?? .whatsapp)
+            .ignoresSafeArea()
     }
 }
 
-/// 每个聊天主题都有独立场景，不是只把消息底色换成一个纯色。
-/// 所有图形都是静态 SwiftUI 绘制，不启动动画或额外 CADisplayLink。
+/// iMessage-style clean system canvas: no decorative highlights, texture or
+/// non-system treatment behind the message hierarchy.
 struct ChatThemeBackdrop: View {
     let preset: ChatAppearancePreset
     @Environment(\.colorScheme) private var scheme
@@ -160,15 +154,6 @@ struct ChatThemeBackdrop: View {
             ZStack {
                 preset.canvas
                 scene(size: geo.size)
-                LinearGradient(
-                    colors: [
-                        Color.white.opacity(dark ? 0.024 : 0.035),
-                        Color.clear,
-                        dark ? Color.clear : Color.black.opacity(0.015)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
             }
             .frame(width: geo.size.width, height: geo.size.height)
             .clipped()
@@ -180,9 +165,8 @@ struct ChatThemeBackdrop: View {
         whatsappScene(size: size)
     }
 
-    /// 无色液态玻璃场景。聊天页和主题预览共用这一张画布：保持高明度
-    /// 冷白底，但让折射带、玻璃片和边缘高光有足够明暗差，透明气泡才会
-    /// 真正“透”出背后的纹理；全程静态绘制，不启动运行时模糊。
+    /// Reserved for future non-default presets; the live Messages preset uses
+    /// the clean system canvas above.
     private func liquidGlassScene(size: CGSize) -> some View {
         ZStack {
             LinearGradient(
@@ -481,92 +465,9 @@ struct ChatThemeBackdrop: View {
     }
 
     private func whatsappScene(size: CGSize) -> some View {
-        let reach = max(size.width, size.height)
-        return ZStack {
-            if dark {
-                LinearGradient(
-                    colors: [
-                        Color(hex: 0x151517),
-                        Color(hex: 0x151517),
-                        Color(hex: 0x151517)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-
-                RadialGradient(
-                    colors: [
-                        Color.white.opacity(0.048),
-                        Color.white.opacity(0.010),
-                        Color.clear
-                    ],
-                    center: UnitPoint(x: 0.16, y: 0.08),
-                    startRadius: 2,
-                    endRadius: reach * 0.72
-                )
-
-                RadialGradient(
-                    colors: [
-                        Color(hex: 0xAAAAAF).opacity(0.032),
-                        Color.clear
-                    ],
-                    center: UnitPoint(x: 0.92, y: 0.80),
-                    startRadius: 8,
-                    endRadius: reach * 0.68
-                )
-
-                LinearGradient(
-                    colors: [
-                        Color.white.opacity(0.018),
-                        Color.clear,
-                        Color.clear
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            } else {
-                LinearGradient(
-                    colors: [
-                        Color(hex: 0xF8F8F7),
-                        Color(hex: 0xF7F7F6),
-                        Color(hex: 0xF5F5F4)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-
-                RadialGradient(
-                    colors: [
-                        Color.white.opacity(0.62),
-                        Color.white.opacity(0.24),
-                        Color.clear
-                    ],
-                    center: UnitPoint(x: 0.16, y: 0.06),
-                    startRadius: 2,
-                    endRadius: reach * 0.74
-                )
-
-                RadialGradient(
-                    colors: [
-                        Color(hex: 0xC6C6CB).opacity(0.11),
-                        Color.clear
-                    ],
-                    center: UnitPoint(x: 0.92, y: 0.82),
-                    startRadius: 8,
-                    endRadius: reach * 0.68
-                )
-
-                LinearGradient(
-                    colors: [
-                        Color.white.opacity(0.44),
-                        Color.white.opacity(0.08),
-                        Color.clear
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .center
-                )
-            }
-        }
+        Rectangle()
+            .fill(dark ? Color(hex: 0x151517) : Color(hex: 0xF7F7F6))
+            .frame(width: size.width, height: size.height)
     }
 
     private func auroraScene(size: CGSize) -> some View {
