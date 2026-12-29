@@ -190,7 +190,7 @@ require(
     ".ignoresSafeArea(edges: [.horizontal, .bottom])" in MAIN
     and "private var rootTabBarLeadingInset: CGFloat" in MAIN
     and "private var rootTabBarTrailingInset: CGFloat" in MAIN
-    and "XDesign.Layout.dockSideInset" in MAIN
+    and "XDesign.Layout.dockInset(for: L.referenceWidth)" in MAIN
     and "XDesign.Layout.dockSafeAreaGap" in MAIN
     and "rootTabBar\n"
         "                    .padding(.leading, rootTabBarLeadingInset)\n"

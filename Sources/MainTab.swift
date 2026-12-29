@@ -70,14 +70,14 @@ struct MainTabView: View {
 
     private var rootTabBarLeadingInset: CGFloat {
         max(
-            XDesign.Layout.dockSideInset,
+            XDesign.Layout.dockInset(for: L.referenceWidth),
             L.safeLeft + XDesign.Layout.dockSafeAreaGap
         )
     }
 
     private var rootTabBarTrailingInset: CGFloat {
         max(
-            XDesign.Layout.dockSideInset,
+            XDesign.Layout.dockInset(for: L.referenceWidth),
             L.safeRight + XDesign.Layout.dockSafeAreaGap
         )
     }

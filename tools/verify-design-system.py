@@ -55,8 +55,12 @@ require(
     "Orbit cards and section typography must consume the shared tokens",
 )
 require(
-    "static let dockSideInset: CGFloat = 16" in design
-    and "static let dockSafeAreaGap: CGFloat = 10" in design
+    "static let dockCompactInset: CGFloat = 18" in design
+    and "static let dockRegularInset: CGFloat = 22" in design
+    and "static let dockLargeInset: CGFloat = 24" in design
+    and "static let dockWideInset: CGFloat = 26" in design
+    and "static func dockInset(for referenceWidth: CGFloat)" in design
+    and "static let dockSafeAreaGap: CGFloat = 12" in design
     and "static let dockCornerRadius: CGFloat = 25" in design,
     "the floating glass dock must consume shared side, safe-area and radius tokens",
 )
@@ -86,7 +90,7 @@ require(
         "                    )\n"
         "                    .statusBarHidden(false)\n"
         "                    .zIndex(20)" in main
-    and "XDesign.Layout.dockSideInset" in main
+    and "XDesign.Layout.dockInset(for: L.referenceWidth)" in main
     and "XDesign.Layout.dockSafeAreaGap" in main
     and ".ignoresSafeArea(edges: [.horizontal, .bottom])" in main
     and "context.scaleBy(" in tab
