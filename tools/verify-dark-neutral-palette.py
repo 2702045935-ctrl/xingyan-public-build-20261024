@@ -57,7 +57,7 @@ require(
 require(
     'UIConfig.fixedDark("lineColor", 0xE2E2E7, 0x2C2C2E)' in CORE
     and 'UIConfig.fixedDark("navLineColor", 0xD8D8DE, 0x2C2C2E)' in CORE
-    and "static let iconInk = Color.dyn(0x3C3C43, 0xAEAEB2)" in CHATS
+    and "static let iconInk = Color(uiColor: .secondaryLabel)" in CHATS
     and "fill(C.fieldBg)" in CHATS
     and "static let selectedChipFill = Color.dyn(0x17191C, 0x0A84FF)" in CHATS
     and "static let selectedChipInk = Color.dyn(0xFFFFFF, 0xFFFFFF)" in CHATS,
@@ -123,12 +123,11 @@ require(
     in CONTACTS
     and "NativeScrollEdgeElementBridge(" in CONTACTS
     and "AppCanvas.color(appearance: app.appearance, scheme: scheme)" in CHATS
-    and "chatsIsDark ? Color(hex: 0x191A1D) : chatsTopFill" in CHATS
+    and "private var chatsTopFill: Color {\n        Color(uiColor: .systemBackground)" in CHATS
     and "base: chatsChromeFill" in CHATS
     and "active: chatTopScrolled > 0" in CHATS
     and "messagesStyle: true" in CHATS
-    and "private var chatsSearchFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x242428)\n"
-        "            : Color(hex: 0xEEF0F4)"
+    and "private var chatsSearchFill: Color {\n        Color(uiColor: .secondarySystemFill)"
     in CHATS,
     "root tab pages must share the same app canvas without changing the native tab bar",
 )

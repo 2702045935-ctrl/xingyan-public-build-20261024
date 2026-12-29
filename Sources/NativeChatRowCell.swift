@@ -601,7 +601,7 @@ final class NativeChatRowCell: UITableViewCell {
         let reduceMotion = UIAccessibility.isReduceMotionEnabled
         if hasUnreadDot {
             unreadDot.isHidden = false
-            unreadDot.backgroundColor = UIColor(hex: 0x0A84FF)
+            unreadDot.backgroundColor = .systemBlue
             unreadDot.layer.cornerRadius = 4.5
             if !reduceMotion && becameVisible {
                 unreadDot.transform = CGAffineTransform(scaleX: 0.58, y: 0.58)
@@ -990,7 +990,7 @@ final class NativeChatRowCell: UITableViewCell {
         unreadGradient.masksToBounds = true
         unreadDot.isHidden = true
         unreadDot.isUserInteractionEnabled = false
-        unreadDot.backgroundColor = UIColor(hex: 0x0A84FF)
+        unreadDot.backgroundColor = .systemBlue
         unreadDot.layer.cornerRadius = 4.5
         unreadDot.layer.masksToBounds = true
         let previewTrailing = previewLabel.trailingAnchor.constraint(

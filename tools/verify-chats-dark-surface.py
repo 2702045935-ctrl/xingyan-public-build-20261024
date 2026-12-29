@@ -18,7 +18,7 @@ require(
     "AppCanvas.isDark(appearance: app.appearance, scheme: scheme)" in CHATS
     and "private var chatsPageFill: Color {\n        AppCanvas.color(" in CHATS
     and "private var chatsTopFill: Color" in CHATS
-    and "chatsIsDark ? Color(hex: 0x151517) : C.chatsRowBg" in CHATS
+    and "private var chatsTopFill: Color {\n        Color(uiColor: .systemBackground)" in CHATS
     and "private var chatsHeaderBackdrop: some View" in CHATS
     and "chatsHeaderBackdropFill\n"
         "                .frame(height: L.safeTop + chatsHeaderH + chatsSearchH + 16)" in CHATS
@@ -30,18 +30,16 @@ require(
     and ".background(chatsTopFill.ignoresSafeArea(edges: .horizontal))" in CHATS
     and ".background(chatsTopFill.ignoresSafeArea())" in CHATS
     and "private var chatsRowFill: Color" in CHATS
-    and "Color(hex: 0xEEF0F4)" in CHATS
-    and "chatsIsDark\n            ? Color(hex: 0x151517)" in CHATS
-    and "private var chatsRowFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x151517)\n            : C.chatsRowBg" in CHATS
-    and "let rowBg = isDark\n            ? UIColor(hex: 0x151517)\n            : UIColor(C.chatsRowBg)" in CHATS
-    and 'UIConfig.fixedDark("chatsRowBg", 0xFFFFFF, 0x191919)' in CORE
+    and "Color(uiColor: .secondarySystemFill)" in CHATS
+    and "private var chatsRowFill: Color {\n        Color(uiColor: .systemBackground)" in CHATS
+    and "let rowBg = UIColor.systemBackground" in CHATS
     and "AppInfo.isIPhoneAir" not in CHATS,
-    "iOS 27 dark rows must use #151517 under #191A1D chrome while light "
-    "rows use the unified white surface",
+    "iOS 27 messages must use dynamic system backgrounds for white light "
+    "and pure black dark surfaces",
 )
 require(
     "showsDivider: isDark" in CHATS
-    and "dividerColor: isDark\n                ? UIColor(hex: 0x242427)" in CHATS
+    and "dividerColor: .separator" in CHATS
     and "chatsRule ?" not in CHATS
     and ".fill(isDark ? Color.clear : ChatListVisual.rule)" not in CHATS
     and "dividerLeading: CGFloat = 78" in ROW,
@@ -68,14 +66,13 @@ require(
     "reused native rows must clear old text and render on an opaque surface",
 )
 require(
-    "chatsIsDark\n            ? Color(hex: 0x242428)" in CHATS
-    and "Color(hex: 0xEEF0F4)" in CHATS
-    and "chatsIsDark ? Color(hex: 0x8E8E96) : Color(hex: 0x8B8B91)" in CHATS
-    and "chatsIsDark\n            ? Color.white.opacity(0.12)\n            : Color.black.opacity(0.055)" in CHATS
+    "private var chatsSearchFill: Color {\n        Color(uiColor: .secondarySystemFill)" in CHATS
+    and "private var chatsSearchBorder: Color {\n        .clear" in CHATS
+    and "private var chatsSearchInk: Color {\n        Color(uiColor: .secondaryLabel)" in CHATS
     and "0x121212" not in CHATS
     and "darkSearchFill" not in CHATS
     and ".stroke(chatsSearchBorder, lineWidth: 0.5)" in CHATS,
-    "iOS 27 search must be a lighter floating surface above the row canvas",
+    "iOS 27 search must use the native secondarySystemFill capsule",
 )
 require(
     '"\\(chatsIsDark)-\\(scheme)-\\(Lang.code)' in CHATS
@@ -105,20 +102,13 @@ require(
     "the unread empty state must use the production all-clear hierarchy",
 )
 require(
-    "isDark ? UIColor(hex: 0x9C9CA1) : .secondaryLabel" in CHATS
-    and "let timeColor = isDark ? UIColor(hex: 0x4D4D50) : .tertiaryLabel" in CHATS
-    and "static let conversationPreviewInk = Color.dyn(0x8E8E93, 0x9C9CA1)" in CHATS
-    and "static let timeInk = Color.dyn(0xC7C7CC, 0x4D4D50)" in CHATS
-    and "let titleColor: UIColor = isDark ? UIColor(hex: 0xFAFAFC) : .label" in CHATS,
+    "UIColor.secondaryLabel" in CHATS
+    and "let rowBg = UIColor.systemBackground" in CHATS
+    and "let timeColor = UIColor.tertiaryLabel" in CHATS
+    and "static let conversationPreviewInk = Color(uiColor: .secondaryLabel)" in CHATS
+    and "static let timeInk = Color(uiColor: .tertiaryLabel)" in CHATS
+    and "let titleColor: UIColor = .label" in CHATS,
     "chat-list title, preview and time must use the Apple Messages hierarchy",
-)
-require(
-    0xF2F2F4 > 0x9C9CA1 > 0x4D4D50 > 0,
-    "dark title, preview and time must remain strictly ordered with time weakest",
-)
-require(
-    0x000000 < 0x8E8E93 < 0xC7C7CC,
-    "light title, preview and time must remain strictly ordered with time weakest",
 )
 
 
@@ -142,15 +132,11 @@ def contrast(foreground: int, background: int) -> float:
 
 
 require(
-    contrast(0x000000, 0xFFFFFF) > contrast(0x8E8E93, 0xFFFFFF) * 2
-    and contrast(0x8E8E93, 0xFFFFFF) > contrast(0xC7C7CC, 0xFFFFFF) * 1.25,
-    "light conversation text must keep a measured three-level contrast "
-    "hierarchy on luminous white",
-)
-require(
-    contrast(0xF2F2F4, 0x151517) > contrast(0x9C9CA1, 0x151517) * 2
-    and contrast(0x9C9CA1, 0x151517) > contrast(0x4D4D50, 0x151517) * 1.25,
-    "dark conversation text must keep a measured three-level hierarchy on #151517",
+    "static let ink = Color(uiColor: .label)" in CHATS
+    and "static let previewInk = Color(uiColor: .secondaryLabel)" in CHATS
+    and "static let timeInk = Color(uiColor: .tertiaryLabel)" in CHATS
+    and "let rowBg = UIColor.systemBackground" in CHATS,
+    "conversation colors must use the native iOS dynamic label hierarchy",
 )
 require(
     "private var chatTopControlInk: Color" in CHATS
