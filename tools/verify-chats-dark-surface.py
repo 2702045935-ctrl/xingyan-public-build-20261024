@@ -22,11 +22,13 @@ require(
     and "private var chatsHeaderBackdrop: some View" in CHATS
     and "chatsHeaderBackdropFill\n"
         "                .frame(height: L.safeTop + chatsHeaderH + chatsSearchH + 16)" in CHATS
-    and "NativeTopGlassMask(\n                                    active: true,\n                                    base: chatsChromeFill,\n                                    messagesStyle: true,\n                                    baseFrosted: true\n                                )" in CHATS
+    and "NativeTopGlassMask" not in CHATS
+    and "NativeScrollEdgeElementBridge(" in CHATS
+    and "NativeChatListScrollRegistry.shared.chats" in CHATS
+    and "showsNativeTopEdgeEffect: true" in CHATS
     and "chatsHeaderBackdrop\n\n                NativeChatList(" in CHATS
     and "NativeChatList(\n                    items: entries" in CHATS
     and "Color(uiColor: .secondarySystemBackground)" in CHATS
-    and "base: chatsChromeFill" in CHATS
     and ".background(chatsTopFill.ignoresSafeArea(edges: .horizontal))" in CHATS
     and ".background(chatsTopFill.ignoresSafeArea())" in CHATS
     and "private var chatsRowFill: Color" in CHATS
@@ -53,11 +55,11 @@ require(
     "native row cells must apply the divider visibility configuration",
 )
 require(
-    "table.topEdgeEffect.style = .hard" in NATIVE_LIST
-    and "table.topEdgeEffect.isHidden = true" in NATIVE_LIST
+    "table.topEdgeEffect.style = .soft" in NATIVE_LIST
+    and "table.topEdgeEffect.isHidden = false" in NATIVE_LIST
     and "scrollView.topEdgeEffect.isHidden = hidden" not in NATIVE_LIST
     and "dark: chatsIsDark" in CHATS,
-    "the chat surface must keep the native scroll edge permanently hidden",
+    "the conversation list must keep the native soft top scroll edge visible",
 )
 require(
     "previewLabel.attributedText = nil" in ROW

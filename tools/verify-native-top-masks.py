@@ -24,7 +24,8 @@ require("struct NativeTopGlassMask" in NAV
         and "if !active {\n                    Color.clear" in NAV
         and "if !reduceTransparency {\n                            NativeFrostedHeaderMaterial()" in NAV
         and "UIScrollEdgeElementContainerInteraction" in NAV
-        and "table.topEdgeEffect.style = .hard" in NATIVE_LIST
+        and "table.topEdgeEffect.style = .soft" in NATIVE_LIST
+        and "table.topEdgeEffect.isHidden = false" in NATIVE_LIST
         and "NativeFrostedHeaderMaterial()" in NAV
         and NAV.count("UIGlassEffect(") == 1
         and "liquid: Bool = true" in NAV
@@ -58,28 +59,25 @@ require(
     "light and dark scroll masks must fade the exact page tint through native blur",
 )
 require(
-    "messagesStyle: true" in CHATS
-    and "baseFrosted: true" in CHATS
-    and "base: chatsChromeFill" in CHATS
-    and "NativeTopGlassMask(" in CHATS,
-    "the conversation list must keep the restored native frosted top chrome",
+    "NativeTopGlassMask" not in CHATS
+    and "NativeScrollEdgeElementBridge(" in CHATS
+    and "NativeChatListScrollRegistry.shared.chats" in CHATS
+    and "showsNativeTopEdgeEffect: true" in CHATS,
+    "the conversation list must use the native scroll-edge bridge",
 )
 require(
-    "if baseFrosted {\n                                        NativeFrostedHeaderMaterial()"
-    in NAV
-    and "base.opacity(baseFrosted ? 0.72 : 0.10)" in NAV
-    and "base.opacity(baseFrosted ? 0.44 : 0.04)" in NAV
-    and "base.opacity(baseFrosted ? 0.16 : 0.015)" in NAV
-    and "(baseFrosted ? 1.0 : 0.78)" in NAV,
-    "the light conversation top mask must use the thicker system header "
-    "material and a measured wash instead of remaining nearly transparent",
+    "if showsNativeTopEdgeEffect {" in NATIVE_LIST
+    and "table.topEdgeEffect.style = .soft" in NATIVE_LIST
+    and "table.topEdgeEffect.isHidden = false" in NATIVE_LIST
+    and "configureScrollEdgeEffects(for: table)" in NATIVE_LIST
+    and "configureScrollEdgeEffects(for: controller.tableView)" in NATIVE_LIST,
+    "the native soft top edge effect must stay visible on the conversation list",
 )
 require(
-    "table.topEdgeEffect.style = .hard" in NATIVE_LIST
-    and "table.topEdgeEffect.isHidden = true" in NATIVE_LIST
-    and "scrollView.topEdgeEffect.isHidden = hidden" not in NATIVE_LIST
+    "scrollView.topEdgeEffect.isHidden = hidden" not in NATIVE_LIST
+    and "let hidden = y <= 8" not in NATIVE_LIST
     and "NativeChatListScrollRegistry.shared.chats = table" in NATIVE_LIST,
-    "chat list must keep the native scroll-edge deformation permanently disabled",
+    "chat list must keep the native soft scroll edge permanently mounted",
 )
 require(
     "UIScrollEdgeElementContainerInteraction" in NAV
@@ -87,19 +85,20 @@ require(
     and "let edgeShape = UIView()" in NAV
     and "if #available(iOS 26.0, *), !isDark" not in NAV
     and ".ignoresSafeArea(edges: .top)" in NAV
-    and "NativeTopGlassMask(" in CHATS
-    and "active: true" in CHATS
-    and "base: chatsChromeFill" in CHATS
+    and "NativeScrollEdgeElementBridge(" in CHATS
+    and "NativeChatListScrollRegistry.shared.chats" in CHATS
+    and "showsNativeTopEdgeEffect: true" in CHATS
     and "onOffsetChange:" in CHATS
-    and "NativeTopGlassMask(active: scrolled > 0)" not in CHATS,
-    "chat header must use the shared native toolbar mask at all times "
-    "without native content deformation or scroll-state disappearance",
+    and "NativeTopGlassMask" not in CHATS,
+    "chat header must bind the native toolbar edge interaction at all times",
 )
 require(
     "NativeChatsTopEdgeChrome" not in NAV
     and "struct NativeTopGlassMask" in NAV
-    and "struct NativeFrostedHeaderMaterial" in NAV,
-    "the old custom conversation mask must be removed",
+    and "struct NativeFrostedHeaderMaterial" in NAV
+    and "NativeTopGlassMask" not in CHATS
+    and "NativeScrollEdgeElementBridge(" in CHATS,
+    "the conversation page must not keep the old custom top mask",
 )
 require(
     "Color.clear\n                        .frame(height: L.safeTop + chatsHeaderH + chatsSearchH)"
@@ -108,11 +107,11 @@ require(
     and "chatsSearchBar: some View" in CHATS
     and ".frame(height: chatsSearchH)" in CHATS
     and ".offset(y: -6)" not in CHATS
-    and "NativeTopGlassMask(" in CHATS
-    and "active: true" in CHATS
+    and "NativeScrollEdgeElementBridge(" in CHATS
+    and "showsNativeTopEdgeEffect: true" in CHATS
     and "chatTopHeader\n                        .background" in CHATS,
     "the iOS 27 search capsule must sit naturally below the large title "
-    "while the native toolbar mask stays permanently mounted",
+    "while the native scroll edge stays permanently mounted",
 )
 require(
     "NativeTopGlassMask(" in CONTACTS

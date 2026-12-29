@@ -132,12 +132,13 @@ require(
     "chat timestamps must use native localized time and lightweight row glass",
 )
 require(
-    "NativeTopGlassMask(" in CHATS
-    and "base: chatsChromeFill" in CHATS
-    and "NativeScrollEdgeElementBridge(" not in CHATS
+    "NativeTopGlassMask" not in CHATS
+    and "NativeScrollEdgeElementBridge(" in CHATS
+    and "NativeChatListScrollRegistry.shared.chats" in CHATS
+    and "showsNativeTopEdgeEffect: true" in CHATS
     and "NativeChatsTopEdgeChrome" not in NAV_GLASS
     and "value: scrolled > 0" not in NAV_GLASS,
-    "the chats top chrome must keep the opaque fallback without scroll-edge deformation",
+    "the chats top chrome must use the always-mounted native scroll edge",
 )
 
 require(

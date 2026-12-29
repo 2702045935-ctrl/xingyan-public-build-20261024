@@ -368,6 +368,7 @@ where Item.ID: Hashable {
     let allowInsertionDuringScroll: Bool
     var allowsContextMenu = true
     var registersScroll = true
+    var showsNativeTopEdgeEffect = false
     @ViewBuilder let row: (Item) -> Row
 
     func makeCoordinator() -> Coordinator {
@@ -407,12 +408,7 @@ where Item.ID: Hashable {
         table.allowsSelectionDuringEditing = false
         table.allowsMultipleSelection = false
         table.sectionHeaderTopPadding = 0
-        if #available(iOS 26.0, *) {
-            table.topEdgeEffect.style = .hard
-            table.topEdgeEffect.isHidden = true
-            table.bottomEdgeEffect.style = .hard
-            table.bottomEdgeEffect.isHidden = true
-        }
+        configureScrollEdgeEffects(for: table)
         if context.coordinator.registersScroll {
             NativeChatListScrollRegistry.shared.chats = table
         }
@@ -495,15 +491,23 @@ where Item.ID: Hashable {
         context.coordinator.onApproachingEnd = onApproachingEnd
         context.coordinator.onRefresh = onRefresh
         context.coordinator.allowInsertionDuringScroll = allowInsertionDuringScroll
-        if #available(iOS 26.0, *) {
-            controller.tableView.topEdgeEffect.style = .hard
-            controller.tableView.topEdgeEffect.isHidden = true
-            controller.tableView.bottomEdgeEffect.style = .hard
-            controller.tableView.bottomEdgeEffect.isHidden = true
-        }
+        configureScrollEdgeEffects(for: controller.tableView)
         context.coordinator.scheduleScrollPrewarm(
             on: controller.tableView
         )
+    }
+
+    private func configureScrollEdgeEffects(for table: UITableView) {
+        guard #available(iOS 26.0, *) else { return }
+        if showsNativeTopEdgeEffect {
+            table.topEdgeEffect.style = .soft
+            table.topEdgeEffect.isHidden = false
+        } else {
+            table.topEdgeEffect.style = .hard
+            table.topEdgeEffect.isHidden = true
+        }
+        table.bottomEdgeEffect.style = .hard
+        table.bottomEdgeEffect.isHidden = true
     }
 
     final class Coordinator: NSObject,

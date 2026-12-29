@@ -53,7 +53,8 @@ require(
 )
 require(
     "chatsIsDark ? Color(hex: 0x191A1D) : chatsTopFill" in CHATS
-    and "base: chatsChromeFill" in CHATS,
+    and "NativeScrollEdgeElementBridge(" in CHATS
+    and "showsNativeTopEdgeEffect: true" in CHATS,
     "dark conversation chrome must use the iOS 27 #191A1D surface",
 )
 require(

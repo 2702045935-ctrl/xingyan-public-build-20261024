@@ -38,7 +38,8 @@ for token in (
 
 require(
     "chatsIsDark ? Color(hex: 0x191A1D) : chatsTopFill" in CHATS
-    and "base: chatsChromeFill" in CHATS
+    and "NativeScrollEdgeElementBridge(" in CHATS
+    and "showsNativeTopEdgeEffect: true" in CHATS
     and "private var chatsHeaderBackdrop: some View" in CHATS
     and "private var chatsSearchFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x242428)\n"
         "            : Color(uiColor: .secondarySystemBackground)"

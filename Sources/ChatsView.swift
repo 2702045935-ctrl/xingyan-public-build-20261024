@@ -3948,7 +3948,8 @@ struct ChatsView: View {
                     onRefresh: {
                         Task { await refreshChats() }
                     },
-                    allowInsertionDuringScroll: false
+                    allowInsertionDuringScroll: false,
+                    showsNativeTopEdgeEffect: true
                 ) { entry in
                     nativeChatEntry(entry)
                 }
@@ -4001,13 +4002,16 @@ struct ChatsView: View {
                                     Color.clear
                                         .contentShape(Rectangle())
                                 }
-                                NativeTopGlassMask(
-                                    active: true,
-                                    base: chatsChromeFill,
-                                    messagesStyle: true,
-                                    baseFrosted: true
-                                )
+                                if #available(iOS 26.0, *) {
+                                    NativeScrollEdgeElementBridge(
+                                        scrollView: {
+                                            NativeChatListScrollRegistry.shared.chats
+                                        }
+                                    )
+                                    .allowsHitTesting(false)
+                                }
                             }
+                            .ignoresSafeArea(edges: .top)
                         }
                         .opacity(navFadeForFloor)
                         .allowsHitTesting(!floorUp)

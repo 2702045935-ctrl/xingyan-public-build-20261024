@@ -124,9 +124,10 @@ require(
     and "NativeScrollEdgeElementBridge(" in CONTACTS
     and "AppCanvas.color(appearance: app.appearance, scheme: scheme)" in CHATS
     and "chatsIsDark ? Color(hex: 0x191A1D) : chatsTopFill" in CHATS
-    and "base: chatsChromeFill" in CHATS
-    and "active: true" in CHATS
-    and "messagesStyle: true" in CHATS
+    and "NativeTopGlassMask" not in CHATS
+    and "NativeScrollEdgeElementBridge(" in CHATS
+    and "NativeChatListScrollRegistry.shared.chats" in CHATS
+    and "showsNativeTopEdgeEffect: true" in CHATS
     and "private var chatsSearchFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x242428)\n"
         "            : Color(uiColor: .secondarySystemBackground)"
     in CHATS,
