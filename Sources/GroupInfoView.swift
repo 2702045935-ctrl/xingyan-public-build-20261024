@@ -3138,7 +3138,6 @@ struct GroupAddMembersView: View {
     @State private var keyword = ""
     @State private var picked: Set<String> = []
     @State private var busy = false
-    @State private var showAllCandidates = false
 
     private var candidates: [User] {
         let set = Set(existing)
@@ -3147,92 +3146,65 @@ struct GroupAddMembersView: View {
         return base.filter { $0.name.contains(keyword) }
     }
 
-    private var visibleCandidates: [User] {
-        if showAllCandidates || !keyword.isEmpty { return candidates }
-        return Array(candidates.prefix(8))
+    private var selectedUsers: [User] {
+        guard !picked.isEmpty else { return [] }
+        app.contacts.filter { picked.contains($0.id) }
     }
 
-    private var canExpandCandidates: Bool {
-        keyword.isEmpty && candidates.count > 8
+    private var inviteInfo: GroupInviteCardInfo {
+        GroupInviteCardInfo(
+            groupId: chat.id,
+            groupName: chat.name,
+            avatar: chat.avatar ?? "",
+            memberIds: Array(
+                (chat.memberIds ?? []).prefix(
+                    GroupMosaicGeometry.previewMemberLimit
+                )
+            ),
+            memberCount: chat.memberCount ?? 0,
+            inviterId: app.me?.id ?? "",
+            inviterName: app.me?.name ?? "",
+            code: ""
+        )
     }
 
     var body: some View {
         VStack(spacing: 0) {
             NavBar(title: Tr("邀请好友"), back: { dismiss() }) { EmptyView() }
 
-            GroupInviteHero(
-                kicker: "GROUP INVITE",
-                title: Tr("邀请好友加入群聊"),
-                subtitle: Tr("选择好友后统一发送邀请"),
-                symbol: "person.badge.plus",
-                badge: picked.isEmpty ? "" : "\(picked.count)"
-            )
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
+            ScrollView(showsIndicators: false) {
+                LazyVStack(spacing: 14) {
+                    GroupInviteGroupIdentityCard(
+                        info: inviteInfo,
+                        eyebrow: Tr("邀请好友"),
+                        detail: Tr("选择好友后统一发送群聊邀请卡"),
+                        avatarSize: 64
+                    )
 
-            SearchBoxCenter(text: $keyword)
-                .padding(L.searchPad)
+                    SearchBoxLeft(text: $keyword)
 
-            if candidates.isEmpty {
-                Text(Tr("没有可以邀请的好友了"))
-                    .font(pf(14)).foregroundColor(C.subLabel)
-                    .padding(.top, 40)
-                Spacer()
-            } else {
-                ScrollView {
-                    LazyVStack(spacing: 0) {
-                        ForEach(visibleCandidates) { u in
-                            Button {
-                                if picked.contains(u.id) { picked.remove(u.id) } else { picked.insert(u.id) }
-                            } label: {
-                                HStack(spacing: 12) {
-                                    Avatar(path: u.avatarPath, size: 40, radius: 4)
-                                    Text(u.name).nicknameStyle(.contact).foregroundColor(C.label).lineLimit(1)
-                                    Spacer(minLength: 0)
-                                    SelectionCheck(
-                                        selected: picked.contains(u.id),
-                                        size: 21,
-                                        tint: GroupInviteVisual.accent
-                                    )
-                                }
-                                .padding(.horizontal, 16)
-                                .frame(height: 60)
-                                .background(C.cardBg)
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            HairLine(inset: 68)
-                        }
+                    if !selectedUsers.isEmpty {
+                        selectedFriendsSection
+                    }
 
-                        if canExpandCandidates {
-                            Button {
-                                withAnimation(.easeInOut(duration: 0.2)) {
-                                    showAllCandidates.toggle()
-                                }
-                            } label: {
-                                HStack(spacing: 6) {
-                                    Text(showAllCandidates
-                                         ? Tr("收起列表")
-                                         : Tr("展开全部") + "（\(candidates.count)）")
-                                        .font(pf(14, .medium))
-                                        .foregroundColor(OrbitTheme.gold)
-                                    Image(systemName: showAllCandidates ? "chevron.up" : "chevron.down")
-                                        .font(.system(size: 10, weight: .semibold))
-                                        .foregroundColor(OrbitTheme.gold.opacity(0.86))
-                                }
-                                .frame(maxWidth: .infinity)
-                                .frame(height: 52)
-                                .background(C.cardBg)
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                        }
+                    inviteListHeader
+
+                    if candidates.isEmpty {
+                        emptyCandidatesView
+                    } else {
+                        candidateList
                     }
                 }
-                .background(GroupInviteVisual.pageFill)
+                .padding(.horizontal, 16)
+                .padding(.top, 10)
+                .padding(.bottom, 28)
             }
+            .scrollDismissesKeyboard(.interactively)
+            .allowsHitTesting(!busy)
+            .opacity(busy ? 0.72 : 1)
+            .animation(.easeOut(duration: 0.16), value: busy)
         }
-        .background(GroupInviteVisual.pageFill.ignoresSafeArea(edges: .bottom))
+        .background(GroupInviteVisual.pageFill.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .swipeBack { dismiss() }
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -3256,6 +3228,209 @@ struct GroupAddMembersView: View {
                 )
                 .ignoresSafeArea(edges: .bottom)
             }
+        }
+    }
+
+    private var selectedFriendsSection: some View {
+        GroupInviteSurface(padding: 12, cornerRadius: 18) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 8) {
+                    Text(Tr("已选择") + " \(selectedUsers.count) " + Tr("位好友"))
+                        .font(pf(13, .semibold))
+                        .foregroundColor(C.label)
+                    Spacer(minLength: 0)
+                    Button {
+                        withAnimation(.easeOut(duration: 0.16)) {
+                            picked.removeAll()
+                        }
+                    } label: {
+                        Text(Tr("清除"))
+                            .font(pf(13, .semibold))
+                            .foregroundColor(GroupInviteVisual.accentDeep)
+                            .padding(.horizontal, 8)
+                            .frame(height: 30)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Tr("清除已选好友"))
+                }
+
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 13) {
+                        ForEach(selectedUsers) { user in
+                            selectedFriendChip(user)
+                        }
+                    }
+                    .padding(.trailing, 2)
+                }
+            }
+        }
+        .transition(.opacity)
+    }
+
+    private func selectedFriendChip(_ user: User) -> some View {
+        Button {
+            withAnimation(.easeOut(duration: 0.16)) {
+                picked.remove(user.id)
+            }
+            SystemHaptics.selection()
+        } label: {
+            VStack(spacing: 5) {
+                ZStack(alignment: .topTrailing) {
+                    Avatar(
+                        path: user.avatarPath,
+                        size: 48,
+                        radius: 24,
+                        circle: true
+                    )
+
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 17, weight: .semibold))
+                        .symbolRenderingMode(.palette)
+                        .foregroundStyle(.white, C.subLabel)
+                        .background(C.cardBg, in: Circle())
+                        .offset(x: 4, y: -4)
+                }
+
+                Text(user.name)
+                    .font(pf(11.5, .medium))
+                    .foregroundColor(C.label)
+                    .lineLimit(1)
+                    .frame(width: 60)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Tr("移除") + " " + user.name)
+    }
+
+    private var inviteListHeader: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(keyword.isEmpty ? Tr("可邀请好友") : Tr("搜索结果"))
+                .font(pf(13, .semibold))
+                .foregroundColor(C.subLabel)
+            Spacer(minLength: 0)
+            if !candidates.isEmpty {
+                Text("\(candidates.count)")
+                    .font(pf(12, .medium))
+                    .foregroundColor(C.subLabel.opacity(0.86))
+            }
+        }
+        .padding(.horizontal, 4)
+        .padding(.top, 2)
+    }
+
+    private var candidateList: some View {
+        LazyVStack(spacing: 0) {
+            ForEach(candidates.indices, id: \.self) { index in
+                let user = candidates[index]
+                friendRow(
+                    user,
+                    showsDivider: index < candidates.count - 1
+                )
+            }
+        }
+        .background {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(C.cardBg)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(C.hairline.opacity(0.88), lineWidth: 0.6)
+        }
+    }
+
+    private func friendRow(
+        _ user: User,
+        showsDivider: Bool
+    ) -> some View {
+        let selected = picked.contains(user.id)
+        return Button {
+            withAnimation(.easeOut(duration: 0.16)) {
+                if selected {
+                    picked.remove(user.id)
+                } else {
+                    picked.insert(user.id)
+                }
+            }
+            SystemHaptics.selection()
+        } label: {
+            HStack(spacing: 12) {
+                SelectionCheck(
+                    selected: selected,
+                    size: 22,
+                    tint: GroupInviteVisual.accent,
+                    idleInk: C.subLabel
+                )
+
+                Avatar(
+                    path: user.avatarPath,
+                    size: 42,
+                    radius: 21,
+                    circle: true
+                )
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(user.name)
+                        .nicknameStyle(.contact)
+                        .foregroundColor(C.label)
+                        .lineLimit(1)
+
+                    if let username = user.username, !username.isEmpty {
+                        Text("@" + username)
+                            .font(pf(12.5))
+                            .foregroundColor(C.subLabel)
+                            .lineLimit(1)
+                    }
+                }
+
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 14)
+            .frame(height: 64)
+            .background(C.cardBg)
+            .overlay(alignment: .bottom) {
+                if showsDivider {
+                    HairLine(inset: 102)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(GroupInviteRowButtonStyle())
+        .accessibilityLabel(user.name)
+        .accessibilityValue(selected ? Tr("已选择") : Tr("未选择"))
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private var emptyCandidatesView: some View {
+        GroupInviteSurface(padding: 24, cornerRadius: 18) {
+            VStack(spacing: 10) {
+                Image(systemName: keyword.isEmpty
+                      ? "person.2.slash"
+                      : "magnifyingglass")
+                    .font(.system(size: 22, weight: .medium))
+                    .foregroundStyle(C.subLabel.opacity(0.84))
+                    .frame(width: 48, height: 48)
+                    .background(
+                        C.searchBg,
+                        in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    )
+
+                Text(keyword.isEmpty
+                     ? Tr("没有可以邀请的好友了")
+                     : Tr("没有找到相关好友"))
+                    .font(pf(15, .semibold))
+                    .foregroundColor(C.label)
+
+                Text(keyword.isEmpty
+                     ? Tr("添加好友后，可以在这里邀请加入群聊")
+                     : Tr("换一个名字或账号关键词试试"))
+                    .font(pf(12.5))
+                    .foregroundColor(C.subLabel)
+                    .multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: .infinity)
         }
     }
 

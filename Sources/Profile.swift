@@ -3309,11 +3309,11 @@ struct FaceGroupView: View {
 
     private var hero: some View {
         GroupInviteHero(
-            kicker: "FACE GROUP",
+            kicker: Tr("面对面建群"),
             title: Tr("和附近的人一起进群"),
             subtitle: Tr("输入同样的 4 位数字"),
             symbol: "person.3.fill",
-            badge: "4 DIGIT"
+            badge: Tr("4 位数字")
         )
     }
 

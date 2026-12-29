@@ -7,6 +7,59 @@ enum GroupInviteVisual {
     static var accentSoft: Color { OrbitTheme.jadeSoft }
 }
 
+struct GroupInviteSurface<Content: View>: View {
+    var padding: CGFloat = 0
+    var cornerRadius: CGFloat = 18
+    let content: Content
+
+    init(
+        padding: CGFloat = 0,
+        cornerRadius: CGFloat = 18,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.padding = padding
+        self.cornerRadius = cornerRadius
+        self.content = content()
+    }
+
+    var body: some View {
+        content
+            .padding(padding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                RoundedRectangle(
+                    cornerRadius: cornerRadius,
+                    style: .continuous
+                )
+                .fill(C.cardBg)
+            }
+            .clipShape(
+                RoundedRectangle(
+                    cornerRadius: cornerRadius,
+                    style: .continuous
+                )
+            )
+            .overlay {
+                RoundedRectangle(
+                    cornerRadius: cornerRadius,
+                    style: .continuous
+                )
+                .stroke(C.hairline.opacity(0.88), lineWidth: 0.6)
+            }
+    }
+}
+
+struct GroupInviteRowButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .overlay {
+                Color.primary
+                    .opacity(configuration.isPressed ? 0.045 : 0)
+                    .allowsHitTesting(false)
+            }
+    }
+}
+
 struct GroupInviteCardInfo: Identifiable, Hashable {
     var groupId: String
     var groupName: String
@@ -209,6 +262,99 @@ struct GroupInviteIdentityAvatar: View {
     }
 }
 
+struct GroupInviteGroupIdentityCard: View {
+    let info: GroupInviteCardInfo
+    var eyebrow: String = Tr("群聊邀请")
+    var detail: String = ""
+    var statusText: String = ""
+    var avatarSize: CGFloat = 64
+
+    private var memberLine: String {
+        info.memberLine.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var resolvedDetail: String {
+        detail.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var resolvedStatus: String {
+        statusText.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    var body: some View {
+        GroupInviteSurface(cornerRadius: 20) {
+            VStack(spacing: 0) {
+                HStack(alignment: .center, spacing: 14) {
+                    GroupInviteIdentityAvatar(
+                        info: info,
+                        size: avatarSize,
+                        inviterSize: max(20, avatarSize * 0.31),
+                        radius: avatarSize / 2
+                    )
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        if !eyebrow.isEmpty {
+                            Text(eyebrow)
+                                .font(pf(11.5, .semibold))
+                                .foregroundStyle(GroupInviteVisual.accentDeep)
+                                .lineLimit(1)
+                        }
+
+                        Text(info.groupName)
+                            .font(pf(18.5, .semibold))
+                            .foregroundColor(C.label)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
+
+                        if !memberLine.isEmpty {
+                            HStack(spacing: 5) {
+                                Image(systemName: "person.2.fill")
+                                    .font(.system(size: 10.5, weight: .semibold))
+                                Text(memberLine)
+                                    .font(pf(13))
+                                    .lineLimit(1)
+                            }
+                            .foregroundColor(C.subLabel)
+                        }
+
+                        if !resolvedDetail.isEmpty {
+                            Text(resolvedDetail)
+                                .font(pf(12.5, .medium))
+                                .foregroundColor(GroupInviteVisual.accentDeep)
+                                .lineLimit(2)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+
+                    Spacer(minLength: 0)
+                }
+                .padding(16)
+
+                if !resolvedStatus.isEmpty {
+                    Rectangle()
+                        .fill(C.hairline.opacity(0.72))
+                        .frame(height: 0.5)
+
+                    HStack(spacing: 8) {
+                        Image(systemName: "checkmark.seal.fill")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(GroupInviteVisual.accent)
+                        Text(resolvedStatus)
+                            .font(pf(12.5, .medium))
+                            .foregroundColor(C.subLabel)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                    .background(Color.primary.opacity(0.018))
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
 struct GroupInviteCardBubble: View {
     let info: GroupInviteCardInfo
 
@@ -319,10 +465,6 @@ struct GroupInviteLandingView: View {
         case failed
     }
 
-    private var pageWidth: CGFloat {
-        max(1, L.width - 32)
-    }
-
     private var canSubmit: Bool {
         phase != .joining && !info.resolvedCode.isEmpty
     }
@@ -335,15 +477,16 @@ struct GroupInviteLandingView: View {
 
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 14) {
-                    GroupInviteHero(
-                        kicker: "GROUP INVITE",
-                        title: info.groupName,
-                        subtitle: info.inviterLine,
-                        symbol: "person.3.fill",
-                        badge: Tr("群聊邀请")
+                    GroupInviteGroupIdentityCard(
+                        info: info,
+                        eyebrow: Tr("群聊邀请"),
+                        detail: info.inviterLine,
+                        statusText: phase == .joined
+                            ? Tr("你已在这个群里，可以直接进入群聊")
+                            : "",
+                        avatarSize: 68
                     )
 
-                    groupIdentityCard
                     invitationNoteCard
 
                     if phase == .failed && !errorText.isEmpty {
@@ -397,52 +540,8 @@ struct GroupInviteLandingView: View {
         }
     }
 
-    private var groupIdentityCard: some View {
-        WeChatMessageCard(width: pageWidth, padding: 14) {
-            HStack(spacing: 12) {
-                GroupInviteIdentityAvatar(
-                    info: info,
-                    size: 62,
-                    inviterSize: 22,
-                    radius: 17
-                )
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(info.groupName)
-                        .font(pf(17, .semibold))
-                        .foregroundColor(C.label)
-                        .lineLimit(2)
-                    if !info.memberLine.isEmpty {
-                        Label(info.memberLine, systemImage: "person.2.fill")
-                            .font(pf(12.5, .medium))
-                            .foregroundColor(C.subLabel)
-                            .lineLimit(1)
-                    }
-                    Text(info.inviterLine)
-                        .font(pf(12))
-                        .foregroundColor(GroupInviteVisual.accentDeep)
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 0)
-            }
-
-            if phase == .joined {
-                HairLine(inset: 0)
-                    .padding(.vertical, 12)
-                HStack(spacing: 8) {
-                    Image(systemName: "checkmark.seal.fill")
-                        .foregroundStyle(GroupInviteVisual.accent)
-                    Text(Tr("你已在这个群里，可以直接进入群聊"))
-                        .font(pf(12.5, .medium))
-                        .foregroundColor(C.subLabel)
-                    Spacer(minLength: 0)
-                }
-            }
-        }
-    }
-
     private var invitationNoteCard: some View {
-        WeChatMessageCard(width: pageWidth, padding: 14) {
+        GroupInviteSurface(padding: 14, cornerRadius: 18) {
             HStack(alignment: .top, spacing: 11) {
                 Image(systemName: "shield.lefthalf.filled")
                     .font(.system(size: 14, weight: .semibold))
@@ -469,7 +568,7 @@ struct GroupInviteLandingView: View {
     }
 
     private var errorCard: some View {
-        WeChatMessageCard(width: pageWidth, padding: 13) {
+        GroupInviteSurface(padding: 13, cornerRadius: 16) {
             HStack(alignment: .top, spacing: 9) {
                 Image(systemName: "exclamationmark.circle.fill")
                     .foregroundStyle(Color(hex: 0xE34F4A))
@@ -529,60 +628,52 @@ struct GroupInviteHero: View {
     var badge: String = ""
 
     var body: some View {
-        HStack(spacing: 14) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 15, style: .continuous)
-                    .fill(GroupInviteVisual.accentSoft)
-                Image(systemName: symbol)
-                    .font(.system(size: 22, weight: .semibold))
-                    .foregroundStyle(GroupInviteVisual.accent)
-            }
-            .frame(width: 52, height: 52)
-            .overlay {
-                RoundedRectangle(cornerRadius: 15, style: .continuous)
-                    .stroke(GroupInviteVisual.accent.opacity(0.14), lineWidth: 0.7)
-            }
+        GroupInviteSurface(padding: 14, cornerRadius: 20) {
+            HStack(spacing: 14) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(GroupInviteVisual.accentSoft)
+                    Image(systemName: symbol)
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundStyle(GroupInviteVisual.accent)
+                }
+                .frame(width: 50, height: 50)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .stroke(
+                            GroupInviteVisual.accent.opacity(0.10),
+                            lineWidth: 0.6
+                        )
+                }
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text(kicker)
-                    .font(pf(10, .semibold))
-                    .tracking(1.2)
-                    .foregroundStyle(C.subLabel)
-                Text(title)
-                    .font(pf(19, .semibold))
-                    .foregroundStyle(C.label)
-                    .lineLimit(1)
-                Text(subtitle)
-                    .font(pf(11.5, .medium))
-                    .foregroundStyle(C.subLabel)
-                    .lineLimit(1)
-            }
-            Spacer(minLength: 8)
-            if !badge.isEmpty {
-                Text(badge)
-                    .font(pf(10.5, .semibold))
-                    .foregroundStyle(GroupInviteVisual.accentDeep)
-                    .padding(.horizontal, 9)
-                    .frame(height: 25)
-                    .background(GroupInviteVisual.accentSoft, in: Capsule())
-            }
-        }
-        .padding(14)
-        .background {
-            ZStack {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(C.cardBg)
-                Circle()
-                    .fill(GroupInviteVisual.accent.opacity(0.08))
-                    .frame(width: 132, height: 132)
-                    .blur(radius: 38)
-                    .offset(x: 132, y: -68)
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(C.hairline, lineWidth: 0.7)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(kicker)
+                        .font(pf(10.5, .semibold))
+                        .tracking(0.8)
+                        .foregroundStyle(C.subLabel)
+                    Text(title)
+                        .font(pf(18.5, .semibold))
+                        .foregroundStyle(C.label)
+                        .lineLimit(1)
+                    Text(subtitle)
+                        .font(pf(12.5, .medium))
+                        .foregroundStyle(C.subLabel)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 8)
+                if !badge.isEmpty {
+                    Text(badge)
+                        .font(pf(10.5, .semibold))
+                        .foregroundStyle(GroupInviteVisual.accentDeep)
+                        .padding(.horizontal, 9)
+                        .frame(height: 25)
+                        .background(
+                            GroupInviteVisual.accentSoft,
+                            in: Capsule(style: .continuous)
+                        )
+                }
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .shadow(color: .black.opacity(0.055), radius: 10, y: 5)
     }
 }
 
@@ -598,37 +689,31 @@ struct GroupInvitePrimaryButton: View {
             HStack(spacing: 8) {
                 if busy {
                     ProgressView()
-                        .tint(.white)
+                        .tint(enabled ? .white : C.subLabel)
                         .scaleEffect(0.72)
                 } else {
                     Image(systemName: symbol)
                         .font(.system(size: 12.5, weight: .semibold))
                 }
                 Text(title)
-                    .font(pf(15.5, .semibold))
+                    .font(pf(16, .semibold))
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(enabled ? Color.white : C.subLabel)
             .frame(maxWidth: .infinity)
-            .frame(height: 50)
+            .frame(height: 52)
             .background(
-                LinearGradient(
-                    colors: enabled
-                        ? [GroupInviteVisual.accent, GroupInviteVisual.accentDeep]
-                        : [C.subLabel.opacity(0.46), C.subLabel.opacity(0.30)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ),
-                in: RoundedRectangle(cornerRadius: 15, style: .continuous)
+                enabled ? GroupInviteVisual.accent : C.controlSurface,
+                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
             )
             .overlay {
-                RoundedRectangle(cornerRadius: 15, style: .continuous)
-                    .stroke(.white.opacity(enabled ? 0.15 : 0.05),
-                            lineWidth: 0.7)
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .stroke(
+                        enabled
+                            ? Color.white.opacity(0.14)
+                            : C.hairline.opacity(0.75),
+                        lineWidth: 0.6
+                    )
             }
-            .shadow(color: enabled
-                    ? GroupInviteVisual.accent.opacity(0.28)
-                    : .clear,
-                    radius: 12, y: 6)
         }
         .buttonStyle(.plain)
         .disabled(!enabled || busy)
