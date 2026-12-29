@@ -44,9 +44,9 @@ require(
     and "dividerColor: isDark\n                ? UIColor.separator.withAlphaComponent(0.55)" in CHATS
     and "chatsRule ?" not in CHATS
     and ".fill(isDark ? Color.clear : ChatListVisual.rule)" not in CHATS
-    and "dividerLeading: CGFloat = 78" in ROW,
+    and "static let dividerLeading: CGFloat = 83" in ROW,
     "light chat rows stay clean without separators while dark rows keep "
-    "the restrained 78pt-grid divider",
+    "the restrained iOS 27 83pt-grid divider",
 )
 require(
     'divider.isHidden = !configuration.showsDivider' in ROW,
@@ -146,15 +146,18 @@ require(
     "dark conversation compose control must use highlight white",
 )
 require(
-    "static let avatarSize: CGFloat = 50" in CHATS
-    and "static let avatarGap: CGFloat = 12" in CHATS
-    and "max(74, (74 + (combinedScale - 1) * 34).rounded())" in ROW
+    "static let avatarSize = NativeChatRowMetrics.avatarSize" in CHATS
+    and "static let avatarGap = NativeChatRowMetrics.avatarGap" in CHATS
+    and "static let rowLeading: CGFloat = 26" in ROW
+    and "static let avatarSize: CGFloat = 45" in ROW
+    and "static let baseRowHeight: CGFloat = 260.0 / 3.0" in ROW
+    and "baseRowHeight + ((combinedScale - 1) * 40).rounded()" in ROW
     and "titleLabel.font = resolvedTitleFont" in ROW
     and "let emphasized = configuration.unread > 0" in ROW
     and "font(titleFontSize, weight: .semibold, textStyle: .headline)" in ROW
     and "textStyle: .headline" in ROW,
-    "conversation rows must use the compact avatar grid and the iMessage "
-    "regular-read/semibold-unread title hierarchy",
+    "conversation rows must use the measured iOS 27 45pt avatar grid, "
+    "86.666pt row pitch and regular-read/semibold-unread title hierarchy",
 )
 require(
     "private enum OfficialRowVisual" in CHATS

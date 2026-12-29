@@ -16,10 +16,11 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "static let trailing: CGFloat = 16" in CHATS
-    and "static let minimumTimeWidth: CGFloat = 52" in CHATS
-    and "private let rowTrailing: CGFloat = 16" in NATIVE,
-    "native and SwiftUI conversation rows must share the WeChat metadata grid",
+    "static let rowLeading = NativeChatRowMetrics.rowLeading" in CHATS
+    and "static let trailing = NativeChatRowMetrics.rowTrailing" in CHATS
+    and "static let minimumTimeWidth = NativeChatRowMetrics.timeRailWidth" in CHATS
+    and "private let rowTrailing = NativeChatRowMetrics.rowTrailing" in NATIVE,
+    "native and SwiftUI conversation rows must share the iOS 27 iMessage metadata grid",
 )
 require(
     "let titleToTime = titleRow.trailingAnchor.constraint(" in NATIVE
@@ -41,6 +42,11 @@ require(
     and "unreadLabel.layer.borderWidth = 1.25" in NATIVE
     and "unreadHeightConstraint?.constant = 18" in NATIVE
     and "unreadCenterYConstraint?.constant = 7" in NATIVE
+    and "static let unreadDotLeading: CGFloat = 7.5" in NATIVE
+    and "static let unreadDotSize: CGFloat = 11" in NATIVE
+    and "unreadDot.leadingAnchor.constraint(" in NATIVE
+    and "constant: NativeChatRowMetrics.unreadDotLeading" in NATIVE
+    and "unreadDot.centerYAnchor.constraint(equalTo: avatarView.centerYAnchor)" in NATIVE
     and "let unreadText = String(max(0, configuration.unread))" in NATIVE
     and "unreadLabel.text = unreadText" in NATIVE
     and "let numericWidth = ceil(12 + CGFloat(digits) * 5.5)" in NATIVE
@@ -53,7 +59,8 @@ require(
     and "unreadLabel.backgroundColor = .systemRed" not in NATIVE
     and "titleLabel.frame =" not in NATIVE
     and "layoutTitleBadges" not in NATIVE,
-    "conversation metadata must be laid out by Auto Layout, not manual frames",
+    "conversation metadata and the leading 11pt unread dot must be laid out "
+    "by Auto Layout, not manual frames",
 )
 avatar_badge = CHATS[
     CHATS.index("private var unreadAvatarBadge"):
@@ -79,12 +86,16 @@ require(
     and "ChatListTextColumn {" not in pay_row
     and "Spacer(minLength: 8)" in pay_row
     and ".fixedSize(horizontal: false, vertical: true)" in pay_row
+    and ".padding(.top, NativeChatRowMetrics.titleTopInset)" in pay_row
+    and ".frame(maxHeight: .infinity, alignment: .top)" in pay_row
     and ".frame(height: payOfficialConversationRowHeight)" in pay_row
     and "private var payOfficialConversationRowHeight: CGFloat" in CHATS
-    and "ceil(ChatListVisual.rowHeight * max(1, fontScale))" in CHATS
+    and "let scale = max(1, fontScale)" in CHATS
+    and "guard scale > 1.001 else { return ChatListVisual.rowHeight }" in CHATS
+    and "return ceil(ChatListVisual.rowHeight * scale)" in CHATS
     and "case .pay:\n            return payOfficialConversationRowHeight" in CHATS,
-    "the payment conversation row must keep its two-line title and preview "
-    "column visible beside the time rail, including enlarged admin fonts",
+    "the payment conversation row must keep the measured top-locked title and "
+    "two-line preview column beside the time rail, including enlarged fonts",
 )
 require(
     "let emphasized = configuration.unread > 0" in NATIVE
@@ -99,15 +110,18 @@ require(
     and "static let titleFontSize: CGFloat = 17" in NATIVE
     and "static let previewFontSize: CGFloat = 15" in NATIVE
     and "static let timeFontSize: CGFloat = 13" in NATIVE
-    and "static let titlePreviewSpacing: CGFloat = 4" in NATIVE
+    and "static let titlePreviewSpacing: CGFloat = 2.5" in NATIVE
     and "configuration.showsOfficialMark\n                ? .semibold\n                : .medium"
     not in NATIVE
     and "weight: .regular,\n            textStyle: .footnote" in NATIVE
     and "static func baselineConstants(" in NATIVE
-    and "let top = max(0, (rowHeight - stackHeight) * 0.5)" in NATIVE
+    and "static let titleTopInset: CGFloat = 13" in NATIVE
+    and "static let previewLineSpacing: CGFloat = 2" in NATIVE
+    and "(titleTopInset + titleFont.ascender).rounded()" in NATIVE
     and "titleBaselineConstraint?.constant = baselines.title" in NATIVE
     and "previewBaselineConstraint?.constant = baselines.preview" in NATIVE
-    and "max(74, (74 + (combinedScale - 1) * 34).rounded())" in NATIVE
+    and "static let baseRowHeight: CGFloat = 260.0 / 3.0" in NATIVE
+    and "baseRowHeight + ((combinedScale - 1) * 40).rounded()" in NATIVE
     and "titleLabel.firstBaselineAnchor.constraint(" in NATIVE
     and "previewLabel.firstBaselineAnchor.constraint(" in NATIVE
     and "constant: NativeChatRowMetrics.titleBaseline" in NATIVE
@@ -116,12 +130,14 @@ require(
     and "timeLabel.minimumScaleFactor = 0.86" in NATIVE
     and "let showsSecondaryBadges = configuration.unread == 0" in NATIVE
     and "paragraph.lineBreakMode = .byTruncatingTail" in NATIVE
+    and "paragraph.lineSpacing = NativeChatRowMetrics.previewLineSpacing" in NATIVE
+    and "previewLabel.numberOfLines = 2" in NATIVE
     and "previewLabel.clipsToBounds = true" in NATIVE
-    and "private let avatarGap: CGFloat = 12" in NATIVE
+    and "private let avatarGap = NativeChatRowMetrics.avatarGap" in NATIVE
     and "UILayoutGuide()" not in NATIVE,
-    "conversation rows must use the iMessage 17/15 hierarchy with regular "
-    "read rows, semibold unread rows, fixed baselines and no official-mark "
-    "weight switch",
+    "conversation rows must use the measured iOS 27 17/15 hierarchy, "
+    "regular-read/semibold-unread rows, top-locked baselines, two-line "
+    "previews and no official-mark weight switch",
 )
 require(
     "private let mutedBell = UIImageView()" in NATIVE
@@ -142,7 +158,7 @@ require(
     and "digestUnreadBadge(officialAccounts.digestUnread)" in CHATS
     and ".offset(x: 2, y: -2)" in CHATS
     and ".minimumScaleFactor(0.86)" in CHATS,
-    "native and SwiftUI rows must share one centered title, preview and "
+    "native and SwiftUI rows must share one top-locked title, preview and "
     "time-baseline grid without hiding row metadata",
 )
 require(

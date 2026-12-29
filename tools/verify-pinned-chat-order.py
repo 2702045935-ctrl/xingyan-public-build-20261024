@@ -119,7 +119,10 @@ require(
         and "static func == (lhs: NativeChatEntry, rhs: NativeChatEntry)" in CHATS
         and "if lhs.kind == .pinned { return true }" in CHATS
         and "pinnedStripAnchor" in CHATS
-        and ".scrollPosition(id: $pinnedStripAnchor)" in CHATS
+        and "ScrollViewReader { proxy in" in CHATS
+        and "recordPinnedStripAnchorIfNeeded" in CHATS
+        and "restoreRemovedPinnedStripAnchor" in CHATS
+        and ".scrollPosition(id: $pinnedStripAnchor)" not in CHATS
         and "private func pinnedConversationScroll" in CHATS
         and ".frame(width: 86, height: 88, alignment: .top)" in CHATS
         and "chat.lastMessage?.preview" not in CHATS[

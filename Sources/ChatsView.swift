@@ -13,14 +13,14 @@ func normalizedConversationLine(_ input: String, limit: Int = 96) -> String {
 
 private enum ChatListVisual {
     static var rowHeight: CGFloat { NativeChatRowMetrics.rowHeight }
-    static let rowLeading: CGFloat = 16
+    static let rowLeading = NativeChatRowMetrics.rowLeading
     static let headerLeading: CGFloat = 12
-    static let trailing: CGFloat = 16
-    static let minimumTimeWidth: CGFloat = 52
-    static let avatarSize: CGFloat = 50
-    static let avatarGap: CGFloat = 12
-    static let dividerLeading: CGFloat = 78
-    static let previewFontSize: CGFloat = 15
+    static let trailing = NativeChatRowMetrics.rowTrailing
+    static let minimumTimeWidth = NativeChatRowMetrics.timeRailWidth
+    static let avatarSize = NativeChatRowMetrics.avatarSize
+    static let avatarGap = NativeChatRowMetrics.avatarGap
+    static let dividerLeading = NativeChatRowMetrics.dividerLeading
+    static let previewFontSize = NativeChatRowMetrics.previewFontSize
 
     static let ink = Color(uiColor: .label)
     static let iconInk = Color(uiColor: .secondaryLabel)
@@ -41,7 +41,7 @@ private enum ChatListVisual {
 }
 
 /// SwiftUI conversation rows share the native row's optical grid:
-/// one 50pt avatar column, one identity column, and a 52pt right metadata
+/// one 45pt avatar column, one identity column, and a 52pt right metadata
 /// rail whose first baseline is locked to the conversation title.
 private struct ChatListTextColumn<Title: View, Subtitle: View, Meta: View>: View {
     let title: Title
@@ -69,7 +69,12 @@ private struct ChatListTextColumn<Title: View, Subtitle: View, Meta: View>: View
             }
             subtitle
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, NativeChatRowMetrics.titleTopInset)
+        .frame(
+            maxWidth: .infinity,
+            maxHeight: .infinity,
+            alignment: .topLeading
+        )
     }
 }
 
@@ -502,7 +507,11 @@ struct ChatRow: View, Equatable {
     private var textColumn: some View {
         ChatListTextColumn {
             Text(displayTitle)
-                .font(systemTextFont(17, .medium, relativeTo: .headline))
+                .font(systemTextFont(
+                    NativeChatRowMetrics.titleFontSize,
+                    chat.unreadCount > 0 ? .semibold : .regular,
+                    relativeTo: .headline
+                ))
                 .foregroundStyle(ChatListVisual.ink)
                 .lineLimit(1)
                 .truncationMode(.tail)
@@ -529,12 +538,20 @@ struct ChatRow: View, Equatable {
                 .fixedSize()
         } subtitle: {
             mentionPreview
-                .font(systemTextFont(14, .regular, relativeTo: .body))
-                .lineLimit(1)
+                .font(systemTextFont(
+                    NativeChatRowMetrics.previewFontSize,
+                    chat.unreadCount > 0 ? .medium : .regular,
+                    relativeTo: .body
+                ))
+                .lineLimit(2)
                 .truncationMode(.tail)
         } meta: {
             Text(TimeFmt.listConversation(chat.listTimestamp))
-                .font(pfStyled(size: 12, weight: .medium))
+                .font(systemTextFont(
+                    NativeChatRowMetrics.timeFontSize,
+                    .regular,
+                    relativeTo: .footnote
+                ))
                 .foregroundStyle(ChatListVisual.timeInk)
                 .lineLimit(1)
                 .minimumScaleFactor(0.86)
@@ -2716,7 +2733,7 @@ struct ChatsView: View {
                                 relativeTo: .body
                             ))
                             .foregroundStyle(ChatListVisual.conversationPreviewInk)
-                            .lineLimit(1)
+                            .lineLimit(2)
                     } meta: {
                         chatListMetaSlot {
                             Text(officialRowTime("official"))
@@ -2731,7 +2748,7 @@ struct ChatsView: View {
                 .overlay(alignment: .bottom) {
                     Rectangle()
                         .fill(chatsRule)
-                        .frame(height: 0.5)
+                        .frame(height: NativeChatRowMetrics.dividerHeight)
                         .padding(.leading, ChatListVisual.dividerLeading)
                 }
             }
@@ -2813,9 +2830,13 @@ struct ChatsView: View {
                 } subtitle: {
                     Text("\(officialAccounts.digestAccounts.count) "
                          + Tr("个订阅号"))
-                        .font(systemTextFont(14, .regular, relativeTo: .body))
+                        .font(systemTextFont(
+                            ChatListVisual.previewFontSize,
+                            .regular,
+                            relativeTo: .body
+                        ))
                         .foregroundStyle(ChatListVisual.conversationPreviewInk)
-                        .lineLimit(1)
+                        .lineLimit(2)
                 } meta: {
                     chatListMetaSlot {
                         Text(officialRowTime("digest"))
@@ -2830,7 +2851,7 @@ struct ChatsView: View {
             .overlay(alignment: .bottom) {
                 Rectangle()
                     .fill(chatsRule)
-                    .frame(height: 0.5)
+                    .frame(height: NativeChatRowMetrics.dividerHeight)
                     .padding(.leading, ChatListVisual.dividerLeading)
             }
         }
@@ -2902,10 +2923,9 @@ struct ChatsView: View {
 
     /// 支付行跟随统一会话行高，不再单独重复缩放字号。
     private var payOfficialConversationRowHeight: CGFloat {
-        max(
-            ChatListVisual.rowHeight,
-            ceil(ChatListVisual.rowHeight * max(1, fontScale))
-        )
+        let scale = max(1, fontScale)
+        guard scale > 1.001 else { return ChatListVisual.rowHeight }
+        return ceil(ChatListVisual.rowHeight * scale)
     }
 
     private var fontScale: CGFloat {
@@ -2970,9 +2990,11 @@ struct ChatsView: View {
                                                  .regular,
                                                  relativeTo: .body))
                             .foregroundStyle(ChatListVisual.conversationPreviewInk)
-                            .lineLimit(1)
+                            .lineLimit(2)
                     }
                     .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, NativeChatRowMetrics.titleTopInset)
+                    .frame(maxHeight: .infinity, alignment: .top)
                     .layoutPriority(1)
                     Spacer(minLength: 8)
                     chatListMetaSlot {
@@ -2987,7 +3009,7 @@ struct ChatsView: View {
                 .overlay(alignment: .bottom) {
                 Rectangle()
                     .fill(chatsRule)
-                    .frame(height: 0.5)
+                    .frame(height: NativeChatRowMetrics.dividerHeight)
                     .padding(.leading, ChatListVisual.dividerLeading)
                 }
             }
@@ -3074,7 +3096,7 @@ struct ChatsView: View {
                                                  .regular,
                                                  relativeTo: .body))
                             .foregroundStyle(ChatListVisual.conversationPreviewInk)
-                            .lineLimit(1)
+                            .lineLimit(2)
                     } meta: {
                         chatListMetaSlot {
                             Text(officialRowTime("weather"))
@@ -3089,7 +3111,7 @@ struct ChatsView: View {
                 .overlay(alignment: .bottom) {
                     Rectangle()
                         .fill(chatsRule)
-                        .frame(height: 0.5)
+                        .frame(height: NativeChatRowMetrics.dividerHeight)
                         .padding(.leading, ChatListVisual.dividerLeading)
                 }
             }
@@ -3401,29 +3423,15 @@ struct ChatsView: View {
         }
     }
 
-    @ViewBuilder
     private func pinnedConversationStrip(_ chats: [Chat]) -> some View {
-        Group {
-            if #available(iOS 17.0, *) {
-                pinnedConversationScroll(chats)
-                    .scrollPosition(id: $pinnedStripAnchor)
-                    .onAppear {
-                        normalizePinnedStripAnchor(chats)
-                    }
-                    .onChange(of: chats.map(\.id)) { _ in
-                        normalizePinnedStripAnchor(chats)
-                    }
-            } else {
-                ScrollViewReader { proxy in
-                    pinnedConversationScroll(chats)
-                        .onAppear {
-                            restorePinnedStripAnchor(proxy, chats: chats)
-                        }
-                        .onChange(of: chats.map(\.id)) { _ in
-                            restorePinnedStripAnchor(proxy, chats: chats)
-                        }
+        ScrollViewReader { proxy in
+            pinnedConversationScroll(chats)
+                .onAppear {
+                    recordPinnedStripAnchorIfNeeded(chats)
                 }
-            }
+                .onChange(of: chats.map(\.id)) { _ in
+                    restoreRemovedPinnedStripAnchor(proxy, chats: chats)
+                }
         }
         .frame(maxWidth: chatsContentMaxWidth)
         .frame(maxWidth: .infinity)
@@ -3444,21 +3452,27 @@ struct ChatsView: View {
         }
     }
 
-    private func normalizePinnedStripAnchor(_ chats: [Chat]) {
+    private func recordPinnedStripAnchorIfNeeded(_ chats: [Chat]) {
         let ids = chats.map(\.id)
         if let anchor = pinnedStripAnchor, ids.contains(anchor) { return }
         pinnedStripAnchor = ids.first
     }
 
-    private func restorePinnedStripAnchor(
+    /// Only move the strip when the remembered leading item actually leaves.
+    /// Signature-only updates must never re-anchor a live horizontal
+    /// ScrollView: doing that makes the pinned avatars visibly jump while
+    /// unread counts and avatars refresh.
+    private func restoreRemovedPinnedStripAnchor(
         _ proxy: ScrollViewProxy,
         chats: [Chat]
     ) {
         let ids = chats.map(\.id)
-        let target = pinnedStripAnchor.flatMap {
-            ids.contains($0) ? $0 : nil
-        } ?? ids.first
-        guard let target else { return }
+        guard let anchor = pinnedStripAnchor,
+              !ids.contains(anchor),
+              let target = ids.first else {
+            recordPinnedStripAnchorIfNeeded(chats)
+            return
+        }
         pinnedStripAnchor = target
         DispatchQueue.main.async {
             proxy.scrollTo(target, anchor: .leading)

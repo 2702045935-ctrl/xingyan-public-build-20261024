@@ -108,8 +108,13 @@ require(
     and "unreadDot.backgroundColor = .systemBlue" in ROW
     and "unreadLabel.isHidden = true" in ROW
     and "unreadFill.isHidden = true" in ROW
-    and "previewTrailingReserve = hasUnreadDot ? 15 : 0" in ROW,
-    "iOS 27 unread conversations must use one blue dot under the time rail",
+    and "previewTrailingReserve = 0" in ROW
+    and "static let unreadDotLeading: CGFloat = 7.5" in ROW
+    and "static let unreadDotSize: CGFloat = 11" in ROW
+    and "unreadDot.leadingAnchor.constraint(" in ROW
+    and "unreadDot.centerYAnchor.constraint(equalTo: avatarView.centerYAnchor)" in ROW,
+    "iOS 27 unread conversations must use one 11pt blue dot centered to the "
+    "left of the avatar without shortening the preview",
 )
 require(
     "let timeColor: UIColor = .secondaryLabel" in CHATS

@@ -168,6 +168,7 @@ jobs:
           python3 tools/verify-home-shortcuts.py
           python3 tools/verify-chat-context-menu.py
           python3 tools/verify-chat-row-stability.py
+          python3 tools/verify-pinned-chat-order.py
           python3 tools/verify-chat-layout-chaos.py
           python3 tools/verify-chat-stress-scroll.py
           python3 tools/verify-chat-history-management.py
@@ -391,6 +392,7 @@ jobs:
           python3 tools/verify-catalog-refresh-cache.py
           python3 tools/verify-mall-module.py
           python3 tools/verify-chat-list-grid.py
+          python3 tools/verify-conversation-row-skeleton.py
           python3 tools/verify-chat-list-order.py
           python3 tools/verify-chat-list-time.py
           python3 tools/verify-chat-list-top-anchor.py
