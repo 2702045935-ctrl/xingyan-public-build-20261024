@@ -146,6 +146,47 @@ struct NativeComposerFrostedMaterial: UIViewRepresentable {
                             : .systemUltraThinMaterialLight)
     }
 }
+
+/// Shared chat chrome material. iOS 26/27 uses the native clear Liquid Glass
+/// effect; earlier systems keep the same ultra-thin system frost.
+struct NativeUltraThinFrostedSurface: View {
+    var shape: AnyShape = AnyShape(Rectangle())
+    var showsEdge = true
+    var edgeColor: Color? = nil
+
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        Group {
+            if reduceTransparency {
+                shape.fill(C.controlSurface)
+            } else if #available(iOS 26.0, *) {
+                NativeMediaGlassMaterial(
+                    interactive: false,
+                    clear: true,
+                    tint: nil
+                )
+                .clipShape(shape)
+            } else {
+                NativeComposerFrostedMaterial()
+                    .clipShape(shape)
+            }
+        }
+        .overlay {
+            if showsEdge {
+                shape.stroke(
+                    edgeColor
+                        ?? (scheme == .dark
+                            ? Color.white.opacity(0.11)
+                            : Color.black.opacity(0.065)),
+                    lineWidth: 0.5
+                )
+            }
+        }
+        .allowsHitTesting(false)
+    }
+}
 #endif
 
 #if canImport(UIKit)

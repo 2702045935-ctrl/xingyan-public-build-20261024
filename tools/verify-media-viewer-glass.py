@@ -131,9 +131,15 @@ require(
 )
 require(
     "GlassBackground(" not in PANELS
-    and PANELS.count("NativeMediaGlassSurface(") >= 3
-    and "liquid: true" in PANELS,
-    "emoji panel and composer family must use native system glass",
+    and "struct NativeUltraThinFrostedSurface" in NAV
+    and "NativeMediaGlassMaterial(\n"
+        "                    interactive: false,\n"
+        "                    clear: true,\n"
+        "                    tint: nil\n"
+        "                )" in NAV
+    and PANELS.count("NativeUltraThinFrostedSurface(") >= 3,
+    "emoji panel and composer family must use the shared native iOS 27 "
+    "glass surface",
 )
 require(
     "NativeMediaGlassSurface(" in NOTIFY

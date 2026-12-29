@@ -53,13 +53,13 @@ require("max(52, (L.width - 48) / 5)" in PANELS
         "five sticker columns must fill the panel width without a bottom/right gap")
 require(
     "struct ChatEmojiPanelMaterial" in PANELS
-    and "clear: true" in PANELS
+    and "NativeUltraThinFrostedSurface(" in PANELS
     and "private var composerPanelSurface" in CHAT
     and "if panel == .emoji" in CHAT
     and "ChatEmojiPanelMaterial(shape: AnyShape(shape))" in CHAT
     and ".clipShape(shape)" in CHAT
     and ".padding(.horizontal, XDesign.Space.sm)" in CHAT,
-    "the emoji panel must float on one clear liquid-glass sheet",
+    "the emoji panel must float on one native iOS 27 glass sheet",
 )
 require(
     "private var minimumHeight: CGFloat" in PANELS

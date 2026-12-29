@@ -56,13 +56,13 @@ require(
 )
 require(
     "liquid: true" in MALL
-    and "liquid: true" in SOURCE_FILES["Sources/Panels.swift"]
     and "liquid: true" in DISCOVER
     and "liquid: true" in CHAT
     and "liquid: true" in NATIVE_BUBBLE
-    and SOURCES.count("liquid: true") == 6,
-    "only the mall capsule, Moments publish, chat composer and the "
-    "legacy glass surfaces may opt into native Liquid Glass after theme retirement",
+    and SOURCES.count("liquid: true") == 5
+    and "NativeUltraThinFrostedSurface(" in PANELS,
+    "only the mall capsule, Moments publish and clear chat bubbles may "
+    "opt into Liquid Glass; chat chrome uses its shared iOS 27 glass wrapper",
 )
 require(
     "struct NativeFrostedHeaderMaterial" in NAV
@@ -93,8 +93,9 @@ require(
     "native glass and frost must resolve explicit light and dark traits",
 )
 require(
-    "Color.black.opacity(interactive ? 0.36 : 0.29)" in PANELS
-    and "Color.black.opacity(0.30)" in PANELS
+    "NativeUltraThinFrostedSurface(" in PANELS
+    and "edgeColor: scheme == .dark" in PANELS
+    and "NativeUltraThinFrostedSurface(showsEdge: false)" in CHAT
     and "Color.black.opacity(interactive ? 0.34 : 0.28)" in NAV
     and "NativeFrostedHeaderMaterial(chrome: prominent)" not in CHAT
     and "ChatHeaderGlassGroup" not in CHAT
@@ -102,8 +103,8 @@ require(
     and "Color.black.opacity(0.32)" in CHAT
     and "Color.black.opacity(0.36)" in COMPOSER
     and "Color.black.opacity(0.30)" in COMPOSER,
-    "dark chat surfaces must keep shared native material and restrained "
-    "transparent contrast across composer, panels, headers and floating controls",
+    "chat composer, panels and header must keep restrained contrast on the "
+    "shared native iOS 27 glass material without extra opaque tints",
 )
 require(
     "C.floatingSurface" in SOURCES

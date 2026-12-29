@@ -27,7 +27,7 @@ require(
     and "shape: AnyShape(composerDockShape)" in COMPOSER
     and "shape: AnyShape(Circle())" in COMPOSER
     and "struct ChatEmojiPanelMaterial" in PANELS
-    and "liquid: true" in PANELS
+    and "NativeUltraThinFrostedSurface(" in PANELS
     and ".scaleEffect(focused ?" not in COMPOSER
     and "ComposerTapBounceModifier(" in COMPOSER
     and "baseScale: 1" in COMPOSER
@@ -42,8 +42,8 @@ require(
     and ".clipShape(composerDockShape)" in COMPOSER
     and ".padding(.horizontal, ChatComposerMetrics.outerHorizontalPadding)" in COMPOSER
     and "ChatTheme.usesClearGlass ? .light : scheme" in CHAT,
-    "the composer must reuse interactive emoji-panel glass with one native "
-    "focus rebound for the input dock and standalone plus control",
+    "the composer must reuse the emoji-panel iOS 27 glass surface with one "
+    "native focus rebound for the input dock and standalone plus control",
 )
 require(
     "NativeMediaGlassSurface" not in INLINE_CONTROL_STYLE

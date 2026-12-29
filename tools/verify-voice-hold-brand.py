@@ -44,13 +44,16 @@ require(
     and "XingyanSendButtonSurface(\n"
         "                                            side: 32,\n"
         "                                            clearGlass:\n"
-        "                                                ChatTheme.usesClearGlass\n"
+        "                                                ChatTheme.usesClearGlass,\n"
+        "                                            imessage: true\n"
         "                                        )" in CHAT
     and "struct XingyanSendButtonSurface: View" in FIELD
+    and "if imessage {" in FIELD
+    and "Color(uiColor: .systemBlue)" in FIELD
     and "if clearGlass {" in FIELD
     and "Color(hex: 0x5BE1A4)" in FIELD,
-    "the hold-to-talk controls must use the fixed Xingyan brand colour "
-    "through the shared Xingyan send surface and keep the clear-glass override",
+    "chat voice controls must use the native iMessage blue send surface "
+    "while the brand jewel remains isolated to non-chat surfaces",
 )
 require(
     "private var sentVoiceBubble: some View" in CHAT

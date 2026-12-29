@@ -30,8 +30,8 @@ require(
     and "return ZStack(alignment: .top)" in CHAT
     and "messagesChatAvatar" in CHAT
     and "foregroundStyle(adaptiveTopAccent)" in CHAT
-    and "Image(systemName: \"ellipsis\")" in CHAT
-    and "adaptiveTopGlyphShadow" in CHAT
+    and "Image(systemName: \"info.circle\")" in CHAT
+    and ".shadow(color: adaptiveTopGlyphShadow" not in CHAT
     and "ChatTopGlassBackdrop" not in CHAT
     and "ChatImmersiveEdgeMask" not in CHAT
     and "ChatMaterialGrainOverlay()" not in CHAT,
@@ -62,6 +62,10 @@ require(
     "private var chatTopNavigation: AnyView" in CHAT
     and "return AnyView(messagesChatHeader)" in CHAT
     and "ChatTheme.usesClearGlass ? .light : scheme" in CHAT
+    and ".background {\n"
+        "                NativeUltraThinFrostedSurface(showsEdge: false)\n"
+        "                    .ignoresSafeArea(edges: .top)\n"
+        "            }" in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" in CHAT
     and "ChatFrostedEdgeMask(edge: .bottom" not in CHAT,
     "the chat page must route to the native Messages-style header with no "
@@ -90,9 +94,9 @@ require(
     "? Color.white.opacity(0.88)\n            : Color(hex: 0x343A3E)" in CHAT
     and "NativeMediaGlassSurface(" in CHAT
     and "struct ChatEmojiPanelMaterial" in PANELS
-    and "clear: true" in PANELS
+    and "NativeUltraThinFrostedSurface(" in PANELS
     and "composerUtilityInk.opacity(0.78)" in CHAT,
-    "composer controls must use contrast-selected ink on one clear native glass bar",
+    "composer controls must use contrast-selected ink on one native iOS 27 glass bar",
 )
 header = CHAT.split("private var messagesChatHeader: some View", 1)[1].split(
     "private var chatTopNavigation: AnyView", 1
@@ -120,7 +124,7 @@ require(
     and "Spacer(minLength: 0)" in header
     and "leftUnreadBadge" in header,
     "the Messages header must reproduce the compact top action row with a "
-    "centered 50pt identity stack, blue back count and native overflow glyph",
+    "centered 30pt identity stack, blue back count and native info glyph",
 )
 require(
     "python3 tools/verify-chat-chrome-contrast.py" in WORKFLOW,
