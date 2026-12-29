@@ -1973,12 +1973,14 @@ private final class StickerEffectStageView: UIView {
                 0.42 + CGFloat(index % 5) * 0.12
             )
             let startX = side ? -24 : bounds.width + 24
-            let targetX = bounds.width * (
-                side ? CGFloat(0.58 + (index % 4) * 0.09)
-                    : CGFloat(0.12 + (index % 4) * 0.08)
-            )
+            let lane = CGFloat(index % 4)
+            let targetFraction = side
+                ? 0.58 + lane * 0.09
+                : 0.12 + lane * 0.08
+            let targetX = bounds.width * targetFraction
+            let verticalSlot = CGFloat((index * 3) % 7)
             let targetY = bounds.height * (
-                0.10 + CGFloat((index * 3) % 7) * 0.11
+                0.10 + verticalSlot * 0.11
             )
             path.move(to: CGPoint(x: startX, y: startY))
             path.addLine(to: CGPoint(x: targetX, y: targetY))

@@ -3412,7 +3412,7 @@ struct ChatsView: View {
 
     private func pinnedConversationStrip(_ chats: [Chat]) -> some View {
         let liveChats = livePinnedConversationChats(chats)
-        ScrollViewReader { proxy in
+        return ScrollViewReader { proxy in
             pinnedConversationScroll(liveChats)
                 .onAppear {
                     recordPinnedStripAnchorIfNeeded(liveChats)
