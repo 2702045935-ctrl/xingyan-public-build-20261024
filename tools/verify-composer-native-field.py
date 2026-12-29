@@ -56,12 +56,12 @@ require(
     ]
     and COMPOSER[
         :COMPOSER.index("private var composerPanelSurface")
-    ].count("ChatEmojiPanelMaterial(") == 2
+    ].count("ChatEmojiPanelMaterial(") == 4
     and "NativeMediaGlassSurface(" not in COMPOSER
     and "Color(hex: 0x1B1E20).opacity(0.42)" not in COMPOSER
     and ".saturation(0.72)" not in COMPOSER,
-    "the composer input dock and standalone plus control must use the same "
-    "two native emoji-panel glass surfaces without custom overlays",
+    "the composer input dock, plus, smiley and microphone must each use the "
+    "same native emoji-panel glass material without custom overlays",
 )
 require(
     "ChatEmojiPanelMaterial(" in COMPOSER
