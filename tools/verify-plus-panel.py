@@ -14,10 +14,10 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "struct ChatPlusPanelMaterial" in PANELS
-    and "NativeMediaGlassSurface(" in PANELS
+    and "NativeUltraThinFrostedSurface(" in PANELS
     and "showsEdge: false" in PANELS
     and ".regularMaterial" not in PANELS,
-    "the panel background must use the shared native system glass surface",
+    "the panel background must use the shared ultra-thin frosted surface",
 )
 require(
     "struct NativePlusPanel: UIViewRepresentable" in NATIVE
