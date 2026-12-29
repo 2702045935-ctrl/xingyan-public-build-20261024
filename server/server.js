@@ -14758,22 +14758,8 @@ function ensureBots() {
   /* 「星言团队」那个官方号也跟着 official.json（名字 / 头像） */
   try { sysAccount(); } catch (e) {}
   if (changed) { saveUsers(); saveFriendships(); }
-  /* 每个账号和机器人的会话都固定置顶（取消不了） */
-  let chatChanged = false;
-  db.users.forEach((u) => {
-    if (u.bot) return;
-    db.users.filter((b) => b.bot && !b.service).forEach((b) => {
-      const chat = IDX.dc.get(BOT_PAIR_KEY(u.id, b.id));
-      if (!chat) return;
-      const set = new Set(chat.pinnedFor || []);
-      if (!set.has(u.id)) { set.add(u.id); chat.pinnedFor = Array.from(set); chatChanged = true; }
-      /* ⚠ 以前这里会把用户从 hiddenFor 里删掉（「开服自动放回来」）——
-         结果用户删掉的机器人会话，服务器一重启就又冒出来（用户报的
-         「有些东西删除了会自己回来」）。现在**不再动 hiddenFor**：
-         删了就一直是删的，等真有新消息时由发消息那条路放回来（微信也是这个规矩）。 */
-    });
-  });
-  if (chatChanged) saveChats();
+  /* 机器人会话可在创建时置顶，但用户取消后不能在重启时被强制加回。
+     这里也不触碰 hiddenFor：用户隐藏的会话只能被新消息重新带回。 */
   return findBot(AI_USERNAME);
 }
 
@@ -27821,10 +27807,7 @@ async function handleApi(req, res, pathname, query) {
     if (!chat) return fail(res, 404, '会话不存在');
     if (!chat.memberIds.includes(user.id)) return fail(res, 403, '你不在这个会话里');
     const set = new Set(chat.pinnedFor || []);
-    const hasBot = chat.memberIds.map(findUser).some((u) => u && u.bot);
-    if (hasBot) {
-      set.add(user.id);                       // 机器人会话永远置顶，取消不了
-    } else if (body.pinned === false) {
+    if (body.pinned === false) {
       set.delete(user.id);
     } else {
       set.add(user.id);
@@ -27846,7 +27829,7 @@ async function handleApi(req, res, pathname, query) {
     });
     ok(res, {
       pinned: chat.pinnedFor.includes(user.id),
-      forced: hasBot,
+      forced: false,
       pinRevision
     });
     return;
@@ -31978,8 +31961,7 @@ async function handleHttpRequest(req, res) {
       if (!chat) return fail(res, 404, '会话不存在');
       if (!chat.memberIds.includes(userId)) return fail(res, 403, '你不在这个会话里');
       const set = new Set(chat.pinnedFor || []);
-      const hasBot = chat.memberIds.map(findUser).some((u) => u && u.bot);
-      if (hasBot || body.pinned === true) {
+      if (body.pinned === true) {
         set.add(userId);
       } else {
         set.delete(userId);
@@ -32001,7 +31983,7 @@ async function handleHttpRequest(req, res) {
       });
       return ok(res, {
         pinned: chat.pinnedFor.includes(userId),
-        forced: hasBot,
+        forced: false,
         pinRevision
       });
     }

@@ -30,8 +30,13 @@ require(
 )
 require(
     "chat.pinnedFor = Array.from(set)" in SERVER
-    and "saveChats()" in SERVER,
-    "pin state must persist on the owning shard",
+    and "saveChats()" in SERVER
+    and "机器人会话永远置顶" not in SERVER
+    and SERVER.count("if (body.pinned === false)") >= 1
+    and SERVER.count("if (body.pinned === true)") >= 1
+    and SERVER.count("forced: false") >= 2,
+    "pin state must persist on the owning shard and every conversation, "
+    "including bot rooms, must remain explicitly unpinnable",
 )
 
 print("pin-owner-routing: passed")
