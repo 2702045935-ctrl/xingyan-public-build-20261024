@@ -41,8 +41,8 @@ require(
     "contacts use the clean white iOS canvas in light mode",
 )
 require(
-    "chatsIsDark ? Color(hex: 0x242427)" in CHATS
-    and "? UIColor(hex: 0x242427)" in CHATS,
+    "dividerColor: isDark\n"
+    "                ? UIColor.separator.withAlphaComponent(0.55)" in CHATS,
     "dark conversation rows need the restrained iOS 27 hairline divider",
 )
 

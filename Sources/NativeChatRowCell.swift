@@ -315,7 +315,8 @@ enum NativeChatAvatarPrefetcher {
 }
 
 final class NativeChatRowCell: UITableViewCell {
-    private static let previewAccentInk = UIColor(hex: 0xFA5151)
+    private static let previewAccentInk = UIColor.systemBlue
+    private static let previewFailureInk = UIColor.systemRed
     private static let utilityInk = UIColor.secondaryLabel
 
     private let foreground = UIView()
@@ -481,7 +482,15 @@ final class NativeChatRowCell: UITableViewCell {
         groupCountLabel.textColor = configuration.titleColor.withAlphaComponent(
             configuration.isLight ? 0.48 : 0.58
         )
-        titleLabel.font = NativeChatRowMetrics.titleEmphasisFont
+        let emphasized = configuration.unread > 0
+            || configuration.isManuallyUnread
+        let resolvedTitleFont = emphasized
+            ? NativeChatRowMetrics.titleEmphasisFont
+            : NativeChatRowMetrics.titleFont
+        let resolvedPreviewFont = emphasized
+            ? NativeChatRowMetrics.previewEmphasisFont
+            : NativeChatRowMetrics.previewFont
+        titleLabel.font = resolvedTitleFont
         titleLabel.allowsDefaultTighteningForTruncation = configuration.isLight
         previewLabel.allowsDefaultTighteningForTruncation = configuration.isLight
         titleLabel.layer.shadowColor = UIColor.black.cgColor
@@ -490,14 +499,17 @@ final class NativeChatRowCell: UITableViewCell {
         titleLabel.layer.shadowOffset = .zero
         titleLabel.layer.masksToBounds = false
         officialBadge.isHidden = !configuration.showsOfficialMark
-        previewLabel.font = NativeChatRowMetrics.previewFont
+        previewLabel.font = resolvedPreviewFont
         let baselines = NativeChatRowMetrics.baselineConstants(
-            titleFont: NativeChatRowMetrics.titleEmphasisFont,
-            previewFont: previewLabel.font
+            titleFont: resolvedTitleFont,
+            previewFont: resolvedPreviewFont
         )
         titleBaselineConstraint?.constant = baselines.title
         previewBaselineConstraint?.constant = baselines.preview
-        titleRowHeightConstraint?.constant = NativeChatRowMetrics.titleRowHeight
+        titleRowHeightConstraint?.constant = max(
+            22,
+            ceil(resolvedTitleFont.lineHeight)
+        )
         let stickerPath = configuration.previewStickerPath
             .trimmingCharacters(in: .whitespacesAndNewlines)
         previewStickerView.isHidden = stickerPath.isEmpty
@@ -516,7 +528,10 @@ final class NativeChatRowCell: UITableViewCell {
             textStyle: .footnote
         )
         timeMinWidthConstraint?.constant = NativeChatRowMetrics.timeRailWidth
-        previewLabel.attributedText = styledPreview(configuration)
+        previewLabel.attributedText = styledPreview(
+            configuration,
+            font: resolvedPreviewFont
+        )
         timeLabel.text = configuration.time
         timeLabel.textColor = configuration.timeColor
         divider.backgroundColor = configuration.dividerColor
@@ -601,7 +616,7 @@ final class NativeChatRowCell: UITableViewCell {
         let reduceMotion = UIAccessibility.isReduceMotionEnabled
         if hasUnreadDot {
             unreadDot.isHidden = false
-            unreadDot.backgroundColor = UIColor(hex: 0x0A84FF)
+            unreadDot.backgroundColor = .systemBlue
             unreadDot.layer.cornerRadius = 4.5
             if !reduceMotion && becameVisible {
                 unreadDot.transform = CGAffineTransform(scaleX: 0.58, y: 0.58)
@@ -716,7 +731,10 @@ final class NativeChatRowCell: UITableViewCell {
         setNeedsLayout()
     }
 
-    private func styledPreview(_ configuration: NativeChatRowConfiguration) -> NSAttributedString {
+    private func styledPreview(
+        _ configuration: NativeChatRowConfiguration,
+        font: UIFont
+    ) -> NSAttributedString {
         let prefix = configuration.mentionPrefix
         let prefixLength = (configuration.mentionPrefix as NSString).length
         var body = configuration.preview
@@ -756,7 +774,7 @@ final class NativeChatRowCell: UITableViewCell {
         let result = NSMutableAttributedString(
             string: text,
             attributes: [
-                .font: NativeChatRowMetrics.previewFont,
+                .font: font,
                 .foregroundColor: configuration.previewColor
             ]
         )
@@ -805,7 +823,7 @@ final class NativeChatRowCell: UITableViewCell {
             || body.localizedCaseInsensitiveContains("failed to send") {
             result.addAttribute(
                 .foregroundColor,
-                value: Self.previewAccentInk,
+                value: Self.previewFailureInk,
                 range: bodyRange
             )
             return result
@@ -990,7 +1008,7 @@ final class NativeChatRowCell: UITableViewCell {
         unreadGradient.masksToBounds = true
         unreadDot.isHidden = true
         unreadDot.isUserInteractionEnabled = false
-        unreadDot.backgroundColor = UIColor(hex: 0x0A84FF)
+        unreadDot.backgroundColor = .systemBlue
         unreadDot.layer.cornerRadius = 4.5
         unreadDot.layer.masksToBounds = true
         let previewTrailing = previewLabel.trailingAnchor.constraint(

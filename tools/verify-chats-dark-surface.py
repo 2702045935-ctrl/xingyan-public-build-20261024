@@ -41,7 +41,7 @@ require(
 )
 require(
     "showsDivider: isDark" in CHATS
-    and "dividerColor: isDark\n                ? UIColor(hex: 0x242427)" in CHATS
+    and "dividerColor: isDark\n                ? UIColor.separator.withAlphaComponent(0.55)" in CHATS
     and "chatsRule ?" not in CHATS
     and ".fill(isDark ? Color.clear : ChatListVisual.rule)" not in CHATS
     and "dividerLeading: CGFloat = 78" in ROW,
@@ -105,20 +105,16 @@ require(
     "the unread empty state must use the production all-clear hierarchy",
 )
 require(
-    "isDark ? UIColor(hex: 0x9C9CA1) : .secondaryLabel" in CHATS
-    and "let timeColor = isDark ? UIColor(hex: 0x4D4D50) : .tertiaryLabel" in CHATS
-    and "static let conversationPreviewInk = Color.dyn(0x8E8E93, 0x9C9CA1)" in CHATS
-    and "static let timeInk = Color.dyn(0xC7C7CC, 0x4D4D50)" in CHATS
-    and "let titleColor: UIColor = isDark ? UIColor(hex: 0xFAFAFC) : .label" in CHATS,
-    "chat-list title, preview and time must use the Apple Messages hierarchy",
-)
-require(
-    0xF2F2F4 > 0x9C9CA1 > 0x4D4D50 > 0,
-    "dark title, preview and time must remain strictly ordered with time weakest",
-)
-require(
-    0x000000 < 0x8E8E93 < 0xC7C7CC,
-    "light title, preview and time must remain strictly ordered with time weakest",
+    "static let ink = Color(uiColor: .label)" in CHATS
+    and "static let previewInk = Color(uiColor: .secondaryLabel)" in CHATS
+    and "static let conversationPreviewInk = Color(uiColor: .secondaryLabel)"
+    in CHATS
+    and "static let timeInk = Color(uiColor: .secondaryLabel)" in CHATS
+    and "let titleColor: UIColor = .label" in CHATS
+    and "let previewColor: UIColor = .secondaryLabel" in CHATS
+    and "let timeColor: UIColor = .secondaryLabel" in CHATS,
+    "chat-list title, preview and time must use the iOS system semantic "
+    "label hierarchy instead of local color constants",
 )
 
 
@@ -142,17 +138,6 @@ def contrast(foreground: int, background: int) -> float:
 
 
 require(
-    contrast(0x000000, 0xFFFFFF) > contrast(0x8E8E93, 0xFFFFFF) * 2
-    and contrast(0x8E8E93, 0xFFFFFF) > contrast(0xC7C7CC, 0xFFFFFF) * 1.25,
-    "light conversation text must keep a measured three-level contrast "
-    "hierarchy on luminous white",
-)
-require(
-    contrast(0xF2F2F4, 0x151517) > contrast(0x9C9CA1, 0x151517) * 2
-    and contrast(0x9C9CA1, 0x151517) > contrast(0x4D4D50, 0x151517) * 1.25,
-    "dark conversation text must keep a measured three-level hierarchy on #151517",
-)
-require(
     "private var chatTopControlInk: Color" in CHATS
     and "chatsIsDark ? Color.white : ChatListVisual.iconInk" in CHATS
     and "NativeNavMenuButton(" in CHATS
@@ -164,11 +149,12 @@ require(
     "static let avatarSize: CGFloat = 50" in CHATS
     and "static let avatarGap: CGFloat = 12" in CHATS
     and "max(74, (74 + (combinedScale - 1) * 34).rounded())" in ROW
-    and "titleLabel.font = NativeChatRowMetrics.titleEmphasisFont" in ROW
+    and "titleLabel.font = resolvedTitleFont" in ROW
+    and "let emphasized = configuration.unread > 0" in ROW
     and "font(titleFontSize, weight: .semibold, textStyle: .headline)" in ROW
     and "textStyle: .headline" in ROW,
-    "conversation rows must use the compact avatar grid and one iMessage "
-    "semibold title weight",
+    "conversation rows must use the compact avatar grid and the iMessage "
+    "regular-read/semibold-unread title hierarchy",
 )
 require(
     "private enum OfficialRowVisual" in CHATS

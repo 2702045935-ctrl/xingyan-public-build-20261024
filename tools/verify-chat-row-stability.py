@@ -75,9 +75,10 @@ require(
         "                self?.flushPendingItems()\n"
         "            }\n"
         "        }" in LIST
-    and "titleRowHeightConstraint?.constant = NativeChatRowMetrics.titleRowHeight" in CELL
-    and "titleFont: NativeChatRowMetrics.titleEmphasisFont" in CELL
-    and "previewFont: previewLabel.font" in CELL,
+    and "titleRowHeightConstraint?.constant = max(" in CELL
+    and "ceil(resolvedTitleFont.lineHeight)" in CELL
+    and "titleFont: resolvedTitleFont" in CELL
+    and "previewFont: resolvedPreviewFont" in CELL,
     "content updates must refresh visible rows in place while reorders restore "
     "the viewport inside the same frame",
 )

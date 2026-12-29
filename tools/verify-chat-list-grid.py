@@ -87,8 +87,15 @@ require(
     "column visible beside the time rail, including enlarged admin fonts",
 )
 require(
-    "titleLabel.font = NativeChatRowMetrics.titleEmphasisFont" in NATIVE
-    and "previewLabel.font = NativeChatRowMetrics.previewFont" in NATIVE
+    "let emphasized = configuration.unread > 0" in NATIVE
+    and "let resolvedTitleFont = emphasized" in NATIVE
+    and "? NativeChatRowMetrics.titleEmphasisFont" in NATIVE
+    and ": NativeChatRowMetrics.titleFont" in NATIVE
+    and "let resolvedPreviewFont = emphasized" in NATIVE
+    and "? NativeChatRowMetrics.previewEmphasisFont" in NATIVE
+    and ": NativeChatRowMetrics.previewFont" in NATIVE
+    and "titleLabel.font = resolvedTitleFont" in NATIVE
+    and "previewLabel.font = resolvedPreviewFont" in NATIVE
     and "static let titleFontSize: CGFloat = 17" in NATIVE
     and "static let previewFontSize: CGFloat = 15" in NATIVE
     and "static let timeFontSize: CGFloat = 13" in NATIVE
@@ -112,8 +119,9 @@ require(
     and "previewLabel.clipsToBounds = true" in NATIVE
     and "private let avatarGap: CGFloat = 12" in NATIVE
     and "UILayoutGuide()" not in NATIVE,
-    "conversation rows must use the iMessage 17/15 hierarchy with one "
-    "semibold title, fixed baselines and no official-mark weight switch",
+    "conversation rows must use the iMessage 17/15 hierarchy with regular "
+    "read rows, semibold unread rows, fixed baselines and no official-mark "
+    "weight switch",
 )
 require(
     "private let mutedBell = UIImageView()" in NATIVE

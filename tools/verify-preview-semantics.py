@@ -45,17 +45,19 @@ require(
 require(
     "static var previewFont: UIFont" in ROW
     and "font(previewFontSize, weight: .regular, textStyle: .body)" in ROW
-    and "previewLabel.font = NativeChatRowMetrics.previewFont" in ROW
+    and "previewLabel.font = resolvedPreviewFont" in ROW
     and "NativeChatRowMetrics.swiftFont(" in CHATS
-    and "static let previewInk = Color.dyn(0x8E8E93, 0x9C9CA1)" in CHATS
-    and "static let conversationPreviewInk = Color.dyn(0x8E8E93, 0x9C9CA1)" in CHATS,
-    "conversation previews must use the restored Apple-style neutral-gray hierarchy",
+    and "static let previewInk = Color(uiColor: .secondaryLabel)" in CHATS
+    and "static let conversationPreviewInk = Color(uiColor: .secondaryLabel)"
+    in CHATS,
+    "conversation previews must use the iOS system secondary-label hierarchy",
 )
 require(
-    "private static let previewAccentInk = UIColor(hex: 0xFA5151)" in ROW
-    and "static let previewAccentInk = Color.dyn(0xFA5151, 0xFA5151)" in CHATS
+    "private static let previewAccentInk = UIColor.systemBlue" in ROW
+    and "static let previewAccentInk = Color(uiColor: .systemBlue)" in CHATS
     and "foregroundColor: Self.previewAccentInk" in ROW,
-    "mention and draft prefixes must use WeChat's red without tinting the body",
+    "mention and draft prefixes must use the native iOS system-blue accent "
+    "without tinting the body",
 )
 require(
     "const clean = path.basename(name.split('?')[0] || '').trim();" in SERVER
@@ -71,7 +73,7 @@ require(
 )
 require(
     "greaterThanOrEqualToConstant: NativeChatRowMetrics.timeRailWidth" in ROW
-    and "previewLabel.font = NativeChatRowMetrics.previewFont" in ROW,
+    and "previewLabel.font = resolvedPreviewFont" in ROW,
     "the WeChat preview font and adaptive time rail must stay intact",
 )
 require(

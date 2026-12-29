@@ -43,11 +43,12 @@ require(
     and "private var chatsSearchFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x242428)\n"
         "            : Color(hex: 0xEEF0F4)"
     in CHATS
-    and "? UIColor(hex: isDark ? 0x42D98B : 0x1F8F5F)" in CHATS
-    and "isDark ? UIColor(hex: 0x9C9CA1) : .secondaryLabel" in CHATS
-    and "let timeColor = isDark ? UIColor(hex: 0x4D4D50) : .tertiaryLabel" in CHATS,
-    "conversation surfaces must keep the dark lunar hierarchy and the "
-    "restored light preview/time hierarchy",
+    and "? UIColor(hex: isDark ? 0x42D98B : 0x1F8F5F)" not in CHATS
+    and "let titleColor: UIColor = .label" in CHATS
+    and "let previewColor: UIColor = .secondaryLabel" in CHATS
+    and "let timeColor: UIColor = .secondaryLabel" in CHATS,
+    "conversation surfaces must keep the dark lunar canvas while using the "
+    "iOS system semantic title, preview and time hierarchy",
 )
 require(
     "static var titleFont: UIFont" in ROW
