@@ -18,6 +18,7 @@ require(
     "AppCanvas.isDark(appearance: app.appearance, scheme: scheme)" in CHATS
     and "private var chatsPageFill: Color {\n        AppCanvas.color(" in CHATS
     and "private var chatsTopFill: Color" in CHATS
+    and "chatsIsDark ? chatsPageFill : C.chatsRowBg" in CHATS
     and "private var chatsHeaderBackdrop: some View" in CHATS
     and "if chatsIsDark {\n                chatsChromeFill\n" in CHATS
     and "NativeTopGlassMask(\n                                    active: chatTopScrolled > 0,\n                                    base: chatsChromeFill,\n                                    messagesStyle: true,\n                                    baseFrosted: true\n                                )" in CHATS
@@ -28,7 +29,7 @@ require(
     and ".background(chatsTopFill.ignoresSafeArea(edges: .horizontal))" in CHATS
     and ".background(chatsTopFill.ignoresSafeArea())" in CHATS
     and "private var chatsRowFill: Color" in CHATS
-    and "Color(uiColor: .secondarySystemGroupedBackground)" in CHATS
+    and "Color(hex: 0xEEF0F4)" in CHATS
     and "chatsIsDark\n            ? Color(hex: 0x191919)" in CHATS
     and "private var chatsRowFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x191919)\n            : C.chatsRowBg" in CHATS
     and "let rowBg = isDark\n            ? UIColor(hex: 0x191919)\n            : UIColor(C.chatsRowBg)" in CHATS
@@ -67,9 +68,9 @@ require(
 )
 require(
     "chatsIsDark\n            ? C.chatRowBg" in CHATS
-    and "Color(uiColor: .secondarySystemGroupedBackground)" in CHATS
+    and "Color(hex: 0xEEF0F4)" in CHATS
     and "Color(hex: 0x8E8E93) : Color(uiColor: .secondaryLabel)" in CHATS
-    and "chatsIsDark\n            ? C.hairline.opacity(0.38)\n            : Color.black.opacity(0.045)" in CHATS
+    and "chatsIsDark\n            ? C.hairline.opacity(0.38)\n            : Color.black.opacity(0.055)" in CHATS
     and "0x121212" not in CHATS
     and "darkSearchFill" not in CHATS
     and ".stroke(chatsSearchBorder, lineWidth: 0.5)" in CHATS,

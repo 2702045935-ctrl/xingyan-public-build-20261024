@@ -1343,9 +1343,7 @@ struct ChatsView: View {
         AppCanvas.color(appearance: app.appearance, scheme: scheme)
     }
     private var chatsTopFill: Color {
-        // The native scroll mask uses the row canvas. The header keeps its
-        // own smoked gradient so rows and chrome never become one flat block.
-        chatsPageFill
+        chatsIsDark ? chatsPageFill : C.chatsRowBg
     }
     private var chatsChromeFill: Color {
         chatsIsDark ? Color(hex: 0x151517) : chatsTopFill
@@ -1356,17 +1354,17 @@ struct ChatsView: View {
             : C.chatsRowBg
     }
     private var chatsRule: Color {
-        chatsIsDark ? Color(hex: 0x303033) : Color(uiColor: .separator)
+        chatsIsDark ? Color(hex: 0x303033) : Color.clear
     }
     private var chatsSearchFill: Color {
         chatsIsDark
             ? C.chatRowBg
-            : Color(uiColor: .secondarySystemGroupedBackground)
+            : Color(hex: 0xEEF0F4)
     }
     private var chatsSearchBorder: Color {
         chatsIsDark
             ? C.hairline.opacity(0.38)
-            : Color.black.opacity(0.045)
+            : Color.black.opacity(0.055)
     }
     private var chatsSearchInk: Color {
         chatsIsDark ? Color(hex: 0x8E8E93) : Color(uiColor: .secondaryLabel)

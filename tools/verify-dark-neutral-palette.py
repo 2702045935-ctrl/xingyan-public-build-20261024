@@ -114,10 +114,10 @@ require(
 require(
     ".background(C.pageBg.ignoresSafeArea())" in MAIN_TAB
     and ".background(contactsCanvas.ignoresSafeArea())" in CONTACTS
-    and "private var contactsRowFill: Color {\n        usesDarkContacts\n            ? C.chatRowBg\n            : Color(uiColor: .secondarySystemGroupedBackground)" in CONTACTS
+    and "private var contactsRowFill: Color {\n        usesDarkContacts ? C.chatRowBg : C.chatsRowBg\n    }" in CONTACTS
     and "private var contactsSearchFill: Color" in CONTACTS
-    and "usesDarkContacts\n            ? C.searchBg\n            : Color(uiColor: .secondarySystemGroupedBackground)" in CONTACTS
-    and "private var contactsCanvas: Color {\n        AppCanvas.color(" in CONTACTS
+    and "usesDarkContacts ? C.searchBg : Color(hex: 0xEEF0F4)" in CONTACTS
+    and "usesDarkContacts ? C.chatRowBg : C.chatsRowBg" in CONTACTS
     and "contactsTopHeader" in CONTACTS
     and "NativeTopGlassMask(\n                                active: contactsTopScrolled > 0,\n                                base: contactsCanvas,"
     in CONTACTS
@@ -128,7 +128,7 @@ require(
     and "active: chatTopScrolled > 0" in CHATS
     and "messagesStyle: true" in CHATS
     and "private var chatsSearchFill: Color {\n        chatsIsDark\n            ? C.chatRowBg\n"
-        "            : Color(uiColor: .secondarySystemGroupedBackground)"
+        "            : Color(hex: 0xEEF0F4)"
     in CHATS,
     "root tab pages must share the same app canvas without changing the native tab bar",
 )

@@ -249,20 +249,19 @@ struct ContactsView: View {
     }
 
     private var contactsHeaderHeight: CGFloat {
-        let preferred = 26 * fontScale * CareMode.scale
+        let preferred = 30 * fontScale * CareMode.scale
         let titleHeight = UIFontMetrics(forTextStyle: .largeTitle)
             .scaledValue(for: preferred)
-        return max(L.navH, ceil(titleHeight + 14))
+        return max(L.navH, ceil(titleHeight + 18))
     }
     private var usesDarkContacts: Bool {
         AppCanvas.isDark(appearance: app.appearance, scheme: scheme)
     }
     private var contactsCanvas: Color {
-        AppCanvas.color(appearance: app.appearance, scheme: scheme)
+        usesDarkContacts ? C.chatRowBg : C.chatsRowBg
     }
     private var contactsRule: Color {
-        usesDarkContacts ? C.hairline
-                         : Color(uiColor: .separator)
+        usesDarkContacts ? C.hairline : Color.clear
     }
     private var contactsLabel: Color {
         usesDarkContacts ? C.label : Color(uiColor: .label)
@@ -271,19 +270,13 @@ struct ContactsView: View {
         usesDarkContacts ? C.subLabel : Color(uiColor: .secondaryLabel)
     }
     private var contactsRowFill: Color {
-        usesDarkContacts
-            ? C.chatRowBg
-            : Color(uiColor: .secondarySystemGroupedBackground)
+        usesDarkContacts ? C.chatRowBg : C.chatsRowBg
     }
     private var contactsSearchFill: Color {
-        usesDarkContacts
-            ? C.searchBg
-            : Color(uiColor: .secondarySystemGroupedBackground)
+        usesDarkContacts ? C.searchBg : Color(hex: 0xEEF0F4)
     }
     private var contactsSearchBorder: Color {
-        usesDarkContacts
-            ? C.hairline.opacity(0.38)
-            : Color.black.opacity(0.045)
+        usesDarkContacts ? C.hairline.opacity(0.38) : Color.black.opacity(0.055)
     }
     private var contactsAccessibilityScale: CGFloat {
         switch dynamicTypeSize {
@@ -296,16 +289,16 @@ struct ContactsView: View {
         }
     }
     private var contactAvatarSize: CGFloat {
-        40 * min(1.25, contactsAccessibilityScale)
+        44 * min(1.25, contactsAccessibilityScale)
     }
     private var contactRowHeight: CGFloat {
-        min(78, max(contactAvatarSize + 16, 56 * contactsAccessibilityScale))
+        min(84, max(contactAvatarSize + 20, 64 * contactsAccessibilityScale))
     }
     private var utilityIconSize: CGFloat {
         40 * min(1.18, contactsAccessibilityScale)
     }
     private var utilityRowHeight: CGFloat {
-        min(72, max(utilityIconSize + 16, 56 * contactsAccessibilityScale))
+        min(76, max(utilityIconSize + 18, 60 * contactsAccessibilityScale))
     }
     private var sectionHeaderHeight: CGFloat {
         min(36, 27 * contactsAccessibilityScale)
@@ -458,22 +451,22 @@ private var funcs: [(String, String, Color, String)] {
     }
 
     private var contactsTopHeader: some View {
-        ZStack {
+        HStack(spacing: 8) {
             Text(C.tabText1)
-                .font(systemTextFont(17, .semibold, relativeTo: .headline))
+                .font(systemTextFont(
+                    30,
+                    .bold,
+                    relativeTo: .largeTitle
+                ))
+                .tracking(-0.34)
                 .foregroundStyle(contactsLabel)
                 .accessibilityAddTraits(.isHeader)
-                .frame(maxWidth: .infinity)
-
-            HStack {
-                Spacer(minLength: 0)
-                plusButton
-            }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            plusButton
         }
         .padding(.leading, max(16, L.safeLeft + 16))
         .padding(.trailing, max(16, L.safeRight + 16))
         .frame(height: contactsHeaderHeight)
-        .offset(y: -16)
     }
 
     private var plusButton: some View {
@@ -521,6 +514,13 @@ private var funcs: [(String, String, Color, String)] {
             showsGlassBackground: false
         )
         .frame(width: 44, height: 44)
+        .background {
+            NativeUltraThinFrostedSurface(
+                shape: AnyShape(Circle()),
+                showsEdge: true
+            )
+        }
+        .clipShape(Circle())
         .zIndex(20)
     }
 
@@ -964,7 +964,7 @@ private var funcs: [(String, String, Color, String)] {
                                 Avatar(path: u.avatarPath, size: starAvatarSize,
                                        radius: starAvatarSize / 2, circle: true,
                                        fallbackName: u.name,
-                                       level: (u.qqLevel ?? 0) > 1 ? (u.qqLevel ?? 0) : 0)
+                                       level: 0)
                                     .overlay(alignment: .bottomTrailing) {
                                         Image(systemName: "star.fill")
                                             .font(.system(size: 7.5))
@@ -1156,7 +1156,7 @@ private var funcs: [(String, String, Color, String)] {
     private func contactRow(_ user: User) -> some View {
         HStack(spacing: 12) {
             contactAvatar(user)
-            HStack(spacing: 5) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(user.name)
                     .nicknameStyle(.contact)
                     .foregroundStyle(contactsLabel)
@@ -1164,17 +1164,19 @@ private var funcs: [(String, String, Color, String)] {
                     .minimumScaleFactor(0.94)
                     .layoutPriority(1)
 
-                if (user.qqLevel ?? 0) > 1, GrowthFlags.showInContacts != false {
-                    QQLevelBadge(level: user.qqLevel ?? 0, size: L.v(14, 4, 16), maxIcons: 3)
-                        .fixedSize()
+                if let username = user.username,
+                   !username.trimmingCharacters(
+                    in: .whitespacesAndNewlines
+                   ).isEmpty {
+                    Text("@" + username)
+                        .font(systemTextFont(
+                            13,
+                            .regular,
+                            relativeTo: .subheadline
+                        ))
+                        .foregroundStyle(contactsSecondary)
+                        .lineLimit(1)
                 }
-
-                MemberBadge(tier: user.memberTier,
-                            short: user.memberShort,
-                            color: user.memberColor,
-                            color2: user.memberColor2,
-                            height: L.v(12, 3.4, 14))
-                    .fixedSize()
             }
 
             Spacer(minLength: 0)
@@ -1209,7 +1211,7 @@ private var funcs: [(String, String, Color, String)] {
             radius: contactAvatarSize / 2,
             circle: true,
             fallbackName: user.name,
-            level: (user.qqLevel ?? 0) > 1 ? (user.qqLevel ?? 0) : 0
+            level: 0
         )
     }
 

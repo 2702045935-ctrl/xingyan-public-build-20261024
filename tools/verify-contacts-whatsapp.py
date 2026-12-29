@@ -33,7 +33,7 @@ require(
     and "private var contactRowHeight: CGFloat" in VIEW
     and ".frame(height: contactRowHeight)" in VIEW
     and ".padding(.leading, L.safeLeft + 68)" in VIEW,
-    "contact rows must use the adaptive 40pt avatar and compact 56pt rhythm",
+    "contact rows must use the adaptive 44pt avatar and compact iMessage 64pt rhythm",
 )
 require(
     "private func contactAvatar(_ user: User)" in VIEW
@@ -46,8 +46,13 @@ require(
 require(
     "private var plusButton" in VIEW
     and "Text(C.tabText1)" in VIEW
-    and "systemTextFont(17, .semibold, relativeTo: .headline)" in VIEW,
-    "contacts must use a centered native title with the add control on the trailing edge",
+    and "systemTextFont(\n"
+        "                    30,\n"
+        "                    .bold,\n"
+        "                    relativeTo: .largeTitle\n"
+        "                )" in VIEW
+    and "NativeUltraThinFrostedSurface(" in VIEW,
+    "contacts must use the latest Apple large title with a floating glass add control",
 )
 require(
     "ZStack(alignment: .top)" in VIEW
@@ -83,9 +88,8 @@ require(
 require(
     "private var usesDarkContacts: Bool" in VIEW
     and "AppCanvas.isDark(appearance: app.appearance, scheme: scheme)" in VIEW
-    and "AppCanvas.color(appearance: app.appearance, scheme: scheme)" in VIEW
-    and "Color(uiColor: .secondarySystemGroupedBackground)" in VIEW
-    and "? C.chatRowBg" in VIEW
+    and "usesDarkContacts ? C.chatRowBg : C.chatsRowBg" in VIEW
+    and "usesDarkContacts ? C.searchBg : Color(hex: 0xEEF0F4)" in VIEW
     and "usesDarkContacts ? C.label : Color(uiColor: .label)" in VIEW
     and "usesDarkContacts ? C.subLabel : Color(uiColor: .secondaryLabel)" in VIEW,
     "contacts must use the same dark row surface as conversations",
@@ -138,9 +142,9 @@ require(
     "flat rounded tile without simulated gradients or glow",
 )
 require(
-    "usesDarkContacts\n            ? C.chatRowBg\n            : Color(uiColor: .secondarySystemGroupedBackground)"
-    in VIEW
-    and "usesDarkContacts\n            ? C.hairline.opacity(0.38)\n            : Color.black.opacity(0.045)"
+    "usesDarkContacts ? C.chatRowBg : C.chatsRowBg" in VIEW
+    and "usesDarkContacts ? C.searchBg : Color(hex: 0xEEF0F4)" in VIEW
+    and "usesDarkContacts ? C.hairline.opacity(0.38) : Color.black.opacity(0.055)"
     in VIEW
     and ".tracking(0.35)" in VIEW
     and ".tracking(0.28)" in VIEW
@@ -244,7 +248,7 @@ require(
 require(
     "case .accessibility1: return 1.10" in VIEW
     and "case .accessibility5: return 1.42" in VIEW
-    and "56 * contactsAccessibilityScale" in VIEW
+    and "64 * contactsAccessibilityScale" in VIEW
     and ".nicknameStyle(.contact)" in VIEW
     and "func nicknameStyle(_ role: NicknameRole)" in CORE,
     "contact names must follow the shared Apple nickname scale inside adaptive rows",

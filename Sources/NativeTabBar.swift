@@ -804,7 +804,6 @@ struct SolidNativeTabBar: View {
     var body: some View {
         ZStack(alignment: .top) {
             dockBackground
-                .ignoresSafeArea(edges: .bottom)
 
             HStack(spacing: 0) {
                 ForEach(titles.indices, id: \.self) { index in
@@ -857,17 +856,27 @@ struct SolidNativeTabBar: View {
                 }
             }
         }
-        .overlay(alignment: .top) {
-            Rectangle()
-                .fill(C.hairline.opacity(scheme == .dark ? 0.34 : 0.24))
-                .frame(height: 0.5)
-        }
         .onAppear { avatarLoader.prepare(avatarPath) }
         .onChange(of: avatarPath) { path in avatarLoader.prepare(path) }
     }
 
+    private var dockShape: RoundedRectangle {
+        RoundedRectangle(
+            cornerRadius: XDesign.Layout.dockCornerRadius,
+            style: .continuous
+        )
+    }
+
     private var dockBackground: some View {
         NativeTabDockGlassSurface(surface: surface)
+            .frame(height: Self.standardHeight)
+            .clipShape(dockShape)
+            .overlay {
+                dockShape.stroke(
+                    C.hairline.opacity(scheme == .dark ? 0.34 : 0.22),
+                    lineWidth: XDesign.Stroke.hairline
+                )
+            }
     }
 
     private func tabButton(_ index: Int, selected: Bool) -> some View {
@@ -1200,11 +1209,7 @@ struct NativeTabBar: UIViewRepresentable {
             if compactBar?.installedTransparentGlassAppearance != true {
                 let appearance = UITabBarAppearance()
                 appearance.configureWithTransparentBackground()
-                appearance.backgroundColor = UIColor { traits in
-                    traits.userInterfaceStyle == .dark
-                        ? UIColor(hex: 0x151517).withAlphaComponent(0.28)
-                        : .clear
-                }
+                appearance.backgroundColor = .clear
                 bar.standardAppearance = appearance
                 bar.scrollEdgeAppearance = appearance
                 compactBar?.installedTransparentGlassAppearance = true

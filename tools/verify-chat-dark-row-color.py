@@ -34,8 +34,9 @@ require(
     "enum AppCanvas" in CORE
     and "? C.chatRowBg\n            : C.luminousCanvas" in CORE
     and "AppCanvas.color(appearance: app.appearance, scheme: scheme)" in CHATS
-    and "AppCanvas.color(appearance: app.appearance, scheme: scheme)" in CONTACTS,
-    "chats and contacts must share one page canvas source",
+    and "usesDarkContacts ? C.chatRowBg : C.chatsRowBg" in CONTACTS,
+    "chats and contacts must keep the same #191919 dark row surface while "
+    "contacts use the clean white iOS canvas in light mode",
 )
 require(
     "chatsIsDark ? Color(hex: 0x303033)" in CHATS
