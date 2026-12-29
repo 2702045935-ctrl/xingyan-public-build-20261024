@@ -9573,9 +9573,7 @@ struct ChatDetailView: View {
                 voiceMode = true
             }
         } label: {
-            Image(systemName: "mic")
-                .font(.system(size: 18, weight: .medium))
-                .foregroundStyle(adaptiveMicInk)
+            ComposerFiveBarMicGlyph(color: adaptiveMicInk)
                 .frame(
                     width: ChatComposerMetrics.controlSide,
                     height: ChatComposerMetrics.controlSide

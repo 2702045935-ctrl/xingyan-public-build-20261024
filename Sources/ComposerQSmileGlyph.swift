@@ -60,6 +60,25 @@ struct ComposerQSmileGlyph: View {
     }
 }
 
+/// Five native rounded bars for the composer voice control.
+struct ComposerFiveBarMicGlyph: View {
+    var color: Color = .primary
+    private let heights: [CGFloat] = [8, 13, 18, 14, 9]
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 2.45) {
+            ForEach(Array(heights.enumerated()), id: \.offset) {
+                _, height in
+                Capsule(style: .continuous)
+                    .fill(color)
+                    .frame(width: 2.35, height: height)
+            }
+        }
+        .frame(width: 24, height: 24)
+        .accessibilityHidden(true)
+    }
+}
+
 private struct ComposerGhostOutline: Shape {
     func path(in rect: CGRect) -> Path {
         var path = Path()

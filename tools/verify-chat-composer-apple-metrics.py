@@ -7,6 +7,9 @@ CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 FIELD = (ROOT / "Sources" / "ChatComposerField.swift").read_text(
     encoding="utf-8"
 )
+GLYPH = (ROOT / "Sources" / "ComposerQSmileGlyph.swift").read_text(
+    encoding="utf-8"
+)
 DESIGN = (ROOT / "Sources" / "XDesign.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
@@ -42,12 +45,15 @@ require(
     "separation and 16pt page margins",
 )
 require(
-    'Image(systemName: "mic")' in CHAT
+    "struct ComposerFiveBarMicGlyph: View" in GLYPH
+    and "private let heights: [CGFloat] = [8, 13, 18, 14, 9]" in GLYPH
+    and "ForEach(Array(heights.enumerated()), id: \\.offset)" in GLYPH
+    and "ComposerFiveBarMicGlyph(color: adaptiveMicInk)" in CHAT
     and "ComposerQSmileGlyph(color: ink)" in CHAT
     and 'face.smiling' not in CHAT
     and 'Image(systemName: "keyboard")' in CHAT,
-    "voice must use native SF Symbol mic, emoji must restore the original "
-    "Xingyan ghost grimace, and the open panel returns to the native keyboard glyph",
+    "voice must use the five-bar native waveform glyph, emoji must restore "
+    "the original Xingyan ghost grimace, and the open panel returns to keyboard",
 )
 require(
     "minHeight: ChatComposerMetrics.textFieldMinHeight" in CHAT

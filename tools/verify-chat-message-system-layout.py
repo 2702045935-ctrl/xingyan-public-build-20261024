@@ -174,15 +174,17 @@ require(
 require(
     "struct ComposerQSmileGlyph: View" in GLYPH
     and "ComposerQSmileGlyph(color: ink)" in CHAT
+    and "struct ComposerFiveBarMicGlyph: View" in GLYPH
+    and "ComposerFiveBarMicGlyph(color: adaptiveMicInk)" in CHAT
     and 'face.smiling' not in CHAT
     and 'Image(systemName: "keyboard")' in CHAT
-    and 'Image(systemName: "mic")' in CHAT
+    and 'Image(systemName: "mic")' not in CHAT
     and 'Image(systemName: armed ? "checkmark" : "arrow.up")'
     in (ROOT / "Sources" / "ChatComposerField.swift").read_text(
         encoding="utf-8"
     ),
-    "the composer must restore the original Xingyan ghost grimace while voice, "
-    "keyboard and the iMessage blue send arrow stay on native SF Symbols",
+    "the composer must restore the original Xingyan ghost grimace and use "
+    "its five vertical-bar voice glyph before the iMessage blue send arrow",
 )
 require(
     "private struct FullScreenTextDocument: Identifiable" in CHAT
