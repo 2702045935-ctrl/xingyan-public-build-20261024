@@ -403,11 +403,13 @@ private struct AccountSidebarPanel: View {
         ) {
             solid
         } else if !path.isEmpty {
-            ChatWallpaperEffectImage(
+            RemoteImage(
                 path: path,
-                effect: scheme == .dark ? .blackBlur : .whiteBlur,
-                renderSize: CGSize(width: 960, height: 1800)
+                mode: .fill,
+                maxSide: chatWallpaperDecodeSide(),
+                usesWallpaperCache: true
             )
+            .id(path)
         } else {
             ChatDefaultWallpaper(preset: chatTheme.selected())
         }

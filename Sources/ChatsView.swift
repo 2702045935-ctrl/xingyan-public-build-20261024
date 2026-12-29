@@ -1234,11 +1234,17 @@ private struct NativeChatEntry: Identifiable, Equatable {
 
     static func == (lhs: NativeChatEntry, rhs: NativeChatEntry) -> Bool {
         guard lhs.id == rhs.id,
-              lhs.kind == rhs.kind,
-              lhs.signature == rhs.signature else {
+              lhs.kind == rhs.kind else {
             return false
         }
-        if lhs.kind == .pinned { return true }
+        if lhs.kind == .pinned {
+            // Reuse the hosting cell while only content changes. Replacing
+            // UIHostingConfiguration resets the horizontal UIScrollView and
+            // makes pinned conversations visibly jump during background
+            // refreshes. Only membership/order changes may rebuild the strip.
+            return lhs.chats.map(\.id) == rhs.chats.map(\.id)
+        }
+        guard lhs.signature == rhs.signature else { return false }
         return lhs.chat == rhs.chat && lhs.chats == rhs.chats
     }
 }
@@ -3405,19 +3411,28 @@ struct ChatsView: View {
     }
 
     private func pinnedConversationStrip(_ chats: [Chat]) -> some View {
+        let liveChats = livePinnedConversationChats(chats)
         ScrollViewReader { proxy in
-            pinnedConversationScroll(chats)
+            pinnedConversationScroll(liveChats)
                 .onAppear {
-                    recordPinnedStripAnchorIfNeeded(chats)
+                    recordPinnedStripAnchorIfNeeded(liveChats)
                 }
-                .onChange(of: chats.map(\.id)) { _ in
-                    restoreRemovedPinnedStripAnchor(proxy, chats: chats)
+                .onChange(of: liveChats.map(\.id)) { _ in
+                    restoreRemovedPinnedStripAnchor(proxy, chats: liveChats)
                 }
         }
         .frame(maxWidth: chatsContentMaxWidth)
         .frame(maxWidth: .infinity)
         .frame(height: pinnedStripHeight)
         .background(chatsRowFill)
+    }
+
+    private func livePinnedConversationChats(_ fallback: [Chat]) -> [Chat] {
+        let byID = Dictionary(
+            app.chats.map { ($0.id, $0) },
+            uniquingKeysWith: { _, latest in latest }
+        )
+        return fallback.map { byID[$0.id] ?? $0 }
     }
 
     private func pinnedConversationScroll(_ chats: [Chat]) -> some View {

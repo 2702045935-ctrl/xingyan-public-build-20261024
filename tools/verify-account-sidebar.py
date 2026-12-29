@@ -132,8 +132,8 @@ require(
     and "NativeGlassHeaderMaterial(forcedDark: false)" not in SIDEBAR
     and "panelTint" in SIDEBAR
     and "sidebarWallpaperGhost" in SIDEBAR
-    and "ChatWallpaperEffectImage(" in SIDEBAR
-    and "renderSize: CGSize(width: 960, height: 1800)" in SIDEBAR
+    and "RemoteImage(" in SIDEBAR
+    and "usesWallpaperCache: true" in SIDEBAR
     and "private var sidebarBase: Color" in SIDEBAR
     and "Color.dyn(0xF7F5F2, 0x151517)" in SIDEBAR
     and "Color.dyn(0xFFFEFC, 0x1C1C1F)" in SIDEBAR

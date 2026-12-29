@@ -121,7 +121,10 @@ require(
         and "private var serviceConversationHeader" in CHATS
         and "private func pinnedConversationStrip" in CHATS
         and "static func == (lhs: NativeChatEntry, rhs: NativeChatEntry)" in CHATS
-        and "if lhs.kind == .pinned { return true }" in CHATS
+        and "return lhs.chats.map(\\.id) == rhs.chats.map(\\.id)" in CHATS
+        and "private func livePinnedConversationChats" in CHATS
+        and "let liveChats = livePinnedConversationChats(chats)" in CHATS
+        and "pinnedConversationScroll(liveChats)" in CHATS
         and "pinnedStripAnchor" in CHATS
         and "ScrollViewReader { proxy in" in CHATS
         and "recordPinnedStripAnchorIfNeeded" in CHATS
@@ -133,9 +136,9 @@ require(
             CHATS.index("let pinnedSignature = pinnedChats.map"):
             CHATS.index("entries.append(NativeChatEntry(\n                id: \"pinned\"")
         ],
-    "the horizontal strip must show pinned conversations; regular chats and "
-    "services must remain ordered below it, while preview-only updates never "
-    "recreate or jump the pinned strip",
+    "the horizontal strip must show pinned conversations and reuse its "
+    "hosting cell across content refreshes; only pinned membership/order "
+    "changes may rebuild it, matching WeChat-level stability",
 )
 require(
     'let priority = ["digest": 3, "weather": 2, "pay": 1]' in CHATS

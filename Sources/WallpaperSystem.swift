@@ -160,7 +160,7 @@ struct WallpaperCropView: View {
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.white.opacity(0.9))
             Text(Tr(scheme == .dark
-                    ? "深色模式会自动生成自然黑模糊"
+                    ? "深色模式跟随应用外观"
                     : "浅色模式保留完整全景"))
                 .font(pf(12, .medium))
                 .foregroundStyle(.white.opacity(0.78))

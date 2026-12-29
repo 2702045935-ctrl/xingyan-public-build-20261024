@@ -4,12 +4,8 @@ import UIKit
 enum ChatBackgroundEffect: String, CaseIterable, Identifiable {
     case auto
     case original
-    case blackBlur
-    case whiteBlur
 
-    /// Black and white blur are derived from the app appearance. Legacy
-    /// stored values remain readable, but only Auto and Original are choices.
-    static let selectableCases: [ChatBackgroundEffect] = [.auto, .original]
+    static let selectableCases: [ChatBackgroundEffect] = allCases
 
     var id: String { rawValue }
 
@@ -17,8 +13,6 @@ enum ChatBackgroundEffect: String, CaseIterable, Identifiable {
         switch self {
         case .auto: return "自动"
         case .original: return "原景"
-        case .blackBlur: return "黑模糊"
-        case .whiteBlur: return "白模糊"
         }
     }
 
@@ -26,17 +20,20 @@ enum ChatBackgroundEffect: String, CaseIterable, Identifiable {
         switch self {
         case .auto: return "circle.lefthalf.filled"
         case .original: return "photo"
-        case .blackBlur: return "moon.fill"
-        case .whiteBlur: return "sun.max.fill"
         }
     }
 
-    func resolved(for scheme: ColorScheme) -> ChatBackgroundEffect {
-        switch self {
-        case .auto, .blackBlur, .whiteBlur:
-            return scheme == .dark ? .blackBlur : .whiteBlur
-        case .original:
-            return .original
+    func resolved(for _: ColorScheme) -> ChatBackgroundEffect {
+        .original
+    }
+
+    /// Legacy blur preferences migrate to Auto without generating any blur.
+    static func storedValue(_ raw: String) -> ChatBackgroundEffect? {
+        switch raw {
+        case "blackBlur", "whiteBlur":
+            return .auto
+        default:
+            return ChatBackgroundEffect(rawValue: raw)
         }
     }
 }
@@ -193,12 +190,12 @@ final class ChatBgStore: ObservableObject {
 
     func effect(chatId: String = "") -> ChatBackgroundEffect {
         let local = UserDefaults.standard.string(forKey: effectKey(chatId)) ?? ""
-        if let value = ChatBackgroundEffect(rawValue: local) {
+        if let value = ChatBackgroundEffect.storedValue(local) {
             return normalizedEffect(value)
         }
         if !chatId.isEmpty {
             let global = UserDefaults.standard.string(forKey: globalEffectKey) ?? ""
-            if let value = ChatBackgroundEffect(rawValue: global) {
+            if let value = ChatBackgroundEffect.storedValue(global) {
                 return normalizedEffect(value)
             }
         }
@@ -218,12 +215,7 @@ final class ChatBgStore: ObservableObject {
     private func normalizedEffect(
         _ effect: ChatBackgroundEffect
     ) -> ChatBackgroundEffect {
-        switch effect {
-        case .blackBlur, .whiteBlur:
-            return .auto
-        case .auto, .original:
-            return effect
-        }
+        effect
     }
 
     func resetEffects() {
@@ -393,7 +385,7 @@ struct ChatBackgroundSheet: View {
             } header: {
                 Text(Tr("显示效果"))
             } footer: {
-                Text(Tr("自动会严格跟随应用深浅，并选择黑模糊或白模糊。"))
+                Text(Tr("自动会跟随应用深浅，壁纸保持原始画质。"))
             }
 
             if busy {
@@ -558,9 +550,8 @@ struct ChatBackgroundSheet: View {
     }
 
     private var premiumHeroPreview: some View {
-        let effect = selectedEffect.resolved(for: scheme)
-        return ZStack {
-            wallpaperArtwork(path: immersivePath, effect: effect)
+        ZStack {
+            wallpaperArtwork(path: immersivePath)
 
             LinearGradient(
                 colors: [
@@ -699,7 +690,6 @@ struct ChatBackgroundSheet: View {
 
     @ViewBuilder
     private func wallpaperArtwork(path: String,
-                                  effect: ChatBackgroundEffect,
                                   dark: Bool? = nil) -> some View {
         if let solid = renderedChatBackgroundSolidColor(
             path,
@@ -707,16 +697,13 @@ struct ChatBackgroundSheet: View {
         ) {
             solid
         } else if !path.isEmpty {
-            if effect == .original {
-                RemoteImage(
-                    path: path,
-                    mode: .fill,
-                    maxSide: chatWallpaperDecodeSide(),
-                    usesWallpaperCache: true
-                )
-            } else {
-                ChatWallpaperEffectImage(path: path, effect: effect)
-            }
+            RemoteImage(
+                path: path,
+                mode: .fill,
+                maxSide: chatWallpaperDecodeSide(),
+                usesWallpaperCache: true
+            )
+            .id(path)
         } else {
             ChatDefaultWallpaper()
         }
@@ -1153,11 +1140,8 @@ struct ChatBackgroundSheet: View {
     }
 
     private var immersiveBackdrop: some View {
-        let effect = selectedEffect.resolved(for: scheme)
-        return ZStack {
-            (effect == .blackBlur
-             ? Color.black
-             : Color(hex: 0xF2F2F7))
+        ZStack {
+            Color(hex: 0xF2F2F7)
 
             if let solid = renderedChatBackgroundSolidColor(
                 immersivePath,
@@ -1165,27 +1149,16 @@ struct ChatBackgroundSheet: View {
             ) {
                 solid
             } else if !immersivePath.isEmpty {
-                if effect == .original {
-                    RemoteImage(path: immersivePath,
-                                mode: .fill,
-                                maxSide: chatWallpaperDecodeSide(),
-                                usesWallpaperCache: true)
-                        .id("immersive-" + immersivePath)
-                } else {
-                    ChatWallpaperEffectImage(path: immersivePath, effect: effect)
-                        .id("immersive-" + immersivePath + "#" + effect.rawValue)
-                }
+                RemoteImage(path: immersivePath,
+                            mode: .fill,
+                            maxSide: chatWallpaperDecodeSide(),
+                            usesWallpaperCache: true)
+                    .id("immersive-" + immersivePath)
             } else {
                 ChatDefaultWallpaper()
             }
 
-            if effect == .blackBlur {
-                Color.black.opacity(0.075)
-            } else if effect == .whiteBlur {
-                Color.white.opacity(0.018)
-            }
         }
-        .animation(.easeOut(duration: 0.22), value: effect)
     }
 
     private var immersiveControls: some View {
@@ -1206,7 +1179,7 @@ struct ChatBackgroundSheet: View {
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(OrbitTheme.jade)
                 Text(Tr(scheme == .dark
-                        ? "深色模式自动使用黑模糊"
+                        ? "深色模式跟随应用外观"
                         : "浅色模式保持全景上下连贯"))
                     .font(pfStyled(size: 11.5, weight: .medium))
                     .foregroundStyle(.secondary)
@@ -1226,7 +1199,7 @@ struct ChatBackgroundSheet: View {
             }
             .disabled(busy)
 
-            Text(Tr("浅色保持完整全景；深色使用同图黑模糊，遮罩只处理壁纸，不会透出聊天文字。"))
+            Text(Tr("浅色与深色均保留壁纸原始画质。"))
                 .font(pfStyled(size: 10.5))
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -1286,7 +1259,7 @@ struct ChatBackgroundSheet: View {
             scheme: scheme
         ) ? ColorScheme.dark : ColorScheme.light
         switch selectedEffect {
-        case .auto, .blackBlur, .whiteBlur:
+        case .auto:
             return currentScheme
         case .original:
             break
@@ -1310,11 +1283,9 @@ struct ChatBackgroundSheet: View {
     private var backgroundPreview: some View {
         let path = resolvedPreviewPath
         let appearance = previewAppearanceScheme
-        let effect = selectedEffect.resolved(for: appearance)
         return ZStack {
             wallpaperArtwork(
                 path: path,
-                effect: effect,
                 dark: appearance == .dark
             )
 

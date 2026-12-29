@@ -3391,13 +3391,9 @@ struct ChatDetailView: View {
         chatBg.effect(chatId: chat.id)
     }
 
-    private var resolvedBackgroundEffect: ChatBackgroundEffect {
-        backgroundEffect.resolved(for: scheme)
-    }
-
     /// Automatic backgrounds always follow the app's light/dark selection.
-    /// Only an explicit black/white blur choice or an unfiltered original image
-    /// may use the wallpaper's own tone; the default canvas still follows the app.
+    /// An explicit original image may use the wallpaper's own tone; the
+    /// default canvas and automatic mode still follow the app.
     private var wallpaperAppearanceScheme: ColorScheme? {
         if ChatTheme.usesClearGlass { return .light }
         let path = normalizedChatBackground(backgroundPath)
@@ -3405,7 +3401,7 @@ struct ChatDetailView: View {
            在另一套外观里。只有真正选择了自定义/纯色壁纸才由壁纸决定。 */
         guard !path.isEmpty else { return nil }
         switch backgroundEffect {
-        case .auto, .blackBlur, .whiteBlur:
+        case .auto:
             return nil
         case .original:
             break
@@ -7471,82 +7467,16 @@ struct ChatDetailView: View {
                 ) {
                     solid
                 } else {
-                    if resolvedBackgroundEffect == .original {
-                        RemoteImage(path: backgroundPath,
-                                    mode: .fill,
-                                    maxSide: chatWallpaperDecodeSide(),
-                                    usesWallpaperCache: true,
-                                    onLoaded: backgroundImageDidLoad)
-                            .id(backgroundPath)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .clipped()
-                    } else {
-                        ChatWallpaperEffectImage(path: backgroundPath,
-                                                 effect: resolvedBackgroundEffect)
-                            .id(backgroundPath + "#" + resolvedBackgroundEffect.rawValue)
-                    }
-                    wallpaperEffectOverlay
+                    RemoteImage(path: backgroundPath,
+                                mode: .fill,
+                                maxSide: chatWallpaperDecodeSide(),
+                                usesWallpaperCache: true,
+                                onLoaded: backgroundImageDidLoad)
+                        .id(backgroundPath)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .clipped()
                 }
             }
-        }
-    }
-
-    @ViewBuilder
-    private var wallpaperEffectOverlay: some View {
-        ZStack {
-            switch resolvedBackgroundEffect {
-            case .blackBlur:
-                ZStack {
-                    wallpaperReadabilityVeil
-                    Color(hex: 0x090A09).opacity(0.075)
-                    LinearGradient(
-                        colors: [Color.white.opacity(0.008), Color.clear],
-                        startPoint: .top,
-                        endPoint: .center
-                    )
-                }
-            case .whiteBlur:
-                ZStack {
-                    wallpaperReadabilityVeil
-                    Color.white.opacity(0.018)
-                    LinearGradient(
-                        colors: [Color.white.opacity(0.008), Color.clear],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                }
-            case .auto, .original:
-                Color.clear
-            }
-        }
-        .ignoresSafeArea()
-        .allowsHitTesting(false)
-    }
-
-    /// Wallpaper stays visible through the full-height canvas, but a static
-    /// contrast veil keeps timestamp, system text and composer ink legible in
-    /// both appearances. It is a single GPU layer and never updates per frame.
-    private var wallpaperReadabilityVeil: some View {
-        let dark = scheme == .dark
-        let luminance = backgroundLuminance ?? (dark ? 0.18 : 0.78)
-        let darkVeil = dark
-            ? (luminance > 0.72 ? 0.12 : 0.035)
-            : 0.0
-        let lightVeil = dark
-            ? 0.0
-            : (luminance < 0.30 ? 0.055 : 0.0)
-        return ZStack {
-            Color.black.opacity(darkVeil)
-            Color.white.opacity(lightVeil)
-            LinearGradient(
-                colors: [
-                    Color.black.opacity(dark ? 0.055 : 0),
-                    Color.clear,
-                    Color.black.opacity(dark ? 0.065 : 0)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
         }
     }
 

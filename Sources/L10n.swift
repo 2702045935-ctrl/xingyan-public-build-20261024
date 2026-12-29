@@ -1315,7 +1315,7 @@ enum L10n {
         "移动和缩放": "Move and Scale",
         "双指缩放，拖动调整显示范围": "Pinch to zoom and drag to reposition",
         "设定": "Set",
-        "深色模式会自动生成自然黑模糊": "Dark mode creates a natural dark blur",
+        "深色模式跟随应用外观": "Dark mode follows the app appearance",
         "浅色模式保留完整全景": "Light mode keeps the full panorama",
         "确定退出登录？": "Sign out?",
         "还没有收藏。聊天里长按消息「收藏」就会出现在这里。": "No favorites yet. Long-press a message and choose Favorite.",
@@ -2187,7 +2187,7 @@ enum L10n {
         "选项": "Option",
         "卡片": "Card",
         "纯白和深空黑都会跟随应用深浅自动切换。": "Pure white and deep black both follow the app appearance automatically.",
-        "自动会严格跟随应用深浅，并选择黑模糊或白模糊。": "Auto strictly follows the app appearance and chooses black or white blur.",
+        "自动会跟随应用深浅，壁纸保持原始画质。": "Auto follows the app appearance and keeps the wallpaper unfiltered.",
 
     ]
 

@@ -65,11 +65,14 @@ require(
 require(
     "title: Tr(\"更换壁纸\")" in INFO
     and "ChatBackgroundSheet(chatId: chat.id, modal: true)" in INFO
-    and "case blackBlur" in BACKGROUND
-    and "case whiteBlur" in BACKGROUND
-    and "ChatWallpaperEffectImage(" in BACKGROUND
-    and "ChatWallpaperEffectImage(" in CHAT,
-    "wallpaper selection and black/white blur effects must remain available",
+    and "case blackBlur" not in BACKGROUND
+    and "case whiteBlur" not in BACKGROUND
+    and "static let selectableCases: [ChatBackgroundEffect] = allCases" in BACKGROUND
+    and "func resolved(for _: ColorScheme) -> ChatBackgroundEffect {\n        .original\n    }"
+    in BACKGROUND
+    and '"blackBlur", "whiteBlur":\n            return .auto' in BACKGROUND,
+    "wallpaper selection must keep only Auto and original image; legacy "
+    "black/white blur settings must migrate to Auto without blur rendering",
 )
 require(
     "case liquidGlass" not in THEME

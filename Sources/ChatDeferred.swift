@@ -42,7 +42,7 @@ struct DeferredChatView: View {
 
 /// Render the real conversation canvas behind the pushed chat before its
 /// deferred native timeline mounts. This prevents a solid status-bar strip
-/// while keeping wallpaper, custom media and blur choices continuous on the
+/// while keeping wallpaper and custom media continuous on the
 /// first frame.
 private struct DeferredChatBackdrop: View {
     let chat: Chat
@@ -69,10 +69,6 @@ private struct DeferredChatBackdrop: View {
         return global == "auto" ? "" : normalizedChatBackground(global)
     }
 
-    private var resolvedEffect: ChatBackgroundEffect {
-        chatBg.effect(chatId: chat.id).resolved(for: scheme)
-    }
-
     var body: some View {
         ZStack {
             if backgroundPath.isEmpty {
@@ -86,7 +82,7 @@ private struct DeferredChatBackdrop: View {
                     dark: scheme == .dark
                 ) {
                     solid
-                } else if resolvedEffect == .original {
+                } else {
                     RemoteImage(
                         path: backgroundPath,
                         mode: .fill,
@@ -99,90 +95,10 @@ private struct DeferredChatBackdrop: View {
                         maxHeight: .infinity
                     )
                     .clipped()
-                } else {
-                    ChatWallpaperEffectImage(
-                        path: backgroundPath,
-                        effect: resolvedEffect
-                    )
-                    .id(backgroundPath + "#" + resolvedEffect.rawValue)
                 }
-                effectOverlay
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .ignoresSafeArea()
-    }
-
-    @ViewBuilder
-    private var effectOverlay: some View {
-        let dark = scheme == .dark
-        let luminance = ChatWallpaperMemoryCache.shared.luminance(
-            for: backgroundPath
-        ) ?? (dark ? 0.18 : 0.78)
-        switch resolvedEffect {
-        case .blackBlur:
-            ZStack {
-                readabilityVeil(
-                    dark: dark,
-                    luminance: luminance
-                )
-                Color(hex: 0x090A09).opacity(0.075)
-                LinearGradient(
-                    colors: [
-                        Color.white.opacity(0.008),
-                        Color.clear
-                    ],
-                    startPoint: .top,
-                    endPoint: .center
-                )
-            }
-            .ignoresSafeArea()
-            .allowsHitTesting(false)
-        case .whiteBlur:
-            ZStack {
-                readabilityVeil(
-                    dark: dark,
-                    luminance: luminance
-                )
-                Color.white.opacity(0.018)
-                LinearGradient(
-                    colors: [
-                        Color.white.opacity(0.008),
-                        Color.clear
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-            }
-            .ignoresSafeArea()
-            .allowsHitTesting(false)
-        case .auto, .original:
-            Color.clear
-        }
-    }
-
-    private func readabilityVeil(
-        dark: Bool,
-        luminance: Double
-    ) -> some View {
-        let darkVeil = dark
-            ? (luminance > 0.72 ? 0.12 : 0.035)
-            : 0.0
-        let lightVeil = dark
-            ? 0.0
-            : (luminance < 0.30 ? 0.055 : 0.0)
-        return ZStack {
-            Color.black.opacity(darkVeil)
-            Color.white.opacity(lightVeil)
-            LinearGradient(
-                colors: [
-                    Color.black.opacity(dark ? 0.055 : 0),
-                    Color.clear,
-                    Color.black.opacity(dark ? 0.065 : 0)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        }
     }
 }

@@ -44,15 +44,12 @@ require(
 require(
     "private var backgroundEffect: ChatBackgroundEffect" in CHAT
     and "chatBg.effect(chatId: chat.id)" in CHAT
-    and "private var wallpaperReadabilityVeil: some View" in CHAT
-    and "let darkVeil = dark" in CHAT
-    and "let lightVeil = dark" in CHAT
-    and "wallpaperEffectOverlay" in CHAT
-    and "Color.black.opacity(darkVeil)" in CHAT
-    and "Color.white.opacity(lightVeil)" in CHAT
-    and "case .auto, .original:\n                Color.clear" in CHAT,
-    "wallpaper effects must keep a static readability veil only for explicit "
-    "blur effects while original wallpapers stay unfiltered",
+    and "wallpaperEffectOverlay" not in CHAT
+    and "private var wallpaperReadabilityVeil" not in CHAT
+    and "ChatWallpaperEffectImage(" not in CHAT
+    and "RemoteImage(path: backgroundPath" in CHAT,
+    "wallpaper effects must render original images without any black/white "
+    "readability veil or blur treatment",
 )
 require(
     "private var scheme: ColorScheme {\n"
@@ -62,7 +59,7 @@ require(
     and "AppCanvas.isDark(appearance: app.appearance, scheme: systemScheme)" in CHAT
     and "private var wallpaperAppearanceScheme: ColorScheme?" in CHAT
     and "guard !path.isEmpty else { return nil }" in CHAT
-    and "case .auto, .blackBlur, .whiteBlur:\n            return nil" in CHAT
+    and "case .auto:\n            return nil" in CHAT
     and 'case "solid:black", "solid:white":\n            return nil' in CHAT
     and "backgroundLuminancePath == path" in CHAT
     and "ChatWallpaperMemoryCache.shared.luminance(for: path)" in CHAT
@@ -74,9 +71,9 @@ require(
     and "private var topBarUsesLightInk: Bool {\n"
         "        scheme == .dark\n    }" in CHAT
     and "backgroundLuminancePath = path" in CHAT,
-    "automatic, legacy blur and solid black/white chat backgrounds must all "
-    "follow the app's explicit light/dark selection immediately; only "
-    "original-image sampling may override that appearance",
+    "automatic and solid black/white chat backgrounds must follow the app's "
+    "explicit light/dark selection immediately; only an explicit original "
+    "image may sample its own tone",
 )
 require(
     "case \"solid:white\", \"solid:black\":\n"
@@ -96,8 +93,7 @@ require(
     and "ChatWallpaperMemoryCache.shared.putLuminance(" in BACKGROUND
     and "private var previewAppearanceScheme: ColorScheme" in BACKGROUND
     and "let currentScheme = AppCanvas.isDark(" in BACKGROUND
-    and "case .auto, .blackBlur, .whiteBlur:\n            return currentScheme"
-    in BACKGROUND
+    and "case .auto:\n            return currentScheme" in BACKGROUND
     and "ChatWallpaperTone.prefersDark(for: luminance)" in BACKGROUND
     and ".environment(\\.colorScheme, appearance)" in BACKGROUND,
     "selected wallpapers must pre-sample their tone off the main thread so "
@@ -119,21 +115,16 @@ require(
     "sender names, receipts, transcription and system notices",
 )
 require(
-    "switch self {\n"
-    "        case .auto, .blackBlur, .whiteBlur:\n"
-    "            return scheme == .dark ? .blackBlur : .whiteBlur\n"
-    "        case .original:\n"
-    "            return .original\n"
-    "        }" in BACKGROUND
-    and "static let selectableCases: [ChatBackgroundEffect] = [.auto, .original]"
+    "func resolved(for _: ColorScheme) -> ChatBackgroundEffect {\n        .original\n    }"
     in BACKGROUND
-    and "case .blackBlur, .whiteBlur:\n            return .auto" in BACKGROUND
+    and "static let selectableCases: [ChatBackgroundEffect] = allCases" in BACKGROUND
+    and '"blackBlur", "whiteBlur":\n            return .auto' in BACKGROUND
     and "store.effect(chatId: chatId)" in BACKGROUND
     and "func resetEffects()" in BACKGROUND
     and "if path == \"auto\" {\n            store.resetEffects()" in BACKGROUND
     and "ChatBgStore.shared.setEffect(.auto, chatId: chatId)" in BACKGROUND,
-    "wallpaper blur and every legacy black/white override must resolve from "
-    "the live app appearance, leaving only automatic and original as choices",
+    "wallpaper blur must stay retired; automatic and original must both render "
+    "the unfiltered image while legacy blur settings migrate to automatic",
 )
 require(
     "func canonicalChatBackgroundReference(_ raw: String) -> String" in BACKGROUND
@@ -206,7 +197,8 @@ require(
     in SCENE
     and "Color(hex: 0x25D366).opacity(dark ? 0.040 : 0.044)" not in SCENE
     and "ChatPaperFiber" not in SCENE
-    and "if resolved == .blackBlur {\n                    ChatMaterialGrainOverlay()" in SCENE
+    and "ChatMaterialGrainOverlay" not in SCENE
+    and "ChatWallpaperToneOverlay" not in SCENE
     and "if scheme == .dark {\n                ChatMaterialGrainOverlay()" not in SCENE
     and "LinearGradient(" not in SCENE.split(
         "private func whatsappScene", 1
