@@ -368,8 +368,8 @@ private enum ChatChromeMetrics {
     static let headerCenterMaxWidth: CGFloat = 220
     static let headerAvatar: CGFloat = 26
     static let messagesHeaderMinHeight: CGFloat = 60
-    static let floatingControl: CGFloat = 40
-    static let floatingSegmentHeight: CGFloat = 42
+    static let floatingControl: CGFloat = 44
+    static let floatingSegmentHeight: CGFloat = 44
     static let composerVisual: CGFloat = 42
     static let composerHitExpansion: CGFloat = 4
 }
@@ -3802,7 +3802,7 @@ struct ChatDetailView: View {
                                 jumpToFirstUnread()
                             } label: {
                                 Image(systemName: "chevron.up")
-                                    .font(.system(size: 16, weight: .semibold))
+                                    .font(.system(size: 17, weight: .medium))
                                     .foregroundStyle(C.label)
                                     .frame(
                                         width: ChatChromeMetrics.floatingControl,
@@ -3828,7 +3828,7 @@ struct ChatDetailView: View {
                                     ))
                                     .frame(
                                         width: ChatChromeMetrics.floatingControl
-                                            - 14,
+                                            - 18,
                                         height: 0.5
                                     )
                                     .accessibilityHidden(true)
@@ -3839,7 +3839,7 @@ struct ChatDetailView: View {
                                     scrollToLatestConversation()
                                 } label: {
                                     Image(systemName: "chevron.down")
-                                        .font(.system(size: 16, weight: .semibold))
+                                        .font(.system(size: 17, weight: .medium))
                                         .foregroundStyle(C.label)
                                         .frame(
                                             width: ChatChromeMetrics.floatingControl,
@@ -3898,20 +3898,9 @@ struct ChatDetailView: View {
                             }
                         }
                         .background {
-                            NativeMediaGlassSurface(
+                            NativeUltraThinFrostedSurface(
                                 shape: AnyShape(chatJumpWallShape),
-                                interactive: false,
-                                showsEdge: true,
-                                tint: scheme == .dark
-                                    ? Color.black.opacity(0.36)
-                                    : nil
-                            )
-                            .shadow(
-                                color: Color.black.opacity(
-                                    scheme == .dark ? 0.24 : 0.14
-                                ),
-                                radius: 8,
-                                y: 3
+                                showsEdge: true
                             )
                         }
                         .clipShape(chatJumpWallShape)

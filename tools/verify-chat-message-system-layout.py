@@ -166,10 +166,24 @@ require(
     and "ChatChromeMetrics.floatingControl" in CHAT
     and "ChatChromeMetrics.floatingSegmentHeight" in CHAT
     and "ChatChromeMetrics.hitTarget" in CHAT
+    and 'Image(systemName: "chevron.up")\n'
+        "                                    .font(.system(size: 17, weight: .medium))"
+    in CHAT
+    and 'Image(systemName: "chevron.down")\n'
+        "                                        .font(.system(size: 17, weight: .medium))"
+    in CHAT
+    and "NativeUltraThinFrostedSurface(\n"
+        "                                shape: AnyShape(chatJumpWallShape),\n"
+        "                                showsEdge: true\n"
+        "                            )" in CHAT
+    and "tint: scheme == .dark\n"
+        "                                    ? Color.black.opacity(0.36)\n"
+        "                                    : nil" not in CHAT
     and ".padding(.trailing, L.safeRight)" in CHAT
     and "chatJumpWallShape" in CHAT,
-    "chat up/down controls must form one wall-hugging half capsule with "
-    "separate hit areas and native timeline scrolling",
+    "chat up/down controls must match iOS 27 iMessage as one 44pt wall-hugging "
+    "native frosted half capsule with 17pt medium chevrons and no custom dark "
+    "tint or heavy shadow",
 )
 require(
     "struct ComposerQSmileGlyph: View" in GLYPH
