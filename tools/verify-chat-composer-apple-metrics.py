@@ -22,35 +22,32 @@ require(
     "private enum ChatChromeMetrics" in CHAT
     and "static let hitTarget: CGFloat = 44" in CHAT
     and "static let headerControl: CGFloat = 44" in CHAT
-    and "static let headerAvatar: CGFloat = 50" in CHAT
-    and "static let messagesHeaderMinHeight: CGFloat = 84" in CHAT
+    and "static let headerAvatar: CGFloat = 30" in CHAT
+    and "static let messagesHeaderMinHeight: CGFloat = 62" in CHAT
     and "static let floatingControl: CGFloat = 40" in CHAT
     and "static let floatingSegmentHeight: CGFloat = 42" in CHAT
-    and "static let composerVisual: CGFloat = 40" in CHAT
+    and "static let composerVisual: CGFloat = 42" in CHAT
     and "private enum ChatComposerMetrics" in CHAT
     and "static let textFieldMinHeight: CGFloat = ChatChromeMetrics.composerVisual" in CHAT
-    and "static let controlSide: CGFloat = 36" in CHAT
-    and "static let plusControlSide: CGFloat = 36" in CHAT
+    and "static let controlSide: CGFloat = 34" in CHAT
+    and "static let plusControlSide: CGFloat = 34" in CHAT
     and "static let rowSpacing: CGFloat = 8" in CHAT
     and "static let controlSpacing: CGFloat = 2" in CHAT
     and "static let innerHorizontalPadding: CGFloat = 4" in CHAT
     and "static let innerVerticalPadding: CGFloat = 0" in CHAT
-    and "static let outerHorizontalPadding: CGFloat = 10" in CHAT
+    and "static let outerHorizontalPadding: CGFloat = 16" in CHAT
     and "static let outerVerticalPadding: CGFloat = 8" in CHAT,
-    "chat controls must use one Messages scale: 44pt hit targets, a 50pt "
-    "centered header avatar, a 40pt single input capsule with 36pt circular "
-    "controls, 8pt composer separation and 10pt page margins",
+    "chat controls must use the iMessage scale: 44pt hit targets, a compact "
+    "30pt header identity, 42pt input capsule, 34pt circular controls, 8pt "
+    "separation and 16pt page margins",
 )
 require(
-    "private struct FiveBarVoiceGlyph: View" in CHAT
-    and "[8.0, 15.0, 22.0, 13.0, 7.0]" in CHAT
-    and "FiveBarVoiceGlyph(ink: composerUtilityInk)" in CHAT
-    and "index == 2 ? 1 : 0.82" not in CHAT
-    and ".frame(width: 2.2, height: height)" in CHAT
-    and "ink.opacity(0.76)" in CHAT
-    and ".compositingGroup()" in CHAT
-    and 'Image(systemName: "mic.fill")' not in CHAT,
-    "the voice entry must use five native-height bars instead of a microphone symbol",
+    'Image(systemName: "mic")' in CHAT
+    and 'Image(systemName: panel == .emoji' in CHAT
+    and ': "face.smiling")' in CHAT
+    and 'Image(systemName: "keyboard")' in CHAT,
+    "voice and emoji entries must use native SF Symbols before the Apple "
+    "blue send arrow",
 )
 require(
     "minHeight: ChatComposerMetrics.textFieldMinHeight" in CHAT
@@ -121,7 +118,7 @@ require(
 require(
     "func xHitExpansion(" in DESIGN
     and CHAT.count(".xHitExpansion()") >= 6,
-    "36pt visual composer controls must retain a 44pt system hit target",
+    "34pt visual composer controls must retain a 44pt system hit target",
 )
 composer_body = CHAT[
     CHAT.index("private var activeComposer"):
@@ -137,9 +134,10 @@ require(
     and "controller: composerTapBounce" in composer_body
     and "NativeComposerFrostedMaterial()" not in composer_body
     and "XingyanSendButtonSurface(" in composer_body
-    and "Xingyan's own send control" in FIELD
+    and "imessage: true" in composer_body
+    and "Color(uiColor: .systemBlue)" in FIELD
+    and 'Image(systemName: armed ? "checkmark" : "arrow.up")' in FIELD
     and "struct XingyanSendButtonSurface: View" in FIELD
-    and "Apple Messages circular proportion" in FIELD
     and "composerTrailingControls" in composer_body
     and "private var composerEmojiControl: some View" in composer_body
     and "private var composerVoiceControl: some View" in composer_body
@@ -148,8 +146,8 @@ require(
     and "HStack(spacing: ChatComposerMetrics.controlSpacing)" in composer_body
     and "composerDockShape.stroke(" not in composer_body,
     "the single Messages input capsule must own its text, emoji, voice/send "
-    "and keyboard tail controls on the shared native glass without a second "
-    "dock layer or custom edge stroke",
+    "and keyboard tail controls on the shared ultra-thin frosted surface "
+    "with a native Apple blue upward-arrow send control",
 )
 plus_button = CHAT[
     CHAT.index("private var composerPlusButton"):
@@ -175,7 +173,7 @@ require(
     and "ComposerIconButtonStyle" not in plus_button
     and "composerPlusControl\n\n                HStack(alignment: .bottom, spacing: 0)"
     in composer_body,
-    "the Messages-style plus control must stand alone as a 36pt native "
+    "the Messages-style plus control must stand alone as a 34pt native "
     "glass circle whose whole surface compresses and springs back with a "
     "44pt hit target instead of living inside the input dock",
 )

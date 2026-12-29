@@ -271,13 +271,14 @@ struct ComposerTapBounceModifier: ViewModifier {
     }
 }
 
-/// Xingyan's own send control uses the Apple Messages circular proportion,
-/// with a custom rounded ascent mark and a restrained jade jewel surface.
+/// Xingyan's send control keeps the brand jewel for non-chat surfaces and an
+/// exact native Messages blue-arrow treatment for the chat chrome.
 /// The compact geometry stays legible in the inline composer, the full-screen
 /// editor, voice preview and Moments comment field.
 struct XingyanSendButtonSurface: View {
     var side: CGFloat = 36
     var clearGlass = false
+    var imessage = false
     var islandDark: Bool? = nil
     var active = true
     var armed = false
@@ -325,7 +326,50 @@ struct XingyanSendButtonSurface: View {
         return clearGlass ? Color.black : Color(hex: 0x20BE7B)
     }
 
+    @ViewBuilder
     var body: some View {
+        if imessage {
+            imessageSurface
+        } else {
+            brandSurface
+        }
+    }
+
+    private var imessageSurface: some View {
+        ZStack {
+            Circle()
+                .fill(
+                    active
+                        ? Color(uiColor: .systemBlue)
+                        : Color.primary.opacity(0.10)
+                )
+
+            Image(systemName: armed ? "checkmark" : "arrow.up")
+                .font(.system(
+                    size: max(13, side * 0.44),
+                    weight: .bold
+                ))
+                .foregroundStyle(active ? Color.white : Color.secondary)
+
+            if progress > 0.01 {
+                Circle()
+                    .trim(from: 0, to: min(1, progress))
+                    .stroke(
+                        Color.white.opacity(0.92),
+                        style: StrokeStyle(
+                            lineWidth: 2,
+                            lineCap: .round
+                        )
+                    )
+                    .rotationEffect(.degrees(-90))
+                    .padding(2)
+            }
+        }
+        .frame(width: side, height: side)
+        .accessibilityHidden(true)
+    }
+
+    private var brandSurface: some View {
         ZStack {
             Circle()
                 .fill(
@@ -632,6 +676,7 @@ struct FullScreenComposerView: View {
         return ZStack {
             XingyanSendButtonSurface(
                 side: 38,
+                imessage: true,
                 active: !trimmed.isEmpty,
                 armed: isSendArmed,
                 progress: progress,

@@ -30,7 +30,7 @@ require(
     and "return ZStack(alignment: .top)" in CHAT
     and "messagesChatAvatar" in CHAT
     and "foregroundStyle(adaptiveTopAccent)" in CHAT
-    and "Image(systemName: \"ellipsis\")" in CHAT
+    and "Image(systemName: \"info.circle\")" in CHAT
     and "adaptiveTopGlyphShadow" not in CHAT
     and "adaptiveTopOutline" not in CHAT
     and ".shadow(color: adaptiveTopGlyphShadow" not in CHAT
@@ -137,7 +137,7 @@ require(
     and "Spacer(minLength: 0)" in header
     and "leftUnreadBadge" in header,
     "the Messages header must reproduce the compact top action row with a "
-    "centered 50pt identity stack, blue back count and native overflow glyph",
+    "centered 30pt identity stack, blue back count and native info glyph",
 )
 require(
     "python3 tools/verify-chat-chrome-contrast.py" in WORKFLOW,

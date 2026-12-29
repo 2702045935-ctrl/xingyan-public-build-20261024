@@ -62,7 +62,11 @@ require(
     and "let displayTitle = groupCount > 0" in DETAIL
     and 'title + "，" + groupMemberCountCopy(groupCount)' in DETAIL
     and "Text(title)" in DETAIL
-    and ".font(pf(16.5, .semibold))" in DETAIL
+    and ".font(systemTextFont(\n"
+        "                            13,\n"
+        "                            .semibold,\n"
+        "                            relativeTo: .footnote\n"
+        "                        ))" in DETAIL
     and "Text(messagesChatSubtitle)" in DETAIL
     and "private var messagesChatHeader: some View" in DETAIL
     and ".monospacedDigit()" in DETAIL

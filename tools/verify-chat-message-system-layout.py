@@ -166,14 +166,16 @@ require(
 )
 require(
     "struct ComposerQSmileGlyph: View" in GLYPH
-    and "private struct ComposerGhostOutline: Shape" in GLYPH
-    and "private struct ComposerGhostWink: Shape" in GLYPH
-    and "private struct ComposerGhostGrimace: Shape" in GLYPH
-    and "Capsule(style: .continuous)" in GLYPH
-    and ".rotationEffect(.degrees(18))" in GLYPH
-    and "ComposerQSmileGlyph(" in CHAT,
-    "the composer smile action must keep an original 20pt ghost grimace with "
-    "a wavy silhouette, wink and tongue",
+    and 'Image(systemName: panel == .emoji' in CHAT
+    and ': "face.smiling")' in CHAT
+    and 'Image(systemName: "keyboard")' in CHAT
+    and 'Image(systemName: "mic")' in CHAT
+    and 'Image(systemName: armed ? "checkmark" : "arrow.up")'
+    in (ROOT / "Sources" / "ChatComposerField.swift").read_text(
+        encoding="utf-8"
+    ),
+    "the chat chrome must use native SF Symbols for emoji, voice and the "
+    "iMessage blue send arrow while the retired custom glyph remains isolated",
 )
 require(
     "private struct FullScreenTextDocument: Identifiable" in CHAT

@@ -366,23 +366,23 @@ private enum ChatChromeMetrics {
     static let headerControl: CGFloat = 44
     static let headerHorizontalInset: CGFloat = 8
     static let headerCenterMaxWidth: CGFloat = 220
-    static let headerAvatar: CGFloat = 50
-    static let messagesHeaderMinHeight: CGFloat = 84
+    static let headerAvatar: CGFloat = 30
+    static let messagesHeaderMinHeight: CGFloat = 62
     static let floatingControl: CGFloat = 40
     static let floatingSegmentHeight: CGFloat = 42
-    static let composerVisual: CGFloat = 40
+    static let composerVisual: CGFloat = 42
     static let composerHitExpansion: CGFloat = 4
 }
 
 private enum ChatComposerMetrics {
     static let textFieldMinHeight: CGFloat = ChatChromeMetrics.composerVisual
-    static let controlSide: CGFloat = 36
-    static let plusControlSide: CGFloat = 36
+    static let controlSide: CGFloat = 34
+    static let plusControlSide: CGFloat = 34
     static let rowSpacing: CGFloat = 8
     static let controlSpacing: CGFloat = 2
     static let innerHorizontalPadding: CGFloat = 4
     static let innerVerticalPadding: CGFloat = 0
-    static let outerHorizontalPadding: CGFloat = 10
+    static let outerHorizontalPadding: CGFloat = 16
     static let outerVerticalPadding: CGFloat = 8
 }
 
@@ -1291,8 +1291,8 @@ private struct ChatHeaderMoreGlyph: View {
     let ink: Color
 
     var body: some View {
-        Image(systemName: "ellipsis")
-            .font(.system(size: 20, weight: .semibold))
+        Image(systemName: "info.circle")
+            .font(.system(size: 20, weight: .regular))
             .symbolRenderingMode(.monochrome)
             .foregroundStyle(ink)
             .frame(
@@ -3148,7 +3148,7 @@ struct ChatDetailView: View {
             Button {
                 if isGroup { showGroupInfo = true } else { showChatInfo = true }
             } label: {
-                VStack(spacing: 3) {
+                VStack(spacing: 2) {
                     messagesChatAvatar
                         .frame(
                             width: ChatChromeMetrics.headerAvatar,
@@ -3156,7 +3156,11 @@ struct ChatDetailView: View {
                         )
 
                     Text(title)
-                        .font(pf(16.5, .semibold))
+                        .font(systemTextFont(
+                            13,
+                            .semibold,
+                            relativeTo: .footnote
+                        ))
                         .foregroundStyle(adaptiveTopInk)
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -3181,11 +3185,15 @@ struct ChatDetailView: View {
                                 .minimumScaleFactor(0.86)
                                 .allowsTightening(true)
                         }
-                        .font(pf(11.5, .regular))
+                        .font(systemTextFont(
+                            10.5,
+                            .medium,
+                            relativeTo: .caption2
+                        ))
                         .foregroundStyle(adaptiveTopInk.opacity(0.78))
                     }
                 }
-                .padding(.top, 2)
+                .padding(.top, 0)
                 .frame(
                     maxWidth: min(
                         ChatChromeMetrics.headerCenterMaxWidth,
@@ -3567,13 +3575,11 @@ struct ChatDetailView: View {
     }
 
     private var adaptiveMicInk: Color {
-        composerUsesLightInk
-            ? Color(hex: 0x5BE39A)
-            : Color(hex: 0x117A50)
+        composerUtilityInk.opacity(0.92)
     }
 
     private var adaptiveEmojiInk: Color {
-        composerUtilityInk
+        composerUtilityInk.opacity(0.92)
     }
 
     private var adaptivePlusInk: Color {
@@ -8281,7 +8287,7 @@ struct ChatDetailView: View {
             .foregroundStyle(
                 ChatTheme.usesClearGlass
                     ? Color(hex: 0x0A0B0C)
-                    : (showPlusDrawer ? C.green : adaptivePlusInk)
+                    : (showPlusDrawer ? adaptiveTopAccent : adaptivePlusInk)
             )
             .frame(width: 28, height: 28)
             .contentShape(Circle())
@@ -9374,7 +9380,8 @@ struct ChatDetailView: View {
                                         XingyanSendButtonSurface(
                                             side: 32,
                                             clearGlass:
-                                                ChatTheme.usesClearGlass
+                                                ChatTheme.usesClearGlass,
+                                            imessage: true
                                         )
                                     }
                                     .buttonStyle(ComposerSendButtonStyle())
@@ -9672,15 +9679,15 @@ struct ChatDetailView: View {
     private var composerEmojiControl: some View {
         let ink = ChatTheme.usesClearGlass
             ? Color(hex: 0x0A0B0C)
-            : (panel == .emoji ? C.green : composerUtilityInk)
+            : adaptiveEmojiInk
         return Button {
             toggleEmojiPanel()
         } label: {
-            ComposerQSmileGlyph(
-                color: ChatTheme.usesClearGlass
-                    ? Color(hex: 0x0A0B0C)
-                    : (panel == .emoji ? C.green : adaptiveEmojiInk)
-            )
+            Image(systemName: panel == .emoji
+                  ? "keyboard"
+                  : "face.smiling")
+                .font(.system(size: 18, weight: .medium))
+                .foregroundStyle(ink)
             .frame(
                 width: ChatComposerMetrics.controlSide,
                 height: ChatComposerMetrics.controlSide
@@ -9709,7 +9716,9 @@ struct ChatDetailView: View {
                 voiceMode = true
             }
         } label: {
-            FiveBarVoiceGlyph(ink: composerUtilityInk)
+            Image(systemName: "mic")
+                .font(.system(size: 18, weight: .medium))
+                .foregroundStyle(composerUtilityInk)
                 .frame(
                     width: ChatComposerMetrics.controlSide,
                     height: ChatComposerMetrics.controlSide
@@ -9767,7 +9776,8 @@ struct ChatDetailView: View {
         } label: {
             XingyanSendButtonSurface(
                 side: ChatComposerMetrics.controlSide,
-                clearGlass: ChatTheme.usesClearGlass
+                clearGlass: ChatTheme.usesClearGlass,
+                imessage: true
             )
         }
         .buttonStyle(ComposerSendButtonStyle())
