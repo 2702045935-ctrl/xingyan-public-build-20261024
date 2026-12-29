@@ -142,6 +142,27 @@ require(
     "chat header glass controls must use native dimming plus a restrained "
     "iMessage press rebound",
 )
+header_block = CHAT[
+    CHAT.index("private var messagesChatHeader: some View"):
+    CHAT.index("private var chatTopNavigation: AnyView")
+]
+require(
+    "static let messagesHeaderMinHeight: CGFloat = 44" in CHAT
+    and 'Image(systemName: "chevron.left")\n'
+        "                                .font(.system(size: 18, weight: .semibold))"
+    in header_block
+    and 'Image(systemName: "video")\n'
+        "                        .font(.system(size: 17, weight: .semibold))"
+    in header_block
+    and "minHeight: ChatChromeMetrics.messagesHeaderMinHeight,\n"
+        "            alignment: .center" in header_block
+    and "HStack(spacing: 7)" in header_block
+    and "messagesChatAvatar" in header_block
+    and "NativeUltraThinFrostedSurface(" in header_block,
+    "the Messages header must be one native 44pt navigation row with "
+    "symmetric glass back/video controls, 26pt identity avatar, 17pt title "
+    "and a vertically centered typing subtitle",
+)
 require(
     "? ChatTheme.bubbleMine\n"
         "                            : ChatTheme.bubbleOther" in CHAT

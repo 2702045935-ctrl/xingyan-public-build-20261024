@@ -367,7 +367,7 @@ private enum ChatChromeMetrics {
     static let headerHorizontalInset: CGFloat = 8
     static let headerCenterMaxWidth: CGFloat = 220
     static let headerAvatar: CGFloat = 26
-    static let messagesHeaderMinHeight: CGFloat = 60
+    static let messagesHeaderMinHeight: CGFloat = 44
     static let floatingControl: CGFloat = 44
     static let floatingSegmentHeight: CGFloat = 44
     static let composerVisual: CGFloat = 42
@@ -3021,7 +3021,7 @@ struct ChatDetailView: View {
                     HStack(spacing: 0) {
                         Button(action: back) {
                             Image(systemName: "chevron.left")
-                                .font(.system(size: 21, weight: .semibold))
+                                .font(.system(size: 18, weight: .semibold))
                                 .foregroundStyle(adaptiveTopAccent)
                                 .frame(
                                     width: ChatChromeMetrics.headerControl,
@@ -3060,7 +3060,7 @@ struct ChatDetailView: View {
                     }
                 } label: {
                     Image(systemName: "video")
-                        .font(.system(size: 19, weight: .semibold))
+                        .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(adaptiveTopAccent)
                         .frame(
                             width: ChatChromeMetrics.headerControl,
@@ -3169,7 +3169,7 @@ struct ChatDetailView: View {
         .frame(maxWidth: .infinity)
         .frame(
             minHeight: ChatChromeMetrics.messagesHeaderMinHeight,
-            alignment: .top
+            alignment: .center
         )
         .environment(
             \.colorScheme,
