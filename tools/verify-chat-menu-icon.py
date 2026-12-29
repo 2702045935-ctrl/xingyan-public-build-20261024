@@ -14,7 +14,7 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "NativeNavMenuButton(" in VIEW
-    and 'symbol: "line.3.horizontal"' in VIEW
+    and 'symbol: "square.and.pencil"' in VIEW
     and "tint: UIColor(chatTopControlInk)" in VIEW
     and "showsGlassBackground: false" in VIEW
     and ".navPlusOverlay($plusMenu" not in VIEW,
@@ -54,12 +54,13 @@ require(
 require(
     "static let iconInk = Color.dyn(0x3C3C43, 0xAEAEB2)" in VIEW
     and "static let utilityIconInk = Color.dyn(0x8E8E93, 0x8E8E93)" in VIEW
-    and "Image(systemName: \"magnifyingglass\")\n                    .font(.system(size: 15, weight: .medium))" in VIEW,
+    and "Image(systemName: \"magnifyingglass\")\n                    .font(.system(size: 16, weight: .semibold))" in VIEW,
     "chat chrome icons must use the restrained system-gray icon hierarchy",
 )
 require(
-    'Image(systemName: "square.and.pencil")' not in VIEW,
-    "the old compose icon must not remain in the chats top bar",
+    'symbol: "square.and.pencil"' in VIEW
+    and 'symbol: "line.3.horizontal"' not in VIEW,
+    "the iOS 27 conversation page must use the native compose action",
 )
 
 print("chat-menu-icon: passed")

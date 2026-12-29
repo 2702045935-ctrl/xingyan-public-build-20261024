@@ -23,8 +23,10 @@ search_block = CHATS[
     CHATS.index("private var chatsHeaderBackdrop", CHATS.index("private var chatsSearchBar"))
 ]
 require(
-    ".padding(.horizontal, 12)" in search_block,
-    "conversation search field must use the tighter 12pt side inset",
+    ".padding(.horizontal, 16)" in search_block
+    and "Capsule()" in search_block
+    and "frame(height: chatsSearchH)" in search_block,
+    "iOS 27 conversation search must use the 16pt capsule inset",
 )
 require(
     "if #available(iOS 26.0, *) {\n            // Keep the system-drawn Liquid Glass pill"
@@ -50,9 +52,9 @@ require(
     "configuration remains explicit",
 )
 require(
-    "chatsIsDark ? Color(hex: 0x151517) : chatsTopFill" in CHATS
+    "chatsIsDark ? Color(hex: 0x191A1D) : chatsTopFill" in CHATS
     and "base: chatsChromeFill" in CHATS,
-    "dark conversation chrome must use the near-row blue-black",
+    "dark conversation chrome must use the iOS 27 #191A1D surface",
 )
 require(
     "SolidNativeTabBar(selection:" in MAIN
@@ -109,10 +111,12 @@ require(
     "continents and clouds, using the existing Xingyan artwork",
 )
 require(
-    "configuration.isLight ? .medium : .regular" in ROW
-    and "titleLabel.layer.shadowOpacity = configuration.isLight ? 0 : 0.22" in ROW
-    and "UIColor(hex: 0xFAFAFC)" in CHATS,
-    "only dark conversation names may use the lighter optical weight",
+    "private let unreadDot = UIView()" in ROW
+    and "unreadDot.backgroundColor = UIColor(hex: 0x0A84FF)" in ROW
+    and "unreadLabel.isHidden = true" in ROW
+    and "unreadFill.isHidden = true" in ROW
+    and "previewTrailingReserve = hasUnreadDot ? 15 : 0" in ROW,
+    "iOS 27 unread conversations must use one blue dot under the time rail",
 )
 require(
     "isDark ? UIColor(hex: 0x4D4D50) : .tertiaryLabel" in CHATS,

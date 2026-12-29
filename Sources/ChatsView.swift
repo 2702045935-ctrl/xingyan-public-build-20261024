@@ -17,9 +17,9 @@ private enum ChatListVisual {
     static let headerLeading: CGFloat = 12
     static let trailing: CGFloat = 16
     static let minimumTimeWidth: CGFloat = 52
-    static let avatarSize: CGFloat = 48
+    static let avatarSize: CGFloat = 50
     static let avatarGap: CGFloat = 12
-    static let dividerLeading: CGFloat = 76
+    static let dividerLeading: CGFloat = 78
     static let previewFontSize: CGFloat = 15
 
     static let ink = Color.dyn(0x000000, 0xF2F2F4)
@@ -41,7 +41,7 @@ private enum ChatListVisual {
 }
 
 /// SwiftUI conversation rows share the native row's optical grid:
-/// one 48pt avatar column, one identity column, and a 52pt right metadata
+/// one 50pt avatar column, one identity column, and a 52pt right metadata
 /// rail whose first baseline is locked to the conversation title.
 private struct ChatListTextColumn<Title: View, Subtitle: View, Meta: View>: View {
     let title: Title
@@ -1209,6 +1209,7 @@ private struct NativeChatEntry: Identifiable, Equatable {
     enum Kind: Equatable {
         case top
         case search
+        case pinned
         case official
         case pay
         case weather
@@ -1221,15 +1222,18 @@ private struct NativeChatEntry: Identifiable, Equatable {
     let kind: Kind
     let signature: String
     let chat: Chat?
+    let chats: [Chat]
 
     init(id: String,
          kind: Kind,
          signature: String = "",
-         chat: Chat? = nil) {
+         chat: Chat? = nil,
+         chats: [Chat] = []) {
         self.id = id
         self.kind = kind
         self.signature = signature
         self.chat = chat
+        self.chats = chats
     }
 }
 
@@ -1330,7 +1334,8 @@ struct ChatsView: View {
     private var chatsContentSideInset: CGFloat { 0 }
     private var chatFilterH: CGFloat { 42 }
     private var chatsHeaderH: CGFloat { 60 }
-    private var chatsSearchH: CGFloat { 36 }
+    private var chatsSearchH: CGFloat { 42 }
+    private var pinnedStripHeight: CGFloat { 94 }
     private var chatFilterVisible: Bool { UIConfig.num("chatsOrbitFilter", 0) > 0 }
     private var chatFilterOffset: CGFloat { chatFilterVisible ? chatFilterH : 0 }
     private var chatsCardStyle: Bool { false }
@@ -1343,31 +1348,48 @@ struct ChatsView: View {
         AppCanvas.color(appearance: app.appearance, scheme: scheme)
     }
     private var chatsTopFill: Color {
-        chatsIsDark ? chatsPageFill : C.chatsRowBg
+        chatsIsDark ? Color(hex: 0x151517) : C.chatsRowBg
     }
     private var chatsChromeFill: Color {
-        chatsIsDark ? Color(hex: 0x151517) : chatsTopFill
+        chatsIsDark ? Color(hex: 0x191A1D) : chatsTopFill
     }
     private var chatsRowFill: Color {
         chatsIsDark
-            ? Color(hex: 0x191919)
+            ? Color(hex: 0x151517)
             : C.chatsRowBg
     }
+    private var chatsHeaderBackdropFill: LinearGradient {
+        LinearGradient(
+            colors: chatsIsDark
+                ? [
+                    Color(hex: 0x1A1A1D),
+                    Color(hex: 0x18181B),
+                    chatsRowFill
+                ]
+                : [
+                    Color(hex: 0xF4F2FF),
+                    Color(hex: 0xFAF9FF),
+                    chatsRowFill
+                ],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+    }
     private var chatsRule: Color {
-        chatsIsDark ? Color(hex: 0x303033) : Color.clear
+        chatsIsDark ? Color(hex: 0x242427) : Color.clear
     }
     private var chatsSearchFill: Color {
         chatsIsDark
-            ? C.chatRowBg
+            ? Color(hex: 0x242428)
             : Color(hex: 0xEEF0F4)
     }
     private var chatsSearchBorder: Color {
         chatsIsDark
-            ? C.hairline.opacity(0.38)
+            ? Color.white.opacity(0.12)
             : Color.black.opacity(0.055)
     }
     private var chatsSearchInk: Color {
-        chatsIsDark ? Color(hex: 0x8E8E93) : Color(uiColor: .secondaryLabel)
+        chatsIsDark ? Color(hex: 0x8E8E96) : Color(hex: 0x8B8B91)
     }
     private var chatsCardFill: Color {
         chatsRowFill
@@ -1878,7 +1900,7 @@ struct ChatsView: View {
     }
 
     private var navTitle: String {
-        return unreadTotal > 0 ? "\(chatListBrandTitle)(\(unreadTotal))" : chatListBrandTitle
+        return chatListBrandTitle
     }
 
     private var displayedChatHeaderTitle: String {
@@ -2105,7 +2127,7 @@ struct ChatsView: View {
 
                 NativeNavMenuButton(
                     title: Tr("更多"),
-                    symbol: "line.3.horizontal",
+                    symbol: "square.and.pencil",
                     tint: UIColor(chatTopControlInk),
                     items: [
                         NativeNavMenuAction(
@@ -2149,6 +2171,16 @@ struct ChatsView: View {
                             symbol: "creditcard.fill"
                         ) {
                             showPayCode = true
+                        },
+                        NativeNavMenuAction(
+                            id: "switch-account",
+                            title: Tr("切换账号"),
+                            symbol: "person.crop.circle"
+                        ) {
+                            NotificationCenter.default.post(
+                                name: .chrisOpenAccountSidebar,
+                                object: nil
+                            )
                         }
                     ],
                     showsGlassBackground: false
@@ -2225,21 +2257,23 @@ struct ChatsView: View {
         Button {
             showSearch = true
         } label: {
-            HStack(spacing: 7) {
+            HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(ChatListVisual.utilityIconInk)
-                Text(Tr("搜索"))
-                    .font(pfStyled(size: 15, weight: .regular))
+                    .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(chatsSearchInk)
+                Text(Tr("搜索"))
+                    .font(pfStyled(size: 16, weight: .regular))
+                    .foregroundStyle(chatsSearchInk)
+                Spacer(minLength: 0)
             }
-            .frame(maxWidth: .infinity)
-            .frame(height: 36)
+            .padding(.horizontal, 14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(height: chatsSearchH)
             .background {
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                Capsule()
                     .fill(chatsSearchFill)
                     .overlay {
-                        RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        Capsule()
                             .stroke(chatsSearchBorder, lineWidth: 0.5)
                     }
             }
@@ -2247,26 +2281,16 @@ struct ChatsView: View {
         }
         .buttonStyle(ChatSearchPressStyle())
         .accessibilityLabel(Tr("搜索"))
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 16)
         .frame(maxWidth: chatsContentMaxWidth)
         .frame(maxWidth: .infinity)
         .frame(height: chatsSearchH)
-        .offset(y: -6)
-        .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(chatsRule.opacity(chatsIsDark ? 0.72 : 0.50))
-                .frame(height: 0.5)
-                .padding(.horizontal, 12)
-                .allowsHitTesting(false)
-        }
     }
 
     private var chatsHeaderBackdrop: some View {
         VStack(spacing: 0) {
-            if chatsIsDark {
-                chatsChromeFill
-                    .frame(height: L.safeTop + chatsHeaderH + chatsSearchH + 16)
-            }
+            chatsHeaderBackdropFill
+                .frame(height: L.safeTop + chatsHeaderH + chatsSearchH + 16)
             Spacer(minLength: 0)
         }
         .ignoresSafeArea(edges: .top)
@@ -3209,7 +3233,24 @@ struct ChatsView: View {
             : snapshot.list.map(nativeChatEntry(for:))
         let pinnedEntries = chatEntries.filter { $0.chat?.pinned == true }
         let regularEntries = chatEntries.filter { $0.chat?.pinned != true }
-        entries.append(contentsOf: pinnedEntries)
+        let pinnedChats = pinnedEntries.compactMap(\.chat)
+        if !pinnedChats.isEmpty {
+            let pinnedSignature = pinnedChats.map { chat in
+                [
+                    chat.id,
+                    chat.title ?? "",
+                    chat.avatar ?? "",
+                    chat.lastMessage?.preview ?? "",
+                    String(chat.unreadCount)
+                ].joined(separator: ":")
+            }.joined(separator: "|")
+            entries.append(NativeChatEntry(
+                id: "pinned",
+                kind: .pinned,
+                signature: "\(appearance)-pinned-\(pinnedSignature)",
+                chats: pinnedChats
+            ))
+        }
 
         for key in sortedOfficialRowKeys {
             switch key {
@@ -3337,6 +3378,8 @@ struct ChatsView: View {
                 .frame(height: L.safeTop + chatsHeaderH + chatFilterOffset)
         case .search:
             chatsSearchBar
+        case .pinned:
+            pinnedConversationStrip(entry.chats)
         case .official:
             digestConversationRow
         case .pay:
@@ -3368,6 +3411,8 @@ struct ChatsView: View {
             return L.safeTop + chatsHeaderH + chatFilterOffset
         case .search:
             return chatsSearchH
+        case .pinned:
+            return pinnedStripHeight
         case .official, .weather, .chat:
             return ChatListVisual.rowHeight
         case .pay:
@@ -3378,6 +3423,117 @@ struct ChatsView: View {
         case .bottom:
             return L.tabH + L.safeBottom + 10
         }
+    }
+
+    private func pinnedConversationTitle(_ chat: Chat) -> String {
+        let rawTitle = normalizedConversationLine(chat.title ?? "", limit: 40)
+        let sender = chat.lastMessage?.senderId
+        let peerId = (chat.memberIds ?? []).first { $0 != app.me?.id }
+            ?? (sender != app.me?.id ? sender : nil)
+        let peerName = peerId.flatMap { app.contact(for: $0)?.name } ?? ""
+        return wechatSmallGroupTitle(for: chat, app: app)
+            ?? (rawTitle.isEmpty || rawTitle == "未知用户"
+                ? (peerName.isEmpty ? Tr("会话") : peerName)
+                : rawTitle)
+    }
+
+    @ViewBuilder
+    private func pinnedConversationAvatar(
+        _ chat: Chat,
+        title: String
+    ) -> some View {
+        let rawAvatar = (chat.avatar ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let sender = chat.lastMessage?.senderId
+        let peerId = (chat.memberIds ?? []).first { $0 != app.me?.id }
+            ?? (sender != app.me?.id ? sender : nil)
+        let peer = peerId.flatMap { app.contact(for: $0) }
+        let isGroup = chat.type == "group" || (chat.memberCount ?? 0) > 2
+        let displayAvatar = rawAvatar.isEmpty
+            ? (peer?.avatarPath ?? "")
+            : rawAvatar
+        let mosaic = isGroup
+            && (rawAvatar.isEmpty || rawAvatar.contains("/uploads/group-"))
+        if mosaic {
+            GroupAvatarMosaic(
+                chatId: chat.id,
+                memberIds: Array((chat.memberIds ?? []).prefix(
+                    GroupMosaicGeometry.previewMemberLimit
+                )),
+                size: 54,
+                radius: 27,
+                sphereIntensity: 0
+            )
+            .environmentObject(app)
+        } else {
+            Avatar(
+                path: displayAvatar,
+                size: 54,
+                radius: 27,
+                circle: true,
+                group: isGroup,
+                fallbackIcon: isGroup ? "person.3.fill" : "person.fill",
+                fallbackName: title
+            )
+        }
+    }
+
+    private func pinnedConversationStrip(_ chats: [Chat]) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 4) {
+                ForEach(chats) { chat in
+                    let title = pinnedConversationTitle(chat)
+                    Button {
+                        UISelectionFeedbackGenerator().selectionChanged()
+                        openRow(chat)
+                    } label: {
+                        VStack(spacing: 6) {
+                            ZStack(alignment: .topTrailing) {
+                                pinnedConversationAvatar(chat, title: title)
+                                    .frame(width: 54, height: 54)
+                                if chat.unreadCount > 0 || chat.flagged == true {
+                                    Circle()
+                                        .fill(Color(hex: 0x0A84FF))
+                                        .frame(width: 9, height: 9)
+                                        .overlay {
+                                            Circle()
+                                                .stroke(chatsRowFill, lineWidth: 2)
+                                        }
+                                        .offset(x: 1, y: -1)
+                                }
+                            }
+                            .frame(width: 54, height: 54)
+                            Text(title)
+                                .font(systemTextFont(
+                                    11.5,
+                                    .medium,
+                                    relativeTo: .caption
+                                ))
+                                .tracking(-0.012)
+                                .foregroundStyle(ChatListVisual.previewInk)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.76)
+                                .frame(width: 82)
+                        }
+                        .frame(width: 82)
+                        .padding(.vertical, 4)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(XDesignPressStyle())
+                    .accessibilityLabel(title)
+                    .accessibilityValue(
+                        chat.unreadCount > 0
+                            ? Tr("未读消息")
+                            : ""
+                    )
+                }
+            }
+            .padding(.horizontal, 14)
+        }
+        .frame(maxWidth: chatsContentMaxWidth)
+        .frame(maxWidth: .infinity)
+        .frame(height: pinnedStripHeight)
+        .background(chatsRowFill)
     }
 
     private func nativeChatRowConfiguration(_ chat: Chat) -> NativeChatRowConfiguration {
@@ -3505,7 +3661,7 @@ struct ChatsView: View {
             ? UIColor(hex: isDark ? 0x42D98B : 0x1F8F5F)
             : (isDark ? UIColor(hex: 0x9C9CA1) : .secondaryLabel)
         let rowBg = isDark
-            ? UIColor(hex: 0x191919)
+            ? UIColor(hex: 0x151517)
             : UIColor(C.chatsRowBg)
         let timeColor = isDark ? UIColor(hex: 0x4D4D50) : .tertiaryLabel
         return NativeChatRowConfiguration(
@@ -3529,7 +3685,7 @@ struct ChatsView: View {
             timeColor: timeColor,
             rowBackground: rowBg,
             dividerColor: isDark
-                ? UIColor(hex: 0x303033)
+                ? UIColor(hex: 0x242427)
                 : .separator,
             showsDivider: isDark,
             badgeRing: rowBg,

@@ -104,11 +104,14 @@ require(
     "Color.clear\n                        .frame(height: L.safeTop + chatsHeaderH + chatsSearchH)"
     in CHATS
     and "id: \"search\",\n                kind: .search" in CHATS
-    and ".frame(height: chatsSearchH)\n        .offset(y: -6)" in CHATS
+    and "chatsSearchBar: some View" in CHATS
+    and ".frame(height: chatsSearchH)" in CHATS
+    and ".offset(y: -6)" not in CHATS
     and "NativeTopGlassMask(" in CHATS
     and "active: chatTopScrolled > 0" in CHATS
     and "chatTopHeader\n                        .background" in CHATS,
-    "resting search must stay at the legacy position while the mask activates only after scrolling",
+    "the iOS 27 search capsule must sit naturally below the large title "
+    "while the mask activates only after scrolling",
 )
 require(
     "NativeTopGlassMask(" in CONTACTS

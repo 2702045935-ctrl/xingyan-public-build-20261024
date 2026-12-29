@@ -770,7 +770,7 @@ struct NativeTabDockGlassSurface: View {
 /// Liquid Glass material; earlier systems receive this restrained translucent
 /// fallback with the same Xingyan glyphs and per-button feedback.
 struct SolidNativeTabBar: View {
-    static let standardHeight: CGFloat = 49
+    static let standardHeight: CGFloat = XDesign.Layout.dockVisualHeight
 
     @Binding var selection: Int
     @StateObject private var avatarLoader = TabAvatarLoader.shared
@@ -1082,6 +1082,8 @@ struct SolidNativeTabBar: View {
 /// App Store-style Liquid Glass background and system selection treatment;
 /// earlier systems are routed to SolidNativeTabBar by MainTab.
 struct NativeTabBar: UIViewRepresentable {
+    /// UIKit owns the floating Liquid Glass capsule. Its 49pt tab content
+    /// plus the system glass padding gives the 62pt visual dock height.
     static let standardHeight: CGFloat = 49
 
     @Binding var selection: Int

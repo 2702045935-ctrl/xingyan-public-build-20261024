@@ -97,19 +97,25 @@ require(
     "dots, raised pedestals or glossy ink",
 )
 require(
-    'static var tabIcon: CGFloat { o("tabIcon", compactPhone ? 23 : 24) }'
+    'static var tabIcon: CGFloat { o("tabIcon", 24) }'
     in CORE
-    and 'static var tabIconBox: CGFloat { o("tabIconBox", compactPhone ? 24 : 25) }'
+    and 'static var tabIconBox: CGFloat { o("tabIconBox", 25) }'
     in CORE,
-    "the custom tab glyphs must use the restrained Apple optical size",
+    "the custom tab glyphs must use one 24pt Apple optical size on every phone",
 )
 require(
-    "static let standardHeight: CGFloat = 49" in SOLID
-    and NATIVE.count("static let standardHeight: CGFloat = 49") >= 2
+    "static let standardHeight: CGFloat = XDesign.Layout.dockVisualHeight" in SOLID
+    and "static let dockVisualHeight: CGFloat = 62" in (
+        ROOT / "Sources" / "XDesign.swift"
+    ).read_text(encoding="utf-8")
+    and "static let dockCornerRadius: CGFloat = 31" in (
+        ROOT / "Sources" / "XDesign.swift"
+    ).read_text(encoding="utf-8")
+    and NATIVE.count("static let standardHeight: CGFloat = 49") == 1
     and 'static var tabH: CGFloat { o("tabH", 49) }' in CORE
     and ".frame(height: SolidNativeTabBar.standardHeight + L.safeBottom)" in DOCK,
-    "the root dock must keep WeChat's 49pt content height above the "
-    "system bottom safe area",
+    "the iOS 27 floating dock must use a 49pt content rail inside the "
+    "62pt visual capsule with 31pt continuous corners",
 )
 require(
     ".frame(height: SolidNativeTabBar.standardHeight + L.safeBottom)" in DOCK

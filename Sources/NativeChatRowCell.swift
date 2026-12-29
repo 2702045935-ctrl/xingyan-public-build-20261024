@@ -28,9 +28,9 @@ enum NativeChatRowMetrics {
 
     static let rowLeading: CGFloat = 16
     static let rowTrailing: CGFloat = 16
-    static let avatarSize: CGFloat = 48
+    static let avatarSize: CGFloat = 50
     static let avatarGap: CGFloat = 12
-    static let dividerLeading: CGFloat = 76
+    static let dividerLeading: CGFloat = 78
     static let timeRailWidth: CGFloat = 52
     static let timeBaselineLift: CGFloat = 0
     static let titlePreviewSpacing: CGFloat = 4
@@ -333,6 +333,7 @@ final class NativeChatRowCell: UITableViewCell {
     private let unreadGradient = CAGradientLayer()
     private let unreadLabel = PaddingLabel(insets: .zero)
     private let unreadBell = UIImageView()
+    private let unreadDot = UIView()
     private let divider = UIView()
     private var configuration: NativeChatRowConfiguration?
     private var avatarSignature = ""
@@ -356,12 +357,14 @@ final class NativeChatRowCell: UITableViewCell {
     private var titleRowHeightConstraint: NSLayoutConstraint?
     private var previewStickerToken = UUID()
     private var previewTrailingReserve: CGFloat = 0
+    private var lastUnreadDotVisible = false
+    private var lastUnreadCount = 0
 
     private let rowLeading: CGFloat = 16
-    private let avatarSize: CGFloat = 48
+    private let avatarSize: CGFloat = 50
     private let avatarGap: CGFloat = 12
     private let rowTrailing: CGFloat = 16
-    private let dividerLeading: CGFloat = 76
+    private let dividerLeading: CGFloat = 78
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
         setupViews()
@@ -369,7 +372,7 @@ final class NativeChatRowCell: UITableViewCell {
 
     override func layoutSubviews() {
         avatarLeadingConstraint?.constant = rowLeading
-        previewTrailingConstraint?.constant = -rowTrailing
+        previewTrailingConstraint?.constant = -rowTrailing - previewTrailingReserve
         timeTrailingConstraint?.constant = -rowTrailing
         dividerLeadingConstraint?.constant = dividerLeading
         CATransaction.begin()
@@ -436,6 +439,11 @@ final class NativeChatRowCell: UITableViewCell {
         unreadLabel.isHidden = true
         unreadFill.isHidden = true
         unreadBell.isHidden = true
+        unreadDot.isHidden = true
+        unreadDot.alpha = 1
+        unreadDot.transform = .identity
+        lastUnreadDotVisible = false
+        lastUnreadCount = 0
         unreadHeightConstraint?.constant = 18
         unreadWidthConstraint?.constant = 18
         unreadCenterYConstraint?.constant = 7
@@ -580,8 +588,73 @@ final class NativeChatRowCell: UITableViewCell {
             ? 16
             : numericWidth * badgeScale
         unreadWidthConstraint?.constant = unread > 0 ? unreadWidth : 0
-        previewTrailingReserve = 0
-        previewTrailingConstraint?.constant = -rowTrailing
+        let hasUnreadDot = configuration.isManuallyUnread || unread > 0
+        previewTrailingReserve = hasUnreadDot ? 15 : 0
+        previewTrailingConstraint?.constant = -rowTrailing - previewTrailingReserve
+        unreadLabel.isHidden = true
+        unreadFill.isHidden = true
+        unreadBell.isHidden = true
+
+        let becameVisible = hasUnreadDot && !lastUnreadDotVisible
+        let becameHidden = !hasUnreadDot && lastUnreadDotVisible
+        let grew = hasUnreadDot && lastUnreadCount > 0 && unread > lastUnreadCount
+        let reduceMotion = UIAccessibility.isReduceMotionEnabled
+        if hasUnreadDot {
+            unreadDot.isHidden = false
+            unreadDot.backgroundColor = UIColor(hex: 0x0A84FF)
+            unreadDot.layer.cornerRadius = 4.5
+            if !reduceMotion && becameVisible {
+                unreadDot.transform = CGAffineTransform(scaleX: 0.58, y: 0.58)
+                unreadDot.alpha = 0
+                UIView.animate(
+                    withDuration: 0.24,
+                    delay: 0,
+                    usingSpringWithDamping: 0.70,
+                    initialSpringVelocity: 0.25,
+                    options: [.allowUserInteraction, .beginFromCurrentState]
+                ) {
+                    self.unreadDot.transform = .identity
+                    self.unreadDot.alpha = 1
+                }
+            } else if !reduceMotion && grew {
+                unreadDot.transform = CGAffineTransform(scaleX: 1.22, y: 1.22)
+                UIView.animate(
+                    withDuration: 0.26,
+                    delay: 0,
+                    usingSpringWithDamping: 0.66,
+                    initialSpringVelocity: 0.2,
+                    options: [.allowUserInteraction, .beginFromCurrentState]
+                ) {
+                    self.unreadDot.transform = .identity
+                }
+            } else {
+                unreadDot.transform = .identity
+                unreadDot.alpha = 1
+            }
+        } else if becameHidden && !reduceMotion {
+            UIView.animate(
+                withDuration: 0.16,
+                delay: 0,
+                options: [.allowUserInteraction, .beginFromCurrentState]
+            ) {
+                self.unreadDot.transform = CGAffineTransform(
+                    scaleX: 0.62,
+                    y: 0.62
+                )
+                self.unreadDot.alpha = 0
+            } completion: { _ in
+                guard !self.lastUnreadDotVisible else { return }
+                self.unreadDot.isHidden = true
+                self.unreadDot.transform = .identity
+                self.unreadDot.alpha = 1
+            }
+        } else {
+            unreadDot.isHidden = true
+            unreadDot.transform = .identity
+            unreadDot.alpha = 1
+        }
+        lastUnreadDotVisible = hasUnreadDot
+        lastUnreadCount = max(0, unread)
 
         /* One row gets one dominant state. Numeric unread/mention stays on the
            avatar and preview; low-priority growth/member marks return when
@@ -853,6 +926,7 @@ final class NativeChatRowCell: UITableViewCell {
         foreground.addSubview(unreadFill)
         foreground.addSubview(unreadLabel)
         foreground.addSubview(unreadBell)
+        foreground.addSubview(unreadDot)
         foreground.addSubview(divider)
 
         [
@@ -870,6 +944,7 @@ final class NativeChatRowCell: UITableViewCell {
             unreadFill,
             unreadLabel,
             unreadBell,
+            unreadDot,
             divider
         ].forEach { $0.translatesAutoresizingMaskIntoConstraints = false }
 
@@ -913,6 +988,11 @@ final class NativeChatRowCell: UITableViewCell {
         unreadGradient.startPoint = CGPoint(x: 0.5, y: 0)
         unreadGradient.endPoint = CGPoint(x: 0.5, y: 1)
         unreadGradient.masksToBounds = true
+        unreadDot.isHidden = true
+        unreadDot.isUserInteractionEnabled = false
+        unreadDot.backgroundColor = UIColor(hex: 0x0A84FF)
+        unreadDot.layer.cornerRadius = 4.5
+        unreadDot.layer.masksToBounds = true
         let previewTrailing = previewLabel.trailingAnchor.constraint(
             equalTo: foreground.trailingAnchor,
             constant: -rowTrailing
@@ -1014,6 +1094,11 @@ final class NativeChatRowCell: UITableViewCell {
             ),
             unreadBell.widthAnchor.constraint(equalToConstant: 16),
             unreadBell.heightAnchor.constraint(equalToConstant: 16),
+
+            unreadDot.trailingAnchor.constraint(equalTo: timeLabel.trailingAnchor),
+            unreadDot.centerYAnchor.constraint(equalTo: previewLabel.centerYAnchor),
+            unreadDot.widthAnchor.constraint(equalToConstant: 9),
+            unreadDot.heightAnchor.constraint(equalToConstant: 9),
 
             dividerLeadingConstraintValue,
             divider.trailingAnchor.constraint(equalTo: foreground.trailingAnchor),

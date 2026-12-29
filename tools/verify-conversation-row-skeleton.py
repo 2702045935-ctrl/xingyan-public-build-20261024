@@ -16,9 +16,9 @@ require(
     "private enum ChatListVisual" in CHATS
     and "static let rowLeading: CGFloat = 16" in CHATS
     and "static let trailing: CGFloat = 16" in CHATS
-    and "static let avatarSize: CGFloat = 48" in CHATS
+    and "static let avatarSize: CGFloat = 50" in CHATS
     and "static let avatarGap: CGFloat = 12" in CHATS
-    and "static let dividerLeading: CGFloat = 76" in CHATS
+    and "static let dividerLeading: CGFloat = 78" in CHATS
     and "static let minimumTimeWidth: CGFloat = 52" in CHATS,
     "SwiftUI and native built-in rows must share one horizontal skeleton",
 )
@@ -31,9 +31,9 @@ require(
 require(
     "private let rowLeading: CGFloat = 16" in NATIVE
     and "private let rowTrailing: CGFloat = 16" in NATIVE
-    and "private let avatarSize: CGFloat = 48" in NATIVE
+    and "private let avatarSize: CGFloat = 50" in NATIVE
     and "private let avatarGap: CGFloat = 12" in NATIVE
-    and "private let dividerLeading: CGFloat = 76" in NATIVE,
+    and "private let dividerLeading: CGFloat = 78" in NATIVE,
     "native conversation rows must retain the locked skeleton",
 )
 require(

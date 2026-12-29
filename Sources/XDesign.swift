@@ -47,7 +47,8 @@ enum XDesign {
         static let dockLargeInset: CGFloat = 28
         static let dockWideInset: CGFloat = 30
         static let dockSafeAreaGap: CGFloat = 14
-        static let dockCornerRadius: CGFloat = 25
+        static let dockVisualHeight: CGFloat = 62
+        static let dockCornerRadius: CGFloat = 31
 
         static func dockInset(for referenceWidth: CGFloat) -> CGFloat {
             switch referenceWidth {

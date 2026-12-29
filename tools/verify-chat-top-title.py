@@ -27,11 +27,11 @@ require(
     "the oversized chat top title must not return",
 )
 require(
-    'return unreadTotal > 0 ? "\\(chatListBrandTitle)(\\(unreadTotal))" : chatListBrandTitle'
+    "private var navTitle: String {\n        return chatListBrandTitle\n    }"
     in CHATS
     and "chatsHeaderH: CGFloat { 60 }" in CHATS
-    and "chatsSearchH: CGFloat { 36 }" in CHATS,
-    "the title unread count must stay inline with compact header spacing",
+    and "chatsSearchH: CGFloat { 42 }" in CHATS,
+    "the iOS 27 large title must stay clean with a 42pt search layer below",
 )
 require(
     "private enum ChatHeaderState: Equatable" in CHATS

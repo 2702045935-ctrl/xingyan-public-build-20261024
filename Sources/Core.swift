@@ -311,8 +311,8 @@ enum L {
         return o("navH", def)
     }
     static var tabH: CGFloat { o("tabH", 49) }
-    static var tabIcon: CGFloat { o("tabIcon", compactPhone ? 23 : 24) }
-    static var tabIconBox: CGFloat { o("tabIconBox", compactPhone ? 24 : 25) }
+    static var tabIcon: CGFloat { o("tabIcon", 24) }
+    static var tabIconBox: CGFloat { o("tabIconBox", 25) }
     static var tabLabel: CGFloat { o("tabLabel", compactPhone ? 10 : 11) }
 
     static var rowH: CGFloat { o("chatRowH", 72) }

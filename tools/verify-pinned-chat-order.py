@@ -107,11 +107,14 @@ require(
 )
 require(
     "let pinnedEntries = chatEntries.filter { $0.chat?.pinned == true }" in CHATS
-    and "entries.append(contentsOf: pinnedEntries)" in CHATS
-    and CHATS.index("entries.append(contentsOf: pinnedEntries)")
+    and "let pinnedChats = pinnedEntries.compactMap(\\.chat)" in CHATS
+    and "kind: .pinned" in CHATS
+    and "chats: pinnedChats" in CHATS
+    and CHATS.index("kind: .pinned")
         < CHATS.index("for key in sortedOfficialRowKeys")
         < CHATS.index("entries.append(contentsOf: regularEntries)"),
-    "pinned conversations must render above every official row",
+    "pinned conversations must render in the iOS 27 strip above every "
+    "official and regular row",
 )
 require(
     'let priority = ["digest": 2, "pay": 1]' in CHATS

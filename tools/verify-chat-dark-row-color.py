@@ -20,10 +20,12 @@ require(
     "dark conversation rows must use the fixed #191919 surface",
 )
 require(
-    "chatsIsDark ? Color(hex: 0x151517) : chatsTopFill" in CHATS
-    and "chatsIsDark\n            ? Color(hex: 0x191919)" in CHATS
-    and "isDark\n            ? UIColor(hex: 0x191919)" in CHATS,
-    "dark search must share the exact conversation-row background",
+    "chatsIsDark ? Color(hex: 0x191A1D) : chatsTopFill" in CHATS
+    and "chatsIsDark\n            ? Color(hex: 0x151517)" in CHATS
+    and "isDark\n            ? UIColor(hex: 0x151517)" in CHATS
+    and "chatsIsDark\n            ? Color(hex: 0x242428)" in CHATS,
+    "iOS 27 messages must separate the #191A1D top chrome, #151517 rows "
+    "and the lighter floating search surface",
 )
 require(
     "AppCanvas.isDark(appearance: app.appearance, scheme: scheme)" in CHATS
@@ -39,9 +41,9 @@ require(
     "contacts use the clean white iOS canvas in light mode",
 )
 require(
-    "chatsIsDark ? Color(hex: 0x303033)" in CHATS
-    and "? UIColor(hex: 0x303033)" in CHATS,
-    "dark conversation rows need a visible native divider",
+    "chatsIsDark ? Color(hex: 0x242427)" in CHATS
+    and "? UIColor(hex: 0x242427)" in CHATS,
+    "dark conversation rows need the restrained iOS 27 hairline divider",
 )
 
 print("chat-dark-row-color: passed")
