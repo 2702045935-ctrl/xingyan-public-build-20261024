@@ -8,8 +8,8 @@
     },
     {
       "path": "Sources/App.swift",
-      "size": 310106,
-      "sha256": "5f897d682a3bbaac1d89f279bd596db1cf62a221fbc884125bfade12ba211fbf"
+      "size": 308196,
+      "sha256": "de2df533350951bcb5e359cd7d6f4ac8c329ba1982850487db0d7dee342c74ef"
     },
     {
       "path": "Sources/Realtime.swift",
