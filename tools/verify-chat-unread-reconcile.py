@@ -94,8 +94,19 @@ require(
     and "unreadHere = max(unreadHere, chat.unreadCount)" in CHAT
     and "else if incomingMessage" in CHAT
     and "private func markConversationReadSoon() {\n        guard atBottomNow else { return }"
-    in CHAT,
-    "the back control must preserve the entry snapshot and accumulate newer unread messages",
+    in CHAT
+    and "await app.loadChats()" not in CHAT[
+        CHAT.index("private func markConversationReadSoon()"):
+        CHAT.index(
+            "private func seedUnreadMessageIDsIfNeeded()",
+            CHAT.index("private func markConversationReadSoon()")
+        )
+    ]
+    and "visibleTopItemID" not in CHAT
+    and "visibleBottomItemID" not in CHAT,
+    "the back control must preserve the entry snapshot and accumulate newer "
+    "unread messages without invalidating the whole chat view on every "
+    "visible-range callback or reloading the entire conversation list",
 )
 require(
     "private var messagesChatHeader: some View" in CHAT

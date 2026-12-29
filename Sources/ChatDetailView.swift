@@ -1725,6 +1725,7 @@ struct ChatDetailView: View {
     @State private var fullTextDocument: FullScreenTextDocument?
 
     @State private var asrCache: [String: String] = [:]
+    @State private var voiceTextMisses: Set<String> = []
     @State private var asrBusy: Set<String> = []
 
     @State private var outbox: [PendingMsg] = []
@@ -2694,8 +2695,6 @@ struct ChatDetailView: View {
     @State private var unreadHere = 0
     @State private var userScrolledSinceEntry = false
     @State private var unreadMessageIds: Set<String> = []
-    @State private var visibleTopItemID: String?
-    @State private var visibleBottomItemID: String?
     @State private var exitConsumed = false
 
     @State private var scrollTick = 0
@@ -6810,7 +6809,6 @@ struct ChatDetailView: View {
         app.markChatReadLocally(chat.id)
         Task {
             await API.shared.markRead(chatId: chat.id)
-            await app.loadChats()
             app.markChatReadLocally(chat.id)
         }
     }
@@ -6841,6 +6839,7 @@ struct ChatDetailView: View {
 
     private func trackVisibleUnreadProgress(firstID: String,
                                             lastID: String) {
+        _ = firstID
         seedUnreadMessageIDsIfNeeded()
 
         let currentBottom = visibleMessageIndex(for: lastID)
@@ -6859,8 +6858,6 @@ struct ChatDetailView: View {
             }
         }
 
-        visibleTopItemID = firstID
-        visibleBottomItemID = lastID
     }
 
     private func jumpToFirstUnread() {
@@ -6914,8 +6911,6 @@ struct ChatDetailView: View {
     private func clearVisibleUnreadProgress() {
         if unreadHere != 0 { unreadHere = 0 }
         if !unreadMessageIds.isEmpty { unreadMessageIds.removeAll() }
-        visibleTopItemID = nil
-        visibleBottomItemID = nil
     }
 
     private func scheduleSettledBottom() {
@@ -7565,8 +7560,14 @@ struct ChatDetailView: View {
     }
 
     private func backfillVoiceText() {
-        for m in messages where m.kindName == "audio" && asrCache[m.id] == nil {
-            if let t = VoiceText.get(m.id) { asrCache[m.id] = t }
+        for m in messages where m.kindName == "audio"
+            && asrCache[m.id] == nil
+            && !voiceTextMisses.contains(m.id) {
+            if let t = VoiceText.get(m.id) {
+                asrCache[m.id] = t
+            } else {
+                voiceTextMisses.insert(m.id)
+            }
         }
     }
 
@@ -12600,15 +12601,13 @@ struct ChatDetailView: View {
     /// hint, not a history trigger: paging, cursors and scroll anchors remain
     /// owned by NativeChatTimeline.
     private func preheatChatRows(firstID: String, lastID: String) {
-        let rows = nativeGroupItems
-        guard let first = rows.firstIndex(where: { $0.id == firstID }),
-              let last = rows.firstIndex(where: { $0.id == lastID }),
-              first <= last else {
-            return
-        }
+        guard !messages.isEmpty else { return }
+        let rawFirst = visibleMessageIndex(for: firstID) ?? 0
+        let rawLast = visibleMessageIndex(for: lastID) ?? messages.count - 1
+        let first = min(max(0, rawFirst), messages.count - 1)
+        let last = min(max(first, rawLast), messages.count - 1)
         let lower = max(0, first - 20)
-        let upper = min(rows.count - 1, last + 20)
-        guard lower <= upper else { return }
+        let upper = min(messages.count - 1, last + 20)
 
         var paths: [String] = []
         var seen = Set<String>()
@@ -12620,8 +12619,7 @@ struct ChatDetailView: View {
             paths.append(value)
         }
 
-        for row in rows[lower...upper] {
-            guard case .message(let message) = row.kind else { continue }
+        for message in messages[lower...upper] {
             let senderId = message.senderId ?? ""
             if let avatar = message.senderAvatar, !avatar.isEmpty {
                 add(avatar)

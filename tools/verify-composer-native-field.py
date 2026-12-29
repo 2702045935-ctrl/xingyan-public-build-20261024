@@ -138,6 +138,11 @@ require(
 )
 require(
     "bounds.height > 1, bounds.width > 20" in FIELD
+    and "private var lastLayoutSize = CGSize.zero" in FIELD
+    and "guard bounds.size != lastLayoutSize else { return }" in FIELD
+    and "private var pendingHeight: CGFloat?" in FIELD
+    and "private var heightDeliveryScheduled = false" in FIELD
+    and "guard !heightDeliveryScheduled else { return }" in FIELD
     and "if bridge.textView !== view" in FIELD
     and "[weak coordinator = context.coordinator]" in FIELD
     and "if fontChanged || colorChanged || textReplaced" in FIELD

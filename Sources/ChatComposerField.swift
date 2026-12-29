@@ -3,6 +3,7 @@ import UIKit
 
 final class ComposerTextView: UITextView {
     private static let centerBounceWidth: CGFloat = 112
+    private var lastLayoutSize = CGSize.zero
 
     var onLayout: (() -> Void)?
     var onTapBounce: (() -> Void)?
@@ -42,6 +43,8 @@ final class ComposerTextView: UITextView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        guard bounds.size != lastLayoutSize else { return }
+        lastLayoutSize = bounds.size
         if bounds.height > 1, bounds.width > 20 {
             layoutManager.ensureLayout(for: textContainer)
             let used = ceil(layoutManager.usedRect(for: textContainer).height)
@@ -1027,6 +1030,8 @@ struct ChatComposerTextField: UIViewRepresentable {
     final class Coordinator: NSObject, UITextViewDelegate {
         var parent: ChatComposerTextField
         private var lastHeight: CGFloat = 0
+        private var pendingHeight: CGFloat?
+        private var heightDeliveryScheduled = false
         private var focusSyncScheduled = false
         private var lastDesiredFocus: Bool?
         private var pendingFocus: Bool?
@@ -1130,8 +1135,14 @@ struct ChatComposerTextField: UIViewRepresentable {
             let next = min(parent.maxHeight, max(parent.minHeight, ceil(fitting)))
             guard force || abs(next - lastHeight) > 0.5 else { return }
             lastHeight = next
+            pendingHeight = next
+            guard !heightDeliveryScheduled else { return }
+            heightDeliveryScheduled = true
             DispatchQueue.main.async {
-                self.parent.onHeightChange(next)
+                self.heightDeliveryScheduled = false
+                guard let value = self.pendingHeight else { return }
+                self.pendingHeight = nil
+                self.parent.onHeightChange(value)
             }
         }
     }
