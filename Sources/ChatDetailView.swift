@@ -3392,20 +3392,16 @@ struct ChatDetailView: View {
     }
 
     /// Automatic backgrounds always follow the app's light/dark selection.
-    /// An explicit original image may use the wallpaper's own tone; the
-    /// default canvas and automatic mode still follow the app.
+    /// Custom photographs choose their system light/dark hierarchy from
+    /// sampled luminance so timestamps, sender names, receipts and composer
+    /// ink never lose contrast on a mismatched wallpaper. Default and solid
+    /// canvases continue to follow the app appearance.
     private var wallpaperAppearanceScheme: ColorScheme? {
         if ChatTheme.usesClearGlass { return .light }
         let path = normalizedChatBackground(backgroundPath)
-        /* 默认基础背景永远跟随 App 当前深浅；旧的模糊选项不能把它锁死
-           在另一套外观里。只有真正选择了自定义/纯色壁纸才由壁纸决定。 */
+        /* 默认基础背景永远跟随 App 当前深浅；自定义照片按自身亮度决定
+           系统前景层级，纯色仍跟随 App。 */
         guard !path.isEmpty else { return nil }
-        switch backgroundEffect {
-        case .auto:
-            return nil
-        case .original:
-            break
-        }
         switch path {
         case "solid:black", "solid:white":
             return nil

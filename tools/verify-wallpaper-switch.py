@@ -59,7 +59,7 @@ require(
     and "AppCanvas.isDark(appearance: app.appearance, scheme: systemScheme)" in CHAT
     and "private var wallpaperAppearanceScheme: ColorScheme?" in CHAT
     and "guard !path.isEmpty else { return nil }" in CHAT
-    and "case .auto:\n            return nil" in CHAT
+    and "switch backgroundEffect" not in CHAT
     and 'case "solid:black", "solid:white":\n            return nil' in CHAT
     and "backgroundLuminancePath == path" in CHAT
     and "ChatWallpaperMemoryCache.shared.luminance(for: path)" in CHAT
@@ -71,9 +71,9 @@ require(
     and "private var topBarUsesLightInk: Bool {\n"
         "        scheme == .dark\n    }" in CHAT
     and "backgroundLuminancePath = path" in CHAT,
-    "automatic and solid black/white chat backgrounds must follow the app's "
-    "explicit light/dark selection immediately; only an explicit original "
-    "image may sample its own tone",
+    "solid black/white and the default canvas must follow the app's explicit "
+    "light/dark selection, while every custom photograph must sample its own "
+    "luminance to choose contrast-safe system ink",
 )
 require(
     "case \"solid:white\", \"solid:black\":\n"
