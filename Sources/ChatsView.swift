@@ -427,7 +427,7 @@ struct ChatRow: View, Equatable {
             avatarBlock
             textColumn
         }
-        .chatListRowSurface(fill: rowFill)
+        .chatListRowSurface(fill: rowFill, showsDivider: chatsIsDark)
         .task { await loadPeerIfNeeded() }
     }
 
@@ -1368,6 +1368,7 @@ struct ChatsView: View {
     @State private var hasInitializedChatCache = false
     @State private var cachedChatEntries: [NativeChatEntry] = []
     @State private var cachedChatEntriesRevision = 0
+    @State private var cachedChatRefreshRevision = -1
 
     @State private var oaOpenId = ""
     @State private var showOA = false
@@ -2668,7 +2669,7 @@ struct ChatsView: View {
                         }
                     }
                 }
-                .chatListRowSurface(fill: chatsRowFill)
+                .chatListRowSurface(fill: chatsRowFill, showsDivider: chatsIsDark)
             }
             .buttonStyle(XDesignPressStyle())
             .accessibilityLabel(officialRowName)
@@ -2765,7 +2766,7 @@ struct ChatsView: View {
                     }
                 }
             }
-            .chatListRowSurface(fill: chatsRowFill)
+            .chatListRowSurface(fill: chatsRowFill, showsDivider: chatsIsDark)
         }
         .buttonStyle(XDesignPressStyle())
         .accessibilityLabel(Tr("订阅号消息"))
@@ -2905,7 +2906,8 @@ struct ChatsView: View {
                 }
                 .chatListRowSurface(
                     fill: chatsRowFill,
-                    height: payOfficialConversationRowHeight
+                    height: payOfficialConversationRowHeight,
+                    showsDivider: chatsIsDark
                 )
             }
             .buttonStyle(XDesignPressStyle())
@@ -3004,7 +3006,7 @@ struct ChatsView: View {
                         }
                     }
                 }
-                .chatListRowSurface(fill: chatsRowFill)
+                .chatListRowSurface(fill: chatsRowFill, showsDivider: chatsIsDark)
             }
             .buttonStyle(XDesignPressStyle())
             .accessibilityLabel(weatherRowName)
@@ -3113,6 +3115,7 @@ struct ChatsView: View {
 
     private func refreshChatListCache(_ snapshot: ChatFilterSnapshot) {
         cachedSnapshot = snapshot
+        cachedChatRefreshRevision = app.chatListRefreshRevision
         rebuildStressChatEntries(snapshot)
         refreshCachedChatEntries(snapshot)
     }
@@ -3331,7 +3334,7 @@ struct ChatsView: View {
             dividerColor: isDark
                 ? UIColor(hex: 0x303033)
                 : UIColor.separator.withAlphaComponent(0.46),
-            showsDivider: true,
+            showsDivider: isDark,
             badgeRing: rowBg,
             chatId: chat.id,
             avatarPaths: avatarPaths,
@@ -3528,13 +3531,15 @@ struct ChatsView: View {
     }
 
     var body: some View {
-        let snapshot = hasInitializedChatCache ? cachedSnapshot : chatSnapshot()
-        let entries = hasInitializedChatCache
+        let cacheIsCurrent = hasInitializedChatCache
+            && cachedChatRefreshRevision == app.chatListRefreshRevision
+        let snapshot = cacheIsCurrent ? cachedSnapshot : chatSnapshot()
+        let entries = cacheIsCurrent
             ? cachedChatEntries
             : nativeChatEntries(snapshot)
-        let entriesRevision = hasInitializedChatCache
+        let entriesRevision = cacheIsCurrent
             ? cachedChatEntriesRevision
-            : 0
+            : cachedChatEntriesRevision &+ app.chatListRefreshRevision
         return NavigationStack(path: $path) {
 
             ZStack(alignment: .top) {
@@ -3707,6 +3712,7 @@ struct ChatsView: View {
                     cachedSnapshot = first
                     rebuildStressChatEntries(first)
                     cachedChatEntries = nativeChatEntries(first)
+                    cachedChatRefreshRevision = app.chatListRefreshRevision
                     hasInitializedChatCache = true
                 }
                 if MessageStressFixture.autoOpen,
@@ -3734,6 +3740,10 @@ struct ChatsView: View {
                 guard !StressChatWindow.isActive else { return }
                 let next = chatSnapshot()
                 refreshChatListCache(next)
+            }
+            .onChange(of: app.chatListRefreshRevision) { _ in
+                guard !StressChatWindow.isActive else { return }
+                refreshChatListCache(chatSnapshot())
             }
             .onChange(of: musicPresence.byUser) { _ in
                 guard !StressChatWindow.isActive else { return }

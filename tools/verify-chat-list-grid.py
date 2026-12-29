@@ -87,7 +87,8 @@ require(
     and ".fixedSize(horizontal: false, vertical: true)" in pay_row
     and ".chatListRowSurface(\n"
         "                    fill: chatsRowFill,\n"
-        "                    height: payOfficialConversationRowHeight\n"
+        "                    height: payOfficialConversationRowHeight,\n"
+        "                    showsDivider: chatsIsDark\n"
         "                )" in pay_row
     and "private var payOfficialConversationRowHeight: CGFloat" in CHATS
     and "private var payOfficialConversationRowHeight: CGFloat {\n"
@@ -158,6 +159,13 @@ require(
     and ".minimumScaleFactor(0.86)" in CHATS,
     "native and SwiftUI rows must share one centered title, preview and "
     "time-baseline grid without hiding row metadata",
+)
+require(
+    "showsDivider: isDark" in CHATS
+    and ".chatListRowSurface(fill: rowFill, showsDivider: chatsIsDark)" in CHATS
+    and ".chatListRowSurface(fill: chatsRowFill, showsDivider: chatsIsDark)" in CHATS,
+    "light conversation rows must stay clean without separators while dark "
+    "rows keep their restrained divider",
 )
 require(
     "private func chatListMetaSlot" in CHATS

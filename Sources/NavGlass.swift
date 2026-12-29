@@ -161,6 +161,13 @@ struct NativeUltraThinFrostedSurface: View {
         Group {
             if reduceTransparency {
                 shape.fill(C.controlSurface)
+            } else if #available(iOS 26.0, *) {
+                NativeMediaGlassMaterial(
+                    interactive: false,
+                    clear: true,
+                    tint: nil
+                )
+                .clipShape(shape)
             } else {
                 NativeComposerFrostedMaterial()
                     .clipShape(shape)

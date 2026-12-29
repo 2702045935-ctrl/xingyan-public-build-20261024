@@ -779,19 +779,21 @@ struct GroupInfoView: View {
         inlineField = nil
         nameDraft = n
         Task {
-            let err = await API.shared.updateChatInfo(
+            let result = await API.shared.updateChatInfoName(
                 chatId: chat.id,
                 name: n,
                 announce: announce
             )
             app.finishGroupNameChange(
                 operation,
-                serverName: err == nil ? n : nil
+                serverName: result.error == nil
+                    ? (result.name ?? n)
+                    : nil
             )
             if syncState.isPending("name", token: token) {
                 syncState.finishOperation("name", token: token)
             }
-            if let err {
+            if let err = result.error {
                 app.show(err)
             } else {
                 app.show(Tr("群名称已修改"))

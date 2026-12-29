@@ -38,12 +38,13 @@ require(
     "surface without changing the shared canvas",
 )
 require(
-    "showsDivider: true" in CHATS
+    "showsDivider: isDark" in CHATS
     and "dividerColor: isDark\n                ? UIColor(hex: 0x303033)" in CHATS
     and "chatsRule ?" not in CHATS
     and ".fill(isDark ? Color.clear : ChatListVisual.rule)" not in CHATS
     and "dividerLeading: CGFloat = 76" in ROW,
-    "dark chat rows must align the hairline with the 76pt text grid",
+    "dark chat rows must keep the restrained 76pt-grid hairline while the "
+    "same rule stays disabled for light rows",
 )
 require(
     'divider.isHidden = !configuration.showsDivider' in ROW,

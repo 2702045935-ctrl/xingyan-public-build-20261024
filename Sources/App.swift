@@ -304,6 +304,7 @@ final class AppState: ObservableObject {
     private static let deletedGroupAnnouncementsKey =
         "chris.groupAnnouncement.deleted"
     @Published var chats: [Chat] = []
+    @Published private(set) var chatListRefreshRevision = 0
     @Published private var deletedGroupAnnouncements: Set<String> = Set(
         UserDefaults.standard.stringArray(
             forKey: AppState.deletedGroupAnnouncementsKey
@@ -3244,6 +3245,7 @@ final class AppState: ObservableObject {
         var updated = chats
         updated[index].title = operation.desiredName
         chats = updated
+        chatListRefreshRevision &+= 1
         if var cached = optimisticChats[chatId] {
             cached.title = operation.desiredName
             optimisticChats[chatId] = cached
@@ -3276,6 +3278,7 @@ final class AppState: ObservableObject {
             updated[index].title = settlement.name
             chats = updated
         }
+        chatListRefreshRevision &+= 1
         if var cached = optimisticChats[operation.chatId] {
             cached.title = settlement.name
             optimisticChats[operation.chatId] = cached

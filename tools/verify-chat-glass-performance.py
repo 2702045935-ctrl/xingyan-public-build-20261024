@@ -29,6 +29,12 @@ require(
     and "ChatHeaderGlassGroup" not in CHAT
     and "NativeFrostedHeaderMaterial(chrome: prominent)" not in CHAT
     and "struct NativeUltraThinFrostedSurface" in NAV
+    and "} else if #available(iOS 26.0, *) {" in NAV
+    and "NativeMediaGlassMaterial(\n"
+        "                    interactive: false,\n"
+        "                    clear: true,\n"
+        "                    tint: nil\n"
+        "                )" in NAV
     and "NativeUltraThinFrostedSurface(showsEdge: false)" in CHAT
     and PANELS.count("NativeUltraThinFrostedSurface(") >= 3
     and "ChatPanelNativeGlassMaterial" in PANELS

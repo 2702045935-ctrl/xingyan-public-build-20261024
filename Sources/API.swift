@@ -5843,11 +5843,33 @@ private struct StarredPayload: Decodable {
 
     @discardableResult
     func updateChatInfo(chatId: String, name: String, announce: String) async -> String? {
+        let result = await updateChatInfoName(
+            chatId: chatId,
+            name: name,
+            announce: announce
+        )
+        return result.error
+    }
+
+    @discardableResult
+    func updateChatInfoName(
+        chatId: String,
+        name: String,
+        announce: String
+    ) async -> (error: String?, name: String?) {
         do {
-            let _: ChatInfoPayload = try await patch("/api/chats/\(chatId)/info",
-                                                     ["name": name, "announce": announce], as: ChatInfoPayload.self)
-            return nil
-        } catch { return (error as? APIError)?.errorDescription ?? "保存失败" }
+            let payload: ChatInfoPayload = try await patch(
+                "/api/chats/\(chatId)/info",
+                ["name": name, "announce": announce],
+                as: ChatInfoPayload.self
+            )
+            return (nil, payload.name)
+        } catch {
+            return (
+                (error as? APIError)?.errorDescription ?? "保存失败",
+                nil
+            )
+        }
     }
 
     @discardableResult
