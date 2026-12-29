@@ -3519,7 +3519,7 @@ struct ChatsView: View {
                 .font(systemTextFont(
                     11.5,
                     .medium,
-                    relativeTo: .caption
+                    relativeTo: .caption1
                 ))
                 .tracking(-0.012)
                 .foregroundStyle(ChatListVisual.previewInk)
