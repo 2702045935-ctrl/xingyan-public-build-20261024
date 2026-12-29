@@ -25,7 +25,7 @@ require(
     and "ZStack(alignment: .top)" in DETAIL
     and "messagesChatAvatar" in DETAIL
     and "foregroundStyle(adaptiveTopAccent)" in DETAIL
-    and "ChatHeaderMoreGlyph(ink: adaptiveTopInk)" in DETAIL
+    and "Image(systemName: \"video\")" in DETAIL
     and "ChatTopGlassBackdrop" not in DETAIL
     and "ChatImmersiveEdgeMask" not in DETAIL,
     "the Messages-style chat header must keep direct native controls on the "

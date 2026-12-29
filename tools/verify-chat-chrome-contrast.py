@@ -30,7 +30,7 @@ require(
     and "return ZStack(alignment: .top)" in CHAT
     and "messagesChatAvatar" in CHAT
     and "foregroundStyle(adaptiveTopAccent)" in CHAT
-    and "Image(systemName: \"info.circle\")" in CHAT
+    and "Image(systemName: \"video\")" in CHAT
     and ".shadow(color: adaptiveTopGlyphShadow" not in CHAT
     and "ChatTopGlassBackdrop" not in CHAT
     and "ChatImmersiveEdgeMask" not in CHAT
@@ -83,12 +83,12 @@ require(
     "private var messagesChatHeader: some View" in CHAT
     and "if let back = navBackAction" in CHAT
     and "Image(systemName: \"video\")" in CHAT
-    and "Image(systemName: \"phone\")" in CHAT
-    and "ChatHeaderMoreGlyph(ink: adaptiveTopInk)" in CHAT
+    and 'systemImage: "phone"' in CHAT
+    and "startRealCall(video: true)" in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" in CHAT
     and ".glassEffect(" not in CHAT,
-    "the Messages header must keep back, centered identity, calls and the "
-    "native overflow menu without a glass effect wrapper",
+    "the iMessage header must keep glass back and video controls with "
+    "secondary actions in a native context menu",
 )
 require(
     "? Color.white.opacity(0.88)\n            : Color(hex: 0x343A3E)" in CHAT
@@ -111,24 +111,21 @@ require(
     and "groupMemberCountCopy(groupCount)" in header
     and 'let title = cleanedTitle.isEmpty ? Tr("会话") : cleanedTitle' in header
     and "Text(title)" in header
-    and ".minimumScaleFactor(0.88)" in header
+    and "Image(systemName: \"video\")" in header
+    and "foregroundStyle(adaptiveTopAccent)" in header
     and "NativeUltraThinFrostedSurface(" in header
-    and "shape: AnyShape(Capsule(style: .continuous))" in header
     and "showsEdge: true" in header
-    and ".clipShape(Capsule(style: .continuous))" in header
-    and "Text(messagesChatSubtitle)" in header
-    and ".minimumScaleFactor(0.86)" in header
-    and ".monospacedDigit()" in header
-    and "if loadingAllGroupHistory {\n            return Tr(\"正在同步全部消息…\")"
-    in CHAT
-    and "ChatHeaderMoreGlyph(ink: adaptiveTopInk)" in header
+    and "if isPeerTyping" in header
+    and "ChatHeaderMoreGlyph(ink: adaptiveTopInk)" not in header
+    and "shape: AnyShape(Capsule(style: .continuous))" not in header
+    and "Text(messagesChatSubtitle)" not in header
     and "ChatHeaderGlassGroup" not in header
     and "ChatHeaderNavigationLayout" not in CHAT
     and "HStack(spacing: 0)" in header
     and "Spacer(minLength: 0)" in header
     and "leftUnreadBadge" in header,
-    "the new iOS 27 Messages header must float a horizontal glass identity "
-    "capsule with circular glass controls, blue back and native info glyph",
+    "the native iOS 27 Messages header must use glass back/video controls "
+    "and a clean centered avatar plus 17pt name with no extra capsule",
 )
 require(
     "python3 tools/verify-chat-chrome-contrast.py" in WORKFLOW,

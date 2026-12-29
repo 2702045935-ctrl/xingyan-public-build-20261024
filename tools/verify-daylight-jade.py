@@ -108,8 +108,11 @@ require(
     and "NativeMediaGlassSurface(" not in SIDEBAR
     and "NativeFrostedHeaderMaterial(chrome: false)" in SIDEBAR
     and "if scheme == .dark {\n                    Color.black" not in SIDEBAR
-    and "Rectangle().fill(panelColorGlow)" in SIDEBAR,
-    "the sidebar must use one native frosted material in both appearances",
+    and "panelColorGlow" not in SIDEBAR
+    and SIDEBAR.count(".listStyle(.insetGrouped)") >= 2
+    and "accountSidebarListRow(cardFill)" in SIDEBAR,
+    "the sidebar must use one native frosted material and native inset-grouped "
+    "lists in both appearances",
 )
 require(
     "Color.clear\n                        .frame(height: L.safeTop + chatsHeaderH + chatsSearchH)"

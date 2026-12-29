@@ -51,6 +51,10 @@ require(
     and "GroupMosaicGeometry.overflowText(for: memberCount)" in NATIVE,
     "conversation rows must pass nine preview members and render overflow",
 )
+header = DETAIL[
+    DETAIL.index("private var messagesChatHeader"):
+    DETAIL.index("private var chatTopNavigation")
+]
 require(
     "var groupMemberCount: Int = 0" in NATIVE
     and "private let groupCountLabel = UILabel()" in NATIVE
@@ -60,20 +64,17 @@ require(
     and 'Text("(\\(liveGroupMemberCount))")' not in DETAIL
     and "private func groupMemberCountCopy(_ count: Int) -> String" in DETAIL
     and 'return "\\(count) 位成员"' in DETAIL
-    and "return groupMemberCountCopy(count)" in DETAIL
+    and "return groupMemberCountCopy(count)" not in DETAIL
     and "let displayTitle = groupCount > 0" in DETAIL
     and 'title + "，" + groupMemberCountCopy(groupCount)' in DETAIL
-    and "Text(title)" in DETAIL
-    and ".font(systemTextFont(\n"
-        "                                15.5,\n"
-        "                                .semibold,\n"
-        "                                relativeTo: .subheadline\n"
-        "                            ))" in DETAIL
-    and "Text(messagesChatSubtitle)" in DETAIL
-    and "private var messagesChatHeader: some View" in DETAIL
-    and ".monospacedDigit()" in DETAIL
+    and "Text(title)" in header
+    and "systemTextFont(" in header
+    and "17," in header
+    and ".semibold" in header
+    and "relativeTo: .headline" in header
+    and "Text(messagesChatSubtitle)" not in header
     and 'Text("（\\(groupCount)）")' not in DETAIL
-    and ".accessibilityLabel(displayTitle)" in DETAIL,
+    and ".accessibilityLabel(displayTitle)" in header,
     "iMessage conversation rows must leave group counts, official badges and "
     "extra member marks out of the clean title hierarchy",
 )
