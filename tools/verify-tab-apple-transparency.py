@@ -111,7 +111,8 @@ require(
     and "static let dockCornerRadius: CGFloat = 31" in (
         ROOT / "Sources" / "XDesign.swift"
     ).read_text(encoding="utf-8")
-    and NATIVE.count("static let standardHeight: CGFloat = XDesign.Layout.dockVisualHeight") == 2
+    and NATIVE.count("static let standardHeight: CGFloat = XDesign.Layout.dockVisualHeight") == 1
+    and NATIVE.count("static let standardHeight: CGFloat = 49") == 1
     and 'static var tabH: CGFloat { o("tabH", 49) }' in CORE
     and ".frame(height: SolidNativeTabBar.standardHeight + L.safeBottom)" in DOCK,
     "both iOS 27 dock implementations must use the shared 62pt iMessage "

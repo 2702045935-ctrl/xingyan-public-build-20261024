@@ -120,9 +120,8 @@ private final class ChatRefreshControl: UIRefreshControl {
     }
 }
 
-/// Shared Xingyan scrollbar for chat lists and message timelines. The thumb is
-/// one GPU-cheap capsule with a cool platinum gradient, a hairline glass edge
-/// and a restrained shadow. It follows both light and dark palettes.
+/// Shared iMessage-style scroll indicator used by chat lists and timelines.
+/// It is a thin uniform system-gray capsule that fades while scrolling.
 final class NativeChatScrollIndicatorView: UIView {
     private let gradientLayer = CAGradientLayer()
     private var hideWorkItem: DispatchWorkItem?
@@ -138,17 +137,16 @@ final class NativeChatScrollIndicatorView: UIView {
         isHidden = true
         alpha = 0
         layer.zPosition = 10_000
-        layer.masksToBounds = false
-        layer.shadowColor = UIColor.black.cgColor
-        layer.shadowOpacity = 0.32
-        layer.shadowRadius = 1.6
-        layer.shadowOffset = CGSize(width: 0, height: 0.8)
+        layer.masksToBounds = true
+        layer.shadowOpacity = 0
+        layer.shadowRadius = 0
+        layer.shadowOffset = .zero
         gradientLayer.startPoint = CGPoint(x: 0.5, y: 0)
         gradientLayer.endPoint = CGPoint(x: 0.5, y: 1)
-        gradientLayer.locations = [0, 0.34, 0.70, 1]
-        gradientLayer.cornerRadius = 1.7
+        gradientLayer.locations = [0, 1]
+        gradientLayer.cornerRadius = 1.5
         gradientLayer.masksToBounds = true
-        gradientLayer.borderWidth = 0.55
+        gradientLayer.borderWidth = 0
         layer.addSublayer(gradientLayer)
         applyAppearance()
     }
@@ -162,12 +160,8 @@ final class NativeChatScrollIndicatorView: UIView {
         super.layoutSubviews()
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        gradientLayer.frame = bounds
-        gradientLayer.cornerRadius = bounds.width / 2
-        layer.shadowPath = UIBezierPath(
-            roundedRect: bounds,
-            cornerRadius: bounds.width / 2
-        ).cgPath
+        gradientLayer.frame = bounds.insetBy(dx: 0.2, dy: 0)
+        gradientLayer.cornerRadius = gradientLayer.bounds.width / 2
         CATransaction.commit()
     }
 
@@ -180,30 +174,15 @@ final class NativeChatScrollIndicatorView: UIView {
     private func applyAppearance() {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        gradientLayer.colors = dark
-            ? [
-                UIColor(red: 0.95, green: 0.97, blue: 1.00, alpha: 0.80).cgColor,
-                UIColor(red: 0.77, green: 0.81, blue: 0.88, alpha: 0.68).cgColor,
-                UIColor(red: 0.58, green: 0.63, blue: 0.72, alpha: 0.57).cgColor,
-                UIColor(red: 0.46, green: 0.51, blue: 0.61, alpha: 0.50).cgColor
-            ]
-            : [
-                UIColor(red: 0.76, green: 0.80, blue: 0.86, alpha: 0.70).cgColor,
-                UIColor(red: 0.61, green: 0.66, blue: 0.73, alpha: 0.60).cgColor,
-                UIColor(red: 0.47, green: 0.52, blue: 0.60, alpha: 0.52).cgColor,
-                UIColor(red: 0.37, green: 0.42, blue: 0.50, alpha: 0.48).cgColor
-            ]
-        gradientLayer.borderColor = (
-            dark
-                ? UIColor.white.withAlphaComponent(0.22)
-                : UIColor.white.withAlphaComponent(0.52)
-        ).cgColor
-        layer.shadowColor = (
-            dark ? UIColor.black : UIColor(hex: 0x1D2733)
-        ).cgColor
-        layer.shadowOpacity = dark ? 0.38 : 0.14
-        layer.shadowRadius = dark ? 1.8 : 1.35
-        layer.shadowOffset = CGSize(width: 0, height: 0.8)
+        let ink = dark
+            ? UIColor.white.withAlphaComponent(0.34)
+            : UIColor.black.withAlphaComponent(0.28)
+        gradientLayer.colors = [ink.cgColor, ink.cgColor]
+        gradientLayer.borderWidth = 0
+        gradientLayer.borderColor = UIColor.clear.cgColor
+        layer.shadowOpacity = 0
+        layer.shadowRadius = 0
+        layer.shadowOffset = .zero
         CATransaction.commit()
     }
 
@@ -221,18 +200,14 @@ final class NativeChatScrollIndicatorView: UIView {
         }
         let reduceMotion = UIAccessibility.isReduceMotionEnabled
         alpha = 0
-        transform = reduceMotion
-            ? .identity
-            : CGAffineTransform(scaleX: 0.78, y: 1)
+        transform = .identity
         if reduceMotion {
             alpha = 1
             return
         }
         UIView.animate(
-            withDuration: 0.16,
+            withDuration: 0.12,
             delay: 0,
-            usingSpringWithDamping: 0.88,
-            initialSpringVelocity: 0.22,
             options: [
                 .beginFromCurrentState,
                 .allowUserInteraction,
@@ -240,7 +215,6 @@ final class NativeChatScrollIndicatorView: UIView {
             ]
         ) {
             self.alpha = 1
-            self.transform = .identity
         }
     }
 
@@ -250,14 +224,11 @@ final class NativeChatScrollIndicatorView: UIView {
         let work = DispatchWorkItem { [weak self] in
             guard let self else { return }
             UIView.animate(
-                withDuration: UIAccessibility.isReduceMotionEnabled ? 0.01 : 0.22,
+                withDuration: UIAccessibility.isReduceMotionEnabled ? 0.01 : 0.24,
                 delay: 0,
                 options: [.beginFromCurrentState, .allowUserInteraction]
             ) {
                 self.alpha = 0
-                if !UIAccessibility.isReduceMotionEnabled {
-                    self.transform = CGAffineTransform(scaleX: 0.84, y: 1)
-                }
             } completion: { _ in
                 self.transform = .identity
                 if self.wantsVisible {

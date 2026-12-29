@@ -992,30 +992,13 @@ struct GroupInfoView: View {
 
             VStack(spacing: 0) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text("02")
-                        .font(.system(size: 10, weight: .semibold,
-                                      design: .monospaced))
-                        .tracking(0.6)
-                        .foregroundColor(C.subLabel.opacity(0.54))
                     Text(Tr("群成员"))
-                        .font(pf(13, .semibold))
-                        .foregroundColor(C.label.opacity(0.90))
+                        .font(systemTextFont(13, .semibold, relativeTo: .footnote))
+                        .foregroundStyle(.secondary)
                     Text("\(max(memberCount, members.count))")
-                        .font(.system(size: 10.5, weight: .semibold,
-                                      design: .monospaced))
+                        .font(systemTextFont(13, .regular, relativeTo: .footnote))
                         .monospacedDigit()
-                        .foregroundColor(C.subLabel)
-                        .padding(.horizontal, 7)
-                        .frame(height: 20)
-                        .background(
-                            Capsule().fill(Color.primary.opacity(0.045))
-                        )
-                        .overlay {
-                            Capsule().stroke(
-                                C.hairline.opacity(0.55),
-                                lineWidth: 0.5
-                            )
-                        }
+                        .foregroundStyle(.tertiary)
                     Spacer(minLength: 0)
                     if isOwner {
                         ChatInfoTextButton(
@@ -1039,11 +1022,6 @@ struct GroupInfoView: View {
         .background {
             InfoConsoleSurface()
         }
-        .shadow(
-            color: Color.black.opacity(0.07),
-            radius: 16,
-            y: 7
-        )
     }
 
     private var headCard: some View {
@@ -1076,12 +1054,21 @@ struct GroupInfoView: View {
 
                 VStack(alignment: .leading, spacing: 5) {
                     Text(liveChat.name)
-                        .font(pf(21, .semibold))
+                        .font(systemTextFont(
+                            20,
+                            .semibold,
+                            relativeTo: .title3
+                        ))
+                        .tracking(-0.02)
                         .foregroundColor(C.label)
                         .lineLimit(2)
 
                     Text(memberLine)
-                        .font(pf(12.5))
+                        .font(systemTextFont(
+                            13,
+                            .regular,
+                            relativeTo: .footnote
+                        ))
                         .foregroundColor(C.subLabel)
                         .monospacedDigit()
                         .lineLimit(2)
@@ -2697,7 +2684,12 @@ struct DirectChatInfoView: View {
 
                     VStack(alignment: .leading, spacing: 6) {
                         Text(peer?.name ?? chat.name)
-                            .nicknameStyle(.profile)
+                            .font(systemTextFont(
+                                20,
+                                .semibold,
+                                relativeTo: .title3
+                            ))
+                            .tracking(-0.02)
                             .foregroundColor(C.label)
                             .lineLimit(1)
                         if let un = peer?.username, !un.isEmpty {
@@ -3424,8 +3416,6 @@ private enum GroupInviteDelivery {
 }
 
 private struct InfoConsoleSurface: View {
-    @Environment(\.colorScheme) private var scheme
-
     var body: some View {
         let shape = RoundedRectangle(
             cornerRadius: ChatInfoLayout.cardRadius,
@@ -3433,21 +3423,6 @@ private struct InfoConsoleSurface: View {
         )
         shape
             .fill(C.cardBg)
-            .overlay {
-                shape.fill(
-                    RadialGradient(
-                        colors: [
-                            AppSemanticColor.highlight.opacity(
-                                scheme == .dark ? 0.10 : 0.065
-                            ),
-                            Color.clear
-                        ],
-                        center: .topTrailing,
-                        startRadius: 0,
-                        endRadius: 230
-                    )
-                )
-            }
             .overlay {
                 shape.stroke(C.hairline.opacity(0.62), lineWidth: 0.6)
             }
@@ -3459,9 +3434,6 @@ private struct InfoSignalAvatar<Content: View>: View {
     let radius: CGFloat
     var online = false
     let content: Content
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var lit = false
 
     init(
         size: CGFloat,
@@ -3476,55 +3448,10 @@ private struct InfoSignalAvatar<Content: View>: View {
     }
 
     var body: some View {
-        ZStack {
-            Circle()
-                .stroke(AppSemanticColor.highlight.opacity(0.14),
-                        lineWidth: 0.8)
-                .frame(width: size + 14, height: size + 14)
-
-            Circle()
-                .trim(from: 0.06, to: 0.34)
-                .stroke(
-                    AppSemanticColor.highlight.opacity(lit ? 0.62 : 0),
-                    style: StrokeStyle(lineWidth: 1.35, lineCap: .round)
-                )
-                .frame(width: size + 14, height: size + 14)
-                .rotationEffect(.degrees(lit ? 0 : 24))
-
-            content
-                .frame(width: size, height: size)
-                .clipShape(
-                    RoundedRectangle(cornerRadius: radius, style: .continuous)
-                )
-                .overlay {
-                    RoundedRectangle(cornerRadius: radius, style: .continuous)
-                        .stroke(
-                            Color.white.opacity(lit ? 0.32 : 0.18),
-                            lineWidth: 0.65
-                        )
-                }
-
-            if online {
-                Circle()
-                    .fill(AppSemanticColor.positive)
-                    .frame(width: 11, height: 11)
-                    .overlay {
-                        Circle().stroke(C.cardBg, lineWidth: 2)
-                    }
-                    .offset(x: size * 0.34, y: size * 0.34)
-            }
-        }
-        .frame(width: size + 18, height: size + 18)
-        .onAppear {
-            guard !lit else { return }
-            if reduceMotion {
-                lit = true
-            } else {
-                withAnimation(.easeOut(duration: 0.42)) {
-                    lit = true
-                }
-            }
-        }
+        content
+            .frame(width: size, height: size)
+            .clipShape(Circle())
+            .contentShape(Circle())
     }
 }
 
@@ -3537,40 +3464,30 @@ private struct InfoConsoleButton: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 7) {
+            VStack(spacing: 6) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    Circle()
                         .fill(
-                            AppSemanticColor.highlight.opacity(
-                                scheme == .dark ? 0.13 : 0.085
+                            Color(uiColor: .systemBlue).opacity(
+                                scheme == .dark ? 0.18 : 0.11
                             )
                         )
                     Image(systemName: symbol)
-                        .font(.system(size: 15.5, weight: .semibold))
-                        .foregroundStyle(AppSemanticColor.highlight)
+                        .font(.system(size: 19, weight: .semibold))
+                        .foregroundStyle(Color(uiColor: .systemBlue))
                 }
-                .frame(width: 38, height: 38)
+                .frame(width: 44, height: 44)
 
                 Text(title)
-                    .font(pf(11, .medium))
+                    .font(systemTextFont(12.5, .medium, relativeTo: .caption1))
                     .foregroundStyle(C.label)
                     .lineLimit(1)
                     .minimumScaleFactor(0.78)
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 72)
-            .background {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(
-                        Color.primary.opacity(scheme == .dark ? 0.045 : 0.028)
-                    )
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(C.hairline.opacity(0.58), lineWidth: 0.55)
-            }
+            .frame(height: 68)
             .contentShape(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                Circle()
             )
         }
         .buttonStyle(MenuPressStyle())
@@ -3583,23 +3500,15 @@ private struct ChatInfoSectionTitle: View {
     let text: String
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            if let index {
-                Text(index)
-                    .font(.system(size: 10, weight: .semibold,
-                                  design: .monospaced))
-                    .tracking(0.6)
-                    .foregroundColor(C.subLabel.opacity(0.54))
-            }
+        HStack(spacing: 0) {
             Text(text)
-                .font(pf(12.5, .semibold))
-                .foregroundColor(C.subLabel.opacity(0.92))
-                .tracking(0.15)
+                .font(systemTextFont(13, .semibold, relativeTo: .footnote))
+                .foregroundStyle(.secondary)
             Spacer(minLength: 0)
         }
-            .padding(.horizontal, ChatInfoLayout.contentInset)
-            .padding(.top, 18)
-            .padding(.bottom, 6)
+        .padding(.horizontal, ChatInfoLayout.contentInset)
+        .padding(.top, 16)
+        .padding(.bottom, 6)
     }
 }
 
@@ -3617,7 +3526,7 @@ private struct ChatInfoTextRow: View {
             HStack(spacing: 12) {
                 if let symbol, !symbol.isEmpty {
                     Image(systemName: symbol)
-                        .font(.system(size: 14.5, weight: .semibold))
+                        .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(symbolTint)
                         .frame(
                             width: ChatInfoLayout.iconTileSize,
@@ -3625,7 +3534,7 @@ private struct ChatInfoTextRow: View {
                         )
                         .background(
                             RoundedRectangle(
-                                cornerRadius: 8,
+                                cornerRadius: 7,
                                 style: .continuous
                             )
                             .fill(symbolTint.opacity(0.10))
@@ -3633,14 +3542,14 @@ private struct ChatInfoTextRow: View {
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(pf(16))
+                        .font(systemTextFont(17, .regular, relativeTo: .body))
                         .foregroundColor(destructive
                             ? AppSemanticColor.danger
                             : C.label)
                         .lineLimit(1)
                     if let subtitle, !subtitle.isEmpty {
                         Text(subtitle)
-                            .font(pf(12.5))
+                            .font(systemTextFont(13, .regular, relativeTo: .footnote))
                             .foregroundColor(C.subLabel)
                             .lineLimit(1)
                     }
@@ -3648,13 +3557,13 @@ private struct ChatInfoTextRow: View {
                 Spacer(minLength: 10)
                 if let value, !value.isEmpty {
                     Text(value)
-                        .font(pf(15))
+                        .font(systemTextFont(17, .regular, relativeTo: .body))
                         .foregroundColor(C.subLabel)
                         .lineLimit(1)
                         .truncationMode(.middle)
                 } else {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 11.5, weight: .semibold))
+                        .font(.system(size: 13, weight: .semibold))
                         .foregroundColor(C.subLabel.opacity(0.50))
                 }
             }
@@ -3678,24 +3587,24 @@ private struct ChatInfoToggleRow: View {
         HStack(spacing: 12) {
             if let symbol, !symbol.isEmpty {
                 Image(systemName: symbol)
-                    .font(.system(size: 14.5, weight: .semibold))
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(symbolTint)
                     .frame(
                         width: ChatInfoLayout.iconTileSize,
                         height: ChatInfoLayout.iconTileSize
                     )
                     .background(
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        RoundedRectangle(cornerRadius: 7, style: .continuous)
                             .fill(symbolTint.opacity(0.10))
                     )
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(pf(16))
+                    .font(systemTextFont(17, .regular, relativeTo: .body))
                     .foregroundColor(C.label)
                 if let subtitle, !subtitle.isEmpty {
                     Text(subtitle)
-                        .font(pf(12.5))
+                        .font(systemTextFont(13, .regular, relativeTo: .footnote))
                         .foregroundColor(C.subLabel)
                         .lineLimit(1)
                 }
@@ -3723,7 +3632,7 @@ private struct ChatInfoTextButton: View {
     var body: some View {
         Button(action: tap) {
             Text(title)
-                .font(pf(13.5, .medium))
+                .font(systemTextFont(15, .medium, relativeTo: .subheadline))
                 .foregroundColor(color)
                 .padding(.horizontal, 12)
                 .frame(height: 30)
@@ -3739,7 +3648,7 @@ private struct ChatInfoDangerRow: View {
     var body: some View {
         Button(action: tap) {
             Text(title)
-                .font(pf(16, .medium))
+                .font(systemTextFont(17, .regular, relativeTo: .body))
                 .foregroundColor(AppSemanticColor.danger)
                 .frame(maxWidth: .infinity)
                 .frame(height: ChatInfoLayout.rowMinHeight)

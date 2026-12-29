@@ -4,7 +4,7 @@ import QuartzCore
 
 private enum NativeTabBarVisual {
     static var normalInk: Color { Color.dyn(0x74787F, 0x8E8E93) }
-    static var selectedInk: Color { Color.dyn(0x0A84FF, 0x0A84FF) }
+    static var selectedInk: Color { Color.dyn(0x000000, 0xFFFFFF) }
     static let badge = UIColor.systemRed
 }
 
@@ -1069,8 +1069,9 @@ struct SolidNativeTabBar: View {
 /// App Store-style Liquid Glass background and system selection treatment;
 /// earlier systems are routed to SolidNativeTabBar by MainTab.
 struct NativeTabBar: UIViewRepresentable {
-    /// The iOS 27 iMessage dock is one 62pt icon-only Liquid Glass capsule.
-    static let standardHeight: CGFloat = XDesign.Layout.dockVisualHeight
+    /// UIKit lays out a 49pt content rail; its Liquid Glass pill provides the
+    /// 62pt visual height without extending a support strip into the safe area.
+    static let standardHeight: CGFloat = 49
 
     @Binding var selection: Int
     @Environment(\.colorScheme) private var scheme

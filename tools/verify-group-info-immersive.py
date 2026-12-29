@@ -29,7 +29,8 @@ require(
     and "private var headCard: some View" in GROUP
     and "ChatInfoLayout.heroAvatarSize" in GROUP
     and "ChatInfoLayout.heroAvatarRadius" in GROUP
-    and ".font(pf(21, .semibold))" in GROUP
+    and "systemTextFont(" in GROUP
+    and "relativeTo: .title3" in GROUP
     and ".background(Color.clear)" in GROUP,
     "the hero must use the shared system card and avatar geometry without "
     "an inner member card",

@@ -19,11 +19,12 @@ require(
     "enum ChatInfoLayout" in MAIN
     and "static let pageInset: CGFloat = 16" in MAIN
     and "static let contentInset: CGFloat = 16" in MAIN
-    and "static let cardRadius: CGFloat = 16" in MAIN
-    and "static let rowMinHeight: CGFloat = 54" in MAIN
+    and "static let cardRadius: CGFloat = 18" in MAIN
+    and "static let rowMinHeight: CGFloat = 52" in MAIN
     and "static let iconTileSize: CGFloat = 30" in MAIN
     and "static let dividerInset: CGFloat = 58" in MAIN
-    and "static let heroAvatarSize: CGFloat = 68" in MAIN
+    and "static let heroAvatarSize: CGFloat = 76" in MAIN
+    and "static let heroAvatarRadius: CGFloat = 38" in MAIN
     and "ChatInfoLayout.cardRadius" in MAIN
     and "ChatInfoLayout.cardBottomSpacing" in MAIN,
     "chat info must share one central system metrics contract",
@@ -35,6 +36,10 @@ require(
     and "private var directInfoNativeItems" in INFO,
     "chat info must use stable native section grouping",
 )
+console = INFO[
+    INFO.index("private struct InfoConsoleSurface"):
+    INFO.index("private struct InfoConsoleButton")
+]
 require(
     "private struct InfoConsoleSurface: View" in INFO
     and "private struct InfoSignalAvatar<Content: View>: View" in INFO
@@ -42,15 +47,15 @@ require(
     and "InfoConsoleSurface()" in INFO
     and "InfoSignalAvatar(" in INFO
     and "InfoConsoleButton(" in INFO
-    and ".trim(from: 0.06, to: 0.34)" in INFO
-    and "withAnimation(.easeOut(duration: 0.42))" in INFO
-    and "@Environment(\\.accessibilityReduceMotion)" in INFO
-    and "RadialGradient(" in INFO
-    and "AppSemanticColor.highlight.opacity" in INFO
-    and "Text(index)" in INFO
-    and "design: .monospaced" in INFO,
-    "chat info must use one restrained signal-console hero with a single "
-    "orbital ring, one accent light field and numbered native groups",
+    and "clipShape(Circle())" in INFO
+    and "Color(uiColor: .systemBlue)" in INFO
+    and ".trim(from: 0.06, to: 0.34)" not in console
+    and "withAnimation(.easeOut(duration: 0.42))" not in console
+    and "RadialGradient(" not in console
+    and "Text(index)" not in INFO
+    and "design: .monospaced" not in INFO,
+    "chat info must use clean iMessage system tiles, a flat circular avatar "
+    "and unnumbered section groups",
 )
 require(
     "ChatInfoLayout.heroAvatarSize" in INFO
@@ -69,7 +74,7 @@ require(
 )
 require(
     ".padding(.horizontal, ChatInfoLayout.contentInset)" in INFO
-    and ".padding(.top, 18)" in INFO
+    and ".padding(.top, 16)" in INFO
     and "ChatInfoLayout.rowMinHeight" in INFO
     and "ChatInfoLayout.iconTileSize" in INFO
     and "ChatInfoLayout.dividerInset" in INFO

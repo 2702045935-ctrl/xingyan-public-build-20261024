@@ -42,14 +42,19 @@ require(
     and "table.indicatorStyle = dark ? .white : .black" in NATIVE
     and "final class NativeChatScrollIndicatorView: UIView" in NATIVE
     and "CAGradientLayer()" in NATIVE
-    and "gradientLayer.locations = [0, 0.34, 0.70, 1]" in NATIVE
+    and "gradientLayer.locations = [0, 1]" in NATIVE
     and "func setDark(_ dark: Bool)" in NATIVE
     and "private func applyAppearance()" in NATIVE
+    and "gradientLayer.frame = bounds.insetBy(dx: 0.2, dy: 0)" in NATIVE
+    and "UIColor.white.withAlphaComponent(0.34)" in NATIVE
+    and "UIColor.black.withAlphaComponent(0.28)" in NATIVE
+    and "gradientLayer.borderWidth = 0" in NATIVE
+    and "layer.shadowOpacity = 0" in NATIVE
     and "indicator.reveal()" in NATIVE
     and "scrollIndicator?.fadeOut()" in NATIVE
     and "isUserInteractionEnabled = false" in NATIVE,
-    "both light and dark conversation lists must use the same custom "
-    "cold-platinum capsule in place of the system indicator",
+    "both light and dark conversation lists must use the same thin "
+    "iMessage-style uniform scroll indicator without gloss or shadow",
 )
 require(
     '.id("\\(app.me?.id ?? "")-\\(chatFilter)")' in CHATS,

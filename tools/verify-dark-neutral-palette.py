@@ -76,7 +76,7 @@ require(
 require(
     "private enum NativeTabBarVisual" in TAB
     and "static var normalInk: Color { Color.dyn(0x74787F, 0x8E8E93) }" in TAB
-    and "static var selectedInk: Color { Color.dyn(0x0A84FF, 0x0A84FF) }" in TAB
+    and "static var selectedInk: Color { Color.dyn(0x000000, 0xFFFFFF) }" in TAB
     and "bar.tintColor = UIColor(NativeTabBarVisual.selectedInk)" in TAB
     and "let selectedIcon = UIColor(NativeTabBarVisual.selectedInk)" in TAB
     and "itemAppearance.normal.iconColor" not in TAB

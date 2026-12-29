@@ -2691,6 +2691,11 @@ struct ChatDetailView: View {
     @ObservedObject private var realtime = RealtimeLinkState.shared
     @State private var lastRealtimeEventTick = 0
     @State private var stickerEffectPlayback: StickerEffectPlayback?
+    @State private var fullscreenTextEffectPlayback: FullscreenTextEffectPlayback?
+    @State private var bubbleSendEffectPlayback: BubbleSendEffectPlayback?
+    @State private var showSendEffectPicker = false
+    @State private var sendEffectTab: MessageSendEffectTab = .screen
+    @State private var sendEffectSelection: MessageSendEffectSelection = .none
     @State private var patStarlightPlayback: PatStarlightPlayback?
     @State private var stickerEffectSeenIDs: Set<String> = []
     @State private var stickerEffectSeenOrder: [String] = []
@@ -5000,6 +5005,7 @@ struct ChatDetailView: View {
                     }
                     .allowsHitTesting(false)
                 }
+                sendEffectPlaybackLayer
                 if showFullComposer {
                     FullScreenComposerView(
                         text: $input,
@@ -5011,6 +5017,7 @@ struct ChatDetailView: View {
                     )
                     .zIndex(3)
                 }
+                sendEffectPickerLayer
             }
         }
         .task(id: chat.id) {
@@ -9762,22 +9769,20 @@ struct ChatDetailView: View {
     }
 
     private var composerSendControl: some View {
-        Button {
-            if draftImages.isEmpty {
-                sendText()
-            } else {
-                sendDraftImages()
+        SendEffectButton(
+            side: ChatComposerMetrics.controlSide,
+            clearGlass: ChatTheme.usesClearGlass,
+            onTap: {
+                if draftImages.isEmpty {
+                    sendText()
+                } else {
+                    sendDraftImages()
+                }
+            },
+            onLongPress: {
+                presentSendEffectPicker()
             }
-        } label: {
-            XingyanSendButtonSurface(
-                side: ChatComposerMetrics.controlSide,
-                clearGlass: ChatTheme.usesClearGlass,
-                imessage: true
-            )
-        }
-        .buttonStyle(ComposerSendButtonStyle())
-        .xHitExpansion()
-        .accessibilityLabel(Tr("发送"))
+        )
         .transition(.scale(scale: 0.72).combined(with: .opacity))
     }
 
@@ -9985,7 +9990,72 @@ struct ChatDetailView: View {
         send(kind: "music", content: json)
     }
 
-    private func sendText() {
+    @ViewBuilder
+    private var sendEffectPlaybackLayer: some View {
+        if let playback = fullscreenTextEffectPlayback {
+            FullscreenTextEffectOverlay(playback: playback) { finished in
+                guard fullscreenTextEffectPlayback?.id == finished else { return }
+                fullscreenTextEffectPlayback = nil
+            }
+            .allowsHitTesting(false)
+        }
+        if let playback = bubbleSendEffectPlayback {
+            BubbleSendEffectOverlay(playback: playback) { finished in
+                guard bubbleSendEffectPlayback?.id == finished else { return }
+                bubbleSendEffectPlayback = nil
+            }
+            .allowsHitTesting(false)
+        }
+    }
+
+    @ViewBuilder
+    private var sendEffectPickerLayer: some View {
+        if showSendEffectPicker {
+            MessageSendEffectPicker(
+                tab: $sendEffectTab,
+                selection: $sendEffectSelection,
+                previewText: input.trimmingCharacters(
+                    in: .whitespacesAndNewlines
+                ),
+                onCancel: {
+                    withAnimation(.easeOut(duration: 0.18)) {
+                        showSendEffectPicker = false
+                    }
+                },
+                onSend: {
+                    let choice = sendEffectSelection
+                    withAnimation(.easeOut(duration: 0.18)) {
+                        showSendEffectPicker = false
+                    }
+                    sendText(effect: choice)
+                }
+            )
+            .zIndex(8)
+        }
+    }
+
+    private func presentSendEffectPicker() {
+        guard !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return
+        }
+        sendEffectTab = .screen
+        sendEffectSelection = .none
+        if reduceMotion {
+            showSendEffectPicker = true
+        } else {
+            withAnimation(
+                .interactiveSpring(
+                    response: 0.34,
+                    dampingFraction: 0.86,
+                    blendDuration: 0.04
+                )
+            ) {
+                showSendEffectPicker = true
+            }
+        }
+    }
+
+    private func sendText(effect: MessageSendEffectSelection = .none) {
         guard relationshipAllowsSending() else { return }
         var text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         if text.isEmpty { return }
@@ -10006,7 +10076,13 @@ struct ChatDetailView: View {
         }
         mentionIds = []
 
-        send(kind: "text", content: ClassicEmojiSet.expand(text), mentions: ids, quote: quotePayload)
+        send(
+            kind: "text",
+            content: ClassicEmojiSet.expand(text),
+            mentions: ids,
+            quote: quotePayload,
+            sendEffect: effect
+        )
     }
 
     private func scheduleDraftSave(_ value: String) {
@@ -10517,7 +10593,8 @@ struct ChatDetailView: View {
     }
 
     private func send(kind: String, content: String, mentions: [String] = [],
-                      quote: [String: Any]? = nil) {
+                      quote: [String: Any]? = nil,
+                      sendEffect: MessageSendEffectSelection = .none) {
         guard relationshipAllowsSending() else { return }
         guard !chatUnavailable else {
             app.show(Tr("你已经不在这个群里"))
@@ -10553,7 +10630,13 @@ struct ChatDetailView: View {
 
         SystemHaptics.soft()
         MessageSendSound.play(isMuted: liveChat.muted == true)
-        if kind == "text" || kind == "sticker" {
+        if !sendEffect.isNone {
+            playSelectedSendEffect(
+                sendEffect,
+                content: content,
+                itemID: nativePendingItemID(pending.id)
+            )
+        } else if kind == "text" || kind == "sticker" {
             playStickerFullscreenEffect(
                 raw: content,
                 stickerPath: kind == "sticker",
@@ -10589,6 +10672,47 @@ struct ChatDetailView: View {
             micro: micro,
             itemID: itemID
         )
+    }
+
+    private func playSelectedSendEffect(
+        _ selection: MessageSendEffectSelection,
+        content: String,
+        itemID: String
+    ) {
+        guard !reduceMotion else { return }
+        switch selection {
+        case .none:
+            return
+        case .screen(let effect):
+            deliverStickerEffect(
+                effect: effect,
+                micro: nil,
+                itemID: itemID
+            )
+        case .fullscreenText:
+            stickerEffectSequence &+= 1
+            let sequence = stickerEffectSequence
+            let show = {
+                guard stickerEffectSequence == sequence else { return }
+                fullscreenTextEffectPlayback = FullscreenTextEffectPlayback(
+                    id: UUID(),
+                    text: String(content.prefix(48))
+                )
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.075, execute: show)
+        case .bubble(let effect):
+            stickerEffectSequence &+= 1
+            let sequence = stickerEffectSequence
+            let show = {
+                guard stickerEffectSequence == sequence else { return }
+                bubbleSendEffectPlayback = BubbleSendEffectPlayback(
+                    id: UUID(),
+                    effect: effect,
+                    origin: bubbleAnchor(for: itemID)
+                )
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.075, execute: show)
+        }
     }
 
     private func deliverStickerEffect(

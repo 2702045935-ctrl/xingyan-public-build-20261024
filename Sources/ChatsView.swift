@@ -1331,7 +1331,7 @@ struct ChatsView: View {
     private var chatFilterH: CGFloat { 42 }
     private var chatsHeaderH: CGFloat { 60 }
     private var chatsSearchH: CGFloat { 42 }
-    private var pinnedStripHeight: CGFloat { 94 }
+    private var pinnedStripHeight: CGFloat { 96 }
     private var chatFilterVisible: Bool { UIConfig.num("chatsOrbitFilter", 0) > 0 }
     private var chatFilterOffset: CGFloat { chatFilterVisible ? chatFilterH : 0 }
     private var chatsCardStyle: Bool { false }
@@ -3371,16 +3371,16 @@ struct ChatsView: View {
                 memberIds: Array((chat.memberIds ?? []).prefix(
                     GroupMosaicGeometry.previewMemberLimit
                 )),
-                size: 58,
-                radius: 29,
+                size: 60,
+                radius: 30,
                 sphereIntensity: 0
             )
             .environmentObject(app)
         } else {
             Avatar(
                 path: displayAvatar,
-                size: 58,
-                radius: 29,
+                size: 60,
+                radius: 30,
                 circle: true,
                 group: isGroup,
                 fallbackIcon: isGroup ? "person.3.fill" : "person.fill",
@@ -3471,10 +3471,10 @@ struct ChatsView: View {
     ) -> some View {
         ZStack(alignment: .topTrailing) {
             pinnedConversationAvatar(chat, title: title)
-                .frame(width: 58, height: 58)
+                .frame(width: 60, height: 60)
             pinnedConversationUnreadDot(chat)
         }
-        .frame(width: 58, height: 58)
+        .frame(width: 60, height: 60)
     }
 
     @ViewBuilder

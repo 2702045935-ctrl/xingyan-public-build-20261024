@@ -2029,13 +2029,13 @@ private struct SystemNavBackPressStyle: ButtonStyle {
 enum ChatInfoLayout {
     static let pageInset: CGFloat = 16
     static let contentInset: CGFloat = 16
-    static let cardRadius: CGFloat = 16
-    static let cardBottomSpacing: CGFloat = 10
-    static let rowMinHeight: CGFloat = 54
+    static let cardRadius: CGFloat = 18
+    static let cardBottomSpacing: CGFloat = 12
+    static let rowMinHeight: CGFloat = 52
     static let iconTileSize: CGFloat = 30
     static let dividerInset: CGFloat = 58
-    static let heroAvatarSize: CGFloat = 68
-    static let heroAvatarRadius: CGFloat = 16
+    static let heroAvatarSize: CGFloat = 76
+    static let heroAvatarRadius: CGFloat = 38
 }
 
 enum ChatInfoCardTone {
