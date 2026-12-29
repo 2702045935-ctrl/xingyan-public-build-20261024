@@ -3482,50 +3482,7 @@ struct ChatsView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 4) {
                 ForEach(chats) { chat in
-                    let title = pinnedConversationTitle(chat)
-                    Button {
-                        UISelectionFeedbackGenerator().selectionChanged()
-                        openRow(chat)
-                    } label: {
-                        VStack(spacing: 6) {
-                            ZStack(alignment: .topTrailing) {
-                                pinnedConversationAvatar(chat, title: title)
-                                    .frame(width: 54, height: 54)
-                                if chat.unreadCount > 0 || chat.flagged == true {
-                                    Circle()
-                                        .fill(Color(hex: 0x0A84FF))
-                                        .frame(width: 9, height: 9)
-                                        .overlay {
-                                            Circle()
-                                                .stroke(chatsRowFill, lineWidth: 2)
-                                        }
-                                        .offset(x: 1, y: -1)
-                                }
-                            }
-                            .frame(width: 54, height: 54)
-                            Text(title)
-                                .font(systemTextFont(
-                                    11.5,
-                                    .medium,
-                                    relativeTo: .caption
-                                ))
-                                .tracking(-0.012)
-                                .foregroundStyle(ChatListVisual.previewInk)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.76)
-                                .frame(width: 82)
-                        }
-                        .frame(width: 82)
-                        .padding(.vertical, 4)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(XDesignPressStyle())
-                    .accessibilityLabel(title)
-                    .accessibilityValue(
-                        chat.unreadCount > 0
-                            ? Tr("未读消息")
-                            : ""
-                    )
+                    pinnedConversationButton(chat)
                 }
             }
             .padding(.horizontal, 14)
@@ -3534,6 +3491,71 @@ struct ChatsView: View {
         .frame(maxWidth: .infinity)
         .frame(height: pinnedStripHeight)
         .background(chatsRowFill)
+    }
+
+    private func pinnedConversationButton(_ chat: Chat) -> some View {
+        let title = pinnedConversationTitle(chat)
+        let unreadCopy = chat.unreadCount > 0
+            ? Tr("未读消息")
+            : ""
+        return Button {
+            UISelectionFeedbackGenerator().selectionChanged()
+            openRow(chat)
+        } label: {
+            pinnedConversationLabel(chat, title: title)
+        }
+        .buttonStyle(XDesignPressStyle())
+        .accessibilityLabel(title)
+        .accessibilityValue(unreadCopy)
+    }
+
+    private func pinnedConversationLabel(
+        _ chat: Chat,
+        title: String
+    ) -> some View {
+        VStack(spacing: 6) {
+            pinnedConversationAvatarBadge(chat, title: title)
+            Text(title)
+                .font(systemTextFont(
+                    11.5,
+                    .medium,
+                    relativeTo: .caption
+                ))
+                .tracking(-0.012)
+                .foregroundStyle(ChatListVisual.previewInk)
+                .lineLimit(1)
+                .minimumScaleFactor(0.76)
+                .frame(width: 82)
+        }
+        .frame(width: 82)
+        .padding(.vertical, 4)
+        .contentShape(Rectangle())
+    }
+
+    private func pinnedConversationAvatarBadge(
+        _ chat: Chat,
+        title: String
+    ) -> some View {
+        ZStack(alignment: .topTrailing) {
+            pinnedConversationAvatar(chat, title: title)
+                .frame(width: 54, height: 54)
+            pinnedConversationUnreadDot(chat)
+        }
+        .frame(width: 54, height: 54)
+    }
+
+    @ViewBuilder
+    private func pinnedConversationUnreadDot(_ chat: Chat) -> some View {
+        if chat.unreadCount > 0 || chat.flagged == true {
+            Circle()
+                .fill(Color(hex: 0x0A84FF))
+                .frame(width: 9, height: 9)
+                .overlay {
+                    Circle()
+                        .stroke(chatsRowFill, lineWidth: 2)
+                }
+                .offset(x: 1, y: -1)
+        }
     }
 
     private func nativeChatRowConfiguration(_ chat: Chat) -> NativeChatRowConfiguration {
