@@ -20,16 +20,16 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "var mine: Color { Color.dyn(0x2B5D88, 0x2B618C) }" in THEMES
+    "var mine: Color { Color.dyn(0x007AFF, 0x0A84FF) }" in THEMES
     and "var other: Color { Color.dyn(0xFFFFFF, 0x222222) }" in THEMES
     and "var otherInk: Color { Color.dyn(0x17191C, 0xEDF1EE) }" in THEMES
     and "var otherSecondaryInk: Color { Color.dyn(0x666A71, 0xB0B3B8) }" in THEMES
     and "var bubbleBorder: Color { Color.dyn(0x8E9198, 0xA0A3A8) }" in THEMES,
-    "the default sent bubble must stay ink blue while the reply bubble uses "
-    "a clean neutral white surface and border",
+    "the default sent bubble must use high-bright Apple blue in both "
+    "appearances while the reply bubble stays clean neutral white",
 )
 require(
-    'UIConfig.color("bubbleMineColor", 0x2B5D88, 0x2B618C)' in CORE
+    'UIConfig.color("bubbleMineColor", 0x007AFF, 0x0A84FF)' in CORE
     and "C.bubbleOther" not in CHAT
     and "C.bubbleOther" not in NATIVE_BUBBLE,
     "live bubbles must consume the selected theme preset instead of an "
@@ -37,7 +37,8 @@ require(
 )
 require(
     "var mineInk: Color" in THEMES
-    and "var mineInk: Color { Color.dyn(0xF7FAFC, 0xF7FAFC) }" in THEMES
+    and "var mineInk: Color { Color.dyn(0xFFFFFF, 0xFFFFFF) }" in THEMES
+    and "var mineSecondaryInk: Color { Color.dyn(0xEAF4FF, 0xEAF4FF) }" in THEMES
     and "static var mineInk: Color { preset.mineInk }" in CHAT
     and "mine ? ChatTheme.mineInk : ChatTheme.ink" in CHAT
     and "? UIColor(ChatTheme.mineInk)" in NATIVE_BUBBLE
