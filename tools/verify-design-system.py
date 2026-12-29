@@ -55,6 +55,12 @@ require(
     "Orbit cards and section typography must consume the shared tokens",
 )
 require(
+    "static let dockSideInset: CGFloat = 16" in design
+    and "static let dockSafeAreaGap: CGFloat = 10" in design
+    and "static let dockCornerRadius: CGFloat = 25" in design,
+    "the floating glass dock must consume shared side, safe-area and radius tokens",
+)
+require(
     "XDesign.uiFont(.tab)" in tab
     and "private enum NativeTabGlyph" in tab
     and "25-unit optical grid" in tab
@@ -73,16 +79,20 @@ require(
     and "static let standardHeight: CGFloat = 49" in tab
     and "NativeTabBar.standardHeight + L.safeBottom" in main
     and "rootTabBar\n"
-        "                    .padding(.leading, L.safeLeft)\n"
-        "                    .padding(.trailing, L.safeRight)\n"
+        "                    .padding(.leading, rootTabBarLeadingInset)\n"
+        "                    .padding(.trailing, rootTabBarTrailingInset)\n"
         "                    .persistentSystemOverlays(\n"
         "                        tab == 0 ? .hidden : .automatic\n"
         "                    )\n"
         "                    .statusBarHidden(false)\n"
         "                    .zIndex(20)" in main
+    and "XDesign.Layout.dockSideInset" in main
+    and "XDesign.Layout.dockSafeAreaGap" in main
     and ".ignoresSafeArea(edges: [.horizontal, .bottom])" in main
     and "context.scaleBy(" in tab
     and "NativeTabDockGlassSurface" in tab
+    and "cornerRadius: XDesign.Layout.dockCornerRadius" in tab
+    and "lineWidth: XDesign.Stroke.hairline" in tab
     and "XDesign.Layout.plusTile" in plus
     and "XDesign.Space.xs" in plus
     and "icon.frame = CGRect(" in plus

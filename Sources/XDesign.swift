@@ -42,6 +42,9 @@ enum XDesign {
         static let contactRow: CGFloat = 56
         static let compactBar: CGFloat = 44
         static let plusTile: CGFloat = 48
+        static let dockSideInset: CGFloat = 16
+        static let dockSafeAreaGap: CGFloat = 10
+        static let dockCornerRadius: CGFloat = 25
     }
 
     enum Surface {
