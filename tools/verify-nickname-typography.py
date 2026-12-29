@@ -58,7 +58,7 @@ require(
     in NATIVE_CHAT
     and "static var titleBaseline: CGFloat" in NATIVE_CHAT
     and "static var previewBaseline: CGFloat" in NATIVE_CHAT
-    and "NativeChatRowMetrics.swiftFont(" in CHATS
+    and "systemTextFont(12, .regular, relativeTo: .footnote)" in CHATS
     and ".font(pf(12, .medium))" in CHAT,
     "SwiftUI and native conversation rows must share the title/preview hierarchy",
 )

@@ -30,14 +30,15 @@ private enum ChatListVisual {
     static let previewAccentInk = Color.dyn(0xFA5151, 0xFA5151)
     static let timeInk = Color.dyn(0xC7C7CC, 0x4D4D50)
     static let rule = Color(UIColor { trait in
+        // iOS Messages uses a low-contrast 44,44,46 separator on a black canvas.
         trait.userInterfaceStyle == .dark
             ? UIColor(hex: 0x202022)
             : UIColor.separator.withAlphaComponent(0.58)
     })
     static let badgeRing = Color.dyn(0xFFFFFF, 0x000000)
-    static let chipInk = Color.dyn(0x62666D, 0xAEAEB2)
-    static let selectedChipFill = Color.dyn(0x17191C, 0x0A84FF)
-    static let selectedChipInk = Color.dyn(0xFFFFFF, 0xFFFFFF)
+    static let chipInk = Color.dyn(0x5E6862, 0xAEAEB2)
+    static let selectedChipFill = Color.dyn(0x171A18, 0x0A84FF)
+    static let selectedChipInk = Color.dyn(0xF7F9F6, 0xFFFFFF)
 }
 
 /// SwiftUI conversation rows share the native row's optical grid:
@@ -330,14 +331,6 @@ private func wechatSmallGroupTitle(for chat: Chat,
                                    app: AppState) -> String? {
     let isGroup = chat.type == "group" || (chat.memberCount ?? 0) > 2
     guard isGroup else { return nil }
-    let rawTitle = (chat.title ?? "")
-        .trimmingCharacters(in: .whitespacesAndNewlines)
-    if !rawTitle.isEmpty,
-       rawTitle != "未知用户",
-       rawTitle != "群聊",
-       rawTitle != "新的会话" {
-        return nil
-    }
     let memberIds = chat.memberIds ?? []
     let count = max(chat.memberCount ?? 0, memberIds.count)
     guard count > 1, count < 5, !memberIds.isEmpty else { return nil }
@@ -351,46 +344,6 @@ private func wechatSmallGroupTitle(for chat: Chat,
     return names.joined(separator: "、")
 }
 
-private struct ChatListUnreadBadge: View {
-    let count: Int
-
-    var body: some View {
-        let value = String(max(0, count))
-        let digits = value.count
-        Text(value)
-            .font(NativeChatRowMetrics.swiftFont(
-                digits >= 4 ? 9 : (digits == 3 ? 10 : 12),
-                weight: .semibold,
-                textStyle: .caption1
-            ))
-            .foregroundStyle(.white)
-            .lineLimit(1)
-            .minimumScaleFactor(0.82)
-            .padding(.horizontal, digits > 1 ? 5 : 0)
-            .frame(minWidth: 20, minHeight: 20)
-            .background(
-                Capsule().fill(Color(uiColor: ChatNotificationVisual.ui))
-            )
-            .accessibilityLabel("\(count) \(Tr("条未读"))")
-    }
-}
-
-private func conversationGroupCountCopy(
-    _ count: Int,
-    refined: Bool
-) -> String {
-    let zh = refined ? "\(count) 位成员" : "\(count)人星友连接"
-    let en = refined
-        ? "\(count) members"
-        : "\(count) Xingyan friends connected"
-    let ru = refined
-        ? "\(count) участников"
-        : "\(count) подключений Xingyan"
-    if Lang.isRussian { return ru }
-    if Lang.isEnglish { return en }
-    return zh
-}
-
 struct ChatRow: View, Equatable {
     let chat: Chat
     let app: AppState
@@ -401,10 +354,6 @@ struct ChatRow: View, Equatable {
     @State private var peerRequestStarted = false
 
     var onTapAvatar: (() -> Void)? = nil
-
-    private var chatsIsDark: Bool {
-        AppCanvas.isDark(appearance: app.appearance, scheme: scheme)
-    }
 
     static func == (lhs: ChatRow, rhs: ChatRow) -> Bool {
         lhs.chat == rhs.chat
@@ -438,10 +387,7 @@ struct ChatRow: View, Equatable {
     }
 
     private var displayTitle: String {
-        if let smallGroupTitle = wechatSmallGroupTitle(
-            for: chat,
-            app: app
-        ) {
+        if let smallGroupTitle = wechatSmallGroupTitle(for: chat, app: app) {
             return smallGroupTitle
         }
         let raw = (chat.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -507,20 +453,6 @@ struct ChatRow: View, Equatable {
                 .lineLimit(1)
                 .truncationMode(.tail)
 
-            if isGroupAvatar {
-                let count = max(chat.memberCount ?? 0, chat.memberIds?.count ?? 0)
-                if count > 0 {
-                    Text("(\(count))")
-                        .font(systemTextFont(12.5,
-                                             .regular,
-                                             relativeTo: .footnote))
-                        .foregroundStyle(
-                            ChatListVisual.ink.opacity(chatsIsDark ? 0.58 : 0.48)
-                        )
-                        .lineLimit(1)
-                }
-            }
-
             MemberBadge(tier: chat.memberTier,
                         short: chat.memberShort,
                         color: chat.memberColor,
@@ -534,14 +466,15 @@ struct ChatRow: View, Equatable {
                 .truncationMode(.tail)
         } meta: {
             Text(TimeFmt.listConversation(chat.listTimestamp))
-                .font(pfStyled(size: 12, weight: .medium))
+                .font(pfStyled(size: 12,
+                               weight: .regular))
                 .foregroundStyle(ChatListVisual.timeInk)
                 .lineLimit(1)
                 .minimumScaleFactor(0.86)
                 .frame(minWidth: ChatListVisual.minimumTimeWidth,
                        alignment: .trailing)
+            }
         }
-    }
 
     private var mentionPreview: Text {
         let draftText = normalizedConversationLine(draft)
@@ -553,9 +486,10 @@ struct ChatRow: View, Equatable {
         if raw.isEmpty, isGroupAvatar, chat.lastMessage == nil {
             let count = chat.memberCount ?? chat.memberIds?.count ?? 0
             if count > 0 {
-                return Text(conversationGroupCountCopy(
-                    count,
-                    refined: chatsIsDark
+                return Text(sessionCopy(
+                    zh: "\(count)人星友连接",
+                    en: "\(count) Xingyan friends connected",
+                    ru: "\(count) подключений Xingyan"
                 )).foregroundColor(ChatListVisual.conversationPreviewInk)
             }
         }
@@ -563,39 +497,9 @@ struct ChatRow: View, Equatable {
         let preview = localizedPreview(raw: raw, kind: kind)
         let mentioned = chat.lastMessage?.mentionMe == true || preview.mentioned
         let showMention = mentioned && chat.unreadCount > 0
-        var previewText = normalizedConversationLine(preview.text)
-        if isGroupAvatar, chat.lastMessage != nil, !previewText.isEmpty {
-            let lastSenderId = chat.lastMessage?.senderId ?? ""
-            let senderName: String
-            if !lastSenderId.isEmpty, lastSenderId == app.me?.id {
-                senderName = sessionCopy(zh: "你", en: "You", ru: "Вы")
-            } else {
-                let explicit = (chat.lastMessage?.senderName ?? "")
-                    .trimmingCharacters(in: .whitespacesAndNewlines)
-                senderName = explicit.isEmpty
-                    ? (app.contact(for: lastSenderId)?.name ?? "")
-                    : explicit
-            }
-            let compactSender = normalizedConversationLine(
-                senderName,
-                limit: 24
-            )
-            let alreadyPrefixed = [compactSender, "你", "You", "Вы"]
-                .filter { !$0.isEmpty }
-                .contains {
-                    previewText.hasPrefix($0 + "：")
-                        || previewText.hasPrefix($0 + ":")
-                }
-            if !compactSender.isEmpty, !alreadyPrefixed {
-                previewText = compactSender + "：" + previewText
-            }
-        }
-        let body = previewInkText(
-            previewText,
-            kind: kind,
-            highlightMentions: showMention,
-            styleGroupSender: isGroupAvatar
-        )
+        let body = previewInkText(normalizedConversationLine(preview.text),
+                                  kind: kind,
+                                  highlightMentions: showMention)
         guard showMention else { return body }
         return Text(sessionCopy(
             zh: "[有人@我] ",
@@ -689,7 +593,11 @@ struct ChatRow: View, Equatable {
            let data = trimmed.data(using: .utf8),
            let decoded = try? JSONDecoder().decode(String.self, from: data),
            decoded != trimmed {
-            return sanitizedPreviewText(decoded, kind: kind, depth: depth + 1)
+            return sanitizedPreviewText(
+                decoded,
+                kind: kind,
+                depth: depth + 1
+            )
         }
         if trimmed.caseInsensitiveCompare("[object Object]") == .orderedSame {
             return fallbackPreview(kind.isEmpty ? "message" : kind)
@@ -720,16 +628,17 @@ struct ChatRow: View, Equatable {
         return trimmed
     }
 
-    fileprivate func previewJSONObject(_ value: String) -> [String: Any]? {
+    fileprivate func previewJSONObject(
+        _ value: String
+    ) -> [String: Any]? {
         guard value.first == "{"
                 || value.first == "["
                 || value.hasPrefix("\"[") else {
             return nil
         }
         guard let data = value.data(using: .utf8),
-              let parsed = try? JSONSerialization.jsonObject(with: data) else {
-            return nil
-        }
+              let parsed = try? JSONSerialization.jsonObject(with: data)
+        else { return nil }
         if let object = parsed as? [String: Any] {
             return object
         }
@@ -752,16 +661,22 @@ struct ChatRow: View, Equatable {
                 in: .whitespacesAndNewlines
             )
             if cleanTitle == "聊天记录"
-                || cleanTitle.caseInsensitiveCompare("Chat history") == .orderedSame
+                || cleanTitle.caseInsensitiveCompare("Chat history")
+                    == .orderedSame
                 || cleanTitle == "История чата" {
                 return fallbackPreview("chat_record")
             }
         }
-        for key in ["preview", "text", "content", "title", "name", "desc", "label"] {
+        for key in ["preview", "text", "content", "title",
+                    "name", "desc", "label"] {
             guard let raw = object[key] as? String else { continue }
             let clean = raw.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !clean.isEmpty else { continue }
-            let body = sanitizedPreviewText(clean, kind: kind, depth: depth + 1)
+            let body = sanitizedPreviewText(
+                clean,
+                kind: kind,
+                depth: depth + 1
+            )
             if kind.isEmpty || kind == "text" || kind == "system"
                 || kind == "preview" {
                 return body
@@ -772,8 +687,13 @@ struct ChatRow: View, Equatable {
         return fallbackPreview(kind.isEmpty ? "message" : kind)
     }
 
-    fileprivate func previewCodeToken(_ value: String, kind: String) -> String? {
-        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+    fileprivate func previewCodeToken(
+        _ value: String,
+        kind: String
+    ) -> String? {
+        let trimmed = value.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
         var token = trimmed
         if trimmed.first == "[", trimmed.last == "]" {
             token = String(trimmed.dropFirst().dropLast())
@@ -804,7 +724,9 @@ struct ChatRow: View, Equatable {
         return lower
     }
 
-    fileprivate func splitPreviewPrefix(_ value: String) -> (String, String)? {
+    fileprivate func splitPreviewPrefix(
+        _ value: String
+    ) -> (String, String)? {
         guard let separator = value.firstIndex(where: {
             $0 == "：" || $0 == ":"
         }) else { return nil }
@@ -834,18 +756,7 @@ struct ChatRow: View, Equatable {
         ("[红包]", "[Red Packet]", "[Красный конверт]"),
         ("[礼物]", "[Gift]", "[Подарок]"),
         ("[小程序]", "[Mini Program]", "[Мини-программа]"),
-        ("[商品]", "[Product]", "[Товар]"),
-        ("[群公告]", "[Group announcement]", "[Объявление группы]"),
-        ("[聊天记录]", "[Chat history]", "[История чата]"),
-        ("[屏幕共享]", "[Screen sharing]", "[Демонстрация экрана]"),
-        ("[通知]", "[Notification]", "[Уведомление]"),
         ("[视频号]", "[Channels]", "[Каналы]"),
-        ("[骰子]", "[Dice]", "[Кубик]"),
-        ("[转盘]", "[Wheel]", "[Колесо]"),
-        ("[运势]", "[Fortune]", "[Гороскоп]"),
-        ("[猜拳]", "[RPS]", "[Камень-ножницы-бумага]"),
-        ("[转账卡]", "[Transfer card]", "[Карта перевода]"),
-        ("[经营账户]", "[Business account]", "[Бизнес-аккаунт]"),
         ("[语音通话]", "[Voice Call]", "[Голосовой вызов]"),
         ("[视频通话]", "[Video Call]", "[Видеовызов]"),
         ("[消息]", "[Message]", "[Сообщение]"),
@@ -921,8 +832,7 @@ struct ChatRow: View, Equatable {
 
     private func previewInkText(_ preview: String,
                                 kind: String = "",
-                                highlightMentions: Bool = false,
-                                styleGroupSender: Bool = false) -> Text {
+                                highlightMentions: Bool = false) -> Text {
         let redPrefixes = [
             "[草稿]", "草稿：", "草稿:", "[未发送]", "[失败]", "发送失败",
             "[Draft]", "Draft:", "[Not sent]", "[Failed]", "Failed to send",
@@ -944,54 +854,31 @@ struct ChatRow: View, Equatable {
             return Text(preview).foregroundColor(ChatListVisual.previewAccentInk)
         }
         let color = ChatListVisual.conversationPreviewInk
-        var body = preview
-        if styleGroupSender,
-           let separator = body.firstIndex(where: { $0 == "：" || $0 == ":" }) {
-            let head = String(body[..<separator])
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-            let tailStart = body.index(after: separator)
-            let tail = String(body[tailStart...])
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-            let invalidHead = head.isEmpty
-                || head.count > 24
-                || head.hasPrefix("[")
-                || head.localizedCaseInsensitiveContains("http")
-                || head.contains("@")
-                || head.contains("/")
-                || head.contains("\\")
-                || tail.isEmpty
-            if !invalidHead {
-                let colon = (Lang.isEnglish || Lang.isRussian)
-                    ? ": "
-                    : "："
-                body = head + colon + tail
-            }
-        }
-        guard highlightMentions, body.contains("@") else {
-            return Text(body).foregroundColor(color)
+        guard highlightMentions, preview.contains("@") else {
+            return Text(preview).foregroundColor(color)
         }
 
-        // Keep the regular preview colour while making the actual @ token
-        // red, with the list-level "[someone mentioned me]" marker.
+        // Keep the sender/system-card colour, but make the actual @ token
+        // red as well as the list-level "[someone mentioned me]" marker.
         var output = Text(verbatim: "")
-        var cursor = body.startIndex
-        while let at = body[cursor...].firstIndex(of: "@") {
+        var cursor = preview.startIndex
+        while let at = preview[cursor...].firstIndex(of: "@") {
             if cursor < at {
-                output = output + Text(String(body[cursor..<at]))
+                output = output + Text(String(preview[cursor..<at]))
                     .foregroundColor(color)
             }
-            var end = body.index(after: at)
-            while end < body.endIndex,
-                  !body[end].isWhitespace,
-                  !Self.mentionStopCharacters.contains(body[end]) {
-                end = body.index(after: end)
+            var end = preview.index(after: at)
+            while end < preview.endIndex,
+                  !preview[end].isWhitespace,
+                  !Self.mentionStopCharacters.contains(preview[end]) {
+                end = preview.index(after: end)
             }
-            output = output + Text(String(body[at..<end]))
+            output = output + Text(String(preview[at..<end]))
                 .foregroundColor(ChatListVisual.previewAccentInk)
             cursor = end
         }
-        if cursor < body.endIndex {
-            output = output + Text(String(body[cursor...]))
+        if cursor < preview.endIndex {
+            output = output + Text(String(preview[cursor...]))
                 .foregroundColor(color)
         }
         return output
@@ -1089,13 +976,6 @@ struct ChatRow: View, Equatable {
                        group: chat.type == "group" || (chat.memberCount ?? 0) > 2,
                        fallbackName: displayTitle,
                        level: chat.qqLevel ?? 0)
-                    .overlay {
-                        AvatarSphereFinish(
-                            shape: AnyShape(Circle()),
-                            intensity: 1
-                        )
-                        .allowsHitTesting(false)
-                    }
             }
             }
 
@@ -1205,59 +1085,13 @@ private enum StressChatWindow {
     }
 }
 
-private enum NativeChatSection: String, Equatable {
-    case pinned
-    case service
-    case group
-    case direct
-    case all
-
-    var title: String {
-        switch self {
-        case .pinned:
-            return Lang.isEnglish
-                ? "Pinned"
-                : (Lang.isRussian ? "Закрепленные" : "置顶")
-        case .service:
-            return Lang.isEnglish
-                ? "News & Services"
-                : (Lang.isRussian ? "Новости и сервисы" : "资讯与服务")
-        case .group:
-            return Lang.isEnglish
-                ? "Groups"
-                : (Lang.isRussian ? "Группы" : "群聊")
-        case .direct:
-            return Lang.isEnglish
-                ? "Direct"
-                : (Lang.isRussian ? "Личные" : "私聊")
-        case .all:
-            return Lang.isEnglish
-                ? "Conversations"
-                : (Lang.isRussian ? "Чаты" : "会话")
-        }
-    }
-
-    var symbol: String {
-        switch self {
-        case .pinned: return "pin.fill"
-        case .service: return "newspaper.fill"
-        case .group: return "person.2.fill"
-        case .direct: return "bubble.left.fill"
-        case .all: return "bubble.left.and.bubble.right.fill"
-        }
-    }
-}
-
 private struct NativeChatEntry: Identifiable, Equatable {
     enum Kind: Equatable {
         case top
         case search
-        case groupHeader
         case official
         case pay
-        case weather
         case chat
-        case news
         case empty
         case bottom
     }
@@ -1266,24 +1100,15 @@ private struct NativeChatEntry: Identifiable, Equatable {
     let kind: Kind
     let signature: String
     let chat: Chat?
-    let section: NativeChatSection?
-    let sectionCount: Int
-    var hidesDivider: Bool
 
     init(id: String,
          kind: Kind,
          signature: String = "",
-         chat: Chat? = nil,
-         section: NativeChatSection? = nil,
-         sectionCount: Int = 0,
-         hidesDivider: Bool = false) {
+         chat: Chat? = nil) {
         self.id = id
         self.kind = kind
         self.signature = signature
         self.chat = chat
-        self.section = section
-        self.sectionCount = sectionCount
-        self.hidesDivider = hidesDivider
     }
 }
 
@@ -1368,7 +1193,7 @@ struct ChatsView: View {
 
     @ObservedObject private var lang = LangStore.shared
     @ObservedObject private var musicPresence = MusicPresenceStore.shared
-    @ObservedObject private var realtime = RealtimeLinkState.shared
+    @ObservedObject private var realtime = Realtime.shared
     @ObservedObject private var officialAccounts = OfficialAccountStore.shared
 
     @ObservedObject private var eyes = EyesStore.shared
@@ -1602,8 +1427,7 @@ struct ChatsView: View {
     private func chatSnapshot() -> ChatFilterSnapshot {
         let source = stableOfficialConversationRows(activeChatSource)
         let base = source.filter { c in
-            guard !isHiddenAssistantConversation(c),
-                  c.botRank != 0,
+            guard c.botRank != 0,
                   !c.id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             else { return false }
             if ((c.oaId ?? "").isEmpty == false || c.oaDigest == true),
@@ -1639,18 +1463,6 @@ struct ChatsView: View {
             $0.name.contains(keyword) || (($0.lastMessage?.preview ?? "").contains(keyword))
         }
         return ChatFilterSnapshot(list: shown, unreadCounts: counts)
-    }
-
-    private func isHiddenAssistantConversation(_ chat: Chat) -> Bool {
-        let bot = (chat.bot ?? "")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .lowercased()
-        if bot == "ai" { return true }
-        guard chat.botRank != nil else { return false }
-        let title = (chat.title ?? "")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .lowercased()
-        return title == "ai 助手" || title == "ai助手"
     }
 
     private func stableOfficialConversationRows(_ chats: [Chat]) -> [Chat] {
@@ -1815,8 +1627,6 @@ struct ChatsView: View {
                 .frame(minWidth: geo.size.width, alignment: .leading)
             }
         }
-        .padding(.leading, L.safeLeft)
-        .padding(.trailing, L.safeRight)
         .padding(.top, 7)
         .padding(.bottom, 5)
         .frame(height: chatFilterH)
@@ -1904,11 +1714,7 @@ struct ChatsView: View {
                 .frame(width: ChatListVisual.minimumTimeWidth)
         } else {
             content()
-                .font(NativeChatRowMetrics.swiftFont(
-                    NativeChatRowMetrics.timeFontSize,
-                    weight: .regular,
-                    textStyle: .footnote
-                ))
+                .font(systemTextFont(12, .regular, relativeTo: .footnote))
                 .foregroundStyle(ChatListVisual.timeInk)
                 .lineLimit(1)
                 .minimumScaleFactor(0.86)
@@ -2353,7 +2159,7 @@ struct ChatsView: View {
 
     private var floorReveal: CGFloat {
 
-        let full = L.height
+        let full = UIScreen.main.bounds.height
 
         let top = max(240, full)
         if floorUp { return top }
@@ -2722,10 +2528,9 @@ struct ChatsView: View {
     }
 
     private var sortedOfficialRowKeys: [String] {
-        let priority = ["digest": 3, "weather": 2, "pay": 1]
+        let priority = ["digest": 2, "pay": 1]
         var keys: [String] = []
         if officialAccounts.hasDigestAccounts { keys.append("digest") }
-        keys.append("weather")
         if officialAccounts.builtInVisible(.pay) { keys.append("pay") }
         return keys.sorted { lhs, rhs in
             let left = priority[lhs, default: 0]
@@ -2788,14 +2593,18 @@ struct ChatsView: View {
                                 chatsIsDark ? Color(hex: 0xFAFAFC) : ChatListVisual.ink
                             )
                             .shadow(
-                                color: chatsIsDark ? Color.black.opacity(0.22) : Color.clear,
+                                color: chatsIsDark
+                                    ? Color.black.opacity(0.22)
+                                    : Color.clear,
                                 radius: 0.45,
                                 y: 0.5
                             )
                             .lineLimit(1)
                     } subtitle: {
                         Text(officialRowSubtitle)
-                            .font(systemTextFont(14, .regular, relativeTo: .body))
+                            .font(systemTextFont(ChatListVisual.previewFontSize,
+                                                 .regular,
+                                                 relativeTo: .body))
                             .foregroundStyle(ChatListVisual.conversationPreviewInk)
                             .lineLimit(1)
                     } meta: {
@@ -2894,7 +2703,9 @@ struct ChatsView: View {
                 } subtitle: {
                     Text("\(officialAccounts.digestAccounts.count) "
                          + Tr("个订阅号"))
-                        .font(systemTextFont(14, .regular, relativeTo: .body))
+                        .font(systemTextFont(ChatListVisual.previewFontSize,
+                                             .regular,
+                                             relativeTo: .body))
                         .foregroundStyle(ChatListVisual.conversationPreviewInk)
                         .lineLimit(1)
                 } meta: {
@@ -2981,16 +2792,12 @@ struct ChatsView: View {
         ].joined(separator: "|")
     }
 
-    /// 支付行跟随统一会话行高，不再单独重复缩放字号。
+    /// 运维账号可单独放大应用字体；支付行必须跟着字号长高，不能把预览裁掉。
     private var payOfficialConversationRowHeight: CGFloat {
         max(
             ChatListVisual.rowHeight,
             ceil(ChatListVisual.rowHeight * max(1, fontScale))
         )
-    }
-
-    private var fontScale: CGFloat {
-        AppFontPrefs.scale
     }
 
     private var payOfficialConversationRow: some View {
@@ -3066,10 +2873,10 @@ struct ChatsView: View {
                 .background(chatsRowFill)
                 .contentShape(Rectangle())
                 .overlay(alignment: .bottom) {
-                Rectangle()
-                    .fill(chatsRule)
-                    .frame(height: 0.5)
-                    .padding(.leading, ChatListVisual.dividerLeading)
+                    Rectangle()
+                        .fill(chatsRule)
+                        .frame(height: 0.5)
+                        .padding(.leading, ChatListVisual.dividerLeading)
                 }
             }
             .buttonStyle(XDesignPressStyle())
@@ -3220,68 +3027,27 @@ struct ChatsView: View {
         let chatEntries = StressChatWindow.isActive
             ? stressChatEntries
             : snapshot.list.map(nativeChatEntry(for:))
-        let newsEntry = chatEntries.first { $0.kind == .news }
-        let otherEntries = chatEntries.filter { $0.kind != .news }
-        var pinnedEntries = otherEntries.filter { $0.chat?.pinned == true }
-        if let newsEntry, newsEntry.chat?.pinned == true {
-            pinnedEntries.insert(newsEntry, at: 0)
-        }
-        let regularEntries = otherEntries.filter { $0.chat?.pinned != true }
-        let regularNewsEntry = newsEntry.flatMap {
-            $0.chat?.pinned == true ? nil : $0
-        }
+        let pinnedEntries = chatEntries.filter { $0.chat?.pinned == true }
+        let regularEntries = chatEntries.filter { $0.chat?.pinned != true }
+        entries.append(contentsOf: pinnedEntries)
 
-        if !pinnedEntries.isEmpty {
-            entries.append(nativeChatGroupHeader(
-                .pinned,
-                count: StressChatWindow.isActive ? 0 : pinnedEntries.count
-            ))
-            entries.append(contentsOf: StressChatWindow.isActive
-                ? pinnedEntries
-                : closeChatGroup(pinnedEntries))
-        }
-
-        var serviceRows: [NativeChatEntry] = []
-        if let regularNewsEntry {
-            serviceRows.append(regularNewsEntry)
-        }
         for key in sortedOfficialRowKeys {
             switch key {
             case "digest":
-                serviceRows.append(NativeChatEntry(
+                entries.append(NativeChatEntry(
                     id: "digest",
                     kind: .official,
                     signature: "\(appearance)-digest-\(officialAccounts.digestAccounts.count)-\(officialAccounts.digestUnread)-\(officialAccounts.digestActivityAt ?? "")"
                 ))
             case "pay":
-                serviceRows.append(NativeChatEntry(
+                entries.append(NativeChatEntry(
                     id: "pay",
                     kind: .pay,
                     signature: "\(appearance)-\(payOfficialRowName)-\(payOfficialPreviewSignature)-\(payOfficialRowAvatar)-\(payOfficialConversationTime)-\(app.me?.ops == true)"
                 ))
-            case "weather":
-                serviceRows.append(NativeChatEntry(
-                    id: "weather",
-                    kind: .weather,
-                    signature: "\(appearance)-\(weatherRowName)-\(weatherRowSubtitle)-\(weatherRowAvatar)-\(officialRowTime("weather"))-\(app.me?.ops == true)"
-                ))
             default:
                 break
             }
-        }
-
-        let officialEntries = regularEntries.filter {
-            $0.chat?.isOfficialConversation == true
-        }
-        if !StressChatWindow.isActive {
-            serviceRows.append(contentsOf: officialEntries)
-        }
-        if !serviceRows.isEmpty {
-            entries.append(nativeChatGroupHeader(
-                .service,
-                count: StressChatWindow.isActive ? 0 : serviceRows.count
-            ))
-            entries.append(contentsOf: closeChatGroup(serviceRows))
         }
 
         if chatEntries.isEmpty {
@@ -3290,37 +3056,8 @@ struct ChatsView: View {
                 kind: .empty,
                 signature: "\(appearance)-\(chatListEmptyTitle)-\(chatListEmptyDetail)-\(app.loadError != nil)"
             ))
-        } else if StressChatWindow.isActive {
-            if !regularEntries.isEmpty {
-                entries.append(nativeChatGroupHeader(.all, count: 0))
-                entries.append(contentsOf: regularEntries)
-            }
         } else {
-            let personalEntries = regularEntries.filter {
-                $0.chat?.isOfficialConversation != true
-            }
-            let groupEntries = personalEntries.filter {
-                guard let chat = $0.chat else { return false }
-                return chat.type == "group" || (chat.memberCount ?? 0) > 2
-            }
-            let directEntries = personalEntries.filter {
-                guard let chat = $0.chat else { return false }
-                return chat.type != "group" && (chat.memberCount ?? 0) <= 2
-            }
-            if !directEntries.isEmpty {
-                entries.append(nativeChatGroupHeader(
-                    .direct,
-                    count: directEntries.count
-                ))
-                entries.append(contentsOf: closeChatGroup(directEntries))
-            }
-            if !groupEntries.isEmpty {
-                entries.append(nativeChatGroupHeader(
-                    .group,
-                    count: groupEntries.count
-                ))
-                entries.append(contentsOf: closeChatGroup(groupEntries))
-            }
+            entries.append(contentsOf: regularEntries)
         }
 
         entries.append(NativeChatEntry(
@@ -3336,36 +3073,12 @@ struct ChatsView: View {
     }
 
     private func nativeChatEntry(for chat: Chat) -> NativeChatEntry {
-        let isNews = chat.bot == "qqnews"
-        return NativeChatEntry(
+        NativeChatEntry(
             id: "chat:\(chat.id)",
-            kind: isNews ? .news : .chat,
+            kind: .chat,
             signature: "\(nativeChatAppearance)-\(chatContactVisualSignature(chat))-\(chatMusicVisualSignature(chat))",
             chat: chat
         )
-    }
-
-    private func nativeChatGroupHeader(
-        _ section: NativeChatSection,
-        count: Int
-    ) -> NativeChatEntry {
-        NativeChatEntry(
-            id: "group:\(section.rawValue)",
-            kind: .groupHeader,
-            signature: "\(nativeChatAppearance)-\(section.rawValue)-\(count)",
-            section: section,
-            sectionCount: count
-        )
-    }
-
-    private func closeChatGroup(
-        _ rows: [NativeChatEntry]
-    ) -> [NativeChatEntry] {
-        var result = rows
-        if !result.isEmpty {
-            result[result.count - 1].hidesDivider = true
-        }
-        return result
     }
 
     private func rebuildStressChatEntries(_ snapshot: ChatFilterSnapshot) {
@@ -3430,72 +3143,6 @@ struct ChatsView: View {
         ].joined(separator: "|")
     }
 
-    private var chatGroupHeaderHeight: CGFloat { 42 }
-
-    private func chatGroupHeader(_ entry: NativeChatEntry) -> some View {
-        let section = entry.section ?? .all
-        let tileFill = chatsIsDark
-            ? Color.white.opacity(0.065)
-            : Color.black.opacity(0.045)
-        let countFill = chatsIsDark
-            ? Color.white.opacity(0.055)
-            : Color.black.opacity(0.04)
-        let titleInk = chatsIsDark
-            ? Color(hex: 0xAEAEB2)
-            : Color(hex: 0x62666D)
-
-        return HStack(spacing: 8) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 6.5, style: .continuous)
-                    .fill(tileFill)
-                Image(systemName: section.symbol)
-                    .font(.system(size: 10.5, weight: .semibold))
-                    .foregroundStyle(ChatListVisual.iconInk)
-            }
-            .frame(width: 22, height: 22)
-            .accessibilityHidden(true)
-
-            Text(section.title)
-                .font(systemTextFont(
-                    12.5,
-                    .semibold,
-                    relativeTo: .caption1
-                ))
-                .foregroundStyle(titleInk)
-                .textCase(nil)
-                .lineLimit(1)
-
-            Spacer(minLength: 12)
-
-            if entry.sectionCount > 0 {
-                Text("\(entry.sectionCount)")
-                    .font(systemTextFont(
-                        11,
-                        .medium,
-                        relativeTo: .caption2
-                    ))
-                    .foregroundStyle(ChatListVisual.utilityIconInk)
-                    .monospacedDigit()
-                    .padding(.horizontal, 7)
-                    .frame(minWidth: 24, minHeight: 20)
-                    .background(countFill, in: Capsule(style: .continuous))
-            }
-        }
-        .padding(.leading, ChatListVisual.rowLeading)
-        .padding(.trailing, ChatListVisual.trailing)
-        .padding(.bottom, 7)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .frame(height: chatGroupHeaderHeight, alignment: .bottom)
-        .background(chatsPageFill)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(
-            entry.sectionCount > 0
-                ? "\(section.title)，\(entry.sectionCount)"
-                : section.title
-        )
-        .allowsHitTesting(false)
-    }
-
     @ViewBuilder
     private func nativeChatEntry(_ entry: NativeChatEntry) -> some View {
         switch entry.kind {
@@ -3504,15 +3151,11 @@ struct ChatsView: View {
                 .frame(height: L.safeTop + chatsHeaderH + chatFilterOffset)
         case .search:
             chatsSearchBar
-        case .groupHeader:
-            chatGroupHeader(entry)
         case .official:
             digestConversationRow
         case .pay:
             payOfficialConversationRow
-        case .weather:
-            weatherConversationRow
-        case .chat, .news:
+        case .chat:
             if let chat = entry.chat {
                 ChatRow(
                     chat: chat,
@@ -3537,9 +3180,7 @@ struct ChatsView: View {
             return L.safeTop + chatsHeaderH + chatFilterOffset
         case .search:
             return chatsSearchH
-        case .groupHeader:
-            return chatGroupHeaderHeight
-        case .official, .weather, .chat, .news:
+        case .official, .chat:
             return ChatListVisual.rowHeight
         case .pay:
             return payOfficialConversationRowHeight
@@ -3557,16 +3198,10 @@ struct ChatsView: View {
             ?? (sender != app.me?.id ? sender : nil)
         let peer = peerId.flatMap { app.contact(for: $0) }
         let rawTitle = normalizedConversationLine(chat.title ?? "", limit: 80)
-        let isNews = chat.bot == "qqnews"
-        let displayTitle = isNews
-            ? newsConversationTitle
-            : (wechatSmallGroupTitle(
-                for: chat,
-                app: app
-            )
-                ?? (rawTitle.isEmpty || rawTitle == "未知用户"
-                    ? (peer?.name ?? "会话")
-                    : rawTitle))
+        let displayTitle = wechatSmallGroupTitle(for: chat, app: app)
+            ?? (rawTitle.isEmpty || rawTitle == "未知用户"
+                ? (peer?.name ?? "会话")
+                : rawTitle)
         let isGroup = chat.type == "group" || (chat.memberCount ?? 0) > 2
         let groupHasOnline = isGroup && (
             (chat.onlineMemberIds?.isEmpty == false)
@@ -3587,9 +3222,7 @@ struct ChatsView: View {
         let displayAvatar = rawAvatar.isEmpty ? (peer?.avatarPath ?? "") : rawAvatar
         let mosaic = isGroup && (rawAvatar.isEmpty || rawAvatar.contains("/uploads/group-"))
         let avatarPaths: [String]
-        if isNews {
-            avatarPaths = []
-        } else if mosaic {
+        if mosaic {
             avatarPaths = Array((chat.memberIds ?? []).prefix(
                 GroupMosaicGeometry.previewMemberLimit
             )).map { id in
@@ -3617,10 +3250,9 @@ struct ChatsView: View {
         } else if preview.isEmpty, isGroup, chat.lastMessage == nil {
             let count = chat.memberCount ?? chat.memberIds?.count ?? 0
             if count > 0 {
-                preview = conversationGroupCountCopy(
-                    count,
-                    refined: chatsIsDark
-                )
+                preview = sessionCopy(zh: "\(count)人星友连接",
+                                      en: "\(count) Xingyan friends connected",
+                                      ru: "\(count) подключений Xingyan")
             }
         }
         preview = normalizedConversationLine(
@@ -3629,50 +3261,12 @@ struct ChatsView: View {
         if preview.isEmpty {
             preview = nativeEmptyPreview(chat)
         }
-        if isNews {
-            preview = newsConversationPreview(preview, chat: chat)
-        }
         let showsMusicPreview = musicListening
-            && !isNews
             && !musicLine.isEmpty
             && draft.isEmpty
             && !mentioned
             && chat.unreadCount == 0
         if showsMusicPreview { preview = musicLine }
-        let lastSenderId = chat.lastMessage?.senderId ?? ""
-        if isGroup, draft.isEmpty, !showsMusicPreview, !preview.isEmpty {
-            let senderName: String
-            if !lastSenderId.isEmpty, lastSenderId == app.me?.id {
-                senderName = sessionCopy(
-                    zh: "你",
-                    en: "You",
-                    ru: "Вы"
-                )
-            } else {
-                let explicit = (chat.lastMessage?.senderName ?? "")
-                    .trimmingCharacters(in: .whitespacesAndNewlines)
-                senderName = explicit.isEmpty
-                    ? (app.contact(for: lastSenderId)?.name ?? "")
-                    : explicit
-            }
-            let compactSender = normalizedConversationLine(
-                senderName,
-                limit: 24
-            )
-            let alreadyPrefixed = [compactSender, "你", "You", "Вы"]
-                .filter { !$0.isEmpty }
-                .contains {
-                    preview.hasPrefix($0 + "：")
-                        || preview.hasPrefix($0 + ":")
-                }
-            if !compactSender.isEmpty, !alreadyPrefixed {
-                preview = compactSender + "：" + preview
-            }
-        }
-        let showsGroupSenderPrefix = isGroup
-            && draft.isEmpty
-            && !showsMusicPreview
-            && (preview.contains("：") || preview.contains(":"))
         if chat.unreadCount > 0, mentioned || chat.lastMessage?.mentionMe == true {
             mentionPrefix = sessionCopy(zh: "[有人@我] ",
                                         en: "[Mentioned you] ",
@@ -3689,9 +3283,6 @@ struct ChatsView: View {
             ? UIColor(hex: 0x191919)
             : UIColor(C.chatsRowBg)
         let timeColor = isDark ? UIColor(hex: 0x4D4D50) : .tertiaryLabel
-        let showsMemberBadge = !isGroup
-            && (chat.memberTier?.isEmpty == false)
-            && !isNews
         return NativeChatRowConfiguration(
             title: displayTitle,
             titleColor: titleColor,
@@ -3706,7 +3297,7 @@ struct ChatsView: View {
             mentionPrefix: mentionPrefix,
             previewKind: showsMusicPreview
                 ? "music"
-                : (isNews ? "news" : (draft.isEmpty ? kind : "draft")),
+                : (draft.isEmpty ? kind : "draft"),
             highlightMention: !mentionPrefix.isEmpty,
             previewColor: previewColor,
             time: TimeFmt.listConversation(chat.listTimestamp),
@@ -3725,19 +3316,14 @@ struct ChatsView: View {
             groupPreviewTotal: mosaic
                 ? max(chat.memberIds?.count ?? 0, chat.memberCount ?? 0)
                 : 1,
-            groupMemberCount: isGroup
-                ? max(chat.memberIds?.count ?? 0, chat.memberCount ?? 0)
-                : 0,
             avatarIsGroup: mosaic,
-            showsGroupSenderPrefix: showsGroupSenderPrefix,
-            showOnline: !isNews
-                && (!isGroup && peer?.online == true || groupHasOnline),
-            musicListening: isNews ? false : musicListening,
-            moodIcon: isNews ? "" : (chat.moodIcon ?? ""),
+            showOnline: !isGroup && peer?.online == true || groupHasOnline,
+            musicListening: musicListening,
+            moodIcon: chat.moodIcon ?? "",
             unread: chat.unreadCount,
             unreadMuted: chat.muted == true,
             isManuallyUnread: chat.flagged == true,
-            memberText: showsMemberBadge ? (chat.memberShort ?? "") : "",
+            memberText: chat.memberShort ?? "",
             memberColor: memberColor,
             onOpen: { openRow(chat) },
             onAvatar: (chat.botRank ?? 9) < 9 ? { botCardChat = chat } : nil,
@@ -3746,9 +3332,7 @@ struct ChatsView: View {
             onHide: { hide(chat, clear: false) },
             onDelete: { remove(chat) },
             onPin: { pinned in togglePin(chat, pinned: pinned) },
-            isPinned: chat.pinned == true,
-            isNews: isNews,
-            newsBadgeText: isNews ? newsConversationBadge : ""
+            isPinned: chat.pinned == true
         )
     }
 
@@ -3835,9 +3419,13 @@ struct ChatsView: View {
         }
         let value = row.sanitizedPreviewText(input, kind: kind)
         if kind == "sticker" {
-            let clean = value.trimmingCharacters(in: .whitespacesAndNewlines)
-            if clean.isEmpty || clean == "sticker" || clean == "[动画表情]"
-                || clean.contains("/") || clean.lowercased().hasSuffix(".gif") {
+            let clean = value.trimmingCharacters(
+                in: .whitespacesAndNewlines
+            )
+            if clean.isEmpty || clean == "sticker"
+                || clean == "[动画表情]"
+                || clean.contains("/")
+                || clean.lowercased().hasSuffix(".gif") {
                 return MessagePreviewCatalog.preview(
                     kind: "sticker",
                     content: ""
@@ -3857,53 +3445,6 @@ struct ChatsView: View {
         return row.localizedGeneratedPreview(value)
     }
 
-    private var newsConversationTitle: String {
-        sessionCopy(
-            zh: "时刻新闻",
-            en: "Top Stories",
-            ru: "Новости"
-        )
-    }
-
-    private var newsConversationBadge: String {
-        sessionCopy(
-            zh: "热点",
-            en: "LIVE",
-            ru: "ХИТ"
-        )
-    }
-
-    private func newsConversationPreview(
-        _ current: String,
-        chat: Chat
-    ) -> String {
-        let draft = normalizedConversationLine(
-            ChatDraftStore.shared.text(for: chat.id)
-        )
-        if !draft.isEmpty { return current }
-
-        let raw = current.trimmingCharacters(
-            in: .whitespacesAndNewlines
-        )
-        let isGenericGreeting = raw.isEmpty
-            || raw == "看看今天的热点"
-            || raw.contains("只报新闻")
-            || raw.contains("我是星联世界")
-        guard isGenericGreeting else { return raw }
-        if chat.unreadCount > 0 {
-            return sessionCopy(
-                zh: "今日热点已更新 · 点击查看快讯",
-                en: "Today's top stories are ready",
-                ru: "Сегодняшние главные новости обновлены"
-            )
-        }
-        return sessionCopy(
-            zh: "今日热点 · 实时更新",
-            en: "Today's top stories · Live",
-            ru: "Главные новости дня · Онлайн"
-        )
-    }
-
     private func nativeEmptyPreview(_ chat: Chat) -> String {
         if chat.bot == "qqnews" {
             return sessionCopy(zh: "看看今天的热点",
@@ -3913,10 +3454,9 @@ struct ChatsView: View {
         if chat.type == "group" {
             let count = chat.memberCount ?? chat.memberIds?.count ?? 0
             if count > 0 {
-                return conversationGroupCountCopy(
-                    count,
-                    refined: chatsIsDark
-                )
+                return sessionCopy(zh: "\(count)人星友连接",
+                                   en: "\(count) Xingyan friends connected",
+                                   ru: "\(count) подключений Xingyan")
             }
             return sessionCopy(zh: "群聊", en: "Group chat", ru: "Групповой чат")
         }
@@ -3949,7 +3489,7 @@ struct ChatsView: View {
 
     private func chatHeaderAction() {
         if chatHeaderState == .connecting || chatHeaderState == .offline {
-            Realtime.shared.retryNow()
+            realtime.retryNow()
         }
         Task { await refreshChats() }
     }
@@ -3983,11 +3523,8 @@ struct ChatsView: View {
                         nativeChatHeight(entry)
                     },
                     nativeRow: { entry in
-                        guard entry.kind == .chat || entry.kind == .news,
-                              let chat = entry.chat else { return nil }
-                        var configuration = nativeChatRowConfiguration(chat)
-                        configuration.showsDivider = !entry.hidesDivider
-                        return configuration
+                        guard entry.kind == .chat, let chat = entry.chat else { return nil }
+                        return nativeChatRowConfiguration(chat)
                     },
                     onOffsetChange: { y in
                         let next: CGFloat = y > 8 ? 1 : 0
@@ -4071,9 +3608,6 @@ struct ChatsView: View {
 
                     Spacer(minLength: 0)
                 }
-                // 顶栏交互层必须高于其下方的分隔线、筛选条和透明占位。
-                // 横屏时尤其不能让全宽透明层盖住右上角菜单的 UIKit 命中区。
-                .zIndex(4)
 
                 VStack(spacing: 0) {
                     Color.clear
@@ -4081,6 +3615,7 @@ struct ChatsView: View {
                         .allowsHitTesting(false)
                     if chatFilterVisible {
                         chatFilterBar(unreadCounts: snapshot.unreadCounts)
+                            .frame(maxWidth: chatsContentMaxWidth)
                             .frame(maxWidth: .infinity)
                             .offset(y: filterHidden ? -chatFilterH : 0)
                             .opacity(filterHidden ? 0 : 1)
@@ -4166,11 +3701,8 @@ struct ChatsView: View {
                 headerFlashTask?.cancel()
                 headerFlashTask = nil
             }
-            .onReceive(Realtime.shared.$event) { event in
-                guard event.tick > 0,
-                      event.type == "transfer" || event.type == "balance" else {
-                    return
-                }
+            .onChange(of: realtime.event) { event in
+                guard event.type == "transfer" || event.type == "balance" else { return }
                 Task { await refreshPayOfficialPreview() }
             }
             .onChange(of: app.chats) { _ in
@@ -4615,7 +4147,7 @@ struct ChatsView: View {
         }
         .frame(maxWidth: .infinity)
         .frame(height: 96)
-        .background(chatsRowFill)
+        .background(Color.clear)
         .accessibilityElement(children: .combine)
     }
 
@@ -4849,7 +4381,7 @@ struct MiniAppSearchView: View {
                 .padding(.horizontal, 10)
                 .frame(height: 36)
                 .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(C.fieldBg))
+                    .fill(Color.dyn(0xEDEDED, 0x2C2C2E)))
 
                 Button(Tr("取消")) { dismiss() }
                     .font(pf(15))

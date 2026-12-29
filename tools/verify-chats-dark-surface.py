@@ -159,11 +159,12 @@ require(
 require(
     "static let avatarSize: CGFloat = 48" in CHATS
     and "static let avatarGap: CGFloat = 12" in CHATS
-    and "max(74, (74 + (combinedScale - 1) * 34).rounded())" in ROW
+    and "max(72, (72 + (combinedScale - 1) * 34).rounded())" in ROW
     and "? .semibold" in ROW
-    and ": .medium" in ROW
+    and "(configuration.isLight ? .medium : .regular)" in ROW
     and "textStyle: .headline" in ROW,
-    "conversation rows must use the tighter avatar grid and one medium title weight",
+    "conversation rows must use the December 15 72pt avatar grid and "
+    "the original title weight hierarchy",
 )
 require(
     "private enum OfficialRowVisual" in CHATS

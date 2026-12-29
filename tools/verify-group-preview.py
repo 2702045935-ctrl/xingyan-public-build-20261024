@@ -52,11 +52,9 @@ require(
     "conversation rows must pass nine preview members and render overflow",
 )
 require(
-    "var groupMemberCount: Int = 0" in NATIVE
-    and "private let groupCountLabel = UILabel()" in NATIVE
-    and "groupCountLabel.text = configuration.groupMemberCount > 0" in NATIVE
-    and "groupMemberCount: isGroup" in CHATS
-    and 'Text("(\\(count))")' in CHATS
+    "private let groupCountLabel" not in NATIVE
+    and "groupCountLabel.text" not in NATIVE
+    and "groupMemberCount: isGroup" not in CHATS
     and 'Text("(\\(liveGroupMemberCount))")' not in DETAIL
     and "private func groupMemberCountCopy(_ count: Int) -> String" in DETAIL
     and 'return "\\(count) 位成员"' in DETAIL
@@ -70,50 +68,28 @@ require(
     and ".monospacedDigit()" in DETAIL
     and 'Text("（\\(groupCount)）")' not in DETAIL
     and ".accessibilityLabel(displayTitle)" in DETAIL,
-    "group rows show the QQ-style member count beside the group name while "
-    "the chat header keeps its two-line hierarchy",
+    "the December 15 conversation rows must not add a member-count suffix "
+    "while the chat header keeps its own two-line hierarchy",
 )
 require(
     "private func wechatSmallGroupTitle(" in CHATS
     and "preservesNamedGroup" not in CHATS
-    and 'if !rawTitle.isEmpty' in CHATS
-    and 'rawTitle != "未知用户"' in CHATS
-    and 'rawTitle != "群聊"' in CHATS
-    and 'rawTitle != "新的会话"' in CHATS
+    and "if !rawTitle.isEmpty" not in CHATS
     and "guard count > 1, count < 5, !memberIds.isEmpty" in CHATS
     and 'names.joined(separator: "、")' in CHATS
-    and CHATS.count("wechatSmallGroupTitle(\n") >= 2,
-    "every appearance must keep renamed group titles while only untitled "
-    "small groups fall back to member names",
+    and CHATS.count("wechatSmallGroupTitle(for:") >= 2,
+    "the December 15 small-group title must keep its original member-name "
+    "composition",
 )
 require(
-    "var showsGroupSenderPrefix: Bool = false" in NATIVE
-    and "configuration.showsGroupSenderPrefix" in NATIVE
-    and "let separator = (Lang.isEnglish || Lang.isRussian)" in NATIVE
-    and "? \": \"\n                    : \"：\"" in NATIVE
-    and "groupSenderRange" not in NATIVE
-    and "groupSenderInk" not in NATIVE
-    and "senderPrefix" not in CHATS[
-        CHATS.index("private func previewInkText"):
-        CHATS.index("private static let mentionStopCharacters")
-    ]
-    and "let colon = (Lang.isEnglish || Lang.isRussian)" in CHATS
-    and "body = head + colon + tail" in CHATS
-    and "compactHead" in NATIVE
-    and "let showsGroupSenderPrefix = isGroup" in CHATS
-    and "&& (preview.contains(\"：\") || preview.contains(\":\"))" in CHATS
-    and "private func conversationGroupCountCopy(" in CHATS
-    and 'refined ? "\\(count) 位成员" : "\\(count)人星友连接"' in CHATS
-    and "showsGroupSenderPrefix: showsGroupSenderPrefix" in CHATS
-    and "let showsMemberBadge = !isGroup" in CHATS
-    and "&& (chat.memberTier?.isEmpty == false)" in CHATS
-    and "memberText: showsMemberBadge ? (chat.memberShort ?? \"\") : \"\""
-    in CHATS
+    "configuration.showsGroupSenderPrefix" not in NATIVE
+    and "let showsGroupSenderPrefix = isGroup" not in CHATS
+    and "private func previewInkText" in CHATS
+    and "memberText: chat.memberShort ?? \"\"" in CHATS
     and "memberLabel.backgroundColor = configuration.memberColor" in NATIVE
     and "showsSenderName: !sender.isEmpty" in DETAIL,
-    "group rows must keep sender and message in one regular preview type scale "
-    "and colour, reserve no member-badge width in group titles, and preserve "
-    "the localized colon and empty-member fallback",
+    "the December 15 conversation rows must keep the original single "
+    "preview treatment and member badge payload",
 )
 require(
     'avatarPath.contains("/uploads/group-")' in GROUP_INFO
