@@ -68,20 +68,6 @@ struct MainTabView: View {
         return SolidNativeTabBar.standardHeight
     }
 
-    private var rootTabBarLeadingInset: CGFloat {
-        max(
-            XDesign.Layout.dockInset(for: L.referenceWidth),
-            L.safeLeft + XDesign.Layout.dockSafeAreaGap
-        )
-    }
-
-    private var rootTabBarTrailingInset: CGFloat {
-        max(
-            XDesign.Layout.dockInset(for: L.referenceWidth),
-            L.safeRight + XDesign.Layout.dockSafeAreaGap
-        )
-    }
-
     private var rootTabBarVisible: Bool {
         !app.tabBarHidden
             && app.openChat == nil
@@ -166,8 +152,8 @@ struct MainTabView: View {
             // Liquid Glass samples rows scrolling underneath it, like App Store.
             if rootTabBarVisible {
                 rootTabBar
-                    .padding(.leading, rootTabBarLeadingInset)
-                    .padding(.trailing, rootTabBarTrailingInset)
+                    .padding(.leading, L.safeLeft)
+                    .padding(.trailing, L.safeRight)
                     .persistentSystemOverlays(
                         tab == 0 ? .hidden : .automatic
                     )

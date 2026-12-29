@@ -29,14 +29,7 @@ require(
     "struct SolidNativeTabBar: View" in SOLID
     and "let surface: Color" in SOLID
     and "NativeTabDockGlassSurface(surface: surface)" in SOLID
-    and "NativeTabDockGlassSurface(surface: surface)\n"
-        "            .frame(height: Self.standardHeight)\n"
-        "            .clipShape(dockShape)" in SOLID
-    and "dockShape.strokeBorder(\n"
-        "                    dockRim,\n"
-        "                    lineWidth: XDesign.Stroke.hairline\n"
-        "                )" in SOLID
-    and "dockBackground\n                .ignoresSafeArea(edges: .bottom)" not in SOLID
+    and "dockBackground\n                .ignoresSafeArea(edges: .bottom)" in SOLID
     and ".fill(.ultraThinMaterial)" in NATIVE
     and "let tintOpacity: Double = scheme == .dark ? 0.28 : 0.08" in NATIVE
     and "surface.opacity(tintOpacity)" in NATIVE
@@ -58,11 +51,8 @@ require(
     "the dock must use one shared system material without a second glass slab",
 )
 require(
-    "Color.white.opacity(scheme == .dark ? 0.16 : 0.72)" in SOLID
-    and "C.hairline.opacity(scheme == .dark ? 0.08 : 0.20)" in SOLID
-    and "private var dockShape: RoundedRectangle" in SOLID
-    and "private var dockRim: LinearGradient" in SOLID,
-    "the floating glass dock must retain a restrained optical rim",
+    "C.hairline.opacity(scheme == .dark ? 0.34 : 0.24)" in SOLID,
+    "the translucent dock must retain a restrained separator",
 )
 appearance_block = NATIVE[
     NATIVE.index("private func applyColors"):
@@ -124,8 +114,8 @@ require(
     and ".offset(y: L.safeBottom)" not in DOCK
     and "if rootTabBarVisible {\n"
         "                rootTabBar\n"
-        "                    .padding(.leading, rootTabBarLeadingInset)\n"
-        "                    .padding(.trailing, rootTabBarTrailingInset)\n"
+        "                    .padding(.leading, L.safeLeft)\n"
+        "                    .padding(.trailing, L.safeRight)\n"
         "                    .persistentSystemOverlays(\n"
         "                        tab == 0 ? .hidden : .automatic\n"
         "                    )\n"
@@ -145,8 +135,8 @@ require(
 require(
     "if rootTabBarVisible {\n"
     "                rootTabBar\n"
-    "                    .padding(.leading, rootTabBarLeadingInset)\n"
-    "                    .padding(.trailing, rootTabBarTrailingInset)\n"
+    "                    .padding(.leading, L.safeLeft)\n"
+    "                    .padding(.trailing, L.safeRight)\n"
     "                    .persistentSystemOverlays(\n"
     "                        tab == 0 ? .hidden : .automatic\n"
     "                    )\n"

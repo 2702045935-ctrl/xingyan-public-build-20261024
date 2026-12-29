@@ -19,14 +19,7 @@ require(
     "struct NativeTabDockGlassSurface: View" in DOCK
     and "private var dockBackground: some View {\n"
         "        NativeTabDockGlassSurface(surface: surface)\n"
-        "            .frame(height: Self.standardHeight)\n"
-        "            .clipShape(dockShape)\n"
-        "            .overlay {\n"
-        "                dockShape.strokeBorder(\n"
-        "                    dockRim,\n"
-        "                    lineWidth: XDesign.Stroke.hairline\n"
-        "                )\n"
-        "            }" in DOCK
+        "    }" in DOCK
     and ".fill(.ultraThinMaterial)" in DOCK
     and "let tintOpacity: Double = scheme == .dark ? 0.28 : 0.08" in DOCK
     and ".fill(surface.opacity(tintOpacity))" in DOCK,
