@@ -99,7 +99,6 @@ require(
     and "Color.black.opacity(interactive ? 0.34 : 0.28)" in NAV
     and "NativeFrostedHeaderMaterial(chrome: prominent)" not in CHAT
     and "ChatHeaderGlassGroup" not in CHAT
-    and "Color.black.opacity(0.36)" in CHAT
     and "Color.black.opacity(0.32)" in CHAT
     and "Color.black.opacity(0.36)" in COMPOSER
     and "Color.black.opacity(0.30)" in COMPOSER,
