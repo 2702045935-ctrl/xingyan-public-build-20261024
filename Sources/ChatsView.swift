@@ -2159,7 +2159,7 @@ struct ChatsView: View {
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.system(size: 16, weight: .medium))
                     .foregroundStyle(chatsSearchInk)
                 Text(Tr("搜索"))
                     .font(pfStyled(size: 16, weight: .regular))
@@ -3397,6 +3397,7 @@ struct ChatsView: View {
                 }
             }
             .padding(.horizontal, 14)
+            .padding(.top, 8)
         }
         .frame(maxWidth: chatsContentMaxWidth)
         .frame(maxWidth: .infinity)

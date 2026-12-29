@@ -511,7 +511,7 @@ final class NativeChatRowCell: UITableViewCell {
             loadStickerPreview(stickerPath)
         }
         timeLabel.font = NativeChatRowMetrics.font(
-            13,
+            NativeChatRowMetrics.timeFontSize,
             weight: .regular,
             textStyle: .footnote
         )
