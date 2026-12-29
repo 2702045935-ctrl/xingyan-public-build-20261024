@@ -113,7 +113,7 @@ require(
     and "// 横屏采用 iPad 式双栏：左侧固定动态入口，右侧为高密度自适应图标组。" in WORLD
     and "private var landscapeMomentsCard: some View" in WORLD
     and "GridItem(.adaptive(minimum: 70, maximum: 108), spacing: 8)" in WORLD
-    and "private var worldToolbar: some View" in WORLD,
+    and "isLandscapeViewport ? .inline : .large" in WORLD,
     "the world hub must request landscape only while active and switch to "
     "an iPad-style two-pane dashboard with an adaptive app grid",
 )
@@ -189,8 +189,8 @@ require(
 require(
     ".ignoresSafeArea(edges: [.horizontal, .bottom])" in MAIN
     and "rootTabBar\n"
-        "                    .padding(.leading, rootTabBarLeadingInset)\n"
-        "                    .padding(.trailing, rootTabBarTrailingInset)" in MAIN
+        "                    .padding(.leading, L.safeLeft)\n"
+        "                    .padding(.trailing, L.safeRight)" in MAIN
     and ".padding(.leading, max(16, L.safeLeft + 16))" in CONTACTS
     and ".padding(.trailing, max(16, L.safeRight + 16))" in CONTACTS
     and ".padding(.trailing, L.safeRight)" in CONTACTS
@@ -212,7 +212,8 @@ require(
     "the restored conversation layout keeps its December 16 fixed grid",
 )
 require(
-    "let full = UIScreen.main.bounds.height" in CHATS
+    "let full = L.height" in CHATS
+    and "UIScreen.main.bounds.height" not in CHATS
     and "chatsContentMaxWidth" in CHATS
     and "chatsContentSideInset" in CHATS
     and ".frame(maxWidth: chatsContentMaxWidth)" in CHATS
@@ -220,8 +221,8 @@ require(
     and ".frame(height: chatsSearchH)" in CHATS
     and "let widthChanged = collection.bounds.width > 1" in TIMELINE
     and "collection.collectionViewLayout.invalidateLayout()" in TIMELINE,
-    "the December 15 conversation chrome must keep its original viewport "
-    "rail while the timeline still invalidates after rotation",
+    "restored conversation chrome must keep its shared width rail and "
+    "invalidate the timeline after rotation",
 )
 require(
     "guard L.width > L.height else { return 240 }" in MEDIA

@@ -804,6 +804,7 @@ struct SolidNativeTabBar: View {
     var body: some View {
         ZStack(alignment: .top) {
             dockBackground
+                .ignoresSafeArea(edges: .bottom)
 
             HStack(spacing: 0) {
                 ForEach(titles.indices, id: \.self) { index in
@@ -865,23 +866,8 @@ struct SolidNativeTabBar: View {
         .onChange(of: avatarPath) { path in avatarLoader.prepare(path) }
     }
 
-    private var dockShape: RoundedRectangle {
-        RoundedRectangle(
-            cornerRadius: XDesign.Layout.dockCornerRadius,
-            style: .continuous
-        )
-    }
-
     private var dockBackground: some View {
         NativeTabDockGlassSurface(surface: surface)
-            .frame(height: Self.standardHeight)
-            .clipShape(dockShape)
-            .overlay {
-                dockShape.stroke(
-                    C.hairline.opacity(scheme == .dark ? 0.34 : 0.22),
-                    lineWidth: XDesign.Stroke.hairline
-                )
-            }
     }
 
     private func tabButton(_ index: Int, selected: Bool) -> some View {
@@ -1208,20 +1194,16 @@ struct NativeTabBar: UIViewRepresentable {
 
         if #available(iOS 26.0, *) {
             // Keep the system-drawn Liquid Glass pill, but clear UIKit's
-            // flat full-width bar fill. The safe-area strip below the dock
-            // uses the system's thinnest material with only a trace tint so
-            // content still reads through it like App Store glass.
+            // full-width bar background so content passing underneath is
+            // visible through the glass, like App Store.
             let compactBar = bar as? CompactDotTabBar
             if compactBar?.installedTransparentGlassAppearance != true {
                 let appearance = UITabBarAppearance()
                 appearance.configureWithTransparentBackground()
-                appearance.backgroundEffect = UIBlurEffect(
-                    style: .systemUltraThinMaterial
-                )
                 appearance.backgroundColor = UIColor { traits in
                     traits.userInterfaceStyle == .dark
-                        ? UIColor(hex: 0x151517).withAlphaComponent(0.045)
-                        : UIColor.white.withAlphaComponent(0.025)
+                        ? UIColor(hex: 0x151517).withAlphaComponent(0.28)
+                        : .clear
                 }
                 bar.standardAppearance = appearance
                 bar.scrollEdgeAppearance = appearance

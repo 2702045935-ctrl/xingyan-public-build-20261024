@@ -56,12 +56,9 @@ require(
     "chat lists must reset scroll identity when the active account changes",
 )
 require(
-    "let cacheIsCurrent = hasInitializedChatCache" in CHATS
-    and "cachedChatRefreshRevision == app.chatListRefreshRevision" in CHATS
-    and "let snapshot = cacheIsCurrent ? cachedSnapshot : chatSnapshot()" in CHATS
-    and "let entries = cacheIsCurrent" in CHATS
+    "let snapshot = hasInitializedChatCache ? cachedSnapshot : chatSnapshot()" in CHATS
+    and "let entries = hasInitializedChatCache" in CHATS
     and "nativeChatEntries(snapshot)" in CHATS
-    and "cachedChatEntriesRevision &+ app.chatListRefreshRevision" in CHATS
     and "items: entries" in CHATS,
     "the search anchor and rows must exist in the first rendered list frame",
 )

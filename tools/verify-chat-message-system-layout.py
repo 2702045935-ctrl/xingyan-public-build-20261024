@@ -99,15 +99,13 @@ require(
     and "nameLabel.numberOfLines = 1" in BUBBLE
     and "nameLabel.lineBreakMode = .byTruncatingTail" in BUBBLE
     and "ceil(ChatFeedMetrics.senderFont.lineHeight) + 3" in BUBBLE
-    and "nameLabel.layer.shadowColor = nil" in BUBBLE
-    and "nameLabel.layer.shadowOpacity = 0" in BUBBLE
-    and "nameLabel.layer.shadowRadius = 0" in BUBBLE
+    and "nameLabel.layer.shadowOpacity = clearGlass" in BUBBLE
     and "avatarView.isAccessibilityElement = !model.senderName.isEmpty" in BUBBLE
     and "avatarView.accessibilityLabel = model.senderName" in BUBBLE
     and "onAvatarTap: { [self] id in\n                openAvatar(id)"
     in CHAT,
-    "group sender labels must use solid semantic contrast without any text "
-    "outline or shadow while keeping the full name available from the avatar",
+    "group messages must show one refined single-line sender label at each "
+    "run start while keeping the full name available from the avatar",
 )
 require(
     CHAT.count("NativeMediaGlassSurface") <= 14
@@ -166,16 +164,14 @@ require(
 )
 require(
     "struct ComposerQSmileGlyph: View" in GLYPH
-    and 'Image(systemName: panel == .emoji' in CHAT
-    and ': "face.smiling")' in CHAT
-    and 'Image(systemName: "keyboard")' in CHAT
-    and 'Image(systemName: "mic")' in CHAT
-    and 'Image(systemName: armed ? "checkmark" : "arrow.up")'
-    in (ROOT / "Sources" / "ChatComposerField.swift").read_text(
-        encoding="utf-8"
-    ),
-    "the chat chrome must use native SF Symbols for emoji, voice and the "
-    "iMessage blue send arrow while the retired custom glyph remains isolated",
+    and "private struct ComposerGhostOutline: Shape" in GLYPH
+    and "private struct ComposerGhostWink: Shape" in GLYPH
+    and "private struct ComposerGhostGrimace: Shape" in GLYPH
+    and "Capsule(style: .continuous)" in GLYPH
+    and ".rotationEffect(.degrees(18))" in GLYPH
+    and "ComposerQSmileGlyph(" in CHAT,
+    "the composer smile action must keep an original 20pt ghost grimace with "
+    "a wavy silhouette, wink and tongue",
 )
 require(
     "private struct FullScreenTextDocument: Identifiable" in CHAT

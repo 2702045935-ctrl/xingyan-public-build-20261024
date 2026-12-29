@@ -9,7 +9,6 @@ STATE = (ROOT / "Sources" / "GroupNameSyncState.swift").read_text(
 APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
 INFO = (ROOT / "Sources" / "GroupInfoView.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
-CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
 NOTIFY = (ROOT / "Sources" / "InAppGroupNotification.swift").read_text(
     encoding="utf-8"
 )
@@ -39,10 +38,7 @@ require(
     and "func protectedName(" in STATE
     and "pending[operation.chatId]?.id == operation.id" in STATE
     and "if let previousOverride" in STATE
-    and "staleNames: [String]" in STATE
-    and "var acceptedByServer: Bool?" in STATE
-    and "acceptedByServer: true" in STATE
-    and "if override.acceptedByServer != true," in STATE,
+    and "staleNames: [String]" in STATE,
     "group rename must use one versioned, rollback-safe local-first state machine",
 )
 require(
@@ -53,8 +49,6 @@ require(
     and "private func applyingLocalGroupName(to chat: Chat) -> Chat" in APP
     and "updated[index].title = operation.desiredName" in APP
     and "updated[index].title = settlement.name" in APP
-    and "@Published private(set) var chatListRefreshRevision = 0" in APP
-    and "chatListRefreshRevision &+= 1" in APP
     and "return applyingLocalGroupName(to: out)" in APP
     and "applyingLocalGroupName(\n                    to: applyAnnouncementOverlay(server, local: nil)" in APP
     and "chats[index] = applyingLocalGroupName(" in APP
@@ -69,27 +63,12 @@ require(
 )
 require(
     "app.beginGroupNameChange(\n            chatId: chat.id,\n            name: n\n        )" in SAVE_NAME
-    and "let result = await API.shared.updateChatInfoName(" in SAVE_NAME
-    and "app.finishGroupNameChange(\n"
-        "                operation,\n"
-        "                serverName: result.error == nil\n"
-        "                    ? (result.name ?? n)\n"
-        "                    : nil\n"
-        "            )" in SAVE_NAME
+    and "app.finishGroupNameChange(\n                operation,\n                serverName: err == nil ? n : nil\n            )" in SAVE_NAME
     and 'syncState.beginOperation("name")' in SAVE_NAME
     and 'syncState.finishOperation("name", token: token)' in SAVE_NAME
     and "await app.loadChats()" not in SAVE_NAME
     and "showRename = false" in SAVE_NAME,
     "group info must commit the new name locally before awaiting the server",
-)
-require(
-    "cachedChatRefreshRevision = app.chatListRefreshRevision" in CHATS
-    and "cachedChatRefreshRevision == app.chatListRefreshRevision" in CHATS
-    and "cachedChatEntriesRevision &+ app.chatListRefreshRevision" in CHATS
-    and ".onChange(of: app.chatListRefreshRevision)" in CHATS
-    and "refreshChatListCache(chatSnapshot())" in CHATS,
-    "the conversation list must invalidate its passive cache even when the "
-    "rename happened behind a full-screen group info page",
 )
 require(
     "chat.name" not in CHAT

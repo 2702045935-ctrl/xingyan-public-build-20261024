@@ -45,16 +45,14 @@ require(
     "private var backgroundEffect: ChatBackgroundEffect" in CHAT
     and "chatBg.effect(chatId: chat.id)" in CHAT
     and "private var wallpaperReadabilityVeil: some View" in CHAT
-    and "let original = resolvedBackgroundEffect == .original" in CHAT
-    and "let midpoint = max(" in CHAT
-    and "let darkVeil = original" in CHAT
-    and "let lightVeil = original" in CHAT
+    and "let darkVeil = dark" in CHAT
+    and "let lightVeil = dark" in CHAT
     and "wallpaperEffectOverlay" in CHAT
     and "Color.black.opacity(darkVeil)" in CHAT
     and "Color.white.opacity(lightVeil)" in CHAT
-    and "case .auto, .original:\n                wallpaperReadabilityVeil" in CHAT,
-    "original wallpapers must receive a static tone-aware contrast veil while "
-    "blurred wallpapers keep their existing restrained readability layer",
+    and "case .auto, .original:\n                Color.clear" in CHAT,
+    "wallpaper effects must keep a static readability veil only for explicit "
+    "blur effects while original wallpapers stay unfiltered",
 )
 require(
     "private var scheme: ColorScheme {\n"
@@ -69,22 +67,16 @@ require(
     and "backgroundLuminancePath == path" in CHAT
     and "ChatWallpaperMemoryCache.shared.luminance(for: path)" in CHAT
     and "return Self.prefersLightInk(for: luminance) ? .dark : .light" in CHAT
-    and "private var wallpaperContrastUsesLightInk: Bool?" in CHAT
-    and "private var wallpaperTopContrastUsesLightInk: Bool?" in CHAT
-    and "private var wallpaperBottomContrastUsesLightInk: Bool?" in CHAT
     and "private var senderNameUsesLightInk: Bool {\n"
-        "        wallpaperContrastUsesLightInk ?? (scheme == .dark)\n"
-        "    }" in CHAT
+        "        scheme == .dark\n    }" in CHAT
     and "private var composerUsesLightInk: Bool {\n"
-        "        wallpaperBottomContrastUsesLightInk ?? (scheme == .dark)\n"
-        "    }" in CHAT
+        "        scheme == .dark\n    }" in CHAT
     and "private var topBarUsesLightInk: Bool {\n"
-        "        wallpaperTopContrastUsesLightInk ?? (scheme == .dark)\n"
-        "    }" in CHAT
+        "        scheme == .dark\n    }" in CHAT
     and "backgroundLuminancePath = path" in CHAT,
-    "automatic, legacy blur and solid surfaces must follow the app theme, "
-    "while wallpaper-level ink resolves independently from the sampled top, "
-    "middle and bottom luminance for guaranteed contrast",
+    "automatic, legacy blur and solid black/white chat backgrounds must all "
+    "follow the app's explicit light/dark selection immediately; only "
+    "original-image sampling may override that appearance",
 )
 require(
     "case \"solid:white\", \"solid:black\":\n"

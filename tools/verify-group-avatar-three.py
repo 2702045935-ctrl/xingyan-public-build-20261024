@@ -15,11 +15,11 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "tileViews.forEach {" in NATIVE
-    and "GroupMosaicGeometry.usesDiagonalOverlap(count) ? 1 : 0" in NATIVE
-    and "imageView.layer.borderWidth =" in NATIVE
-    and "$0.layer.borderColor = tileBorder.cgColor" in NATIVE,
-    "native group avatars must keep the December 15 overlapping tile edge",
+    "GroupMosaicGeometry.usesDiagonalOverlap(count) ? 1 : 0" not in NATIVE
+    and "tileViews.forEach {" in NATIVE
+    and "imageView.layer.borderWidth = 0.5" in NATIVE
+    and "layer.borderColor = tileBorder.cgColor" in NATIVE,
+    "native group avatars must keep the restored spherical tile edge",
 )
 require(
     "} else if users.count == 2 || users.count == 3 {" in PROFILE
@@ -46,7 +46,7 @@ require(
     and "static func tileCornerRadius(" in MOSAIC
     and "AvatarSphereFinish(" in MOSAIC
     and "private final class NativeGroupSphereOverlayView: UIView" in NATIVE
-    and "sphereOverlay.isHidden = !group" in NATIVE
+    and "sphereOverlay.isHidden = false" in NATIVE
     and "tileContainer.layer.borderWidth = 0.5" in NATIVE
     and "layer.shadowOpacity = 0.13" in NATIVE
     and "Color.dyn(0xE8E8EC, 0x222528)" in MOSAIC,

@@ -28,20 +28,12 @@ require(
     "private var messagesChatHeader: some View" in CHAT
     and "ChatHeaderGlassGroup" not in CHAT
     and "NativeFrostedHeaderMaterial(chrome: prominent)" not in CHAT
-    and "struct NativeUltraThinFrostedSurface" in NAV
-    and "} else if #available(iOS 26.0, *) {" in NAV
-    and "NativeMediaGlassMaterial(\n"
-        "                    interactive: false,\n"
-        "                    clear: true,\n"
-        "                    tint: nil\n"
-        "                )" in NAV
-    and "NativeUltraThinFrostedSurface(showsEdge: false)" in CHAT
-    and PANELS.count("NativeUltraThinFrostedSurface(") >= 3
+    and PANELS.count("interactive: false") >= 2
     and "ChatPanelNativeGlassMaterial" in PANELS
     and "ChatEmojiPanelMaterial" in PANELS
     and "ChatPlusPanelMaterial" in PANELS,
-    "the header, input capsule and panels must share one lightweight "
-    "ultra-thin frosted surface without creating a thick bar material",
+    "the transparent Messages header must not allocate a bar material, "
+    "while the input capsule and panels keep the shared native glass",
 )
 require(
     "python3 tools/verify-chat-glass-performance.py" in WORKFLOW,

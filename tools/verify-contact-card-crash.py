@@ -9,7 +9,6 @@ CONTACTS = (ROOT / "Sources" / "ContactsView.swift").read_text(
 CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
 APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
 MAIN = (ROOT / "Sources" / "MainTab.swift").read_text(encoding="utf-8")
-PROFILE = (ROOT / "Sources" / "Profile.swift").read_text(encoding="utf-8")
 
 
 def require(condition: bool, message: str) -> None:
@@ -49,26 +48,6 @@ require(
     and "onDismiss: { app.openChatCoverDidDismiss() }" in MAIN,
     "root chat presentation must reserve the target chat and resume it "
     "from the cover dismissal state instead of racing another cover",
-)
-contact_open = CONTACTS[
-    CONTACTS.index("private func openChat(then after"):
-    CONTACTS.index("private var tagText", CONTACTS.index("private func openChat(then after"))
-]
-profile_open = PROFILE[
-    PROFILE.index("private func openChat(_ user: User)"):
-    PROFILE.index("private func load() async", PROFILE.index("private func openChat(_ user: User)"))
-]
-require(
-    "app.chats.first(where:" in contact_open
-    and "app.prepareChatForImmediatePresentation(existing)" in contact_open
-    and contact_open.index("app.prepareChatForImmediatePresentation(existing)")
-        < contact_open.index("API.shared.openDirect")
-    and "app.chats.first(where:" in profile_open
-    and "app.prepareChatForImmediatePresentation(existing)" in profile_open
-    and profile_open.index("app.prepareChatForImmediatePresentation(existing)")
-        < profile_open.index("API.shared.openDirect"),
-    "existing direct chats must open from the local conversation cache before "
-    "any network openDirect request",
 )
 
 print("contact-card-crash: passed")

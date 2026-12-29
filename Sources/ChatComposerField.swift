@@ -11,20 +11,16 @@ final class ComposerTextView: UITextView {
         _ touches: Set<UITouch>,
         with event: UIEvent?
     ) {
-        let wasFirstResponder = isFirstResponder
         let location = touches.first?.location(in: self)
         super.touchesBegan(touches, with: event)
-        guard wasFirstResponder,
-              isUserInteractionEnabled,
+        guard isUserInteractionEnabled,
               let location,
               shouldTriggerCenterBounce(at: location) else { return }
-        // Focus acquisition must stay completely animation-free. Only taps on
-        // an already-active editor rebound, so UIKit can finish the keyboard
-        // and responder transition before SwiftUI receives any update.
+        // Keep the visual rebound out of UIKit's touch-dispatch stack. The
+        // text view must stay free to start editing, place the caret and
+        // update marked text before SwiftUI publishes the scale animation.
         DispatchQueue.main.async { [weak self] in
-            guard let self,
-                  self.isFirstResponder,
-                  self.isUserInteractionEnabled else { return }
+            guard let self, self.isUserInteractionEnabled else { return }
             self.onTapBounce?()
         }
     }
@@ -271,14 +267,13 @@ struct ComposerTapBounceModifier: ViewModifier {
     }
 }
 
-/// Xingyan's send control keeps the brand jewel for non-chat surfaces and an
-/// exact native Messages blue-arrow treatment for the chat chrome.
+/// Xingyan's own send control uses the Apple Messages circular proportion,
+/// with a custom rounded ascent mark and a restrained jade jewel surface.
 /// The compact geometry stays legible in the inline composer, the full-screen
 /// editor, voice preview and Moments comment field.
 struct XingyanSendButtonSurface: View {
     var side: CGFloat = 36
     var clearGlass = false
-    var imessage = false
     var islandDark: Bool? = nil
     var active = true
     var armed = false
@@ -326,50 +321,7 @@ struct XingyanSendButtonSurface: View {
         return clearGlass ? Color.black : Color(hex: 0x20BE7B)
     }
 
-    @ViewBuilder
     var body: some View {
-        if imessage {
-            imessageSurface
-        } else {
-            brandSurface
-        }
-    }
-
-    private var imessageSurface: some View {
-        ZStack {
-            Circle()
-                .fill(
-                    active
-                        ? Color(uiColor: .systemBlue)
-                        : Color.primary.opacity(0.10)
-                )
-
-            Image(systemName: armed ? "checkmark" : "arrow.up")
-                .font(.system(
-                    size: max(13, side * 0.44),
-                    weight: .bold
-                ))
-                .foregroundStyle(active ? Color.white : Color.secondary)
-
-            if progress > 0.01 {
-                Circle()
-                    .trim(from: 0, to: min(1, progress))
-                    .stroke(
-                        Color.white.opacity(0.92),
-                        style: StrokeStyle(
-                            lineWidth: 2,
-                            lineCap: .round
-                        )
-                    )
-                    .rotationEffect(.degrees(-90))
-                    .padding(2)
-            }
-        }
-        .frame(width: side, height: side)
-        .accessibilityHidden(true)
-    }
-
-    private var brandSurface: some View {
         ZStack {
             Circle()
                 .fill(
@@ -617,7 +569,7 @@ struct FullScreenComposerView: View {
         .background {
             NativeMediaGlassSurface(
                 shape: AnyShape(editorShape),
-                interactive: false,
+                interactive: true,
                 tint: scheme == .dark
                     ? Color.black.opacity(0.30)
                     : nil
@@ -676,7 +628,6 @@ struct FullScreenComposerView: View {
         return ZStack {
             XingyanSendButtonSurface(
                 side: 38,
-                imessage: true,
                 active: !trimmed.isEmpty,
                 armed: isSendArmed,
                 progress: progress,
@@ -1078,47 +1029,22 @@ struct ChatComposerTextField: UIViewRepresentable {
         }
 
         func textViewDidBeginEditing(_ textView: UITextView) {
+            parent.focused = true
             if focusSyncScheduled {
                 pendingFocus = true
             }
             lastDesiredFocus = true
             parent.bridge.rememberSelection(in: textView)
-            // UIKit is still inside its responder transition here. Publish
-            // the SwiftUI focus state on the next turn so a large chat body
-            // cannot re-enter this delegate and overflow the main thread.
-            DispatchQueue.main.async { [weak self, weak textView] in
-                guard let self,
-                      let textView,
-                      textView.isFirstResponder,
-                      self.pendingFocus != false,
-                      self.lastDesiredFocus != false else {
-                    return
-                }
-                if !self.parent.focused {
-                    self.parent.focused = true
-                }
-                self.parent.onBeginEditing()
-                self.reportHeight(textView)
-            }
+            parent.onBeginEditing()
+            reportHeight(textView)
         }
 
         func textViewDidEndEditing(_ textView: UITextView) {
+            parent.focused = false
             if focusSyncScheduled {
                 pendingFocus = false
             }
             lastDesiredFocus = false
-            DispatchQueue.main.async { [weak self, weak textView] in
-                guard let self,
-                      let textView,
-                      !textView.isFirstResponder,
-                      self.pendingFocus != true,
-                      self.lastDesiredFocus != true else {
-                    return
-                }
-                if self.parent.focused {
-                    self.parent.focused = false
-                }
-            }
         }
 
         func textViewDidChangeSelection(_ textView: UITextView) {

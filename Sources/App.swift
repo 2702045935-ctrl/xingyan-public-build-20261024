@@ -304,7 +304,6 @@ final class AppState: ObservableObject {
     private static let deletedGroupAnnouncementsKey =
         "chris.groupAnnouncement.deleted"
     @Published var chats: [Chat] = []
-    @Published private(set) var chatListRefreshRevision = 0
     @Published private var deletedGroupAnnouncements: Set<String> = Set(
         UserDefaults.standard.stringArray(
             forKey: AppState.deletedGroupAnnouncementsKey
@@ -3245,7 +3244,6 @@ final class AppState: ObservableObject {
         var updated = chats
         updated[index].title = operation.desiredName
         chats = updated
-        chatListRefreshRevision &+= 1
         if var cached = optimisticChats[chatId] {
             cached.title = operation.desiredName
             optimisticChats[chatId] = cached
@@ -3278,7 +3276,6 @@ final class AppState: ObservableObject {
             updated[index].title = settlement.name
             chats = updated
         }
-        chatListRefreshRevision &+= 1
         if var cached = optimisticChats[operation.chatId] {
             cached.title = settlement.name
             optimisticChats[operation.chatId] = cached
@@ -6386,6 +6383,9 @@ struct RegisterSheet: View {
         case .account:
             return validUsername
                 && password.count >= 6
+                && validPhone
+                && codeSent
+                && code.count == 6
         case .phone:
             return validPhone && codeSent && code.count == 6
         }
@@ -6435,7 +6435,7 @@ struct RegisterSheet: View {
                     HStack(spacing: 7) {
                         Image(systemName: "lock.shield.fill")
                         Text(mode == .account
-                             ? Tr("密码只保存加密哈希，无需短信验证")
+                             ? Tr("密码只保存加密哈希，短信验证仅用于本次注册")
                              : Tr("验证码仅用于本次注册 · 加密传输"))
                     }
                     .font(pfStyled(size: 11.5))
@@ -6490,9 +6490,7 @@ struct RegisterSheet: View {
                 Text((Lang.isEnglish || Lang.isRussian) ? "Star chat" : "星言")
                     .font(pfStyled(size: 25, weight: .bold))
                     .foregroundColor(C.label)
-                Text(mode == .account
-                     ? Tr("用星言号创建并登录，无需短信验证")
-                     : Tr("手机号验证后自动生成星言号，之后可用手机号或星言号登录。"))
+                Text(Tr("用星言号或手机号创建，短信验证后即可登录"))
                     .font(pfStyled(size: 13))
                     .foregroundColor(C.subLabel)
                     .multilineTextAlignment(.center)
@@ -6602,6 +6600,8 @@ struct RegisterSheet: View {
                     }
             }
 
+            accountPhoneFields
+
             if needsManualCaptcha {
                 VStack(alignment: .leading, spacing: 7) {
                     Text(Tr("安全验证"))
@@ -6653,11 +6653,54 @@ struct RegisterSheet: View {
                     }
                 }
             } else {
-                Text(Tr("星言号、密码即可注册，无需短信验证。"))
+                Text(Tr("星言号、密码和手机号短信验证即可注册，不显示图形字母验证码。"))
                     .font(pfStyled(size: 11.5))
                     .foregroundColor(C.subLabel)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.leading, 2)
+            }
+        }
+    }
+
+    private var accountPhoneFields: some View {
+        Group {
+            registrationField(Tr("手机号")) {
+                HStack(spacing: 10) {
+                    Text("+86").foregroundColor(C.label)
+                    Rectangle()
+                        .fill(registrationLine)
+                        .frame(width: 0.7, height: 20)
+                    TextField(Tr("请输入手机号"), text: $phone)
+                        .keyboardType(.phonePad)
+                        .textContentType(.telephoneNumber)
+                        .focused($focus, equals: .phone)
+                        .onChange(of: phone) { value in
+                            phone = String(value.filter(\.isNumber).prefix(11))
+                            error = nil
+                        }
+                }
+            }
+
+            registrationField(Tr("短信验证码")) {
+                HStack(spacing: 10) {
+                    TextField(Tr("6 位短信验证码"), text: $code)
+                        .keyboardType(.numberPad)
+                        .textContentType(.oneTimeCode)
+                        .focused($focus, equals: .code)
+                        .onChange(of: code) { value in
+                            code = String(value.filter(\.isNumber).prefix(6))
+                            error = nil
+                        }
+                    Button(countdown > 0
+                           ? "\(countdown) 秒"
+                           : (codeSent ? Tr("重新获取") : Tr("获取验证码"))) {
+                        requestCode()
+                    }
+                    .font(pfStyled(13.5, .medium))
+                    .foregroundColor(canRequestCode ? registrationGreen : C.subLabel)
+                    .disabled(!canRequestCode)
+                    .buttonStyle(XDesignPressStyle(scale: 0.97))
+                }
             }
         }
     }
@@ -6823,9 +6866,9 @@ struct RegisterSheet: View {
                         username: account,
                         password: password,
                         nickname: nickname,
-                        phone: "",
-                        smsCode: "",
-                        requirePhoneCode: false,
+                        phone: phone,
+                        smsCode: code,
+                        requirePhoneCode: true,
                         quick: true,
                         requestId: registrationRequestId
                     )

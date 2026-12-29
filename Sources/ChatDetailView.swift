@@ -366,23 +366,23 @@ private enum ChatChromeMetrics {
     static let headerControl: CGFloat = 44
     static let headerHorizontalInset: CGFloat = 8
     static let headerCenterMaxWidth: CGFloat = 220
-    static let headerAvatar: CGFloat = 30
-    static let messagesHeaderMinHeight: CGFloat = 62
+    static let headerAvatar: CGFloat = 50
+    static let messagesHeaderMinHeight: CGFloat = 84
     static let floatingControl: CGFloat = 40
     static let floatingSegmentHeight: CGFloat = 42
-    static let composerVisual: CGFloat = 42
+    static let composerVisual: CGFloat = 40
     static let composerHitExpansion: CGFloat = 4
 }
 
 private enum ChatComposerMetrics {
     static let textFieldMinHeight: CGFloat = ChatChromeMetrics.composerVisual
-    static let controlSide: CGFloat = 34
-    static let plusControlSide: CGFloat = 34
+    static let controlSide: CGFloat = 36
+    static let plusControlSide: CGFloat = 36
     static let rowSpacing: CGFloat = 8
     static let controlSpacing: CGFloat = 2
     static let innerHorizontalPadding: CGFloat = 4
     static let innerVerticalPadding: CGFloat = 0
-    static let outerHorizontalPadding: CGFloat = 16
+    static let outerHorizontalPadding: CGFloat = 10
     static let outerVerticalPadding: CGFloat = 8
 }
 
@@ -1291,8 +1291,8 @@ private struct ChatHeaderMoreGlyph: View {
     let ink: Color
 
     var body: some View {
-        Image(systemName: "info.circle")
-            .font(.system(size: 20, weight: .regular))
+        Image(systemName: "ellipsis")
+            .font(.system(size: 20, weight: .semibold))
             .symbolRenderingMode(.monochrome)
             .foregroundStyle(ink)
             .frame(
@@ -3148,7 +3148,7 @@ struct ChatDetailView: View {
             Button {
                 if isGroup { showGroupInfo = true } else { showChatInfo = true }
             } label: {
-                VStack(spacing: 2) {
+                VStack(spacing: 3) {
                     messagesChatAvatar
                         .frame(
                             width: ChatChromeMetrics.headerAvatar,
@@ -3156,11 +3156,7 @@ struct ChatDetailView: View {
                         )
 
                     Text(title)
-                        .font(systemTextFont(
-                            13,
-                            .semibold,
-                            relativeTo: .footnote
-                        ))
+                        .font(pf(16.5, .semibold))
                         .foregroundStyle(adaptiveTopInk)
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -3185,15 +3181,11 @@ struct ChatDetailView: View {
                                 .minimumScaleFactor(0.86)
                                 .allowsTightening(true)
                         }
-                        .font(systemTextFont(
-                            10.5,
-                            .medium,
-                            relativeTo: .caption2
-                        ))
+                        .font(pf(11.5, .regular))
                         .foregroundStyle(adaptiveTopInk.opacity(0.78))
                     }
                 }
-                .padding(.top, 0)
+                .padding(.top, 2)
                 .frame(
                     maxWidth: min(
                         ChatChromeMetrics.headerCenterMaxWidth,
@@ -3205,6 +3197,7 @@ struct ChatDetailView: View {
             .buttonStyle(ChatHeaderButtonStyle(ink: adaptiveTopInk))
             .accessibilityLabel(displayTitle)
         }
+        .shadow(color: adaptiveTopGlyphShadow, radius: 0.9, x: 0, y: 0.35)
         .frame(maxWidth: .infinity)
         .frame(
             minHeight: ChatChromeMetrics.messagesHeaderMinHeight,
@@ -3218,11 +3211,11 @@ struct ChatDetailView: View {
 
     private var chatTopNavigation: AnyView {
         if selectMode {
-                    return AnyView(
-                        NavBar(title: navTitleShown, back: nil,
-                               titleColor: adaptiveTopInk,
-                               titleOutline: nil,
-                               backColor: adaptiveTopInk,
+            return AnyView(
+                NavBar(title: navTitleShown, back: nil,
+                       titleColor: adaptiveTopInk,
+                       titleOutline: adaptiveTopOutline.opacity(0.55),
+                       backColor: adaptiveTopInk,
                        titleView: chatNavigationTitle,
                        leftExtra: nil,
                        backGlass: false,
@@ -3257,6 +3250,9 @@ struct ChatDetailView: View {
                         .foregroundStyle(chat.showsOfficialMark
                                          ? AnyShapeStyle(OfficialAccountVisual.name)
                                          : AnyShapeStyle(adaptiveTopInk))
+                        .shadow(color: chat.showsOfficialMark
+                                ? OfficialAccountVisual.glow : adaptiveTopGlyphShadow,
+                                radius: chat.showsOfficialMark ? 3 : 0.9)
                         .lineLimit(1)
                 }
                 if !chatNavigationStatus.isEmpty {
@@ -3467,65 +3463,8 @@ struct ChatDetailView: View {
         return nil
     }
 
-    private var contrastWallpaperPath: String {
-        normalizedChatBackground(backgroundPath)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    private var currentWallpaperLuminance: Double? {
-        let path = contrastWallpaperPath
-        guard !path.isEmpty else { return nil }
-        if backgroundLuminancePath == path, let sampled = backgroundLuminance {
-            return sampled
-        }
-        return ChatWallpaperMemoryCache.shared.luminance(for: path)
-    }
-
-    /// Resolve ink from what is actually drawn over the wallpaper. Blur
-    /// effects are already dark/light canvases; original wallpapers use their
-    /// sampled luminance instead of the app's color scheme.
-    private var wallpaperContrastUsesLightInk: Bool? {
-        let path = contrastWallpaperPath
-        guard !path.isEmpty else { return nil }
-        if path == "solid:white" || path == "solid:black" {
-            return scheme == .dark
-        }
-        switch resolvedBackgroundEffect {
-        case .blackBlur:
-            return true
-        case .whiteBlur:
-            return false
-        case .auto, .original:
-            break
-        }
-        guard let luminance = currentWallpaperLuminance else { return nil }
-        return Self.prefersLightInk(for: luminance)
-    }
-
-    private var wallpaperTopContrastUsesLightInk: Bool? {
-        let path = contrastWallpaperPath
-        guard !path.isEmpty else { return nil }
-        if resolvedBackgroundEffect == .original,
-           backgroundLuminancePath == path,
-           let luminance = backgroundTopLuminance {
-            return Self.prefersLightInk(for: luminance)
-        }
-        return wallpaperContrastUsesLightInk
-    }
-
-    private var wallpaperBottomContrastUsesLightInk: Bool? {
-        let path = contrastWallpaperPath
-        guard !path.isEmpty else { return nil }
-        if resolvedBackgroundEffect == .original,
-           backgroundLuminancePath == path,
-           let luminance = backgroundBottomLuminance {
-            return Self.prefersLightInk(for: luminance)
-        }
-        return wallpaperContrastUsesLightInk
-    }
-
     private var senderNameUsesLightInk: Bool {
-        wallpaperContrastUsesLightInk ?? (scheme == .dark)
+        scheme == .dark
     }
 
     private var adaptiveSystemInk: Color {
@@ -3535,11 +3474,11 @@ struct ChatDetailView: View {
     }
 
     private var composerUsesLightInk: Bool {
-        wallpaperBottomContrastUsesLightInk ?? (scheme == .dark)
+        scheme == .dark
     }
 
     private var topBarUsesLightInk: Bool {
-        wallpaperTopContrastUsesLightInk ?? (scheme == .dark)
+        scheme == .dark
     }
 
     private static func prefersLightInk(for luminance: Double) -> Bool {
@@ -3554,6 +3493,18 @@ struct ChatDetailView: View {
         topBarUsesLightInk
             ? Color(hex: 0x0A84FF)
             : Color(hex: 0x007AFF)
+    }
+
+    private var adaptiveTopOutline: Color {
+        topBarUsesLightInk
+            ? Color.black.opacity(0.82)
+            : Color.white.opacity(0.86)
+    }
+
+    private var adaptiveTopGlyphShadow: Color {
+        topBarUsesLightInk
+            ? Color.black.opacity(0.52)
+            : Color.white.opacity(0.62)
     }
 
     private var adaptiveSystemSecondaryInk: Color {
@@ -3575,11 +3526,13 @@ struct ChatDetailView: View {
     }
 
     private var adaptiveMicInk: Color {
-        composerUtilityInk.opacity(0.92)
+        composerUsesLightInk
+            ? Color(hex: 0x5BE39A)
+            : Color(hex: 0x117A50)
     }
 
     private var adaptiveEmojiInk: Color {
-        composerUtilityInk.opacity(0.92)
+        composerUtilityInk
     }
 
     private var adaptivePlusInk: Color {
@@ -4074,10 +4027,6 @@ struct ChatDetailView: View {
             AnyView(VStack(spacing: 0) {
             VStack(spacing: 0) {
                 chatTopNavigation
-            }
-            .background {
-                NativeUltraThinFrostedSurface(showsEdge: false)
-                    .ignoresSafeArea(edges: .top)
             }
             if isGroup && !selectMode && !groupAnnouncement.isEmpty
                 && dismissedAnnouncementSignature != groupAnnouncementSignature {
@@ -7603,7 +7552,7 @@ struct ChatDetailView: View {
                     )
                 }
             case .auto, .original:
-                wallpaperReadabilityVeil
+                Color.clear
             }
         }
         .ignoresSafeArea()
@@ -7616,33 +7565,24 @@ struct ChatDetailView: View {
     private var wallpaperReadabilityVeil: some View {
         let dark = scheme == .dark
         let luminance = backgroundLuminance ?? (dark ? 0.18 : 0.78)
-        let original = resolvedBackgroundEffect == .original
-            && !contrastWallpaperPath.isEmpty
-        let lightInk = wallpaperContrastUsesLightInk ?? dark
-        let midpoint = max(
-            0,
-            1 - min(1, abs(luminance - 0.18) / 0.22)
-        )
-        let darkVeil = original
-            ? (lightInk ? 0.055 + 0.085 * midpoint : 0)
-            : (dark ? (luminance > 0.72 ? 0.12 : 0.035) : 0)
-        let lightVeil = original
-            ? (lightInk ? 0 : 0.045 + 0.075 * midpoint)
-            : (dark ? 0 : (luminance < 0.30 ? 0.055 : 0))
+        let darkVeil = dark
+            ? (luminance > 0.72 ? 0.12 : 0.035)
+            : 0.0
+        let lightVeil = dark
+            ? 0.0
+            : (luminance < 0.30 ? 0.055 : 0.0)
         return ZStack {
             Color.black.opacity(darkVeil)
             Color.white.opacity(lightVeil)
-            if !original {
-                LinearGradient(
-                    colors: [
-                        Color.black.opacity(dark ? 0.055 : 0),
-                        Color.clear,
-                        Color.black.opacity(dark ? 0.065 : 0)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-            }
+            LinearGradient(
+                colors: [
+                    Color.black.opacity(dark ? 0.055 : 0),
+                    Color.clear,
+                    Color.black.opacity(dark ? 0.065 : 0)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
         }
     }
 
@@ -8287,7 +8227,7 @@ struct ChatDetailView: View {
             .foregroundStyle(
                 ChatTheme.usesClearGlass
                     ? Color(hex: 0x0A0B0C)
-                    : (showPlusDrawer ? adaptiveTopAccent : adaptivePlusInk)
+                    : (showPlusDrawer ? C.green : adaptivePlusInk)
             )
             .frame(width: 28, height: 28)
             .contentShape(Circle())
@@ -9174,7 +9114,7 @@ struct ChatDetailView: View {
                 .background {
                     ChatEmojiPanelMaterial(
                         shape: AnyShape(Circle()),
-                        interactive: false
+                        interactive: true
                     )
                 }
                 .clipShape(Circle())
@@ -9380,8 +9320,7 @@ struct ChatDetailView: View {
                                         XingyanSendButtonSurface(
                                             side: 32,
                                             clearGlass:
-                                                ChatTheme.usesClearGlass,
-                                            imessage: true
+                                                ChatTheme.usesClearGlass
                                         )
                                     }
                                     .buttonStyle(ComposerSendButtonStyle())
@@ -9645,7 +9584,7 @@ struct ChatDetailView: View {
                 .background {
                     ChatEmojiPanelMaterial(
                         shape: AnyShape(composerDockShape),
-                        interactive: false
+                        interactive: true
                     )
                     .matchedGeometryEffect(
                         id: "composer-expanded-surface",
@@ -9679,15 +9618,15 @@ struct ChatDetailView: View {
     private var composerEmojiControl: some View {
         let ink = ChatTheme.usesClearGlass
             ? Color(hex: 0x0A0B0C)
-            : adaptiveEmojiInk
+            : (panel == .emoji ? C.green : composerUtilityInk)
         return Button {
             toggleEmojiPanel()
         } label: {
-            Image(systemName: panel == .emoji
-                  ? "keyboard"
-                  : "face.smiling")
-                .font(.system(size: 18, weight: .medium))
-                .foregroundStyle(ink)
+            ComposerQSmileGlyph(
+                color: ChatTheme.usesClearGlass
+                    ? Color(hex: 0x0A0B0C)
+                    : (panel == .emoji ? C.green : adaptiveEmojiInk)
+            )
             .frame(
                 width: ChatComposerMetrics.controlSide,
                 height: ChatComposerMetrics.controlSide
@@ -9716,9 +9655,7 @@ struct ChatDetailView: View {
                 voiceMode = true
             }
         } label: {
-            Image(systemName: "mic")
-                .font(.system(size: 18, weight: .medium))
-                .foregroundStyle(composerUtilityInk)
+            FiveBarVoiceGlyph(ink: composerUtilityInk)
                 .frame(
                     width: ChatComposerMetrics.controlSide,
                     height: ChatComposerMetrics.controlSide
@@ -9776,8 +9713,7 @@ struct ChatDetailView: View {
         } label: {
             XingyanSendButtonSurface(
                 side: ChatComposerMetrics.controlSide,
-                clearGlass: ChatTheme.usesClearGlass,
-                imessage: true
+                clearGlass: ChatTheme.usesClearGlass
             )
         }
         .buttonStyle(ComposerSendButtonStyle())

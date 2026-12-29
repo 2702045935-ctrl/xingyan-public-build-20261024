@@ -29,16 +29,11 @@ require(
     "struct SolidNativeTabBar: View" in SOLID
     and "let surface: Color" in SOLID
     and "NativeTabDockGlassSurface(surface: surface)" in SOLID
-    and "private var dockShape: RoundedRectangle" in SOLID
-    and ".frame(height: Self.standardHeight)\n"
-        "            .clipShape(dockShape)" in SOLID
+    and "dockBackground\n                .ignoresSafeArea(edges: .bottom)" in SOLID
     and ".fill(.ultraThinMaterial)" in NATIVE
     and "let tintOpacity: Double = scheme == .dark ? 0.28 : 0.08" in NATIVE
     and "surface.opacity(tintOpacity)" in NATIVE
-    and "UIBlurEffect(\n                    style: .systemUltraThinMaterial\n                )"
-    in NATIVE
-    and "UIColor(hex: 0x151517).withAlphaComponent(0.045)" in NATIVE
-    and "UIColor.white.withAlphaComponent(0.025)" in NATIVE
+    and "UIColor(hex: 0x151517).withAlphaComponent(0.28)" in NATIVE
     and "appearance.backgroundColor = UIColor { traits in" in NATIVE
     and "Color.black.opacity(0.06)" not in NATIVE
     and "if reduceTransparency {\n                surface" in NATIVE
@@ -56,9 +51,8 @@ require(
     "the dock must use one shared system material without a second glass slab",
 )
 require(
-    "dockShape.stroke(\n"
-    "                    C.hairline.opacity(scheme == .dark ? 0.34 : 0.22)," in SOLID,
-    "the floating dock must retain a restrained capsule edge",
+    "C.hairline.opacity(scheme == .dark ? 0.34 : 0.24)" in SOLID,
+    "the translucent dock must retain a restrained separator",
 )
 appearance_block = NATIVE[
     NATIVE.index("private func applyColors"):
@@ -73,15 +67,13 @@ require(
     "if #available(iOS 26.0, *) {\n            // Keep the system-drawn Liquid Glass pill"
     in appearance_block
     and "appearance.configureWithTransparentBackground()" in ios26_block
-    and "appearance.backgroundEffect = UIBlurEffect(" in ios26_block
-    and "style: .systemUltraThinMaterial" in ios26_block
     and "bar.standardAppearance = appearance" in ios26_block
     and "bar.scrollEdgeAppearance = appearance" in ios26_block
     and "bar.backgroundColor = .clear" in ios26_block
     and "bar.isOpaque = false" in ios26_block
     and "bar.isTranslucent = true" in ios26_block,
-    "iOS 26 must keep the system-drawn Liquid Glass pill while giving the "
-    "bottom strip an almost-clear native ultra-thin material",
+    "iOS 26 must keep the system-drawn Liquid Glass pill while clearing "
+    "UIKit's full-width bar background so scrolling content shows through",
 )
 require(
     "private enum NativeTabGlyph" in NATIVE
@@ -122,8 +114,8 @@ require(
     and ".offset(y: L.safeBottom)" not in DOCK
     and "if rootTabBarVisible {\n"
         "                rootTabBar\n"
-        "                    .padding(.leading, rootTabBarLeadingInset)\n"
-        "                    .padding(.trailing, rootTabBarTrailingInset)\n"
+        "                    .padding(.leading, L.safeLeft)\n"
+        "                    .padding(.trailing, L.safeRight)\n"
         "                    .persistentSystemOverlays(\n"
         "                        tab == 0 ? .hidden : .automatic\n"
         "                    )\n"
@@ -143,16 +135,16 @@ require(
 require(
     "if rootTabBarVisible {\n"
     "                rootTabBar\n"
-    "                    .padding(.leading, rootTabBarLeadingInset)\n"
-    "                    .padding(.trailing, rootTabBarTrailingInset)\n"
+    "                    .padding(.leading, L.safeLeft)\n"
+    "                    .padding(.trailing, L.safeRight)\n"
     "                    .persistentSystemOverlays(\n"
     "                        tab == 0 ? .hidden : .automatic\n"
     "                    )\n"
     "                    .statusBarHidden(false)\n"
     "                    .zIndex(20)\n"
     "            }" in MAIN,
-    "every page must use the same adaptive floating side inset while keeping "
-    "the status bar and conversation home-indicator rule unchanged",
+    "the conversation page must hide the small home-indicator support under "
+    "the dock while keeping the status bar and other tabs unchanged",
 )
 require(
     "python3 tools/verify-tab-apple-transparency.py" in WORKFLOW,

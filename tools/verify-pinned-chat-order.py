@@ -106,24 +106,19 @@ require(
     "new-account hydration must freeze list order until the first sync settles",
 )
 require(
-    "var pinnedEntries = otherEntries.filter { $0.chat?.pinned == true }" in CHATS
-    and "if let newsEntry, newsEntry.chat?.pinned == true" in CHATS
-    and "entries.append(nativeChatGroupHeader(\n"
-        "                .pinned," in CHATS
-    and CHATS.index("if !pinnedEntries.isEmpty")
+    "let pinnedEntries = chatEntries.filter { $0.chat?.pinned == true }" in CHATS
+    and "entries.append(contentsOf: pinnedEntries)" in CHATS
+    and CHATS.index("entries.append(contentsOf: pinnedEntries)")
         < CHATS.index("for key in sortedOfficialRowKeys")
-        < CHATS.index("if !serviceRows.isEmpty"),
-    "pinned conversations must render in their own section above every "
-    "service, news and regular conversation row",
+        < CHATS.index("entries.append(contentsOf: regularEntries)"),
+    "pinned conversations must render above every official row",
 )
 require(
-    'let priority = ["digest": 3, "weather": 2, "pay": 1]' in CHATS
+    'let priority = ["digest": 2, "pay": 1]' in CHATS
     and 'keys.append("official")' not in CHATS
-    and 'keys.append("weather")' in CHATS
-    and "case .weather:\n            weatherConversationRow" in CHATS
-    and 'case "weather":' in CHATS,
-    "weather must remain one fixed-priority built-in service row while "
-    "announcement pseudo conversations stay deleted",
+    and 'keys.append("weather")' not in CHATS
+    and "case weather" not in CHATS,
+    "weather and announcement pseudo conversations must stay deleted",
 )
 
 print("pinned-chat-order: passed")

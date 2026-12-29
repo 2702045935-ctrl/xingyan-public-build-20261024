@@ -58,9 +58,9 @@ require(
     'UIConfig.fixedDark("lineColor", 0xE2E2E7, 0x2C2C2E)' in CORE
     and 'UIConfig.fixedDark("navLineColor", 0xD8D8DE, 0x2C2C2E)' in CORE
     and "static let iconInk = Color.dyn(0x3C3C43, 0xAEAEB2)" in CHATS
-    and "fill(chatsSearchFill)" in CHATS
-    and "static let selectedChipFill = Color.dyn(0x171A18, 0x0A84FF)" in CHATS
-    and "static let selectedChipInk = Color.dyn(0xF7F9F6, 0xFFFFFF)" in CHATS,
+    and "fill(C.fieldBg)" in CHATS
+    and "static let selectedChipFill = Color.dyn(0x17191C, 0x0A84FF)" in CHATS
+    and "static let selectedChipInk = Color.dyn(0xFFFFFF, 0xFFFFFF)" in CHATS,
     "dark mode must follow Messages' black canvas, neutral raised surfaces and weakest separators",
 )
 require(
@@ -114,11 +114,9 @@ require(
 require(
     ".background(C.pageBg.ignoresSafeArea())" in MAIN_TAB
     and ".background(contactsCanvas.ignoresSafeArea())" in CONTACTS
-    and "private var contactsRowFill: Color {\n        usesDarkContacts\n            ? C.chatRowBg\n            : Color(uiColor: .secondarySystemGroupedBackground)" not in CONTACTS
-    and "private var contactsRowFill: Color {\n        usesDarkContacts\n            ? C.cardBg\n            : Color(uiColor: .secondarySystemGroupedBackground)" in CONTACTS
+    and "private var contactsRowFill: Color {\n        usesDarkContacts\n            ? C.chatRowBg\n            : Color(uiColor: .secondarySystemGroupedBackground)" in CONTACTS
     and "private var contactsSearchFill: Color" in CONTACTS
-    and "usesDarkContacts\n            ? C.searchBg\n            : Color(uiColor: .secondarySystemGroupedBackground)" not in CONTACTS
-    and "usesDarkContacts\n            ? C.searchBg\n            : Color(uiColor: .tertiarySystemFill)" in CONTACTS
+    and "usesDarkContacts\n            ? C.searchBg\n            : Color(uiColor: .secondarySystemGroupedBackground)" in CONTACTS
     and "private var contactsCanvas: Color {\n        AppCanvas.color(" in CONTACTS
     and "contactsTopHeader" in CONTACTS
     and "NativeTopGlassMask(\n                                active: contactsTopScrolled > 0,\n                                base: contactsCanvas,"
@@ -129,8 +127,8 @@ require(
     and "base: chatsChromeFill" in CHATS
     and "active: chatTopScrolled > 0" in CHATS
     and "messagesStyle: true" in CHATS
-    and "private var chatsSearchFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x222225)\n"
-        "            : Color(hex: 0xEEF0F4)"
+    and "private var chatsSearchFill: Color {\n        chatsIsDark\n            ? C.chatRowBg\n"
+        "            : Color(uiColor: .secondarySystemGroupedBackground)"
     in CHATS,
     "root tab pages must share the same app canvas without changing the native tab bar",
 )

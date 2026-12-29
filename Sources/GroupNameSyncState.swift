@@ -18,7 +18,6 @@ final class GroupNameSyncState {
         var name: String
         var staleNames: [String]
         var at: Date
-        var acceptedByServer: Bool?
     }
 
     private static let maximumOverrideAge: TimeInterval = 120
@@ -85,8 +84,7 @@ final class GroupNameSyncState {
         overrides[chatId] = StoredOverride(
             name: next,
             staleNames: Array(stale),
-            at: Date(),
-            acceptedByServer: false
+            at: Date()
         )
         persist()
         return operation
@@ -112,8 +110,7 @@ final class GroupNameSyncState {
                 overrides[operation.chatId] = StoredOverride(
                     name: clean,
                     staleNames: Array(stale),
-                    at: Date(),
-                    acceptedByServer: true
+                    at: Date()
                 )
                 persist()
                 return GroupNameSettlement(
@@ -158,8 +155,7 @@ final class GroupNameSyncState {
             persist()
             return nil
         }
-        if override.acceptedByServer != true,
-           now.timeIntervalSince(override.at) >= Self.maximumOverrideAge {
+        if now.timeIntervalSince(override.at) >= Self.maximumOverrideAge {
             overrides.removeValue(forKey: chatId)
             persist()
             return nil

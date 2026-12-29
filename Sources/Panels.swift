@@ -5,11 +5,17 @@ import UIKit
 var panelH: CGFloat { L.v(198, 53, 240) }
 
 struct ChatPanelNativeGlassMaterial: View {
+    @Environment(\.colorScheme) private var scheme
+
     var body: some View {
-        NativeUltraThinFrostedSurface(
+        NativeMediaGlassSurface(
             shape: AnyShape(Rectangle()),
-            showsEdge: false
+            interactive: false,
+            showsEdge: false,
+            clear: true,
+            tint: scheme == .dark ? Color.black.opacity(0.32) : nil
         )
+        .environment(\.colorScheme, scheme)
     }
 }
 
@@ -20,22 +26,32 @@ struct ChatEmojiPanelMaterial: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        NativeUltraThinFrostedSurface(
+        NativeMediaGlassSurface(
             shape: shape,
+            interactive: interactive,
             showsEdge: true,
-            edgeColor: scheme == .dark
-                ? Color.white.opacity(interactive ? 0.13 : 0.10)
-                : Color.black.opacity(interactive ? 0.075 : 0.06)
+            clear: true,
+            tint: scheme == .dark
+                ? Color.black.opacity(interactive ? 0.36 : 0.29)
+                : Color.white.opacity(0.20),
+            liquid: true
         )
+        .environment(\.colorScheme, scheme)
     }
 }
 
 struct ChatPlusPanelMaterial: View {
+    @Environment(\.colorScheme) private var scheme
+
     var body: some View {
-        NativeUltraThinFrostedSurface(
+        NativeMediaGlassSurface(
             shape: AnyShape(Rectangle()),
-            showsEdge: false
+            interactive: false,
+            showsEdge: false,
+            clear: false,
+            tint: scheme == .dark ? Color.black.opacity(0.30) : nil
         )
+        .environment(\.colorScheme, scheme)
     }
 }
 

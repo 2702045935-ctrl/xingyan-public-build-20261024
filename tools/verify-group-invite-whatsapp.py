@@ -26,11 +26,9 @@ require(
     'NavBar(title: Tr("邀请加入")' in VIEW
     and "private var inviteHeader: some View" in VIEW
     and "private var qrInviteCard: some View" in VIEW
-    and "private var inviteLinkCard: some View" in VIEW
     and "private var inviteActions: some View" in VIEW
     and "private func inviteActionRow(" in VIEW,
-    "invite page must use one group identity card, QR card, link preview "
-    "and native action hierarchy",
+    "invite page must use a branded header, QR card and native action hierarchy",
 )
 require(
     "private let whatsappGreen = Color(hex: 0x25D366)" in VIEW
@@ -53,25 +51,15 @@ require(
     "selected circles must show a filled tint and a high-contrast white check",
 )
 require(
-    "struct GroupInviteSurface<Content: View>: View" in DESIGN
-    and "struct GroupInviteRowButtonStyle: ButtonStyle" in DESIGN
-    and "struct GroupInviteGroupIdentityCard: View" in DESIGN
-    and "struct GroupInviteHero: View" in DESIGN
+    "struct GroupInviteHero: View" in DESIGN
     and "struct GroupInvitePrimaryButton: View" in DESIGN
     and "GroupInviteVisual.accent" in DESIGN
     and "GroupInviteHero(" in PROFILE
-    and "GroupInviteGroupIdentityCard(" in GROUP
-    and "GroupInviteGroupIdentityCard(" in VIEW
-    and "GroupInviteGroupIdentityCard(" in DESIGN
+    and "GroupInviteHero(" in GROUP
     and "GroupInvitePrimaryButton(" in PROFILE
-    and "GroupInvitePrimaryButton(" in GROUP
-    and "GroupInvitePrimaryButton(" in VIEW
-    and "private var selectedFriendsSection" in GROUP
-    and "private var emptyCandidatesView" in GROUP
-    and "LinearGradient" not in DESIGN
-    and ".shadow(" not in DESIGN,
-    "every invite page must share one quiet system surface, group identity "
-    "card, selected-friend rail and one highlighted primary action",
+    and "GroupInvitePrimaryButton(" in GROUP,
+    "face-to-face group creation and friend invitation must share one visual "
+    "language and one highlighted primary action",
 )
 require(
     "python3 tools/verify-group-invite-whatsapp.py" in WORKFLOW,

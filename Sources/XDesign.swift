@@ -42,25 +42,6 @@ enum XDesign {
         static let contactRow: CGFloat = 56
         static let compactBar: CGFloat = 44
         static let plusTile: CGFloat = 48
-        static let dockCompactInset: CGFloat = 22
-        static let dockRegularInset: CGFloat = 26
-        static let dockLargeInset: CGFloat = 28
-        static let dockWideInset: CGFloat = 30
-        static let dockSafeAreaGap: CGFloat = 14
-        static let dockCornerRadius: CGFloat = 25
-
-        static func dockInset(for referenceWidth: CGFloat) -> CGFloat {
-            switch referenceWidth {
-            case ..<380:
-                return dockCompactInset
-            case ..<398:
-                return dockRegularInset
-            case ..<426:
-                return dockLargeInset
-            default:
-                return dockWideInset
-            }
-        }
     }
 
     enum Surface {

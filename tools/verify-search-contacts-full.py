@@ -54,7 +54,7 @@ require(
     and "localSearchToken.cancel()" in PAGE
     and "isCancelled: { token.isCancelled }" in PAGE
     and "private func scheduleInitialFocus()" in PAGE
-    and "try? await Task.sleep(nanoseconds: 180_000_000)" in PAGE
+    and "try? await Task.sleep(nanoseconds: 90_000_000)" in PAGE
     and "focusTask?.cancel()" in PAGE
     and "if Task.isCancelled || token.isCancelled { return }" in PAGE,
     "search index and query work must be cooperatively cancellable, "
@@ -96,22 +96,6 @@ require(
     and ".safeAreaInset(edge: .bottom, spacing: 0)" in PAGE,
     "the search keyboard must expose one compact centered hold-to-talk capsule "
     "with half-arc voice feedback and a quiet keyboard switch",
-)
-search_body = PAGE[
-    PAGE.index("private var xhsSearchBody"):
-    PAGE.index("private var xhsSearchHeader")
-]
-voice_dock = PAGE[
-    PAGE.index("private var searchVoiceDock"):
-    PAGE.index("private var holdToTalkGesture", PAGE.index("private var searchVoiceDock"))
-]
-require(
-    "keyboardWillShowNotification" in search_body
-    and "keyboardWillChangeFrameNotification" not in search_body
-    and "interactive: false" in voice_dock,
-    "search presentation must settle focus before publishing one keyboard "
-    "height and must not animate interactive Liquid Glass during the "
-    "keyboard transition",
 )
 header = PAGE[
     PAGE.index("private var xhsSearchHeader"):

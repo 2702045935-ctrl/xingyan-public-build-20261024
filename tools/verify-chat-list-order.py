@@ -46,13 +46,13 @@ ENTRIES = CHATS.split("private func nativeChatEntries", 1)[1].split(
     "private var nativeChatAppearance", 1
 )[0]
 require(
-    'id: "weather"' not in ENTRIES
-    and 'kind: .weather' not in ENTRIES
+    'id: "weather"' in ENTRIES
+    and 'kind: .weather' in ENTRIES
     and 'id: "official"' not in ENTRIES
-    and '"weather": 2' not in CHATS
-    and 'keys.append("weather")' not in CHATS,
-    "the December 15 conversation page must keep only the restored "
-    "digest/pay built-in rows and keep raw announcement pseudo rows deleted",
+    and '"weather": 2' in CHATS
+    and 'keys.append("weather")' in CHATS,
+    "weather must be one fixed built-in row while raw announcement "
+    "pseudo conversations stay deleted",
 )
 require(
     "chat.stableOfficialIdentity" in CHATS

@@ -34,16 +34,11 @@ require(
     and ".preferredColorScheme(app.preferredScheme)" in MAIN_TAB
     and ".preferredColorScheme(app.preferredScheme)" in DEFERRED
     and "DeferredChatBackdrop(" in DEFERRED
-    and "private struct ChatNavigationTransparencyBridge" in DEFERRED
-    and "navigation.view.backgroundColor = .clear" in DEFERRED
-    and "navigation.view.isOpaque = false" in DEFERRED
-    and "ChatNavigationTransparencyBridge()" in DEFERRED
     and "ChatDefaultWallpaper(" in DEFERRED
     and "ChatWallpaperEffectImage(" in DEFERRED
     and "defaultChatCanvasColor()" not in DEFERRED
     and "presentationBackground(defaultChatCanvasColor())" not in MAIN_TAB,
-    "the full-screen chat cover must own its wallpaper on frame zero and clear "
-    "the UIKit navigation canvas behind the status-bar safe area",
+    "the full-screen chat cover must own its canvas and appearance on frame zero",
 )
 require(
     "let dark: Bool?" in NATIVE_STATIC

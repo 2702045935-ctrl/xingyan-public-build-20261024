@@ -64,8 +64,8 @@ require(
     and "FloatingNativeTabBar" not in MAIN
     and "if rootTabBarVisible {\n"
         "                rootTabBar\n"
-        "                    .padding(.leading, rootTabBarLeadingInset)\n"
-        "                    .padding(.trailing, rootTabBarTrailingInset)\n"
+        "                    .padding(.leading, L.safeLeft)\n"
+        "                    .padding(.trailing, L.safeRight)\n"
         "                    .persistentSystemOverlays(\n"
         "                        tab == 0 ? .hidden : .automatic\n"
         "                    )\n"
@@ -77,9 +77,7 @@ require(
     and "surface: C.tabBg" in MAIN
     and "let surface: Color" in TAB
     and "NativeTabDockGlassSurface(surface: surface)" in TAB
-    and "private var dockShape: RoundedRectangle" in SOLID
-    and ".frame(height: Self.standardHeight)\n"
-        "            .clipShape(dockShape)" in SOLID,
+    and "dockBackground\n                .ignoresSafeArea(edges: .bottom)" in SOLID,
     "the root dock must overlay full-height content and keep the intended "
     "glass material on the shared surface",
 )

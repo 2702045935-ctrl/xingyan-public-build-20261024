@@ -999,7 +999,8 @@ struct SearchPage: View {
     }
 
     private var xhsSearchBody: some View {
-        VStack(spacing: 0) {
+        NavigationStack {
+            VStack(spacing: 0) {
                 xhsSearchHeader
                 if contactsOnly {
                     contactFilterBar
@@ -1018,6 +1019,7 @@ struct SearchPage: View {
                 }
             }
             .background(xhsCanvas.ignoresSafeArea())
+            .toolbar(.hidden, for: .navigationBar)
             .overlay(alignment: .bottom) {
                 GeometryReader { g in
                     if voiceBall, kbHeight > 1, !inputMethodChanging {
@@ -1040,6 +1042,7 @@ struct SearchPage: View {
                 )
                 .animation(.easeOut(duration: 0.22), value: kbHeight)
             }
+        }
         .onAppear {
             if contactsOnly { scope = "people" }
             history = SearchHistory.all
@@ -1076,18 +1079,18 @@ struct SearchPage: View {
                 rebuildLocalSearchIndex()
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { notice in
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { notice in
             guard let frame = notice.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
             let height = max(0, UIScreen.main.bounds.height - frame.minY)
             if abs(height - kbHeight) > 0.5 {
                 if voiceBall { beginInputMethodTransition() }
-                kbHeight = height
+                withAnimation(.easeOut(duration: 0.22)) { kbHeight = height }
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
             if kbHeight != 0 {
                 dictation.stop()
-                kbHeight = 0
+                withAnimation(.easeOut(duration: 0.22)) { kbHeight = 0 }
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UITextInputMode.currentInputModeDidChangeNotification)) { _ in
@@ -1272,7 +1275,7 @@ struct SearchPage: View {
             .background {
                 NativeMediaGlassSurface(
                     shape: AnyShape(Capsule(style: .continuous)),
-                    interactive: false,
+                    interactive: true,
                     showsEdge: true,
                     clear: voiceHolding || voiceCancel,
                     tint: glassTint
@@ -3242,7 +3245,7 @@ struct SearchPage: View {
     private func scheduleInitialFocus() {
         focusTask?.cancel()
         focusTask = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 180_000_000)
+            try? await Task.sleep(nanoseconds: 90_000_000)
             guard !Task.isCancelled else { return }
             if !focused {
                 focused = true

@@ -44,16 +44,12 @@ require(
     and "private var messagesChatHeader: some View" in CHAT
     and "ChatHeaderGlassGroup" not in CHAT
     and "NativeFrostedHeaderMaterial(chrome: prominent)" not in CHAT
-    and ".background {\n"
-        "                NativeUltraThinFrostedSurface(showsEdge: false)\n"
-        "                    .ignoresSafeArea(edges: .top)\n"
-        "            }" in CHAT
     and "newsMaskColor" not in CHAT
     and "NewsFeedView(compact: true, transparentChrome: true)" in CHAT
     and "var transparentChrome: Bool = false" in NEWS
     and "background(transparentChrome ? Color.clear : newsPageBg)" in NEWS,
-    "chat top may use only one ultra-thin frosted header layer that reaches "
-    "into the status-bar time region; thick masks remain forbidden",
+    "chat top must have no full-width mask, feathered blur or frosted header "
+    "capsule layer; embedded news chrome must remain transparent",
 )
 require(
     "collection.topEdgeEffect.style = .soft" in TIMELINE

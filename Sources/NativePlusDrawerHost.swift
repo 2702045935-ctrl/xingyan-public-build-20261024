@@ -842,7 +842,7 @@ struct NativePlusDrawerSurface: View {
         }
         .overlay(alignment: .top) {
             Rectangle()
-                .fill(C.hairline.opacity(0.26))
+                .fill(C.hairline.opacity(0.68))
                 .frame(height: 0.5)
         }
         .ignoresSafeArea()
@@ -876,10 +876,11 @@ struct NativePlusDrawerSurface: View {
 
     private var drawerHeaderFade: some View {
         LinearGradient(
-            colors: [
-                Color.primary.opacity(0.045),
-                Color.primary.opacity(0.018),
-                Color.clear
+            stops: [
+                .init(color: drawerHeaderColor.opacity(0.98), location: 0),
+                .init(color: drawerHeaderColor.opacity(0.96), location: 0.64),
+                .init(color: drawerHeaderColor.opacity(0.82), location: 0.84),
+                .init(color: Color.clear, location: 1)
             ],
             startPoint: .top,
             endPoint: .bottom
@@ -887,5 +888,9 @@ struct NativePlusDrawerSurface: View {
         .frame(height: 32 + plusPanelHeight + 30)
         .frame(maxWidth: .infinity, alignment: .top)
         .allowsHitTesting(false)
+    }
+
+    private var drawerHeaderColor: Color {
+        Color(uiColor: .systemBackground)
     }
 }

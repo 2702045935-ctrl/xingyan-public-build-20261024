@@ -104,13 +104,11 @@ require(
     "Color.clear\n                        .frame(height: L.safeTop + chatsHeaderH + chatsSearchH)"
     in CHATS
     and "id: \"search\",\n                kind: .search" in CHATS
-    and ".frame(height: chatsSearchH)" in CHATS
-    and ".offset(y: -6)" not in CHATS
+    and ".frame(height: chatsSearchH)\n        .offset(y: -6)" in CHATS
     and "NativeTopGlassMask(" in CHATS
     and "active: chatTopScrolled > 0" in CHATS
     and "chatTopHeader\n                        .background" in CHATS,
-    "resting search must use the unified inset row while the mask activates "
-    "only after scrolling",
+    "resting search must stay at the legacy position while the mask activates only after scrolling",
 )
 require(
     "NativeTopGlassMask(" in CONTACTS
@@ -164,13 +162,11 @@ require(
     and "ChatHeaderGlassGroup" not in CHAT
     and "ChatEmojiPanelMaterial(shape: AnyShape(shape))" in CHAT
     and "ChatPanelNativeGlassMaterial()" in CHAT
-    and "NativeUltraThinFrostedSurface(showsEdge: false)" in CHAT
-    and ".ignoresSafeArea(edges: .top)" in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" in CHAT
     and "ChatImmersiveEdgeMask" not in CHAT
     and "ChatTopGlassBackdrop" not in CHAT,
-    "the chat page must keep one ultra-thin frosted header covering the "
-    "time region and one matching input material without thick masks",
+    "the chat page must keep the transparent Messages header and input "
+    "capsule without any top or bottom page mask",
 )
 
 print("native-top-masks: passed")

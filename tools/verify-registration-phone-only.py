@@ -20,10 +20,9 @@ require(
     "the Xingyan account registration tab must be visible",
 )
 require(
-    'smsCode: ""' in APP
-    and "requirePhoneCode: false" in APP
-    and "accountPhoneFields" not in APP,
-    "account registration must not require phone SMS verification",
+    "smsCode: code" in APP
+    and "requirePhoneCode: true" in APP,
+    "account registration must keep the SMS verification requirement",
 )
 
 print("registration-phone-only: passed")

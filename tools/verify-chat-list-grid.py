@@ -16,16 +16,10 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "static let rowLeading: CGFloat = 16" in NATIVE
-    and "static let rowTrailing: CGFloat = 16" in NATIVE
-    and "static let avatarSize: CGFloat = 48" in NATIVE
-    and "static let avatarGap: CGFloat = 12" in NATIVE
-    and "static let dividerLeading: CGFloat = 76" in NATIVE
-    and "static let timeRailWidth: CGFloat = 52" in NATIVE
-    and "static let trailing = NativeChatRowMetrics.rowTrailing" in CHATS
-    and "static let minimumTimeWidth = NativeChatRowMetrics.timeRailWidth" in CHATS
-    and "private let rowTrailing = NativeChatRowMetrics.rowTrailing" in NATIVE,
-    "native and SwiftUI conversation rows must consume one shared metadata grid",
+    "static let trailing: CGFloat = 16" in CHATS
+    and "static let minimumTimeWidth: CGFloat = 52" in CHATS
+    and "private let rowTrailing: CGFloat = 16" in NATIVE,
+    "native and SwiftUI conversation rows must share the WeChat metadata grid",
 )
 require(
     "let titleToTime = titleRow.trailingAnchor.constraint(" in NATIVE
@@ -85,41 +79,26 @@ require(
     and "ChatListTextColumn {" not in pay_row
     and "Spacer(minLength: 8)" in pay_row
     and ".fixedSize(horizontal: false, vertical: true)" in pay_row
-    and ".chatListRowSurface(\n"
-        "                    fill: chatsRowFill,\n"
-        "                    height: payOfficialConversationRowHeight,\n"
-        "                    showsDivider: chatsIsDark\n"
-        "                )" in pay_row
+    and ".frame(height: payOfficialConversationRowHeight)" in pay_row
     and "private var payOfficialConversationRowHeight: CGFloat" in CHATS
-    and "private var payOfficialConversationRowHeight: CGFloat {\n"
-        "        ChatListVisual.rowHeight\n"
-        "    }" in CHATS
+    and "ceil(ChatListVisual.rowHeight * max(1, fontScale))" in CHATS
     and "case .pay:\n            return payOfficialConversationRowHeight" in CHATS,
     "the payment conversation row must keep its two-line title and preview "
     "column visible beside the time rail, including enlarged admin fonts",
 )
 require(
-    "static let titleFontSize: CGFloat = 17" in NATIVE
-    and "static let previewFontSize: CGFloat = 15" in NATIVE
-    and "static let timeFontSize: CGFloat = 12" in NATIVE
-    and "static let baseRowHeight: CGFloat = 76" in NATIVE
-    and "static var titleFont: UIFont" in NATIVE
-    and "static var titleEmphasisFont: UIFont" in NATIVE
-    and "font(titleFontSize, weight: .medium, textStyle: .headline)" in NATIVE
-    and "font(titleFontSize, weight: .semibold, textStyle: .headline)" in NATIVE
-    and "static var previewFont: UIFont" in NATIVE
-    and "font(previewFontSize, weight: .regular, textStyle: .subheadline)" in NATIVE
-    and "static var timeFont: UIFont" in NATIVE
-    and "static let titlePreviewSpacing: CGFloat = 3" in NATIVE
-    and "titleLabel.font = configuration.showsOfficialMark\n"
-        "            ? NativeChatRowMetrics.titleEmphasisFont\n"
-        "            : NativeChatRowMetrics.titleFont" in NATIVE
-    and "timeLabel.font = NativeChatRowMetrics.timeFont" in NATIVE
+    "NativeChatRowMetrics.font(\n            17," in NATIVE
+    and "NativeChatRowMetrics.font(14," in NATIVE
+    and "static let titlePreviewSpacing: CGFloat = 4" in NATIVE
+    and "configuration.showsOfficialMark\n                ? .semibold\n                : .medium"
+    in NATIVE
+    and "weight: .medium,\n            textStyle: .footnote" in NATIVE
+    and "private let groupCountLabel = UILabel()" in NATIVE
     and "static func baselineConstants(" in NATIVE
     and "let top = max(0, (rowHeight - stackHeight) * 0.5)" in NATIVE
     and "titleBaselineConstraint?.constant = baselines.title" in NATIVE
     and "previewBaselineConstraint?.constant = baselines.preview" in NATIVE
-    and "(baseRowHeight + (combinedScale - 1) * 34).rounded()" in NATIVE
+    and "max(74, (74 + (combinedScale - 1) * 34).rounded())" in NATIVE
     and "titleLabel.firstBaselineAnchor.constraint(" in NATIVE
     and "previewLabel.firstBaselineAnchor.constraint(" in NATIVE
     and "constant: NativeChatRowMetrics.titleBaseline" in NATIVE
@@ -129,10 +108,9 @@ require(
     and "let showsSecondaryBadges = configuration.unread == 0" in NATIVE
     and "paragraph.lineBreakMode = .byTruncatingTail" in NATIVE
     and "previewLabel.clipsToBounds = true" in NATIVE
-    and "private let avatarGap = NativeChatRowMetrics.avatarGap" in NATIVE
+    and "private let avatarGap: CGFloat = 12" in NATIVE
     and "UILayoutGuide()" not in NATIVE,
-    "conversation rows must keep one system-level 76pt optical grid and "
-    "consistent typography",
+    "conversation rows must match QQ's 74pt rhythm with fixed text baselines",
 )
 require(
     "private let mutedBell = UIImageView()" in NATIVE
@@ -146,11 +124,7 @@ require(
     "a muted conversation needs one compact slashed bell beside the time rail",
 )
 require(
-    "private struct ChatListRowSurface: ViewModifier" in CHATS
-    and ".padding(.leading, ChatListVisual.rowLeading)" in CHATS
-    and ".padding(.trailing, ChatListVisual.trailing)" in CHATS
-    and ".chatListRowSurface(fill:" in CHATS
-    and "private struct ChatListTextColumn" in CHATS
+    "private struct ChatListTextColumn" in CHATS
     and "HStack(alignment: .firstTextBaseline, spacing: 0)" in CHATS
     and "spacing: NativeChatRowMetrics.titlePreviewSpacing" in CHATS
     and CHATS.count("ChatListTextColumn {") >= 4
@@ -161,29 +135,14 @@ require(
     "time-baseline grid without hiding row metadata",
 )
 require(
-    "showsDivider: isDark" in CHATS
-    and ".chatListRowSurface(fill: rowFill, showsDivider: chatsIsDark)" in CHATS
-    and ".chatListRowSurface(fill: chatsRowFill, showsDivider: chatsIsDark)" in CHATS,
-    "light conversation rows must stay clean without separators while dark "
-    "rows keep their restrained divider",
-)
-require(
     "private func chatListMetaSlot" in CHATS
     and CHATS.count("chatListMetaSlot {") >= 3
-    and "NativeChatRowMetrics.swiftFont(" in CHATS
     and ".frame(minWidth: ChatListVisual.minimumTimeWidth, alignment: .trailing)" in CHATS,
     "special conversation rows must use the adaptive trailing metadata slot",
 )
 require(
     "python3 tools/verify-chat-list-grid.py" in WORKFLOW,
     "conversation metadata-grid regression must run in the iOS gate",
-)
-require(
-    "groupCountLabel" not in NATIVE
-    and "NativeOfficialBadgeView" not in NATIVE
-    and 'Image(systemName: "checkmark.seal.fill")' not in CHATS,
-    "conversation rows must not append group member counts or official "
-    "checkmark badges after conversation names",
 )
 
 print("chat-list-grid: passed")
