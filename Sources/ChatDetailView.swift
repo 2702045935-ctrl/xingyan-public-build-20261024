@@ -10528,7 +10528,6 @@ struct ChatDetailView: View {
         content: String,
         itemID: String
     ) {
-        guard !reduceMotion else { return }
         switch selection {
         case .none:
             return

@@ -8,6 +8,9 @@ CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 EFFECT = (ROOT / "Sources" / "StickerEffectOverlay.swift").read_text(
     encoding="utf-8"
 )
+SEND_EFFECTS = (
+    ROOT / "Sources" / "MessageSendEffects.swift"
+).read_text(encoding="utf-8")
 ARTWORK = (ROOT / "Sources" / "XingyanEmojiArtwork.swift").read_text(
     encoding="utf-8"
 )
@@ -62,6 +65,25 @@ require(
     and "stickerPath" in EFFECT,
     "only standalone effect emoji or matching sticker assets may select one of "
     "the thirteen fullscreen effects",
+)
+require(
+    "static let messageEffectChoices: [StickerFullscreenEffect] = [" in SEND_EFFECTS
+    and ".echo," in SEND_EFFECTS
+    and ".spotlight," in SEND_EFFECTS
+    and ".lasers," in SEND_EFFECTS
+    and "private func playEcho(token: UUID, origin: CGPoint?)" in EFFECT
+    and "private func playSpotlight(token: UUID)" in EFFECT
+    and "private func playLasers(token: UUID)" in EFFECT
+    and "guard !reduceMotion else { return }" not in CHAT[
+        CHAT.index("private func playSelectedSendEffect("):
+        CHAT.index("private func deliverStickerEffect(")
+    ]
+    and "struct BubbleSendEffectOverlay: View" in SEND_EFFECTS
+    and "case .invisibleInk:" in SEND_EFFECTS
+    and "withAnimation(\n                .spring(" in SEND_EFFECTS,
+    "the long-press effect picker must expose the authentic Apple screen "
+    "catalog and visibly animate explicit screen/bubble effects even when "
+    "Reduce Motion suppresses decorative automatic motion",
 )
 require(
     "CAEmitterLayer" in EFFECT

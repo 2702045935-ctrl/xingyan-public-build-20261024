@@ -98,23 +98,23 @@ enum MessageSendEffectSelection: Equatable {
 
 extension StickerFullscreenEffect {
     static let messageEffectChoices: [StickerFullscreenEffect] = [
-        .stars,
+        .echo,
+        .spotlight,
         .balloons,
-        .hearts,
         .confetti,
-        .firework,
-        .petals,
-        .rainbow,
-        .gift,
-        .bubbles,
-        .snow,
-        .music,
-        .fire,
-        .bomb
+        .hearts,
+        .lasers,
+        .firework
     ]
 
     var effectTitle: String {
         switch self {
+        case .echo:
+            return sendEffectCopy("回声", "Echo", "Эхо")
+        case .spotlight:
+            return sendEffectCopy("聚光", "Spotlight", "Прожектор")
+        case .lasers:
+            return sendEffectCopy("激光", "Lasers", "Лазеры")
         case .stars:
             return sendEffectCopy("星光", "Starlight", "Звёзды")
         case .balloons:
@@ -146,6 +146,9 @@ extension StickerFullscreenEffect {
 
     var effectSymbol: String {
         switch self {
+        case .echo: return "quote.bubble.fill"
+        case .spotlight: return "light.max"
+        case .lasers: return "rays"
         case .stars: return "sparkles"
         case .balloons: return "balloon.fill"
         case .hearts: return "heart.fill"
@@ -239,6 +242,7 @@ struct MessageSendEffectPicker: View {
     let previewText: String
     let onCancel: () -> Void
     let onSend: () -> Void
+    @State private var previewPhase = false
 
     private var options: [MessageSendEffectSelection] {
         switch tab {
@@ -425,17 +429,102 @@ struct MessageSendEffectPicker: View {
                     .lineLimit(2)
                     .padding(.horizontal, 24)
             } else {
-                VStack(spacing: 10) {
-                    Image(systemName: selection.symbol)
-                        .font(.system(size: 42, weight: .semibold))
-                        .foregroundStyle(Color(uiColor: .systemBlue))
+                VStack(spacing: 8) {
+                    ZStack {
+                        Circle()
+                            .fill(
+                                RadialGradient(
+                                    colors: [
+                                        Color(uiColor: .systemBlue).opacity(0.24),
+                                        Color.clear
+                                    ],
+                                    center: .center,
+                                    startRadius: 2,
+                                    endRadius: 72
+                                )
+                            )
+                            .frame(width: 136, height: 136)
+                            .scaleEffect(previewPhase ? 1.14 : 0.72)
+
+                        ForEach(0..<3, id: \.self) { index in
+                            Image(systemName: selection.symbol)
+                                .font(.system(
+                                    size: 31 + CGFloat(index) * 5,
+                                    weight: .semibold
+                                ))
+                                .foregroundStyle(
+                                    Color(uiColor: .systemBlue)
+                                        .opacity(0.46 - CGFloat(index) * 0.13)
+                                )
+                                .scaleEffect(
+                                    previewPhase
+                                        ? 1.12 + CGFloat(index) * 0.18
+                                        : 0.62 + CGFloat(index) * 0.06
+                                )
+                                .opacity(previewPhase ? 0.58 : 0.22)
+                        }
+
+                        if case .bubble = selection {
+                            RoundedRectangle(
+                                cornerRadius: 22,
+                                style: .continuous
+                            )
+                            .fill(Color(uiColor: .systemBlue))
+                            .frame(width: 148, height: 50)
+                            .overlay {
+                                Text(previewText.isEmpty
+                                     ? selection.title
+                                     : previewText)
+                                    .font(systemTextFont(
+                                        14,
+                                        .semibold,
+                                        relativeTo: .subheadline
+                                    ))
+                                    .foregroundStyle(.white)
+                                    .lineLimit(1)
+                                    .padding(.horizontal, 14)
+                            }
+                            .shadow(
+                                color: Color(uiColor: .systemBlue).opacity(0.42),
+                                radius: previewPhase ? 22 : 7,
+                                y: previewPhase ? 10 : 3
+                            )
+                            .scaleEffect(
+                                previewPhase
+                                    ? (selection == .bubble(.loud) ? 1.12 : 1.04)
+                                    : 0.82
+                            )
+                            .rotationEffect(
+                                .degrees(
+                                    previewPhase
+                                        ? (selection == .bubble(.slam) ? -3 : 0)
+                                        : 0
+                                )
+                            )
+                        } else {
+                            Image(systemName: selection.symbol)
+                                .font(.system(size: 52, weight: .bold))
+                                .symbolRenderingMode(.hierarchical)
+                                .foregroundStyle(Color(uiColor: .systemBlue))
+                                .scaleEffect(previewPhase ? 1.16 : 0.78)
+                                .rotationEffect(
+                                    .degrees(previewPhase ? 7 : -7)
+                                )
+                                .shadow(
+                                    color: Color(uiColor: .systemBlue)
+                                        .opacity(previewPhase ? 0.62 : 0.20),
+                                    radius: previewPhase ? 24 : 6
+                                )
+                        }
+                    }
+                    .frame(height: 108)
                     Text(selection.title)
                         .font(systemTextFont(
-                            15,
+                            13,
                             .semibold,
                             relativeTo: .subheadline
                         ))
-                        .foregroundStyle(C.label)
+                        .foregroundStyle(C.subLabel)
                 }
             }
         }
@@ -446,6 +535,17 @@ struct MessageSendEffectPicker: View {
         .overlay {
             RoundedRectangle(cornerRadius: 22, style: .continuous)
                 .stroke(C.hairline.opacity(0.48), lineWidth: 0.55)
+        }
+        .task(id: selection) {
+            previewPhase = false
+            try? await Task.sleep(nanoseconds: 24_000_000)
+            guard !Task.isCancelled else { return }
+            withAnimation(
+                .easeInOut(duration: 0.78)
+                    .repeatForever(autoreverses: true)
+            ) {
+                previewPhase = true
+            }
         }
     }
 
@@ -519,9 +619,59 @@ struct FullscreenTextEffectOverlay: View {
 
     var body: some View {
         GeometryReader { proxy in
+            let fontSize = min(
+                58,
+                max(38, proxy.size.width * 0.132)
+            )
             ZStack {
-                Color.black.opacity(entered && !exited ? 0.12 : 0)
+                Color.black.opacity(
+                    entered && !exited ? 0.74 : 0
+                )
                     .ignoresSafeArea()
+
+                RadialGradient(
+                    colors: [
+                        Color.white.opacity(0.19),
+                        Color(hex: 0x67BFFF).opacity(0.15),
+                        Color.clear
+                    ],
+                    center: .center,
+                    startRadius: 8,
+                    endRadius: max(
+                        proxy.size.width,
+                        proxy.size.height
+                    ) * 0.56
+                )
+                .opacity(entered && !exited ? 1 : 0)
+
+                ForEach(0..<20, id: \.self) { index in
+                    let angle = CGFloat(index) * 2.399
+                    let radius = CGFloat(72 + (index % 6) * 42)
+                    Circle()
+                        .fill(
+                            index.isMultiple(of: 3)
+                                ? Color.white
+                                : Color(hex: 0x8FD8FF)
+                        )
+                        .frame(
+                            width: index.isMultiple(of: 2) ? 6 : 4,
+                            height: index.isMultiple(of: 2) ? 6 : 4
+                        )
+                        .shadow(
+                            color: Color(hex: 0x71C8FF).opacity(0.88),
+                            radius: 7
+                        )
+                        .offset(
+                            x: cos(angle) * radius * (entered ? 1 : 0.24),
+                            y: sin(angle) * radius * (entered ? 1 : 0.24)
+                        )
+                        .scaleEffect(
+                            entered && !exited
+                                ? 0.75 + CGFloat(index % 4) * 0.18
+                                : 0.25
+                        )
+                        .opacity(entered && !exited ? 0.86 : 0)
+                }
 
                 Text(playback.text.isEmpty
                      ? sendEffectCopy(
@@ -531,32 +681,36 @@ struct FullscreenTextEffectOverlay: View {
                      )
                      : playback.text)
                     .font(.system(
-                        size: min(42, max(30, proxy.size.width * 0.09)),
-                        weight: .heavy,
+                        size: fontSize,
+                        weight: .black,
                         design: .rounded
                     ))
                     .multilineTextAlignment(.center)
                     .lineLimit(3)
                     .minimumScaleFactor(0.46)
-                    .foregroundStyle(
-                        LinearGradient(
-                            colors: [
-                                Color.white,
-                                Color(hex: 0xC7E9FF),
-                                Color(hex: 0x77C6FF)
-                            ],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
+                    .foregroundStyle(.white)
+                    .shadow(
+                        color: Color(hex: 0x6CC8FF).opacity(0.78),
+                        radius: 24
                     )
                     .shadow(
-                        color: Color(hex: 0x7CC8FF).opacity(0.62),
-                        radius: 18
+                        color: Color.black.opacity(0.48),
+                        radius: 3,
+                        y: 2
                     )
-                    .scaleEffect(exited ? 1.06 : (entered ? 1 : 0.72))
-                    .opacity(exited ? 0 : (entered ? 1 : 0))
-                    .blur(radius: entered ? 0 : 14)
-                    .padding(.horizontal, 28)
+                    .scaleEffect(exited ? 1.16 : (entered ? 1 : 0.42))
+                    .rotation3DEffect(
+                        .degrees(exited ? 7 : (entered ? 0 : -22)),
+                        axis: (x: 0, y: 1, z: 0),
+                        perspective: 0.55
+                    )
+                    .opacity(
+                        exited ? 0 : (entered ? 1 : 0.12)
+                    )
+                    .blur(
+                        radius: exited ? 12 : (entered ? 0 : 22)
+                    )
+                    .padding(.horizontal, 22)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -565,21 +719,21 @@ struct FullscreenTextEffectOverlay: View {
             withAnimation(
                 .interactiveSpring(
                     response: 0.46,
-                    dampingFraction: 0.72,
+                    dampingFraction: 0.68,
                     blendDuration: 0.04
                 )
             ) {
                 entered = true
             }
             do {
-                try await Task.sleep(nanoseconds: 1_450_000_000)
+                try await Task.sleep(nanoseconds: 1_620_000_000)
             } catch {
                 return
             }
-            withAnimation(.easeOut(duration: 0.32)) {
+            withAnimation(.easeOut(duration: 0.38)) {
                 exited = true
             }
-            try? await Task.sleep(nanoseconds: 360_000_000)
+            try? await Task.sleep(nanoseconds: 440_000_000)
             guard !Task.isCancelled else { return }
             onFinished(playback.id)
         }
@@ -597,6 +751,7 @@ struct BubbleSendEffectOverlay: View {
     let onFinished: (UUID) -> Void
 
     @State private var progress: CGFloat = 0
+    @State private var primed = false
 
     var body: some View {
         GeometryReader { proxy in
@@ -605,19 +760,71 @@ struct BubbleSendEffectOverlay: View {
                 y: proxy.size.height - 112
             )
             ZStack {
+                fullScreenBackdrop
+                    .frame(
+                        width: proxy.size.width,
+                        height: proxy.size.height
+                    )
                 effectMarks
+                    .position(origin)
             }
-            .position(origin)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(
+                width: proxy.size.width,
+                height: proxy.size.height
+            )
         }
         .allowsHitTesting(false)
         .task(id: playback.id) {
-            withAnimation(.easeOut(duration: 0.92)) {
+            progress = 0
+            primed = false
+            switch playback.effect {
+            case .slam:
+                let heavy = UIImpactFeedbackGenerator(style: .heavy)
+                heavy.prepare()
+                heavy.impactOccurred(intensity: 1)
+            case .loud:
+                UIImpactFeedbackGenerator(style: .medium)
+                    .impactOccurred(intensity: 0.9)
+            case .gentle:
+                UISelectionFeedbackGenerator().selectionChanged()
+            case .invisibleInk:
+                SystemHaptics.soft()
+            }
+            withAnimation(.easeIn(duration: 0.14)) {
+                primed = true
+            }
+            try? await Task.sleep(nanoseconds: 140_000_000)
+            guard !Task.isCancelled else { return }
+            withAnimation(
+                .spring(
+                    response: 0.48,
+                    dampingFraction: 0.64,
+                    blendDuration: 0.03
+                )
+            ) {
                 progress = 1
             }
-            try? await Task.sleep(nanoseconds: 1_020_000_000)
+            if playback.effect == .slam {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
+                    UIImpactFeedbackGenerator(style: .rigid)
+                        .impactOccurred(intensity: 0.82)
+                }
+            }
+            try? await Task.sleep(nanoseconds: 1_120_000_000)
             guard !Task.isCancelled else { return }
             onFinished(playback.id)
+        }
+    }
+
+    @ViewBuilder
+    private var fullScreenBackdrop: some View {
+        switch playback.effect {
+        case .slam:
+            Color.black.opacity(max(0, 0.12 * (1 - progress)))
+        case .loud:
+            Color.white.opacity(max(0, 0.055 * (1 - progress)))
+        case .gentle, .invisibleInk:
+            Color.clear
         }
     }
 
@@ -626,101 +833,149 @@ struct BubbleSendEffectOverlay: View {
         switch playback.effect {
         case .slam:
             ZStack {
-                ForEach(0..<3, id: \.self) { index in
-                    Circle()
-                        .stroke(
-                            Color(uiColor: .systemBlue)
-                                .opacity(0.62 * (1 - progress)),
-                            lineWidth: 2.4
-                        )
-                        .frame(width: 54, height: 54)
-                        .scaleEffect(
-                            1.55 - progress * 0.72
-                            + CGFloat(index) * 0.16
-                        )
-                }
-                Circle()
-                    .fill(Color.white.opacity(0.72 * (1 - progress)))
-                    .frame(width: 24, height: 24)
-                    .scaleEffect(0.6 + progress * 0.9)
-            }
-            .blur(radius: (1 - progress) * 1.8)
-
-        case .loud:
-            ZStack {
                 ForEach(0..<4, id: \.self) { index in
                     Circle()
                         .stroke(
                             Color(uiColor: .systemBlue)
+                                .opacity(0.74 * (1 - progress)),
+                            lineWidth: 2.8
+                        )
+                        .frame(width: 132, height: 132)
+                        .scaleEffect(
+                            primed
+                                ? 0.34 + progress * (1.40 + CGFloat(index) * 0.24)
+                                : 2.15
+                        )
+                        .blur(radius: progress * 0.7)
+                }
+                RoundedRectangle(cornerRadius: 30, style: .continuous)
+                    .fill(Color(uiColor: .systemBlue))
+                    .frame(width: 104, height: 50)
+                    .overlay {
+                        Image(systemName: "arrow.down")
+                            .font(.system(size: 25, weight: .black))
+                            .foregroundStyle(.white)
+                    }
+                    .shadow(
+                        color: Color(uiColor: .systemBlue).opacity(0.62),
+                        radius: primed ? 20 : 6
+                    )
+                    .scaleEffect(primed ? 0.82 + progress * 0.18 : 1.72)
+                    .rotationEffect(.degrees(primed ? 0 : -8))
+                    .opacity(1 - max(0, progress - 0.74) / 0.26)
+                Circle()
+                    .fill(Color.white.opacity(0.82 * (1 - progress)))
+                    .frame(width: 56, height: 56)
+                    .scaleEffect(primed ? 0.55 + progress * 1.6 : 0.28)
+            }
+
+        case .loud:
+            ZStack {
+                ForEach(0..<5, id: \.self) { index in
+                    Circle()
+                        .stroke(
+                            Color(uiColor: .systemBlue)
                                 .opacity(
-                                    (0.56 - CGFloat(index) * 0.08)
+                                    (0.74 - CGFloat(index) * 0.095)
                                         * (1 - progress)
                                 ),
-                            lineWidth: 2.2
+                            lineWidth: 2.8
                         )
-                        .frame(width: 46, height: 46)
+                        .frame(width: 132, height: 132)
                         .scaleEffect(
-                            0.55 + progress * (1.15 + CGFloat(index) * 0.36)
+                            primed
+                                ? 0.34 + progress * (1.25 + CGFloat(index) * 0.42)
+                                : 0.24
                         )
                 }
+                Image(systemName: "speaker.wave.3.fill")
+                    .font(.system(size: 34, weight: .black))
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(Color(uiColor: .systemBlue))
+                    .frame(width: 82, height: 82)
+                    .background(
+                        Circle().fill(Color(uiColor: .systemBlue).opacity(0.14))
+                    )
+                    .scaleEffect(primed ? 1.0 + progress * 0.16 : 0.62)
+                    .opacity(1 - max(0, progress - 0.84) / 0.16)
             }
 
         case .gentle:
             ZStack {
                 Circle()
                     .fill(
-                        Color(uiColor: .systemBlue)
-                            .opacity(0.18 * (1 - progress))
+                        RadialGradient(
+                            colors: [
+                                Color.white.opacity(0.52),
+                                Color(uiColor: .systemBlue).opacity(0.20),
+                                Color.clear
+                            ],
+                            center: .center,
+                            startRadius: 4,
+                            endRadius: 105
+                        )
                     )
-                    .frame(width: 72, height: 72)
-                    .scaleEffect(0.72 + progress * 0.35)
-                ForEach(0..<6, id: \.self) { index in
+                    .frame(width: 212, height: 212)
+                    .scaleEffect(0.72 + progress * 0.34)
+                    .opacity(0.86 * (1 - progress))
+                ForEach(0..<12, id: \.self) { index in
+                    let angle = CGFloat(index) * .pi * 2 / 12 + 0.3
+                    let travel = CGFloat(42 + (index % 4) * 15)
                     Image(systemName: index.isMultiple(of: 2)
                           ? "sparkle"
                           : "heart.fill")
-                        .font(.system(size: index.isMultiple(of: 2) ? 10 : 8))
+                        .font(.system(size: index.isMultiple(of: 2) ? 15 : 12))
                         .foregroundStyle(
-                            Color(uiColor: .systemBlue)
-                                .opacity(0.72 * (1 - progress))
+                            (index.isMultiple(of: 2)
+                                ? Color.white
+                                : Color(hex: 0xFF6B9E))
+                                .opacity(0.86 * (1 - progress))
                         )
                         .offset(
-                            x: CGFloat((index % 3) - 1) * 19
-                                + sin(CGFloat(index) * 1.7) * 5,
-                            y: -progress * (30 + CGFloat(index) * 5)
+                            x: cos(angle) * travel * progress,
+                            y: sin(angle) * travel * progress
+                                - progress * 34
                         )
+                        .scaleEffect(primed ? 0.82 + progress * 0.48 : 0.28)
                 }
             }
 
         case .invisibleInk:
             ZStack {
-                ForEach(0..<5, id: \.self) { index in
+                ForEach(0..<11, id: \.self) { index in
+                    let angle = CGFloat(index) * 1.72
+                    let radius = CGFloat(18 + (index % 4) * 12)
                     Capsule()
                         .fill(
-                            Color.dyn(0xB9C7D8, 0x6A7380)
-                                .opacity((0.28 - CGFloat(index) * 0.035)
-                                    * (1 - progress))
+                            Color.dyn(0x526070, 0xB9C9DA)
+                                .opacity((0.50 - CGFloat(index % 3) * 0.08)
+                                    * (1 - progress * 0.86))
                         )
                         .frame(
-                            width: 54 + CGFloat(index % 2) * 16,
-                            height: 16 + CGFloat(index % 3) * 4
+                            width: 92 + CGFloat(index % 3) * 32,
+                            height: 38 + CGFloat(index % 4) * 11
                         )
-                        .blur(radius: 10)
+                        .blur(radius: 18 + CGFloat(index % 3) * 5)
                         .offset(
-                            x: sin(CGFloat(index) * 1.8) * 12,
-                            y: CGFloat(index - 2) * 9
+                            x: cos(angle) * radius * (1 - progress * 0.42),
+                            y: sin(angle) * radius * 0.72
                         )
-                        .scaleEffect(0.78 + progress * 0.42)
+                        .scaleEffect(primed ? 0.76 + progress * 0.52 : 0.34)
+                        .rotationEffect(.degrees(Double(index % 4 - 2) * 9))
                 }
-                ForEach(0..<4, id: \.self) { index in
+                ForEach(0..<9, id: \.self) { index in
                     Image(systemName: "sparkle")
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(
-                            Color.white.opacity(0.82 * (1 - progress))
+                            Color.white.opacity(
+                                max(0, 0.94 * (1 - progress))
+                            )
                         )
                         .offset(
-                            x: CGFloat(index - 2) * 17,
-                            y: -progress * 24
+                            x: CGFloat(index - 4) * 16,
+                            y: -progress * (38 + CGFloat(index % 3) * 14)
                         )
+                        .scaleEffect(primed ? 1.0 : 0.25)
                 }
             }
         }

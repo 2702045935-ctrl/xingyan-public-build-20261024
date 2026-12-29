@@ -16,6 +16,9 @@ enum StickerFullscreenEffect: String, Equatable {
     case snow
     case music
     case fire
+    case echo
+    case spotlight
+    case lasers
 
     var duration: TimeInterval {
         switch self {
@@ -32,6 +35,9 @@ enum StickerFullscreenEffect: String, Equatable {
         case .snow: return 2.55
         case .music: return 2.35
         case .fire: return 2.15
+        case .echo: return 2.20
+        case .spotlight: return 2.45
+        case .lasers: return 2.15
         }
     }
 
@@ -1287,6 +1293,12 @@ private final class StickerEffectStageView: UIView {
                 playMusic(token: token)
             case .fire:
                 playFire(token: token)
+            case .echo:
+                playEcho(token: token, origin: origin)
+            case .spotlight:
+                playSpotlight(token: token)
+            case .lasers:
+                playLasers(token: token)
             }
         } else if let micro = playback.micro {
             playEmojiEffect(micro, token: token, origin: origin)
@@ -1776,6 +1788,270 @@ private final class StickerEffectStageView: UIView {
             }
         }
         SystemHaptics.light()
+    }
+
+    private func playEcho(token: UUID, origin: CGPoint?) {
+        addVeil(strength: 0.12, duration: 2.02)
+        let center = origin ?? CGPoint(
+            x: bounds.midX,
+            y: bounds.midY
+        )
+        let colors: [UIColor] = [
+            UIColor(hex: 0x3388FF),
+            UIColor(hex: 0x63B8FF),
+            UIColor(hex: 0xAFE2FF),
+            UIColor(hex: 0xFFFFFF)
+        ]
+        for index in 0..<10 {
+            let bubble = CAShapeLayer()
+            let rise = CGFloat(index / 2) * 18
+            bubble.bounds = CGRect(x: 0, y: 0, width: 126, height: 50)
+            bubble.position = CGPoint(x: center.x, y: center.y - rise * 0.16)
+            bubble.path = UIBezierPath(
+                roundedRect: bubble.bounds,
+                cornerRadius: 25
+            ).cgPath
+            bubble.fillColor = colors[index % colors.count]
+                .withAlphaComponent(index == 0 ? 0.26 : 0.10).cgColor
+            bubble.strokeColor = colors[index % colors.count]
+                .withAlphaComponent(index == 0 ? 0.90 : 0.50).cgColor
+            bubble.lineWidth = index == 0 ? 1.4 : 1.0
+            bubble.shadowColor = UIColor(hex: 0x47A4FF).cgColor
+            bubble.shadowOpacity = 0.42
+            bubble.shadowRadius = 10
+            bubble.shadowOffset = .zero
+            bubble.opacity = 0
+
+            let angle = CGFloat(index) * .pi * 2 / 10 - .pi / 2
+            let distance = CGFloat(88 + (index % 4) * 32)
+            let destination = CGPoint(
+                x: center.x + cos(angle) * distance,
+                y: center.y + sin(angle) * distance * 0.78 - 22
+            )
+            let move = CABasicAnimation(keyPath: "position")
+            move.fromValue = NSValue(cgPoint: center)
+            move.toValue = NSValue(cgPoint: destination)
+            let scale = CABasicAnimation(keyPath: "transform.scale")
+            scale.fromValue = 0.28
+            scale.toValue = 0.64 + CGFloat(index) * 0.055
+            let fade = CAKeyframeAnimation(keyPath: "opacity")
+            fade.values = [0, 0.94, 0.56, 0]
+            fade.keyTimes = [0, 0.14, 0.56, 1]
+            let group = CAAnimationGroup()
+            group.animations = [move, scale, fade]
+            group.beginTime = CACurrentMediaTime() + Double(index) * 0.055
+            group.duration = 1.42
+            group.fillMode = .both
+            group.isRemovedOnCompletion = false
+            group.timingFunction = CAMediaTimingFunction(
+                name: .easeOut
+            )
+            bubble.add(group, forKey: "echo.bubble.\(index)")
+            addLayer(bubble)
+        }
+        let core = CAShapeLayer()
+        core.bounds = CGRect(x: 0, y: 0, width: 126, height: 50)
+        core.position = center
+        core.path = UIBezierPath(
+            roundedRect: core.bounds,
+            cornerRadius: 25
+        ).cgPath
+        core.fillColor = UIColor(hex: 0x0A84FF).withAlphaComponent(0.78).cgColor
+        core.strokeColor = UIColor.white.withAlphaComponent(0.46).cgColor
+        core.lineWidth = 1.2
+        core.shadowColor = UIColor(hex: 0x42A6FF).cgColor
+        core.shadowOpacity = 0.82
+        core.shadowRadius = 16
+        core.shadowOffset = .zero
+        let coreScale = CAKeyframeAnimation(keyPath: "transform.scale")
+        coreScale.values = [0.24, 1.08, 0.92, 0.98]
+        coreScale.keyTimes = [0, 0.30, 0.58, 1]
+        let coreFade = CAKeyframeAnimation(keyPath: "opacity")
+        coreFade.values = [0, 1, 1, 0]
+        coreFade.keyTimes = [0, 0.14, 0.70, 1]
+        let coreGroup = CAAnimationGroup()
+        coreGroup.animations = [coreScale, coreFade]
+        coreGroup.duration = 1.48
+        coreGroup.fillMode = .both
+        coreGroup.isRemovedOnCompletion = false
+        core.add(coreGroup, forKey: "echo.core")
+        addLayer(core)
+        SystemHaptics.soft()
+    }
+
+    private func playSpotlight(token: UUID) {
+        addVeil(strength: 0.64, duration: 2.25)
+        let beam = CAShapeLayer()
+        beam.frame = bounds
+        let path = UIBezierPath()
+        let top = CGPoint(x: bounds.midX, y: -bounds.height * 0.06)
+        let left = CGPoint(x: bounds.width * 0.10, y: bounds.height * 1.02)
+        let right = CGPoint(x: bounds.width * 0.90, y: bounds.height * 1.02)
+        path.move(to: top)
+        path.addLine(to: right)
+        path.addQuadCurve(
+            to: left,
+            controlPoint: CGPoint(x: bounds.midX, y: bounds.height * 1.08)
+        )
+        path.close()
+        beam.path = path.cgPath
+        beam.fillColor = UIColor(hex: 0xD9F1FF).withAlphaComponent(0.24).cgColor
+        beam.shadowColor = UIColor(hex: 0x8DD4FF).cgColor
+        beam.shadowOpacity = 0.68
+        beam.shadowRadius = 38
+        beam.shadowOffset = .zero
+        beam.opacity = 0
+
+        let sweep = CAKeyframeAnimation(keyPath: "transform.rotation.z")
+        sweep.values = [-0.11, 0.10, -0.045, 0.03]
+        sweep.keyTimes = [0, 0.30, 0.64, 1]
+        let scale = CAKeyframeAnimation(keyPath: "transform.scale")
+        scale.values = [0.70, 1.08, 1.0, 1.04]
+        scale.keyTimes = [0, 0.28, 0.62, 1]
+        let fade = CAKeyframeAnimation(keyPath: "opacity")
+        fade.values = [0, 0.95, 0.78, 0]
+        fade.keyTimes = [0, 0.14, 0.74, 1]
+        let group = CAAnimationGroup()
+        group.animations = [sweep, scale, fade]
+        group.duration = 2.18
+        group.fillMode = .both
+        group.isRemovedOnCompletion = false
+        beam.add(group, forKey: "spotlight.beam")
+        addLayer(beam)
+
+        let emitter = makeEmitter()
+        emitter.emitterShape = .point
+        emitter.emitterMode = .outline
+        emitter.emitterCells = [
+            particleCell(
+                content: StickerParticleArt.glow,
+                color: UIColor(hex: 0xC9EEFF),
+                birthRate: 90,
+                lifetime: 1.55,
+                velocity: 32,
+                velocityRange: 22,
+                emissionLongitude: -.pi / 2,
+                emissionRange: .pi * 1.7,
+                scale: 0.20,
+                scaleRange: 0.12,
+                scaleSpeed: -0.06,
+                alphaSpeed: -0.58,
+                spin: 0.8,
+                spinRange: 2,
+                yAcceleration: -10
+            )
+        ]
+        addEmitter(
+            emitter,
+            x: 0.5,
+            y: 0.58,
+            width: 0,
+            height: 0
+        )
+        schedule(after: 1.35, token: token) {
+            emitter.birthRate = 0
+        }
+        SystemHaptics.light()
+    }
+
+    private func playLasers(token: UUID) {
+        addVeil(strength: 0.54, duration: 2.0)
+        let colors: [UIColor] = [
+            UIColor(hex: 0x52E7FF),
+            UIColor(hex: 0xFF4FC8),
+            UIColor(hex: 0x8C7BFF),
+            UIColor(hex: 0x6DFFB5),
+            UIColor(hex: 0xFFFFFF),
+            UIColor(hex: 0x55A9FF)
+        ]
+        for index in 0..<12 {
+            let side = index.isMultiple(of: 2)
+            let beam = CAShapeLayer()
+            beam.frame = bounds
+            let path = UIBezierPath()
+            let startY = bounds.height * (
+                0.42 + CGFloat(index % 5) * 0.12
+            )
+            let startX = side ? -24 : bounds.width + 24
+            let targetX = bounds.width * (
+                side ? CGFloat(0.58 + (index % 4) * 0.09)
+                    : CGFloat(0.12 + (index % 4) * 0.08)
+            )
+            let targetY = bounds.height * (
+                0.10 + CGFloat((index * 3) % 7) * 0.11
+            )
+            path.move(to: CGPoint(x: startX, y: startY))
+            path.addLine(to: CGPoint(x: targetX, y: targetY))
+            beam.path = path.cgPath
+            beam.fillColor = UIColor.clear.cgColor
+            let color = colors[index % colors.count]
+            beam.strokeColor = color.withAlphaComponent(0.92).cgColor
+            beam.lineWidth = index.isMultiple(of: 3) ? 2.5 : 1.5
+            beam.lineCap = .round
+            beam.shadowColor = color.cgColor
+            beam.shadowOpacity = 1
+            beam.shadowRadius = 16
+            beam.shadowOffset = .zero
+            beam.opacity = 0
+            beam.strokeStart = 0
+            beam.strokeEnd = 0
+
+            let draw = CAKeyframeAnimation(keyPath: "strokeEnd")
+            draw.values = [0, 1, 1, 0.82]
+            draw.keyTimes = [0, 0.26, 0.78, 1]
+            let fade = CAKeyframeAnimation(keyPath: "opacity")
+            fade.values = [0, 1, 0.90, 0]
+            fade.keyTimes = [0, 0.16, 0.72, 1]
+            let rotation = CAKeyframeAnimation(
+                keyPath: "transform.rotation.z"
+            )
+            let direction: CGFloat = side ? 1 : -1
+            rotation.values = [
+                -0.08 * direction,
+                0.07 * direction,
+                -0.04 * direction
+            ]
+            rotation.keyTimes = [0, 0.52, 1]
+            let group = CAAnimationGroup()
+            group.animations = [draw, fade, rotation]
+            group.beginTime = CACurrentMediaTime() + Double(index) * 0.045
+            group.duration = 1.66
+            group.fillMode = .both
+            group.isRemovedOnCompletion = false
+            group.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            beam.add(group, forKey: "lasers.beam.\(index)")
+            addLayer(beam)
+        }
+
+        let flare = makeEmitter()
+        flare.emitterShape = .point
+        flare.emitterMode = .outline
+        flare.emitterCells = [
+            particleCell(
+                content: StickerParticleArt.spark,
+                color: UIColor(hex: 0xAEEBFF),
+                birthRate: 180,
+                lifetime: 0.72,
+                velocity: 98,
+                velocityRange: 72,
+                emissionLongitude: 0,
+                emissionRange: .pi * 2,
+                scale: 0.18,
+                scaleRange: 0.10,
+                scaleSpeed: -0.07,
+                alphaSpeed: -1.36,
+                spin: 2.4,
+                spinRange: 5,
+                yAcceleration: 20
+            )
+        ]
+        addEmitter(flare, x: 0.5, y: 0.48, width: 0, height: 0)
+        schedule(after: 1.05, token: token) {
+            flare.birthRate = 0
+        }
+        let impact = UIImpactFeedbackGenerator(style: .heavy)
+        impact.prepare()
+        impact.impactOccurred(intensity: 0.88)
     }
 
     private func playConfetti(token: UUID) {
