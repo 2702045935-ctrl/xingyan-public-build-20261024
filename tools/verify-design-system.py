@@ -73,16 +73,19 @@ require(
     and "static let standardHeight: CGFloat = 49" in tab
     and "NativeTabBar.standardHeight + L.safeBottom" in main
     and "rootTabBar\n"
-        "                    .padding(.leading, L.safeLeft)\n"
-        "                    .padding(.trailing, L.safeRight)\n"
+        "                    .padding(.leading, rootTabBarLeadingInset)\n"
+        "                    .padding(.trailing, rootTabBarTrailingInset)\n"
         "                    .persistentSystemOverlays(\n"
         "                        tab == 0 ? .hidden : .automatic\n"
         "                    )\n"
         "                    .statusBarHidden(false)\n"
         "                    .zIndex(20)" in main
+    and "static func dockInset(for referenceWidth: CGFloat)" in design
     and ".ignoresSafeArea(edges: [.horizontal, .bottom])" in main
     and "context.scaleBy(" in tab
     and "NativeTabDockGlassSurface" in tab
+    and "static let dockRegularInset: CGFloat = 26" in design
+    and "static let dockWideInset: CGFloat = 30" in design
     and "XDesign.Layout.plusTile" in plus
     and "XDesign.Space.xs" in plus
     and "icon.frame = CGRect(" in plus

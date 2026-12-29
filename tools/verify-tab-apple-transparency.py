@@ -29,7 +29,9 @@ require(
     "struct SolidNativeTabBar: View" in SOLID
     and "let surface: Color" in SOLID
     and "NativeTabDockGlassSurface(surface: surface)" in SOLID
-    and "dockBackground\n                .ignoresSafeArea(edges: .bottom)" in SOLID
+    and "private var dockShape: RoundedRectangle" in SOLID
+    and ".frame(height: Self.standardHeight)\n"
+        "            .clipShape(dockShape)" in SOLID
     and ".fill(.ultraThinMaterial)" in NATIVE
     and "let tintOpacity: Double = scheme == .dark ? 0.28 : 0.08" in NATIVE
     and "surface.opacity(tintOpacity)" in NATIVE
@@ -54,8 +56,9 @@ require(
     "the dock must use one shared system material without a second glass slab",
 )
 require(
-    "C.hairline.opacity(scheme == .dark ? 0.34 : 0.24)" in SOLID,
-    "the translucent dock must retain a restrained separator",
+    "dockShape.stroke(\n"
+    "                    C.hairline.opacity(scheme == .dark ? 0.34 : 0.22)," in SOLID,
+    "the floating dock must retain a restrained capsule edge",
 )
 appearance_block = NATIVE[
     NATIVE.index("private func applyColors"):
@@ -119,8 +122,8 @@ require(
     and ".offset(y: L.safeBottom)" not in DOCK
     and "if rootTabBarVisible {\n"
         "                rootTabBar\n"
-        "                    .padding(.leading, L.safeLeft)\n"
-        "                    .padding(.trailing, L.safeRight)\n"
+        "                    .padding(.leading, rootTabBarLeadingInset)\n"
+        "                    .padding(.trailing, rootTabBarTrailingInset)\n"
         "                    .persistentSystemOverlays(\n"
         "                        tab == 0 ? .hidden : .automatic\n"
         "                    )\n"
@@ -140,16 +143,16 @@ require(
 require(
     "if rootTabBarVisible {\n"
     "                rootTabBar\n"
-    "                    .padding(.leading, L.safeLeft)\n"
-    "                    .padding(.trailing, L.safeRight)\n"
+    "                    .padding(.leading, rootTabBarLeadingInset)\n"
+    "                    .padding(.trailing, rootTabBarTrailingInset)\n"
     "                    .persistentSystemOverlays(\n"
     "                        tab == 0 ? .hidden : .automatic\n"
     "                    )\n"
     "                    .statusBarHidden(false)\n"
     "                    .zIndex(20)\n"
     "            }" in MAIN,
-    "the conversation page must hide the small home-indicator support under "
-    "the dock while keeping the status bar and other tabs unchanged",
+    "every page must use the same adaptive floating side inset while keeping "
+    "the status bar and conversation home-indicator rule unchanged",
 )
 require(
     "python3 tools/verify-tab-apple-transparency.py" in WORKFLOW,

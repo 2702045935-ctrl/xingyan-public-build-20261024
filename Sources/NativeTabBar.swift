@@ -804,7 +804,6 @@ struct SolidNativeTabBar: View {
     var body: some View {
         ZStack(alignment: .top) {
             dockBackground
-                .ignoresSafeArea(edges: .bottom)
 
             HStack(spacing: 0) {
                 ForEach(titles.indices, id: \.self) { index in
@@ -866,8 +865,23 @@ struct SolidNativeTabBar: View {
         .onChange(of: avatarPath) { path in avatarLoader.prepare(path) }
     }
 
+    private var dockShape: RoundedRectangle {
+        RoundedRectangle(
+            cornerRadius: XDesign.Layout.dockCornerRadius,
+            style: .continuous
+        )
+    }
+
     private var dockBackground: some View {
         NativeTabDockGlassSurface(surface: surface)
+            .frame(height: Self.standardHeight)
+            .clipShape(dockShape)
+            .overlay {
+                dockShape.stroke(
+                    C.hairline.opacity(scheme == .dark ? 0.34 : 0.22),
+                    lineWidth: XDesign.Stroke.hairline
+                )
+            }
     }
 
     private func tabButton(_ index: Int, selected: Bool) -> some View {

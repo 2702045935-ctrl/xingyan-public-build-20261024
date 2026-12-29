@@ -17,9 +17,11 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "struct NativeTabDockGlassSurface: View" in DOCK
+    and "private var dockShape: RoundedRectangle" in DOCK
     and "private var dockBackground: some View {\n"
         "        NativeTabDockGlassSurface(surface: surface)\n"
-        "    }" in DOCK
+        "            .frame(height: Self.standardHeight)\n"
+        "            .clipShape(dockShape)" in DOCK
     and ".fill(.ultraThinMaterial)" in DOCK
     and "let tintOpacity: Double = scheme == .dark ? 0.28 : 0.08" in DOCK
     and ".fill(surface.opacity(tintOpacity))" in DOCK,
