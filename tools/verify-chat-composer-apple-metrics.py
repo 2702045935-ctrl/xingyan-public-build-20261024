@@ -46,7 +46,8 @@ require(
 )
 require(
     "struct ComposerFiveBarMicGlyph: View" in GLYPH
-    and "private let heights: [CGFloat] = [8, 13, 18, 14, 9]" in GLYPH
+    and "private let heights: [CGFloat] = [7.5, 12.5, 18.5, 13, 8]" in GLYPH
+    and "private let opacities: [Double] = [0.72, 0.88, 1.0, 0.90, 0.76]" in GLYPH
     and "ForEach(Array(heights.enumerated()), id: \\.offset)" in GLYPH
     and "ComposerFiveBarMicGlyph(color: adaptiveMicInk)" in CHAT
     and "ComposerQSmileGlyph(color: ink)" in CHAT

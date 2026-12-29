@@ -63,15 +63,35 @@ struct ComposerQSmileGlyph: View {
 /// Five native rounded bars for the composer voice control.
 struct ComposerFiveBarMicGlyph: View {
     var color: Color = .primary
-    private let heights: [CGFloat] = [8, 13, 18, 14, 9]
+    private let heights: [CGFloat] = [7.5, 12.5, 18.5, 13, 8]
+    private let widths: [CGFloat] = [2.25, 2.45, 2.75, 2.45, 2.25]
+    private let opacities: [Double] = [0.72, 0.88, 1.0, 0.90, 0.76]
 
     var body: some View {
-        HStack(alignment: .center, spacing: 2.45) {
+        HStack(alignment: .center, spacing: 2.55) {
             ForEach(Array(heights.enumerated()), id: \.offset) {
-                _, height in
+                index, height in
                 Capsule(style: .continuous)
-                    .fill(color)
-                    .frame(width: 2.35, height: height)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                color.opacity(opacities[index]),
+                                color.opacity(opacities[index] * 0.78)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                    .frame(
+                        width: widths[index],
+                        height: height
+                    )
+                    .shadow(
+                        color: color.opacity(
+                            index == 2 ? 0.22 : 0.08
+                        ),
+                        radius: index == 2 ? 1.8 : 0.8
+                    )
             }
         }
         .frame(width: 24, height: 24)
