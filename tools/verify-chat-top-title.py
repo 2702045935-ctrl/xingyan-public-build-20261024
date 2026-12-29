@@ -27,7 +27,7 @@ require(
     'return unreadTotal > 0 ? "\\(chatListBrandTitle)(\\(unreadTotal))" : chatListBrandTitle'
     in CHATS
     and "chatsHeaderH: CGFloat { 44 }" in CHATS
-    and "chatsSearchH: CGFloat { 36 }" in CHATS,
+    and "chatsSearchH: CGFloat { 48 }" in CHATS,
     "the title unread count must stay inline with compact header spacing",
 )
 require(

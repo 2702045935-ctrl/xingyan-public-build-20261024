@@ -129,7 +129,7 @@ require(
     and "base: chatsChromeFill" in CHATS
     and "active: chatTopScrolled > 0" in CHATS
     and "messagesStyle: true" in CHATS
-    and "private var chatsSearchFill: Color {\n        chatsIsDark\n            ? C.chatRowBg\n"
+    and "private var chatsSearchFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x222225)\n"
         "            : Color(uiColor: .secondarySystemGroupedBackground)"
     in CHATS,
     "root tab pages must share the same app canvas without changing the native tab bar",

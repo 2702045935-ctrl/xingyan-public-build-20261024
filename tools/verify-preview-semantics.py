@@ -44,11 +44,11 @@ require(
 )
 require(
     "static var previewFont: UIFont" in ROW
-    and "font(previewFontSize, weight: .regular, textStyle: .body)" in ROW
+    and "font(previewFontSize, weight: .regular, textStyle: .subheadline)" in ROW
     and "previewLabel.font = NativeChatRowMetrics.previewFont" in ROW
-    and "systemTextFont(12, .regular, relativeTo: .footnote)" in CHATS
-    and "static let previewInk = Color.dyn(0x8E8E93, 0x9C9CA1)" in CHATS
-    and "static let conversationPreviewInk = Color.dyn(0x8E8E93, 0x9C9CA1)" in CHATS,
+    and "NativeChatRowMetrics.swiftFont(" in CHATS
+    and "static let previewInk = Color.dyn(0x6D7279, 0xA0A2A8)" in CHATS
+    and "static let conversationPreviewInk = Color.dyn(0x6D7279, 0xA0A2A8)" in CHATS,
     "conversation previews must use the restored Apple-style neutral-gray hierarchy",
 )
 require(

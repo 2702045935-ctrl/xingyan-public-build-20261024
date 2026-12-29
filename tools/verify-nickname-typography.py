@@ -47,18 +47,18 @@ require(
 )
 require(
     "static let titleFontSize: CGFloat = 17" in NATIVE_CHAT
-    and "static let previewFontSize: CGFloat = 14" in NATIVE_CHAT
+    and "static let previewFontSize: CGFloat = 15" in NATIVE_CHAT
     and "static var titleFont: UIFont" in NATIVE_CHAT
-    and "font(titleFontSize, weight: .regular, textStyle: .headline)"
+    and "font(titleFontSize, weight: .medium, textStyle: .headline)"
     in NATIVE_CHAT
     and "font(titleFontSize, weight: .semibold, textStyle: .headline)"
     in NATIVE_CHAT
     and "static var previewFont: UIFont" in NATIVE_CHAT
-    and "font(previewFontSize, weight: .regular, textStyle: .body)"
+    and "font(previewFontSize, weight: .regular, textStyle: .subheadline)"
     in NATIVE_CHAT
     and "static var titleBaseline: CGFloat" in NATIVE_CHAT
     and "static var previewBaseline: CGFloat" in NATIVE_CHAT
-    and "systemTextFont(12, .regular, relativeTo: .footnote)" in CHATS
+    and "NativeChatRowMetrics.swiftFont(" in CHATS
     and ".font(pf(12, .medium))" in CHAT,
     "SwiftUI and native conversation rows must share the title/preview hierarchy",
 )

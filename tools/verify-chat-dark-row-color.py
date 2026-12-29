@@ -38,7 +38,7 @@ require(
     "chats and contacts must share one page canvas source",
 )
 require(
-    "chatsIsDark ? Color(hex: 0x303033)" in CHATS
+    "chatsIsDark\n            ? Color(hex: 0x303033)" in CHATS
     and "? UIColor(hex: 0x303033)" in CHATS,
     "dark conversation rows need a visible native divider",
 )

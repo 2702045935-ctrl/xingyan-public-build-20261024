@@ -40,21 +40,21 @@ require(
     "chatsIsDark ? Color(hex: 0x151517) : chatsTopFill" in CHATS
     and "base: chatsChromeFill" in CHATS
     and "private var chatsHeaderBackdrop: some View" in CHATS
-    and "private var chatsSearchFill: Color {\n        chatsIsDark\n            ? C.chatRowBg\n"
+    and "private var chatsSearchFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x222225)\n"
         "            : Color(uiColor: .secondarySystemGroupedBackground)"
     in CHATS
     and "? UIColor(hex: isDark ? 0x42D98B : 0x1F8F5F)" in CHATS
-    and "isDark ? UIColor(hex: 0x9C9CA1) : .secondaryLabel" in CHATS
-    and "let timeColor = isDark ? UIColor(hex: 0x4D4D50) : .tertiaryLabel" in CHATS,
+    and "ChatListVisual.previewUIColor(isDark)" in CHATS
+    and "let timeColor = ChatListVisual.timeUIColor(isDark)" in CHATS,
     "conversation surfaces must keep the dark lunar hierarchy and the "
-    "restored light preview/time hierarchy",
+    "shared light/dark preview and time hierarchy",
 )
 require(
     "static var titleFont: UIFont" in ROW
-    and "font(titleFontSize, weight: .regular, textStyle: .headline)" in ROW
+    and "font(titleFontSize, weight: .medium, textStyle: .headline)" in ROW
     and "font(titleFontSize, weight: .semibold, textStyle: .headline)" in ROW
     and "textStyle: .headline" in ROW,
-    "conversation title must use the WhatsApp regular/semibold optical "
+    "conversation title must use one medium/semibold optical "
     "rhythm",
 )
 require(
