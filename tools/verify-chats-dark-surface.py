@@ -25,12 +25,12 @@ require(
     and "NativeTopGlassMask(\n                                    active: chatTopScrolled > 0,\n                                    base: chatsChromeFill,\n                                    messagesStyle: true,\n                                    baseFrosted: true\n                                )" in CHATS
     and "chatsHeaderBackdrop\n\n                NativeChatList(" in CHATS
     and "NativeChatList(\n                    items: entries" in CHATS
-    and "secondarySystemBackground" not in CHATS
+    and "Color(uiColor: .secondarySystemBackground)" in CHATS
     and "base: chatsChromeFill" in CHATS
     and ".background(chatsTopFill.ignoresSafeArea(edges: .horizontal))" in CHATS
     and ".background(chatsTopFill.ignoresSafeArea())" in CHATS
     and "private var chatsRowFill: Color" in CHATS
-    and "Color(hex: 0xEEF0F4)" in CHATS
+    and "Color(uiColor: .secondarySystemBackground)" in CHATS
     and "chatsIsDark\n            ? Color(hex: 0x151517)" in CHATS
     and "private var chatsRowFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x151517)\n            : C.chatsRowBg" in CHATS
     and "let rowBg = isDark\n            ? UIColor(hex: 0x151517)\n            : UIColor(C.chatsRowBg)" in CHATS
@@ -69,7 +69,7 @@ require(
 )
 require(
     "chatsIsDark\n            ? Color(hex: 0x242428)" in CHATS
-    and "Color(hex: 0xEEF0F4)" in CHATS
+    and "Color(uiColor: .secondarySystemBackground)" in CHATS
     and "chatsIsDark ? Color(hex: 0x8E8E96) : Color(hex: 0x8B8B91)" in CHATS
     and "chatsIsDark\n            ? Color.white.opacity(0.12)\n            : Color.black.opacity(0.055)" in CHATS
     and "0x121212" not in CHATS

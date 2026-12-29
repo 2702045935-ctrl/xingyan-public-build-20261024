@@ -5,16 +5,16 @@ import UIKit
 enum ChatAppearancePreset: String, Equatable {
     case whatsapp
 
-    var canvas: Color { Color.dyn(0xF7F7F6, 0x151517) }
-    var panel: Color { Color.dyn(0xF0F2F5, 0x1C1C1E) }
+    var canvas: Color { Color.dyn(0xFFFFFF, 0x151517) }
+    var panel: Color { Color.dyn(0xF2F2F7, 0x1C1C1E) }
     var mine: Color { Color.dyn(0x007AFF, 0x0A84FF) }
-    var other: Color { Color.dyn(0xFFFFFF, 0x222222) }
+    var other: Color { Color.dyn(0xE9E9EB, 0x222222) }
     var mineInk: Color { Color.dyn(0xFFFFFF, 0xFFFFFF) }
     var mineSecondaryInk: Color { Color.dyn(0xEAF4FF, 0xEAF4FF) }
-    var otherInk: Color { Color.dyn(0x17191C, 0xEDF1EE) }
-    var otherSecondaryInk: Color { Color.dyn(0x666A71, 0xB0B3B8) }
-    var panelInk: Color { Color.dyn(0x303934, 0xE7ECE8) }
-    var panelSecondaryInk: Color { Color.dyn(0x72767D, 0x9EA7A2) }
+    var otherInk: Color { Color.dyn(0x000000, 0xEDF1EE) }
+    var otherSecondaryInk: Color { Color.dyn(0x8E8E93, 0xB0B3B8) }
+    var panelInk: Color { Color.dyn(0x000000, 0xE7ECE8) }
+    var panelSecondaryInk: Color { Color.dyn(0x8E8E93, 0x9EA7A2) }
     var bubbleBorder: Color { Color.dyn(0x8E9198, 0xA0A3A8) }
     var bubbleSheen: Color { Color.dyn(0x151515, 0x151515) }
 }

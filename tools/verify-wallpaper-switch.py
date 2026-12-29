@@ -77,7 +77,7 @@ require(
 )
 require(
     "case \"solid:white\", \"solid:black\":\n"
-    "        return dark ? Color(hex: 0x151517) : Color(hex: 0xF7F7F6)"
+    "        return dark ? Color(hex: 0x151517) : Color(hex: 0xFFFFFF)"
     in BACKGROUND
     and 'case "solid:black", "solid:white":\n            return currentScheme'
     in BACKGROUND,
@@ -180,7 +180,7 @@ require(
     "the wallpaper pipeline must not retain the retired color-theme catalog",
 )
 require(
-    "var canvas: Color { Color.dyn(0xF7F7F6, 0x151517) }" in THEME
+    "var canvas: Color { Color.dyn(0xFFFFFF, 0x151517) }" in THEME
     and "case whatsapp" in THEME
     and "ChatThemeBackdrop(preset: preset ?? .whatsapp)" in SCENE
     and "private func whatsappScene(size: CGSize) -> some View" in SCENE
@@ -190,10 +190,10 @@ require(
     "canvas instead of a flat fallback",
 )
 require(
-    "Color(hex: 0xF7F7F6)" in SCENE
+    "Color(hex: 0xFFFFFF)" in SCENE
     and "Color(hex: 0x151517)" in SCENE
     and "Rectangle()\n"
-        "            .fill(dark ? Color(hex: 0x151517) : Color(hex: 0xF7F7F6))"
+        "            .fill(dark ? Color(hex: 0x151517) : Color(hex: 0xFFFFFF))"
     in SCENE
     and "Color(hex: 0x25D366).opacity(dark ? 0.040 : 0.044)" not in SCENE
     and "ChatPaperFiber" not in SCENE

@@ -91,7 +91,7 @@ require(
     "secondary actions in a native context menu",
 )
 require(
-    "? Color.white.opacity(0.88)\n            : Color(hex: 0x343A3E)" in CHAT
+    "? Color.white.opacity(0.88)\n            : Color(uiColor: .secondaryLabel)" in CHAT
     and "NativeMediaGlassSurface(" in CHAT
     and "struct ChatEmojiPanelMaterial" in PANELS
     and "NativeUltraThinFrostedSurface(" in PANELS

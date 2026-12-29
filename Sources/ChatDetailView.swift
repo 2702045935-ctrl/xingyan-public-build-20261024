@@ -113,13 +113,13 @@ enum ChatTheme {
     static var ink: Color {
         usesClearGlass
             ? Color(hex: 0x0A0B0C)
-            : Color.dyn(0x17191C, 0xEDF1EE)
+            : Color.dyn(0x000000, 0xEDF1EE)
     }
     static var mineInk: Color { preset.mineInk }
     static var secondary: Color {
         usesClearGlass
             ? Color(hex: 0x111315).opacity(0.68)
-            : Color.dyn(0x62666D, 0xAEAEB2)
+            : Color.dyn(0x8E8E93, 0xAEAEB2)
     }
     static let groupSenderNameOnLight = Color.dyn(0x17191C, 0x171A18)
     static let groupSenderNameOnDark = Color.dyn(0xEDF1EE, 0xEDF1EE)
@@ -3430,7 +3430,7 @@ struct ChatDetailView: View {
     private var adaptiveSystemInk: Color {
         senderNameUsesLightInk
             ? Color.white.opacity(0.94)
-            : Color(hex: 0x262A30)
+            : Color(uiColor: .label)
     }
 
     private var composerUsesLightInk: Bool {
@@ -3470,7 +3470,7 @@ struct ChatDetailView: View {
     private var adaptiveSystemSecondaryInk: Color {
         senderNameUsesLightInk
             ? Color.white.opacity(0.76)
-            : Color(hex: 0x60666D)
+            : Color(uiColor: .secondaryLabel)
     }
 
     private var adaptiveSystemSurface: Color {
@@ -3500,11 +3500,13 @@ struct ChatDetailView: View {
     private var composerUtilityInk: Color {
         composerUsesLightInk
             ? Color.white.opacity(0.88)
-            : Color(hex: 0x343A3E)
+            : Color(uiColor: .secondaryLabel)
     }
 
     private var composerPlaceholderInk: Color {
-        composerUtilityInk.opacity(composerUsesLightInk ? 0.58 : 0.56)
+        composerUsesLightInk
+            ? composerUtilityInk.opacity(0.58)
+            : Color(uiColor: .secondaryLabel)
     }
 
     private var adaptiveComposerSurface: Color {
@@ -3514,7 +3516,7 @@ struct ChatDetailView: View {
     }
 
     private var composerTextInk: Color {
-        composerUsesLightInk ? .white : Color(hex: 0x111B21)
+        composerUsesLightInk ? .white : Color(uiColor: .label)
     }
 
     private var composerCaretColor: UIColor {
