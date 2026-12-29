@@ -13,12 +13,11 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "Text(displayedChatHeaderTitle)" in CHATS
-    and "systemTextFont(\n"
-        "                            30,\n"
-        "                            .bold,\n"
-        "                            relativeTo: .largeTitle\n"
-        "                        )" in CHATS
-    and ".tracking(-0.34)" in CHATS
+    and "systemTextFont(" in CHATS
+    and "34," in CHATS
+    and ".bold," in CHATS
+    and "relativeTo: .largeTitle" in CHATS
+    and ".tracking(-0.4)" in CHATS
     and ".foregroundStyle(C.label)" in CHATS,
     "connection states must reuse the latest Apple large navigation title",
 )

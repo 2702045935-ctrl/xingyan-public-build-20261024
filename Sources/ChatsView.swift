@@ -1081,21 +1081,16 @@ struct ChatRow: View, Equatable {
                 GroupAvatarMosaic(chatId: chat.id,
                                   memberIds: chat.memberIds ?? [],
                                   size: ChatListVisual.avatarSize,
-                                  radius: ChatListVisual.avatarSize / 2)
+                                  radius: ChatListVisual.avatarSize / 2,
+                                  sphereIntensity: 0)
             } else {
                 Avatar(path: displayAvatar,
                        size: ChatListVisual.avatarSize,
                        radius: ChatListVisual.avatarSize / 2,
+                       circle: true,
                        group: chat.type == "group" || (chat.memberCount ?? 0) > 2,
                        fallbackName: displayTitle,
                        level: chat.qqLevel ?? 0)
-                    .overlay {
-                        AvatarSphereFinish(
-                            shape: AnyShape(Circle()),
-                            intensity: 1
-                        )
-                        .allowsHitTesting(false)
-                    }
             }
             }
 
@@ -1210,6 +1205,7 @@ private struct NativeChatEntry: Identifiable, Equatable {
         case top
         case search
         case pinned
+        case serviceHeader
         case official
         case pay
         case weather
@@ -1904,17 +1900,7 @@ struct ChatsView: View {
     }
 
     private var displayedChatHeaderTitle: String {
-        if let headerFlashState {
-            return headerFlashState.title
-        }
-        switch chatHeaderState {
-        case .connecting: return Tr("正在连接")
-        case .collecting: return Tr("收取中")
-        case .refreshing: return Tr("正在刷新")
-        case .updating: return Tr("正在同步")
-        case .offline: return Tr("未连接")
-        case .live, .updated: return navTitle
-        }
+        return navTitle
     }
 
     private var unreadTotal: Int { app.unreadForIcon }
@@ -2017,172 +2003,110 @@ struct ChatsView: View {
         chatsIsDark ? Color.white : ChatListVisual.iconInk
     }
 
+    private var chatComposeMenuItems: [NativeNavMenuAction] {
+        [
+            NativeNavMenuAction(
+                id: "filter",
+                title: Tr("筛选会话"),
+                symbol: "line.3.horizontal.decrease.circle"
+            ) {
+                showChatFilterSheet = true
+            },
+            NativeNavMenuAction(
+                id: "new-group",
+                title: Tr("发起群聊"),
+                symbol: "person.2.fill"
+            ) {
+                presentGroupCreate()
+            },
+            NativeNavMenuAction(
+                id: "face-group",
+                title: Tr("面对面建群"),
+                symbol: "person.3.sequence.fill"
+            ) {
+                path.append("faceGroup")
+            },
+            NativeNavMenuAction(
+                id: "add-friend",
+                title: Tr("添加朋友"),
+                symbol: "person.badge.plus"
+            ) {
+                path.append("addFriend")
+            },
+            NativeNavMenuAction(
+                id: "scan",
+                title: Tr("扫一扫"),
+                symbol: "qrcode.viewfinder"
+            ) {
+                showScan = true
+            },
+            NativeNavMenuAction(
+                id: "pay-code",
+                title: Tr("收付款"),
+                symbol: "creditcard.fill"
+            ) {
+                showPayCode = true
+            },
+            NativeNavMenuAction(
+                id: "switch-account",
+                title: Tr("切换账号"),
+                symbol: "person.crop.circle"
+            ) {
+                NotificationCenter.default.post(
+                    name: .chrisOpenAccountSidebar,
+                    object: nil
+                )
+            }
+        ]
+    }
+
     private var chatTopHeader: some View {
-        HStack(spacing: 8) {
-            Button {
-                chatHeaderAction()
-            } label: {
-                HStack(spacing: 6) {
-                    if chatHeaderState.isWorking {
-                        ChatConnectionOrbit(
-                            tint: chatHeaderTint,
-                            duration: chatHeaderState.orbitDuration
-                        )
-                            .frame(width: 12, height: 12)
-                            .transition(.opacity.combined(
-                                with: .scale(scale: 0.82)
-                            ))
-                    }
+        ZStack {
+            Text(displayedChatHeaderTitle)
+                .font(systemTextFont(17, .semibold, relativeTo: .headline))
+                .tracking(-0.01)
+                .foregroundStyle(C.label)
+                .lineLimit(1)
+                .opacity(chatTopScrolled > 0 ? 1 : 0)
+                .offset(y: chatTopScrolled > 0 ? 0 : 3)
+                .animation(.easeOut(duration: 0.16), value: chatTopScrolled > 0)
+                .accessibilityHidden(true)
+
+            HStack(spacing: 8) {
+                Button {
+                    chatHeaderAction()
+                } label: {
                     Text(displayedChatHeaderTitle)
                         .font(systemTextFont(
-                            30,
+                            34,
                             .bold,
                             relativeTo: .largeTitle
                         ))
-                        .tracking(-0.34)
+                        .tracking(-0.4)
                         .foregroundStyle(C.label)
                         .lineLimit(1)
                         .minimumScaleFactor(0.72)
-                        .contentTransition(.opacity)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .scaleEffect(
-                    chatTopScrolled > 0 ? 0.84 : 1,
-                    anchor: .leading
-                )
-                .opacity(chatTopScrolled > 0 ? 0.94 : 1)
-                .offset(y: chatTopScrolled > 0 ? -2 : 0)
-                .animation(
-                    .interactiveSpring(
-                        response: 0.34,
-                        dampingFraction: 0.88,
-                        blendDuration: 0.06
-                    ),
-                    value: chatTopScrolled > 0
-                )
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(XDesignPressStyle())
-            .animation(.easeInOut(duration: 0.18),
-                       value: displayedChatHeaderTitle)
-            .accessibilityLabel(displayedChatHeaderTitle)
-            .accessibilityValue(
-                headerFlashState?.detail ?? chatHeaderState.detail
-            )
-            .accessibilityHint(Tr("轻点刷新"))
-
-            HStack(spacing: 8) {
-                if UIConfig.num("navEyesVisible", 0) > 0, eyes.navEyesOn {
-                    Button {
-                        if let bot = app.chats.first(where: { $0.botRank == 0 }) {
-                            botChat = bot
-                        } else {
-                            Task {
-                                await app.loadChats()
-                                if let b = app.chats.first(where: { $0.botRank == 0 }) {
-                                    botChat = b
-                                }
-                            }
-                        }
-                    } label: {
-                        JarvisEyesAvatar(size: 26, tint: eyesTint)
-                            .frame(width: 34, height: 34)
-                    }
-                    .buttonStyle(ChatChromeIconPressStyle())
-                }
-
-                Button {
-                    UISelectionFeedbackGenerator().selectionChanged()
-                    showSearch = true
-                } label: {
-                    Image(systemName: "magnifyingglass")
-                        .font(.system(size: 17.5, weight: .medium))
-                        .foregroundStyle(chatTopControlInk.opacity(
-                            chatsIsDark ? 1 : 0.82
-                        ))
-                        .frame(width: 44, height: 44)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .opacity(chatTopScrolled > 0 ? 0 : 1)
+                        .offset(y: chatTopScrolled > 0 ? -4 : 0)
+                        .animation(
+                            .easeOut(duration: 0.16),
+                            value: chatTopScrolled > 0
+                        )
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(ChatChromeIconPressStyle())
-                .background {
-                    NativeUltraThinFrostedSurface(
-                        shape: AnyShape(Circle()),
-                        showsEdge: true
-                    )
-                }
-                .clipShape(Circle())
-                .opacity(chatTopScrolled > 0 ? 1 : 0)
-                .scaleEffect(chatTopScrolled > 0 ? 1 : 0.82)
-                .offset(x: chatTopScrolled > 0 ? 0 : 8)
-                .allowsHitTesting(chatTopScrolled > 0)
-                .animation(
-                    .interactiveSpring(
-                        response: 0.30,
-                        dampingFraction: 0.78,
-                        blendDuration: 0.04
-                    ),
-                    value: chatTopScrolled > 0
+                .buttonStyle(XDesignPressStyle())
+                .accessibilityLabel(displayedChatHeaderTitle)
+                .accessibilityValue(
+                    headerFlashState?.detail ?? chatHeaderState.detail
                 )
-                .accessibilityLabel(Tr("搜索"))
+                .accessibilityHint(Tr("轻点刷新"))
 
                 NativeNavMenuButton(
                     title: Tr("更多"),
                     symbol: "square.and.pencil",
                     tint: UIColor(chatTopControlInk),
-                    items: [
-                        NativeNavMenuAction(
-                            id: "filter",
-                            title: Tr("筛选会话"),
-                            symbol: "line.3.horizontal.decrease.circle"
-                        ) {
-                            showChatFilterSheet = true
-                        },
-                        NativeNavMenuAction(
-                            id: "new-group",
-                            title: Tr("发起群聊"),
-                            symbol: "person.2.fill"
-                        ) {
-                            presentGroupCreate()
-                        },
-                        NativeNavMenuAction(
-                            id: "face-group",
-                            title: Tr("面对面建群"),
-                            symbol: "person.3.sequence.fill"
-                        ) {
-                            path.append("faceGroup")
-                        },
-                        NativeNavMenuAction(
-                            id: "add-friend",
-                            title: Tr("添加朋友"),
-                            symbol: "person.badge.plus"
-                        ) {
-                            path.append("addFriend")
-                        },
-                        NativeNavMenuAction(
-                            id: "scan",
-                            title: Tr("扫一扫"),
-                            symbol: "qrcode.viewfinder"
-                        ) {
-                            showScan = true
-                        },
-                        NativeNavMenuAction(
-                            id: "pay-code",
-                            title: Tr("收付款"),
-                            symbol: "creditcard.fill"
-                        ) {
-                            showPayCode = true
-                        },
-                        NativeNavMenuAction(
-                            id: "switch-account",
-                            title: Tr("切换账号"),
-                            symbol: "person.crop.circle"
-                        ) {
-                            NotificationCenter.default.post(
-                                name: .chrisOpenAccountSidebar,
-                                object: nil
-                            )
-                        }
-                    ],
+                    items: chatComposeMenuItems,
                     showsGlassBackground: false
                 )
                 .frame(width: 44, height: 44)
@@ -2193,30 +2117,6 @@ struct ChatsView: View {
                     )
                 }
                 .clipShape(Circle())
-
-                Button {
-                    UISelectionFeedbackGenerator().selectionChanged()
-                    NotificationCenter.default.post(
-                        name: .chrisOpenAccountSidebar,
-                        object: nil
-                    )
-                } label: {
-                    Avatar(
-                        path: app.me?.avatarPath ?? "",
-                        size: 36,
-                        radius: 18
-                    )
-                    .frame(width: 44, height: 44)
-                    .background {
-                        NativeUltraThinFrostedSurface(
-                            shape: AnyShape(Circle()),
-                            showsEdge: true
-                        )
-                    }
-                    .clipShape(Circle())
-                }
-                .buttonStyle(ChatChromeIconPressStyle())
-                .accessibilityLabel(Tr("打开账户侧边栏"))
             }
         }
         .padding(.horizontal, 16)
@@ -3252,31 +3152,6 @@ struct ChatsView: View {
             ))
         }
 
-        for key in sortedOfficialRowKeys {
-            switch key {
-            case "digest":
-                entries.append(NativeChatEntry(
-                    id: "digest",
-                    kind: .official,
-                    signature: "\(appearance)-digest-\(officialAccounts.digestAccounts.count)-\(officialAccounts.digestUnread)-\(officialAccounts.digestActivityAt ?? "")"
-                ))
-            case "pay":
-                entries.append(NativeChatEntry(
-                    id: "pay",
-                    kind: .pay,
-                    signature: "\(appearance)-\(payOfficialRowName)-\(payOfficialPreviewSignature)-\(payOfficialRowAvatar)-\(payOfficialConversationTime)-\(app.me?.ops == true)"
-                ))
-            case "weather":
-                entries.append(NativeChatEntry(
-                    id: "weather",
-                    kind: .weather,
-                    signature: "\(appearance)-\(weatherRowName)-\(weatherRowSubtitle)-\(weatherRowAvatar)-\(officialRowTime("weather"))-\(app.me?.ops == true)"
-                ))
-            default:
-                break
-            }
-        }
-
         if chatEntries.isEmpty {
             entries.append(NativeChatEntry(
                 id: "empty",
@@ -3285,6 +3160,38 @@ struct ChatsView: View {
             ))
         } else {
             entries.append(contentsOf: regularEntries)
+        }
+
+        if !sortedOfficialRowKeys.isEmpty {
+            entries.append(NativeChatEntry(
+                id: "serviceHeader",
+                kind: .serviceHeader,
+                signature: "\(appearance)-services"
+            ))
+            for key in sortedOfficialRowKeys {
+                switch key {
+                case "digest":
+                    entries.append(NativeChatEntry(
+                        id: "digest",
+                        kind: .official,
+                        signature: "\(appearance)-digest-\(officialAccounts.digestAccounts.count)-\(officialAccounts.digestUnread)-\(officialAccounts.digestActivityAt ?? "")"
+                    ))
+                case "pay":
+                    entries.append(NativeChatEntry(
+                        id: "pay",
+                        kind: .pay,
+                        signature: "\(appearance)-\(payOfficialRowName)-\(payOfficialPreviewSignature)-\(payOfficialRowAvatar)-\(payOfficialConversationTime)-\(app.me?.ops == true)"
+                    ))
+                case "weather":
+                    entries.append(NativeChatEntry(
+                        id: "weather",
+                        kind: .weather,
+                        signature: "\(appearance)-\(weatherRowName)-\(weatherRowSubtitle)-\(weatherRowAvatar)-\(officialRowTime("weather"))-\(app.me?.ops == true)"
+                    ))
+                default:
+                    break
+                }
+            }
         }
 
         entries.append(NativeChatEntry(
@@ -3380,6 +3287,8 @@ struct ChatsView: View {
             chatsSearchBar
         case .pinned:
             pinnedConversationStrip(entry.chats)
+        case .serviceHeader:
+            serviceConversationHeader
         case .official:
             digestConversationRow
         case .pay:
@@ -3413,6 +3322,8 @@ struct ChatsView: View {
             return chatsSearchH
         case .pinned:
             return pinnedStripHeight
+        case .serviceHeader:
+            return 38
         case .official, .weather, .chat:
             return ChatListVisual.rowHeight
         case .pay:
@@ -3460,16 +3371,16 @@ struct ChatsView: View {
                 memberIds: Array((chat.memberIds ?? []).prefix(
                     GroupMosaicGeometry.previewMemberLimit
                 )),
-                size: 54,
-                radius: 27,
+                size: 58,
+                radius: 29,
                 sphereIntensity: 0
             )
             .environmentObject(app)
         } else {
             Avatar(
                 path: displayAvatar,
-                size: 54,
-                radius: 27,
+                size: 58,
+                radius: 29,
                 circle: true,
                 group: isGroup,
                 fallbackIcon: isGroup ? "person.3.fill" : "person.fill",
@@ -3491,6 +3402,27 @@ struct ChatsView: View {
         .frame(maxWidth: .infinity)
         .frame(height: pinnedStripHeight)
         .background(chatsRowFill)
+    }
+
+    private var serviceConversationHeader: some View {
+        HStack(spacing: 0) {
+            Text(Tr("服务"))
+                .font(systemTextFont(
+                    13,
+                    .semibold,
+                    relativeTo: .footnote
+                ))
+                .tracking(-0.01)
+                .foregroundStyle(ChatListVisual.previewInk)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
+        .frame(maxWidth: chatsContentMaxWidth)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(height: 38, alignment: .bottom)
+        .background(chatsRowFill)
+        .accessibilityAddTraits(.isHeader)
     }
 
     private func pinnedConversationButton(_ chat: Chat) -> some View {
@@ -3525,9 +3457,9 @@ struct ChatsView: View {
                 .foregroundStyle(ChatListVisual.previewInk)
                 .lineLimit(1)
                 .minimumScaleFactor(0.76)
-                .frame(width: 82)
+                .frame(width: 86)
         }
-        .frame(width: 82)
+        .frame(width: 86)
         .padding(.vertical, 4)
         .contentShape(Rectangle())
     }
@@ -3538,10 +3470,10 @@ struct ChatsView: View {
     ) -> some View {
         ZStack(alignment: .topTrailing) {
             pinnedConversationAvatar(chat, title: title)
-                .frame(width: 54, height: 54)
+                .frame(width: 58, height: 58)
             pinnedConversationUnreadDot(chat)
         }
-        .frame(width: 54, height: 54)
+        .frame(width: 58, height: 58)
     }
 
     @ViewBuilder

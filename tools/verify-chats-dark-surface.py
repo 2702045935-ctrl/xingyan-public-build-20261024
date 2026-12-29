@@ -155,9 +155,10 @@ require(
 require(
     "private var chatTopControlInk: Color" in CHATS
     and "chatsIsDark ? Color.white : ChatListVisual.iconInk" in CHATS
-    and ".foregroundStyle(chatTopControlInk.opacity(" in CHATS
+    and "NativeNavMenuButton(" in CHATS
+    and 'symbol: "square.and.pencil"' in CHATS
     and "tint: UIColor(chatTopControlInk)" in CHATS,
-    "dark conversation search and menu controls must use highlight white",
+    "dark conversation compose control must use highlight white",
 )
 require(
     "static let avatarSize: CGFloat = 50" in CHATS

@@ -89,10 +89,12 @@ require(
 require(
     "AccountSidebarOverlay(" in MAIN
     and ".onReceive(NotificationCenter.default.publisher(for: .chrisOpenAccountSidebar))" in MAIN
-    and "NotificationCenter.default.post(\n                        name: .chrisOpenAccountSidebar" in CHATS
+    and 'id: "switch-account"' in CHATS
+    and "name: .chrisOpenAccountSidebar" in CHATS
     and "showAccounts = true" not in CHATS
     and ".sheet(isPresented: $showAccounts)" not in CHATS,
-    "the avatar must open the global non-full-screen account drawer",
+    "account switching must stay in the iOS 27 compose menu and open the "
+    "global non-full-screen account drawer",
 )
 require(
     "isOpen ? dragTranslation : -width - 24" in SIDEBAR

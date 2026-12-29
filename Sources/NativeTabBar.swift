@@ -4,7 +4,7 @@ import QuartzCore
 
 private enum NativeTabBarVisual {
     static var normalInk: Color { Color.dyn(0x74787F, 0x8E8E93) }
-    static var selectedInk: Color { AppSemanticColor.highlight }
+    static var selectedInk: Color { Color.dyn(0x0A84FF, 0x0A84FF) }
     static let badge = UIColor.systemRed
 }
 
@@ -1004,24 +1004,11 @@ struct SolidNativeTabBar: View {
 
     private func standardTabLabel(_ index: Int,
                                   selected: Bool) -> some View {
-        VStack(spacing: 2) {
-            ZStack(alignment: .topTrailing) {
-                tabGlyph(index, selected: selected)
-
-                badgeView(index)
-            }
-            .frame(width: L.tabIcon + 16, height: L.tabIcon + 2)
-
-            Text(titles[index])
-                .font(.system(size: L.tabLabel,
-                              weight: selected ? .medium : .regular))
-                .foregroundStyle(selected
-                                 ? NativeTabBarVisual.selectedInk
-                                 : NativeTabBarVisual.normalInk)
-                .lineLimit(1)
-                .minimumScaleFactor(0.82)
-                .frame(height: max(12, L.tabLabel + 2))
+        ZStack(alignment: .topTrailing) {
+            tabGlyph(index, selected: selected)
+            badgeView(index)
         }
+        .frame(width: L.tabIcon + 16, height: L.tabIcon + 2)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(Rectangle())
     }
@@ -1082,9 +1069,8 @@ struct SolidNativeTabBar: View {
 /// App Store-style Liquid Glass background and system selection treatment;
 /// earlier systems are routed to SolidNativeTabBar by MainTab.
 struct NativeTabBar: UIViewRepresentable {
-    /// UIKit owns the floating Liquid Glass capsule. Its 49pt tab content
-    /// plus the system glass padding gives the 62pt visual dock height.
-    static let standardHeight: CGFloat = 49
+    /// The iOS 27 iMessage dock is one 62pt icon-only Liquid Glass capsule.
+    static let standardHeight: CGFloat = XDesign.Layout.dockVisualHeight
 
     @Binding var selection: Int
     @Environment(\.colorScheme) private var scheme
@@ -1109,25 +1095,31 @@ struct NativeTabBar: UIViewRepresentable {
         let bar = CompactDotTabBar()
         bar.delegate = context.coordinator
         bar.itemPositioning = .fill
+        let titles = [C.tabText0, C.tabText1, C.tabTextVideo, C.tabText2, C.tabText3]
         bar.items = [
-            UITabBarItem(title: C.tabText0,
+            UITabBarItem(title: nil,
                          image: UIImage(systemName: "message")?
                             .withRenderingMode(.alwaysTemplate),
                          selectedImage: UIImage(systemName: "message.fill")?
                             .withRenderingMode(.alwaysTemplate)),
-            UITabBarItem(title: C.tabText1,
+            UITabBarItem(title: nil,
                          image: NativeTabGlyph.image(index: 1, selected: false),
                          selectedImage: NativeTabGlyph.image(index: 1, selected: true)),
-            UITabBarItem(title: C.tabTextVideo,
+            UITabBarItem(title: nil,
                          image: NativeTabGlyph.image(index: 2, selected: false),
                          selectedImage: NativeTabGlyph.image(index: 2, selected: true)),
-            UITabBarItem(title: C.tabText2,
+            UITabBarItem(title: nil,
                          image: NativeTabGlyph.image(index: 3, selected: false),
                          selectedImage: NativeTabGlyph.image(index: 3, selected: true)),
-            UITabBarItem(title: C.tabText3,
+            UITabBarItem(title: nil,
                          image: NativeTabGlyph.image(index: 4, selected: false),
                          selectedImage: NativeTabGlyph.image(index: 4, selected: true))
         ]
+        if let items = bar.items, items.count == titles.count {
+            for index in titles.indices {
+                items[index].accessibilityLabel = titles[index]
+            }
+        }
         bar.onSwipeSelect = { [weak coordinator = context.coordinator] index in
             coordinator?.selectFromDock(index)
         }
@@ -1157,10 +1149,20 @@ struct NativeTabBar: UIViewRepresentable {
         applyColors(bar)
         let titles = [C.tabText0, C.tabText1, C.tabTextVideo, C.tabText2, C.tabText3]
         if let items = bar.items, items.count == titles.count {
-            for index in titles.indices where items[index].title != titles[index] {
-                items[index].title = titles[index]
+            var changed = false
+            for index in titles.indices {
+                if items[index].title != nil {
+                    items[index].title = nil
+                    changed = true
+                }
+                if items[index].accessibilityLabel != titles[index] {
+                    items[index].accessibilityLabel = titles[index]
+                    changed = true
+                }
             }
-            bar.setNeedsLayout()
+            if changed {
+                bar.setNeedsLayout()
+            }
         }
         if let item = bar.items?[safe: selection], bar.selectedItem !== item {
             bar.selectedItem = item

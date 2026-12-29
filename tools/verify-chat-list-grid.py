@@ -46,7 +46,7 @@ require(
     and "let numericWidth = ceil(12 + CGFloat(digits) * 5.5)" in NATIVE
     and "UnreadBadgeText.value(configuration.unread)" not in NATIVE
     and 'unreadLabel.text = "●"' not in NATIVE
-    and "tileContainer.layer.borderWidth = 0.5" in NATIVE
+    and "tileContainer.layer.borderWidth = 0" in NATIVE
     and "onlineDot.backgroundColor = .systemGreen" in NATIVE
     and "moodLabel.backgroundColor = .clear" in NATIVE
     and "unreadLabel.backgroundColor = .clear" in NATIVE
@@ -91,10 +91,11 @@ require(
     and "previewLabel.font = NativeChatRowMetrics.previewFont" in NATIVE
     and "static let titleFontSize: CGFloat = 17" in NATIVE
     and "static let previewFontSize: CGFloat = 15" in NATIVE
+    and "static let timeFontSize: CGFloat = 13" in NATIVE
     and "static let titlePreviewSpacing: CGFloat = 4" in NATIVE
     and "configuration.showsOfficialMark\n                ? .semibold\n                : .medium"
     not in NATIVE
-    and "weight: .medium,\n            textStyle: .footnote" in NATIVE
+    and "weight: .regular,\n            textStyle: .footnote" in NATIVE
     and "static func baselineConstants(" in NATIVE
     and "let top = max(0, (rowHeight - stackHeight) * 0.5)" in NATIVE
     and "titleBaselineConstraint?.constant = baselines.title" in NATIVE

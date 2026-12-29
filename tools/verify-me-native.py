@@ -18,8 +18,14 @@ ROW_ICON = ME.split("private func nativeSettingsIconRow(", 1)[1].split(
 
 
 require(
-    "List {" in ME and ".listStyle(.insetGrouped)" in ME,
-    "me page must use the native grouped list",
+    "ScrollView(.vertical, showsIndicators: false)" in ME
+    and ".toolbar(.hidden, for: .navigationBar)" in ME
+    and "private var mePageHeader" in ME
+    and "private func meHeaderGlassButton" in ME
+    and "NativeUltraThinFrostedSurface(" in ME
+    and 'Text(Tr("我的"))' in ME
+    and "systemTextFont(34, .bold, relativeTo: .largeTitle)" in ME,
+    "the iOS 27 Me page must use the iMessage large-title and glass chrome",
 )
 for forbidden in [
     ".listRowBackground(C.meCardBg)",
@@ -29,28 +35,31 @@ for forbidden in [
 ]:
     require(forbidden not in ME, "custom appearance override remains: " + forbidden)
 require(
-    ".navigationBarTitleDisplayMode(.large)" in ME
-    and "Section {" in ME
-    and ".nicknameStyle(.identity)" in ME,
-    "native navigation, section and typography hierarchy are required",
+    "private var meProfileCard" in ME
+    and "private func meGroupCard" in ME
+    and "private func meGroupRow" in ME
+    and "private var meManageCard" in ME
+    and "HairLine(inset: 54)" in ME
+    and "private var meChevron" in ME,
+    "the Me page must use the iMessage account card and grouped-card hierarchy",
 )
 require(
     "path.append(\"profile\")" in ME
-    and "size: 78" in ME
-    and "radius: 39" in ME
-    and ".nicknameStyle(.profileHero)" in ME
-    and ".frame(maxWidth: .infinity, alignment: .center)" in ME
-    and ".multilineTextAlignment(.center)" in ME
-    and 'Text("XINGYAN ID")' in ME
-    and "Text(app.me?.username ?? \"-\")" in ME,
-    "the profile identity block must keep the centered native identity hierarchy",
+    and "size: 64" in ME
+    and "radius: 32" in ME
+    and "relativeTo: .title3" in ME
+    and 'Text("XINGYAN ID · " + username)' in ME
+    and "RoundedRectangle(cornerRadius: 22, style: .continuous)" in ME
+    and "C.meCardBg" in ME,
+    "the account identity card must use the iOS 27 horizontal Apple account "
+    "hierarchy",
 )
 require(
-    "private var currentMeRows: some View {\n        Button {\n            path.append(\"profile\")" in ME
-    and ".listRowInsets(EdgeInsets())" in ME
-    and ".listRowSeparator(.hidden)" in ME
+    "private var currentMeRows: some View" in ME
+    and "meProfileCard" in ME
+    and "meGroupCard(grouped[gi])" in ME
     and "RoundedRectangle(cornerRadius: 24, style: .continuous)" not in ME,
-    "the profile identity block must sit directly on the page like December 1",
+    "the profile card and sections must render as one iMessage-style page",
 )
 require(
     "@State private var items: [DiscoverItem] = DiscoverItem.builtinMe" in ME

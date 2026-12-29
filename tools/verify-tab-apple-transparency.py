@@ -111,11 +111,11 @@ require(
     and "static let dockCornerRadius: CGFloat = 31" in (
         ROOT / "Sources" / "XDesign.swift"
     ).read_text(encoding="utf-8")
-    and NATIVE.count("static let standardHeight: CGFloat = 49") == 1
+    and NATIVE.count("static let standardHeight: CGFloat = XDesign.Layout.dockVisualHeight") == 2
     and 'static var tabH: CGFloat { o("tabH", 49) }' in CORE
     and ".frame(height: SolidNativeTabBar.standardHeight + L.safeBottom)" in DOCK,
-    "the iOS 27 floating dock must use a 49pt content rail inside the "
-    "62pt visual capsule with 31pt continuous corners",
+    "both iOS 27 dock implementations must use the shared 62pt iMessage "
+    "capsule with 31pt continuous corners",
 )
 require(
     ".frame(height: SolidNativeTabBar.standardHeight + L.safeBottom)" in DOCK

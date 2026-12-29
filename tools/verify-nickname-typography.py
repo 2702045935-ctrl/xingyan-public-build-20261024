@@ -66,19 +66,19 @@ require(
     ".nicknameStyle(.contact)" in CONTACTS
     and ".nicknameStyle(.profile)" in CONTACTS
     and ".nicknameStyle(.identity)" in SIDEBAR
-    and ".nicknameStyle(.profileHero)" in ME,
-    "contact rows, identity cards, profile heroes and the sidebar must not drift",
+    and "private var meProfileCard" in ME
+    and "relativeTo: .title3" in ME,
+    "contact rows, identity cards, account cards and the sidebar must not drift",
 )
 require(
     "path.append(\"profile\")" in ME
-    and "size: 78" in ME
-    and "radius: 39" in ME
-    and "@ViewBuilder\n    private var currentMeRows" in ME
-    and "Button {\n            path.append(\"profile\")" in ME
-    and 'Text("XINGYAN ID")' in ME
-    and ".nicknameStyle(.profileHero)" in ME
-    and ".tracking(0.35)" in ME,
-    "my-profile hero must use the centered Apple identity and summary hierarchy",
+    and "size: 64" in ME
+    and "radius: 32" in ME
+    and "private var meProfileCard" in ME
+    and "private var mePageHeader" in ME
+    and 'Text("XINGYAN ID · " + username)' in ME
+    and ".tracking(0.12)" in ME,
+    "the iOS 27 Me account card must use the horizontal Apple identity hierarchy",
 )
 require(
     "NicknameTypography.uiFont(.moment)" in NATIVE_MOMENT

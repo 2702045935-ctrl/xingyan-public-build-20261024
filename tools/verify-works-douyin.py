@@ -142,9 +142,11 @@ require(
     and "ImageStore.shared.put(cacheKey, image)" in MISC,
     "works covers must decode and cache bounded thumbnails for smooth scrolling",
 )
-require(".navigationBarTitleDisplayMode(.large)" in ME
-        and ".listStyle(.insetGrouped)" in ME,
-        "works profile header typography must stay aligned with the native profile page")
+require("private var mePageHeader" in ME
+        and "systemTextFont(34, .bold, relativeTo: .largeTitle)" in ME
+        and "private func meGroupCard" in ME,
+        "works profile header typography must stay aligned with the iOS 27 "
+        "iMessage account page")
 require('if item.action == "favorites" { return Tr("备忘录") }' in ME,
         "the Me page entry must be labelled Notes, not Favorites")
 require('.navigationTitle(Tr("备忘录"))' in MISC

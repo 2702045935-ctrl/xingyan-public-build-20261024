@@ -17,9 +17,11 @@ def require(condition: bool, message: str) -> None:
 require(
     "GroupMosaicGeometry.usesDiagonalOverlap(count) ? 1 : 0" not in NATIVE
     and "tileViews.forEach {" in NATIVE
-    and "imageView.layer.borderWidth = 0.5" in NATIVE
-    and "layer.borderColor = tileBorder.cgColor" in NATIVE,
-    "native group avatars must keep the restored spherical tile edge",
+    and "imageView.layer.borderWidth = 0" in NATIVE
+    and "$0.layer.borderColor = UIColor.clear.cgColor" in NATIVE
+    and "tileBorder" not in NATIVE,
+    "native group avatars must use flat circular iMessage photo tiles "
+    "without a spherical edge",
 )
 require(
     "} else if users.count == 2 || users.count == 3 {" in PROFILE
@@ -46,12 +48,13 @@ require(
     and "static func tileCornerRadius(" in MOSAIC
     and "AvatarSphereFinish(" in MOSAIC
     and "private final class NativeGroupSphereOverlayView: UIView" in NATIVE
-    and "sphereOverlay.isHidden = false" in NATIVE
-    and "tileContainer.layer.borderWidth = 0.5" in NATIVE
-    and "layer.shadowOpacity = 0.13" in NATIVE
+    and "sphereOverlay.isHidden = true" in NATIVE
+    and "sphereOverlay.isHidden = false" not in NATIVE
+    and "tileContainer.layer.borderWidth = 0" in NATIVE
+    and "layer.shadowOpacity = 0" in NATIVE
     and "Color.dyn(0xE8E8EC, 0x222528)" in MOSAIC,
-    "conversation group avatars must use the restored spherical gloss, rim "
-    "light, border and contact shadow",
+    "conversation group avatars must use flat circular iMessage photo mosaics "
+    "without gloss, border or contact shadow",
 )
 server_builder = SERVER[
     SERVER.index("function buildGroupAvatar(chat)"):

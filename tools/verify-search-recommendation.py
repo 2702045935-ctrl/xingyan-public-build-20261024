@@ -60,13 +60,19 @@ require(
     "rows and filter off the main thread instead of recomputing every "
     "chat/contact on each keystroke",
 )
+header_block = CHATS[
+    CHATS.index("private var chatTopHeader"):
+    CHATS.index("private var nativeUnreadTotalBadge")
+]
 require(
     'Image(systemName: "magnifyingglass")' in CHATS
-    and "chatTopControlInk.opacity(" in CHATS
-    and ".opacity(chatTopScrolled > 0 ? 1 : 0)" in CHATS
-    and ".allowsHitTesting(chatTopScrolled > 0)" in CHATS
-    and "showSearch = true" in CHATS,
-    "the scrolled conversation mask must expose a right-side search control",
+    and "private var chatsSearchBar" in CHATS
+    and "showSearch = true" in CHATS
+    and "showSearch = true" not in header_block
+    and "magnifyingglass" not in header_block
+    and ".allowsHitTesting(chatTopScrolled > 0)" not in header_block,
+    "iOS 27 iMessage search must stay one always-visible capsule without "
+    "a duplicate scrolled right-side control",
 )
 require(
     "python3 tools/verify-search-recommendation.py" in WORKFLOW

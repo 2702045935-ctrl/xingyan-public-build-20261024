@@ -111,17 +111,21 @@ require(
     and "kind: .pinned" in CHATS
     and "chats: pinnedChats" in CHATS
     and CHATS.index("kind: .pinned")
+        < CHATS.index("entries.append(contentsOf: regularEntries)")
+        < CHATS.index("kind: .serviceHeader")
         < CHATS.index("for key in sortedOfficialRowKeys")
-        < CHATS.index("entries.append(contentsOf: regularEntries)"),
-    "pinned conversations must render in the iOS 27 strip above every "
-    "official and regular row",
+        and "private var serviceConversationHeader" in CHATS
+        and "private func pinnedConversationStrip" in CHATS,
+    "the horizontal strip must show pinned conversations; regular chats and "
+    "services must remain ordered below it",
 )
 require(
-    'let priority = ["digest": 2, "pay": 1]' in CHATS
+    'let priority = ["digest": 3, "weather": 2, "pay": 1]' in CHATS
     and 'keys.append("official")' not in CHATS
-    and 'keys.append("weather")' not in CHATS
-    and "case weather" not in CHATS,
-    "weather and announcement pseudo conversations must stay deleted",
+    and 'case "weather":' in CHATS
+    and "weatherConversationRow" in CHATS
+    and 'id: "weather"' in CHATS,
+    "the weather service row must stay grouped inside the services section",
 )
 
 print("pinned-chat-order: passed")

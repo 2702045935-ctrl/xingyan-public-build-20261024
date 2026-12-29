@@ -33,22 +33,29 @@ require(
 require('if item.action == "stickers" { continue }' in ME,
         "stickers must be hidden from the Me page")
 require(
-    "private var nativeMeList" in ME and "currentMeRows" in ME,
-    "the Me page must render through the native list row builder",
+    "private var nativeMeList" in ME
+    and "nativeMeListContent" in ME
+    and "currentMeRows" in ME
+    and "meGroupCard(grouped[gi])" in ME,
+    "the Me page must render through the iMessage grouped page builder",
 )
 require(
     "scheme == .dark ? Color(hex: 0x151517) : C.luminousCanvas" in ME,
     "the Me page dark canvas must use the requested conversation background",
 )
 require(
-    ".listStyle(.insetGrouped)" in ME,
-    "the Me page must use the native inset-grouped list style",
+    "ScrollView(.vertical, showsIndicators: false)" in ME
+    and "private var mePageHeader" in ME
+    and "private var meProfileCard" in ME
+    and "private func meGroupCard" in ME,
+    "the Me page must use the iOS 27 iMessage account-page hierarchy",
 )
 require(
-    ".environment(\\.defaultMinListRowHeight, 44)" in ME
-    and ".listSectionSpacing(12)" in ME
-    and "Color.clear.frame(height: 16)" in ME,
-    "Me rows must stay compact while keeping breathing room above the tab bar",
+    ".padding(.top, L.safeTop + 12)" in ME
+    and ".padding(.bottom, L.tabH + L.safeBottom + 28)" in ME
+    and "private func meHeaderGlassButton" in ME
+    and "NativeUltraThinFrostedSurface(" in ME,
+    "Me content must keep system safe-area rhythm and floating glass controls",
 )
 require(
     "StarPayMoneyIcon(size: 29)" not in ME

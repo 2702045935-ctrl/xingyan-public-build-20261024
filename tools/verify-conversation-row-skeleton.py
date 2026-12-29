@@ -37,15 +37,17 @@ require(
     "native conversation rows must retain the locked skeleton",
 )
 require(
-    "tileContainer.layer.borderWidth = 0.5" in NATIVE
-    and "layer.shadowOpacity = 0.13" in NATIVE
+    "tileContainer.layer.borderWidth = 0" in NATIVE
+    and "layer.shadowOpacity = 0" in NATIVE
     and "private final class NativeGroupSphereOverlayView: UIView" in NATIVE
-    and "sphereOverlay.isHidden = false" in NATIVE
+    and "sphereOverlay.isHidden = true" in NATIVE
+    and "sphereOverlay.isHidden = false" not in NATIVE
+    and "imageView.layer.borderWidth = 0" in NATIVE
     and "UIColor(hex: 0xD1D7DB)" in NATIVE
     and "UIColor(hex: 0x3B4A54)" in NATIVE
     and "layer.shadowPath = UIBezierPath(ovalIn: bounds).cgPath" not in NATIVE,
-    "conversation avatars must keep the spherical overlay, soft border and "
-    "compact contact shadow",
+    "conversation avatars must keep clean circular iMessage photographs "
+    "without a sphere highlight, border or contact shadow",
 )
 
 print("conversation-row-skeleton: passed")

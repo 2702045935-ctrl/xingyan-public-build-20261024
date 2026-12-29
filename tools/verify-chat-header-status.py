@@ -34,16 +34,18 @@ require(
     "displayedChatHeaderTitle" in HEADER
     and 'Text(displayedChatHeaderTitle)' in HEADER
     and "systemTextFont(" in HEADER
-    and "30," in HEADER
+    and "34," in HEADER
     and ".bold" in HEADER
     and "relativeTo: .largeTitle" in HEADER
+    and "systemTextFont(17, .semibold, relativeTo: .headline)" in HEADER
     and "chatHeaderStatus" not in HEADER
-    and "accessibilityValue(\n                headerFlashState?.detail ?? chatHeaderState.detail\n            )"
-    in HEADER
-    and "ChatConnectionOrbit(" in HEADER
-    and "duration: chatHeaderState.orbitDuration" in HEADER
+    and "headerFlashState?.detail ?? chatHeaderState.detail" in HEADER
+    and "ChatConnectionOrbit(" not in HEADER
+    and "Image(systemName: \"magnifyingglass\")" not in HEADER
+    and "打开账户侧边栏" not in HEADER
     and "ProgressView()" not in HEADER,
-    "all connection states must replace the large title instead of adding a second line",
+    "strict iOS 27 iMessage chrome must keep one clean title and one "
+    "compose action without extra header controls",
 )
 require(
     "final class ChatConnectionOrbitView: UIView" in (

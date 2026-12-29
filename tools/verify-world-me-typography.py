@@ -25,10 +25,11 @@ require(
 require(
     "systemTextFont(13, .semibold, relativeTo: .footnote)" in ME
     and "systemTextFont(17, .regular, relativeTo: .body)" in ME
-    and ".nicknameStyle(.identity)" in ME
-    and ".nicknameStyle(.profileHero)" in ME
-    and ".multilineTextAlignment(.center)" in ME,
-    "me rows, sections and identity text must use the same hierarchy as world",
+    and "private var mePageHeader" in ME
+    and "private var meProfileCard" in ME
+    and "relativeTo: .title3" in ME
+    and "systemTextFont(34, .bold, relativeTo: .largeTitle)" in ME,
+    "me rows, sections and account text must use the iOS 27 hierarchy",
 )
 require(
     "python3 tools/verify-world-me-typography.py" in WORKFLOW,
