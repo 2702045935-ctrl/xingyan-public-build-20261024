@@ -177,6 +177,19 @@ require(
     "the smiley and microphone controls must each own a separate 34pt native "
     "glass circle with independent edge and spring press feedback",
 )
+trailing_controls = CHAT[
+    CHAT.index("private var composerTrailingControls"):
+    CHAT.index("private var composerPanelSurface")
+]
+require(
+    "HStack(spacing: 4)" in trailing_controls
+    and trailing_controls.index("composerEmojiControl")
+    < trailing_controls.index("composerVoiceControl")
+    and "if !composerCanExpand" not in trailing_controls
+    and "if !composerIsEmpty" in trailing_controls,
+    "the smiley and microphone must stay together as one adjacent pair in "
+    "every text state while Send remains a separate trailing control",
+)
 plus_button = CHAT[
     CHAT.index("private var composerPlusButton"):
     CHAT.index("private var activeComposer")

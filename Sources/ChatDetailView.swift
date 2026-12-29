@@ -9653,12 +9653,11 @@ struct ChatDetailView: View {
                     composerKeyboardControl
                 }
             } else if !recorder.recording {
-                if !composerCanExpand {
+                HStack(spacing: 4) {
                     composerEmojiControl
-                }
-                if composerIsEmpty {
                     composerVoiceControl
-                } else {
+                }
+                if !composerIsEmpty {
                     composerSendControl
                 }
             }
