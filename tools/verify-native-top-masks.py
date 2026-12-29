@@ -88,11 +88,12 @@ require(
     and "if #available(iOS 26.0, *), !isDark" not in NAV
     and ".ignoresSafeArea(edges: .top)" in NAV
     and "NativeTopGlassMask(" in CHATS
-    and "active: chatTopScrolled > 0" in CHATS
+    and "active: true" in CHATS
     and "base: chatsChromeFill" in CHATS
     and "onOffsetChange:" in CHATS
     and "NativeTopGlassMask(active: scrolled > 0)" not in CHATS,
-    "chat header must use the shared scroll mask without native content deformation",
+    "chat header must use the shared native toolbar mask at all times "
+    "without native content deformation or scroll-state disappearance",
 )
 require(
     "NativeChatsTopEdgeChrome" not in NAV
@@ -108,10 +109,10 @@ require(
     and ".frame(height: chatsSearchH)" in CHATS
     and ".offset(y: -6)" not in CHATS
     and "NativeTopGlassMask(" in CHATS
-    and "active: chatTopScrolled > 0" in CHATS
+    and "active: true" in CHATS
     and "chatTopHeader\n                        .background" in CHATS,
     "the iOS 27 search capsule must sit naturally below the large title "
-    "while the mask activates only after scrolling",
+    "while the native toolbar mask stays permanently mounted",
 )
 require(
     "NativeTopGlassMask(" in CONTACTS

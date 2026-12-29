@@ -22,7 +22,7 @@ require(
     and "private var chatsHeaderBackdrop: some View" in CHATS
     and "chatsHeaderBackdropFill\n"
         "                .frame(height: L.safeTop + chatsHeaderH + chatsSearchH + 16)" in CHATS
-    and "NativeTopGlassMask(\n                                    active: chatTopScrolled > 0,\n                                    base: chatsChromeFill,\n                                    messagesStyle: true,\n                                    baseFrosted: true\n                                )" in CHATS
+    and "NativeTopGlassMask(\n                                    active: true,\n                                    base: chatsChromeFill,\n                                    messagesStyle: true,\n                                    baseFrosted: true\n                                )" in CHATS
     and "chatsHeaderBackdrop\n\n                NativeChatList(" in CHATS
     and "NativeChatList(\n                    items: entries" in CHATS
     and "Color(uiColor: .secondarySystemBackground)" in CHATS
