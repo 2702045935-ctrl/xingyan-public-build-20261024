@@ -110,10 +110,11 @@ require(
     and "NativeFrostedHeaderMaterial(chrome: false)" in SIDEBAR
     and "if scheme == .dark {\n                    Color.black" not in SIDEBAR
     and "panelColorGlow" not in SIDEBAR
-    and SIDEBAR.count(".listStyle(.insetGrouped)") >= 2
-    and "accountSidebarListRow(cardFill)" in SIDEBAR,
-    "the sidebar must use one native frosted material and native inset-grouped "
-    "lists in both appearances",
+    and SIDEBAR.count("ScrollView(showsIndicators: false)") >= 2
+    and "private var recentActivityGroup: some View" in SIDEBAR
+    and "private func actionGroup<Content: View>" in SIDEBAR,
+    "the sidebar must use one native frosted material and stable grouped "
+    "sections in both appearances",
 )
 require(
     "Color.clear\n                        .frame(height: L.safeTop + chatsHeaderH + chatsSearchH)"

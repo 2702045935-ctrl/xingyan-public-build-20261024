@@ -619,91 +619,96 @@ private struct AccountSidebarPanel: View {
     }
 
     private var accountList: some View {
-        List {
-            Section {
-                recentActivityRows
-            } header: {
-                Text(Tr("最近使用"))
-            }
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 0) {
+                sectionTitle(Tr("最近使用"))
+                recentActivityGroup
 
-            Section {
-                actionRow(
-                    title: Tr("我的二维码"),
-                    symbol: "qrcode"
-                ) {
-                    route {
-                        showQR = true
+                sectionTitle(Tr("快捷"))
+                actionGroup {
+                    actionRow(
+                        title: Tr("我的二维码"),
+                        symbol: "qrcode"
+                    ) {
+                        route {
+                            showQR = true
+                        }
+                    }
+                    insetRule
+                    actionRow(
+                        title: Tr("收藏"),
+                        symbol: "star"
+                    ) {
+                        route {
+                            showFavorites = true
+                        }
                     }
                 }
-                .accountSidebarListRow(cardFill)
-                actionRow(
-                    title: Tr("收藏"),
-                    symbol: "star"
-                ) {
-                    route {
-                        showFavorites = true
-                    }
-                }
-                .accountSidebarListRow(cardFill)
-            } header: {
-                Text(Tr("快捷"))
-            }
 
-            Section {
-                actionRow(
-                    title: Tr("文件传输中心"),
-                    symbol: "arrow.up.arrow.down.circle",
-                    trailing: activeTransferCount > 0
-                        ? "\(activeTransferCount)"
-                        : nil
-                ) {
-                    route {
-                        showTransfers = true
+                sectionTitle(Tr("管理"))
+                actionGroup {
+                    actionRow(
+                        title: Tr("文件传输中心"),
+                        symbol: "arrow.up.arrow.down.circle",
+                        trailing: activeTransferCount > 0
+                            ? "\(activeTransferCount)"
+                            : nil
+                    ) {
+                        route {
+                            showTransfers = true
+                        }
+                    }
+                    insetRule
+                    actionRow(
+                        title: Tr("设备与同步"),
+                        symbol: "iphone.gen3"
+                    ) {
+                        route {
+                            showDevices = true
+                        }
+                    }
+                    insetRule
+                    actionRow(
+                        title: Tr("设置"),
+                        symbol: "gearshape"
+                    ) {
+                        route {
+                            showSettings = true
+                        }
                     }
                 }
-                .accountSidebarListRow(cardFill)
-                actionRow(
-                    title: Tr("设备与同步"),
-                    symbol: "iphone.gen3"
-                ) {
-                    route {
-                        showDevices = true
-                    }
-                }
-                .accountSidebarListRow(cardFill)
-                actionRow(
-                    title: Tr("设置"),
-                    symbol: "gearshape"
-                ) {
-                    route {
-                        showSettings = true
-                    }
-                }
-                .accountSidebarListRow(cardFill)
-            } header: {
-                Text(Tr("管理"))
             }
+            .padding(.bottom, 22)
         }
-        .listStyle(.insetGrouped)
-        .scrollContentBackground(.hidden)
-        .environment(\.defaultMinListRowHeight, 0)
         .frame(maxHeight: .infinity)
     }
 
-    @ViewBuilder
-    private var recentActivityRows: some View {
-        Group {
+    private var recentActivityGroup: some View {
+        VStack(spacing: 0) {
             playedGamesPanel
-                .accountSidebarListRow(cardFill)
             if !musicLibrary.recents.isEmpty {
+                insetRule
                 listenedMusicPanel
-                    .accountSidebarListRow(cardFill)
             }
             if !recentMiniApps.isEmpty {
+                insetRule
                 recentMiniAppsPanel
-                    .accountSidebarListRow(cardFill)
             }
         }
+        .background(
+            RoundedRectangle(
+                cornerRadius: AccountSidebarMetrics.cardRadius,
+                style: .continuous
+            )
+            .fill(cardFill)
+        )
+        .clipShape(
+            RoundedRectangle(
+                cornerRadius: AccountSidebarMetrics.cardRadius,
+                style: .continuous
+            )
+        )
+        .padding(.horizontal, AccountSidebarMetrics.horizontal)
     }
 
     private var playedGamesPanel: some View {
@@ -1189,32 +1194,33 @@ private struct AccountSidebarPanel: View {
     }
 
     private var inlineAccountSwitcher: some View {
-        List {
-            Section {
-                ForEach(app.accounts) { account in
-                    inlineAccountRow(account)
-                        .accountSidebarListRow(cardFill)
-                }
-            } header: {
-                Text(Tr("选择账号"))
-            }
-
-            if app.accounts.count < AccountStore.maxCount {
-                Section {
-                    actionRow(
-                        title: Tr("添加账号"),
-                        symbol: "person.badge.plus",
-                        trailing: "\(app.accounts.count)/\(AccountStore.maxCount)"
-                    ) {
-                        accountError = ""
-                        showAccountLogin = true
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 0) {
+                sectionTitle(Tr("选择账号"))
+                actionGroup {
+                    ForEach(app.accounts) { account in
+                        inlineAccountRow(account)
+                        if account.id != app.accounts.last?.id {
+                            insetRule
+                        }
                     }
-                    .accountSidebarListRow(cardFill)
                 }
-            }
 
-            if !accountError.isEmpty {
-                Section {
+                if app.accounts.count < AccountStore.maxCount {
+                    actionGroup {
+                        actionRow(
+                            title: Tr("添加账号"),
+                            symbol: "person.badge.plus",
+                            trailing: "\(app.accounts.count)/\(AccountStore.maxCount)"
+                        ) {
+                            accountError = ""
+                            showAccountLogin = true
+                        }
+                    }
+                    .padding(.top, 8)
+                }
+
+                if !accountError.isEmpty {
                     Label(
                         accountError,
                         systemImage: "exclamationmark.circle.fill"
@@ -1222,26 +1228,37 @@ private struct AccountSidebarPanel: View {
                     .font(.footnote)
                     .foregroundStyle(danger)
                     .padding(.horizontal, 16)
-                    .frame(minHeight: 46)
-                    .accountSidebarListRow(cardFill)
+                    .padding(.top, 10)
                 }
-            }
 
-            if app.accounts.count >= AccountStore.maxCount {
-                Section {
+                if app.accounts.count >= AccountStore.maxCount {
                     Text(Tr("已保存满 5 个身份，新增时请先移除旧账号"))
                         .font(.footnote)
                         .foregroundStyle(tertiaryInk)
                         .padding(.horizontal, 16)
-                        .frame(minHeight: 46)
-                        .accountSidebarListRow(cardFill)
+                        .padding(.top, 10)
                 }
             }
+            .padding(.bottom, 18)
         }
-        .listStyle(.insetGrouped)
-        .scrollContentBackground(.hidden)
-        .environment(\.defaultMinListRowHeight, 0)
         .frame(maxHeight: .infinity)
+    }
+
+    private func sectionTitle(_ title: String) -> some View {
+        HStack(spacing: 0) {
+            Text(title)
+                .font(systemTextFont(
+                    13,
+                    .semibold,
+                    relativeTo: .footnote
+                ))
+                .foregroundStyle(secondaryInk)
+                .textCase(nil)
+            Spacer(minLength: 0)
+        }
+        .frame(height: 30, alignment: .bottomLeading)
+        .padding(.top, 16)
+        .padding(.horizontal, AccountSidebarMetrics.horizontal)
     }
 
     @ViewBuilder
@@ -1571,13 +1588,5 @@ private struct AccountSidebarPreviewPressStyle: ButtonStyle {
                 reduceMotion ? nil : .easeOut(duration: 0.08),
                 value: configuration.isPressed
             )
-    }
-}
-
-private extension View {
-    func accountSidebarListRow(_ fill: Color) -> some View {
-        listRowInsets(EdgeInsets())
-            .listRowBackground(fill)
-            .alignmentGuide(.listRowSeparatorLeading) { _ in 56 }
     }
 }

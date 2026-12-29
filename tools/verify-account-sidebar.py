@@ -31,21 +31,20 @@ require(
     and "static let cardRadius: CGFloat = 16" in SIDEBAR
     and "private var accountList: some View" in SIDEBAR
     and "private var inlineAccountSwitcher: some View" in SIDEBAR
-    and SIDEBAR.count("List {") >= 2
-    and SIDEBAR.count(".listStyle(.insetGrouped)") >= 2
-    and SIDEBAR.count(".scrollContentBackground(.hidden)") >= 2
-    and 'Text(Tr("最近使用"))' in SIDEBAR
-    and 'Text(Tr("快捷"))' in SIDEBAR
-    and 'Text(Tr("管理"))' in SIDEBAR
-    and 'Text(Tr("选择账号"))' in SIDEBAR
+    and SIDEBAR.count("ScrollView(showsIndicators: false)") >= 2
+    and "private func sectionTitle(_ title: String)" in SIDEBAR
+    and 'sectionTitle(Tr("最近使用"))' in SIDEBAR
+    and 'sectionTitle(Tr("快捷"))' in SIDEBAR
+    and 'sectionTitle(Tr("管理"))' in SIDEBAR
+    and 'sectionTitle(Tr("选择账号"))' in SIDEBAR
     and "private var footer: some View" in SIDEBAR,
     "account sidebar must keep the fixed identity, fixed footer and native "
-    "iOS 27 inset-grouped account and settings lists",
+    "iOS 27 grouped account and settings sections in a stable overlay scroll view",
 )
 require(
     "if !recentGames.isEmpty" not in SIDEBAR
     and "@State private var gameCatalog: [MiniApp]" in SIDEBAR
-    and "private var recentActivityRows: some View" in SIDEBAR
+    and "private var recentActivityGroup: some View" in SIDEBAR
     and "private var playedGamesPanel: some View" in SIDEBAR
     and "GameRecentStore.ids.compactMap" in SIDEBAR
     and "let displayedGames = recentGames.isEmpty\n            ? Array(gameCatalog.prefix(3))\n            : Array(recentGames.prefix(3))"
@@ -80,7 +79,7 @@ require(
     "a full catalog entry",
 )
 require(
-    "private var recentActivityRows: some View" in SIDEBAR
+    "private var recentActivityGroup: some View" in SIDEBAR
     and SIDEBAR.count('.accessibilityLabel(Tr("更多"))') >= 3
     and SIDEBAR.count(".frame(minHeight: 58)") >= 3
     and SIDEBAR.count(".frame(width: 28, height: 44)") >= 3
@@ -145,9 +144,9 @@ require(
     and "(scheme == .dark ? 0.92 : 0.96)" in SIDEBAR
     and "sidebarWallpaperGhost\n                    .opacity"
     in SIDEBAR
-    and "accountSidebarListRow(cardFill)" in SIDEBAR
-    and "func accountSidebarListRow(_ fill: Color)" in SIDEBAR
-    and ".alignmentGuide(.listRowSeparatorLeading)" in SIDEBAR
+    and "private var recentActivityGroup: some View" in SIDEBAR
+    and "private func sectionTitle(_ title: String)" in SIDEBAR
+    and "private func actionGroup<Content: View>" in SIDEBAR
     and "panelColorGlow" not in SIDEBAR
     and "LinearGradient(" not in SIDEBAR.split(
         "private struct AccountSidebarPanel: View", 1
@@ -156,8 +155,8 @@ require(
     and "active: isOpen" in SIDEBAR
     and "level: 0" in SIDEBAR,
     "the sidebar must keep lunar #151517 and soft-white #F7F5F2 as its "
-    "resolved base, with native grouped-list rows, restrained system frost, "
-    "native separators and only a faint wallpaper depth layer",
+    "resolved base, with stable grouped cards, restrained system frost, "
+    "clean separators and only a faint wallpaper depth layer",
 )
 require(
     ".frame(width: 28, height: 28)" in SIDEBAR
