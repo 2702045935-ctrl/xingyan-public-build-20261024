@@ -32,7 +32,7 @@ require(
     and "static let controlSide: CGFloat = 34" in CHAT
     and "static let plusControlSide: CGFloat = 34" in CHAT
     and "static let rowSpacing: CGFloat = 8" in CHAT
-    and "static let controlSpacing: CGFloat = 2" in CHAT
+    and "static let controlSpacing: CGFloat = 6" in CHAT
     and "static let innerHorizontalPadding: CGFloat = 4" in CHAT
     and "static let innerVerticalPadding: CGFloat = 0" in CHAT
     and "static let outerHorizontalPadding: CGFloat = 16" in CHAT
@@ -43,11 +43,11 @@ require(
 )
 require(
     'Image(systemName: "mic")' in CHAT
-    and 'Image(systemName: panel == .emoji' in CHAT
-    and ': "face.smiling")' in CHAT
+    and "ComposerQSmileGlyph(color: ink)" in CHAT
+    and 'face.smiling' not in CHAT
     and 'Image(systemName: "keyboard")' in CHAT,
-    "voice and emoji entries must use native SF Symbols before the Apple "
-    "blue send arrow",
+    "voice must use native SF Symbol mic, emoji must restore the original "
+    "Xingyan ghost grimace, and the open panel returns to the native keyboard glyph",
 )
 require(
     "minHeight: ChatComposerMetrics.textFieldMinHeight" in CHAT
@@ -145,9 +145,30 @@ require(
     and "private var composerSendControl: some View" in composer_body
     and "HStack(spacing: ChatComposerMetrics.controlSpacing)" in composer_body
     and "composerDockShape.stroke(" not in composer_body,
-    "the single Messages input capsule must own its text, emoji, voice/send "
-    "and keyboard tail controls on the shared iOS 27 glass surface with a "
-    "native Apple blue upward-arrow send control",
+    "the text capsule and Apple-blue send control must keep the shared iOS 27 "
+    "glass language while emoji and voice controls stand in their own glass frames",
+)
+emoji_control = CHAT[
+    CHAT.index("private var composerEmojiControl: some View"):
+    CHAT.index("private var composerVoiceControl: some View")
+]
+voice_control = CHAT[
+    CHAT.index("private var composerVoiceControl: some View"):
+    CHAT.index("private var composerKeyboardControl: some View")
+]
+require(
+    "ChatEmojiPanelMaterial(" in emoji_control
+    and "ChatEmojiPanelMaterial(" in voice_control
+    and emoji_control.count("shape: AnyShape(Circle())") >= 1
+    and voice_control.count("shape: AnyShape(Circle())") >= 1
+    and "clipShape(Circle())" in emoji_control
+    and "clipShape(Circle())" in voice_control
+    and "ComposerStandaloneGlassButtonStyle(" in emoji_control
+    and "ComposerStandaloneGlassButtonStyle(" in voice_control
+    and "ComposerIconButtonStyle(" not in emoji_control
+    and "ComposerIconButtonStyle(" not in voice_control,
+    "the smiley and microphone controls must each own a separate 34pt native "
+    "glass circle with independent edge and spring press feedback",
 )
 plus_button = CHAT[
     CHAT.index("private var composerPlusButton"):

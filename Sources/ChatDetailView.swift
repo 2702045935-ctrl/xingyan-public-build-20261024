@@ -379,7 +379,7 @@ private enum ChatComposerMetrics {
     static let controlSide: CGFloat = 34
     static let plusControlSide: CGFloat = 34
     static let rowSpacing: CGFloat = 8
-    static let controlSpacing: CGFloat = 2
+    static let controlSpacing: CGFloat = 6
     static let innerHorizontalPadding: CGFloat = 4
     static let innerVerticalPadding: CGFloat = 0
     static let outerHorizontalPadding: CGFloat = 16
@@ -9530,21 +9530,31 @@ struct ChatDetailView: View {
         return Button {
             toggleEmojiPanel()
         } label: {
-            Image(systemName: panel == .emoji
-                  ? "keyboard"
-                  : "face.smiling")
-                .font(.system(size: 18, weight: .medium))
-                .foregroundStyle(ink)
+            ZStack {
+                if panel == .emoji {
+                    Image(systemName: "keyboard")
+                        .font(.system(size: 17.5, weight: .semibold))
+                        .foregroundStyle(ink)
+                } else {
+                    ComposerQSmileGlyph(color: ink)
+                }
+            }
                 .frame(
                     width: ChatComposerMetrics.controlSide,
                     height: ChatComposerMetrics.controlSide
                 )
+                .background {
+                    ChatEmojiPanelMaterial(
+                        shape: AnyShape(Circle()),
+                        interactive: true
+                    )
+                }
+                .clipShape(Circle())
                 .contentShape(Circle())
         }
         .buttonStyle(
-            ComposerIconButtonStyle(
-                ink: ink,
-                active: panel == .emoji
+            ComposerStandaloneGlassButtonStyle(
+                reduceMotion: reduceMotion
             )
         )
         .xHitExpansion()
@@ -9570,12 +9580,18 @@ struct ChatDetailView: View {
                     width: ChatComposerMetrics.controlSide,
                     height: ChatComposerMetrics.controlSide
                 )
+                .background {
+                    ChatEmojiPanelMaterial(
+                        shape: AnyShape(Circle()),
+                        interactive: true
+                    )
+                }
+                .clipShape(Circle())
                 .contentShape(Circle())
         }
         .buttonStyle(
-            ComposerIconButtonStyle(
-                ink: composerUtilityInk,
-                active: false
+            ComposerStandaloneGlassButtonStyle(
+                reduceMotion: reduceMotion
             )
         )
         .xHitExpansion()
