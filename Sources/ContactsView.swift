@@ -1968,6 +1968,15 @@ struct ContactCardView: View {
     }
 
     private func openChat(then after: (() -> Void)? = nil) {
+        if let existing = app.chats.first(where: {
+            ($0.type ?? "direct") == "direct"
+                && ($0.memberIds ?? []).contains(u.id)
+        }) {
+            app.prepareChatForImmediatePresentation(existing)
+            onOpenChat(existing)
+            after?()
+            return
+        }
         busy = true
         Task {
             if let chat = try? await API.shared.openDirect(userId: u.id) {

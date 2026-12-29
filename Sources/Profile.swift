@@ -878,6 +878,15 @@ struct NewFriendsView: View {
     }
 
     private func openChat(_ user: User) {
+        if let existing = app.chats.first(where: {
+            ($0.type ?? "direct") == "direct"
+                && ($0.memberIds ?? []).contains(user.id)
+        }) {
+            app.prepareChatForImmediatePresentation(existing)
+            app.openChat = existing
+            dismiss()
+            return
+        }
         Task {
             guard let chat = try? await API.shared.openDirect(userId: user.id) else {
                 app.show(Tr("打不开聊天"))
