@@ -11,6 +11,12 @@ private enum NativeTabBarVisual {
 private enum NativeTabGlyph {
     static let selectedRingStroke: CGFloat = 1.35
 
+    private enum Spec {
+        static let stroke: CGFloat = 1.7
+        static let fineStroke: CGFloat = 1.45
+        static let smallNode: CGFloat = 1.7
+    }
+
     static func image(index: Int, selected: Bool) -> UIImage? {
         guard let name = symbolName(index: index, selected: selected) else {
             return nil

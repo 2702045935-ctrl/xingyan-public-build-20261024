@@ -788,7 +788,7 @@ struct MeView: View {
 
     private var landscapeProfileColumn: some View {
         VStack(spacing: 12) {
-            meProfileCard
+            legacyGlassProfileCard
             meQRCodeCard
         }
     }
@@ -1199,7 +1199,7 @@ struct MeView: View {
     private var profileTop: some View {
         VStack(spacing: 0) {
             Color.clear.frame(height: cardTopY)
-            meProfileCard
+            legacyGlassProfileCard
                 .padding(.horizontal, UIConfig.num("meGlassInset", 12))
             Color.clear.frame(height: 12)
         }
@@ -1302,7 +1302,7 @@ struct MeView: View {
         )
     }
 
-    private var meProfileCard: some View {
+    private var legacyGlassProfileCard: some View {
         VStack(spacing: 0) {
 
             HStack(spacing: 6) {

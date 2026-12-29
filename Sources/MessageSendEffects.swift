@@ -399,7 +399,7 @@ struct MessageSendEffectPicker: View {
                     .font(systemTextFont(
                         28,
                         .bold,
-                        relativeTo: .title
+                        relativeTo: .title1
                     ))
                     .tracking(-0.03)
                     .foregroundStyle(.primary)
