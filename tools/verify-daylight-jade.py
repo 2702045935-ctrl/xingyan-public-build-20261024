@@ -41,7 +41,7 @@ require(
     and "base: chatsChromeFill" in CHATS
     and "private var chatsHeaderBackdrop: some View" in CHATS
     and "private var chatsSearchFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x222225)\n"
-        "            : Color(uiColor: .secondarySystemGroupedBackground)"
+        "            : Color(hex: 0xEEF0F4)"
     in CHATS
     and "? UIColor(hex: isDark ? 0x42D98B : 0x1F8F5F)" in CHATS
     and "ChatListVisual.previewUIColor(isDark)" in CHATS
