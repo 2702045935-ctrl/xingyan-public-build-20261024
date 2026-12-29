@@ -52,10 +52,15 @@ require(
     "conversation previews must use the restored Apple-style neutral-gray hierarchy",
 )
 require(
-    "private static let previewAccentInk = UIColor(hex: 0xFA5151)" in ROW
-    and "static let previewAccentInk = Color.dyn(0xFA5151, 0xFA5151)" in CHATS
+    "private static let previewAccentInk = UIColor { trait in" in ROW
+    and "trait.userInterfaceStyle == .dark" in ROW
+    and "? UIColor(hex: 0xFA5151)\n            : .systemBlue" in ROW
+    and "private static let previewFailureInk = UIColor { trait in" in ROW
+    and "? UIColor(hex: 0xFA5151)\n            : .systemRed" in ROW
+    and "static let previewAccentInk = Color.dyn(0x007AFF, 0xFA5151)" in CHATS
     and "foregroundColor: Self.previewAccentInk" in ROW,
-    "mention and draft prefixes must use WeChat's red without tinting the body",
+    "mention and draft prefixes must use iMessage system blue in light mode "
+    "while preserving the established red accent in dark mode",
 )
 require(
     "const clean = path.basename(name.split('?')[0] || '').trim();" in SERVER

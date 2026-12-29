@@ -27,8 +27,8 @@ private enum ChatListVisual {
     static let utilityIconInk = Color.dyn(0x8E8E93, 0x8E8E93)
     static let previewInk = Color.dyn(0x8E8E93, 0x9C9CA1)
     static let conversationPreviewInk = Color.dyn(0x8E8E93, 0x9C9CA1)
-    static let previewAccentInk = Color.dyn(0xFA5151, 0xFA5151)
-    static let timeInk = Color.dyn(0xC7C7CC, 0x4D4D50)
+    static let previewAccentInk = Color.dyn(0x007AFF, 0xFA5151)
+    static let timeInk = Color.dyn(0x8E8E93, 0x4D4D50)
     static let rule = Color(UIColor { trait in
         trait.userInterfaceStyle == .dark
             ? UIColor(hex: 0x202022)
@@ -3687,7 +3687,9 @@ struct ChatsView: View {
         let rowBg = isDark
             ? UIColor(hex: 0x151517)
             : UIColor(C.chatsRowBg)
-        let timeColor = isDark ? UIColor(hex: 0x4D4D50) : .tertiaryLabel
+        let timeColor = isDark
+            ? UIColor(hex: 0x4D4D50)
+            : .secondaryLabel
         return NativeChatRowConfiguration(
             title: displayTitle,
             titleColor: titleColor,

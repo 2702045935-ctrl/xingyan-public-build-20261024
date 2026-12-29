@@ -315,7 +315,16 @@ enum NativeChatAvatarPrefetcher {
 }
 
 final class NativeChatRowCell: UITableViewCell {
-    private static let previewAccentInk = UIColor(hex: 0xFA5151)
+    private static let previewAccentInk = UIColor { trait in
+        trait.userInterfaceStyle == .dark
+            ? UIColor(hex: 0xFA5151)
+            : .systemBlue
+    }
+    private static let previewFailureInk = UIColor { trait in
+        trait.userInterfaceStyle == .dark
+            ? UIColor(hex: 0xFA5151)
+            : .systemRed
+    }
     private static let utilityInk = UIColor.secondaryLabel
 
     private let foreground = UIView()
@@ -805,7 +814,7 @@ final class NativeChatRowCell: UITableViewCell {
             || body.localizedCaseInsensitiveContains("failed to send") {
             result.addAttribute(
                 .foregroundColor,
-                value: Self.previewAccentInk,
+                value: Self.previewFailureInk,
                 range: bodyRange
             )
             return result

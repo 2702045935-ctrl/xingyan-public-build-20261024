@@ -112,8 +112,11 @@ require(
     "iOS 27 unread conversations must use one blue dot under the time rail",
 )
 require(
-    "isDark ? UIColor(hex: 0x4D4D50) : .tertiaryLabel" in CHATS,
-    "dark conversation timestamps must use the softer secondary tone",
+    "isDark\n"
+    "            ? UIColor(hex: 0x4D4D50)\n"
+    "            : .secondaryLabel" in CHATS,
+    "conversation timestamps must preserve dark secondary tone and use "
+    "iMessage's system-secondary gray in light mode",
 )
 require(
     ".font(systemTextFont(\n                                17,\n                                .semibold," in CHATS
