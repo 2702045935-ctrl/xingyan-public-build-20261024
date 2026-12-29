@@ -115,9 +115,20 @@ require(
         < CHATS.index("kind: .serviceHeader")
         < CHATS.index("for key in sortedOfficialRowKeys")
         and "private var serviceConversationHeader" in CHATS
-        and "private func pinnedConversationStrip" in CHATS,
+        and "private func pinnedConversationStrip" in CHATS
+        and "static func == (lhs: NativeChatEntry, rhs: NativeChatEntry)" in CHATS
+        and "if lhs.kind == .pinned { return true }" in CHATS
+        and "pinnedStripAnchor" in CHATS
+        and ".scrollPosition(id: $pinnedStripAnchor)" in CHATS
+        and "private func pinnedConversationScroll" in CHATS
+        and ".frame(width: 86, height: 88, alignment: .top)" in CHATS
+        and "chat.lastMessage?.preview" not in CHATS[
+            CHATS.index("let pinnedSignature = pinnedChats.map"):
+            CHATS.index("entries.append(NativeChatEntry(\n                id: \"pinned\"")
+        ],
     "the horizontal strip must show pinned conversations; regular chats and "
-    "services must remain ordered below it",
+    "services must remain ordered below it, while preview-only updates never "
+    "recreate or jump the pinned strip",
 )
 require(
     'let priority = ["digest": 3, "weather": 2, "pay": 1]' in CHATS

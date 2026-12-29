@@ -11,6 +11,12 @@ VIDEO = (ROOT / "Modules" / "VideoFeature" / "VideoTabView.swift").read_text(
 FEED = (ROOT / "Modules" / "VideoFeature" / "FeedView.swift").read_text(
     encoding="utf-8"
 )
+GLYPH = BAR[
+    BAR.index("static func image(index: Int, selected: Bool)"):
+    BAR.index("private static func conversation", BAR.index(
+        "static func image(index: Int, selected: Bool)"
+    ))
+]
 
 
 def require(condition: bool, message: str) -> None:
@@ -26,17 +32,21 @@ require("VideoTabView(" in MAIN
 require("(0..<5).contains(next)" in MAIN, "all five tab indexes must route")
 require("NativeTabGlyph.image(index: 2, selected: false)" in BAR
         and "NativeTabGlyph.image(index: 2, selected: true)" in BAR
-        and "roundedRect: CGRect(x: 2.5, y: 4.4, width: 20, height: 16.2)"
-        in BAR
-        and "play.move(to: CGPoint(x: 10.5, y: 9.1))" in BAR
+        and 'return selected ? "play.rectangle.fill" : "play.rectangle"'
+        in GLYPH
+        and "UIImage(\n            systemName: name," in GLYPH
+        and "pointSize: 22" in GLYPH
+        and "weight: .medium" in GLYPH
+        and "UIGraphicsImageRenderer" not in GLYPH
+        and "UIBezierPath" not in GLYPH
         and "surface: C.tabBg," in MAIN
         and "surface: tab == 2 ?" not in MAIN
         and "private struct RaisedVideoDockSurface" not in BAR
         and "RaisedVideoDockSurface(" not in BAR
         and ".offset(y: -7)" not in BAR
         and 'UIImage(systemName: "play.rectangle")' not in BAR,
-        "the video tab must use the shared native-weight Xingyan glyph in "
-        "the ordinary dock row without a decorative pedestal")
+        "the video tab must use the iOS system play.rectangle SF Symbol in "
+        "the ordinary dock row without a hand-drawn pedestal")
 require("ForEach(titles.indices, id: \\.self)" in BAR
         and "[C.tabText0, C.tabText1, C.tabTextVideo, C.tabText2, C.tabText3]"
         in BAR,

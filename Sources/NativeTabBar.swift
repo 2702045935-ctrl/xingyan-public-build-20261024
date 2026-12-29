@@ -9,59 +9,40 @@ private enum NativeTabBarVisual {
 }
 
 private enum NativeTabGlyph {
-    /// Xingyan's native tab language: 25-unit optical grid, one rounded
-    /// 1.8pt SF-weight stroke family and solid selected silhouettes.
-    private enum Spec {
-        static let designSide: CGFloat = 25
-        static let stroke: CGFloat = 1.7
-        static let fineStroke: CGFloat = 1.45
-        static let node: CGFloat = 2.0
-        static let smallNode: CGFloat = 1.7
-    }
-
     static let selectedRingStroke: CGFloat = 1.35
 
     static func image(index: Int, selected: Bool) -> UIImage? {
-        guard (0...4).contains(index) else { return nil }
-        let side = L.tabIcon
-        let format = UIGraphicsImageRendererFormat.default()
-        format.opaque = false
-        format.scale = UIScreen.main.scale
-        format.preferredRange = .extended
-        let image = UIGraphicsImageRenderer(
-            size: CGSize(width: side, height: side),
-            format: format
-        ).image { renderer in
-            let context = renderer.cgContext
-            context.setAllowsAntialiasing(true)
-            context.setShouldAntialias(true)
-            context.setLineCap(.round)
-            context.setLineJoin(.round)
-            context.saveGState()
-            context.scaleBy(
-                x: side / Spec.designSide,
-                y: side / Spec.designSide
-            )
-            let ink = UIColor.black
-            ink.setStroke()
-            ink.setFill()
-            switch index {
-            case 0:
-                conversation(context, selected: selected)
-            case 1:
-                contacts(context, selected: selected)
-            case 2:
-                video(context, selected: selected)
-            case 3:
-                world(context, selected: selected)
-            default:
-                profile(context, selected: selected)
-            }
-            context.restoreGState()
+        guard let name = symbolName(index: index, selected: selected) else {
+            return nil
         }
-        return image.withRenderingMode(
-            index == 3 && selected ? .alwaysOriginal : .alwaysTemplate
+        let configuration = UIImage.SymbolConfiguration(
+            pointSize: 22,
+            weight: .medium,
+            scale: .medium
         )
+        return UIImage(
+            systemName: name,
+            withConfiguration: configuration
+        )?.withRenderingMode(.alwaysTemplate)
+    }
+
+    private static func symbolName(index: Int, selected: Bool) -> String? {
+        switch index {
+        case 0:
+            return selected ? "message.fill" : "message"
+        case 1:
+            return selected ? "person.2.fill" : "person.2"
+        case 2:
+            return selected ? "play.rectangle.fill" : "play.rectangle"
+        case 3:
+            return selected ? "globe.americas.fill" : "globe.americas"
+        case 4:
+            return selected
+                ? "person.crop.circle.fill"
+                : "person.crop.circle"
+        default:
+            return nil
+        }
     }
 
     private static func conversation(_ context: CGContext, selected: Bool) {
@@ -1035,8 +1016,7 @@ struct SolidNativeTabBar: View {
     }
 
     private func tabGlyph(_ index: Int, selected: Bool) -> some View {
-        let usesOriginalArtwork = (index == 3 && selected)
-            || (index == 4 && hasAvatarImage)
+        let usesOriginalArtwork = index == 4 && hasAvatarImage
         return Image(uiImage: icon(index, selected: selected))
             .renderingMode(usesOriginalArtwork ? .original : .template)
             .foregroundStyle(selected

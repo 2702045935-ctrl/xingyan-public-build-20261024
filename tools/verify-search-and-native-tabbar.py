@@ -95,20 +95,13 @@ require(
     "does not compete with the dock's quiet hierarchy",
 )
 require(
-    "index == 3 ? .alwaysOriginal : .alwaysTemplate" in TAB
-    and "let usesOriginalArtwork = index == 3" in TAB
-    and "UIColor(hex: 0x51C7FF)" in TAB
-    and "UIColor(hex: 0xA8E168)" in TAB
-    and "let northAmerica = landPath" in TAB
-    and "let southAmerica = landPath" in TAB
-    and "let eurasia = landPath" in TAB
-    and "let africa = landPath" in TAB
-    and "let australia = landPath" in TAB
-    and "drawLinearGradient(" in TAB
-    and "drawRadialGradient(" in TAB
-    and "UIColor(hex: 0x6CEBC8)" in TAB,
-    "the World tab must render a colourful textured Earth with oceans, "
-    "continents and clouds, using the existing Xingyan artwork",
+    'return selected ? "globe.americas.fill" : "globe.americas"' in TAB
+    and "UIImage(\n            systemName: name," in TAB
+    and "withRenderingMode(.alwaysTemplate)" in TAB
+    and "let usesOriginalArtwork = index == 4 && hasAvatarImage" in TAB
+    and "index == 3 ? .alwaysOriginal : .alwaysTemplate" not in TAB,
+    "the World tab must use the native iOS globe SF Symbol pair and follow "
+    "the same template tinting as the rest of the system dock",
 )
 require(
     "private let unreadDot = UIView()" in ROW

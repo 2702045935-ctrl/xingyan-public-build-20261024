@@ -1231,6 +1231,16 @@ private struct NativeChatEntry: Identifiable, Equatable {
         self.chat = chat
         self.chats = chats
     }
+
+    static func == (lhs: NativeChatEntry, rhs: NativeChatEntry) -> Bool {
+        guard lhs.id == rhs.id,
+              lhs.kind == rhs.kind,
+              lhs.signature == rhs.signature else {
+            return false
+        }
+        if lhs.kind == .pinned { return true }
+        return lhs.chat == rhs.chat && lhs.chats == rhs.chats
+    }
 }
 
 struct ChatsView: View {
@@ -1435,6 +1445,7 @@ struct ChatsView: View {
     @State private var hasInitializedChatCache = false
     @State private var cachedChatEntries: [NativeChatEntry] = []
     @State private var cachedChatEntriesRevision = 0
+    @State private var pinnedStripAnchor: String?
 
     @State private var oaOpenId = ""
     @State private var showOA = false
@@ -3138,11 +3149,15 @@ struct ChatsView: View {
             let pinnedSignature = pinnedChats.map { chat in
                 [
                     chat.id,
-                    chat.title ?? "",
+                    pinnedConversationTitle(chat),
                     chat.avatar ?? "",
-                    chat.lastMessage?.preview ?? "",
-                    String(chat.unreadCount)
-                ].joined(separator: ":")
+                    chat.type ?? "",
+                    String(chat.memberCount ?? 0),
+                    (chat.memberIds ?? []).joined(separator: ","),
+                    chatContactVisualSignature(chat),
+                    String(chat.unreadCount),
+                    chat.flagged == true ? "1" : "0"
+                ].joined(separator: "\u{1F}")
             }.joined(separator: "|")
             entries.append(NativeChatEntry(
                 id: "pinned",
@@ -3389,20 +3404,68 @@ struct ChatsView: View {
         }
     }
 
+    @ViewBuilder
     private func pinnedConversationStrip(_ chats: [Chat]) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 4) {
-                ForEach(chats) { chat in
-                    pinnedConversationButton(chat)
+        Group {
+            if #available(iOS 17.0, *) {
+                pinnedConversationScroll(chats)
+                    .scrollPosition(id: $pinnedStripAnchor)
+                    .onAppear {
+                        normalizePinnedStripAnchor(chats)
+                    }
+                    .onChange(of: chats.map(\.id)) { _ in
+                        normalizePinnedStripAnchor(chats)
+                    }
+            } else {
+                ScrollViewReader { proxy in
+                    pinnedConversationScroll(chats)
+                        .onAppear {
+                            restorePinnedStripAnchor(proxy, chats: chats)
+                        }
+                        .onChange(of: chats.map(\.id)) { _ in
+                            restorePinnedStripAnchor(proxy, chats: chats)
+                        }
                 }
             }
-            .padding(.horizontal, 14)
-            .padding(.top, 8)
         }
         .frame(maxWidth: chatsContentMaxWidth)
         .frame(maxWidth: .infinity)
         .frame(height: pinnedStripHeight)
         .background(chatsRowFill)
+    }
+
+    private func pinnedConversationScroll(_ chats: [Chat]) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 4) {
+                ForEach(chats) { chat in
+                    pinnedConversationButton(chat)
+                        .id(chat.id)
+                }
+            }
+            .padding(.horizontal, 14)
+            .padding(.top, 8)
+        }
+    }
+
+    private func normalizePinnedStripAnchor(_ chats: [Chat]) {
+        let ids = chats.map(\.id)
+        if let anchor = pinnedStripAnchor, ids.contains(anchor) { return }
+        pinnedStripAnchor = ids.first
+    }
+
+    private func restorePinnedStripAnchor(
+        _ proxy: ScrollViewProxy,
+        chats: [Chat]
+    ) {
+        let ids = chats.map(\.id)
+        let target = pinnedStripAnchor.flatMap {
+            ids.contains($0) ? $0 : nil
+        } ?? ids.first
+        guard let target else { return }
+        pinnedStripAnchor = target
+        DispatchQueue.main.async {
+            proxy.scrollTo(target, anchor: .leading)
+        }
     }
 
     private var serviceConversationHeader: some View {
@@ -3458,10 +3521,9 @@ struct ChatsView: View {
                 .foregroundStyle(ChatListVisual.previewInk)
                 .lineLimit(1)
                 .minimumScaleFactor(0.76)
-                .frame(width: 86)
+                .frame(width: 86, height: 16)
         }
-        .frame(width: 86)
-        .padding(.vertical, 4)
+        .frame(width: 86, height: 88, alignment: .top)
         .contentShape(Rectangle())
     }
 

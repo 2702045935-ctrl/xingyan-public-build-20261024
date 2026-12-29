@@ -10,6 +10,12 @@ SOLID = NATIVE[
     NATIVE.index("struct SolidNativeTabBar"):
     NATIVE.index("struct NativeTabBar", NATIVE.index("struct SolidNativeTabBar"))
 ]
+GLYPH = NATIVE[
+    NATIVE.index("static func image(index: Int, selected: Bool)"):
+    NATIVE.index("private static func conversation", NATIVE.index(
+        "static func image(index: Int, selected: Bool)"
+    ))
+]
 DOCK_START = MAIN.index("SolidNativeTabBar(selection: Binding(")
 DOCK = MAIN[
     DOCK_START:
@@ -79,12 +85,16 @@ require(
 )
 require(
     "private enum NativeTabGlyph" in NATIVE
-    and "drawLinearGradient(" in NATIVE
-    and "let northAmerica = landPath" in NATIVE
-    and "guard selected else {\n            worldOutline(context)\n            return\n        }" in NATIVE
-    and "private static func worldOutline(_ context: CGContext)" in NATIVE
-    and "index == 3 && selected ? .alwaysOriginal : .alwaysTemplate" in NATIVE
-    and "let usesOriginalArtwork = (index == 3 && selected)" in NATIVE
+    and 'return selected ? "message.fill" : "message"' in GLYPH
+    and 'return selected ? "person.2.fill" : "person.2"' in GLYPH
+    and 'return selected ? "play.rectangle.fill" : "play.rectangle"' in GLYPH
+    and 'return selected ? "globe.americas.fill" : "globe.americas"' in GLYPH
+    and 'return selected\n                ? "person.crop.circle.fill"\n'
+        '                : "person.crop.circle"' in GLYPH
+    and "withRenderingMode(.alwaysTemplate)" in GLYPH
+    and "let usesOriginalArtwork = index == 4 && hasAvatarImage" in SOLID
+    and "UIGraphicsImageRenderer" not in GLYPH
+    and "UIBezierPath" not in GLYPH
     and "private struct SelectedChatMouths" not in NATIVE
     and "private struct SelectedWorldOrbitMotion" not in NATIVE
     and "private struct RaisedVideoDockSurface" not in NATIVE
@@ -92,9 +102,8 @@ require(
     and ".blendMode(.destinationOut)" not in SOLID
     and ".offset(y: -7)" not in SOLID
     and "ring.lineWidth" not in SOLID,
-    "the quiet dock must keep the colourful Earth for selected World, draw "
-    "a simple line globe when unselected, and avoid animated mouths, orbit "
-    "dots, raised pedestals or glossy ink",
+    "all five dock icons must use native SF Symbol outline/fill pairs with "
+    "template tinting, while only the real profile avatar may use artwork",
 )
 require(
     'static var tabIcon: CGFloat { o("tabIcon", 24) }'
