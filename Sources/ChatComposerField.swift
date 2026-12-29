@@ -11,16 +11,20 @@ final class ComposerTextView: UITextView {
         _ touches: Set<UITouch>,
         with event: UIEvent?
     ) {
+        let wasFirstResponder = isFirstResponder
         let location = touches.first?.location(in: self)
         super.touchesBegan(touches, with: event)
-        guard isUserInteractionEnabled,
+        guard wasFirstResponder,
+              isUserInteractionEnabled,
               let location,
               shouldTriggerCenterBounce(at: location) else { return }
-        // Keep the visual rebound out of UIKit's touch-dispatch stack. The
-        // text view must stay free to start editing, place the caret and
-        // update marked text before SwiftUI publishes the scale animation.
+        // Focus acquisition must stay completely animation-free. Only taps on
+        // an already-active editor rebound, so UIKit can finish the keyboard
+        // and responder transition before SwiftUI receives any update.
         DispatchQueue.main.async { [weak self] in
-            guard let self, self.isUserInteractionEnabled else { return }
+            guard let self,
+                  self.isFirstResponder,
+                  self.isUserInteractionEnabled else { return }
             self.onTapBounce?()
         }
     }
@@ -569,7 +573,7 @@ struct FullScreenComposerView: View {
         .background {
             NativeMediaGlassSurface(
                 shape: AnyShape(editorShape),
-                interactive: true,
+                interactive: false,
                 tint: scheme == .dark
                     ? Color.black.opacity(0.30)
                     : nil
@@ -1029,22 +1033,47 @@ struct ChatComposerTextField: UIViewRepresentable {
         }
 
         func textViewDidBeginEditing(_ textView: UITextView) {
-            parent.focused = true
             if focusSyncScheduled {
                 pendingFocus = true
             }
             lastDesiredFocus = true
             parent.bridge.rememberSelection(in: textView)
-            parent.onBeginEditing()
-            reportHeight(textView)
+            // UIKit is still inside its responder transition here. Publish
+            // the SwiftUI focus state on the next turn so a large chat body
+            // cannot re-enter this delegate and overflow the main thread.
+            DispatchQueue.main.async { [weak self, weak textView] in
+                guard let self,
+                      let textView,
+                      textView.isFirstResponder,
+                      self.pendingFocus != false,
+                      self.lastDesiredFocus != false else {
+                    return
+                }
+                if !self.parent.focused {
+                    self.parent.focused = true
+                }
+                self.parent.onBeginEditing()
+                self.reportHeight(textView)
+            }
         }
 
         func textViewDidEndEditing(_ textView: UITextView) {
-            parent.focused = false
             if focusSyncScheduled {
                 pendingFocus = false
             }
             lastDesiredFocus = false
+            DispatchQueue.main.async { [weak self, weak textView] in
+                guard let self,
+                      let textView,
+                      !textView.isFirstResponder,
+                      self.pendingFocus != true,
+                      self.lastDesiredFocus != true else {
+                    return
+                }
+                if self.parent.focused {
+                    self.parent.focused = false
+                }
+            }
         }
 
         func textViewDidChangeSelection(_ textView: UITextView) {

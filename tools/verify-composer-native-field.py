@@ -151,5 +151,36 @@ require(
     "on every tap, and the centered single-generation q-bounce must not wedge "
     "UIKit's focus transaction",
 )
+begin_block = FIELD[
+    FIELD.index("func textViewDidBeginEditing"):
+    FIELD.index("func textViewDidEndEditing")
+]
+end_block = FIELD[
+    FIELD.index("func textViewDidEndEditing"):
+    FIELD.index("func textViewDidChangeSelection")
+]
+touch_block = FIELD[
+    FIELD.index("override func touchesBegan"):
+    FIELD.index("private func shouldTriggerCenterBounce")
+]
+require(
+    "let wasFirstResponder = isFirstResponder" in touch_block
+    and touch_block.index("let wasFirstResponder = isFirstResponder")
+        < touch_block.index("super.touchesBegan")
+    and "guard wasFirstResponder," in touch_block
+    and "self.isFirstResponder" in touch_block
+    and "DispatchQueue.main.async" in begin_block
+    and "DispatchQueue.main.async" in end_block
+    and "parent.focused" not in begin_block.split(
+        "DispatchQueue.main.async", 1
+    )[0]
+    and "parent.focused" not in end_block.split(
+        "DispatchQueue.main.async", 1
+    )[0]
+    and COMPOSER.count("interactive: false") >= 2,
+    "focus acquisition and composer glass must stay non-reentrant: no "
+    "interactive UIGlassEffect on the scaled dock, no rebound before first "
+    "responder, and SwiftUI focus state published after UIKit returns",
+)
 
 print("composer-native-field: passed")

@@ -9164,7 +9164,7 @@ struct ChatDetailView: View {
                 .background {
                     ChatEmojiPanelMaterial(
                         shape: AnyShape(Circle()),
-                        interactive: true
+                        interactive: false
                     )
                 }
                 .clipShape(Circle())
@@ -9634,7 +9634,7 @@ struct ChatDetailView: View {
                 .background {
                     ChatEmojiPanelMaterial(
                         shape: AnyShape(composerDockShape),
-                        interactive: true
+                        interactive: false
                     )
                     .matchedGeometryEffect(
                         id: "composer-expanded-surface",

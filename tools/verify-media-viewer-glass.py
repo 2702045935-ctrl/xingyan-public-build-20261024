@@ -123,11 +123,13 @@ require(
     "GlassBackground(" not in COMPOSER
     and "NativeMediaGlassSurface(" in COMPOSER
     and "shape: AnyShape(editorShape)" in COMPOSER
-    and "interactive: true" in COMPOSER
+    and "interactive: false" in COMPOSER
     and 'id: "composer-expanded-surface"' in COMPOSER
     and "UIGlassEffect(" not in COMPOSER,
     "the full-screen composer editor must use native system glass; page-tint "
-    "and send-button gradients must not simulate a second glass material",
+    "and send-button gradients must not simulate a second glass material, "
+    "while keyboard focus animations must stay non-interactive to avoid "
+    "UIKit re-entrant updates",
 )
 require(
     "GlassBackground(" not in PANELS
