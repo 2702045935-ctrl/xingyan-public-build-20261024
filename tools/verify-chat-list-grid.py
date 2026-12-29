@@ -170,5 +170,12 @@ require(
     "python3 tools/verify-chat-list-grid.py" in WORKFLOW,
     "conversation metadata-grid regression must run in the iOS gate",
 )
+require(
+    "groupCountLabel" not in NATIVE
+    and "NativeOfficialBadgeView" not in NATIVE
+    and 'Image(systemName: "checkmark.seal.fill")' not in CHATS,
+    "conversation rows must not append group member counts or official "
+    "checkmark badges after conversation names",
+)
 
 print("chat-list-grid: passed")

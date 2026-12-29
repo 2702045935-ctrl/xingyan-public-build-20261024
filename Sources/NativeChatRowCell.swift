@@ -271,7 +271,6 @@ final class NativeChatRowCell: UITableViewCell {
     private let foreground = UIView()
     private let avatarView = NativeChatAvatarView()
     private let titleLabel = UILabel()
-    private let officialBadge = NativeOfficialBadgeView()
     private let memberLabel = PaddingLabel(insets: UIEdgeInsets(top: 1, left: 4, bottom: 1, right: 4))
     private let titleRow = UIStackView()
     private let previewLabel = UILabel()
@@ -370,7 +369,6 @@ final class NativeChatRowCell: UITableViewCell {
         titleLabel.layer.shadowRadius = 0
         titleLabel.layer.shadowOffset = .zero
         titleLabel.layer.masksToBounds = false
-        officialBadge.isHidden = !configuration.showsOfficialMark
         previewLabel.font = NativeChatRowMetrics.previewFont
         let baselines = NativeChatRowMetrics.baselineConstants(
             titleFont: titleLabel.font ?? NativeChatRowMetrics.titleFont,
@@ -682,7 +680,6 @@ final class NativeChatRowCell: UITableViewCell {
         titleRow.alignment = .center
         titleRow.spacing = 5
         titleRow.addArrangedSubview(titleLabel)
-        titleRow.addArrangedSubview(officialBadge)
         titleRow.addArrangedSubview(memberLabel)
 
         foreground.addSubview(avatarView)
@@ -702,7 +699,6 @@ final class NativeChatRowCell: UITableViewCell {
             titleRow,
             titleLabel,
             mutedBell,
-            officialBadge,
             memberLabel,
             previewStickerView,
             previewLabel,

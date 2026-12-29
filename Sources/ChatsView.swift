@@ -2631,10 +2631,6 @@ struct ChatsView: View {
                                         endRadius: ChatListVisual.avatarSize * 0.68
                                     )
                                 )
-                            Image(systemName: "checkmark.seal.fill")
-                                .font(.system(size: ChatListVisual.avatarSize * 0.40,
-                                              weight: .semibold))
-                                .foregroundStyle(.white.opacity(0.94))
                             Circle()
                                 .strokeBorder(OfficialRowVisual.avatarRim, lineWidth: 0.7)
                         }
@@ -2890,9 +2886,6 @@ struct ChatsView: View {
                                 ))
                                 .foregroundStyle(ChatListVisual.ink)
                                 .lineLimit(1)
-                            Image(systemName: "checkmark.seal.fill")
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(PayVisual.tint)
                         }
                         Text(payOfficialConversationPreview)
                             .font(NativeChatRowMetrics.swiftFont(
