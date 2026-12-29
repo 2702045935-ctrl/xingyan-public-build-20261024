@@ -143,8 +143,8 @@ require(
     "iMessage press rebound",
 )
 require(
-    ".fill(ChatTheme.bubbleMine)" in CHAT
-    and ".fill(ChatTheme.bubbleOther)" in CHAT
+    "? ChatTheme.bubbleMine\n"
+        "                            : ChatTheme.bubbleOther" in CHAT
     and "bubbleGloss" not in CHAT
     and "bubbleShade" not in CHAT
     and "bubbleIridescent" not in CHAT

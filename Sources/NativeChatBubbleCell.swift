@@ -1886,10 +1886,10 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         let subtleBubbleBorder: UIColor = glassActive
             ? UIColor.black.withAlphaComponent(0.05)
             : (model.mine
-                ? UIColor.black.withAlphaComponent(dark ? 0.12 : 0.055)
+                ? UIColor.white.withAlphaComponent(dark ? 0.14 : 0.12)
                 : (dark
-                    ? UIColor.white.withAlphaComponent(0.055)
-                    : UIColor.black.withAlphaComponent(0.06)))
+                    ? UIColor(hex: 0xA0A3A8).withAlphaComponent(0.10)
+                    : UIColor.black.withAlphaComponent(0.075)))
         bubbleLayer.strokeColor = model.style == .pat
             ? UIColor.clear.cgColor
             : (model.style == .card
@@ -1923,10 +1923,28 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                     ? ChatFeedMetrics.bubbleRadius
                     : ChatFeedMetrics.compactBubbleRadius))
         let path = UIBezierPath(
-            roundedRect: bubbleView.bounds,
-            cornerRadius: min(radius, bubbleView.bounds.height / 2)
+            cgPath: RoundedRectangle(
+                cornerRadius: min(
+                    radius,
+                    bubbleView.bounds.height / 2
+                ),
+                style: .continuous
+            ).path(in: bubbleView.bounds).cgPath
         )
         bubbleLayer.path = path.cgPath
+        let materialBubble = !glassActive
+            && (model.style == .text
+                || model.style == .audio
+                || model.style == .file)
+        bubbleView.layer.shadowPath = path.cgPath
+        bubbleView.layer.shadowColor = UIColor.black.cgColor
+        bubbleView.layer.shadowOpacity = materialBubble
+            ? (model.mine
+                ? (dark ? 0.20 : 0.10)
+                : (dark ? 0.22 : 0.065))
+            : 0
+        bubbleView.layer.shadowRadius = 2.2
+        bubbleView.layer.shadowOffset = CGSize(width: 0, height: 1)
         if glassActive {
             bubbleGlassView.frame = bubbleView.bounds
             bubbleGlassView.layer.cornerRadius = min(

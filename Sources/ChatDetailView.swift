@@ -1041,35 +1041,10 @@ struct BubbleShape: Shape {
 
     func path(in rect: CGRect) -> Path {
         let r = min(pill ? min(rect.height / 2, 18) : radius, rect.height / 2, rect.width / 2)
-
-        let x0 = rect.minX
-        let x1 = rect.maxX
-        let yA = rect.minY, yB = rect.maxY
-        var p = Path()
-
-        if mine {
-            p.move(to: CGPoint(x: x0 + r, y: yA))
-            p.addLine(to: CGPoint(x: x1 - r, y: yA))
-            p.addQuadCurve(to: CGPoint(x: x1, y: yA + r), control: CGPoint(x: x1, y: yA))
-            p.addLine(to: CGPoint(x: x1, y: yB - r))
-            p.addQuadCurve(to: CGPoint(x: x1 - r, y: yB), control: CGPoint(x: x1, y: yB))
-            p.addLine(to: CGPoint(x: x0 + r, y: yB))
-            p.addQuadCurve(to: CGPoint(x: x0, y: yB - r), control: CGPoint(x: x0, y: yB))
-            p.addLine(to: CGPoint(x: x0, y: yA + r))
-            p.addQuadCurve(to: CGPoint(x: x0 + r, y: yA), control: CGPoint(x: x0, y: yA))
-        } else {
-            p.move(to: CGPoint(x: x1 - r, y: yA))
-            p.addLine(to: CGPoint(x: x0 + r, y: yA))
-            p.addQuadCurve(to: CGPoint(x: x0, y: yA + r), control: CGPoint(x: x0, y: yA))
-            p.addLine(to: CGPoint(x: x0, y: yB - r))
-            p.addQuadCurve(to: CGPoint(x: x0 + r, y: yB), control: CGPoint(x: x0, y: yB))
-            p.addLine(to: CGPoint(x: x1 - r, y: yB))
-            p.addQuadCurve(to: CGPoint(x: x1, y: yB - r), control: CGPoint(x: x1, y: yB))
-            p.addLine(to: CGPoint(x: x1, y: yA + r))
-            p.addQuadCurve(to: CGPoint(x: x1 - r, y: yA), control: CGPoint(x: x1, y: yA))
-        }
-        p.closeSubpath()
-        return p
+        return RoundedRectangle(
+            cornerRadius: r,
+            style: .continuous
+        ).path(in: rect)
     }
 }
 
@@ -1102,6 +1077,7 @@ struct BubbleFill: View {
     var seed: Double = 0
 
     var glass: Bool = true
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         Group {
@@ -1119,25 +1095,53 @@ struct BubbleFill: View {
                 )
                 .environment(\.colorScheme, .light)
             } else {
+                let shape = BubbleShape(
+                    mine: mine,
+                    tail: false,
+                    pill: pill
+                )
+                let dark = scheme == .dark
                 ZStack {
+                    shape.fill(
+                        mine
+                            ? ChatTheme.bubbleMine
+                            : ChatTheme.bubbleOther
+                    )
                     if mine {
-                        ZStack {
-                            BubbleShape(mine: mine, tail: tail, pill: pill)
-                                .fill(ChatTheme.bubbleMine)
-                            BubbleShape(mine: mine, tail: tail, pill: pill)
-                                .stroke(ChatTheme.bubbleSheen.opacity(0.10),
-                                        lineWidth: 0.5)
-                        }
+                        shape.fill(
+                            LinearGradient(
+                                colors: [
+                                    Color.white.opacity(dark ? 0.12 : 0.10),
+                                    Color.white.opacity(0.018),
+                                    Color.clear
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
+                        .blendMode(.softLight)
+                        shape.stroke(
+                            Color.white.opacity(dark ? 0.14 : 0.12),
+                            lineWidth: 0.5
+                        )
                     } else {
-                        ZStack {
-                            BubbleShape(mine: mine, tail: tail, pill: pill)
-                                .fill(ChatTheme.bubbleOther)
-                            BubbleShape(mine: mine, tail: tail, pill: pill)
-                                .stroke(ChatTheme.bubbleBorder.opacity(0.20),
-                                        lineWidth: 0.5)
-                        }
+                        shape.stroke(
+                            ChatTheme.bubbleBorder.opacity(
+                                dark ? 0.10 : 0.075
+                            ),
+                            lineWidth: 0.5
+                        )
                     }
                 }
+                .compositingGroup()
+                .shadow(
+                    color: mine
+                        ? Color(uiColor: .systemBlue)
+                            .opacity(dark ? 0.22 : 0.14)
+                        : Color.black.opacity(dark ? 0.22 : 0.065),
+                    radius: 2.2,
+                    y: 1
+                )
             }
         }
         .allowsHitTesting(false)

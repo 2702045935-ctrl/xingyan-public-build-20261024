@@ -43,17 +43,31 @@ require(
     and "mine ? ChatTheme.mineInk : ChatTheme.ink" in CHAT
     and "? UIColor(ChatTheme.mineInk)" in NATIVE_BUBBLE
     and "bubbleSheenLayer" not in NATIVE_BUBBLE
-    and "bubbleView.layer.shadowOpacity = 0" in NATIVE_BUBBLE
+    and "bubbleView.layer.shadowOpacity = materialBubble" in NATIVE_BUBBLE
+    and "bubbleView.layer.shadowPath = path.cgPath" in NATIVE_BUBBLE
     and "subtleBubbleBorder" in NATIVE_BUBBLE
     and "bubbleLayer.lineWidth" in NATIVE_BUBBLE
-    and "UIBezierPath(\n            roundedRect: bubbleView.bounds," in NATIVE_BUBBLE,
-    "ink-blue sent bubbles must use contrast-matched ink in native and SwiftUI rows",
+    and "cgPath: RoundedRectangle(" in NATIVE_BUBBLE
+    and "style: .continuous" in NATIVE_BUBBLE,
+    "high-bright sent bubbles must use continuous iMessage corners, clean "
+    "inner edge and a path-backed subtle shadow in native and SwiftUI rows",
 )
 require(
-    ".fill(ChatTheme.bubbleMine)" in CHAT
-    and ".fill(ChatTheme.bubbleOther)" in CHAT
-    and "BubbleFill(mine: mine, tail: showTail, glass: false)" in CHAT,
-    "SwiftUI bubbles must consume the shared default colors without translucent drift",
+    "? ChatTheme.bubbleMine\n"
+        "                            : ChatTheme.bubbleOther" in CHAT
+    and "BubbleFill(mine: mine, tail: showTail, glass: false)" in CHAT
+    and "let shape = BubbleShape(\n"
+        "                    mine: mine,\n"
+        "                    tail: false" in CHAT
+    and "RoundedRectangle(\n"
+        "            cornerRadius: r,\n"
+        "            style: .continuous\n"
+        "        ).path(in: rect)" in CHAT
+    and "Color.white.opacity(dark ? 0.12 : 0.10)" in CHAT
+    and ".blendMode(.softLight)" in CHAT
+    and "Color.black.opacity(dark ? 0.22 : 0.065)" in CHAT,
+    "SwiftUI bubbles must consume high-bright iMessage colors, continuous "
+    "whole-bubble corners without tails, restrained top light and native shadow",
 )
 require(
     "python3 tools/verify-default-bubble-palette.py" in WORKFLOW,
