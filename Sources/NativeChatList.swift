@@ -416,9 +416,10 @@ where Item.ID: Hashable {
 
     func makeUIViewController(context: Context) -> UITableViewController {
         let controller = UITableViewController(style: .plain)
-        controller.view.backgroundColor = .clear
+        let listCanvas = Self.canvasColor(dark: dark)
+        controller.view.backgroundColor = listCanvas
         let table = controller.tableView!
-        table.backgroundColor = .clear
+        table.backgroundColor = listCanvas
         table.overrideUserInterfaceStyle = dark ? .dark : .light
         table.alpha = 0
         table.separatorStyle = .none
@@ -503,6 +504,9 @@ where Item.ID: Hashable {
         context.coordinator.allowsContextMenu = allowsContextMenu
         context.coordinator.registersScroll = registersScroll
         controller.tableView.overrideUserInterfaceStyle = dark ? .dark : .light
+        let listCanvas = Self.canvasColor(dark: dark)
+        controller.view.backgroundColor = listCanvas
+        controller.tableView.backgroundColor = listCanvas
         controller.tableView.showsVerticalScrollIndicator = false
         controller.tableView.indicatorStyle = dark ? .white : .black
         context.coordinator.scrollIndicator?.setDark(dark)
@@ -533,6 +537,10 @@ where Item.ID: Hashable {
         context.coordinator.scheduleScrollPrewarm(
             on: controller.tableView
         )
+    }
+
+    private static func canvasColor(dark: Bool) -> UIColor {
+        dark ? UIColor(hex: 0x191919) : UIColor(C.chatsRowBg)
     }
 
     final class Coordinator: NSObject,

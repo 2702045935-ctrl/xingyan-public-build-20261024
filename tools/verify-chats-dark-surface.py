@@ -55,8 +55,12 @@ require(
     "table.topEdgeEffect.style = .hard" in NATIVE_LIST
     and "table.topEdgeEffect.isHidden = true" in NATIVE_LIST
     and "scrollView.topEdgeEffect.isHidden = hidden" not in NATIVE_LIST
+    and "private static func canvasColor(dark: Bool) -> UIColor" in NATIVE_LIST
+    and "controller.view.backgroundColor = listCanvas" in NATIVE_LIST
+    and "table.backgroundColor = listCanvas" in NATIVE_LIST
     and "dark: chatsIsDark" in CHATS,
-    "the chat surface must keep the native scroll edge permanently hidden",
+    "the list viewport must use the row canvas even below a short list and "
+    "keep the native scroll edge permanently hidden",
 )
 require(
     "previewLabel.attributedText = nil" in ROW
