@@ -663,7 +663,7 @@ final class NativePlusDrawerHostController: UIViewController,
             cornerRadii: CGSize(width: radius, height: radius)
         ).cgPath
         let reveal = min(1, max(0, clamped / max(1, restingHeight)))
-        shadowView.layer.shadowOpacity = Float(0.24 * reveal)
+        shadowView.layer.shadowOpacity = Float(0.12 * reveal)
         if publish {
             motion.height = clamped
         }
@@ -776,7 +776,7 @@ private struct PlusDrawerScrim: View {
 
     var body: some View {
         Color.black
-            .opacity(0.18 * reveal)
+            .opacity(0.12 * reveal)
             .ignoresSafeArea()
             .contentShape(Rectangle())
             .onTapGesture {

@@ -127,11 +127,18 @@ require(
     and "? ink.opacity(0.09)" in CHAT
     and "opacity(configuration.isPressed ? 0.72 : 1)" in CHAT
     and "ChatHeaderButtonStyle(ink: adaptiveTopInk)" in CHAT
-    and ".scaleEffect(" not in CHAT[
+    and ".scaleEffect(\n"
+        "                configuration.isPressed && !reduceMotion ? 0.95 : 1\n"
+        "            )" in CHAT[
+        CHAT.index("private struct ChatHeaderButtonStyle"):
+        CHAT.index("private struct ComposerSendButtonStyle")
+    ]
+    and ".interactiveSpring(" in CHAT[
         CHAT.index("private struct ChatHeaderButtonStyle"):
         CHAT.index("private struct ComposerSendButtonStyle")
     ],
-    "chat header controls must use native dimming feedback without scale bounce",
+    "chat header glass controls must use native dimming plus a restrained "
+    "iMessage press rebound",
 )
 require(
     ".fill(ChatTheme.bubbleMine)" in CHAT

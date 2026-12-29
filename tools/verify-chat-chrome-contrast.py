@@ -112,6 +112,10 @@ require(
     and 'let title = cleanedTitle.isEmpty ? Tr("会话") : cleanedTitle' in header
     and "Text(title)" in header
     and ".minimumScaleFactor(0.88)" in header
+    and "NativeUltraThinFrostedSurface(" in header
+    and "shape: AnyShape(Capsule(style: .continuous))" in header
+    and "showsEdge: true" in header
+    and ".clipShape(Capsule(style: .continuous))" in header
     and "Text(messagesChatSubtitle)" in header
     and ".minimumScaleFactor(0.86)" in header
     and ".monospacedDigit()" in header
@@ -123,8 +127,8 @@ require(
     and "HStack(spacing: 0)" in header
     and "Spacer(minLength: 0)" in header
     and "leftUnreadBadge" in header,
-    "the Messages header must reproduce the compact top action row with a "
-    "centered 30pt identity stack, blue back count and native info glyph",
+    "the new iOS 27 Messages header must float a horizontal glass identity "
+    "capsule with circular glass controls, blue back and native info glyph",
 )
 require(
     "python3 tools/verify-chat-chrome-contrast.py" in WORKFLOW,

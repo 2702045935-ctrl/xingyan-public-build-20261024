@@ -32,7 +32,11 @@ HEADER = CHATS[header_start:header_end]
 
 require(
     "displayedChatHeaderTitle" in HEADER
-    and ".font(systemTextFont(17, .semibold, relativeTo: .headline))" in HEADER
+    and 'Text(displayedChatHeaderTitle)' in HEADER
+    and "systemTextFont(" in HEADER
+    and "30," in HEADER
+    and ".bold" in HEADER
+    and "relativeTo: .largeTitle" in HEADER
     and "chatHeaderStatus" not in HEADER
     and "accessibilityValue(\n                headerFlashState?.detail ?? chatHeaderState.detail\n            )"
     in HEADER

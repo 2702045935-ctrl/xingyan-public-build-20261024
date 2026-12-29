@@ -366,8 +366,8 @@ private enum ChatChromeMetrics {
     static let headerControl: CGFloat = 44
     static let headerHorizontalInset: CGFloat = 8
     static let headerCenterMaxWidth: CGFloat = 220
-    static let headerAvatar: CGFloat = 30
-    static let messagesHeaderMinHeight: CGFloat = 62
+    static let headerAvatar: CGFloat = 26
+    static let messagesHeaderMinHeight: CGFloat = 60
     static let floatingControl: CGFloat = 40
     static let floatingSegmentHeight: CGFloat = 42
     static let composerVisual: CGFloat = 42
@@ -1369,6 +1369,7 @@ private struct ComposerStandaloneGlassButtonStyle: ButtonStyle {
 
 private struct ChatHeaderButtonStyle: ButtonStyle {
     let ink: Color
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -1380,9 +1381,18 @@ private struct ChatHeaderButtonStyle: ButtonStyle {
                             : Color.clear
                     )
             }
+            .scaleEffect(
+                configuration.isPressed && !reduceMotion ? 0.95 : 1
+            )
             .opacity(configuration.isPressed ? 0.72 : 1)
             .animation(
-                .easeOut(duration: configuration.isPressed ? 0.08 : 0.16),
+                configuration.isPressed
+                    ? .easeOut(duration: 0.07)
+                    : .interactiveSpring(
+                        response: 0.28,
+                        dampingFraction: 0.72,
+                        blendDuration: 0.04
+                    ),
                 value: configuration.isPressed
             )
     }
@@ -3062,11 +3072,18 @@ struct ChatDetailView: View {
                                     width: ChatChromeMetrics.headerControl,
                                     height: ChatChromeMetrics.headerControl
                                 )
+                                .background {
+                                    NativeUltraThinFrostedSurface(
+                                        shape: AnyShape(Circle()),
+                                        showsEdge: true
+                                    )
+                                }
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(
                             ChatHeaderButtonStyle(ink: adaptiveTopAccent)
                         )
+                        .clipShape(Circle())
                         .accessibilityLabel(Tr("返回"))
 
                         if let badge = leftUnreadBadge {
@@ -3136,10 +3153,17 @@ struct ChatDetailView: View {
                     }
                 } label: {
                     ChatHeaderMoreGlyph(ink: adaptiveTopInk)
+                        .background {
+                            NativeUltraThinFrostedSurface(
+                                shape: AnyShape(Circle()),
+                                showsEdge: true
+                            )
+                        }
                 }
                 .buttonStyle(
                     ChatHeaderButtonStyle(ink: adaptiveTopInk)
                 )
+                .clipShape(Circle())
                 .accessibilityLabel(Tr("更多"))
             }
             .padding(.horizontal, ChatChromeMetrics.headerHorizontalInset)
@@ -3148,58 +3172,69 @@ struct ChatDetailView: View {
             Button {
                 if isGroup { showGroupInfo = true } else { showChatInfo = true }
             } label: {
-                VStack(spacing: 2) {
+                HStack(spacing: 7) {
                     messagesChatAvatar
                         .frame(
                             width: ChatChromeMetrics.headerAvatar,
                             height: ChatChromeMetrics.headerAvatar
                         )
 
-                    Text(title)
-                        .font(systemTextFont(
-                            13,
-                            .semibold,
-                            relativeTo: .footnote
-                        ))
-                        .foregroundStyle(adaptiveTopInk)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                        .minimumScaleFactor(0.88)
-                        .allowsTightening(true)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(title)
+                            .font(systemTextFont(
+                                15.5,
+                                .semibold,
+                                relativeTo: .subheadline
+                            ))
+                            .foregroundStyle(adaptiveTopInk)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                            .minimumScaleFactor(0.88)
+                            .allowsTightening(true)
 
-                    if isPeerTyping {
-                        chatTypingIndicator
-                            .transition(.opacity
-                                .combined(with: .move(edge: .top)))
-                    } else if !messagesChatSubtitle.isEmpty {
-                        HStack(spacing: 3.5) {
-                            if chatOffline {
-                                Circle()
-                                    .fill(Color(hex: 0xE7A23B))
-                                    .frame(width: 4, height: 4)
+                        if isPeerTyping {
+                            chatTypingIndicator
+                                .transition(.opacity
+                                    .combined(with: .move(edge: .top)))
+                        } else if !messagesChatSubtitle.isEmpty {
+                            HStack(spacing: 3.5) {
+                                if chatOffline {
+                                    Circle()
+                                        .fill(Color(hex: 0xE7A23B))
+                                        .frame(width: 4, height: 4)
+                                }
+                                Text(messagesChatSubtitle)
+                                    .monospacedDigit()
+                                    .lineLimit(1)
+                                    .truncationMode(.tail)
+                                    .minimumScaleFactor(0.86)
+                                    .allowsTightening(true)
                             }
-                            Text(messagesChatSubtitle)
-                                .monospacedDigit()
-                                .lineLimit(1)
-                                .truncationMode(.tail)
-                                .minimumScaleFactor(0.86)
-                                .allowsTightening(true)
+                            .font(systemTextFont(
+                                11,
+                                .medium,
+                                relativeTo: .caption1
+                            ))
+                            .foregroundStyle(adaptiveTopInk.opacity(0.78))
                         }
-                        .font(systemTextFont(
-                            10.5,
-                            .medium,
-                            relativeTo: .caption2
-                        ))
-                        .foregroundStyle(adaptiveTopInk.opacity(0.78))
                     }
                 }
-                .padding(.top, 0)
+                .padding(.leading, 5)
+                .padding(.trailing, 12)
+                .frame(height: ChatChromeMetrics.headerControl)
                 .frame(
                     maxWidth: min(
                         ChatChromeMetrics.headerCenterMaxWidth,
                         max(120, L.width - 136)
                     )
                 )
+                .background {
+                    NativeUltraThinFrostedSurface(
+                        shape: AnyShape(Capsule(style: .continuous)),
+                        showsEdge: true
+                    )
+                }
+                .clipShape(Capsule(style: .continuous))
                 .contentShape(Rectangle())
             }
             .buttonStyle(ChatHeaderButtonStyle(ink: adaptiveTopInk))
@@ -8239,6 +8274,17 @@ struct ChatDetailView: View {
                     : (showPlusDrawer ? adaptiveTopAccent : adaptivePlusInk)
             )
             .frame(width: 28, height: 28)
+            .rotationEffect(.degrees(showPlusDrawer ? 45 : 0))
+            .animation(
+                reduceMotion
+                    ? nil
+                    : .interactiveSpring(
+                        response: 0.30,
+                        dampingFraction: 0.68,
+                        blendDuration: 0.04
+                    ),
+                value: showPlusDrawer
+            )
             .contentShape(Circle())
     }
 
@@ -9051,7 +9097,7 @@ struct ChatDetailView: View {
 
     private var plusDrawerRestingHeight: CGFloat {
         let available = max(300, L.height - L.safeTop - 72)
-        return min(available, max(300, L.height * 0.42))
+        return min(available, max(246, L.height * 0.30))
     }
 
     private var plusDrawerExpandedHeight: CGFloat {

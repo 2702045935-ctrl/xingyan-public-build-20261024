@@ -38,12 +38,13 @@ require(
     "surface without changing the shared canvas",
 )
 require(
-    "showsDivider: true" in CHATS
+    "showsDivider: isDark" in CHATS
     and "dividerColor: isDark\n                ? UIColor(hex: 0x303033)" in CHATS
     and "chatsRule ?" not in CHATS
     and ".fill(isDark ? Color.clear : ChatListVisual.rule)" not in CHATS
     and "dividerLeading: CGFloat = 76" in ROW,
-    "dark chat rows must align the hairline with the 76pt text grid",
+    "light chat rows stay clean without separators while dark rows keep "
+    "the restrained 76pt-grid divider",
 )
 require(
     'divider.isHidden = !configuration.showsDivider' in ROW,
@@ -160,10 +161,11 @@ require(
     "static let avatarSize: CGFloat = 48" in CHATS
     and "static let avatarGap: CGFloat = 12" in CHATS
     and "max(74, (74 + (combinedScale - 1) * 34).rounded())" in ROW
-    and "? .semibold" in ROW
-    and ": .medium" in ROW
+    and "titleLabel.font = NativeChatRowMetrics.titleEmphasisFont" in ROW
+    and "font(titleFontSize, weight: .semibold, textStyle: .headline)" in ROW
     and "textStyle: .headline" in ROW,
-    "conversation rows must use the tighter avatar grid and one medium title weight",
+    "conversation rows must use the compact avatar grid and one iMessage "
+    "semibold title weight",
 )
 require(
     "private enum OfficialRowVisual" in CHATS

@@ -35,7 +35,7 @@ enum NativeChatRowMetrics {
     static let timeBaselineLift: CGFloat = 0
     static let titlePreviewSpacing: CGFloat = 4
     static let titleFontSize: CGFloat = 17
-    static let previewFontSize: CGFloat = 14
+    static let previewFontSize: CGFloat = 15
     static let timeFontSize: CGFloat = 12
     static let baseRowHeight: CGFloat = 74
     static let rowVerticalPadding: CGFloat = 15
@@ -384,6 +384,24 @@ final class NativeChatRowCell: UITableViewCell {
         super.layoutSubviews()
     }
 
+    override func setHighlighted(_ highlighted: Bool, animated: Bool) {
+        super.setHighlighted(highlighted, animated: animated)
+        let reduceMotion = UIAccessibility.isReduceMotionEnabled
+        let pressed = highlighted && !reduceMotion
+        UIView.animate(
+            withDuration: pressed ? 0.07 : 0.22,
+            delay: 0,
+            usingSpringWithDamping: pressed ? 0.78 : 0.86,
+            initialSpringVelocity: 0,
+            options: [.allowUserInteraction, .beginFromCurrentState]
+        ) {
+            self.foreground.transform = pressed
+                ? CGAffineTransform(scaleX: 0.992, y: 0.992)
+                : .identity
+            self.foreground.alpha = pressed ? 0.93 : 1
+        }
+    }
+
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
@@ -393,6 +411,7 @@ final class NativeChatRowCell: UITableViewCell {
         transform = .identity
         contentView.transform = .identity
         foreground.transform = .identity
+        foreground.alpha = 1
         layer.removeAllAnimations()
         contentView.layer.removeAllAnimations()
         foreground.layer.removeAllAnimations()
@@ -454,31 +473,18 @@ final class NativeChatRowCell: UITableViewCell {
         groupCountLabel.textColor = configuration.titleColor.withAlphaComponent(
             configuration.isLight ? 0.48 : 0.58
         )
-        titleLabel.font = NativeChatRowMetrics.font(
-            17,
-            weight: configuration.showsOfficialMark
-                ? .semibold
-                : .medium,
-            textStyle: .headline
-        )
+        titleLabel.font = NativeChatRowMetrics.titleEmphasisFont
         titleLabel.allowsDefaultTighteningForTruncation = configuration.isLight
         previewLabel.allowsDefaultTighteningForTruncation = configuration.isLight
         titleLabel.layer.shadowColor = UIColor.black.cgColor
-        titleLabel.layer.shadowOpacity = configuration.isLight ? 0 : 0.22
-        titleLabel.layer.shadowRadius = 0.45
-        titleLabel.layer.shadowOffset = CGSize(width: 0, height: 0.5)
+        titleLabel.layer.shadowOpacity = 0
+        titleLabel.layer.shadowRadius = 0
+        titleLabel.layer.shadowOffset = .zero
         titleLabel.layer.masksToBounds = false
         officialBadge.isHidden = !configuration.showsOfficialMark
-        previewLabel.font = NativeChatRowMetrics.font(14,
-            weight: .regular,
-            textStyle: .body
-        )
+        previewLabel.font = NativeChatRowMetrics.previewFont
         let baselines = NativeChatRowMetrics.baselineConstants(
-            titleFont: NativeChatRowMetrics.font(
-                17,
-                weight: .medium,
-                textStyle: .headline
-            ),
+            titleFont: NativeChatRowMetrics.titleEmphasisFont,
             previewFont: previewLabel.font
         )
         titleBaselineConstraint?.constant = baselines.title

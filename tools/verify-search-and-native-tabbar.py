@@ -123,8 +123,8 @@ require(
     "official conversation names must share the dark optical treatment",
 )
 require(
-    "configuration.showsOfficialMark\n                ? .semibold" in ROW,
-    "native official account names must use the stronger official weight",
+    "titleLabel.font = NativeChatRowMetrics.titleEmphasisFont" in ROW,
+    "native conversation names must use one iMessage semibold title weight",
 )
 require(
     "Color(hex: 0x2BCB8B)" in (ROOT / "Sources" / "OfficialMark.swift").read_text(encoding="utf-8")
@@ -132,12 +132,12 @@ require(
     "official verification iconography must use the refined highlight green",
 )
 require(
-    "showsOfficialMark: chat.showsOfficialMark" in CHATS
+    "showsOfficialMark: false" in CHATS
     and "titleRow.addArrangedSubview(officialBadge)" in ROW
     and "final class NativeOfficialBadgeView" in (
         ROOT / "Sources" / "NativeOfficialBadgeView.swift"
     ).read_text(encoding="utf-8"),
-    "every native official account row must render the shared verified badge",
+    "normal iMessage conversation rows must not append an official mark",
 )
 require(
     "OfficialVerifiedV(size: 14)" not in CHATS

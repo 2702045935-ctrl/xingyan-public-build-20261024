@@ -36,14 +36,17 @@ require(
     and "UIColor(red: 0.14, green: 0.52, blue: 0.91, alpha: 1)" in NATIVE
     and "UIColor(red: 0.93, green: 0.25, blue: 0.48, alpha: 1)" in NATIVE
     and "UIColor(red: 0.13, green: 0.79, blue: 0.63, alpha: 1)" in NATIVE
-    and "icon.tintColor = NativePlusTileView.tint(for: item.action)" in NATIVE
-    and "label.textColor = UIColor.label.withAlphaComponent(0.84)" in NATIVE
+    and "private let iconTile = UIView()" in NATIVE
+    and "iconTile.backgroundColor = NativePlusTileView.tint(for: item.action)" in NATIVE
+    and "icon.tintColor = .white" in NATIVE
+    and "label.textColor = UIColor.label.withAlphaComponent(0.78)" in NATIVE
+    and "iconTile.layer.cornerRadius = 14" in NATIVE
     and "case \"photo\": return \"photo.fill\"" in NATIVE
     and "UIViewPropertyAnimator.runningPropertyAnimator(" in NATIVE
     and "self.transform = self.isHighlighted" in NATIVE
     and "self.alpha = self.isHighlighted ? 0.72 : 1" in NATIVE,
-    "plus tiles must use WhatsApp-style colored symbols without a tile "
-    "background",
+    "plus tiles must use the latest iMessage app-drawer style: rounded "
+    "colored app tiles with white SF Symbols and quiet native labels",
 )
 require(
     "NativePlusTileView.color(for:" not in NATIVE
@@ -62,10 +65,10 @@ require(
     "plus tiles must not restore decorative cards or shadows",
 )
 require(
-    "pointSize: L.v(26, 8, 29)" in NATIVE
+    "pointSize: L.v(22, 7, 24)" in NATIVE
     and "weight: .semibold" in NATIVE
-    and "systemFont(ofSize: L.v(12.5, 3.8, 14), weight: .medium)" in NATIVE,
-    "plus tile symbols must use the refined high-quality menu weight",
+    and "systemFont(ofSize: L.v(11.5, 3.5, 13), weight: .medium)" in NATIVE,
+    "plus tile symbols and labels must use the latest iMessage app-drawer scale",
 )
 require(
     "private let selectionFeedback = UISelectionFeedbackGenerator()" in NATIVE

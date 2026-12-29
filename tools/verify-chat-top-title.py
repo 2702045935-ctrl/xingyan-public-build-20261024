@@ -12,12 +12,15 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "Text(displayedChatHeaderTitle)\n"
-    "                        .font(systemTextFont(17, .semibold, relativeTo: .headline))"
-    in CHATS
-    and ".tracking(-0.16)" in CHATS
+    "Text(displayedChatHeaderTitle)" in CHATS
+    and "systemTextFont(\n"
+        "                            30,\n"
+        "                            .bold,\n"
+        "                            relativeTo: .largeTitle\n"
+        "                        )" in CHATS
+    and ".tracking(-0.34)" in CHATS
     and ".foregroundStyle(C.label)" in CHATS,
-    "connection states must reuse the Apple headline navigation title",
+    "connection states must reuse the latest Apple large navigation title",
 )
 require(
     "Text(chatTopTitle)\n                    .font(pf(22, .bold))" not in CHATS,
@@ -26,7 +29,7 @@ require(
 require(
     'return unreadTotal > 0 ? "\\(chatListBrandTitle)(\\(unreadTotal))" : chatListBrandTitle'
     in CHATS
-    and "chatsHeaderH: CGFloat { 44 }" in CHATS
+    and "chatsHeaderH: CGFloat { 60 }" in CHATS
     and "chatsSearchH: CGFloat { 36 }" in CHATS,
     "the title unread count must stay inline with compact header spacing",
 )

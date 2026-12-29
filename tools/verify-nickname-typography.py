@@ -47,7 +47,7 @@ require(
 )
 require(
     "static let titleFontSize: CGFloat = 17" in NATIVE_CHAT
-    and "static let previewFontSize: CGFloat = 14" in NATIVE_CHAT
+    and "static let previewFontSize: CGFloat = 15" in NATIVE_CHAT
     and "static var titleFont: UIFont" in NATIVE_CHAT
     and "font(titleFontSize, weight: .regular, textStyle: .headline)"
     in NATIVE_CHAT

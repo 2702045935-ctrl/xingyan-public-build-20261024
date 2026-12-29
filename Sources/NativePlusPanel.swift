@@ -764,6 +764,7 @@ private final class NativePlusTileView: UIControl {
     var onTap: (() -> Void)?
     var onLongPress: (() -> Void)?
     private let item: PlusItem
+    private let iconTile = UIView()
     private let icon = UIImageView()
     private let label = UILabel()
     private let selectionFeedback = UISelectionFeedbackGenerator()
@@ -773,18 +774,25 @@ private final class NativePlusTileView: UIControl {
         super.init(frame: .zero)
         backgroundColor = .clear
 
+        iconTile.isUserInteractionEnabled = false
+        iconTile.layer.cornerRadius = 14
+        iconTile.layer.cornerCurve = .continuous
+        iconTile.layer.borderWidth = 0.5
+        iconTile.layer.borderColor = UIColor.white.withAlphaComponent(0.18).cgColor
+        addSubview(iconTile)
+
         icon.contentMode = .scaleAspectFit
         icon.preferredSymbolConfiguration = UIImage.SymbolConfiguration(
-            pointSize: L.v(26, 8, 29),
+            pointSize: L.v(22, 7, 24),
             weight: .semibold
         )
         icon.image = UIImage(systemName: NativePlusTileView.symbol(for: item.action))
         icon.isUserInteractionEnabled = false
-        addSubview(icon)
+        iconTile.addSubview(icon)
 
         label.text = chatEntryLabel(item.label, action: item.action)
-        label.font = .systemFont(ofSize: L.v(12.5, 3.8, 14), weight: .medium)
-        label.textColor = UIColor.label.withAlphaComponent(0.84)
+        label.font = .systemFont(ofSize: L.v(11.5, 3.5, 13), weight: .medium)
+        label.textColor = UIColor.label.withAlphaComponent(0.78)
         label.textAlignment = .center
         label.lineBreakMode = .byTruncatingTail
         label.adjustsFontSizeToFitWidth = true
@@ -811,18 +819,25 @@ private final class NativePlusTileView: UIControl {
     override func layoutSubviews() {
         super.layoutSubviews()
         let iconSide = min(
-            46,
-            max(38, bounds.width - 20)
+            50,
+            max(42, bounds.width - 18)
         )
-        icon.frame = CGRect(
+        iconTile.frame = CGRect(
             x: (bounds.width - iconSide) / 2,
-            y: 1,
+            y: 0,
             width: iconSide,
             height: iconSide
         )
+        let glyphSide = iconSide * 0.48
+        icon.frame = CGRect(
+            x: (iconSide - glyphSide) / 2,
+            y: (iconSide - glyphSide) / 2,
+            width: glyphSide,
+            height: glyphSide
+        )
         label.frame = CGRect(
             x: 2,
-            y: icon.frame.maxY + 4,
+            y: iconTile.frame.maxY + 4,
             width: bounds.width - 4,
             height: 17
         )
@@ -908,7 +923,7 @@ private final class NativePlusTileView: UIControl {
         case "file", "screenshare", "screen":
             return UIColor(red: 0.51, green: 0.42, blue: 0.97, alpha: 1)
         case "vote", "favorite", "star", "starlight":
-            return UIColor(red: 0.97, green: 0.77, blue: 0.32, alpha: 1)
+            return UIColor(red: 0.86, green: 0.58, blue: 0.16, alpha: 1)
         case "video", "videocall", "transfer", "coupon":
             return UIColor(red: 0.98, green: 0.48, blue: 0.22, alpha: 1)
         case "redpacket", "gift":
@@ -934,6 +949,7 @@ private final class NativePlusTileView: UIControl {
     }
 
     private func applySymbolTint() {
-        icon.tintColor = NativePlusTileView.tint(for: item.action)
+        iconTile.backgroundColor = NativePlusTileView.tint(for: item.action)
+        icon.tintColor = .white
     }
 }

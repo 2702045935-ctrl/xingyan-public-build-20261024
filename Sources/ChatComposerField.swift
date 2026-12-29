@@ -333,25 +333,46 @@ struct XingyanSendButtonSurface: View {
 
     private var imessageSurface: some View {
         ZStack {
-            Circle()
-                .fill(
-                    active
-                        ? Color(uiColor: .systemBlue)
-                        : Color.primary.opacity(0.10)
-                )
+            NativeUltraThinFrostedSurface(
+                shape: AnyShape(Circle()),
+                showsEdge: true,
+                edgeColor: active
+                    ? Color(uiColor: .systemBlue).opacity(0.28)
+                    : Color.primary.opacity(0.08)
+            )
 
             Image(systemName: armed ? "checkmark" : "arrow.up")
                 .font(.system(
                     size: max(13, side * 0.44),
                     weight: .bold
                 ))
-                .foregroundStyle(active ? Color.white : Color.secondary)
+                .foregroundStyle(
+                    active ? Color(uiColor: .systemBlue) : Color.secondary
+                )
+                .scaleEffect(active ? 1 : 0.84)
+                .rotationEffect(.degrees(armed ? -8 : 0))
+                .animation(
+                    .interactiveSpring(
+                        response: 0.26,
+                        dampingFraction: 0.62,
+                        blendDuration: 0.04
+                    ),
+                    value: active
+                )
+                .animation(
+                    .interactiveSpring(
+                        response: 0.22,
+                        dampingFraction: 0.70,
+                        blendDuration: 0.04
+                    ),
+                    value: armed
+                )
 
             if progress > 0.01 {
                 Circle()
                     .trim(from: 0, to: min(1, progress))
                     .stroke(
-                        Color.white.opacity(0.92),
+                        Color(uiColor: .systemBlue).opacity(0.92),
                         style: StrokeStyle(
                             lineWidth: 2,
                             lineCap: .round
@@ -362,6 +383,7 @@ struct XingyanSendButtonSurface: View {
             }
         }
         .frame(width: side, height: side)
+        .clipShape(Circle())
         .accessibilityHidden(true)
     }
 

@@ -24,9 +24,9 @@ require(
 )
 require(
     "NativeChatRowMetrics.swiftFont(" in CHATS
-    and "static let previewFontSize: CGFloat = 14" in CHATS
-    and "static let previewFontSize: CGFloat = 14" in NATIVE,
-    "all built-in conversation previews must use the shared 14pt token",
+    and "static let previewFontSize: CGFloat = 15" in CHATS
+    and "static let previewFontSize: CGFloat = 15" in NATIVE,
+    "all built-in conversation previews must use the shared iMessage 15pt token",
 )
 require(
     "private let rowLeading: CGFloat = 16" in NATIVE

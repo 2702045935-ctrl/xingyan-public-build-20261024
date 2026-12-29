@@ -91,7 +91,7 @@ require(
     and ".allowsHitTesting(false)" in drawer
     and drawer.index("ChatPhotoAlbumGrid(") < drawer.index("NativePlusPanel(")
     and "Color.black" in HOST
-    and ".opacity(0.18 * reveal)" in HOST
+    and ".opacity(0.12 * reveal)" in HOST
     and ".onTapGesture {" in HOST
     and drawer.count("ChatPlusPanelMaterial()") == 1,
     "the feature tray must float over one continuous PhotoKit gallery "
@@ -116,7 +116,7 @@ require(
     and ".allowsHitTesting(!plusButtonDragging)" in CHAT
     and "PlusDrawerComposerLiftModifier" not in CHAT
     and "PlusDrawerComposerLiftModifier" not in HOST
-    and "max(300, L.height * 0.42)" in CHAT
+    and "max(246, L.height * 0.30)" in CHAT
     and ".zIndex(0)" in CHAT
     and ".zIndex(1)" in CHAT,
     "both tapping plus and pulling upward from the plus button must draw "
@@ -161,8 +161,9 @@ require(
     and "case \"photo\", \"chain\", \"link\":" in NATIVE_PLUS
     and "UIColor(red: 0.14, green: 0.52, blue: 0.91, alpha: 1)" in NATIVE_PLUS
     and "UIColor(red: 0.93, green: 0.25, blue: 0.48, alpha: 1)" in NATIVE_PLUS
-    and "icon.tintColor = NativePlusTileView.tint(for: item.action)" in NATIVE_PLUS
-    and "label.textColor = UIColor.label.withAlphaComponent(0.84)" in NATIVE_PLUS
+    and "iconTile.backgroundColor = NativePlusTileView.tint(for: item.action)" in NATIVE_PLUS
+    and "icon.tintColor = .white" in NATIVE_PLUS
+    and "label.textColor = UIColor.label.withAlphaComponent(0.78)" in NATIVE_PLUS
     and "case \"photo\": return \"photo.fill\"" in NATIVE_PLUS
     and "collectionView.isPagingEnabled = true" in NATIVE_PLUS
     and "collectionView.decelerationRate = .fast" in NATIVE_PLUS
@@ -172,8 +173,8 @@ require(
     and "UIViewPropertyAnimator.runningPropertyAnimator(" in NATIVE_PLUS
     and "topInset + CGFloat(row) * (rowHeight + rowGap)" in NATIVE_PLUS
     and "struct PlusPanel: View" not in PANELS,
-    "the 4x2 feature tray must use WhatsApp-style colored symbols without "
-    "decorative card capsules",
+    "the 4x2 feature tray must use latest iMessage rounded app icons with "
+    "white symbols on clear native glass",
 )
 require(
     "RoundedRectangle(cornerRadius: L.v(14, 4.5, 16)" not in PANELS,

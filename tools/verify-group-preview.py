@@ -55,8 +55,8 @@ require(
     "var groupMemberCount: Int = 0" in NATIVE
     and "private let groupCountLabel = UILabel()" in NATIVE
     and "groupCountLabel.text = configuration.groupMemberCount > 0" in NATIVE
-    and "groupMemberCount: isGroup" in CHATS
-    and 'Text("(\\(count))")' in CHATS
+    and "groupMemberCount: 0," in CHATS
+    and "showsOfficialMark: false," in CHATS
     and 'Text("(\\(liveGroupMemberCount))")' not in DETAIL
     and "private func groupMemberCountCopy(_ count: Int) -> String" in DETAIL
     and 'return "\\(count) 位成员"' in DETAIL
@@ -65,17 +65,17 @@ require(
     and 'title + "，" + groupMemberCountCopy(groupCount)' in DETAIL
     and "Text(title)" in DETAIL
     and ".font(systemTextFont(\n"
-        "                            13,\n"
-        "                            .semibold,\n"
-        "                            relativeTo: .footnote\n"
-        "                        ))" in DETAIL
+        "                                15.5,\n"
+        "                                .semibold,\n"
+        "                                relativeTo: .subheadline\n"
+        "                            ))" in DETAIL
     and "Text(messagesChatSubtitle)" in DETAIL
     and "private var messagesChatHeader: some View" in DETAIL
     and ".monospacedDigit()" in DETAIL
     and 'Text("（\\(groupCount)）")' not in DETAIL
     and ".accessibilityLabel(displayTitle)" in DETAIL,
-    "group rows show the QQ-style member count beside the group name while "
-    "the chat header keeps its two-line hierarchy",
+    "iMessage conversation rows must leave group counts, official badges and "
+    "extra member marks out of the clean title hierarchy",
 )
 require(
     "private func wechatSmallGroupTitle(" in CHATS
@@ -109,15 +109,14 @@ require(
     and "private func conversationGroupCountCopy(" in CHATS
     and 'refined ? "\\(count) 位成员" : "\\(count)人星友连接"' in CHATS
     and "showsGroupSenderPrefix: showsGroupSenderPrefix" in CHATS
-    and "let showsMemberBadge = !isGroup" in CHATS
-    and "&& (chat.memberTier?.isEmpty == false)" in CHATS
-    and "memberText: showsMemberBadge ? (chat.memberShort ?? \"\") : \"\""
-    in CHATS
+    and "memberText: \"\"" in CHATS
+    and "memberColor: nil" in CHATS
+    and "showOnline: false" in CHATS
+    and "moodIcon: \"\"" in CHATS
     and "memberLabel.backgroundColor = configuration.memberColor" in NATIVE
     and "showsSenderName: !sender.isEmpty" in DETAIL,
-    "group rows must keep sender and message in one regular preview type scale "
-    "and colour, reserve no member-badge width in group titles, and preserve "
-    "the localized colon and empty-member fallback",
+    "iMessage group rows must keep sender and message in one clean preview "
+    "scale while removing member, presence and mood decoration",
 )
 require(
     'avatarPath.contains("/uploads/group-")' in GROUP_INFO

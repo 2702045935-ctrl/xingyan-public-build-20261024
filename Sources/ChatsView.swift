@@ -20,7 +20,7 @@ private enum ChatListVisual {
     static let avatarSize: CGFloat = 48
     static let avatarGap: CGFloat = 12
     static let dividerLeading: CGFloat = 76
-    static let previewFontSize: CGFloat = 14
+    static let previewFontSize: CGFloat = 15
 
     static let ink = Color.dyn(0x000000, 0xF2F2F4)
     static let iconInk = Color.dyn(0x3C3C43, 0xAEAEB2)
@@ -1329,7 +1329,7 @@ struct ChatsView: View {
     private var chatsContentMaxWidth: CGFloat { L.width }
     private var chatsContentSideInset: CGFloat { 0 }
     private var chatFilterH: CGFloat { 42 }
-    private var chatsHeaderH: CGFloat { 44 }
+    private var chatsHeaderH: CGFloat { 60 }
     private var chatsSearchH: CGFloat { 36 }
     private var chatFilterVisible: Bool { UIConfig.num("chatsOrbitFilter", 0) > 0 }
     private var chatFilterOffset: CGFloat { chatFilterVisible ? chatFilterH : 0 }
@@ -1988,9 +1988,9 @@ struct ChatsView: View {
     }
 
     private var chatTopTitle: String {
-        if Lang.isEnglish { return "Chats" }
-        if Lang.isRussian { return "Чаты" }
-        return "聊天"
+        if Lang.isEnglish { return "Messages" }
+        if Lang.isRussian { return "Сообщения" }
+        return "信息"
     }
 
     private var chatTopControlInk: Color {
@@ -1998,7 +1998,7 @@ struct ChatsView: View {
     }
 
     private var chatTopHeader: some View {
-        ZStack {
+        HStack(spacing: 8) {
             Button {
                 chatHeaderAction()
             } label: {
@@ -2014,15 +2014,32 @@ struct ChatsView: View {
                             ))
                     }
                     Text(displayedChatHeaderTitle)
-                        .font(systemTextFont(17, .semibold, relativeTo: .headline))
-                        .tracking(-0.16)
+                        .font(systemTextFont(
+                            30,
+                            .bold,
+                            relativeTo: .largeTitle
+                        ))
+                        .tracking(-0.34)
                         .foregroundStyle(C.label)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.76)
+                        .minimumScaleFactor(0.72)
                         .contentTransition(.opacity)
                 }
-                .padding(.horizontal, 66)
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .scaleEffect(
+                    chatTopScrolled > 0 ? 0.84 : 1,
+                    anchor: .leading
+                )
+                .opacity(chatTopScrolled > 0 ? 0.94 : 1)
+                .offset(y: chatTopScrolled > 0 ? -2 : 0)
+                .animation(
+                    .interactiveSpring(
+                        response: 0.34,
+                        dampingFraction: 0.88,
+                        blendDuration: 0.06
+                    ),
+                    value: chatTopScrolled > 0
+                )
                 .contentShape(Rectangle())
             }
             .buttonStyle(XDesignPressStyle())
@@ -2035,26 +2052,6 @@ struct ChatsView: View {
             .accessibilityHint(Tr("轻点刷新"))
 
             HStack(spacing: 8) {
-                Button {
-                    UISelectionFeedbackGenerator().selectionChanged()
-                    NotificationCenter.default.post(
-                        name: .chrisOpenAccountSidebar,
-                        object: nil
-                    )
-                } label: {
-                    Avatar(path: app.me?.avatarPath ?? "",
-                           size: 40, radius: 20)
-                        .overlay(
-                            Circle()
-                                .stroke(ChatListVisual.rule, lineWidth: 0.5)
-                        )
-                        .frame(width: 44, height: 44)
-                }
-                .buttonStyle(ChatChromeIconPressStyle())
-                .accessibilityLabel(Tr("打开账户侧边栏"))
-
-                Spacer(minLength: 6)
-
                 if UIConfig.num("navEyesVisible", 0) > 0, eyes.navEyesOn {
                     Button {
                         if let bot = app.chats.first(where: { $0.botRank == 0 }) {
@@ -2087,9 +2084,25 @@ struct ChatsView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(ChatChromeIconPressStyle())
+                .background {
+                    NativeUltraThinFrostedSurface(
+                        shape: AnyShape(Circle()),
+                        showsEdge: true
+                    )
+                }
+                .clipShape(Circle())
                 .opacity(chatTopScrolled > 0 ? 1 : 0)
+                .scaleEffect(chatTopScrolled > 0 ? 1 : 0.82)
+                .offset(x: chatTopScrolled > 0 ? 0 : 8)
                 .allowsHitTesting(chatTopScrolled > 0)
-                .animation(.easeOut(duration: 0.14), value: chatTopScrolled)
+                .animation(
+                    .interactiveSpring(
+                        response: 0.30,
+                        dampingFraction: 0.78,
+                        blendDuration: 0.04
+                    ),
+                    value: chatTopScrolled > 0
+                )
                 .accessibilityLabel(Tr("搜索"))
 
                 NativeNavMenuButton(
@@ -2143,13 +2156,43 @@ struct ChatsView: View {
                     showsGlassBackground: false
                 )
                 .frame(width: 44, height: 44)
+                .background {
+                    NativeUltraThinFrostedSurface(
+                        shape: AnyShape(Circle()),
+                        showsEdge: true
+                    )
+                }
+                .clipShape(Circle())
+
+                Button {
+                    UISelectionFeedbackGenerator().selectionChanged()
+                    NotificationCenter.default.post(
+                        name: .chrisOpenAccountSidebar,
+                        object: nil
+                    )
+                } label: {
+                    Avatar(
+                        path: app.me?.avatarPath ?? "",
+                        size: 36,
+                        radius: 18
+                    )
+                    .frame(width: 44, height: 44)
+                    .background {
+                        NativeUltraThinFrostedSurface(
+                            shape: AnyShape(Circle()),
+                            showsEdge: true
+                        )
+                    }
+                    .clipShape(Circle())
+                }
+                .buttonStyle(ChatChromeIconPressStyle())
+                .accessibilityLabel(Tr("打开账户侧边栏"))
             }
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 16)
         .frame(maxWidth: chatsContentMaxWidth)
         .frame(maxWidth: .infinity)
         .frame(height: chatsHeaderH)
-        .offset(y: -13)
         .animation(.easeOut(duration: 0.16), value: chatHeaderState)
     }
 
@@ -3463,18 +3506,15 @@ struct ChatsView: View {
         let previewColor = showsMusicPreview
             ? UIColor(hex: isDark ? 0x42D98B : 0x1F8F5F)
             : (isDark ? UIColor(hex: 0x9C9CA1) : .secondaryLabel)
-        let memberColor = nativePeerColor(chat.memberColor)
         let rowBg = isDark
             ? UIColor(hex: 0x191919)
             : UIColor(C.chatsRowBg)
         let timeColor = isDark ? UIColor(hex: 0x4D4D50) : .tertiaryLabel
-        let showsMemberBadge = !isGroup
-            && (chat.memberTier?.isEmpty == false)
         return NativeChatRowConfiguration(
             title: displayTitle,
             titleColor: titleColor,
             isLight: !isDark,
-            showsOfficialMark: chat.showsOfficialMark,
+            showsOfficialMark: false,
             preview: preview,
             previewStickerPath: draft.isEmpty
                 && !showsMusicPreview
@@ -3493,7 +3533,7 @@ struct ChatsView: View {
             dividerColor: isDark
                 ? UIColor(hex: 0x303033)
                 : .separator,
-            showsDivider: true,
+            showsDivider: isDark,
             badgeRing: rowBg,
             chatId: chat.id,
             avatarPaths: avatarPaths,
@@ -3503,19 +3543,17 @@ struct ChatsView: View {
             groupPreviewTotal: mosaic
                 ? max(chat.memberIds?.count ?? 0, chat.memberCount ?? 0)
                 : 1,
-            groupMemberCount: isGroup
-                ? max(chat.memberIds?.count ?? 0, chat.memberCount ?? 0)
-                : 0,
+            groupMemberCount: 0,
             avatarIsGroup: mosaic,
             showsGroupSenderPrefix: showsGroupSenderPrefix,
-            showOnline: !isGroup && peer?.online == true || groupHasOnline,
-            musicListening: musicListening,
-            moodIcon: chat.moodIcon ?? "",
+            showOnline: false,
+            musicListening: false,
+            moodIcon: "",
             unread: chat.unreadCount,
             unreadMuted: chat.muted == true,
             isManuallyUnread: chat.flagged == true,
-            memberText: showsMemberBadge ? (chat.memberShort ?? "") : "",
-            memberColor: memberColor,
+            memberText: "",
+            memberColor: nil,
             onOpen: { openRow(chat) },
             onAvatar: (chat.botRank ?? 9) < 9 ? { botCardChat = chat } : nil,
             onUnread: { markUnread(chat) },

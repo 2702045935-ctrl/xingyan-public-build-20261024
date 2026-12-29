@@ -87,13 +87,14 @@ require(
     "column visible beside the time rail, including enlarged admin fonts",
 )
 require(
-    "NativeChatRowMetrics.font(\n            17," in NATIVE
-    and "NativeChatRowMetrics.font(14," in NATIVE
+    "titleLabel.font = NativeChatRowMetrics.titleEmphasisFont" in NATIVE
+    and "previewLabel.font = NativeChatRowMetrics.previewFont" in NATIVE
+    and "static let titleFontSize: CGFloat = 17" in NATIVE
+    and "static let previewFontSize: CGFloat = 15" in NATIVE
     and "static let titlePreviewSpacing: CGFloat = 4" in NATIVE
     and "configuration.showsOfficialMark\n                ? .semibold\n                : .medium"
-    in NATIVE
+    not in NATIVE
     and "weight: .medium,\n            textStyle: .footnote" in NATIVE
-    and "private let groupCountLabel = UILabel()" in NATIVE
     and "static func baselineConstants(" in NATIVE
     and "let top = max(0, (rowHeight - stackHeight) * 0.5)" in NATIVE
     and "titleBaselineConstraint?.constant = baselines.title" in NATIVE
@@ -110,7 +111,8 @@ require(
     and "previewLabel.clipsToBounds = true" in NATIVE
     and "private let avatarGap: CGFloat = 12" in NATIVE
     and "UILayoutGuide()" not in NATIVE,
-    "conversation rows must match QQ's 74pt rhythm with fixed text baselines",
+    "conversation rows must use the iMessage 17/15 hierarchy with one "
+    "semibold title, fixed baselines and no official-mark weight switch",
 )
 require(
     "private let mutedBell = UIImageView()" in NATIVE
