@@ -298,22 +298,11 @@ struct StarWorldSystemView: View {
 
     var body: some View {
         NavigationStack(path: $navigationPath) {
-            Group {
-                if isLandscapeViewport {
-                    ScrollView {
-                        landscapeWorldContent
-                    }
-                    .scrollIndicators(.hidden)
-                } else {
-                    portraitWorldContent
-                }
-            }
+            portraitWorldContent
             .background(C.pageBg)
             .background(C.pageBg.ignoresSafeArea())
             .navigationTitle(Tr("世界"))
-            .navigationBarTitleDisplayMode(
-                isLandscapeViewport ? .inline : .large
-            )
+            .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 if !embedded {
                     ToolbarItem(placement: .topBarLeading) {

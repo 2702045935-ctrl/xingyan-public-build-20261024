@@ -67,14 +67,11 @@ require(
     and "let expandedHeight = min(560, max(compactHeight, height * 0.72))" in READER
     and "return readerPanel(landscape: false)\n            .frame(height: panelHeight)" in READER
     and ".padding(.horizontal, 8)" in READER
-    and "let landscape = geo.size.width > geo.size.height" in READER
-    and "landscapeReader(height: geo.size.height)" in READER
-    and "private func landscapeReader(height: CGFloat)" in READER
-    and "return readerPanel(landscape: true)\n            .frame(width: panelWidth, height: panelHeight)" in READER
-    and "alignment: .trailing" in READER
-    and ".padding(.trailing, max(8, L.safeRight + 8))" in READER,
-    "portrait reading must be a compact floating drawer and landscape "
-    "reading an optional trailing overlay while the photo stays full-screen",
+    and "if readerPresented {\n                    portraitReader(height: geo.size.height)\n                }"
+    in READER
+    and "if landscape {\n                        landscapeReader" not in READER,
+    "photo reading must keep the same compact native bottom drawer in portrait "
+    "and landscape while the photo stays full-screen",
 )
 require(
     "onOpenComments" in READER

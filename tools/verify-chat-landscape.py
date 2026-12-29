@@ -107,66 +107,46 @@ require(
     "floating PiP keeps its separate lifecycle",
 )
 require(
-    "private var isLandscapeViewport: Bool" in WORLD
-    and "private var portraitWorldContent: some View" in WORLD
-    and "private var landscapeWorldContent: some View" in WORLD
-    and "// 横屏采用 iPad 式双栏：左侧固定动态入口，右侧为高密度自适应图标组。" in WORLD
-    and "private var landscapeMomentsCard: some View" in WORLD
-    and "GridItem(.adaptive(minimum: 70, maximum: 108), spacing: 8)" in WORLD
-    and "isLandscapeViewport ? .inline : .large" in WORLD,
-    "the world hub must request landscape only while active and switch to "
-    "an iPad-style two-pane dashboard with an adaptive app grid",
+    "private var portraitWorldContent: some View" in WORLD
+    and "portraitWorldContent\n            .background(C.pageBg)" in WORLD
+    and ".navigationBarTitleDisplayMode(.large)" in WORLD
+    and "if isLandscapeViewport {" not in WORLD,
+    "the world hub must keep the same native large-title grouped list in "
+    "portrait and landscape instead of switching to a custom dashboard",
 )
 require(
-    "if proxy.size.width > proxy.size.height {\n"
-        "                    landscapeMeList(in: proxy)\n"
-        "                } else {\n"
-        "                    nativeMeList" in ME
-    and "private func landscapeMeList(\n        in proxy: GeometryProxy\n    )" in ME
-    and "private var landscapeProfileColumn: some View" in ME
-    and "private var landscapeMeGroupColumns: [[Int]]" in ME
-    and "private var landscapeGroupsArea: some View" in ME
-    and "private func landscapeSectionCard(" in ME
-    and "private var landscapeManageCard: some View" in ME
-    and ".navigationBarTitleDisplayMode(.inline)" in ME
-    and "let railWidth = min(\n            340,\n"
-        "            max(268, proxy.size.width * 0.34)\n"
-        "        )" in ME,
-    "the Me tab must switch to an iPad-style fixed profile rail and two-column "
-    "native grouped settings layout in landscape while preserving the portrait "
-    "List",
+    "NavigationStack(path: $path) {\n            nativeMeList" in ME
+    and "if proxy.size.width > proxy.size.height {" not in ME,
+    "the Me tab must keep the same native iMessage account list in portrait "
+    "and landscape instead of replacing it with a custom two-column dashboard",
 )
 require(
     "PushCenter.setMomentsLandscape(" in DISCOVER
     and "PushCenter.setMomentsLandscape(\n                landscapeRequesterID,\n                enabled: false\n            )" in DISCOVER
     and "private var isLandscapeMomentLayout: Bool" in DISCOVER
-    and "private var landscapeMomentRailWidth: CGFloat" in DISCOVER
-    and "private func momentNativeFeed(\n        landscape: Bool\n    )" in DISCOVER
-    and "private var landscapeMomentProfileRail: some View" in DISCOVER
-    and "private var landscapeAlbumStrip: some View" in DISCOVER
-    and "isLandscapeMomentLayout\n                    ? landscapeMomentRailWidth\n                    : 0" in DISCOVER
-    and "? MomentTimeCompass.height + 6" in DISCOVER,
-    "moments must switch to an iPad-style fixed cover/profile rail and a "
-    "native feed column while preserving the portrait cover header",
+    and "private var isLandscapeMomentLayout: Bool {\n        false\n    }"
+    in DISCOVER
+    and "momentNativeFeed(landscape: false)" in DISCOVER
+    and "private func momentNativeFeed(\n        landscape: Bool\n    )" in DISCOVER,
+    "moments must keep the same native iPhone feed hierarchy in portrait and "
+    "landscape instead of switching to a custom profile rail",
 )
 require(
-    "let landscape = geo.size.width > geo.size.height" in READER
-    and "landscapeReader(height: geo.size.height)" in READER
-    and "private func landscapeReader(height: CGFloat)" in READER
-    and "return readerPanel(landscape: true)\n            .frame(width: panelWidth, height: panelHeight)" in READER
-    and "alignment: .trailing" in READER
-    and "maxWidth: .infinity, maxHeight: .infinity" in READER,
-    "the moments photo reader must keep the full landscape photo and offer "
-    "reading as an optional trailing overlay",
+    "if readerPresented {\n                    portraitReader(height: geo.size.height)\n                }"
+    in READER
+    and "if landscape {\n                        landscapeReader" not in READER,
+    "the moments photo reader must keep the same native bottom-sheet reading "
+    "hierarchy in portrait and landscape",
 )
 require(
-    "let landscape = geo.size.width > geo.size.height" in MEDIA_BUBBLES
-    and "private var videoLandscapeActionBar: some View" in MEDIA_BUBBLES
-    and "videoLandscapeActionBar" in MEDIA_BUBBLES
-    and "maxWidth: min(\n                                        520," in MEDIA_BUBBLES
+    "if controls && !pip.active && landscape" not in MEDIA_BUBBLES
+    and "if landscape {\n                            videoPlaybackBar"
+    not in MEDIA_BUBBLES
+    and "VStack(spacing: 10) {\n                            videoPlaybackBar\n                            videoActionBar\n                        }"
+    in MEDIA_BUBBLES
     and "PlayerLayerView(player: player)" not in MEDIA_BUBBLES,
-    "the opened video player must move actions into a side rail and keep "
-    "the scrubber compact enough for the landscape viewport",
+    "the opened video player must keep the same native bottom playback "
+    "controls in portrait and landscape instead of inventing a side rail",
 )
 require(
     "private static var activeWindow: UIWindow?" in VIDEO_SUPPORT
@@ -202,12 +182,9 @@ require(
     and ".padding(.trailing, max(18, L.safeRight + 18))" in WORLD
     and ".padding(.leading, max(18, L.safeLeft + 18))" in ME
     and ".padding(.trailing, max(18, L.safeRight + 18))" in ME
-    and "L.safeLeft\n"
-        "                    + (isLandscapeMomentLayout" in DISCOVER
+    and ".padding(.leading, L.safeLeft)" in DISCOVER
     and ".padding(.trailing, L.safeRight)" in DISCOVER
-    and "solid && !isLandscapeMomentLayout ? 1 : 0" in DISCOVER
-    and ".animation(.easeOut(duration: 0.22),\n"
-        "                   value: isLandscapeMomentLayout)" in DISCOVER,
+    and "solid ? 1 : 0" in DISCOVER,
     "non-conversation landscape pages must keep live safe-area insets while "
     "the restored conversation layout keeps its December 16 fixed grid",
 )

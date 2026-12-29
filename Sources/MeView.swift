@@ -575,13 +575,7 @@ struct MeView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            GeometryReader { proxy in
-                if proxy.size.width > proxy.size.height {
-                    landscapeMeList(in: proxy)
-                } else {
-                    nativeMeList
-                }
-            }
+            nativeMeList
 
             .sheet(isPresented: $showMyQR) { MyQRView() }
 

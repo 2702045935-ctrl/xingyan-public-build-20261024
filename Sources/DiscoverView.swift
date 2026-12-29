@@ -4345,7 +4345,7 @@ struct MomentsView: View {
     }
 
     private var isLandscapeMomentLayout: Bool {
-        L.width > L.height
+        false
     }
 
     private var landscapeMomentRailWidth: CGFloat {
@@ -4353,34 +4353,7 @@ struct MomentsView: View {
     }
 
     private var momentsTimeline: some View {
-        ZStack(alignment: .leading) {
-            momentNativeFeed(
-                landscape: isLandscapeMomentLayout
-            )
-            .padding(
-                .leading,
-                isLandscapeMomentLayout
-                    ? landscapeMomentRailWidth
-                    : 0
-            )
-
-            if isLandscapeMomentLayout {
-                if isNearbyIslandFeed {
-                    NearbyIslandHeader(
-                        dark: momentsIsDark,
-                        height: L.height,
-                        compact: false,
-                        radiusKm: nearbyRadiusKm
-                    )
-                    .frame(width: landscapeMomentRailWidth)
-                    .transition(.opacity)
-                } else {
-                    landscapeMomentProfileRail
-                        .frame(width: landscapeMomentRailWidth)
-                        .transition(.opacity)
-                }
-            }
-        }
+        momentNativeFeed(landscape: false)
         .padding(.leading, L.safeLeft)
         .padding(.trailing, L.safeRight)
         .background(
@@ -6433,9 +6406,6 @@ struct MomentsView: View {
             .padding(
                 .leading,
                 L.safeLeft
-                    + (isLandscapeMomentLayout
-                        ? landscapeMomentRailWidth
-                        : 0)
             )
             .padding(.trailing, L.safeRight)
             .frame(height: solid ? MomentTimeCompass.height : 0)
@@ -6447,13 +6417,11 @@ struct MomentsView: View {
         .background {
             ScrollActiveGlassMask(base: momentsBackground, active: solid)
                 .opacity(
-                    solid && !isLandscapeMomentLayout ? 1 : 0
+                    solid ? 1 : 0
                 )
                 .ignoresSafeArea(edges: .top)
         }
         .animation(.easeOut(duration: 0.18), value: solid)
-        .animation(.easeOut(duration: 0.22),
-                   value: isLandscapeMomentLayout)
         .zIndex(25)
         .allowsHitTesting(true)
     }

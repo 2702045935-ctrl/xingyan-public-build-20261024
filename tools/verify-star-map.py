@@ -32,7 +32,7 @@ require(
     "struct StarWorldSystemView: View" in WORLD
     and "private enum StarWorldRoute" in WORLD
     and '.navigationTitle(Tr("世界"))' in WORLD
-    and ".navigationBarTitleDisplayMode(\n                isLandscapeViewport ? .inline : .large\n            )" in WORLD
+    and ".navigationBarTitleDisplayMode(.large)" in WORLD
     and ".toolbar {" in WORLD
     and ".toolbar(.hidden, for: .navigationBar)" not in WORLD
     and "private var portraitWorldList: some View {\n        List {" in WORLD
@@ -41,15 +41,14 @@ require(
     and 'worldListSectionHeader(Tr("内容与现场"))' in WORLD
     and 'worldListSectionHeader(Tr("发现"))' in WORLD
     and 'worldListSectionHeader(Tr("服务与工具"))' in WORLD
-    and "private var landscapeWorldContent: some View" in WORLD
-    and "StarWorldGroupSurface" in WORLD
-    and "LazyVGrid(columns: landscapeWorldColumns" in WORLD
+    and "portraitWorldContent\n            .background(C.pageBg)" in WORLD
+    and "if isLandscapeViewport {" not in WORLD
     and ".navigationDestination(for: StarWorldRoute.self)" in WORLD
     and ".navigationDestination(item: $route)" not in WORLD
     and "NavigationLink(value: StarWorldRoute.search)" in WORLD
     and "NavigationStack(path: $navigationPath) {" in WORLD,
-    "the world tab must use a native inset-grouped list in portrait and a "
-    "kept two-pane adaptive grid in landscape",
+    "the world tab must keep the same native inset-grouped list hierarchy "
+    "in portrait and landscape without switching to a custom dashboard",
 )
 require(
     all(marker not in WORLD for marker in (

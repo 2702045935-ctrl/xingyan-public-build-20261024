@@ -66,17 +66,12 @@ struct MomentPhotoReader: View {
 
     var body: some View {
         GeometryReader { geo in
-            let landscape = geo.size.width > geo.size.height
             ZStack {
                 Color(hex: 0x0C0C0E).ignoresSafeArea()
                 photoPager
 
                 if readerPresented {
-                    if landscape {
-                        landscapeReader(height: geo.size.height)
-                    } else {
-                        portraitReader(height: geo.size.height)
-                    }
+                    portraitReader(height: geo.size.height)
                 }
             }
             .animation(panelAnimation, value: readerPresented)

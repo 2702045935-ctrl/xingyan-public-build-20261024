@@ -347,7 +347,6 @@ struct VideoPlayerSheet: View {
 
     var body: some View {
         GeometryReader { geo in
-            let landscape = geo.size.width > geo.size.height
             ZStack {
                 Color.black
                     .ignoresSafeArea()
@@ -401,16 +400,6 @@ struct VideoPlayerSheet: View {
                     .accessibilityLabel(Text(playing ? Tr("暂停") : Tr("播放")))
                 }
 
-                if controls && !pip.active && landscape {
-                    HStack(spacing: 0) {
-                        Spacer(minLength: 0)
-                        videoLandscapeActionBar
-                    }
-                    .padding(.trailing, max(10, L.safeRight + 8))
-                    .frame(maxHeight: .infinity, alignment: .center)
-                    .transition(.move(edge: .trailing).combined(with: .opacity))
-                }
-
                 VStack(spacing: 0) {
                     videoTopBar
                         .opacity(controls ? 1 : 0)
@@ -419,32 +408,16 @@ struct VideoPlayerSheet: View {
                     Spacer(minLength: 0)
 
                     if controls {
-                        if landscape {
+                        VStack(spacing: 10) {
                             videoPlaybackBar
-                                .frame(
-                                    maxWidth: min(
-                                        520,
-                                        max(320, geo.size.width * 0.54)
-                                    )
-                                )
-                                .padding(.bottom, max(12, L.safeBottom + 8))
-                                .transition(
-                                    .opacity.combined(
-                                        with: .move(edge: .bottom)
-                                    )
-                                )
-                        } else {
-                            VStack(spacing: 10) {
-                                videoPlaybackBar
-                                videoActionBar
-                            }
-                            .padding(.bottom, max(10, L.safeBottom + 4))
-                            .transition(
-                                .opacity.combined(
-                                    with: .move(edge: .bottom)
-                                )
-                            )
+                            videoActionBar
                         }
+                        .padding(.bottom, max(10, L.safeBottom + 4))
+                        .transition(
+                            .opacity.combined(
+                                with: .move(edge: .bottom)
+                            )
+                        )
                     }
                 }
             }
