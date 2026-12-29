@@ -64,9 +64,13 @@ require(
     and "let knownRevision = latestRevision[chatId] ?? -1" in STATE
     and "if incomingRevision <= knownRevision," in STATE
     and "resolved[index].pinned = stable" in STATE
+    and "guard !pending.isEmpty || !latestRevision.isEmpty else { return rows }"
+    not in apply_block
+    and "guard !rows.isEmpty else { return rows }" in apply_block
     and "pinRevision" in (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8"),
     "pin state must use a monotonic server revision so stale or same-revision "
-    "conflicting shard snapshots can never overwrite a confirmed pin",
+    "conflicting shard snapshots can never overwrite a confirmed pin, and the "
+    "revision map must be seeded even before the first local pin action",
 )
 require(
     "if let operation = pending[chatId] {" in apply_block

@@ -90,7 +90,11 @@ final class PinnedConversationState {
 
     func applyingPending(to rows: [Chat], serverBacked: Bool = false) -> [Chat] {
         _ = serverBacked
-        guard !pending.isEmpty || !latestRevision.isEmpty else { return rows }
+        // Seed the revision map from the first normal list response too.
+        // Pinning protection must not depend on first performing a local pin
+        // transition in this process; otherwise equal-revision conflicting
+        // shard snapshots can still make a pre-existing pin disappear.
+        guard !rows.isEmpty else { return rows }
         var resolved = rows
         var changed = false
         for index in resolved.indices {
