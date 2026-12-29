@@ -2,88 +2,6 @@ import SwiftUI
 import XingyanMusicFeature
 import XingyanVideoFeature
 
-private struct StarWorldRouteIconSurface: View {
-    let shape: AnyShape
-    let tint: Color
-    let size: CGFloat
-    let dark: Bool
-
-    var body: some View {
-        ZStack {
-            shape.fill(tint)
-
-            shape.fill(
-                Color.black.opacity(dark ? 0.075 : 0.04)
-            )
-
-            shape.fill(
-                LinearGradient(
-                    stops: [
-                        .init(color: Color.white.opacity(dark ? 0.10 : 0.17),
-                              location: 0),
-                        .init(color: Color.clear, location: 0.52),
-                        .init(color: Color.black.opacity(dark ? 0.38 : 0.25),
-                              location: 1)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            )
-
-            shape.fill(
-                RadialGradient(
-                    colors: [
-                        Color.white.opacity(dark ? 0.24 : 0.34),
-                        Color.white.opacity(0.065),
-                        Color.clear
-                    ],
-                    center: UnitPoint(x: 0.24, y: 0.16),
-                    startRadius: 0,
-                    endRadius: size * 0.78
-                )
-            )
-
-            shape.fill(
-                LinearGradient(
-                    stops: [
-                        .init(color: Color.white.opacity(dark ? 0.10 : 0.17),
-                              location: 0),
-                        .init(color: Color.white.opacity(0.025), location: 0.34),
-                        .init(color: Color.clear, location: 0.58)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-            )
-
-            shape.fill(
-                LinearGradient(
-                    colors: [
-                        Color.clear,
-                        Color.black.opacity(dark ? 0.20 : 0.12)
-                    ],
-                    startPoint: UnitPoint(x: 0.38, y: 0.42),
-                    endPoint: UnitPoint(x: 0.88, y: 0.92)
-                )
-            )
-
-            shape.stroke(
-                LinearGradient(
-                    colors: [
-                        Color.white.opacity(dark ? 0.46 : 0.62),
-                        Color.white.opacity(0.10),
-                        Color.black.opacity(dark ? 0.30 : 0.16)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ),
-                lineWidth: 0.75
-            )
-        }
-        .clipShape(shape)
-    }
-}
-
 private struct StarWorldRouteIcon: View {
     let symbol: String
     let tint: Color
@@ -93,45 +11,18 @@ private struct StarWorldRouteIcon: View {
     var size: CGFloat = 30
     var glyphScale: CGFloat = 0.48
 
-    @Environment(\.colorScheme) private var scheme
-
     private var iconShape: RoundedRectangle {
         RoundedRectangle(cornerRadius: size * 0.235, style: .continuous)
     }
 
     var body: some View {
-        ZStack(alignment: .bottomTrailing) {
+        ZStack {
             iconShape.fill(tint)
             Image(systemName: symbol)
                 .font(.system(size: size * glyphScale, weight: .semibold))
                 .symbolRenderingMode(.monochrome)
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-            if playing {
-                HStack(spacing: 1.3) {
-                    ForEach(0..<3, id: \.self) { index in
-                        Capsule()
-                            .fill(Color.white)
-                            .frame(
-                                width: 1.5,
-                                height: index == 1 ? 8 : (index == 0 ? 5 : 4)
-                            )
-                    }
-                }
-                .padding(.horizontal, 2.4)
-                .padding(.vertical, 1.8)
-                .background(.black.opacity(0.34), in: Capsule())
-                .padding(max(2, size * 0.06))
-            } else if !badge.isEmpty {
-                Text(badge)
-                    .font(.system(size: size * 0.25, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 2.6)
-                    .frame(minHeight: size * 0.31)
-                    .background(.black.opacity(0.38), in: Capsule())
-                    .padding(max(2, size * 0.045))
-            }
         }
         .frame(width: size, height: size)
         .clipShape(iconShape)
@@ -355,41 +246,6 @@ struct StarWorldSystemView: View {
             }
         }
         .tint(OrbitTheme.jadeDeep)
-        .overlay(alignment: .trailing) {
-            if active && musicPlayer.playing {
-                StarWorldRouteIcon(
-                    symbol: StarWorldRoute.music.symbol,
-                    tint: StarWorldRoute.music.tint,
-                    preview: previewPath(.music),
-                    playing: true,
-                    size: 36,
-                    glyphScale: StarWorldRoute.music.glyphScale
-                )
-                .frame(width: 44, height: 44)
-                .contentShape(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                )
-                .shadow(color: .black.opacity(0.20), radius: 9, y: 4)
-                .onTapGesture {
-                    openMiniMusicPlayer()
-                }
-                .highPriorityGesture(
-                    DragGesture(minimumDistance: 12)
-                        .onEnded { _ in }
-                )
-                .padding(.trailing, 2)
-                .transition(.scale(scale: 0.72).combined(with: .opacity))
-                .accessibilityAddTraits(.isButton)
-                .accessibilityLabel(Tr("正在播放，打开音乐"))
-                .accessibilityAction {
-                    openMiniMusicPlayer()
-                }
-            }
-        }
-        .animation(
-            .spring(response: 0.28, dampingFraction: 0.84),
-            value: musicPlayer.playing
-        )
         .onAppear {
             seedCachedPreviews()
         }
@@ -415,14 +271,9 @@ struct StarWorldSystemView: View {
         [GridItem(.adaptive(minimum: 70, maximum: 108), spacing: 8)]
     }
 
-    /// 竖屏使用原生 inset-grouped 列表：生活圈单独成组，其余入口按用途分组。
-    @ViewBuilder
+    /// 全屏统一使用原生 inset-grouped 列表，不额外覆盖系统分组间距。
     private var portraitWorldContent: some View {
-        if #available(iOS 17.0, *) {
-            portraitWorldList.listSectionSpacing(12)
-        } else {
-            portraitWorldList
-        }
+        portraitWorldList
     }
 
     private var portraitWorldList: some View {
@@ -487,17 +338,21 @@ struct StarWorldSystemView: View {
     }
 
     private func worldListRow(_ item: StarWorldRoute) -> some View {
-        HStack(spacing: 12) {
+        let badgeText: String? = {
+            if item == .bottle, bottleTotal > 0 {
+                return UnreadBadgeText.value(bottleTotal)
+            }
+            if item == .moments, !app.moments.isEmpty {
+                return UnreadBadgeText.value(app.moments.count)
+            }
+            return nil
+        }()
+        return HStack(spacing: 12) {
             StarWorldRouteIcon(
                 symbol: item.symbol,
                 tint: item.tint,
                 preview: "",
-                playing: item == .music && musicPlayer.playing,
-                badge: item == .bottle && bottleTotal > 0
-                    ? UnreadBadgeText.value(bottleTotal)
-                    : "",
-                size: 28,
-                glyphScale: 0.52
+                size: 29
             )
 
             VStack(alignment: .leading, spacing: 2) {
@@ -507,17 +362,40 @@ struct StarWorldSystemView: View {
                     .lineLimit(1)
                 Text(previewSubtitle(item))
                     .font(systemTextFont(
-                        12.5,
+                        15,
                         .regular,
-                        relativeTo: .caption1
+                        relativeTo: .subheadline
                     ))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
 
             Spacer(minLength: 8)
+
+            if active && musicPlayer.playing {
+                if item == .music {
+                    Image(systemName: "waveform")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                }
+            }
+
+            if let badgeText {
+                Text(badgeText)
+                    .font(systemTextFont(
+                        13,
+                        .semibold,
+                        relativeTo: .footnote
+                    ))
+                    .foregroundStyle(.white)
+                    .monospacedDigit()
+                    .padding(.horizontal, badgeText.count > 1 ? 6 : 0)
+                    .frame(minWidth: 20, minHeight: 20)
+                    .background(Capsule().fill(ChatNotificationVisual.color))
+            }
         }
-        .frame(minHeight: 50)
+        .frame(minHeight: 54)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityLabel(item.title + "，" + previewSubtitle(item))
@@ -687,80 +565,7 @@ struct StarWorldSystemView: View {
 
     private var momentsRow: some View {
         NavigationLink(value: StarWorldRoute.moments) {
-            HStack(spacing: 12) {
-                StarWorldRouteIcon(
-                    symbol: StarWorldRoute.moments.symbol,
-                    tint: StarWorldRoute.moments.tint,
-                    preview: "",
-                    size: 32,
-                    glyphScale: 0.50
-                )
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(Tr("生活圈"))
-                        .font(systemTextFont(
-                            17,
-                            .semibold,
-                            relativeTo: .headline
-                        ))
-                        .foregroundStyle(C.label)
-                    Text(momentSummary)
-                        .font(systemTextFont(
-                            13,
-                            .regular,
-                            relativeTo: .footnote
-                        ))
-                        .foregroundStyle(C.subLabel)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                Spacer(minLength: 8)
-
-                if !latestMomentPreviews.isEmpty {
-                    HStack(spacing: -8) {
-                        ForEach(
-                            Array(latestMomentPreviews.prefix(3).enumerated()),
-                            id: \.offset
-                        ) { _, path in
-                            RemoteImage(path: path, mode: .fill, maxSide: 120)
-                                .frame(width: 31, height: 40)
-                                .clipShape(
-                                    RoundedRectangle(
-                                        cornerRadius: 8,
-                                        style: .continuous
-                                    )
-                                )
-                                .overlay {
-                                    RoundedRectangle(
-                                        cornerRadius: 8,
-                                        style: .continuous
-                                    )
-                                    .strokeBorder(
-                                        Color.white.opacity(0.34),
-                                        lineWidth: 0.7
-                                    )
-                                }
-                        }
-                    }
-                    .padding(.trailing, 4)
-                }
-
-                if app.moments.count > 0 {
-                    Text(UnreadBadgeText.value(app.moments.count))
-                        .font(systemTextFont(10, .bold, relativeTo: .caption2))
-                        .foregroundStyle(.white)
-                        .monospacedDigit()
-                        .padding(.horizontal, app.moments.count > 9 ? 5 : 0)
-                        .frame(minWidth: 20, minHeight: 20)
-                        .background(
-                            Capsule().fill(ChatNotificationVisual.color)
-                        )
-                }
-            }
-            .padding(.vertical, 6)
-            .frame(minHeight: 76)
-            .contentShape(Rectangle())
+            worldListRow(.moments)
         }
     }
 

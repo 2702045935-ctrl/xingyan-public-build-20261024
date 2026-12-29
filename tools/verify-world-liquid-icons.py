@@ -44,19 +44,20 @@ require(
     and "seedCachedPreviews()" in WORLD
     and "API.shared.cachedMiniApps()" in WORLD
     and "API.shared.cachedMusicTracks()" in WORLD
-    and ".overlay(alignment: .trailing)" in WORLD
-    and "if musicPlayer.playing" in WORLD
-    and "openMiniMusicPlayer()" in WORLD
-    and "MusicSheet.shared.open(track)" in WORLD
+    and "if active && musicPlayer.playing" in WORLD
+    and "if item == .music {" in WORLD
+    and 'Image(systemName: "waveform")' in WORLD
+    and ".overlay(alignment: .trailing)" not in WORLD
+    and "DragGesture(minimumDistance: 12)" not in WORLD
     and "showingMusicPlayer" not in WORLD
-    and "DragGesture(minimumDistance: 12)" in WORLD
     and "$0.isGame && !($0.cover ?? \"\").isEmpty" in WORLD
     and "next[.live] = room.cover" in WORLD
     and "next[.news] = news.cover" in WORLD
     and "nextText[.music] = track.title + \" · \" + track.artistText" in WORLD
     and "mall.products.first(where:" in WORLD,
-    "native world entries must keep the content previews, live music badge "
-    "and destination telemetry behind the flat icon system",
+    "native world entries must keep content previews and destination "
+    "telemetry inside the system list, with playing state as a native inline "
+    "waveform instead of a floating custom tile",
 )
 require(
     "private var portraitWorldList: some View {\n        List {" in WORLD
@@ -65,12 +66,11 @@ require(
     and "private func worldListLink(_ item: StarWorldRoute)" in WORLD
     and "private func worldListRow(_ item: StarWorldRoute)" in WORLD
     and "worldListLink(item)" in WORLD
-    and "private func landscapeWorldGridSection(" in WORLD
     and "NativeMediaGlassSurface" not in WORLD
     and "circular: item == .music" not in WORLD
     and "spinning: item == .music" not in WORLD,
-    "portrait world must use a native grouped list while landscape keeps "
-    "the restrained adaptive grid with the same flat icon language",
+    "the world page must use one native iOS 27 inset-grouped list in every "
+    "orientation with the same monochrome system icon language",
 )
 require(
     WORLD.count("if item == .music {") >= 2
