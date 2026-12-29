@@ -310,36 +310,10 @@ struct StarWorldSystemView: View {
             }
             .background(C.pageBg)
             .background(C.pageBg.ignoresSafeArea())
-            .navigationTitle(Tr("世界"))
-            .navigationBarTitleDisplayMode(
-                isLandscapeViewport ? .inline : .large
-            )
-            .toolbar {
-                if !embedded {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button {
-                            dismiss()
-                        } label: {
-                            Image(systemName: "chevron.left")
-                        }
-                    }
-                }
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button {
-                        scanPresented = true
-                    } label: {
-                        Image(systemName: "qrcode.viewfinder")
-                            .foregroundStyle(OrbitTheme.jadeDeep)
-                    }
-                    .accessibilityLabel(Tr("扫一扫"))
-
-                    NavigationLink(value: StarWorldRoute.search) {
-                        Image(systemName: "magnifyingglass")
-                            .foregroundStyle(OrbitTheme.jadeDeep)
-                    }
-                    .accessibilityLabel(Tr("搜索"))
-                }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                worldToolbar
             }
+            .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: StarWorldRoute.self) { route in
                 destination(route)
                     .environmentObject(app)
@@ -407,6 +381,67 @@ struct StarWorldSystemView: View {
         .task(id: active) {
             if active { await loadPreviews() }
         }
+    }
+
+    private var worldToolbar: some View {
+        HStack(spacing: 12) {
+            if !embedded {
+                Button {
+                    dismiss()
+                } label: {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 17, weight: .semibold))
+                        .frame(width: 38, height: 38)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+            }
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text(Tr("世界"))
+                    .font(pf(28, .bold))
+                    .foregroundStyle(C.label)
+                Text(Tr("内容、工具与服务"))
+                    .font(pf(12.5))
+                    .foregroundStyle(C.subLabel)
+            }
+
+            Spacer(minLength: 8)
+
+            worldToolbarButton(
+                "qrcode.viewfinder",
+                label: Tr("扫一扫")
+            ) {
+                scanPresented = true
+            }
+
+            worldToolbarButton(
+                "magnifyingglass",
+                label: Tr("搜索")
+            ) {
+                navigationPath.append(StarWorldRoute.search)
+            }
+        }
+        .padding(.horizontal, 18)
+        .padding(.top, 6)
+        .padding(.bottom, 10)
+        .background(C.pageBg)
+    }
+
+    private func worldToolbarButton(
+        _ symbol: String,
+        label: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(C.label)
+                .frame(width: 38, height: 38)
+                .background(C.searchBg, in: Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 
     private func openMiniMusicPlayer() {

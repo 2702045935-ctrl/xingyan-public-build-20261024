@@ -31,10 +31,12 @@ for retired in (
 require(
     "struct StarWorldSystemView: View" in WORLD
     and "private enum StarWorldRoute" in WORLD
-    and '.navigationTitle(Tr("世界"))' in WORLD
-    and ".navigationBarTitleDisplayMode(\n                isLandscapeViewport ? .inline : .large\n            )" in WORLD
-    and ".toolbar {" in WORLD
-    and ".toolbar(.hidden, for: .navigationBar)" not in WORLD
+    and "private var worldToolbar: some View" in WORLD
+    and "private func worldToolbarButton(" in WORLD
+    and ".safeAreaInset(edge: .top, spacing: 0)" in WORLD
+    and ".toolbar(.hidden, for: .navigationBar)" in WORLD
+    and '.navigationTitle(Tr("世界"))' not in WORLD
+    and ".toolbar {" not in WORLD
     and "private var portraitWorldList: some View {\n        List {" in WORLD
     and ".listStyle(.insetGrouped)" in WORLD
     and ".scrollContentBackground(.hidden)" in WORLD
@@ -46,7 +48,7 @@ require(
     and "LazyVGrid(columns: landscapeWorldColumns" in WORLD
     and ".navigationDestination(for: StarWorldRoute.self)" in WORLD
     and ".navigationDestination(item: $route)" not in WORLD
-    and "NavigationLink(value: StarWorldRoute.search)" in WORLD
+    and "navigationPath.append(StarWorldRoute.search)" in WORLD
     and "NavigationStack(path: $navigationPath) {" in WORLD,
     "the world tab must use a native inset-grouped list in portrait and a "
     "kept two-pane adaptive grid in landscape",
@@ -64,9 +66,18 @@ require(
 )
 require(
     ".tint(OrbitTheme.jadeDeep)" in WORLD
-    and "Image(systemName: \"qrcode.viewfinder\")\n                            .foregroundStyle(OrbitTheme.jadeDeep)"
+    and 'Text(Tr("世界"))' in WORLD
+    and ".font(pf(28, .bold))" in WORLD
+    and 'Text(Tr("内容、工具与服务"))' in WORLD
+    and "Image(systemName: symbol)" in WORLD
+    and ".background(C.searchBg, in: Circle())" in WORLD
+    and "qrcode.viewfinder" in WORLD
+    and "magnifyingglass" in WORLD
+    and "worldToolbarButton(\n"
+        "                \"qrcode.viewfinder\","
     in WORLD
-    and "Image(systemName: \"magnifyingglass\")\n                            .foregroundStyle(OrbitTheme.jadeDeep)"
+    and "worldToolbarButton(\n"
+        "                \"magnifyingglass\","
     in WORLD
     and all(token not in WORLD for token in (
         "0xE26A2C",
@@ -74,7 +85,8 @@ require(
         ".orange",
         "Color.orange",
     )),
-    "world toolbar and entry accents must use the fixed brand green without orange",
+    "world must restore the previous custom toolbar lockup while keeping "
+    "brand-green route accents and no orange",
 )
 require(
     "if mountedTabs.contains(index)" in MAIN_TAB
