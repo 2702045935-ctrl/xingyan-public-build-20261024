@@ -22,15 +22,19 @@ private enum ChatListVisual {
     static let dividerLeading: CGFloat = 78
     static let previewFontSize: CGFloat = 15
 
-    static let ink = Color(uiColor: .label)
-    static let iconInk = Color(uiColor: .secondaryLabel)
-    static let utilityIconInk = Color(uiColor: .secondaryLabel)
-    static let previewInk = Color(uiColor: .secondaryLabel)
-    static let conversationPreviewInk = Color(uiColor: .secondaryLabel)
+    static let ink = Color.dyn(0x000000, 0xF2F2F4)
+    static let iconInk = Color.dyn(0x3C3C43, 0xAEAEB2)
+    static let utilityIconInk = Color.dyn(0x8E8E93, 0x8E8E93)
+    static let previewInk = Color.dyn(0x8E8E93, 0x9C9CA1)
+    static let conversationPreviewInk = Color.dyn(0x8E8E93, 0x9C9CA1)
     static let previewAccentInk = Color.dyn(0xFA5151, 0xFA5151)
-    static let timeInk = Color(uiColor: .tertiaryLabel)
-    static let rule = Color(uiColor: .separator)
-    static let badgeRing = Color(uiColor: .systemBackground)
+    static let timeInk = Color.dyn(0xC7C7CC, 0x4D4D50)
+    static let rule = Color(UIColor { trait in
+        trait.userInterfaceStyle == .dark
+            ? UIColor(hex: 0x202022)
+            : UIColor.separator.withAlphaComponent(0.58)
+    })
+    static let badgeRing = Color.dyn(0xFFFFFF, 0x000000)
     static let chipInk = Color.dyn(0x62666D, 0xAEAEB2)
     static let selectedChipFill = Color.dyn(0x17191C, 0x0A84FF)
     static let selectedChipInk = Color.dyn(0xFFFFFF, 0xFFFFFF)
@@ -1340,32 +1344,48 @@ struct ChatsView: View {
         AppCanvas.color(appearance: app.appearance, scheme: scheme)
     }
     private var chatsTopFill: Color {
-        Color(uiColor: .systemBackground)
+        chatsIsDark ? Color(hex: 0x151517) : C.chatsRowBg
     }
     private var chatsChromeFill: Color {
-        Color(uiColor: .systemBackground)
+        chatsIsDark ? Color(hex: 0x191A1D) : chatsTopFill
     }
     private var chatsRowFill: Color {
-        Color(uiColor: .systemBackground)
+        chatsIsDark
+            ? Color(hex: 0x151517)
+            : C.chatsRowBg
     }
     private var chatsHeaderBackdropFill: LinearGradient {
         LinearGradient(
-            colors: [chatsRowFill, chatsRowFill],
+            colors: chatsIsDark
+                ? [
+                    Color(hex: 0x1A1A1D),
+                    Color(hex: 0x18181B),
+                    chatsRowFill
+                ]
+                : [
+                    Color(hex: 0xF4F2FF),
+                    Color(hex: 0xFAF9FF),
+                    chatsRowFill
+                ],
             startPoint: .top,
             endPoint: .bottom
         )
     }
     private var chatsRule: Color {
-        chatsIsDark ? Color(uiColor: .separator) : Color.clear
+        chatsIsDark ? Color(hex: 0x242427) : Color.clear
     }
     private var chatsSearchFill: Color {
-        Color(uiColor: .secondarySystemFill)
+        chatsIsDark
+            ? Color(hex: 0x242428)
+            : Color(hex: 0xEEF0F4)
     }
     private var chatsSearchBorder: Color {
-        .clear
+        chatsIsDark
+            ? Color.white.opacity(0.12)
+            : Color.black.opacity(0.055)
     }
     private var chatsSearchInk: Color {
-        Color(uiColor: .secondaryLabel)
+        chatsIsDark ? Color(hex: 0x8E8E96) : Color(hex: 0x8B8B91)
     }
     private var chatsCardFill: Color {
         chatsRowFill
@@ -3461,7 +3481,7 @@ struct ChatsView: View {
     private func pinnedConversationUnreadDot(_ chat: Chat) -> some View {
         if chat.unreadCount > 0 || chat.flagged == true {
             Circle()
-                .fill(Color(uiColor: .systemBlue))
+                .fill(Color(hex: 0x0A84FF))
                 .frame(width: 9, height: 9)
                 .overlay {
                     Circle()
@@ -3591,12 +3611,14 @@ struct ChatsView: View {
         }
 
         let isDark = chatsIsDark
-        let titleColor: UIColor = .label
+        let titleColor: UIColor = isDark ? UIColor(hex: 0xFAFAFC) : .label
         let previewColor = showsMusicPreview
             ? UIColor(hex: isDark ? 0x42D98B : 0x1F8F5F)
-            : UIColor.secondaryLabel
-        let rowBg = UIColor.systemBackground
-        let timeColor = UIColor.tertiaryLabel
+            : (isDark ? UIColor(hex: 0x9C9CA1) : .secondaryLabel)
+        let rowBg = isDark
+            ? UIColor(hex: 0x151517)
+            : UIColor(C.chatsRowBg)
+        let timeColor = isDark ? UIColor(hex: 0x4D4D50) : .tertiaryLabel
         return NativeChatRowConfiguration(
             title: displayTitle,
             titleColor: titleColor,
@@ -3617,7 +3639,9 @@ struct ChatsView: View {
             time: TimeFmt.listConversation(chat.listTimestamp),
             timeColor: timeColor,
             rowBackground: rowBg,
-            dividerColor: .separator,
+            dividerColor: isDark
+                ? UIColor(hex: 0x242427)
+                : .separator,
             showsDivider: isDark,
             badgeRing: rowBg,
             chatId: chat.id,

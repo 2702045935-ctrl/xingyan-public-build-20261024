@@ -37,15 +37,17 @@ for token in (
     require(token in CORE, "missing shared Apple Messages dark token: " + token)
 
 require(
-    "private var chatsTopFill: Color {\n        Color(uiColor: .systemBackground)" in CHATS
+    "chatsIsDark ? Color(hex: 0x191A1D) : chatsTopFill" in CHATS
     and "base: chatsChromeFill" in CHATS
     and "private var chatsHeaderBackdrop: some View" in CHATS
-    and "private var chatsSearchFill: Color {\n        Color(uiColor: .secondarySystemFill)"
+    and "private var chatsSearchFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x242428)\n"
+        "            : Color(hex: 0xEEF0F4)"
     in CHATS
     and "? UIColor(hex: isDark ? 0x42D98B : 0x1F8F5F)" in CHATS
-    and "UIColor.secondaryLabel" in CHATS
-    and "let timeColor = UIColor.tertiaryLabel" in CHATS,
-    "conversation surfaces must use the native iOS dynamic label hierarchy",
+    and "isDark ? UIColor(hex: 0x9C9CA1) : .secondaryLabel" in CHATS
+    and "let timeColor = isDark ? UIColor(hex: 0x4D4D50) : .tertiaryLabel" in CHATS,
+    "conversation surfaces must keep the dark lunar hierarchy and the "
+    "restored light preview/time hierarchy",
 )
 require(
     "static var titleFont: UIFont" in ROW
