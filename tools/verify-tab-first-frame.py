@@ -21,19 +21,18 @@ require(
     "the destination tab must be mounted before selection is published",
 )
 require(
-    "NativeTabBar(selection: Binding(" in MAIN
+    "SolidNativeTabBar(selection: Binding(" in MAIN
     and "get: { tab }" in MAIN
     and "set: { selectTab($0) })" in MAIN,
-    "the b2612071519 native tab bar must use the atomic mount-and-select path",
+    "the unified dock must use the atomic mount-and-select path",
 )
 require(
-    "if #available(iOS 26.0, *) {\n            NativeTabBar(selection: Binding("
-    in MAIN
-    and "} else {\n            SolidNativeTabBar(selection: Binding(" in MAIN
-    and ".frame(height: NativeTabBar.standardHeight + L.safeBottom)" in MAIN
-    and ".frame(height: SolidNativeTabBar.standardHeight + L.safeBottom)" in MAIN,
-    "iOS 26 and newer must use the previous UIKit UITabBar Liquid Glass dock "
-    "while earlier systems use the custom solid dock with per-button jelly",
+    "SolidNativeTabBar(selection: Binding(" in MAIN
+    and ".frame(height: SolidNativeTabBar.standardHeight + L.safeBottom)" in MAIN
+    and "NativeUltraThinFrostedSurface(" in NATIVE
+    and "NativeTabDockGlassSurface(surface: surface)" in NATIVE,
+    "every OS version must use the explicit 62pt iMessage UIGlassEffect "
+    "icon-only capsule with no support tray",
 )
 require(
     MAIN.count("selectTab(") >= 5

@@ -757,8 +757,15 @@ struct NativeTabDockGlassSurface: View {
             if reduceTransparency {
                 surface
             } else {
-                Rectangle()
-                    .fill(.ultraThinMaterial)
+                if #available(iOS 26.0, *) {
+                    NativeUltraThinFrostedSurface(
+                        shape: AnyShape(Rectangle()),
+                        showsEdge: false
+                    )
+                } else {
+                    Rectangle()
+                        .fill(.ultraThinMaterial)
+                }
                 Rectangle()
                     .fill(surface.opacity(tintOpacity))
             }

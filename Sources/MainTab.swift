@@ -62,9 +62,6 @@ struct MainTabView: View {
     }
 
     private var rootTabBarHeight: CGFloat {
-        if #available(iOS 26.0, *) {
-            return NativeTabBar.standardHeight
-        }
         return SolidNativeTabBar.standardHeight
     }
 
@@ -192,8 +189,7 @@ struct MainTabView: View {
 
     @ViewBuilder
     private var rootTabBar: some View {
-        if #available(iOS 26.0, *) {
-            NativeTabBar(selection: Binding(
+        SolidNativeTabBar(selection: Binding(
                           get: { tab },
                           set: { selectTab($0) }),
                           badge: app.showDot("chats", auto: unreadTotal > 0) ? unreadTotal : 0,
@@ -201,29 +197,13 @@ struct MainTabView: View {
                           momentsDot: app.showDot("discover", auto: app.momentsUnread > 0),
                           meDot: app.showDot("me", auto: false),
                           avatarPath: tabAvatarPath,
+                          surface: C.tabBg,
                           onVideoPreview: handleVideoDockPreview,
                           onUnreadLongPress: {
                               showUnreadAggregate = true
                           })
-            .frame(height: NativeTabBar.standardHeight + L.safeBottom)
-            .transition(.move(edge: .bottom))
-        } else {
-            SolidNativeTabBar(selection: Binding(
-                              get: { tab },
-                              set: { selectTab($0) }),
-                              badge: app.showDot("chats", auto: unreadTotal > 0) ? unreadTotal : 0,
-                              contactsDot: app.showDot("contacts", auto: app.friendRequests > 0),
-                              momentsDot: app.showDot("discover", auto: app.momentsUnread > 0),
-                              meDot: app.showDot("me", auto: false),
-                              avatarPath: tabAvatarPath,
-                              surface: C.tabBg,
-                              onVideoPreview: handleVideoDockPreview,
-                              onUnreadLongPress: {
-                                  showUnreadAggregate = true
-                              })
-            .frame(height: SolidNativeTabBar.standardHeight + L.safeBottom)
-            .transition(.move(edge: .bottom))
-        }
+        .frame(height: SolidNativeTabBar.standardHeight + L.safeBottom)
+        .transition(.move(edge: .bottom))
     }
 
     private var baseShell: some View {

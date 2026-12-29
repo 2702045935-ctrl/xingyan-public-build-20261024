@@ -71,7 +71,7 @@ require(
     and "format.preferredRange = .extended" in tab
     and "let side = L.tabIcon" in tab
     and "static let standardHeight: CGFloat = XDesign.Layout.dockVisualHeight" in tab
-    and "NativeTabBar.standardHeight + L.safeBottom" in main
+    and "SolidNativeTabBar.standardHeight + L.safeBottom" in main
     and "rootTabBar\n"
         "                    .padding(.leading, rootTabBarLeadingInset)\n"
         "                    .padding(.trailing, rootTabBarTrailingInset)\n"

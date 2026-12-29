@@ -44,7 +44,7 @@ require(
     "shows and hides the preview",
 )
 require(
-    MAIN.count("onVideoPreview: handleVideoDockPreview") >= 2
+    MAIN.count("onVideoPreview: handleVideoDockPreview") >= 1
     and "dockVideoPreviewVisible = true" in MAIN
     and "dockVideoPreviewVisible = false" in MAIN
     and "API.shared.feed(tab: \"recommend\")" in MAIN,

@@ -49,8 +49,8 @@ require(
 )
 require(
     "@State private var showUnreadAggregate = false" in MAIN
-    and MAIN.count("onUnreadLongPress: {") == 2
-    and MAIN.count("showUnreadAggregate = true") >= 2
+    and MAIN.count("onUnreadLongPress: {") == 1
+    and MAIN.count("showUnreadAggregate = true") >= 1
     and ".sheet(isPresented: $showUnreadAggregate)" in MAIN
     and "UnreadAggregateSheet()" in MAIN
     and ".environmentObject(app)" in MAIN,
