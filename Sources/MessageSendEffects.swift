@@ -706,8 +706,13 @@ private struct SendEffectPreviewArtwork: View {
 
     var body: some View {
         Canvas { context, size in
-            let center = CGPoint(x: size.width / 2, y: size.height / 2)
-            switch selection {
+            render(&context, in: size)
+        }
+    }
+
+    private func render(_ context: inout GraphicsContext, in size: CGSize) {
+        let center = CGPoint(x: size.width / 2, y: size.height / 2)
+        switch selection {
             case .screen(.echo):
                 for index in 0..<3 {
                     let p = (phase + CGFloat(index) * 0.22)
@@ -960,9 +965,8 @@ private struct SendEffectPreviewArtwork: View {
                         )
                     )
                 }
-            default:
-                break
-            }
+        default:
+            break
         }
     }
 }
