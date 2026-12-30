@@ -55,10 +55,9 @@ require(
     and "dividerColor: isDark\n                ? UIColor(hex: 0x242427)" in CHATS
     and "chatsRule ?" not in CHATS
     and ".fill(isDark ? Color.clear : ChatListVisual.rule)" not in CHATS
-    and "static var dividerLeading: CGFloat" in ROW
-    and "rowLeading + avatarSize + avatarGap" in ROW,
+    and "static let dividerLeading: CGFloat = 78" in ROW,
     "light chat rows stay clean without separators while dark rows keep "
-    "the measured 83pt-grid divider",
+    "the restored 78pt-grid divider",
 )
 require(
     'divider.isHidden = !configuration.showsDivider' in ROW,
@@ -181,12 +180,12 @@ require(
 require(
     "static var avatarSize: CGFloat { NativeChatRowMetrics.avatarSize }" in CHATS
     and "static var avatarGap: CGFloat { NativeChatRowMetrics.avatarGap }" in CHATS
-    and "static let baseRowHeight: CGFloat = 260.0 / 3.0" in ROW
-    and "static let avatarSize: CGFloat = 45" in ROW
+    and "static let baseRowHeight: CGFloat = 74" in ROW
+    and "static let avatarSize: CGFloat = 50" in ROW
     and "titleLabel.font = NativeChatRowMetrics.titleEmphasisFont" in ROW
     and "font(titleFontSize, weight: .semibold, textStyle: .headline)" in ROW
     and "textStyle: .headline" in ROW,
-    "conversation rows must use the measured iOS 27 avatar grid and one iMessage "
+    "conversation rows must restore the previous avatar grid and one iMessage "
     "semibold title weight",
 )
 require(

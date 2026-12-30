@@ -30,14 +30,9 @@ require(
     and "static let timeRailWidth: CGFloat = 52" in NATIVE
     and "timeLabel.widthAnchor.constraint(\n            greaterThanOrEqualToConstant: NativeChatRowMetrics.timeRailWidth\n        )" in NATIVE
     and "timeLabel.firstBaselineAnchor.constraint(\n                equalTo: titleLabel.firstBaselineAnchor\n            )" in NATIVE
-    and "previewTrailingConstraint?.constant =\n"
-        "            -NativeChatRowMetrics.previewTrailing - previewTrailingReserve"
-    in NATIVE
-    and "timeTrailingConstraint?.constant = -NativeChatRowMetrics.timeTrailing" in NATIVE
-    and "divider.trailingAnchor.constraint(\n"
-        "                equalTo: foreground.trailingAnchor,\n"
-        "                constant: -rowTrailing\n"
-        "            )" in NATIVE
+    and "previewTrailingConstraint?.constant = -rowTrailing - previewTrailingReserve" in NATIVE
+    and "timeTrailingConstraint?.constant = -rowTrailing" in NATIVE
+    and "divider.trailingAnchor.constraint(equalTo: foreground.trailingAnchor)" in NATIVE
     and "unreadLabel.trailingAnchor.constraint(equalTo: avatarView.trailingAnchor" in NATIVE
     and "unreadLabel.centerYAnchor.constraint(equalTo: avatarView.topAnchor" in NATIVE
     and "private let unreadFill = UIView()" in NATIVE
@@ -80,37 +75,35 @@ pay_row = CHATS[
     CHATS.index("private var weatherConversationRow")
 ]
 require(
-    "ChatListTextColumn {" in pay_row
+    "VStack(alignment: .leading,\n"
+    "                           spacing: NativeChatRowMetrics.titlePreviewSpacing)"
+    in pay_row
     and "Text(payOfficialConversationPreview)" in pay_row
-    and ".lineLimit(NativeChatRowMetrics.previewLineCount)" in pay_row
-    and "Spacer(minLength: 8)" not in pay_row
-    and ".fixedSize(horizontal: false, vertical: true)" not in pay_row
+    and "ChatListTextColumn {" not in pay_row
+    and "Spacer(minLength: 8)" in pay_row
+    and ".fixedSize(horizontal: false, vertical: true)" in pay_row
     and ".frame(height: payOfficialConversationRowHeight)" in pay_row
     and "private var payOfficialConversationRowHeight: CGFloat" in CHATS
-    and "private var payOfficialConversationRowHeight: CGFloat {\n"
-        "        ChatListVisual.rowHeight\n"
-        "    }" in CHATS
+    and "ceil(ChatListVisual.rowHeight * max(1, fontScale))" in CHATS
     and "case .pay:\n            return payOfficialConversationRowHeight" in CHATS,
-    "the payment conversation row must use the same title, two-line preview, "
-    "time rail and chevron grid as every other conversation",
+    "the payment conversation row must keep its title and preview column "
+    "visible beside the time rail, including enlarged admin fonts",
 )
 require(
     "titleLabel.font = NativeChatRowMetrics.titleEmphasisFont" in NATIVE
     and "previewLabel.font = NativeChatRowMetrics.previewFont" in NATIVE
     and "static let titleFontSize: CGFloat = 17" in NATIVE
     and "static let previewFontSize: CGFloat = 15" in NATIVE
-    and "static let timeFontSize: CGFloat = 15" in NATIVE
-    and "static let previewLineCount: Int = 2" in NATIVE
-    and "static let titlePreviewSpacing: CGFloat = 0" in NATIVE
+    and "static let timeFontSize: CGFloat = 13" in NATIVE
+    and "static let titlePreviewSpacing: CGFloat = 3" in NATIVE
     and "configuration.showsOfficialMark\n                ? .semibold\n                : .medium"
     not in NATIVE
-    and "weight: .regular, textStyle: .subheadline" in NATIVE
+    and "weight: .regular, textStyle: .footnote" in NATIVE
     and "static func baselineConstants(" in NATIVE
     and "let top = max(0, (rowHeight - stackHeight) * 0.5)" in NATIVE
     and "titleBaselineConstraint?.constant = baselines.title" in NATIVE
     and "previewBaselineConstraint?.constant = baselines.preview" in NATIVE
-    and "static let baseRowHeight: CGFloat = 260.0 / 3.0" in NATIVE
-    and "textStackHeight + rowVerticalPadding * 2" in NATIVE
+    and "max(74, (74 + (combinedScale - 1) * 34).rounded())" in NATIVE
     and "titleLabel.firstBaselineAnchor.constraint(" in NATIVE
     and "previewLabel.firstBaselineAnchor.constraint(" in NATIVE
     and "constant: NativeChatRowMetrics.titleBaseline" in NATIVE
@@ -121,11 +114,10 @@ require(
     and "paragraph.lineBreakMode = .byTruncatingTail" in NATIVE
     and "previewLabel.clipsToBounds = true" in NATIVE
     and "private let avatarGap = NativeChatRowMetrics.avatarGap" in NATIVE
-    and "accessoryType = .disclosureIndicator" in NATIVE
-    and "tintColor = .tertiaryLabel" in NATIVE
+    and "previewLabel.numberOfLines = 1" in NATIVE
     and "UILayoutGuide()" not in NATIVE,
-    "conversation rows must use the measured iMessage 17/15/15 hierarchy "
-    "inside one 86.67pt two-line grid with a native disclosure chevron",
+    "conversation rows must restore the previous 17/15/13 hierarchy with one "
+    "semibold title, fixed baselines and one-line preview",
 )
 require(
     "private let mutedBell = UIImageView()" in NATIVE
@@ -140,12 +132,11 @@ require(
 )
 require(
     "private struct ChatListTextColumn" in CHATS
-    and "private struct ChatListDisclosureChevron" in CHATS
+    and "private struct ChatListDisclosureChevron" not in CHATS
     and "HStack(alignment: .firstTextBaseline, spacing: 0)" in CHATS
     and "spacing: NativeChatRowMetrics.titlePreviewSpacing" in CHATS
     and CHATS.count("ChatListTextColumn {") >= 4
-    and 'Image(systemName: "chevron.forward")' in CHATS
-    and ".lineLimit(NativeChatRowMetrics.previewLineCount)" in CHATS
+    and ".lineLimit(NativeChatRowMetrics.previewLineCount)" not in CHATS
     and "digestUnreadBadge(officialAccounts.digestUnread)" in CHATS
     and ".offset(x: 2, y: -2)" in CHATS
     and ".minimumScaleFactor(0.86)" in CHATS,

@@ -26,9 +26,9 @@ require(
     "NativeChatRowMetrics.swiftFont(" in CHATS
     and "static var previewFontSize: CGFloat { NativeChatRowMetrics.previewFontSize }" in CHATS
     and "static let previewFontSize: CGFloat = 15" in NATIVE
-    and "static let previewLineCount: Int = 2" in NATIVE,
-    "all built-in conversation previews must use the shared iMessage 15pt, "
-    "two-line token",
+    and "previewLabel.numberOfLines = 1" in NATIVE,
+    "all built-in conversation previews must restore the previous 15pt "
+    "single-line token",
 )
 require(
     "private let rowLeading = NativeChatRowMetrics.rowLeading" in NATIVE
@@ -36,10 +36,10 @@ require(
     and "private let avatarSize = NativeChatRowMetrics.avatarSize" in NATIVE
     and "private let avatarGap = NativeChatRowMetrics.avatarGap" in NATIVE
     and "private let dividerLeading = NativeChatRowMetrics.dividerLeading" in NATIVE
-    and "static let rowLeading: CGFloat = 26" in NATIVE
-    and "static let avatarSize: CGFloat = 45" in NATIVE
+    and "static let rowLeading: CGFloat = 16" in NATIVE
+    and "static let avatarSize: CGFloat = 50" in NATIVE
     and "static let avatarGap: CGFloat = 12" in NATIVE,
-    "native conversation rows must consume the locked iOS 27 skeleton",
+    "native conversation rows must consume the restored previous skeleton",
 )
 require(
     "tileContainer.layer.borderWidth = 0" in NATIVE

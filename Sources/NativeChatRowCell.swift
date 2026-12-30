@@ -13,9 +13,9 @@ private func inlineAvatarData(_ path: String) -> Data? {
 }
 
 /// One conversation-row optical grid shared by every row. At the default
-/// settings the measured iOS 27 Messages grid is 17 / 15 / 15pt inside an
-/// 86.67pt row with a 45pt avatar, and app font size, Care Mode and Dynamic
-/// Type all feed the exact same scaling path.
+/// settings the iMessage type scale is 17 / 15 / 13pt inside a 74pt row
+/// with a 50pt avatar, and app font size, Care Mode and Dynamic Type all
+/// feed the exact same scaling path.
 enum NativeChatRowMetrics {
     private static var cacheReady = false
     private static var cachedDynamicScale: CGFloat?
@@ -26,43 +26,23 @@ enum NativeChatRowMetrics {
     private static var cachedContentSizeCategory: UIContentSizeCategory?
     private static var cachedFonts: [String: UIFont] = [:]
 
-    static let rowLeading: CGFloat = 26
+    static let rowLeading: CGFloat = 16
     static let rowTrailing: CGFloat = 16
-    static let avatarSize: CGFloat = 45
+    static let avatarSize: CGFloat = 50
     static let avatarGap: CGFloat = 12
-    static var dividerLeading: CGFloat {
-        rowLeading + avatarSize + avatarGap
-    }
+    static let dividerLeading: CGFloat = 78
     static let timeRailWidth: CGFloat = 52
-    static let previewLineCount: Int = 2
-    static let chevronGlyphWidth: CGFloat = 7
-    static let chevronTrailingInset: CGFloat = 4.67
-    static let chevronGap: CGFloat = 7
-    static let metaTrailingInset: CGFloat = 7
-    static let unreadDotBaselineOffset: CGFloat = 16
-    static var previewTrailing: CGFloat {
-        rowTrailing + chevronTrailingInset + chevronGlyphWidth + chevronGap
-    }
-    static var timeTrailing: CGFloat {
-        previewTrailing + metaTrailingInset
-    }
     static let timeBaselineLift: CGFloat = 0
-    static let titlePreviewSpacing: CGFloat = 0
+    static let titlePreviewSpacing: CGFloat = 3
     static let titleFontSize: CGFloat = 17
     static let previewFontSize: CGFloat = 15
-    static let timeFontSize: CGFloat = 15
-    static let baseRowHeight: CGFloat = 260.0 / 3.0
-    static let rowVerticalPadding: CGFloat = 13
+    static let timeFontSize: CGFloat = 13
+    static let baseRowHeight: CGFloat = 74
+    static let rowVerticalPadding: CGFloat = 15
     static let dynamicTypeCap: CGFloat = 1.35
 
     static var titleRowHeight: CGFloat {
         max(22, ceil(lightTitleFont.lineHeight))
-    }
-
-    static var textStackHeight: CGFloat {
-        titleEmphasisFont.lineHeight
-            + titlePreviewSpacing
-            + previewFont.lineHeight * CGFloat(previewLineCount)
     }
 
     static var titleFont: UIFont {
@@ -92,14 +72,11 @@ enum NativeChatRowMetrics {
     }
 
     static var timeFont: UIFont {
-        font(timeFontSize, weight: .regular, textStyle: .subheadline)
+        font(timeFontSize, weight: .regular, textStyle: .footnote)
     }
 
     static var rowHeight: CGFloat {
-        max(
-            baseRowHeight,
-            textStackHeight + rowVerticalPadding * 2
-        )
+        max(74, (74 + (combinedScale - 1) * 34).rounded())
     }
 
     static var dynamicScale: CGFloat {
@@ -138,7 +115,7 @@ enum NativeChatRowMetrics {
     ) -> (title: CGFloat, preview: CGFloat) {
         let stackHeight = titleFont.lineHeight
             + titlePreviewSpacing
-            + previewFont.lineHeight * CGFloat(previewLineCount)
+            + previewFont.lineHeight
         let top = max(0, (rowHeight - stackHeight) * 0.5)
         return (
             (top + titleFont.ascender).rounded(),
@@ -404,9 +381,8 @@ final class NativeChatRowCell: UITableViewCell {
 
     override func layoutSubviews() {
         avatarLeadingConstraint?.constant = rowLeading
-        previewTrailingConstraint?.constant =
-            -NativeChatRowMetrics.previewTrailing - previewTrailingReserve
-        timeTrailingConstraint?.constant = -NativeChatRowMetrics.timeTrailing
+        previewTrailingConstraint?.constant = -rowTrailing - previewTrailingReserve
+        timeTrailingConstraint?.constant = -rowTrailing
         dividerLeadingConstraint?.constant = dividerLeading
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -481,7 +457,7 @@ final class NativeChatRowCell: UITableViewCell {
         unreadWidthConstraint?.constant = 18
         unreadCenterYConstraint?.constant = 7
         previewTrailingReserve = 0
-        previewTrailingConstraint?.constant = -NativeChatRowMetrics.previewTrailing
+        previewTrailingConstraint?.constant = -rowTrailing
         titleBaselineConstraint?.constant = NativeChatRowMetrics.titleBaseline
         previewBaselineConstraint?.constant = NativeChatRowMetrics.previewBaseline
         avatarView.invalidate()
@@ -617,8 +593,7 @@ final class NativeChatRowCell: UITableViewCell {
         unreadWidthConstraint?.constant = unread > 0 ? unreadWidth : 0
         let hasUnreadDot = configuration.isManuallyUnread || unread > 0
         previewTrailingReserve = hasUnreadDot ? 15 : 0
-        previewTrailingConstraint?.constant =
-            -NativeChatRowMetrics.previewTrailing - previewTrailingReserve
+        previewTrailingConstraint?.constant = -rowTrailing - previewTrailingReserve
         unreadLabel.isHidden = true
         unreadFill.isHidden = true
         unreadBell.isHidden = true
@@ -928,8 +903,6 @@ final class NativeChatRowCell: UITableViewCell {
 
     private func setupViews() {
         selectionStyle = .none
-        accessoryType = .disclosureIndicator
-        tintColor = .tertiaryLabel
         backgroundConfiguration = .clear()
         contentView.clipsToBounds = true
         contentView.isOpaque = true
@@ -1025,12 +998,12 @@ final class NativeChatRowCell: UITableViewCell {
         unreadDot.layer.masksToBounds = true
         let previewTrailing = previewLabel.trailingAnchor.constraint(
             equalTo: foreground.trailingAnchor,
-            constant: -NativeChatRowMetrics.previewTrailing
+            constant: -rowTrailing
         )
         previewTrailingConstraint = previewTrailing
         let timeTrailing = timeLabel.trailingAnchor.constraint(
             equalTo: foreground.trailingAnchor,
-            constant: -NativeChatRowMetrics.timeTrailing
+            constant: -rowTrailing
         )
         timeTrailingConstraint = timeTrailing
         let avatarLeading = avatarView.leadingAnchor.constraint(
@@ -1126,18 +1099,12 @@ final class NativeChatRowCell: UITableViewCell {
             unreadBell.heightAnchor.constraint(equalToConstant: 16),
 
             unreadDot.trailingAnchor.constraint(equalTo: timeLabel.trailingAnchor),
-            unreadDot.centerYAnchor.constraint(
-                equalTo: timeLabel.firstBaselineAnchor,
-                constant: NativeChatRowMetrics.unreadDotBaselineOffset
-            ),
+            unreadDot.centerYAnchor.constraint(equalTo: previewLabel.centerYAnchor),
             unreadDot.widthAnchor.constraint(equalToConstant: 9),
             unreadDot.heightAnchor.constraint(equalToConstant: 9),
 
             dividerLeadingConstraintValue,
-            divider.trailingAnchor.constraint(
-                equalTo: foreground.trailingAnchor,
-                constant: -rowTrailing
-            ),
+            divider.trailingAnchor.constraint(equalTo: foreground.trailingAnchor),
             divider.bottomAnchor.constraint(equalTo: foreground.bottomAnchor),
             divider.heightAnchor.constraint(equalToConstant: 0.5)
         ])
@@ -1172,7 +1139,7 @@ final class NativeChatRowCell: UITableViewCell {
         memberLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
         previewLabel.font = NativeChatRowMetrics.previewFont
         previewLabel.lineBreakMode = .byTruncatingTail
-        previewLabel.numberOfLines = NativeChatRowMetrics.previewLineCount
+        previewLabel.numberOfLines = 1
         previewLabel.allowsDefaultTighteningForTruncation = false
         previewLabel.clipsToBounds = true
         timeLabel.font = NativeChatRowMetrics.timeFont
