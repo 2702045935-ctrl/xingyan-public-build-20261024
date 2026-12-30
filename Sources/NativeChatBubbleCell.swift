@@ -233,6 +233,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private var imageToken = UUID()
     private var quoteImageToken = UUID()
     private var galleryToken = UUID()
+    private var galleryLayoutSignature = ""
+    private var galleryPageIndex = 0
     private var footerIconToken = UUID()
     private var inviterAvatarToken = UUID()
     private var linkToken = UUID()
@@ -254,6 +256,24 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         let gesture = UISwipeGestureRecognizer(
             target: self,
             action: #selector(handleSwipeReply)
+        )
+        gesture.direction = .right
+        gesture.cancelsTouchesInView = true
+        return gesture
+    }()
+    private lazy var gallerySwipeLeft: UISwipeGestureRecognizer = {
+        let gesture = UISwipeGestureRecognizer(
+            target: self,
+            action: #selector(handleGallerySwipe(_:))
+        )
+        gesture.direction = .left
+        gesture.cancelsTouchesInView = true
+        return gesture
+    }()
+    private lazy var gallerySwipeRight: UISwipeGestureRecognizer = {
+        let gesture = UISwipeGestureRecognizer(
+            target: self,
+            action: #selector(handleGallerySwipe(_:))
         )
         gesture.direction = .right
         gesture.cancelsTouchesInView = true
@@ -583,6 +603,10 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         tap.require(toFail: doubleTap)
         swipeReply.isEnabled = false
         bubbleView.addGestureRecognizer(swipeReply)
+        gallerySwipeLeft.isEnabled = false
+        gallerySwipeRight.isEnabled = false
+        bubbleView.addGestureRecognizer(gallerySwipeLeft)
+        bubbleView.addGestureRecognizer(gallerySwipeRight)
         let quoteTap = UITapGestureRecognizer(
             target: self,
             action: #selector(handleQuoteTap)
@@ -1064,6 +1088,19 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             : UIColor.white.withAlphaComponent(0.82)
         let usesBackdrop = !clearGlass && model.usesWallpaperBackdrop
         let layoutSpacer = model.isLayoutSpacer
+        let visibleGalleryPaths = model.style == .media
+            && model.galleryPaths.count > 1
+            && !model.sticker
+            ? Array(model.galleryPaths.prefix(
+                ChatAlbumStackLayout.maximumVisibleCount
+            ))
+            : []
+        let isGallery = visibleGalleryPaths.count > 1
+        let gallerySignature = visibleGalleryPaths.joined(separator: "\u{1F}")
+        if gallerySignature != galleryLayoutSignature {
+            galleryLayoutSignature = gallerySignature
+            galleryPageIndex = 0
+        }
         linkToken = UUID()
         mapToken = UUID()
         self.onTap = onTap
@@ -1178,8 +1215,14 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         imageView.layer.cornerRadius = 0
         imageView.layer.cornerCurve = .circular
         imageView.backgroundColor = .clear
-        galleryDeckBacks.forEach { $0.isHidden = true }
-        galleryViews.forEach { $0.isHidden = true }
+        galleryDeckBacks.forEach {
+            $0.isHidden = true
+            $0.transform = .identity
+        }
+        galleryViews.forEach {
+            $0.isHidden = true
+            $0.transform = .identity
+        }
         quoteContainer.isHidden = true
         mediaShade.isHidden = true
         mediaMetaLabel.isHidden = true
@@ -1229,7 +1272,11 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         selectionHitView.isHidden = !model.selectionMode
         selectionHitView.isUserInteractionEnabled = model.selectionMode
         selectionHitView.accessibilityElementsHidden = !model.selectionMode
-        swipeReply.isEnabled = model.canReply && !model.selectionMode
+        swipeReply.isEnabled = model.canReply
+            && !model.selectionMode
+            && !isGallery
+        gallerySwipeLeft.isEnabled = isGallery && !model.selectionMode
+        gallerySwipeRight.isEnabled = isGallery && !model.selectionMode
         doubleTap.isEnabled = model.canReply && !model.selectionMode
             && model.style == .text
         bubbleView.transform = .identity
@@ -1434,13 +1481,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             : .zero
             if gallery {
                 loadGalleryImages(visiblePaths)
-                for index in stride(
-                    from: visiblePaths.count - 1,
-                    through: 0,
-                    by: -1
-                ) {
-                    bubbleView.bringSubviewToFront(galleryViews[index])
-                }
+                setNeedsLayout()
                 bubbleView.bringSubviewToFront(galleryCountIcon)
                 bubbleView.bringSubviewToFront(mediaMetaLabel)
                 bubbleView.bringSubviewToFront(progressView)
@@ -2127,13 +2168,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 : []
             if gallery {
                 for (index, layer) in layers.enumerated() {
-                    let photo = galleryViews[index]
                     let backing = galleryDeckBacks[index]
-                    photo.transform = .identity
-                    photo.frame = layer.frame
-                    photo.transform = CGAffineTransform(
-                        rotationAngle: layer.angle
-                    )
                     backing.transform = .identity
                     backing.frame = layer.frame
                     backing.transform = CGAffineTransform(
@@ -2152,6 +2187,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                     galleryDeckBacks[index].transform = .identity
                     galleryDeckBacks[index].layer.shadowPath = nil
                 }
+                layoutGalleryPhotos(layers: layers, animated: false)
                 imageView.frame = .zero
             } else {
                 imageView.frame = bubbleView.bounds
@@ -4057,7 +4093,14 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             }
             CATransaction.commit()
         }
-        swipeReply.isEnabled = !enabled && model?.canReply == true
+        let isGallery = model?.style == .media
+            && (model?.galleryPaths.count ?? 0) > 1
+            && model?.sticker != true
+        swipeReply.isEnabled = !enabled
+            && model?.canReply == true
+            && !isGallery
+        gallerySwipeLeft.isEnabled = !enabled && isGallery
+        gallerySwipeRight.isEnabled = !enabled && isGallery
         doubleTap.isEnabled = !enabled && model?.canReply == true
             && model?.style == .text
     }
@@ -4103,6 +4146,93 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 self.bubbleView.transform = .identity
                 self.replyHint.alpha = 0
             }
+        }
+    }
+
+    @objc private func handleGallerySwipe(_ gesture: UISwipeGestureRecognizer) {
+        guard let model,
+              !model.selectionMode,
+              model.style == .media,
+              !model.sticker else { return }
+        let count = min(
+            ChatAlbumStackLayout.maximumVisibleCount,
+            model.galleryPaths.count
+        )
+        guard count > 1 else { return }
+
+        let step = gesture.direction == .left ? 1 : -1
+        let next = galleryPageIndex + step
+        guard next >= 0, next < count else {
+            UIImpactFeedbackGenerator(style: .soft)
+                .impactOccurred(intensity: 0.55)
+            return
+        }
+        galleryPageIndex = next
+        UISelectionFeedbackGenerator().selectionChanged()
+        let layers = ChatAlbumStackLayout.layers(
+            count: count,
+            in: bubbleView.bounds
+        )
+        layoutGalleryPhotos(layers: layers, animated: true)
+    }
+
+    private func layoutGalleryPhotos(
+        layers: [ChatAlbumStackLayer],
+        animated: Bool
+    ) {
+        guard let model,
+              model.style == .media,
+              !model.sticker else { return }
+        let count = min(layers.count, galleryViews.count)
+        guard count > 1 else { return }
+        galleryPageIndex = min(max(0, galleryPageIndex), count - 1)
+        let activePage = galleryPageIndex
+
+        let apply = { [weak self] in
+            guard let self else { return }
+            for offset in 0..<count {
+                let layer = layers[offset]
+                let photoIndex = (activePage + offset) % count
+                let photo = self.galleryViews[photoIndex]
+                photo.isHidden = false
+                photo.transform = .identity
+                photo.frame = layer.frame
+                photo.transform = CGAffineTransform(
+                    rotationAngle: layer.angle
+                )
+            }
+            for index in count..<self.galleryViews.count {
+                self.galleryViews[index].isHidden = true
+                self.galleryViews[index].image = nil
+                self.galleryViews[index].transform = .identity
+                self.galleryViews[index].frame = .zero
+            }
+            for offset in stride(from: count - 1, through: 0, by: -1) {
+                let photoIndex = (activePage + offset) % count
+                self.bubbleView.bringSubviewToFront(
+                    self.galleryViews[photoIndex]
+                )
+            }
+            self.bubbleView.bringSubviewToFront(self.galleryCountIcon)
+            self.bubbleView.bringSubviewToFront(self.mediaMetaLabel)
+            self.bubbleView.bringSubviewToFront(self.progressView)
+        }
+
+        if animated && !UIAccessibility.isReduceMotionEnabled {
+            UIView.animate(
+                withDuration: 0.34,
+                delay: 0,
+                usingSpringWithDamping: 0.84,
+                initialSpringVelocity: 0.55,
+                options: [.allowUserInteraction, .beginFromCurrentState]
+            ) {
+                apply()
+            }
+        } else {
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            apply()
+            CATransaction.commit()
         }
     }
 

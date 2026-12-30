@@ -48,6 +48,15 @@ require(
     and "loadGalleryImages(visiblePaths)" in BUBBLE
     and "ChatAlbumStackLayout.layers(" in BUBBLE
     and "photo.transform = CGAffineTransform(" in BUBBLE
+    and "private lazy var gallerySwipeLeft" in BUBBLE
+    and "private lazy var gallerySwipeRight" in BUBBLE
+    and "gesture.direction = .left" in BUBBLE
+    and "gesture.direction = .right" in BUBBLE
+    and "handleGallerySwipe(_ gesture: UISwipeGestureRecognizer)" in BUBBLE
+    and "let step = gesture.direction == .left ? 1 : -1" in BUBBLE
+    and "guard next >= 0, next < count else" in BUBBLE
+    and "let photoIndex = (activePage + offset) % count" in BUBBLE
+    and "layoutGalleryPhotos(layers: layers, animated: true)" in BUBBLE
     and "backing.layer.shadowPath = UIBezierPath(" in BUBBLE
     and '"photo.on.rectangle.angled"' in BUBBLE
     and "galleryCountIcon" in BUBBLE
@@ -55,7 +64,8 @@ require(
     and "systemUltraThinMaterialDark" in BUBBLE
     and "timeMaterialView" in BUBBLE,
     "native multi-image messages must render real overlapping photos with "
-    "bounded card shadows and one album count badge",
+    "bounded card shadows, one album count badge and horizontal real-photo "
+    "swipes inside the bubble",
 )
 require(
     "width: ChatMediaCardMetrics.albumWidth" in MEDIA
