@@ -53,6 +53,7 @@ require(
     (MODULE / "XiaoxingAssistantView.swift").is_file()
     and (MODULE / "AssistantSupport.swift").is_file()
     and (MODULE / "XiaoxingComposerField.swift").is_file()
+    and (MODULE / "XiaoxingMessageTimeline.swift").is_file()
     and "import XingyanAssistantFeature" in HOST
     and "public struct XiaoxingAssistantView: View" in VIEW
     and "public var body: some View" in VIEW
@@ -73,6 +74,25 @@ require(
     and "XiaoxingHistoryStore" in VIEW,
     "the assistant must retain Doubao-style local conversation history and "
     "new-chat navigation in an isolated module behind a narrow host adapter",
+)
+
+require(
+    "struct XiaoxingMessageTimeline: UIViewControllerRepresentable" in VIEW
+    and "UICollectionViewDiffableDataSource<Int, UUID>" in VIEW
+    and "UICollectionViewDataSourcePrefetching" in VIEW
+    and "collection.isPrefetchingEnabled = true" in VIEW
+    and "layout.estimatedItemSize = .zero" in VIEW
+    and "func collectionView(\n            _ collectionView: UICollectionView,\n            prefetchItemsAt indexPaths: [IndexPath]" in VIEW
+    and "cancelPrefetchingForItemsAt indexPaths: [IndexPath]" in VIEW
+    and "func prewarmVisibleRunway(" in VIEW
+    and "var rowSizes: [UUID: CGFloat] = [:]" in VIEW
+    and "sizeForItemAt indexPath: IndexPath" in VIEW
+    and "UIHostingConfiguration { rootView }" in VIEW
+    and "XiaoxingMessageTimeline(\n                    items: timelineItems" in VIEW
+    and "LazyVStack(spacing: 16)" not in VIEW,
+    "the conversation must use one virtualized native collection with cell reuse, "
+    "diffable updates, height caching, prefetch, cancelled prefetch hooks and "
+    "a bounded visible runway",
 )
 
 require(
@@ -139,7 +159,7 @@ require(
 )
 
 require(
-    "private struct XiaoxingChatEntry: Codable" in VIEW
+    "struct XiaoxingChatEntry: Codable" in VIEW
     and "guard let data = UserDefaults.standard.data(" in VIEW
     and "XiaoxingHistoryStore.save(" in VIEW
     and "UIPasteboard.general.string = entry.text" in VIEW

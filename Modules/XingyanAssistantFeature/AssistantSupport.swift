@@ -103,6 +103,20 @@ struct XDesignPressStyle: ButtonStyle {
     }
 }
 
+struct HairLine: View {
+    var inset: CGFloat = 0
+    var trailingInset: CGFloat = 0
+    var color: Color = C.hairline
+
+    var body: some View {
+        Rectangle()
+            .fill(color)
+            .frame(height: 0.5)
+            .padding(.leading, inset)
+            .padding(.trailing, trailingInset)
+    }
+}
+
 enum SystemHaptics {
     static func selection() {
         UISelectionFeedbackGenerator().selectionChanged()

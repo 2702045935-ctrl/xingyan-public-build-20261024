@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-private struct XiaoxingChatEntry: Codable, Identifiable, Equatable {
+struct XiaoxingChatEntry: Codable, Identifiable, Equatable {
     let id: UUID
     var role: String
     var text: String
@@ -85,7 +85,7 @@ private struct XiaoxingComposerDraft: Identifiable, Equatable {
     let text: String
 }
 
-private struct XiaoxingMessageActionButton: View {
+struct XiaoxingMessageActionButton: View {
     let symbol: String
     let label: String
     var active = false
@@ -104,7 +104,7 @@ private struct XiaoxingMessageActionButton: View {
     }
 }
 
-private struct XiaoxingTypingIndicator: View {
+struct XiaoxingTypingIndicator: View {
     var body: some View {
         HStack(spacing: 4) {
             ForEach(0..<3, id: \.self) { index in
@@ -119,7 +119,7 @@ private struct XiaoxingTypingIndicator: View {
     }
 }
 
-private struct XiaoxingOrbMark: View {
+struct XiaoxingOrbMark: View {
     var size: CGFloat = 32
 
     var body: some View {
@@ -186,6 +186,7 @@ public struct XiaoxingAssistantView: View {
     @State private var likedMessageIDs: Set<UUID> = []
     @State private var dislikedMessageIDs: Set<UUID> = []
     @State private var localImages: [UUID: UIImage] = [:]
+    @State private var timelineScrollToken = UUID()
     @State private var showSidebar = false
     @State private var showTools = false
     @State private var showCamera = false
@@ -384,6 +385,7 @@ public struct XiaoxingAssistantView: View {
             currentConversationID = nil
             composerClearToken = UUID()
             pendingAttachment = nil
+            timelineScrollToken = UUID()
             loadHistory()
         }
         .sheet(isPresented: $showTools) {
@@ -525,41 +527,53 @@ public struct XiaoxingAssistantView: View {
     }
 
     private var conversationArea: some View {
-        ScrollViewReader { proxy in
-            ScrollView(showsIndicators: false) {
-                if messages.isEmpty, !waitingReply {
+        Group {
+            if messages.isEmpty, !waitingReply {
+                ScrollView(showsIndicators: false) {
                     welcomeView
-                } else {
-                    LazyVStack(spacing: 16) {
-                        ForEach(messages) { entry in
-                            messageRow(entry)
-                                .id(entry.id)
-                                .transition(
-                                    .opacity.combined(
-                                        with: .move(edge: .bottom)
-                                    )
-                                )
-                        }
-                        if waitingReply {
-                            typingRow
-                        }
-                        Color.clear
-                            .frame(height: 1)
-                            .id("xiaoxing-bottom")
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 14)
-                    .padding(.bottom, 14)
                 }
-            }
-            .scrollDismissesKeyboard(.interactively)
-            .onChange(of: messages.count) { _ in
-                scrollToBottom(proxy)
-            }
-            .onChange(of: waitingReply) { _ in
-                scrollToBottom(proxy)
+                .scrollDismissesKeyboard(.interactively)
+            } else {
+                XiaoxingMessageTimeline(
+                    items: timelineItems,
+                    localImages: localImages,
+                    liked: likedMessageIDs,
+                    disliked: dislikedMessageIDs,
+                    dark: scheme == .dark,
+                    scrollToBottomToken: timelineScrollToken,
+                    onCopy: copyMessage,
+                    onRegenerate: regenerateMessage,
+                    onLike: toggleLike,
+                    onDislike: toggleDislike,
+                    onRead: { _ in
+                        onToast(
+                            Tr("语音播报将在接入智能体后开放")
+                        )
+                    },
+                    onShare: shareMessage
+                )
             }
         }
+    }
+
+    private var timelineItems: [XiaoxingTimelineItem] {
+        var items = messages.map {
+            XiaoxingTimelineItem(
+                id: $0.id,
+                entry: $0,
+                isTyping: false
+            )
+        }
+        if waitingReply {
+            items.append(
+                XiaoxingTimelineItem(
+                    id: XiaoxingTimelineItem.typingID,
+                    entry: nil,
+                    isTyping: true
+                )
+            )
+        }
+        return items
     }
 
     private var welcomeView: some View {
@@ -570,7 +584,7 @@ public struct XiaoxingAssistantView: View {
                 .font(systemTextFont(
                     28,
                     .semibold,
-                    relativeTo: .title
+                    relativeTo: .title2
                 ))
                 .foregroundStyle(C.label)
                 .padding(.top, 14)
@@ -670,7 +684,7 @@ public struct XiaoxingAssistantView: View {
                     .font(systemTextFont(
                         11.5,
                         .medium,
-                        relativeTo: .caption
+                        relativeTo: .caption1
                     ))
                     .foregroundStyle(C.label)
                     .lineLimit(1)
@@ -708,7 +722,7 @@ public struct XiaoxingAssistantView: View {
                     .font(systemTextFont(
                         11.5,
                         .regular,
-                        relativeTo: .caption
+                        relativeTo: .caption1
                     ))
                     .foregroundStyle(C.subLabel)
                     .lineLimit(1)
@@ -801,7 +815,7 @@ public struct XiaoxingAssistantView: View {
                                 .font(systemTextFont(
                                     12,
                                     .medium,
-                                    relativeTo: .caption
+                                    relativeTo: .caption1
                                 ))
                                 .lineLimit(1)
                         }
@@ -878,7 +892,7 @@ public struct XiaoxingAssistantView: View {
                 .font(systemTextFont(
                     12,
                     .medium,
-                    relativeTo: .caption
+                    relativeTo: .caption1
                 ))
                 .foregroundStyle(C.subLabel)
                 .padding(.horizontal, 10)
@@ -1343,6 +1357,7 @@ public struct XiaoxingAssistantView: View {
         messages = []
         localImages.removeAll()
         composerClearToken = UUID()
+        timelineScrollToken = UUID()
         pendingAttachment = nil
         selectedCapability = nil
         deepThinking = false
@@ -1366,6 +1381,7 @@ public struct XiaoxingAssistantView: View {
         likedMessageIDs.removeAll()
         dislikedMessageIDs.removeAll()
         localImages.removeAll()
+        timelineScrollToken = UUID()
     }
 
     private func deleteConversation(_ id: UUID) {
@@ -1379,6 +1395,7 @@ public struct XiaoxingAssistantView: View {
             replyTask?.cancel()
             replyTask = nil
             composerClearToken = UUID()
+            timelineScrollToken = UUID()
         }
     }
 
@@ -1391,6 +1408,7 @@ public struct XiaoxingAssistantView: View {
         messages = []
         localImages.removeAll()
         composerClearToken = UUID()
+        timelineScrollToken = UUID()
         XiaoxingHistoryStore.save([], userId: myId)
         onToast(Tr("本地对话已清空"))
     }
@@ -1495,6 +1513,7 @@ public struct XiaoxingAssistantView: View {
         if let image = attachment?.image {
             localImages[entryID] = image
         }
+        timelineScrollToken = UUID()
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
         pendingAttachment = nil
         selectedCapability = nil
@@ -1573,6 +1592,30 @@ public struct XiaoxingAssistantView: View {
             capability: entry.capability,
             attachmentTitle: entry.attachmentTitle
         )
+    }
+
+    private func copyMessage(_ id: UUID) {
+        guard let entry = messages.first(where: { $0.id == id }) else {
+            return
+        }
+        UIPasteboard.general.string = entry.text
+        onToast(Tr("已复制"))
+    }
+
+    private func regenerateMessage(_ id: UUID) {
+        guard let entry = messages.first(where: { $0.id == id }) else {
+            return
+        }
+        regenerate(entry)
+        timelineScrollToken = UUID()
+    }
+
+    private func shareMessage(_ id: UUID) {
+        guard let entry = messages.first(where: { $0.id == id }) else {
+            return
+        }
+        shareText = entry.text
+        showShare = true
     }
 
     private func toggleLike(_ id: UUID) {
