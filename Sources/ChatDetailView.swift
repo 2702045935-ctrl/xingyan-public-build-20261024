@@ -1345,6 +1345,7 @@ private struct ComposerStandaloneGlassButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .brightness(configuration.isPressed ? 0.075 : 0)
             .scaleEffect(
                 configuration.isPressed && !reduceMotion ? 0.94 : 1
             )
@@ -1380,6 +1381,7 @@ private struct ChatHeaderButtonStyle: ButtonStyle {
                 configuration.isPressed && !reduceMotion ? 0.95 : 1
             )
             .opacity(configuration.isPressed ? 0.72 : 1)
+            .brightness(configuration.isPressed ? 0.16 : 0)
             .animation(
                 configuration.isPressed
                     ? .easeOut(duration: 0.07)
@@ -1396,7 +1398,7 @@ private struct ChatHeaderButtonStyle: ButtonStyle {
 private struct ComposerSendButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .brightness(configuration.isPressed ? -0.06 : 0)
+            .brightness(configuration.isPressed ? 0.08 : 0)
             .xPressFeedback(
                 configuration.isPressed,
                 scale: 0.91,
@@ -1673,6 +1675,7 @@ struct ChatDetailView: View {
 
     @State private var showPhoto = false
     @State private var showCamera = false
+    @State private var showHandwriting = false
 
     @State private var showCameraVideo = false
     @State private var showLocation = false
@@ -2689,6 +2692,7 @@ struct ChatDetailView: View {
     @State private var stickerEffectPlayback: StickerEffectPlayback?
     @State private var fullscreenTextEffectPlayback: FullscreenTextEffectPlayback?
     @State private var bubbleSendEffectPlayback: BubbleSendEffectPlayback?
+    @State private var bubbleSendEffectSourceID: String?
     @State private var showSendEffectPicker = false
     @State private var sendEffectTab: MessageSendEffectTab = .screen
     @State private var sendEffectSelection: MessageSendEffectSelection = .none
@@ -3815,24 +3819,44 @@ struct ChatDetailView: View {
                                 userScrolledSinceEntry = true
                                 jumpToFirstUnread()
                             } label: {
+                                ZStack {
                                 Image(systemName: "chevron.up")
                                     .font(.system(size: 17, weight: .medium))
-                                    .foregroundStyle(C.label)
-                                    .frame(
-                                        width: ChatChromeMetrics.floatingControl,
-                                        height: ChatChromeMetrics.floatingSegmentHeight
+                                    .offset(
+                                        x: chatUnreadJumpCount > 0 ? -8 : 0
                                     )
-                                    .contentShape(Rectangle())
+                                    if chatUnreadJumpCount > 0 {
+                                        Text(UnreadBadgeText.value(
+                                            chatUnreadJumpCount
+                                        ))
+                                            .font(systemTextFont(
+                                                10.5,
+                                                .semibold,
+                                                relativeTo: .caption2
+                                            ))
+                                            .monospacedDigit()
+                                            .foregroundStyle(
+                                                C.label.opacity(0.68)
+                                            )
+                                            .offset(x: 10)
+                                    }
+                                }
+                                .foregroundStyle(C.label)
+                                .frame(
+                                    width: chatJumpWidth,
+                                    height: ChatChromeMetrics.floatingSegmentHeight
+                                )
+                                .contentShape(Rectangle())
                             }
                             .buttonStyle(XDesignPressStyle())
                             .xHitExpansion(
                                 (ChatChromeMetrics.hitTarget
-                                    - ChatChromeMetrics.floatingControl) / 2
+                                    - chatJumpWidth) / 2
                             )
                             .accessibilityLabel(
-                                unreadMessageIds.isEmpty
-                                    ? Tr("向上翻一屏")
-                                    : Tr("跳到最早未读消息")
+                                chatUnreadJumpCount > 0
+                                    ? "\(Tr("未读消息")) \(UnreadBadgeText.value(chatUnreadJumpCount))，\(Tr("跳到最早未读消息"))"
+                                    : Tr("向上翻一屏")
                             )
 
                             if messages.last != nil {
@@ -3841,8 +3865,7 @@ struct ChatDetailView: View {
                                         scheme == .dark ? 0.75 : 0.62
                                     ))
                                     .frame(
-                                        width: ChatChromeMetrics.floatingControl
-                                            - 18,
+                                        width: chatJumpWidth - 18,
                                         height: 0.5
                                     )
                                     .accessibilityHidden(true)
@@ -3852,63 +3875,45 @@ struct ChatDetailView: View {
                                         .selectionChanged()
                                     scrollToLatestConversation()
                                 } label: {
+                                    ZStack {
+                                        if chatUnreadJumpCount > 0 {
+                                            Text(UnreadBadgeText.value(
+                                                chatUnreadJumpCount
+                                            ))
+                                                .font(systemTextFont(
+                                                    10.5,
+                                                    .bold,
+                                                    relativeTo: .caption2
+                                                ))
+                                                .monospacedDigit()
+                                                .foregroundStyle(
+                                                    ChatNotificationVisual.color
+                                                )
+                                                .offset(x: -10)
+                                        }
                                     Image(systemName: "chevron.down")
                                         .font(.system(size: 17, weight: .medium))
-                                        .foregroundStyle(C.label)
-                                        .frame(
-                                            width: ChatChromeMetrics.floatingControl,
-                                            height: ChatChromeMetrics.floatingSegmentHeight
+                                        .offset(
+                                            x: chatUnreadJumpCount > 0 ? 8 : 0
                                         )
-                                        .contentShape(Rectangle())
+                                    }
+                                    .foregroundStyle(C.label)
+                                    .frame(
+                                        width: chatJumpWidth,
+                                        height: ChatChromeMetrics.floatingSegmentHeight
+                                    )
+                                    .contentShape(Rectangle())
                                 }
                                 .buttonStyle(XDesignPressStyle())
                                 .xHitExpansion(
                                     (ChatChromeMetrics.hitTarget
-                                        - ChatChromeMetrics.floatingControl) / 2
+                                        - chatJumpWidth) / 2
                                 )
                                 .accessibilityLabel(
-                                    unreadHere > 0
-                                        ? "\(unreadHere) \(Tr("条新消息"))"
+                                    chatUnreadJumpCount > 0
+                                        ? "\(chatUnreadJumpCount) \(Tr("条新消息"))"
                                         : Tr("回到最新消息")
                                 )
-                                .overlay(alignment: .topLeading) {
-                                    if unreadHere > 0 {
-                                        RollingValueText(
-                                            text: UnreadBadgeText.value(
-                                                unreadHere
-                                            ),
-                                            font: systemTextFont(
-                                                10,
-                                                .semibold,
-                                                relativeTo: .caption2
-                                            ),
-                                            color: .white,
-                                            height: 13
-                                        )
-                                            .padding(
-                                                .horizontal,
-                                                unreadHere > 9 ? 5 : 0
-                                            )
-                                            .frame(minWidth: 18, minHeight: 18)
-                                            .background {
-                                                Capsule()
-                                                    .fill(
-                                                        ChatNotificationVisual.color
-                                                    )
-                                            }
-                                            .overlay {
-                                                Capsule()
-                                                    .stroke(
-                                                        scheme == .dark
-                                                            ? Color.black.opacity(0.88)
-                                                            : Color.white.opacity(0.96),
-                                                        lineWidth: 1.5
-                                                    )
-                                            }
-                                            .offset(x: -9, y: -7)
-                                            .allowsHitTesting(false)
-                                    }
-                                }
                             }
                         }
                         .background {
@@ -3918,6 +3923,13 @@ struct ChatDetailView: View {
                             )
                         }
                         .clipShape(chatJumpWallShape)
+                        .animation(
+                            .interactiveSpring(
+                                response: 0.28,
+                                dampingFraction: 0.84
+                            ),
+                            value: chatUnreadJumpCount > 0
+                        )
                         .padding(.trailing, L.safeRight)
                         .padding(.bottom, chatFloatingControlBottomInset)
                     }
@@ -4668,7 +4680,35 @@ struct ChatDetailView: View {
         }
         .fullScreenCover(item: $viewer) { item in
 
-            PhotoPager(paths: item.paths, startIndex: item.index, showActions: true) { viewer = nil }
+            PhotoPager(
+                paths: item.paths,
+                startIndex: item.index,
+                showActions: true,
+                startsWithChromeVisible: item.paths.count > 1,
+                autoHideChrome: item.paths.count <= 1
+            ) {
+                viewer = nil
+            }
+        }
+        .fullScreenCover(isPresented: $showHandwriting) {
+            MessageHandwritingPadView(
+                dark: scheme == .dark,
+                onCancel: {
+                    showHandwriting = false
+                },
+                onSend: { image in
+                    showHandwriting = false
+                    DispatchQueue.main.asyncAfter(
+                        deadline: .now() + 0.14
+                    ) {
+                        sendMedia(
+                            .image(image, nativeCamera: false),
+                            live: false,
+                            original: false
+                        )
+                    }
+                }
+            )
         }
         .fullScreenCover(item: $fullTextDocument) { document in
             FullScreenTextReader(document: document)
@@ -5540,6 +5580,13 @@ struct ChatDetailView: View {
                             favoriteTitle: liveChat.name,
                             favoriteFrom: "聊天文件"
                         )
+                    } else if let media = PendingMediaPayload(
+                        json: pending.content
+                    ), media.kind == "image" || media.kind == "images" {
+                        let paths = media.paths.filter { !$0.isEmpty }
+                        if !paths.isEmpty {
+                            openAlbum(paths, startIndex: 0)
+                        }
                     }
                 }
             },
@@ -5604,8 +5651,11 @@ struct ChatDetailView: View {
         case "image":
             openImage(message.imagePath)
         case "images":
-            if let path = (object["paths"] as? [String])?.first {
-                openImage(path)
+            let paths = (object["paths"] as? [String]) ?? []
+            if !paths.isEmpty {
+                openAlbum(paths, startIndex: 0)
+            } else if !message.imagePath.isEmpty {
+                openAlbum([message.imagePath], startIndex: 0)
             }
         case "video", "livephoto":
             let raw = message.kindName == "livephoto"
@@ -6865,6 +6915,7 @@ struct ChatDetailView: View {
 
     private func jumpToFirstUnread() {
         userScrolledSinceEntry = true
+        seedUnreadMessageIDsIfNeeded()
         let first = unreadMessageIds.compactMap { id -> (Int, String)? in
             guard let index = msgIndex[id] else { return nil }
             return (index, id)
@@ -8204,6 +8255,8 @@ struct ChatDetailView: View {
             return "photo.fill"
         case "camera":
             return "camera.fill"
+        case "handwriting":
+            return "scribble.variable"
         case "location":
             return "location.fill"
         case "file":
@@ -8790,6 +8843,16 @@ struct ChatDetailView: View {
 
     private var chatFloatingControlBottomInset: CGFloat {
         max(84, chatComposerOverlayHeight + 12)
+    }
+
+    private var chatUnreadJumpCount: Int {
+        max(unreadHere, unreadMessageIds.count)
+    }
+
+    private var chatJumpWidth: CGFloat {
+        chatUnreadJumpCount > 0
+            ? ChatChromeMetrics.floatingControl + 14
+            : ChatChromeMetrics.floatingControl
     }
 
     private var chatJumpWallShape: UnevenRoundedRectangle {
@@ -9759,6 +9822,10 @@ struct ChatDetailView: View {
         case "camera":
             panel = .none
             showCamera = true
+        case "handwriting":
+            panel = .none
+            focused = false
+            showHandwriting = true
         case "screenshare":
             panel = .none
             if isGroup {
@@ -9878,6 +9945,7 @@ struct ChatDetailView: View {
         if let playback = bubbleSendEffectPlayback {
             BubbleSendEffectOverlay(playback: playback) { finished in
                 guard bubbleSendEffectPlayback?.id == finished else { return }
+                restoreBubbleSendEffectSource()
                 bubbleSendEffectPlayback = nil
             }
             .allowsHitTesting(false)
@@ -9915,7 +9983,7 @@ struct ChatDetailView: View {
             return
         }
         sendEffectTab = .screen
-        sendEffectSelection = .none
+        sendEffectSelection = .screen(.echo)
         if reduceMotion {
             showSendEffectPicker = true
         } else {
@@ -10301,6 +10369,17 @@ struct ChatDetailView: View {
         viewer = PhotoPager.Item(paths: all, index: all.firstIndex(of: path) ?? 0)
     }
 
+    private func openAlbum(_ paths: [String], startIndex: Int) {
+        let clean = paths.filter {
+            !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
+        guard !clean.isEmpty else { return }
+        viewer = PhotoPager.Item(
+            paths: clean,
+            index: min(max(0, startIndex), clean.count - 1)
+        )
+    }
+
     private func openAvatar(_ senderId: String) {
         let id = senderId.isEmpty ? myId : senderId
         if id.isEmpty { return }
@@ -10562,7 +10641,8 @@ struct ChatDetailView: View {
             deliverStickerEffect(
                 effect: effect,
                 micro: nil,
-                itemID: itemID
+                itemID: itemID,
+                text: content
             )
         case .fullscreenText:
             stickerEffectSequence &+= 1
@@ -10571,29 +10651,30 @@ struct ChatDetailView: View {
                 guard stickerEffectSequence == sequence else { return }
                 fullscreenTextEffectPlayback = FullscreenTextEffectPlayback(
                     id: UUID(),
-                    text: String(content.prefix(48))
+                    text: String(content.prefix(48)),
+                    origin: bubbleAnchor(for: itemID)
                 )
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.075, execute: show)
         case .bubble(let effect):
             stickerEffectSequence &+= 1
             let sequence = stickerEffectSequence
-            let show = {
-                guard stickerEffectSequence == sequence else { return }
-                bubbleSendEffectPlayback = BubbleSendEffectPlayback(
-                    id: UUID(),
-                    effect: effect,
-                    origin: bubbleAnchor(for: itemID)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.075) {
+                presentBubbleSendEffect(
+                    effect,
+                    content: content,
+                    itemID: itemID,
+                    sequence: sequence
                 )
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.075, execute: show)
         }
     }
 
     private func deliverStickerEffect(
         effect: StickerFullscreenEffect?,
         micro: StickerEmojiEffect?,
-        itemID: String?
+        itemID: String?,
+        text: String = ""
     ) {
         stickerEffectSequence &+= 1
         let sequence = stickerEffectSequence
@@ -10601,10 +10682,12 @@ struct ChatDetailView: View {
             guard stickerEffectSequence == sequence else { return }
             let origin = itemID.flatMap { bubbleAnchor(for: $0) }
             if let effect {
-                stickerEffectPlayback = StickerEffectPlayback(
+                var playback = StickerEffectPlayback(
                     effect: effect,
                     origin: origin
                 )
+                playback.text = text
+                stickerEffectPlayback = playback
             } else if let micro {
                 stickerEffectPlayback = StickerEffectPlayback(
                     micro: micro,
@@ -10619,8 +10702,65 @@ struct ChatDetailView: View {
         }
     }
 
+    private func presentBubbleSendEffect(
+        _ effect: BubbleSendEffect,
+        content: String,
+        itemID: String,
+        sequence: Int,
+        attempt: Int = 0
+    ) {
+        guard stickerEffectSequence == sequence else { return }
+        if let frame = nativeMessageController.bubbleFrameInWindow(for: itemID),
+           frame.width > 1,
+           frame.height > 1 {
+            restoreBubbleSendEffectSource()
+            nativeMessageController.setBubbleSendEffectVisibility(
+                for: itemID,
+                visible: false
+            )
+            bubbleSendEffectSourceID = itemID
+            bubbleSendEffectPlayback = BubbleSendEffectPlayback(
+                id: UUID(),
+                effect: effect,
+                frame: frame,
+                text: content
+            )
+            return
+        }
+        if attempt < 9 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.04) {
+                presentBubbleSendEffect(
+                    effect,
+                    content: content,
+                    itemID: itemID,
+                    sequence: sequence,
+                    attempt: attempt + 1
+                )
+            }
+            return
+        }
+        restoreBubbleSendEffectSource()
+        bubbleSendEffectPlayback = BubbleSendEffectPlayback(
+            id: UUID(),
+            effect: effect,
+            frame: nil,
+            text: content
+        )
+    }
+
+    private func restoreBubbleSendEffectSource() {
+        guard let id = bubbleSendEffectSourceID else { return }
+        nativeMessageController.setBubbleSendEffectVisibility(
+            for: id,
+            visible: true
+        )
+        bubbleSendEffectSourceID = nil
+    }
+
     private func bubbleAnchor(for itemID: String) -> CGPoint? {
-        guard let frame = nativeMessageController.frameInWindow(for: itemID),
+        let bubble = nativeMessageController.bubbleFrameInWindow(for: itemID)
+        let cell = nativeMessageController.frameInWindow(for: itemID)
+        guard let frame = bubble ?? cell,
               frame.width > 1,
               frame.height > 1 else { return nil }
         return CGPoint(x: frame.midX, y: frame.midY)
@@ -11763,6 +11903,18 @@ struct ChatDetailView: View {
             )
             items.insert(starlight, at: min(2, items.count))
         }
+        if !items.contains(where: {
+            ($0.action ?? "").lowercased() == "handwriting"
+        }) {
+            let handwriting = PlusItem(
+                id: "handwriting-fallback",
+                label: Tr("涂鸦"),
+                icon: "handwriting",
+                action: "handwriting",
+                enabled: true
+            )
+            items.insert(handwriting, at: min(2, items.count))
+        }
         if let i = items.firstIndex(where: { $0.action == "file" }) {
             if i >= 8 {
                 let file = items.remove(at: i)
@@ -11780,6 +11932,8 @@ struct ChatDetailView: View {
         [
             PlusItem(id: "p01", label: "照片", icon: "photo", action: "photo", enabled: true),
             PlusItem(id: "p02", label: "拍摄", icon: "camera", action: "camera", enabled: true),
+            PlusItem(id: "p-hand", label: "涂鸦", icon: "handwriting",
+                     action: "handwriting", enabled: true),
             PlusItem(id: "p-star", label: "星光", icon: "star.fill",
                      action: "starlight", enabled: true),
             PlusItem(id: "p03", label: "视频通话", icon: "video", action: "videocall", enabled: true),
@@ -15994,6 +16148,7 @@ private struct ChatWebLinkCard: View {
 private struct ChatLinkCardPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .brightness(configuration.isPressed ? 0.045 : 0)
             .scaleEffect(configuration.isPressed ? 0.992 : 1)
             .opacity(configuration.isPressed ? 0.84 : 1)
             .animation(

@@ -702,6 +702,7 @@ struct StickerEffectPlayback: Identifiable, Equatable {
     let effect: StickerFullscreenEffect?
     let micro: StickerEmojiEffect?
     let origin: CGPoint?
+    var text: String = ""
 
     init(effect: StickerFullscreenEffect, origin: CGPoint? = nil) {
         self.effect = effect
@@ -1058,6 +1059,17 @@ private enum StickerParticleArt {
             knot.addLine(to: CGPoint(x: 24, y: 55))
             knot.close()
             knot.fill()
+            let string = UIBezierPath()
+            string.move(to: CGPoint(x: 24, y: 54))
+            string.addCurve(
+                to: CGPoint(x: 26, y: 63),
+                controlPoint1: CGPoint(x: 26, y: 57),
+                controlPoint2: CGPoint(x: 22, y: 60)
+            )
+            UIColor.white.withAlphaComponent(0.42).setStroke()
+            string.lineWidth = 0.9
+            string.lineCapStyle = .round
+            string.stroke()
             UIColor.white.withAlphaComponent(0.48).setFill()
             UIBezierPath(
                 ovalIn: CGRect(x: 13, y: 11, width: 7, height: 14)
@@ -1225,6 +1237,7 @@ private final class StickerEffectStageView: UIView {
 
     private var currentToken: UUID?
     private var currentEffect: StickerFullscreenEffect?
+    private var currentText = ""
     private var effectLayers: [CALayer] = []
     private var emitterLayouts: [EmitterLayout] = []
     private var scheduled: [DispatchWorkItem] = []
@@ -1263,6 +1276,7 @@ private final class StickerEffectStageView: UIView {
               onFinished: @escaping (UUID) -> Void) {
         clearVisuals()
         currentToken = token
+        currentText = playback.text
         self.onFinished = onFinished
         if let effect = playback.effect {
             currentEffect = effect
@@ -1333,6 +1347,7 @@ private final class StickerEffectStageView: UIView {
         effectLayers.removeAll()
         emitterLayouts.removeAll()
         currentEffect = nil
+        currentText = ""
     }
 
     private func schedule(after delay: TimeInterval,
@@ -1734,7 +1749,23 @@ private final class StickerEffectStageView: UIView {
             (0.34, 0.58, UIColor(hex: 0x7CFFB2), 0.64)
         ]
         for (x, y, color, delay) in bursts {
-            schedule(after: delay, token: token) { [weak self] in
+            let destination = CGPoint(
+                x: bounds.width * x,
+                y: bounds.height * y
+            )
+            let start = CGPoint(
+                x: max(28, min(bounds.width - 28, destination.x + 24)),
+                y: bounds.height + 18
+            )
+            schedule(after: max(0.02, delay), token: token) { [weak self] in
+                self?.launchFireworkRocket(
+                    from: start,
+                    to: destination,
+                    color: color
+                )
+            }
+            schedule(after: max(0.02, delay) + 0.27, token: token) {
+                [weak self] in
                 guard let self else { return }
                 let emitter = self.makeEmitter()
                 emitter.emitterShape = .point
@@ -1790,57 +1821,123 @@ private final class StickerEffectStageView: UIView {
         SystemHaptics.light()
     }
 
+    private func launchFireworkRocket(
+        from start: CGPoint,
+        to destination: CGPoint,
+        color: UIColor
+    ) {
+        let trail = CAShapeLayer()
+        trail.frame = bounds
+        let path = UIBezierPath()
+        path.move(to: start)
+        path.addLine(to: destination)
+        trail.path = path.cgPath
+        trail.fillColor = UIColor.clear.cgColor
+        trail.strokeColor = color.withAlphaComponent(0.88).cgColor
+        trail.lineWidth = 2.2
+        trail.lineCap = .round
+        trail.shadowColor = color.cgColor
+        trail.shadowOpacity = 0.95
+        trail.shadowRadius = 10
+        trail.shadowOffset = .zero
+        trail.opacity = 0
+
+        let draw = CAKeyframeAnimation(keyPath: "strokeEnd")
+        draw.values = [0, 1, 1]
+        draw.keyTimes = [0, 0.72, 1]
+        let fade = CAKeyframeAnimation(keyPath: "opacity")
+        fade.values = [0, 0.86, 0]
+        fade.keyTimes = [0, 0.22, 1]
+        let group = CAAnimationGroup()
+        group.animations = [draw, fade]
+        group.duration = 0.29
+        group.fillMode = .both
+        group.isRemovedOnCompletion = false
+        trail.add(group, forKey: "firework.trail")
+        addLayer(trail)
+
+        let rocket = CALayer()
+        rocket.contents = StickerParticleArt.spark.cgImage
+        rocket.contentsGravity = .resizeAspect
+        rocket.bounds = CGRect(x: 0, y: 0, width: 24, height: 24)
+        rocket.position = start
+        rocket.shadowColor = color.cgColor
+        rocket.shadowOpacity = 1
+        rocket.shadowRadius = 10
+        rocket.shadowOffset = .zero
+
+        let fly = CABasicAnimation(keyPath: "position")
+        fly.fromValue = NSValue(cgPoint: start)
+        fly.toValue = NSValue(cgPoint: destination)
+        fly.timingFunction = CAMediaTimingFunction(name: .easeIn)
+        let scale = CAKeyframeAnimation(keyPath: "transform.scale")
+        scale.values = [0.36, 0.78, 0.28]
+        scale.keyTimes = [0, 0.76, 1]
+        let opacity = CAKeyframeAnimation(keyPath: "opacity")
+        opacity.values = [0, 1, 0]
+        opacity.keyTimes = [0, 0.16, 1]
+        let rocketGroup = CAAnimationGroup()
+        rocketGroup.animations = [fly, scale, opacity]
+        rocketGroup.duration = 0.30
+        rocketGroup.fillMode = .both
+        rocketGroup.isRemovedOnCompletion = false
+        rocket.add(rocketGroup, forKey: "firework.rocket")
+        addLayer(rocket)
+    }
+
     private func playEcho(token: UUID, origin: CGPoint?) {
         addVeil(strength: 0.12, duration: 2.02)
         let center = origin ?? CGPoint(
             x: bounds.midX,
             y: bounds.midY
         )
-        let colors: [UIColor] = [
-            UIColor(hex: 0x3388FF),
-            UIColor(hex: 0x63B8FF),
-            UIColor(hex: 0xAFE2FF),
-            UIColor(hex: 0xFFFFFF)
-        ]
-        for index in 0..<10 {
-            let bubble = CAShapeLayer()
-            let rise = CGFloat(index / 2) * 18
-            bubble.bounds = CGRect(x: 0, y: 0, width: 126, height: 50)
-            bubble.position = CGPoint(x: center.x, y: center.y - rise * 0.16)
-            bubble.path = UIBezierPath(
-                roundedRect: bubble.bounds,
-                cornerRadius: 25
-            ).cgPath
-            bubble.fillColor = colors[index % colors.count]
-                .withAlphaComponent(index == 0 ? 0.26 : 0.10).cgColor
-            bubble.strokeColor = colors[index % colors.count]
-                .withAlphaComponent(index == 0 ? 0.90 : 0.50).cgColor
-            bubble.lineWidth = index == 0 ? 1.4 : 1.0
-            bubble.shadowColor = UIColor(hex: 0x47A4FF).cgColor
-            bubble.shadowOpacity = 0.42
-            bubble.shadowRadius = 10
+        let messageImage = makeEffectMessageBubble(
+            text: currentText.trimmingCharacters(in: .whitespacesAndNewlines)
+                .isEmpty
+                ? "Message"
+                : currentText
+        )
+        let sourceSize = messageImage.size
+        for index in 0..<9 {
+            let bubble = CALayer()
+            bubble.contents = messageImage.cgImage
+            bubble.contentsGravity = .resizeAspect
+            bubble.bounds = CGRect(origin: .zero, size: sourceSize)
+            bubble.position = CGPoint(
+                x: center.x,
+                y: center.y - CGFloat(index / 3) * 10
+            )
+            bubble.shadowColor = UIColor(hex: 0x56B6FF).cgColor
+            bubble.shadowOpacity = 0.46
+            bubble.shadowRadius = 12
             bubble.shadowOffset = .zero
             bubble.opacity = 0
 
-            let angle = CGFloat(index) * .pi * 2 / 10 - .pi / 2
-            let distance = CGFloat(88 + (index % 4) * 32)
+            let angle = CGFloat(index) * 2.399 - .pi / 2
+            let distance = CGFloat(
+                94 + (index % 4) * 36 + (index / 3) * 14
+            )
             let destination = CGPoint(
                 x: center.x + cos(angle) * distance,
-                y: center.y + sin(angle) * distance * 0.78 - 22
+                y: center.y + sin(angle) * distance * 0.76 - 24
             )
             let move = CABasicAnimation(keyPath: "position")
             move.fromValue = NSValue(cgPoint: center)
             move.toValue = NSValue(cgPoint: destination)
             let scale = CABasicAnimation(keyPath: "transform.scale")
-            scale.fromValue = 0.28
-            scale.toValue = 0.64 + CGFloat(index) * 0.055
+            scale.fromValue = 0.22
+            scale.toValue = 0.52 + CGFloat(index % 4) * 0.075
+            let rotate = CABasicAnimation(keyPath: "transform.rotation.z")
+            rotate.fromValue = 0
+            rotate.toValue = (index.isMultiple(of: 2) ? 1 : -1)
+                * CGFloat(0.04 + Double(index % 3) * 0.018)
             let fade = CAKeyframeAnimation(keyPath: "opacity")
-            fade.values = [0, 0.94, 0.56, 0]
-            fade.keyTimes = [0, 0.14, 0.56, 1]
+            fade.values = [0, 0.90, 0.58, 0]
+            fade.keyTimes = [0, 0.12, 0.54, 1]
             let group = CAAnimationGroup()
-            group.animations = [move, scale, fade]
-            group.beginTime = CACurrentMediaTime() + Double(index) * 0.055
-            group.duration = 1.42
+            group.animations = [move, scale, rotate, fade]
+            group.beginTime = CACurrentMediaTime() + Double(index) * 0.048
+            group.duration = 1.46
             group.fillMode = .both
             group.isRemovedOnCompletion = false
             group.timingFunction = CAMediaTimingFunction(
@@ -1849,34 +1946,82 @@ private final class StickerEffectStageView: UIView {
             bubble.add(group, forKey: "echo.bubble.\(index)")
             addLayer(bubble)
         }
-        let core = CAShapeLayer()
-        core.bounds = CGRect(x: 0, y: 0, width: 126, height: 50)
+        let core = CALayer()
+        core.contents = messageImage.cgImage
+        core.contentsGravity = .resizeAspect
+        core.bounds = CGRect(origin: .zero, size: sourceSize)
         core.position = center
-        core.path = UIBezierPath(
-            roundedRect: core.bounds,
-            cornerRadius: 25
-        ).cgPath
-        core.fillColor = UIColor(hex: 0x0A84FF).withAlphaComponent(0.78).cgColor
-        core.strokeColor = UIColor.white.withAlphaComponent(0.46).cgColor
-        core.lineWidth = 1.2
         core.shadowColor = UIColor(hex: 0x42A6FF).cgColor
-        core.shadowOpacity = 0.82
-        core.shadowRadius = 16
+        core.shadowOpacity = 0.78
+        core.shadowRadius = 18
         core.shadowOffset = .zero
         let coreScale = CAKeyframeAnimation(keyPath: "transform.scale")
-        coreScale.values = [0.24, 1.08, 0.92, 0.98]
+        coreScale.values = [0.20, 1.14, 0.94, 0.99]
         coreScale.keyTimes = [0, 0.30, 0.58, 1]
         let coreFade = CAKeyframeAnimation(keyPath: "opacity")
         coreFade.values = [0, 1, 1, 0]
         coreFade.keyTimes = [0, 0.14, 0.70, 1]
         let coreGroup = CAAnimationGroup()
         coreGroup.animations = [coreScale, coreFade]
-        coreGroup.duration = 1.48
+        coreGroup.duration = 1.50
         coreGroup.fillMode = .both
         coreGroup.isRemovedOnCompletion = false
         core.add(coreGroup, forKey: "echo.core")
         addLayer(core)
         SystemHaptics.soft()
+    }
+
+    private func makeEffectMessageBubble(text: String) -> UIImage {
+        let font = UIFont.systemFont(ofSize: 17, weight: .regular)
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.lineBreakMode = .byWordWrapping
+        paragraph.alignment = .left
+        let attributed = NSAttributedString(
+            string: text,
+            attributes: [
+                .font: font,
+                .foregroundColor: UIColor(ChatTheme.mineInk),
+                .paragraphStyle: paragraph
+            ]
+        )
+        let measured = attributed.boundingRect(
+            with: CGSize(width: 232, height: 180),
+            options: [.usesLineFragmentOrigin, .usesFontLeading],
+            context: nil
+        )
+        let size = CGSize(
+            width: max(62, ceil(measured.width) + 30),
+            height: max(42, ceil(measured.height) + 18)
+        )
+        let format = UIGraphicsImageRendererFormat.default()
+        format.opaque = false
+        format.scale = UIScreen.main.scale
+        return UIGraphicsImageRenderer(size: size, format: format).image {
+            _ in
+            let box = CGRect(origin: .zero, size: size).insetBy(
+                dx: 1,
+                dy: 1
+            )
+            let path = UIBezierPath(
+                roundedRect: box,
+                cornerRadius: min(22, box.height / 2)
+            )
+            UIColor(ChatTheme.bubbleMine).setFill()
+            path.fill()
+            UIColor.white.withAlphaComponent(0.15).setStroke()
+            path.lineWidth = 0.8
+            path.stroke()
+            attributed.draw(
+                with: CGRect(
+                    x: 14,
+                    y: 9,
+                    width: size.width - 28,
+                    height: size.height - 18
+                ),
+                options: [.usesLineFragmentOrigin, .usesFontLeading],
+                context: nil
+            )
+        }
     }
 
     private func playSpotlight(token: UUID) {
@@ -1918,6 +2063,51 @@ private final class StickerEffectStageView: UIView {
         group.isRemovedOnCompletion = false
         beam.add(group, forKey: "spotlight.beam")
         addLayer(beam)
+
+        let trimmed = currentText.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        if !trimmed.isEmpty {
+            let image = makeEffectMessageBubble(text: trimmed)
+            let message = CALayer()
+            message.contents = image.cgImage
+            message.contentsGravity = .resizeAspect
+            message.bounds = CGRect(origin: .zero, size: image.size)
+            message.position = CGPoint(
+                x: bounds.midX,
+                y: bounds.height * 0.57
+            )
+            message.shadowColor = UIColor.white.cgColor
+            message.shadowOpacity = 0.56
+            message.shadowRadius = 22
+            message.shadowOffset = .zero
+            message.opacity = 0
+
+            let scale = CAKeyframeAnimation(keyPath: "transform.scale")
+            scale.values = [0.74, 1.08, 1.0, 1.02]
+            scale.keyTimes = [0, 0.26, 0.68, 1]
+            let rise = CAKeyframeAnimation(keyPath: "position.y")
+            rise.values = [
+                bounds.height * 0.64,
+                bounds.height * 0.57,
+                bounds.height * 0.55,
+                bounds.height * 0.57
+            ]
+            rise.keyTimes = [0, 0.24, 0.72, 1]
+            let fade = CAKeyframeAnimation(keyPath: "opacity")
+            fade.values = [0, 1, 0.92, 0]
+            fade.keyTimes = [0, 0.18, 0.76, 1]
+            let messageGroup = CAAnimationGroup()
+            messageGroup.animations = [scale, rise, fade]
+            messageGroup.duration = 2.05
+            messageGroup.fillMode = .both
+            messageGroup.isRemovedOnCompletion = false
+            messageGroup.timingFunction = CAMediaTimingFunction(
+                name: .easeInOut
+            )
+            message.add(messageGroup, forKey: "spotlight.message")
+            addLayer(message)
+        }
 
         let emitter = makeEmitter()
         emitter.emitterShape = .point
@@ -1964,7 +2154,7 @@ private final class StickerEffectStageView: UIView {
             UIColor(hex: 0xFFFFFF),
             UIColor(hex: 0x55A9FF)
         ]
-        for index in 0..<12 {
+        for index in 0..<16 {
             let side = index.isMultiple(of: 2)
             let beam = CAShapeLayer()
             beam.frame = bounds
@@ -1988,11 +2178,11 @@ private final class StickerEffectStageView: UIView {
             beam.fillColor = UIColor.clear.cgColor
             let color = colors[index % colors.count]
             beam.strokeColor = color.withAlphaComponent(0.92).cgColor
-            beam.lineWidth = index.isMultiple(of: 3) ? 2.5 : 1.5
+            beam.lineWidth = index.isMultiple(of: 3) ? 4.0 : 2.2
             beam.lineCap = .round
             beam.shadowColor = color.cgColor
             beam.shadowOpacity = 1
-            beam.shadowRadius = 16
+            beam.shadowRadius = 21
             beam.shadowOffset = .zero
             beam.opacity = 0
             beam.strokeStart = 0
@@ -2017,7 +2207,7 @@ private final class StickerEffectStageView: UIView {
             let group = CAAnimationGroup()
             group.animations = [draw, fade, rotation]
             group.beginTime = CACurrentMediaTime() + Double(index) * 0.045
-            group.duration = 1.66
+            group.duration = 1.82
             group.fillMode = .both
             group.isRemovedOnCompletion = false
             group.timingFunction = CAMediaTimingFunction(name: .easeOut)
@@ -2073,19 +2263,19 @@ private final class StickerEffectStageView: UIView {
             particleCell(
                 content: StickerParticleArt.confetti,
                 color: color,
-                birthRate: 26,
-                lifetime: 2.3,
-                velocity: 170,
-                velocityRange: 60,
+                birthRate: 36,
+                lifetime: 1.62,
+                velocity: 204,
+                velocityRange: 74,
                 emissionLongitude: .pi / 2,
-                emissionRange: 0.56,
-                scale: 0.42,
-                scaleRange: 0.22,
+                emissionRange: 0.64,
+                scale: 0.62,
+                scaleRange: 0.32,
                 scaleSpeed: 0.015,
-                alphaSpeed: -0.24,
-                spin: 3.5,
-                spinRange: 4.5,
-                yAcceleration: 175
+                alphaSpeed: -0.34,
+                spin: 4.1,
+                spinRange: 5.4,
+                yAcceleration: 188
             )
         }
         addEmitter(
@@ -2095,7 +2285,7 @@ private final class StickerEffectStageView: UIView {
             width: 0.94,
             height: 0
         )
-        schedule(after: 1.20, token: token) {
+        schedule(after: 0.54, token: token) {
             emitter.birthRate = 0
         }
         SystemHaptics.light()
@@ -2117,19 +2307,19 @@ private final class StickerEffectStageView: UIView {
             particleCell(
                 content: StickerParticleArt.heart,
                 color: color,
-                birthRate: 15,
-                lifetime: 2.0,
-                velocity: 165,
-                velocityRange: 55,
+                birthRate: 21,
+                lifetime: 1.48,
+                velocity: 188,
+                velocityRange: 64,
                 emissionLongitude: -.pi / 2,
-                emissionRange: 0.55,
-                scale: 0.44,
-                scaleRange: 0.20,
+                emissionRange: 0.62,
+                scale: 0.72,
+                scaleRange: 0.32,
                 scaleSpeed: -0.08,
-                alphaSpeed: -0.32,
+                alphaSpeed: -0.38,
                 spin: 0.35,
                 spinRange: 0.75,
-                yAcceleration: -48
+                yAcceleration: -56
             )
         }
         addEmitter(
@@ -2139,7 +2329,7 @@ private final class StickerEffectStageView: UIView {
             width: 0.72,
             height: 0
         )
-        schedule(after: 1.12, token: token) {
+        schedule(after: 0.48, token: token) {
             emitter.birthRate = 0
         }
         SystemHaptics.selection()
@@ -2208,19 +2398,19 @@ private final class StickerEffectStageView: UIView {
             particleCell(
                 content: StickerParticleArt.balloon,
                 color: color,
-                birthRate: 4,
-                lifetime: 2.4,
-                velocity: 168,
-                velocityRange: 48,
+                birthRate: 6,
+                lifetime: 1.92,
+                velocity: 176,
+                velocityRange: 54,
                 emissionLongitude: -.pi / 2,
-                emissionRange: 0.50,
-                scale: 0.50,
-                scaleRange: 0.22,
+                emissionRange: 0.62,
+                scale: 0.86,
+                scaleRange: 0.30,
                 scaleSpeed: -0.015,
-                alphaSpeed: -0.16,
+                alphaSpeed: -0.22,
                 spin: 0.20,
                 spinRange: 0.65,
-                yAcceleration: -18
+                yAcceleration: -24
             )
         }
         addEmitter(
@@ -2230,7 +2420,7 @@ private final class StickerEffectStageView: UIView {
             width: 0.78,
             height: 0
         )
-        schedule(after: 1.15, token: token) {
+        schedule(after: 0.58, token: token) {
             emitter.birthRate = 0
         }
         SystemHaptics.selection()

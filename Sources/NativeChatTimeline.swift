@@ -111,6 +111,8 @@ final class NativeChatTimelineController {
     fileprivate var reactionHandler: ((String, String) -> Void)?
     fileprivate var frameInWindowHandler: ((String) -> CGRect?)?
     fileprivate var avatarFrameInWindowHandler: ((String) -> CGRect?)?
+    fileprivate var bubbleFrameInWindowHandler: ((String) -> CGRect?)?
+    fileprivate var bubbleSendEffectVisibilityHandler: ((String, Bool) -> Void)?
 
     @discardableResult
     func scrollToID(_ id: String,
@@ -160,6 +162,14 @@ final class NativeChatTimelineController {
         avatarFrameInWindowHandler?(id)
     }
 
+    func bubbleFrameInWindow(for id: String) -> CGRect? {
+        bubbleFrameInWindowHandler?(id)
+    }
+
+    func setBubbleSendEffectVisibility(for id: String, visible: Bool) {
+        bubbleSendEffectVisibilityHandler?(id, visible)
+    }
+
     fileprivate func bind(
         scrollToID: @escaping (String, UICollectionView.ScrollPosition,
                                Bool) -> Bool,
@@ -172,7 +182,9 @@ final class NativeChatTimelineController {
         selectionMode: @escaping (Bool) -> Void,
         updateReaction: @escaping (String, String) -> Void,
         frameInWindow: @escaping (String) -> CGRect?,
-        avatarFrameInWindow: @escaping (String) -> CGRect?
+        avatarFrameInWindow: @escaping (String) -> CGRect?,
+        bubbleFrameInWindow: @escaping (String) -> CGRect?,
+        bubbleSendEffectVisibility: @escaping (String, Bool) -> Void
     ) {
         scrollToIDHandler = scrollToID
         scrollToBottomHandler = scrollToBottom
@@ -185,6 +197,8 @@ final class NativeChatTimelineController {
         reactionHandler = updateReaction
         frameInWindowHandler = frameInWindow
         avatarFrameInWindowHandler = avatarFrameInWindow
+        bubbleFrameInWindowHandler = bubbleFrameInWindow
+        bubbleSendEffectVisibilityHandler = bubbleSendEffectVisibility
     }
 }
 
@@ -480,6 +494,15 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                 },
                 avatarFrameInWindow: { [weak self] id in
                     self?.avatarFrameInWindow(for: id)
+                },
+                bubbleFrameInWindow: { [weak self] id in
+                    self?.bubbleFrameInWindow(for: id)
+                },
+                bubbleSendEffectVisibility: { [weak self] id, visible in
+                    self?.setBubbleSendEffectVisibility(
+                        for: id,
+                        visible: visible
+                    )
                 }
             )
         }
@@ -674,6 +697,33 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             guard let cell = collection.cellForItem(at: indexPath)
                     as? NativeChatBubbleCell else { return nil }
             return cell.avatarFrameInWindow()
+        }
+
+        func bubbleFrameInWindow(for externalID: String) -> CGRect? {
+            guard let collection else { return nil }
+            flush()
+            collection.layoutIfNeeded()
+            guard let index = order.firstIndex(where: {
+                String(describing: $0) == externalID
+            }) else { return nil }
+            let indexPath = IndexPath(item: index, section: 0)
+            guard let cell = collection.cellForItem(at: indexPath)
+                    as? NativeChatBubbleCell else { return nil }
+            return cell.bubbleFrameInWindow()
+        }
+
+        func setBubbleSendEffectVisibility(for externalID: String,
+                                           visible: Bool) {
+            guard let collection else { return }
+            flush()
+            collection.layoutIfNeeded()
+            guard let index = order.firstIndex(where: {
+                String(describing: $0) == externalID
+            }) else { return }
+            let indexPath = IndexPath(item: index, section: 0)
+            guard let cell = collection.cellForItem(at: indexPath)
+                    as? NativeChatBubbleCell else { return }
+            cell.setBubbleSendEffectVisibility(visible)
         }
 
         private func reflectSelection(id: String, selected: Bool) {

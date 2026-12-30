@@ -196,6 +196,7 @@ enum SystemHaptics {
 
 private struct XPressFeedbackModifier: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
 
     let pressed: Bool
     let scale: CGFloat
@@ -213,6 +214,12 @@ private struct XPressFeedbackModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .opacity(pressed ? 0.72 : 1)
+            .brightness(
+                pressed
+                    ? (colorScheme == .dark ? 0.11 : 0.055)
+                    : 0
+            )
+            .saturation(pressed ? 1.08 : 1)
             .scaleEffect(pressed && !reduceMotion ? scale : 1)
             .animation(animation, value: pressed)
     }

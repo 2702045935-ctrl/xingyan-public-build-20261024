@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SEND = (ROOT / "Sources" / "MessageSendEffects.swift").read_text(
+    encoding="utf-8"
+)
+CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+CELL = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(
+    encoding="utf-8"
+)
+TIMELINE = (ROOT / "Sources" / "NativeChatTimeline.swift").read_text(
+    encoding="utf-8"
+)
+EFFECT = (ROOT / "Sources" / "StickerEffectOverlay.swift").read_text(
+    encoding="utf-8"
+)
+HANDWRITING = (ROOT / "Sources" / "MessageHandwriting.swift").read_text(
+    encoding="utf-8"
+)
+WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
+    encoding="utf-8"
+)
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise SystemExit(
+            "real message send effect verification failed: " + message
+        )
+
+
+require(
+    "struct EffectMessageBubble: View" in SEND
+    and "EffectMessageBubble(" in SEND
+    and "TimelineView(.animation(" in SEND
+    and "TimelineView(.animation(" in SEND[
+        SEND.index("struct BubbleSendEffectOverlay: View"):
+    ]
+    and "invisibleInkLayer(" in SEND
+    and "BubbleSendEffectPlayback" in SEND
+    and "let frame: CGRect?" in SEND
+    and "let text: String" in SEND
+    and "return StickerFullscreenEffect.messageEffectChoices.map" in SEND
+    and "case .bubble:\n            return BubbleSendEffect.allCases.map" in SEND
+    and "var defaultSelection: MessageSendEffectSelection" in SEND,
+    "the effect picker must expose the standard screen/bubble catalog and "
+    "play effects on the real outgoing bubble instead of abstract icons",
+)
+require(
+    "func bubbleFrameInWindow() -> CGRect?" in CELL
+    and "func setBubbleSendEffectVisibility(_ visible: Bool)" in CELL
+    and "bubbleView.convert(bubbleView.bounds, to: nil)" in CELL
+    and "func bubbleFrameInWindow(for id: String) -> CGRect?" in TIMELINE
+    and "func setBubbleSendEffectVisibility(for id: String, visible: Bool)"
+    in TIMELINE
+    and "nativeMessageController.bubbleFrameInWindow(for: itemID)" in CHAT
+    and "nativeMessageController.setBubbleSendEffectVisibility(" in CHAT
+    and "restoreBubbleSendEffectSource()" in CHAT
+    and "presentBubbleSendEffect(" in CHAT
+    and "attempt < 9" in CHAT,
+    "bubble effects must resolve and temporarily take over the actual "
+    "near-native message bubble frame",
+)
+require(
+    "var text: String = \"\"" in EFFECT
+    and "private var currentText = \"\"" in EFFECT
+    and "private func makeEffectMessageBubble(text: String) -> UIImage" in EFFECT
+    and "bubble.contents = messageImage.cgImage" in EFFECT
+    and "private func launchFireworkRocket(" in EFFECT
+    and "private func playEcho(token: UUID, origin: CGPoint?)" in EFFECT
+    and "private func playSpotlight(token: UUID)" in EFFECT
+    and "private func playLasers(token: UUID)" in EFFECT,
+    "screen effects must render the actual message text and native "
+    "Core Animation rocket/beam/particle choreography",
+)
+require(
+    "struct FullscreenTextEffectPlayback: Equatable" in SEND
+    and "let origin: CGPoint?" in SEND[SEND.index(
+        "struct FullscreenTextEffectPlayback: Equatable"
+    ):]
+    and "ForEach(0..<20" not in SEND
+    and "playSelectedSendEffect(" in CHAT
+    and "origin: bubbleAnchor(for: itemID)" in CHAT,
+    "full-screen text must launch from the real message and avoid the old "
+    "decorative star-dot animation",
+)
+require(
+    "final class HandwritingCanvasView: UIView" in HANDWRITING
+    and "event?.coalescedTouches(for: touch)" in HANDWRITING
+    and "func removeLastStroke()" in HANDWRITING
+    and "func clearCanvas()" in HANDWRITING
+    and "func renderImage(" in HANDWRITING
+    and "struct MessageHandwritingPadView: View" in HANDWRITING
+    and "showHandwriting = true" in CHAT
+    and "case \"handwriting\":" in CHAT
+    and "MessageHandwritingPadView(" in CHAT
+    and "case \"handwriting\": return \"scribble.variable\"" in (
+        ROOT / "Sources" / "NativePlusPanel.swift"
+    ).read_text(encoding="utf-8"),
+    "the plus drawer must open a native smooth-stroke handwriting/doodle "
+    "canvas with undo, clear and real render-to-send output",
+)
+require(
+    "python3 tools/verify-message-send-effects-real.py" in WORKFLOW,
+    "the real send-effect and handwriting verification must run in the iOS gate",
+)
+
+print("message-send-effects-real: passed")

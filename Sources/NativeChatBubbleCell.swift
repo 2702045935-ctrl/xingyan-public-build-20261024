@@ -638,6 +638,23 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         return frame.width > 1 && frame.height > 1 ? frame : nil
     }
 
+    func bubbleFrameInWindow() -> CGRect? {
+        guard !bubbleView.isHidden,
+              bubbleView.alpha > 0.01,
+              bubbleView.window != nil else { return nil }
+        let frame = bubbleView.convert(bubbleView.bounds, to: nil)
+        return frame.width > 1 && frame.height > 1 ? frame : nil
+    }
+
+    func setBubbleSendEffectVisibility(_ visible: Bool) {
+        guard !bubbleView.isHidden else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        bubbleView.layer.removeAllAnimations()
+        bubbleView.alpha = visible ? 1 : 0
+        CATransaction.commit()
+    }
+
     override func prepareForReuse() {
         super.prepareForReuse()
         clearOutgoingArrivalEffect()

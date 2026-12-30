@@ -66,6 +66,17 @@ require(
     "single image, album, video and file cards must keep one shared geometry",
 )
 require(
+    "private func openAlbum(_ paths: [String], startIndex: Int)" in CHAT
+    and "openAlbum(paths, startIndex: 0)" in CHAT
+    and "viewer = PhotoPager.Item(" in CHAT
+    and "startsWithChromeVisible: item.paths.count > 1" in CHAT
+    and "autoHideChrome: item.paths.count <= 1" in CHAT
+    and "let paths = (object[\"paths\"] as? [String]) ?? []" in CHAT
+    and "media.kind == \"image\" || media.kind == \"images\"" in CHAT,
+    "tapping a multi-image message must open that message's real photos in "
+    "the native swipe pager, with a visible counter and back affordance",
+)
+require(
     "python3 tools/verify-multi-image-mosaic.py" in WORKFLOW,
     "multi-image album regression must run in the iOS gate",
 )
