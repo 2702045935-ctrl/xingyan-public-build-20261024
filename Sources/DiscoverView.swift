@@ -3894,7 +3894,7 @@ struct MomentsView: View {
                         loading: momentNoticePeekLoading,
                         dark: momentsIsDark,
                         accent: momentsNoticeAccent,
-                        eyeActive: app.momentNoticeUnread > 0,
+                        eyeActive: momentNoticeAlertActive,
                         onOpen: { notice in
                             openMomentNoticeFromPeek(notice)
                         },
@@ -5858,7 +5858,7 @@ struct MomentsView: View {
                 ZStack(alignment: .topTrailing) {
                     Button { toggleMomentNoticePeek() } label: {
                         ZStack {
-                            if app.momentNoticeUnread > 0 {
+                            if momentNoticeAlertActive {
                                 Circle()
                                     .fill(momentsNoticeAccent.opacity(
                                         solid ? 0.09 : 0.16
@@ -5875,20 +5875,20 @@ struct MomentsView: View {
                                     }
                             }
                             MomentNoticeEyes(
-                                active: app.momentNoticeUnread > 0,
-                                tint: app.momentNoticeUnread > 0
+                                active: momentNoticeAlertActive,
+                                tint: momentNoticeAlertActive
                                     ? momentsNoticeAccent
                                     : (solid ? C.label : .white)
                             )
                         }
                             .frame(width: 40, height: 44)
                             .shadow(
-                                color: app.momentNoticeUnread > 0
+                                color: momentNoticeAlertActive
                                     ? momentsNoticeAccent.opacity(0.28)
                                     : (solid
                                         ? .clear
                                         : Color.black.opacity(0.55)),
-                                radius: app.momentNoticeUnread > 0 ? 3 : 2,
+                                radius: momentNoticeAlertActive ? 3 : 2,
                                 x: 0,
                                 y: 1
                             )
@@ -5896,7 +5896,7 @@ struct MomentsView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(Tr("生活圈互动"))
-                    if app.momentNoticeUnread > 0 {
+                    if momentNoticeAlertActive {
                         ZStack {
                             Circle()
                                 .fill(momentsNoticeAccent.opacity(0.18))
@@ -5928,7 +5928,7 @@ struct MomentsView: View {
                 }
                 .animation(
                     .easeOut(duration: 0.18),
-                    value: app.momentNoticeUnread
+                    value: momentNoticeAlertActive
                 )
 
                 momentsPublishButton
@@ -6541,25 +6541,22 @@ struct MomentsView: View {
             app.show(Tr("这条动态已经删除了"))
             return
         }
-        acknowledgeMomentNotices()
+        acknowledgeMomentNotices(app)
         openNotice(notice)
     }
 
     private func showAllMomentNotices() {
         closeMomentNoticePeek()
-        acknowledgeMomentNotices()
+        acknowledgeMomentNotices(app)
         showNoticeList = true
-    }
-
-    private func acknowledgeMomentNotices() {
-        app.clearMomentNoticeUnread()
-        Task {
-            await API.shared.markMomentNoticesSeen()
-        }
     }
 
     private var momentsNoticeAccent: Color {
         Color.dyn(0x7050C7, 0xB99CFF)
+    }
+
+    private var momentNoticeAlertActive: Bool {
+        app.momentNoticeUnread > 0
     }
 
     private func closeMomentReader() {

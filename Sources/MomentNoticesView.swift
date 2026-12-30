@@ -1,5 +1,13 @@
 import SwiftUI
 
+@MainActor
+func acknowledgeMomentNotices(_ app: AppState) {
+    app.clearMomentNoticeUnread()
+    Task { @MainActor in
+        await API.shared.markMomentNoticesSeen()
+    }
+}
+
 private struct MomentNoticeNativeItem: Identifiable, Equatable {
     let id: String
     let notice: MomentNotice
@@ -66,12 +74,9 @@ struct MomentNoticesView: View {
         .alert(Tr("清空消息列表？"), isPresented: $confirmClear) {
             Button(Tr("取消"), role: .cancel) { }
             Button(Tr("清空"), role: .destructive) {
-                app.clearMomentNoticeUnread()
+                acknowledgeMomentNotices(app)
                 withAnimation(.easeOut(duration: 0.2)) {
                     clearedAt = Date().timeIntervalSince1970
-                }
-                Task {
-                    await API.shared.markMomentNoticesSeen()
                 }
                 app.show(Tr("消息列表已清空"))
             }
@@ -178,11 +183,10 @@ struct MomentNoticesView: View {
     }
 
     private func load() async {
+        app.clearMomentNoticeUnread()
+        await API.shared.markMomentNoticesSeen()
         _ = await app.refreshMomentNotices()
         loading = false
-        app.clearMomentNoticeUnread()
-
-        await API.shared.markMomentNoticesSeen()
     }
 
 }

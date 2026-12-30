@@ -68,8 +68,8 @@
     },
     {
       "path": "Sources/DiscoverView.swift",
-      "size": 375518,
-      "sha256": "12092f476ed6e13391c36cd9dd0830699c90bee0d372249ccc3370d6a2f0df43"
+      "size": 375425,
+      "sha256": "b786bc0d6ea23facfb84f51c318686cf987c4163e867af0150544d9af28c14f4"
     },
     {
       "path": "Sources/MomentMediaLayout.swift",

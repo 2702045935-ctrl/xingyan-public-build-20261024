@@ -48,9 +48,11 @@ require(
     "private var momentsNoticeAccent: Color" in VIEW
     and "Color.dyn(0x7050C7, 0xB99CFF)" in VIEW
     and "private struct MomentNoticeEyes: View" in VIEW
-    and "MomentNoticeEyes(\n                                active: app.momentNoticeUnread > 0"
+    and "private var momentNoticeAlertActive: Bool" in VIEW
+    and VIEW.count("app.momentNoticeUnread > 0") == 1
+    and "MomentNoticeEyes(\n                                active: momentNoticeAlertActive"
     in VIEW
-    and "tint: app.momentNoticeUnread > 0\n                                    ? momentsNoticeAccent"
+    and "tint: momentNoticeAlertActive\n                                    ? momentsNoticeAccent"
     in VIEW
     and "Color(hex: 0xE0D4FF)" in VIEW
     and "private func blinkLoop() async" in VIEW
