@@ -1,4 +1,5 @@
 import Foundation
+import ImageIO
 import SwiftUI
 import UIKit
 
@@ -67,10 +68,87 @@ enum StickerAssetSource {
            !(200...299).contains(http.statusCode) {
             throw URLError(.badServerResponse)
         }
+        if let http = result.1 as? HTTPURLResponse {
+            let mime = (http.mimeType ?? "").lowercased()
+            if mime.hasPrefix("text/")
+                || mime.contains("html")
+                || mime.contains("json") {
+                throw URLError(.cannotParseResponse)
+            }
+        }
         guard !result.0.isEmpty else {
             throw URLError(.zeroByteResource)
         }
         return result.0
+    }
+
+    static func fetchValidated(
+        path: String,
+        attempts: Int = 4
+    ) async -> Data? {
+        let candidates = StickerAssetSource.candidates(for: path)
+        guard !candidates.isEmpty else { return nil }
+        let safeAttempts = max(1, attempts)
+        let retryDelays: [UInt64] = [
+            350_000_000,
+            800_000_000,
+            1_600_000_000
+        ]
+        var lastError: Error?
+        for attempt in 0..<safeAttempts {
+            for url in candidates {
+                if Task.isCancelled { return nil }
+                do {
+                    let data = try await self.data(for: url)
+                    if StickerAssetValidator.isValidImageData(
+                        data,
+                        path: path
+                    ) {
+                        return data
+                    }
+                    lastError = URLError(.cannotDecodeContentData)
+                } catch {
+                    lastError = error
+                }
+            }
+            if attempt + 1 < safeAttempts, !Task.isCancelled {
+                let delay = retryDelays[min(
+                    attempt,
+                    retryDelays.count - 1
+                )]
+                try? await Task.sleep(nanoseconds: delay)
+            }
+        }
+        if let lastError {
+            AppLog.error(
+                "表情下载",
+                "\(path) 未完成：\(lastError.localizedDescription)"
+            )
+        }
+        return nil
+    }
+}
+
+enum StickerAssetValidator {
+    static func isValidImageData(_ data: Data, path: String) -> Bool {
+        guard !data.isEmpty,
+              let source = CGImageSourceCreateWithData(
+                data as CFData,
+                nil
+              ),
+              CGImageSourceGetCount(source) > 0,
+              CGImageSourceCreateImageAtIndex(
+                source,
+                0,
+                nil
+              ) != nil else {
+            return false
+        }
+        if path.lowercased().hasSuffix(".gif") {
+            let type = CGImageSourceGetType(source) as String? ?? ""
+            guard type == "com.compuserve.gif" else { return false }
+        }
+        return true
     }
 }
 
@@ -235,16 +313,24 @@ final class StickerPackDownloader: ObservableObject {
 
         let paths = pack.paths
         guard paths.count == pack.files.count, !paths.isEmpty else { return false }
-        let missing = paths.filter { path in
-            guard let data = StickerDiskCache.shared.data(for: path) else {
-                return true
+        let missing = await Task.detached(priority: .userInitiated) {
+            paths.filter { path in
+                guard let data = StickerDiskCache.shared.data(for: path),
+                      StickerAssetValidator.isValidImageData(
+                        data,
+                        path: path
+                      ) else {
+                    StickerDiskCache.shared.remove(for: path)
+                    return true
+                }
+                return false
             }
-            return data.isEmpty
-        }
+        }.value
+        guard !Task.isCancelled else { return false }
         var completed = paths.count - missing.count
         onProgress(Double(completed) / Double(paths.count))
 
-        let batchSize = 2
+        let batchSize = 4
         var failed = false
         for start in stride(from: 0, to: missing.count, by: batchSize) {
             let end = min(missing.count, start + batchSize)
@@ -252,23 +338,12 @@ final class StickerPackDownloader: ObservableObject {
             await withTaskGroup(of: Bool.self) { group in
                 for path in batch {
                     group.addTask {
-                        let candidates = StickerAssetSource.candidates(for: path)
-                        for attempt in 0..<2 {
-                            for url in candidates {
-                                if let data = try? await StickerAssetSource.data(
-                                    for: url
-                                ) {
-                                    StickerDiskCache.shared.store(data, for: path)
-                                    return true
-                                }
-                            }
-                            if attempt == 0, !Task.isCancelled {
-                                try? await Task.sleep(
-                                    nanoseconds: 450_000_000
-                                )
-                            }
+                        guard let data = await StickerAssetSource
+                            .fetchValidated(path: path) else {
+                            return false
                         }
-                        return false
+                        StickerDiskCache.shared.store(data, for: path)
+                        return true
                     }
                 }
                 for await ok in group {

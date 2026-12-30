@@ -69,22 +69,32 @@ require(
 )
 require(
     "final class StickerPackDownloader" in CATALOG
-    and "let batchSize = 2" in CATALOG
+    and "let batchSize = 4" in CATALOG
     and "enum StickerAssetSource" in CATALOG
     and "API.mediaUploadBase + normalized" in CATALOG
     and "static func data(\n        for url: URL,\n        timeout: TimeInterval = 60" in CATALOG
     and "request.timeoutInterval = timeout" in CATALOG
-    and "for attempt in 0..<2" in CATALOG
-    and "StickerAssetSource.data(\n                                    for: url" in CATALOG
+    and "static func fetchValidated(" in CATALOG
+    and "for attempt in 0..<safeAttempts" in CATALOG
+    and "attempts: Int = 4" in CATALOG
+    and "StickerAssetSource\n                            .fetchValidated(path: path)" in CATALOG
     and "StickerAssetSource.candidates(for: path)" in CATALOG
+    and "Task.detached(priority: .userInitiated)" in CATALOG
+    and "enum StickerAssetValidator" in CATALOG
+    and "CGImageSourceCreateWithData(" in CATALOG
+    and "CGImageSourceCreateImageAtIndex(" in CATALOG
+    and "com.compuserve.gif" in CATALOG
+    and "StickerDiskCache.shared.remove(for: path)" in CATALOG
+    and "StickerAssetValidator.isValidImageData(" in CATALOG
     and "UIImage(data: data)" not in CATALOG
     and "StickerDiskCache.shared.store(data, for: path)" in CATALOG
     and "return !failed && completed == paths.count" in CATALOG
     and "await downloader.download(pack: remote)" in STORE
     and "StickerLib.addRemote(pack.id)" in STORE
     and "downloader.progress[pack.id]" in STORE,
-    "catalog packs must download every nonempty asset before installation "
-    "with bounded concurrency, long-form media timeouts and per-file retries",
+    "catalog packs must validate cached and downloaded image containers before "
+    "installation, discard corrupt cache entries and retry real GIF assets "
+    "with bounded concurrency and long-form media timeouts",
 )
 
 require(
