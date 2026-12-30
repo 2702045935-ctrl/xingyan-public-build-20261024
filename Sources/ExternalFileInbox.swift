@@ -785,7 +785,7 @@ struct ExternalFileSendView: View {
                             .foregroundStyle(ShareSheetTheme.secondaryInk(scheme))
                     }
                     FileUploadProgressBar(progress: transferFraction,
-                                          tint: ShareSheetTheme.wechatGreen,
+                                          tint: FileTransferVisual.highlightBlue,
                                           height: 3)
                 }
             }

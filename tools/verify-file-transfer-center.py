@@ -60,9 +60,11 @@ require(
     and "center.requestResume(job.id)" in CENTER
     and "center.cancel(job.id)" in CENTER
     and "FileUploadProgressBar(" in CENTER
+    and "tint: FileTransferVisual.highlightBlue" in CENTER
+    and "tint: statusColor(job.phase)" not in CENTER
     and "onOpenChat(job.chatId)" in CENTER,
     "the transfer center UI must expose global progress, sections and "
-    "per-job pause/resume/cancel/open actions",
+    "per-job pause/resume/cancel/open actions with highlight-blue bars",
 )
 require(
     "@State private var pendingTransferTasks: [String: Task<Void, Never>]" in CHAT

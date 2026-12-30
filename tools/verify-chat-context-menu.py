@@ -7,6 +7,9 @@ LIST = (ROOT / "Sources" / "NativeChatList.swift").read_text(encoding="utf-8")
 ROW = (ROOT / "Sources" / "NativeChatRowCell.swift").read_text(encoding="utf-8")
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
 TOAST = (ROOT / "Sources" / "AppToastView.swift").read_text(encoding="utf-8")
+PREVIEW = (ROOT / "Sources" / "NativeChatMenuPreview.swift").read_text(
+    encoding="utf-8"
+)
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -33,13 +36,18 @@ require(
     "contextMenuConfigurationForRowAt indexPath: IndexPath" in LIST
     and "UIContextMenuConfiguration(" in LIST
     and "identifier: configuration.chatId as NSString" in LIST
-    and "previewProvider: nil" in LIST
+    and "previewProvider: { [weak self, weak tableView] in" in LIST
+    and "NativeChatMenuPreviewController(" in LIST
+    and "final class NativeChatMenuPreviewController: UIViewController" in PREVIEW
+    and "preferredContentSize = cardSize" in PREVIEW
+    and "root.layer.cornerRadius = 22" in PREVIEW
+    and "snapshot.center = CGPoint(" in PREVIEW
     and "private func chatContextMenu(" in LIST
     and "return UIMenu(" in LIST
     and "options: .displayInline" in LIST
     and "attributes: .destructive" in LIST,
-    "long press must use the native UIKit context-menu preview and grouped "
-    "UIMenu hierarchy used by Apple apps",
+    "long press must use the native UIKit context-menu lift with a rounded "
+    "row preview and grouped UIMenu hierarchy used by Apple apps",
 )
 require(
     'configuration.isPinned ? "取消置顶" : "置顶"' in LIST
@@ -62,6 +70,8 @@ require(
     and "UIVisualEffectView(" in LIST
     and "CAGradientLayer()" in LIST
     and 'forKey: "xingyan.chat-removal.sheen"' in LIST
+    and "let contour = CAShapeLayer()" in LIST
+    and 'forKey: "xingyan.chat-removal.contour"' in LIST
     and "UIAccessibility.isReduceMotionEnabled" in LIST
     and "effect: .hide" in LIST
     and "effect: .delete" in LIST
@@ -69,14 +79,19 @@ require(
     and "CAEmitterLayer()" in LIST
     and "CAEmitterCell()" in LIST
     and 'emitter.name = "xingyan.chat-removal.particles"' in LIST
-    and "attachRemovalParticles(to: tableView, frame: cell.frame)" in LIST
+    and "effect: NativeChatRemovalEffect" in LIST
+    and "attachRemovalParticles(\n                to: tableView,\n                frame: cell.frame,\n                effect: effect\n            )" in LIST
+    and "let deleting = effect == .delete" in LIST
+    and "dust.birthRate = deleting ? 1_520 : 920" in LIST
+    and "ember.birthRate = deleting ? 480 : 300" in LIST
     and "emitter.birthRate = 0" in LIST
     and "emitter?.removeFromSuperlayer()" in LIST
     and "cell.contentView.alpha = 1" in LIST
     and "host?.removeFromSuperview()" in LIST,
-    "context-menu hide must play a restrained row-local frost sweep while "
-    "delete dissolves into one-shot GPU starlight particles; the diffable "
-    "list kernel stays untouched and reused cells are restored",
+    "context-menu hide and delete must both play row-local glass frost, "
+    "contracting contour and GPU particle choreography with distinct cold-blue "
+    "hide and warm-ember delete accents; the diffable list kernel stays "
+    "untouched and reused cells are restored",
 )
 require(
     'case destructive' in TOAST

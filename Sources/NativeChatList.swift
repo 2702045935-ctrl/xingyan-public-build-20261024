@@ -1415,7 +1415,14 @@ where Item.ID: Hashable {
                   let configuration = nativeRow?(entry) else { return nil }
             return UIContextMenuConfiguration(
                 identifier: configuration.chatId as NSString,
-                previewProvider: nil
+                previewProvider: { [weak self, weak tableView] in
+                    guard let self, let tableView else { return nil }
+                    return self.chatMenuPreview(
+                        in: tableView,
+                        at: indexPath,
+                        chatId: configuration.chatId
+                    )
+                }
             ) { [weak self, weak tableView] _ in
                 guard let self, let tableView else { return nil }
                 return self.chatContextMenu(
@@ -1424,6 +1431,45 @@ where Item.ID: Hashable {
                     at: indexPath
                 )
             }
+        }
+
+        private func chatMenuPreview(
+            in tableView: UITableView,
+            at indexPath: IndexPath,
+            chatId: String
+        ) -> UIViewController? {
+            guard let id = dataSource?.itemIdentifier(for: indexPath),
+                  let entry = lookup[id],
+                  let current = nativeRow?(entry),
+                  current.chatId == chatId,
+                  let cell = tableView.cellForRow(at: indexPath) else {
+                return nil
+            }
+            let sourceSize = cell.contentView.bounds.size
+            guard sourceSize.width > 4, sourceSize.height > 4,
+                  let snapshot = cell.contentView.snapshotView(
+                    afterScreenUpdates: false
+                  ) else {
+                return nil
+            }
+            let cardWidth = min(
+                max(240, tableView.bounds.width - 24),
+                400
+            )
+            let cardHeight = max(
+                58,
+                min(86, sourceSize.height - 6)
+            )
+            return NativeChatMenuPreviewController(
+                snapshot: snapshot,
+                sourceSize: sourceSize,
+                cardSize: CGSize(
+                    width: cardWidth,
+                    height: cardHeight
+                ),
+                dark: dark,
+                rowBackground: current.rowBackground
+            )
         }
 
         private func chatContextMenu(
@@ -1599,6 +1645,7 @@ where Item.ID: Hashable {
             let tint: UIColor = effect == .delete
                 ? UIColor(red: 1.0, green: 0.30, blue: 0.36, alpha: 1)
                 : UIColor(red: 0.74, green: 0.84, blue: 0.94, alpha: 1)
+            let duration: TimeInterval = effect == .delete ? 0.34 : 0.27
             sheen.colors = [
                 tint.withAlphaComponent(0).cgColor,
                 tint.withAlphaComponent(0.05).cgColor,
@@ -1616,6 +1663,50 @@ where Item.ID: Hashable {
             sweep.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
             sheen.add(sweep, forKey: "xingyan.chat-removal.sheen")
             host.layer.addSublayer(sheen)
+
+            let contour = CAShapeLayer()
+            contour.frame = host.bounds
+            contour.path = UIBezierPath(
+                roundedRect: host.bounds.insetBy(dx: 1, dy: 1),
+                cornerRadius: 13
+            ).cgPath
+            contour.fillColor = UIColor.clear.cgColor
+            contour.strokeColor = tint.withAlphaComponent(
+                effect == .delete ? 0.78 : 0.64
+            ).cgColor
+            contour.lineWidth = 1.2
+            contour.shadowColor = tint.cgColor
+            contour.shadowOpacity = effect == .delete ? 0.62 : 0.46
+            contour.shadowRadius = 10
+            contour.shadowOffset = .zero
+            contour.opacity = 0
+            host.layer.addSublayer(contour)
+
+            let contourScale = CAKeyframeAnimation(
+                keyPath: "transform.scale"
+            )
+            contourScale.values = [1.006, 1.0, 0.94]
+            contourScale.keyTimes = [0, 0.32, 1]
+            let contourFade = CAKeyframeAnimation(keyPath: "opacity")
+            contourFade.values = [
+                0,
+                effect == .delete ? 0.88 : 0.74,
+                0.34,
+                0
+            ]
+            contourFade.keyTimes = [0, 0.16, 0.66, 1]
+            let contourGroup = CAAnimationGroup()
+            contourGroup.animations = [contourScale, contourFade]
+            contourGroup.duration = duration
+            contourGroup.timingFunction = CAMediaTimingFunction(
+                name: .easeOut
+            )
+            contourGroup.fillMode = .both
+            contourGroup.isRemovedOnCompletion = false
+            contour.add(
+                contourGroup,
+                forKey: "xingyan.chat-removal.contour"
+            )
 
             let peak: CGAffineTransform
             let final: CGAffineTransform
@@ -1638,10 +1729,11 @@ where Item.ID: Hashable {
             cell.backgroundColor = .clear
             cell.contentView.alpha = 0
             tableView.addSubview(host)
-            if effect == .delete {
-                attachRemovalParticles(to: tableView, frame: cell.frame)
-            }
-            let duration: TimeInterval = effect == .delete ? 0.34 : 0.27
+            attachRemovalParticles(
+                to: tableView,
+                frame: cell.frame,
+                effect: effect
+            )
             UIView.animateKeyframes(
                 withDuration: duration,
                 delay: 0,
@@ -1684,9 +1776,11 @@ where Item.ID: Hashable {
 
         private func attachRemovalParticles(
             to tableView: UITableView,
-            frame: CGRect
+            frame: CGRect,
+            effect: NativeChatRemovalEffect
         ) {
             guard let spark = NativeChatParticleAssets.spark else { return }
+            let deleting = effect == .delete
             let emitter = CAEmitterLayer()
             emitter.frame = frame
             emitter.emitterShape = .rectangle
@@ -1707,54 +1801,92 @@ where Item.ID: Hashable {
 
             let dust = CAEmitterCell()
             dust.contents = spark
-            dust.birthRate = 1_520
-            dust.lifetime = 0.54
-            dust.lifetimeRange = 0.20
-            dust.velocity = 34
-            dust.velocityRange = 28
+            dust.birthRate = deleting ? 1_520 : 920
+            dust.lifetime = deleting ? 0.54 : 0.44
+            dust.lifetimeRange = deleting ? 0.20 : 0.16
+            dust.velocity = deleting ? 34 : 28
+            dust.velocityRange = deleting ? 28 : 22
             dust.emissionLongitude = -.pi / 2
-            dust.emissionRange = .pi * 1.18
-            dust.xAcceleration = 4
-            dust.yAcceleration = -16
-            dust.scale = dark ? 0.17 : 0.15
-            dust.scaleRange = 0.10
-            dust.scaleSpeed = -0.16
+            dust.emissionRange = .pi * (deleting ? 1.18 : 1.06)
+            dust.xAcceleration = deleting ? 4 : -3
+            dust.yAcceleration = deleting ? -16 : -20
+            dust.scale = deleting
+                ? (dark ? 0.17 : 0.15)
+                : (dark ? 0.14 : 0.12)
+            dust.scaleRange = deleting ? 0.10 : 0.08
+            dust.scaleSpeed = deleting ? -0.16 : -0.13
             dust.alphaRange = 0.28
-            dust.alphaSpeed = -1.72
+            dust.alphaSpeed = deleting ? -1.72 : -1.48
             dust.spin = 0.55
             dust.spinRange = 1.8
             dust.color = (
-                dark
-                    ? UIColor(red: 0.86, green: 0.90, blue: 0.98, alpha: 0.84)
-                    : UIColor(red: 0.45, green: 0.52, blue: 0.64, alpha: 0.46)
+                deleting
+                    ? (dark
+                        ? UIColor(
+                            red: 0.86, green: 0.90,
+                            blue: 0.98, alpha: 0.84
+                        )
+                        : UIColor(
+                            red: 0.45, green: 0.52,
+                            blue: 0.64, alpha: 0.46
+                        ))
+                    : (dark
+                        ? UIColor(
+                            red: 0.68, green: 0.85,
+                            blue: 1.0, alpha: 0.82
+                        )
+                        : UIColor(
+                            red: 0.33, green: 0.54,
+                            blue: 0.74, alpha: 0.42
+                        ))
             ).cgColor
 
             let ember = CAEmitterCell()
             ember.contents = spark
-            ember.birthRate = 480
-            ember.lifetime = 0.64
-            ember.lifetimeRange = 0.16
-            ember.velocity = 52
-            ember.velocityRange = 36
+            ember.birthRate = deleting ? 480 : 300
+            ember.lifetime = deleting ? 0.64 : 0.54
+            ember.lifetimeRange = deleting ? 0.16 : 0.14
+            ember.velocity = deleting ? 52 : 44
+            ember.velocityRange = deleting ? 36 : 28
             ember.emissionLongitude = -.pi / 2
-            ember.emissionRange = .pi * 1.55
-            ember.yAcceleration = -24
-            ember.scale = dark ? 0.11 : 0.10
+            ember.emissionRange = .pi * (deleting ? 1.55 : 1.22)
+            ember.yAcceleration = deleting ? -24 : -15
+            ember.scale = deleting
+                ? (dark ? 0.11 : 0.10)
+                : (dark ? 0.09 : 0.08)
             ember.scaleRange = 0.06
             ember.scaleSpeed = -0.12
-            ember.alphaSpeed = -1.38
+            ember.alphaSpeed = deleting ? -1.38 : -1.16
             ember.spin = 0.8
             ember.spinRange = 2.4
             ember.color = (
-                dark
-                    ? UIColor(red: 1.0, green: 0.72, blue: 0.78, alpha: 0.76)
-                    : UIColor(red: 0.78, green: 0.46, blue: 0.52, alpha: 0.48)
+                deleting
+                    ? (dark
+                        ? UIColor(
+                            red: 1.0, green: 0.72,
+                            blue: 0.78, alpha: 0.76
+                        )
+                        : UIColor(
+                            red: 0.78, green: 0.46,
+                            blue: 0.52, alpha: 0.48
+                        ))
+                    : (dark
+                        ? UIColor(
+                            red: 0.62, green: 0.82,
+                            blue: 1.0, alpha: 0.70
+                        )
+                        : UIColor(
+                            red: 0.32, green: 0.55,
+                            blue: 0.78, alpha: 0.40
+                        ))
             ).cgColor
 
             emitter.emitterCells = [dust, ember]
             tableView.layer.addSublayer(emitter)
 
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + (deleting ? 0.12 : 0.10)
+            ) {
                 [weak emitter] in
                 guard let emitter else { return }
                 CATransaction.begin()

@@ -10,12 +10,18 @@ NAV = (ROOT / "Sources" / "NavGlass.swift").read_text(encoding="utf-8")
 EXTERNAL = (ROOT / "Sources" / "ExternalFileInbox.swift").read_text(encoding="utf-8")
 RULES = (ROOT / "Sources" / "FileUploadRules.swift").read_text(encoding="utf-8")
 CACHE = (ROOT / "Sources" / "RemoteFileCache.swift").read_text(encoding="utf-8")
+NATIVE_BUBBLE = (
+    ROOT / "Sources" / "NativeChatBubbleCell.swift"
+).read_text(encoding="utf-8")
 AI_PAGE = (ROOT / "Sources" / "AIPage.swift").read_text(encoding="utf-8")
 AI_WORKSPACE = (ROOT / "Sources" / "AIWorkspaceView.swift").read_text(encoding="utf-8")
 UPLOAD_FILE = CHAT.split("private func uploadAndSendFile(", 1)[1].split(
     "private func openFile(", 1
 )[0]
 SENDING_FILE = MEDIA.split("struct SendingFileBubble: View", 1)[1].split(
+    "private func byteText", 1
+)[0]
+PENDING_FILE = MEDIA.split("struct PendingFileBubble: View", 1)[1].split(
     "private func byteText", 1
 )[0]
 
@@ -74,8 +80,15 @@ require(
     and "struct PendingFileBubble" in MEDIA
     and "PendingFileBubble(" in CHAT
     and "pendingMediaProgress[pending.id]" in CHAT
-    and ".fill(C.cardBg)" in MEDIA,
-    "files must first appear as a local outbox card with real upload progress",
+    and ".fill(C.cardBg)" in MEDIA
+    and "FileUploadProgressBar(" not in PENDING_FILE
+    and "FileUploadProgressBar(" not in SENDING_FILE
+    and "progressView.isHidden = true" in NATIVE_BUBBLE
+    and "if model.progress != nil" not in NATIVE_BUBBLE
+    and "transfer: previewTransferState(" in CHAT
+    and "FileTransferProgressCard(transfer: transfer)" in CHAT,
+    "chat file cards must stay clean while real upload progress remains "
+    "inside the opened file view and transfer center",
 )
 require(
     "private func discardFailedPending(_ pending: PendingMsg)" in CHAT
@@ -111,19 +124,28 @@ require(
 )
 require(
     "enum FileUploadUX" in RULES
+    and "enum FileTransferVisual" in RULES
+    and "static let highlightBlue = Color(hex: 0x0A84FF)" in RULES
     and "struct FileUploadProgressBar" in RULES
+    and "LinearGradient(" in RULES
+    and "Color(hex: 0x58BAFF)" in RULES
+    and ".strokeBorder(" in RULES
+    and ".shadow(" in RULES
+    and "reduceMotion" in RULES
     and "static let maxBytes = 100 * 1024 * 1024" in RULES
     and "FileUploadUX.uploading(value)" in MEDIA
     and "private var statusText: String" in MEDIA
     and 'Tr("等待网络 · 点按重试")' in MEDIA
-    and "FileUploadProgressBar(progress: value" in SENDING_FILE
     and "FileUploadUX.uploading(transfer.progress)" in CHAT
     and "FileUploadProgressBar(progress: transfer.progress" in CHAT
+    and "tint: FileTransferVisual.highlightBlue" in CHAT
     and "FileUploadUX.batchUploading" in EXTERNAL
     and "FileUploadProgressBar(progress: transferFraction" in EXTERNAL
+    and "tint: FileTransferVisual.highlightBlue" in EXTERNAL
     and 'if fraction >= 0.97 { return Tr("正在确认…") }' in RULES
     and "服务器处理中" not in SENDING_FILE,
-    "all file upload surfaces must share one QQ-style progress system and show server confirmation",
+    "file transfer progress must use one highlight-blue system inside file "
+    "surfaces and show server confirmation",
 )
 require(
     "@State private var previewPlayer: AVPlayer?" in MEDIA

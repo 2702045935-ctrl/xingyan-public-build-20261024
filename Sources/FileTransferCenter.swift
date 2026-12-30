@@ -700,7 +700,7 @@ struct FileTransferCenterView: View {
                 if !activeJobs.isEmpty {
                     FileUploadProgressBar(
                         progress: overviewProgress,
-                        tint: Color(hex: 0x347CEC),
+                        tint: FileTransferVisual.highlightBlue,
                         height: 4
                     )
                     .padding(.top, 2)
@@ -880,7 +880,7 @@ struct FileTransferCenterView: View {
                     || job.phase == .failed {
                     FileUploadProgressBar(
                         progress: job.phase == .failed ? 1 : job.fraction,
-                        tint: statusColor(job.phase),
+                        tint: FileTransferVisual.highlightBlue,
                         height: 3
                     )
                     .padding(.top, 2)
@@ -999,7 +999,7 @@ struct FileTransferCenterView: View {
         case .failed: return C.red
         case .paused, .waiting: return Color(hex: 0xF0A12B)
         case .cancelled: return C.subLabel
-        default: return Color(hex: 0x347CEC)
+        default: return FileTransferVisual.highlightBlue
         }
     }
 

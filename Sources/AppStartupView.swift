@@ -7,12 +7,14 @@ struct AppStartupView: View {
 
     /// Kept behind one switch so the branded launch gate can be restored
     /// later without changing the app shell.
-    private static let experienceEnabled = false
+    private static let experienceEnabled = true
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var minimumElapsed = false
     @State private var leaving = false
     @State private var finished = false
+    @State private var entered = false
+    @State private var auraDrift = false
     @State private var eyeBlink: CGFloat = 0
     @State private var eyeLookX: CGFloat = 0
 
@@ -73,14 +75,28 @@ struct AppStartupView: View {
                         x: -geo.size.width * 0.28,
                         y: geo.size.height * 0.11
                     )
+
+                    StartupOrbitRing(
+                        size: min(geo.size.width, 390) * 0.74,
+                        animate: !reduceMotion
+                    )
+                    .opacity(entered ? (leaving ? 0 : 1) : 0)
                 }
                 .frame(width: geo.size.width, height: geo.size.height)
+                .scaleEffect(auraDrift ? 1.10 : 0.94)
+                .opacity(entered ? 1 : 0)
             }
             .allowsHitTesting(false)
 
             startupLogo
                 .frame(width: 132, height: 132)
                 .shadow(color: Color(hex: 0x43D8B7).opacity(0.20), radius: 22)
+                .scaleEffect(
+                    leaving
+                        ? 1.12
+                        : (entered ? 1 : 0.91)
+                )
+                .opacity(entered ? 1 : 0)
                 .accessibilityLabel(Tr("星言"))
         }
         .ignoresSafeArea()
@@ -88,6 +104,26 @@ struct AppStartupView: View {
         .opacity(leaving ? 0 : 1)
         .allowsHitTesting(false)
         .task {
+            AppBackgroundTransitionCoordinator.shared.start()
+            if reduceMotion {
+                entered = true
+                auraDrift = true
+            } else {
+                withAnimation(
+                    .spring(
+                        response: 0.68,
+                        dampingFraction: 0.82,
+                        blendDuration: 0.04
+                    )
+                ) {
+                    entered = true
+                }
+                withAnimation(
+                    .easeOut(duration: 1.15)
+                ) {
+                    auraDrift = true
+                }
+            }
             try? await Task.sleep(nanoseconds: 420_000_000)
             guard !Task.isCancelled else { return }
             minimumElapsed = true
@@ -187,10 +223,10 @@ struct AppStartupView: View {
             return
         }
 
-        withAnimation(.easeOut(duration: 0.24)) {
+        withAnimation(.easeInOut(duration: 0.34)) {
             leaving = true
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
             onFinished()
         }
     }
@@ -203,6 +239,7 @@ private struct StartupStarMark: View {
     let animate: Bool
 
     @State private var breathe = false
+    @State private var sweep = false
 
     var body: some View {
         ZStack {
@@ -247,6 +284,28 @@ private struct StartupStarMark: View {
                             lineWidth: size * 0.012
                         )
                 }
+                .overlay {
+                    StartupStarShape()
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    .clear,
+                                    Color.white.opacity(0.46),
+                                    .clear
+                                ],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                        .offset(
+                            x: sweep
+                                ? size * 0.92
+                                : -size * 0.92
+                        )
+                        .mask(StartupStarShape())
+                        .blendMode(.screen)
+                        .allowsHitTesting(false)
+                }
 
             HStack(spacing: size * 0.12) {
                 startupEye
@@ -269,8 +328,16 @@ private struct StartupStarMark: View {
                 y: size * 0.055)
         .onAppear {
             guard animate else { return }
-            withAnimation(.easeOut(duration: 0.58)) {
+            withAnimation(
+                .easeOut(duration: 0.72)
+            ) {
                 breathe = true
+            }
+            withAnimation(
+                .easeInOut(duration: 0.95)
+                    .delay(0.10)
+            ) {
+                sweep = true
             }
         }
         .accessibilityHidden(true)
@@ -367,6 +434,65 @@ private struct StartupStarMark: View {
                     .rotationEffect(.degrees(-24))
                     .offset(x: size * 0.032, y: size * 0.025)
             }
+    }
+}
+
+private struct StartupOrbitRing: View {
+    let size: CGFloat
+    let animate: Bool
+
+    @State private var rotated = false
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .stroke(
+                    Color.white.opacity(0.065),
+                    lineWidth: 0.8
+                )
+            Circle()
+                .trim(from: 0.06, to: 0.32)
+                .stroke(
+                    LinearGradient(
+                        colors: [
+                            Color(hex: 0x9AF4D7).opacity(0),
+                            Color(hex: 0x9AF4D7).opacity(0.82),
+                            Color.white.opacity(0.16)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    style: StrokeStyle(
+                        lineWidth: 1.35,
+                        lineCap: .round
+                    )
+                )
+                .rotationEffect(
+                    .degrees(rotated ? 86 : -18)
+                )
+            Circle()
+                .trim(from: 0.55, to: 0.72)
+                .stroke(
+                    Color(hex: 0x74B8FF).opacity(0.34),
+                    style: StrokeStyle(
+                        lineWidth: 0.8,
+                        lineCap: .round
+                    )
+                )
+                .rotationEffect(
+                    .degrees(rotated ? -58 : 16)
+                )
+        }
+        .frame(width: size, height: size)
+        .onAppear {
+            guard animate else { return }
+            withAnimation(
+                .easeOut(duration: 1.25)
+            ) {
+                rotated = true
+            }
+        }
+        .allowsHitTesting(false)
     }
 }
 

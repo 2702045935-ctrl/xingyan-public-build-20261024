@@ -2820,6 +2820,7 @@ struct ChatDetailView: View {
     @State private var landscapeRequesterID = UUID().uuidString
     @State private var chatComposerOverlayHeight: CGFloat = 74
     @State private var pendingMediaProgress: [String: Double] = [:]
+    @State private var filePreviewTransferStates: [String: FileTransferState] = [:]
     @State private var pendingTransferTasks: [String: Task<Void, Never>] = [:]
     @State private var sendProgress: Double = 0
     @State private var sendingFileName = ""
@@ -5159,6 +5160,7 @@ struct ChatDetailView: View {
             let center = FileTransferCenter.shared
             for (id, value) in progressMap {
                 center.updateProgress(id, value: value)
+                syncFilePreviewTransfer(id: id, progress: value)
             }
         }
         .onReceive(
@@ -5634,13 +5636,21 @@ struct ChatDetailView: View {
                         json: pending.content
                     ), media.kind == "file", let path = media.paths.first,
                        FileManager.default.fileExists(atPath: path) {
+                        let name = media.fileName.isEmpty
+                            ? URL(fileURLWithPath: path).lastPathComponent
+                            : media.fileName
                         filePreview = FilePreviewData(
-                            name: media.fileName.isEmpty
-                                ? URL(fileURLWithPath: path).lastPathComponent
-                                : media.fileName,
+                            name: name,
                             local: URL(fileURLWithPath: path),
                             favoriteTitle: liveChat.name,
-                            favoriteFrom: "聊天文件"
+                            favoriteFrom: "聊天文件",
+                            transfer: previewTransferState(
+                                id: pending.id,
+                                name: name,
+                                bytes: media.byteCount,
+                                progress: pendingMediaProgress[pending.id]
+                                    ?? 0.02
+                            )
                         )
                     } else if let media = PendingMediaPayload(
                         json: pending.content
@@ -7194,11 +7204,21 @@ struct ChatDetailView: View {
                     guard let path = media.paths.first, !path.isEmpty else { return }
                     let local = URL(fileURLWithPath: path)
                     guard FileManager.default.fileExists(atPath: local.path) else { return }
+                    let name = media.fileName.isEmpty
+                        ? local.lastPathComponent
+                        : media.fileName
                     filePreview = FilePreviewData(
-                        name: media.fileName.isEmpty ? local.lastPathComponent : media.fileName,
+                        name: name,
                         local: local,
                         favoriteTitle: liveChat.name,
-                        favoriteFrom: "聊天文件"
+                        favoriteFrom: "聊天文件",
+                        transfer: previewTransferState(
+                            id: pending.id,
+                            name: name,
+                            bytes: media.byteCount,
+                            progress: pendingMediaProgress[pending.id]
+                                ?? 0.02
+                        )
                     )
                 }
             )
@@ -7511,6 +7531,37 @@ struct ChatDetailView: View {
         }
     }
 
+    private func previewTransferState(
+        id: String,
+        name: String,
+        bytes: Int,
+        progress: Double
+    ) -> FileTransferState {
+        let state: FileTransferState
+        if let existing = filePreviewTransferStates[id] {
+            state = existing
+        } else {
+            state = FileTransferState()
+            filePreviewTransferStates[id] = state
+        }
+        state.prepare(name: name, bytes: max(0, bytes))
+        syncFilePreviewTransfer(id: id, progress: progress)
+        return state
+    }
+
+    private func syncFilePreviewTransfer(
+        id: String,
+        progress: Double
+    ) {
+        guard let state = filePreviewTransferStates[id] else { return }
+        let value = FileUploadUX.progress(progress)
+        if value >= 0.97 {
+            state.processing()
+        } else {
+            state.upload(progress: value)
+        }
+    }
+
     private func resumePendingTransfer(_ id: String) {
         let center = FileTransferCenter.shared
         var pending: PendingMsg?
@@ -7552,6 +7603,13 @@ struct ChatDetailView: View {
             outbox.append(pending)
         }
         pendingMediaProgress[id] = 0.02
+        if let state = filePreviewTransferStates[id] {
+            state.prepare(
+                name: payload.fileName,
+                bytes: payload.byteCount
+            )
+            state.upload(progress: 0.02)
+        }
         persistOutboxAfterFrame()
         startPendingMediaSend(pending, payload: payload)
     }
@@ -7565,6 +7623,9 @@ struct ChatDetailView: View {
         outbox.removeAll { $0.id == id }
         pendingMediaProgress.removeValue(forKey: id)
         pendingMediaPreviews.removeValue(forKey: id)
+        if let state = filePreviewTransferStates.removeValue(forKey: id) {
+            state.failed(Tr("已取消"))
+        }
         persistOutboxAfterFrame()
         rebuildIndex()
     }
@@ -10992,6 +11053,13 @@ struct ChatDetailView: View {
         guard !center.isCancelled(pending.id) else { return }
         center.begin(pending.id)
         pendingMediaProgress[pending.id] = 0.02
+        if let state = filePreviewTransferStates[pending.id] {
+            state.prepare(
+                name: payload.fileName,
+                bytes: payload.byteCount
+            )
+            state.upload(progress: 0.02)
+        }
         pendingTransferTasks[pending.id]?.cancel()
         let task = Task { @MainActor in
             var succeeded = false
@@ -11013,6 +11081,9 @@ struct ChatDetailView: View {
                 }
                 cleanupOptimisticMedia(payload)
                 pendingMediaPreviews.removeValue(forKey: pending.id)
+                let previewTransfer = filePreviewTransferStates
+                    .removeValue(forKey: pending.id)
+                previewTransfer?.sent()
                 pendingMediaProgress.removeValue(forKey: pending.id)
                 center.complete(pending.id)
                 succeeded = true
@@ -11046,6 +11117,7 @@ struct ChatDetailView: View {
                 } else {
                     pendingMediaProgress[pending.id] = 0.02
                 }
+                filePreviewTransferStates[pending.id]?.failed(reason)
                 center.fail(pending.id, reason: reason)
             }
             pendingTransferTasks.removeValue(forKey: pending.id)
@@ -12061,6 +12133,9 @@ struct ChatDetailView: View {
         let clientId = suppliedClientId.isEmpty
             ? UUID().uuidString
             : suppliedClientId
+        if let transfer {
+            filePreviewTransferStates[clientId] = transfer
+        }
         let optimistic = PendingMediaPayload(
             kind: "file",
             paths: [url.path],
@@ -17019,7 +17094,7 @@ private struct FileTransferProgressCard: View {
             }
 
             FileUploadProgressBar(progress: transfer.progress,
-                                  tint: accent,
+                                  tint: FileTransferVisual.highlightBlue,
                                   height: 5)
         }
         .padding(13)

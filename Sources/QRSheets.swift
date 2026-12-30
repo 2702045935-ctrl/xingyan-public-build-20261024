@@ -287,7 +287,7 @@ struct FaceToFaceFileSheet: View {
 
                         FileUploadProgressBar(
                             progress: item.progress,
-                            tint: transferColor(item),
+                            tint: FileTransferVisual.highlightBlue,
                             height: 4
                         )
                     }

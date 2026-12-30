@@ -1270,8 +1270,6 @@ struct SendingFileBubble: View {
                     }
                 }
             }
-
-            FileUploadProgressBar(progress: value, tint: look.color)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 11)
@@ -1366,8 +1364,6 @@ struct PendingFileBubble: View {
                     }
                 }
             }
-
-            FileUploadProgressBar(progress: value, tint: look.color)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 11)

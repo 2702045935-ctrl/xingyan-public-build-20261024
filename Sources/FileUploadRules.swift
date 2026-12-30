@@ -1,5 +1,9 @@
 import SwiftUI
 
+enum FileTransferVisual {
+    static let highlightBlue = Color(hex: 0x0A84FF)
+}
+
 enum FileUploadUX {
     static let maxBytes = 100 * 1024 * 1024
 
@@ -36,21 +40,93 @@ enum FileUploadUX {
 
 struct FileUploadProgressBar: View {
     let progress: Double
-    let tint: Color
+    var tint: Color = FileTransferVisual.highlightBlue
     var height: CGFloat = 3
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         GeometryReader { geo in
             let value = FileUploadUX.progress(progress)
+            let fillWidth = value > 0
+                ? max(height, geo.size.width * value)
+                : 0
             ZStack(alignment: .leading) {
-                Capsule().fill(C.fieldBg)
                 Capsule()
-                    .fill(tint)
-                    .frame(width: value > 0 ? max(height, geo.size.width * value) : 0)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color.primary.opacity(
+                                    scheme == .dark ? 0.10 : 0.055
+                                ),
+                                tint.opacity(
+                                    scheme == .dark ? 0.14 : 0.09
+                                )
+                            ],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+
+                Capsule()
+                    .strokeBorder(
+                        Color.white.opacity(
+                            scheme == .dark ? 0.08 : 0.62
+                        ),
+                        lineWidth: 0.5
+                    )
+
+                if fillWidth > 0 {
+                    Capsule()
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    tint.opacity(0.80),
+                                    tint,
+                                    Color(hex: 0x58BAFF)
+                                ],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                        .frame(width: fillWidth)
+                        .overlay(alignment: .top) {
+                            Capsule()
+                                .fill(
+                                    Color.white.opacity(
+                                        scheme == .dark ? 0.36 : 0.30
+                                    )
+                                )
+                                .frame(
+                                    height: max(0.6, height * 0.26)
+                                )
+                                .padding(
+                                    .horizontal,
+                                    max(1.4, height * 0.42)
+                                )
+                                .padding(
+                                    .top,
+                                    max(0.4, height * 0.16)
+                                )
+                        }
+                        .shadow(
+                            color: tint.opacity(
+                                scheme == .dark ? 0.42 : 0.22
+                            ),
+                            radius: max(1, height * 0.9),
+                            y: 0
+                        )
+                }
             }
         }
         .frame(height: height)
-        .animation(.linear(duration: 0.16), value: progress)
+        .animation(
+            reduceMotion
+                ? nil
+                : .linear(duration: 0.16),
+            value: progress
+        )
         .accessibilityHidden(true)
     }
 }

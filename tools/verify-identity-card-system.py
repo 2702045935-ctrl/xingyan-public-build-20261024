@@ -67,10 +67,22 @@ require(
     and "ambientGlow: false" in CHAT
     and "var ambientGlow = true" in VISUAL
     and "if ambientGlow {\n                    RadialGradient(" in VISUAL
+    and "private var avatarSize: CGFloat { 104 }" in PROFILE
+    and "private var cardRadius: CGFloat { XDesign.Radius.sheet }" in PROFILE
     and "private var cardSurface" in PROFILE
     and "private var header" in PROFILE
-    and "XingyanIdentityVisual.chipFill" in PROFILE,
-    "chat, sharing and profile identity surfaces must use the same system",
+    and "private var quickActions" in PROFILE
+    and "private var detailsSection" in PROFILE
+    and "private var socialSection" in PROFILE
+    and "private var managementSection" in PROFILE
+    and "private var momentsSection" in PROFILE
+    and "private func quickAction(" in PROFILE
+    and "private func sectionCard" in PROFILE
+    and "private func infoRow(" in PROFILE
+    and "Color(uiColor: .systemBlue)" in PROFILE
+    and "XDesignPressStyle" in PROFILE,
+    "the detail identity surface must use the Apple contact hierarchy while "
+    "chat and share cards keep the compact identity component",
 )
 require(
     "private var cleanIdentity" in QR
@@ -86,8 +98,11 @@ require(
 require(
     "PremiumGlassCard(radius: 18" not in CHAT
     and "PremiumGlassCard(radius: 20" not in SHARE
-    and "XingyanIdentityVisual.chipFill" in PROFILE,
-    "identity cards must not fall back to unrelated card geometry",
+    and "RadialGradient" not in PROFILE
+    and "ContactOrbitMotif" not in PROFILE
+    and "legacyHeader" not in PROFILE,
+    "the Apple identity detail page must stay free of legacy glow and orbit "
+    "card geometry",
 )
 require(
     "private func identitySocialButton(" in PROFILE
@@ -97,34 +112,45 @@ require(
     and "profileLikes" in PROFILE,
     "identity cards must expose real persisted like and follow actions",
 )
-profile_body = PROFILE[
-    PROFILE.index("var body: some View"):
-    PROFILE.index("private var contactBackdrop")
-]
 require(
     "private var pageBg: Color { C.pageBg }" in PROFILE
     and "private var cardBg: Color { C.cardBg }" in PROFILE
-    and "private var avatarSize: CGFloat { 76 }" in PROFILE
-    and "private var cardRadius: CGFloat { 24 }" in PROFILE
     and "private var contactBackdrop: some View {\n        pageBg.ignoresSafeArea()\n    }"
     in PROFILE
     and "RoundedRectangle(cornerRadius: cardRadius, style: .continuous)\n            .fill(cardBg)"
     in PROFILE
-    and "ContactOrbitMotif" not in profile_body
-    and "friendInfoCard" not in profile_body
-    and '"XINGYAN · CONTACT SIGNAL"' not in PROFILE,
-    "self and contact cards must share one quiet solid surface and hide "
-    "ornamental orbit, signal bar and contact-management promo block",
-)
-require(
-    "NavBar(title: Tr(isSelf ? \"个人名片\" : \"星言身份\")" in PROFILE
-    and "private var header: some View {\n        VStack(spacing: 0) {" in PROFILE
-    and "Text(name)\n                .nicknameStyle(.identity)\n                .font(pf(nameSize, .semibold))"
+    and "title: Tr(isSelf ? \"个人名片\" : \"星言身份\")" in PROFILE
+    and "if isSelf {" in PROFILE
+    and "} else if isBot {" in PROFILE
+    and "Text(name.isEmpty ? Tr(\"星言用户\") : name)" in PROFILE
+    and ".nicknameStyle(.identity)" in PROFILE
+    and ".font(systemTextFont(\n                    28,\n                    .bold,\n                    relativeTo: .title1\n                ))"
     in PROFILE
     and "private var momentsRow: some View" in PROFILE
     and "private var buttons: some View" in PROFILE,
-    "the simple identity card must keep a centered hero, polished name "
-    "hierarchy, a single moments row and calm primary actions",
+    "self and contact identities must share one Apple contact hero, native "
+    "section hierarchy and adaptive action set",
+)
+require(
+    all(
+        token in PROFILE
+        for token in (
+            "onAvatar()",
+            "onMessage()",
+            "onVoice()",
+            "onVideo()",
+            "onAICall()",
+            "onMoments()",
+            "onRemark()",
+            "onPerm()",
+            "onMore()",
+            "onMenu()",
+            "onApply()",
+            "onAgree()",
+        )
+    ),
+    "the redesigned self and contact pages must keep every real navigation, "
+    "call, social, permission and verification action wired",
 )
 require(
     "var isFollowing: Bool?" in (ROOT / "Sources" / "API.swift").read_text(

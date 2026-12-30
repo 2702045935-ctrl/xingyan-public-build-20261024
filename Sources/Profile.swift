@@ -3242,132 +3242,280 @@ private struct AvatarStack: View {
 struct FaceGroupView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var onJoined: (Chat) -> Void
 
     @State private var digits = ""
     @State private var busy = false
     @State private var tip = ""
+    @State private var entered = false
     private let keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "⌫"]
 
     var body: some View {
-        VStack(spacing: 0) {
-            NavBar(title: Tr("面对面建群"), back: { dismiss() }) { EmptyView() }
+        ScrollView {
+            VStack(spacing: 22) {
+                faceHeader
+                codeEntry
 
-            ScrollView {
-                VStack(spacing: 22) {
-                    hero
-                    codeEntry
-
-                    if !tip.isEmpty {
-                        HStack(spacing: 7) {
-                            Image(systemName: "exclamationmark.circle.fill")
-                            Text(tip)
-                        }
-                        .font(pf(13, .medium))
-                        .foregroundColor(C.red)
-                        .padding(.horizontal, 13)
-                        .frame(minHeight: 36)
-                        .background(
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .fill(C.red.opacity(0.10))
+                if !tip.isEmpty {
+                    Label(
+                        tip,
+                        systemImage: "exclamationmark.circle.fill"
+                    )
+                    .font(systemTextFont(
+                        13.5,
+                        .medium,
+                        relativeTo: .footnote
+                    ))
+                    .foregroundStyle(Color(uiColor: .systemRed))
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    .transition(
+                        .opacity.combined(
+                            with: .scale(scale: 0.96)
                         )
-                        .transition(.opacity)
-                    }
-
-                    GroupInvitePrimaryButton(
-                        title: busy ? Tr("正在进入…") : Tr("进入群聊"),
-                        busy: busy,
-                        enabled: digits.count == 4
-                    ) { enter() }
-
-                    keypad
-                        .padding(.top, 2)
-                        .allowsHitTesting(!busy)
-                        .opacity(busy ? 0.6 : 1)
+                    )
                 }
-                .padding(.horizontal, 22)
-                .padding(.top, 14)
-                .padding(.bottom, max(22, L.safeBottom + 14))
+
+                primaryAction
+
+                keypad
+                    .padding(.top, 2)
+                    .allowsHitTesting(!busy)
+                    .opacity(busy ? 0.58 : 1)
             }
-            .scrollIndicators(.hidden)
+            .padding(.horizontal, 20)
+            .padding(.top, 18)
+            .padding(.bottom, max(24, L.safeBottom + 18))
         }
-        .background(GroupInviteVisual.pageFill.ignoresSafeArea())
-        .toolbar(.hidden, for: .navigationBar)
+        .scrollIndicators(.hidden)
+        .background(
+            Color(uiColor: .systemGroupedBackground)
+                .ignoresSafeArea()
+        )
+        .navigationTitle(Tr("面对面建群"))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
         .swipeBack { dismiss() }
         .hidesTabBar()
+        .onAppear {
+            if reduceMotion {
+                entered = true
+            } else {
+                withAnimation(
+                    .spring(
+                        response: 0.44,
+                        dampingFraction: 0.88,
+                        blendDuration: 0.04
+                    )
+                ) {
+                    entered = true
+                }
+            }
+        }
     }
 
-    private var hero: some View {
-        GroupInviteHero(
-            kicker: "FACE GROUP",
-            title: Tr("和附近的人一起进群"),
-            subtitle: Tr("输入同样的 4 位数字"),
-            symbol: "person.3.fill",
-            badge: "4 DIGIT"
-        )
+    private var faceHeader: some View {
+        VStack(spacing: 12) {
+            ZStack {
+                Circle()
+                    .fill(
+                        Color(uiColor: .systemBlue)
+                            .opacity(0.11)
+                    )
+                Image(systemName: "person.3.fill")
+                    .font(.system(size: 26, weight: .semibold))
+                    .foregroundStyle(Color(uiColor: .systemBlue))
+            }
+            .frame(width: 70, height: 70)
+
+            Text(Tr("和附近的人一起进群"))
+                .font(systemTextFont(
+                    23,
+                    .bold,
+                    relativeTo: .title2
+                ))
+                .tracking(-0.28)
+                .foregroundStyle(C.label)
+                .multilineTextAlignment(.center)
+
+            Text(Tr("输入同样的 4 位数字"))
+                .font(systemTextFont(
+                    15,
+                    .regular,
+                    relativeTo: .body
+                ))
+                .foregroundStyle(C.subLabel)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .opacity(entered ? 1 : 0)
+        .offset(y: entered ? 0 : 6)
     }
 
     private var codeEntry: some View {
-        VStack(spacing: 12) {
-            HStack(spacing: 11) {
+        VStack(spacing: 14) {
+            HStack(spacing: 10) {
                 ForEach(0..<4, id: \.self) { i in
                     let chars = Array(digits)
+                    let active = i == digits.count
+                        && digits.count < 4
                     RoundedRectangle(cornerRadius: 13, style: .continuous)
-                        .fill(C.searchBg)
-                        .frame(width: 58, height: 66)
+                        .fill(
+                            active
+                                ? Color(uiColor: .systemBlue)
+                                    .opacity(0.07)
+                                : Color(uiColor: .tertiarySystemFill)
+                        )
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 68)
                         .overlay {
                             Text(i < chars.count ? String(chars[i]) : "")
-                                .font(pf(28, .semibold))
+                                .font(.system(
+                                    size: 30,
+                                    weight: .semibold,
+                                    design: .rounded
+                                ))
+                                .monospacedDigit()
                                 .foregroundColor(C.label)
                         }
                         .overlay {
                             RoundedRectangle(cornerRadius: 13, style: .continuous)
-                                .stroke(i == digits.count && digits.count < 4
-                                        ? C.green : C.hairline.opacity(0.72),
-                                        lineWidth: i == digits.count && digits.count < 4 ? 1.7 : 0.8)
+                                .stroke(
+                                    active
+                                        ? Color(uiColor: .systemBlue)
+                                        : Color.primary.opacity(0.055),
+                                    lineWidth: active ? 2 : 0.6
+                                )
                         }
                 }
             }
+            .animation(
+                reduceMotion
+                    ? nil
+                    : .spring(
+                        response: 0.24,
+                        dampingFraction: 0.82
+                    ),
+                value: digits
+            )
 
-            Label(Tr("数字 3 分钟内有效"), systemImage: "clock")
-                .font(pf(12.5))
-                .foregroundColor(C.subLabel)
+            HStack(spacing: 6) {
+                Image(systemName: "clock")
+                    .font(.system(size: 12, weight: .medium))
+                Text(Tr("数字 3 分钟内有效"))
+            }
+            .font(systemTextFont(
+                13,
+                .regular,
+                relativeTo: .footnote
+            ))
+            .foregroundStyle(C.subLabel)
         }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 18)
+        .background {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .fill(Color(uiColor: .secondarySystemGroupedBackground))
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .stroke(
+                    Color.primary.opacity(0.055),
+                    lineWidth: 0.6
+                )
+        }
+        .opacity(entered ? 1 : 0)
+        .offset(y: entered ? 0 : 8)
+    }
+
+    private var primaryAction: some View {
+        Button {
+            enter()
+        } label: {
+            HStack(spacing: 8) {
+                if busy {
+                    ProgressView()
+                        .tint(.white)
+                        .scaleEffect(0.78)
+                }
+                Text(busy ? Tr("正在进入…") : Tr("进入群聊"))
+                    .font(systemTextFont(
+                        17,
+                        .semibold,
+                        relativeTo: .headline
+                    ))
+            }
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity)
+            .frame(height: 52)
+            .background(
+                digits.count == 4 && !busy
+                    ? Color(uiColor: .systemBlue)
+                    : Color(uiColor: .systemGray3),
+                in: RoundedRectangle(
+                    cornerRadius: 15,
+                    style: .continuous
+                )
+            )
+        }
+        .buttonStyle(FacePrimaryPressStyle(reduceMotion: reduceMotion))
+        .disabled(digits.count != 4 || busy)
+        .accessibilityLabel(
+            busy ? Tr("正在进入…") : Tr("进入群聊")
+        )
     }
 
     private var keypad: some View {
         LazyVGrid(
-            columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3),
-            spacing: 8
+            columns: Array(
+                repeating: GridItem(
+                    .flexible(),
+                    spacing: 12
+                ),
+                count: 3
+            ),
+            spacing: 10
         ) {
             ForEach(keys, id: \.self) { key in
                 if key.isEmpty {
-                    Color.clear.frame(height: 52)
+                    Color.clear.frame(height: 72)
                 } else {
                     Button { press(key) } label: {
                         Group {
                             if key == "⌫" {
                                 Image(systemName: "delete.left")
-                                    .font(.system(size: 20, weight: .regular))
+                                    .font(.system(
+                                        size: 21,
+                                        weight: .medium
+                                    ))
                             } else {
                                 Text(key)
-                                    .font(pf(23, .medium))
+                                    .font(.system(
+                                        size: 30,
+                                        weight: .regular,
+                                        design: .rounded
+                                    ))
                             }
                         }
                         .foregroundColor(C.label)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 52)
-                        .background(
-                            RoundedRectangle(cornerRadius: 13, style: .continuous)
-                                .fill(C.searchBg)
-                        )
-                        .contentShape(Rectangle())
+                        .frame(width: 72, height: 72)
+                        .contentShape(Circle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(
+                        FaceKeypadButtonStyle(
+                            reduceMotion: reduceMotion
+                        )
+                    )
+                    .accessibilityLabel(
+                        key == "⌫" ? Tr("删除") : key
+                    )
                 }
             }
         }
+        .frame(maxWidth: 330)
+        .frame(maxWidth: .infinity)
     }
 
     private func press(_ key: String) {
@@ -3402,6 +3550,59 @@ struct FaceGroupView: View {
             }
             busy = false
         }
+    }
+}
+
+private struct FacePrimaryPressStyle: ButtonStyle {
+    let reduceMotion: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(
+                configuration.isPressed && !reduceMotion
+                    ? 0.985
+                    : 1
+            )
+            .opacity(configuration.isPressed ? 0.86 : 1)
+            .animation(
+                reduceMotion
+                    ? nil
+                    : .spring(
+                        response: 0.24,
+                        dampingFraction: 0.78
+                    ),
+                value: configuration.isPressed
+            )
+    }
+}
+
+private struct FaceKeypadButtonStyle: ButtonStyle {
+    let reduceMotion: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background {
+                Circle()
+                    .fill(
+                        Color.primary.opacity(
+                            configuration.isPressed ? 0.09 : 0
+                        )
+                    )
+            }
+            .scaleEffect(
+                configuration.isPressed && !reduceMotion
+                    ? 0.93
+                    : 1
+            )
+            .animation(
+                reduceMotion
+                    ? nil
+                    : .spring(
+                        response: 0.22,
+                        dampingFraction: 0.74
+                    ),
+                value: configuration.isPressed
+            )
     }
 }
 

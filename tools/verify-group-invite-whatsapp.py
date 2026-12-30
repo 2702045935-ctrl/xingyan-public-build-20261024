@@ -22,6 +22,12 @@ def require(condition: bool, message: str) -> None:
         raise SystemExit("group invite whatsapp verification failed: " + message)
 
 
+face_group = PROFILE.split("struct FaceGroupView: View", 1)[1].split(
+    "struct ServiceView: View",
+    1,
+)[0]
+
+
 require(
     'NavBar(title: Tr("邀请加入")' in VIEW
     and "private var inviteHeader: some View" in VIEW
@@ -54,12 +60,43 @@ require(
     "struct GroupInviteHero: View" in DESIGN
     and "struct GroupInvitePrimaryButton: View" in DESIGN
     and "GroupInviteVisual.accent" in DESIGN
-    and "GroupInviteHero(" in PROFILE
     and "GroupInviteHero(" in GROUP
-    and "GroupInvitePrimaryButton(" in PROFILE
     and "GroupInvitePrimaryButton(" in GROUP,
-    "face-to-face group creation and friend invitation must share one visual "
-    "language and one highlighted primary action",
+    "friend invitation must retain the branded hero and highlighted primary action",
+)
+require(
+    'navigationTitle(Tr("面对面建群"))' in face_group
+    and ".navigationBarTitleDisplayMode(.inline)" in face_group
+    and ".toolbar(.visible, for: .navigationBar)" in face_group
+    and "Color(uiColor: .systemGroupedBackground)" in face_group
+    and "Color(uiColor: .secondarySystemGroupedBackground)" in face_group
+    and "private var faceHeader: some View" in face_group
+    and "private var codeEntry: some View" in face_group
+    and "private var primaryAction: some View" in face_group
+    and "private var keypad: some View" in face_group
+    and "Color(uiColor: .systemBlue)" in face_group
+    and "Color(uiColor: .systemRed)" in face_group
+    and ".rounded" in face_group
+    and ".monospacedDigit()" in face_group
+    and "FacePrimaryPressStyle" in face_group
+    and "FaceKeypadButtonStyle" in face_group
+    and "accessibilityReduceMotion" in face_group
+    and "UIImpactFeedbackGenerator(style: .light)" in face_group
+    and "accessibilityLabel(" in face_group
+    and "GroupInviteHero(" not in face_group
+    and "GroupInvitePrimaryButton(" not in face_group,
+    "face-to-face group creation must use the Apple passcode-style layout, "
+    "native navigation and system blue/red hierarchy",
+)
+require(
+    "API.shared.faceGroup(code: digits)" in face_group
+    and "await app.loadChats()" in face_group
+    and "onJoined(chat)" in face_group
+    and "dismiss()" in face_group
+    and 'keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "⌫"]'
+    in face_group,
+    "face-to-face group creation must keep the real four-digit API, chat "
+    "refresh, join callback and dismissal flow",
 )
 require(
     "python3 tools/verify-group-invite-whatsapp.py" in WORKFLOW,

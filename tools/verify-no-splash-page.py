@@ -5,6 +5,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
 STARTUP = (ROOT / "Sources" / "AppStartupView.swift").read_text(encoding="utf-8")
+LIFE = (ROOT / "Sources" / "AppLifecycleMotion.swift").read_text(
+    encoding="utf-8"
+)
 INFO = (ROOT / "Info.plist").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
@@ -32,12 +35,36 @@ require(
     and "eyeBlink" in STARTUP
     and "Color.black" in STARTUP
     and "aura(" in STARTUP
+    and "StartupOrbitRing(" in STARTUP
+    and "private var orbit" not in STARTUP
+    and "private var rotated = false" in STARTUP
+    and "auraDrift" in STARTUP
+    and "private var sweep = false" in STARTUP
+    and "TimelineView" not in STARTUP
+    and "repeatForever" not in STARTUP
+    and ".blur(" not in STARTUP
+    and "AppBackgroundTransitionCoordinator.shared.start()" in STARTUP
     and "onFinished()" in STARTUP
-    and "private static let experienceEnabled = false" in STARTUP
+    and "private static let experienceEnabled = true" in STARTUP
     and "420_000_000" in STARTUP
     and "2_000_000_000" in STARTUP,
     "the startup surface must render the animated Q star, glasses, blink, "
-    "black canvas and colour aura",
+    "orbital glass ring, gloss sweep, black canvas and colour aura",
+)
+require(
+    "@MainActor\nfinal class AppBackgroundTransitionCoordinator" in LIFE
+    and "UIApplication.willResignActiveNotification" in LIFE
+    and "UIApplication.didBecomeActiveNotification" in LIFE
+    and "final class AppBackgroundCurtainView: UIView" in LIFE
+    and "UIBlurEffect(style: .systemUltraThinMaterialDark)" in LIFE
+    and "UIBlurEffect(style: .systemThinMaterialDark)" in LIFE
+    and "UIImage(named: \"LaunchLogo\")" in LIFE
+    and "usingSpringWithDamping: 0.86" in LIFE
+    and ".curveEaseInOut" in LIFE
+    and "UIAccessibility.isReduceMotionEnabled" in LIFE,
+    "closing and reopening the app must use a reversible native blur, "
+    "branded glass emblem and spring transition without stealing iOS's "
+    "system app-switcher zoom",
 )
 require(
     "<key>UILaunchScreen</key>" in INFO

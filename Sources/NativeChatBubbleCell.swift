@@ -1593,10 +1593,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 loadFileThumbnail(model.imagePath, name: model.title)
             }
             detailLabel.isHidden = model.detail.isEmpty
-            if let progress = model.progress {
-                progressView.isHidden = progress >= 0.999
-                progressView.progress = Float(min(1, max(0, progress)))
-            }
+            progressView.isHidden = true
         case .card:
             titleLabel.font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(
                 for: .systemFont(ofSize: 15.5, weight: .semibold)
@@ -2341,19 +2338,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             imageView.frame = iconFrame
             let textX = iconView.frame.maxX + 10
             let textW = max(1, bubbleView.bounds.width - textX - inset)
-            if model.progress != nil {
-                titleLabel.frame = CGRect(x: textX, y: 8, width: textW, height: 19)
-                detailLabel.frame = CGRect(x: textX, y: 28, width: textW, height: 16)
-                progressView.frame = CGRect(
-                    x: textX,
-                    y: bubbleView.bounds.height - 8,
-                    width: textW,
-                    height: 3
-                )
-            } else {
-                titleLabel.frame = CGRect(x: textX, y: 11, width: textW, height: 20)
-                detailLabel.frame = CGRect(x: textX, y: 32, width: textW, height: 17)
-            }
+            titleLabel.frame = CGRect(x: textX, y: 11, width: textW, height: 20)
+            detailLabel.frame = CGRect(x: textX, y: 32, width: textW, height: 17)
+            progressView.frame = .zero
         case .card:
             chatRecordMetaLabel.frame = .zero
             if model.groupInvite == nil {

@@ -336,13 +336,13 @@ struct RemoteFilePreviewSheet: View {
                model.expectedBytes <= 0 {
                 ProgressView()
                     .progressViewStyle(.linear)
-                    .tint(C.green)
+                    .tint(FileTransferVisual.highlightBlue)
             } else {
                 FileUploadProgressBar(
                     progress: model.phase == .downloading
                         ? model.progress
                         : 0,
-                    tint: progressTint,
+                    tint: FileTransferVisual.highlightBlue,
                     height: 5
                 )
             }
@@ -434,11 +434,6 @@ struct RemoteFilePreviewSheet: View {
             return Tr("关闭后会停止本次下载")
         }
         return Tr("开启后在本机预览")
-    }
-
-    private var progressTint: Color {
-        if case .failed = model.phase { return C.red }
-        return C.green
     }
 
     private var fileSizeText: String {
