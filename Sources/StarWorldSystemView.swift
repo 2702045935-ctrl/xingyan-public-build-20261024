@@ -529,6 +529,13 @@ struct StarWorldSystemView: View {
                 musicRouteActive = false
                 navigationPath = NavigationPath()
             }
+            .onReceive(
+                NotificationCenter.default.publisher(
+                    for: .chrisGameRecentChanged
+                )
+            ) { _ in
+                refreshRecentGamePreview()
+            }
         }
         .tint(OrbitTheme.jadeDeep)
         .onAppear {
@@ -1190,12 +1197,11 @@ struct StarWorldSystemView: View {
         if !videoImage.isEmpty {
             next[.channels] = videoImage
         }
-        if let game = apps.first(where: {
-            $0.isGame && !($0.cover ?? "").isEmpty
-        }) {
-            next[.games] = game.cover
-            nextText[.games] = game.name
-        }
+        applyPreferredGamePreview(
+            from: apps + API.shared.cachedMiniApps(kind: "game"),
+            to: &next,
+            text: &nextText
+        )
         if let appItem = apps.first(where: {
             !$0.isGame && !($0.cover ?? "").isEmpty
         }) {
@@ -1289,12 +1295,11 @@ struct StarWorldSystemView: View {
             next[.live] = room.cover
             nextText[.live] = room.title ?? room.hostName
         }
-        if let game = apps.first(where: {
-            $0.isGame && !($0.cover ?? "").isEmpty
-        }) {
-            next[.games] = game.cover
-            nextText[.games] = game.name
-        }
+        applyPreferredGamePreview(
+            from: apps + API.shared.cachedMiniApps(kind: "game"),
+            to: &next,
+            text: &nextText
+        )
         if let appItem = apps.first(where: {
             !$0.isGame && !($0.cover ?? "").isEmpty
         }) {
@@ -1341,6 +1346,65 @@ struct StarWorldSystemView: View {
         } else {
             nextText[.bottle] = ""
         }
+        remotePreview = next
+        previewText = nextText
+    }
+
+    private func preferredGamePreview(from apps: [MiniApp]) -> MiniApp? {
+        let games = apps.filter(\.isGame)
+        guard !games.isEmpty else { return nil }
+        for id in GameRecentStore.ids {
+            if let recent = games.first(where: { $0.id == id }) {
+                return recent
+            }
+        }
+        return games.first(where: {
+            !gamePreviewReference($0).isEmpty
+        }) ?? games.first
+    }
+
+    private func gamePreviewReference(_ game: MiniApp) -> String {
+        let cover = (game.cover ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        if !cover.isEmpty { return cover }
+        let icon = (game.icon ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !icon.isEmpty else { return "" }
+        if icon.hasPrefix("http://") || icon.hasPrefix("https://")
+            || icon.hasPrefix("data:") || icon.hasPrefix("/")
+            || icon.contains("/uploads/")
+            || (icon.contains(".") && !icon.contains(" ")) {
+            return icon
+        }
+        return ""
+    }
+
+    private func applyPreferredGamePreview(
+        from apps: [MiniApp],
+        to next: inout [StarWorldRoute: String],
+        text nextText: inout [StarWorldRoute: String]
+    ) {
+        guard let game = preferredGamePreview(from: apps) else { return }
+        let reference = gamePreviewReference(game)
+        if reference.isEmpty {
+            next.removeValue(forKey: .games)
+        } else {
+            next[.games] = reference
+        }
+        nextText[.games] = game.name
+    }
+
+    private func refreshRecentGamePreview() {
+        let cached = API.shared.cachedMiniApps(kind: "game")
+            + API.shared.cachedMiniApps()
+        guard !cached.isEmpty else { return }
+        var next = remotePreview
+        var nextText = previewText
+        applyPreferredGamePreview(
+            from: cached,
+            to: &next,
+            text: &nextText
+        )
         remotePreview = next
         previewText = nextText
     }

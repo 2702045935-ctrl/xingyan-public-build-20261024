@@ -21,6 +21,12 @@ struct GameTable: Decodable, Identifiable {
     var seatNames: [String?] { (seats ?? []).map { $0?.name } }
 }
 
+extension Notification.Name {
+    static let chrisGameRecentChanged = Notification.Name(
+        "chris.games.recentChanged"
+    )
+}
+
 enum GameRecentStore {
     static let key = "chris.games.recent"
 
@@ -32,6 +38,10 @@ enum GameRecentStore {
         var next = ids.filter { $0 != id }
         next.insert(id, at: 0)
         UserDefaults.standard.set(Array(next.prefix(8)), forKey: key)
+        NotificationCenter.default.post(
+            name: .chrisGameRecentChanged,
+            object: id
+        )
     }
 }
 

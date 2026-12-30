@@ -50,7 +50,8 @@ require(
     and ".overlay(alignment: .trailing)" not in WORLD
     and "DragGesture(minimumDistance: 12)" not in WORLD
     and "showingMusicPlayer" not in WORLD
-    and "$0.isGame && !($0.cover ?? \"\").isEmpty" in WORLD
+    and "private func preferredGamePreview(" in WORLD
+    and "GameRecentStore.ids" in WORLD
     and "next[.live] = room.cover" in WORLD
     and "next[.news] = news.cover" in WORLD
     and "nextText[.music] = track.title + \" · \" + track.artistText" in WORLD

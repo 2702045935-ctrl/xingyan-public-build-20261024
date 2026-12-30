@@ -140,6 +140,7 @@ jobs:
           python3 tools/verify-experience-stress.py
           python3 tools/verify-world-liquid-icons.py
           python3 tools/verify-world-group-hierarchy.py
+          python3 tools/verify-world-game-recent.py
           python3 tools/verify-group-picker-stress.py
           python3 tools/verify-contact-card-crash.py
           python3 tools/verify-multiselect-live-state.py
