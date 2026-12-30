@@ -63,7 +63,8 @@ require(
     and "case .uploading, .confirming:" in EDIT
     and "case .localPending(_, let local, _):" in EDIT
     and 'app.applyMyProfileFields(["avatar": previous])' not in EDIT
-    and ".disabled(busy || avatarBusy)" in EDIT
+    and ".disabled(busy || avatarBusy || !hasChanges)" in EDIT
+    and "private var hasChanges: Bool" in EDIT
     and "guard !avatarBusy else { return }" in EDIT,
     "profile editing must serialize avatar and field mutations through one page state machine",
 )

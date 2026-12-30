@@ -14,90 +14,126 @@ struct MsgMenuBox: View {
     var onPick: (MsgAction) -> Void
 
     @Environment(\.colorScheme) private var scheme
-    private var ink: Color { scheme == .dark ? Color(hex: 0xEDEDED) : Color(hex: 0x1A1A1A) }
+    private var ink: Color {
+        scheme == .dark
+            ? Color(hex: 0xF2F2F4)
+            : Color(hex: 0x171719)
+    }
     private var trayTint: Color? {
         scheme == .dark
-            ? nil
-            : Color(hex: 0xDDEBE5).opacity(0.42)
+            ? Color(hex: 0x2C2C2E).opacity(0.78)
+            : Color(hex: 0xF8F8FA).opacity(0.88)
     }
 
-    static let itemW: CGFloat = 56
-    static let itemH: CGFloat = 68
-    static let padH: CGFloat = 8
-    static let padV: CGFloat = 10
+    static let itemW: CGFloat = 224
+    static let itemH: CGFloat = 44
+    static let padH: CGFloat = 0
+    static let padV: CGFloat = 6
+    static let maximumVisibleRows = 8
 
-    static func columns(_ n: Int) -> Int { min(6, max(1, n)) }
+    static func visibleRows(_ n: Int) -> Int {
+        min(maximumVisibleRows, max(1, n))
+    }
 
     static func size(_ n: Int) -> CGSize {
-        let cols = columns(n)
-        let rows = Int(ceil(Double(n) / Double(cols)))
-        return CGSize(width: CGFloat(cols) * itemW + padH * 2,
-                      height: CGFloat(rows) * itemH + padV * 2)
+        CGSize(
+            width: itemW + padH * 2,
+            height: CGFloat(visibleRows(n)) * itemH + padV * 2
+        )
     }
 
     var body: some View {
-        let cols = MsgMenuBox.columns(actions.count)
-        let rows = Int(ceil(Double(actions.count) / Double(cols)))
-        VStack(spacing: 0) {
-            ForEach(0..<rows, id: \.self) { r in
-                HStack(spacing: 0) {
-                    ForEach(Array(actions.enumerated()), id: \.element.id) { idx, a in
-                        if idx / cols == r {
-                            Button {
-                                onPick(a)
-                            } label: {
-                                VStack(spacing: 6) {
-                                    ZStack {
-                                        Circle()
-                                            .fill(accent(for: a).opacity(0.12))
-                                        Image(systemName: a.icon)
-                                            .font(.system(size: 17.5, weight: .medium))
-                                            .foregroundColor(accent(for: a))
-                                    }
-                                    .frame(width: 36, height: 36)
-                                    Text(Tr(a.label))
-                                        .font(pf(11.5, .medium))
-                                        .foregroundColor(a.danger
-                                                         ? Color(hexString: "#E6534D")
-                                                         : ink)
-                                        .lineLimit(1)
-                                        .minimumScaleFactor(0.82)
-                                }
-                                .frame(width: MsgMenuBox.itemW, height: MsgMenuBox.itemH)
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                        }
+        let menuSize = Self.size(actions.count)
+        ScrollView(.vertical, showsIndicators: false) {
+            LazyVStack(spacing: 0) {
+                ForEach(Array(actions.enumerated()), id: \.element.id) {
+                    index, action in
+                    Button {
+                        UISelectionFeedbackGenerator().selectionChanged()
+                        onPick(action)
+                    } label: {
+                        menuRow(action)
+                    }
+                    .buttonStyle(MsgMenuRowPressStyle())
+                    if index < actions.count - 1 {
+                        Rectangle()
+                            .fill(
+                                Color.primary.opacity(
+                                    scheme == .dark ? 0.11 : 0.075
+                                )
+                            )
+                            .frame(height: 0.5)
+                            .padding(.leading, 48)
                     }
                 }
             }
+            .padding(.vertical, Self.padV)
         }
-        .padding(.horizontal, MsgMenuBox.padH)
-        .padding(.vertical, MsgMenuBox.padV)
-
+        .frame(width: menuSize.width, height: menuSize.height)
         .background {
             NativeMediaGlassSurface(
                 shape: AnyShape(
-                    RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    RoundedRectangle(cornerRadius: 24, style: .continuous)
                 ),
                 interactive: false,
+                showsEdge: true,
+                clear: false,
                 tint: trayTint
             )
         }
+        .clipShape(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+        )
         .overlay {
-            if #available(iOS 26.0, *) {
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .stroke(Color.white.opacity(scheme == .dark ? 0.14 : 0.28),
-                            lineWidth: 0.6)
-            }
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(
+                    Color.white.opacity(scheme == .dark ? 0.14 : 0.46),
+                    lineWidth: 0.6
+                )
         }
-        .shadow(color: Color.black.opacity(scheme == .dark ? 0.28 : 0.16),
-                radius: 20, y: 8)
+        .shadow(
+            color: Color.black.opacity(scheme == .dark ? 0.28 : 0.15),
+            radius: 24,
+            x: 0,
+            y: 12
+        )
+        .accessibilityElement(children: .contain)
+    }
+
+    private func menuRow(_ action: MsgAction) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: action.icon)
+                .font(.system(size: 16.5, weight: .semibold))
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(accent(for: action))
+                .frame(width: 24, height: 24)
+            Text(Tr(action.label))
+                .font(systemTextFont(
+                    16,
+                    .regular,
+                    relativeTo: .body
+                ))
+                .foregroundStyle(
+                    action.danger
+                        ? Color(hexString: "#E6534D")
+                        : ink
+                )
+                .lineLimit(1)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 14)
+        .frame(
+            width: MsgMenuBox.itemW,
+            height: MsgMenuBox.itemH
+        )
+        .contentShape(Rectangle())
     }
 
     private func accent(for action: MsgAction) -> Color {
         if action.danger { return Color(hexString: "#E6534D") }
         switch action.key {
+        case "react":
+            return Color(hex: 0xFF4D7A)
         case "speak", "asr":
             return Color(hex: 0x4A9EFF)
         case "fav":
@@ -109,6 +145,20 @@ struct MsgMenuBox: View {
         default:
             return ink.opacity(0.82)
         }
+    }
+}
+
+private struct MsgMenuRowPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(
+                Color.primary.opacity(configuration.isPressed ? 0.07 : 0)
+            )
+            .brightness(configuration.isPressed ? 0.06 : 0)
+            .animation(
+                .easeOut(duration: 0.10),
+                value: configuration.isPressed
+            )
     }
 }
 

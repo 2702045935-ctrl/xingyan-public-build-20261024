@@ -22,6 +22,7 @@ require(
     "final class LaunchCoverStore" in LAUNCH
     and 'UserDefaults.standard.string(forKey: "chris.launchCover")' in LAUNCH
     and "func start()" in LAUNCH
+    and "private static let experienceEnabled = false" in LAUNCH
     and "1_250_000_000" in LAUNCH
     and "struct LaunchCoverOverlay" in LAUNCH
     and "launchCover.visible" in APP,

@@ -112,9 +112,9 @@ require(
     and ".foregroundColor(quoteAccentInk)" in CHAT
     and ".foregroundColor(quoteSecondaryInk)" in CHAT
     and ".fill(quoteSurface)" in CHAT
-    and "Color.dyn(0xE7EAE8, 0x303532).opacity(0.94)" in CHAT
-    and "Color.dyn(0x238565, 0x47CEA5)" in CHAT
-    and "Color.dyn(0x626A66, 0xB9C0BC)" in CHAT
+    and "Color.dyn(0xEFF1F3, 0x2C2C2E).opacity(0.94)" in CHAT
+    and "Color.white.opacity(0.62)" in CHAT
+    and "Color.dyn(0x5F6368, 0xBCBEC3)" in CHAT
     and "quoteSenderLabel.textColor = ChatTheme.usesClearGlass" in BUBBLE
     and "model.mine\n                        ? UIColor(ChatTheme.mineInk)\n"
         "                        : UIColor(ChatTheme.link)" in BUBBLE

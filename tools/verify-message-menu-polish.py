@@ -18,22 +18,30 @@ require(
     "struct MsgMenuBox" in MENU
     and "NativeMediaGlassSurface(" in MENU
     and "private var trayTint: Color?" in MENU
-    and "scheme == .dark\n            ? nil\n            : Color(hex: 0xDDEBE5).opacity(0.42)" in MENU
+    and "Color(hex: 0x2C2C2E).opacity(0.78)" in MENU
+    and "Color(hex: 0xF8F8FA).opacity(0.88)" in MENU
     and "tint: trayTint" in MENU
-    and "RoundedRectangle(cornerRadius: 20, style: .continuous)" in MENU
+    and "RoundedRectangle(cornerRadius: 24, style: .continuous)" in MENU
     and "func accent(for action: MsgAction) -> Color" in MENU
     and "action.danger" in MENU
-    and "radius: 20, y: 8" in MENU,
-    "long-press message menu must use the native premium action tray with "
-    "a restrained light-only acrylic tint while dark mode stays neutral",
+    and "radius: 24," in MENU
+    and "private struct MsgMenuRowPressStyle: ButtonStyle" in MENU,
+    "long-press message menu must use one restrained iMessage-style native "
+    "glass context card with neutral light/dark material",
 )
 require(
-    "itemH: CGFloat = 68" in MENU
-    and "padding(.horizontal, MsgMenuBox.padH)" in MENU
-    and ".padding(.vertical, MsgMenuBox.padV)" in MENU
-    and "Circle()\n                                            .fill(accent(for: a).opacity(0.12))"
-    in MENU,
-    "message menu tiles must use consistent icon medallions and spacing",
+    "static let itemH: CGFloat = 44" in MENU
+    and "static let maximumVisibleRows = 8" in MENU
+    and "ScrollView(.vertical, showsIndicators: false)" in MENU
+    and "Text(Tr(action.label))" in MENU
+    and ".padding(.horizontal, 14)" in MENU
+    and ".padding(.vertical, Self.padV)" in MENU
+    and "Circle()" not in MENU[
+        MENU.index("struct MsgMenuBox"):
+        MENU.index("private struct MsgMenuRowPressStyle")
+    ],
+    "message menu rows must use a compact native vertical hierarchy with "
+    "44pt rows, dividers and no decorative icon medallions",
 )
 require(
     "python3 tools/verify-message-menu-polish.py" in WORKFLOW,

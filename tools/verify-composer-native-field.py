@@ -102,8 +102,9 @@ require(
     and "if let q = quote {\n                inlineQuotePreview(q)" in CHAT
     and ".padding(.bottom, 6)" in CHAT
     and "inlineQuotePreview(q)" in CHAT
-    and 'Image(systemName: "text.quote")' in CHAT
+    and 'Image(systemName: "arrowshape.turn.up.left.fill")' in CHAT
     and 'Text(Tr("引用"))' in CHAT
+    and "let accent = Color(uiColor: .systemBlue)" in CHAT
     and ".background(adaptiveComposerSurface)" not in CHAT,
     "message quotes must sit in their own elevated reply strip directly above "
     "the Messages input capsule",

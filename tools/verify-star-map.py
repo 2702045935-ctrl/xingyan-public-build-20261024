@@ -98,6 +98,16 @@ require(
     "triptych preview from recent moments with a remote preview fallback",
 )
 require(
+    "private var currentMomentPreviewImage: String" in WORLD
+    and "private func openMomentPhotoPreview(startIndex: Int = 0)" in WORLD
+    and "momentPreviewPager: PhotoPager.Item?" in WORLD
+    and "PhotoPager(\n                    paths: item.paths" in WORLD
+    and "arrow.up.left.and.arrow.down.right" in WORLD
+    and "openMomentPhotoPreview(startIndex: 0)" in WORLD,
+    "the World Life Circle main image and preview triptych must open real "
+    "photos in the native pager with a restrained preview control",
+)
+require(
     "UIBackgroundModes" in INFO,
     "the app must retain the navigation-capable background contract",
 )

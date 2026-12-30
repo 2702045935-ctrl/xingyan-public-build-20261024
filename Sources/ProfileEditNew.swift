@@ -127,9 +127,9 @@ struct ProfileEditView: View {
         static let pageInset: CGFloat = 16
         static let contentInset: CGFloat = 16
         static let cardRadius: CGFloat = 16
-        static let rowMinHeight: CGFloat = 54
-        static let iconTileSize: CGFloat = 30
-        static let dividerInset: CGFloat = 58
+        static let rowMinHeight: CGFloat = 50
+        static let iconTileSize: CGFloat = 24
+        static let dividerInset: CGFloat = 52
     }
 
     private var nickname: String {
@@ -186,6 +186,11 @@ struct ProfileEditView: View {
     private var busy: Bool {
         if case .saving = profile.phase { return true }
         return false
+    }
+
+    private var hasChanges: Bool {
+        guard let baseline = profile.baseline else { return false }
+        return profile.form != baseline
     }
 
     private var avatarState: AvatarMutationState {
@@ -255,6 +260,7 @@ struct ProfileEditView: View {
                         save()
                     }
                     .fontWeight(.semibold)
+                    .disabled(busy || avatarBusy || !hasChanges)
                 }
             }
         }
@@ -580,22 +586,22 @@ struct ProfileEditView: View {
                 ZStack(alignment: .bottomTrailing) {
                     Avatar(
                         path: avatarDisplayPath,
-                        size: 108,
-                        radius: 54,
+                        size: 100,
+                        radius: 50,
                         circle: true,
                         level: growth.shownLevel
                     )
                     .overlay {
                         Circle()
                             .stroke(
-                                Color.primary.opacity(0.10),
-                                lineWidth: 0.8
+                                Color.primary.opacity(0.08),
+                                lineWidth: 0.7
                             )
                     }
                     .shadow(
-                        color: Color.black.opacity(0.08),
-                        radius: 10,
-                        y: 4
+                        color: Color.black.opacity(0.055),
+                        radius: 7,
+                        y: 2
                     )
 
                     ZStack {
@@ -607,11 +613,11 @@ struct ProfileEditView: View {
                                 .tint(.white)
                         } else {
                             Image(systemName: "camera.fill")
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.system(size: 11.5, weight: .semibold))
                                 .foregroundStyle(.white)
                         }
                     }
-                    .frame(width: 32, height: 32)
+                    .frame(width: 30, height: 30)
                     .overlay {
                         Circle()
                             .stroke(profileEditCanvas, lineWidth: 3)
@@ -680,34 +686,27 @@ struct ProfileEditView: View {
                 Image(systemName: symbol)
                     .font(.system(size: 12, weight: .semibold))
                 Text(title)
-                    .font(.footnote.weight(.medium))
+                    .font(.subheadline.weight(.medium))
             }
-            .foregroundStyle(C.label)
-            .padding(.horizontal, 12)
+            .foregroundStyle(Color(uiColor: .systemBlue))
+            .padding(.horizontal, 6)
             .frame(height: 34)
-            .background(C.fieldBg, in: Capsule())
-            .overlay {
-                Capsule().stroke(C.hairline.opacity(0.62), lineWidth: 0.5)
-            }
-            .contentShape(Capsule())
+            .contentShape(Rectangle())
         }
-        .buttonStyle(MenuPressStyle())
+        .buttonStyle(XDesignPressStyle(scale: 0.96))
     }
 
     private func profileIcon(
         _ symbol: String,
-        tint: Color = AppSemanticColor.accent
+        tint: Color = Color(uiColor: .secondaryLabel)
     ) -> some View {
         Image(systemName: symbol)
-            .font(.system(size: 14, weight: .semibold))
-            .foregroundStyle(tint)
+            .font(.system(size: 15, weight: .medium))
+            .symbolRenderingMode(.hierarchical)
+            .foregroundStyle(tint.opacity(0.86))
             .frame(
                 width: Layout.iconTileSize,
                 height: Layout.iconTileSize
-            )
-            .background(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(tint.opacity(0.11))
             )
     }
 
@@ -717,23 +716,11 @@ struct ProfileEditView: View {
         VStack(spacing: 0) {
             content()
         }
-        .background(editCardBackground)
-        .clipShape(
-            RoundedRectangle(
-                cornerRadius: Layout.cardRadius,
-                style: .continuous
-            )
-        )
+        .frame(maxWidth: .infinity)
         .listRowInsets(
-            EdgeInsets(
-                top: 0,
-                leading: Layout.pageInset,
-                bottom: 0,
-                trailing: Layout.pageInset
-            )
+            EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)
         )
         .listRowSeparator(.hidden)
-        .listRowBackground(Color.clear)
     }
 
     private var profileCardDivider: some View {

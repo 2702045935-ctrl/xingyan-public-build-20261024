@@ -308,10 +308,10 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         bubbleView.layer.addSublayer(bubbleLayer)
         bubbleView.clipsToBounds = false
         quoteContainer.clipsToBounds = true
-        quoteContainer.layer.cornerRadius = 10
+        quoteContainer.layer.cornerRadius = 12
         quoteContainer.layer.cornerCurve = .continuous
-        quoteContainer.layer.borderWidth = 0.5
-        quoteAccent.layer.cornerRadius = 1.4
+        quoteContainer.layer.borderWidth = 0.55
+        quoteAccent.layer.cornerRadius = 1.1
         quoteAccent.layer.cornerCurve = .continuous
         quoteGlyph.image = UIImage(systemName: "text.quote")
         quoteGlyph.contentMode = .scaleAspectFit
@@ -327,9 +327,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         quoteTextLabel.lineBreakMode = .byWordWrapping
         quoteImageView.contentMode = .scaleAspectFill
         quoteImageView.clipsToBounds = true
-        quoteImageView.layer.cornerRadius = 8
+        quoteImageView.layer.cornerRadius = 9
         quoteImageView.layer.cornerCurve = .continuous
-        quoteImageView.layer.borderWidth = 0.5
+        quoteImageView.layer.borderWidth = 0.6
         quoteContainer.addSubview(quoteAccent)
         quoteContainer.addSubview(quoteGlyph)
         quoteContainer.addSubview(quoteSenderLabel)
@@ -1335,23 +1335,24 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             if let quote = model.quote {
                 quoteContainer.isHidden = false
                 quoteContainer.backgroundColor = ChatTheme.usesClearGlass
-                    ? UIColor.black.withAlphaComponent(0.05)
+                    ? UIColor.label.withAlphaComponent(0.055)
                     : (model.mine
-                        ? UIColor.black.withAlphaComponent(0.055)
-                        : UIColor.secondarySystemGroupedBackground
-                            .withAlphaComponent(0.82))
+                        ? UIColor.white.withAlphaComponent(0.13)
+                        : UIColor.tertiarySystemFill)
                 quoteContainer.layer.borderColor = (
-                    ChatTheme.usesClearGlass || model.mine
-                        ? UIColor.black.withAlphaComponent(0.09)
-                        : UIColor.separator.withAlphaComponent(0.18)
+                    ChatTheme.usesClearGlass
+                        ? UIColor.label.withAlphaComponent(0.07)
+                        : (model.mine
+                            ? UIColor.white.withAlphaComponent(0.16)
+                            : UIColor.separator.withAlphaComponent(0.14))
                 ).cgColor
                 quoteAccent.backgroundColor = ChatTheme.usesClearGlass
-                    ? UIColor.black.withAlphaComponent(0.48)
+                    ? UIColor.label.withAlphaComponent(0.30)
                     : (model.mentionsCurrentUser
                     ? UIColor(ChatTheme.mentionMeOnMine)
                     : (model.mine
-                        ? UIColor.black.withAlphaComponent(0.48)
-                        : UIColor(ChatTheme.link).withAlphaComponent(0.92)))
+                        ? UIColor.white.withAlphaComponent(0.60)
+                        : UIColor(ChatTheme.link).withAlphaComponent(0.84)))
                 quoteSenderLabel.text = quote.sender.isEmpty
                     ? Tr("引用")
                     : quote.sender
@@ -1369,8 +1370,13 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                         ? UIColor(ChatTheme.secondaryOnMine)
                         : UIColor(ChatTheme.secondary))
                 quoteImageView.isHidden = quote.thumbPath.isEmpty
-                quoteImageView.layer.borderColor = UIColor.black
-                    .withAlphaComponent(0.08).cgColor
+                quoteImageView.layer.borderColor = (
+                    ChatTheme.usesClearGlass
+                        ? UIColor.label.withAlphaComponent(0.08)
+                        : (model.mine
+                            ? UIColor.white.withAlphaComponent(0.24)
+                            : UIColor.separator.withAlphaComponent(0.16))
+                ).cgColor
                 quoteContainer.accessibilityLabel = [
                     quote.sender.isEmpty ? Tr("引用") : quote.sender,
                     quote.summary.isEmpty ? Tr("[引用]") : quote.summary

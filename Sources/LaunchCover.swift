@@ -3,6 +3,7 @@ import SwiftUI
 @MainActor
 final class LaunchCoverStore: ObservableObject {
     static let shared = LaunchCoverStore()
+    private static let experienceEnabled = false
 
     @Published private(set) var image: String =
         UserDefaults.standard.string(forKey: "chris.launchCover") ?? ""
@@ -14,6 +15,10 @@ final class LaunchCoverStore: ObservableObject {
     func start() {
         guard !started else { return }
         started = true
+        guard Self.experienceEnabled else {
+            visible = false
+            return
+        }
         if !image.isEmpty {
             showOnce()
         }

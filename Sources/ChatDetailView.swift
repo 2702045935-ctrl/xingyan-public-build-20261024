@@ -252,16 +252,16 @@ enum ChatFeedMetrics {
     static let bubbleRadius: CGFloat = 18
     static let compactBubbleRadius: CGFloat = 16
     static let bubbleContentInset: CGFloat = 13
-    static let quoteHorizontalPadding: CGFloat = 10
-    static let quoteTrailingPadding: CGFloat = 8
+    static let quoteHorizontalPadding: CGFloat = 12
+    static let quoteTrailingPadding: CGFloat = 10
     static let quoteVerticalPadding: CGFloat = 9
     static let quoteSenderGap: CGFloat = 2
-    static let quoteImageWidth: CGFloat = 46
-    static let quoteImageHeight: CGFloat = 42
-    static let quoteImageTrailingGap: CGFloat = 16
-    static let quoteImageInset: CGFloat = 8
-    static let quoteAccentWidth: CGFloat = 2.6
-    static let quoteAccentInset: CGFloat = 8
+    static let quoteImageWidth: CGFloat = 44
+    static let quoteImageHeight: CGFloat = 38
+    static let quoteImageTrailingGap: CGFloat = 14
+    static let quoteImageInset: CGFloat = 9
+    static let quoteAccentWidth: CGFloat = 2.2
+    static let quoteAccentInset: CGFloat = 9
     static let quoteBodyGap: CGFloat = 7
     static let quoteMinimumHeight: CGFloat = 58
     static let quoteThumbMinimumHeight: CGFloat = 62
@@ -10043,29 +10043,31 @@ struct ChatDetailView: View {
     }
 
     private func inlineQuotePreview(_ q: Message) -> some View {
-        let accent = composerUsesLightInk
-            ? Color(hex: 0x75DDBE)
-            : Color(hex: 0x1D8E6C)
+        let accent = Color(uiColor: .systemBlue)
         let secondary = composerUsesLightInk
             ? Color.white.opacity(0.68)
-            : composerTextInk.opacity(0.62)
+            : composerTextInk.opacity(0.58)
         let thumb = quotePreviewThumb(q)
-        return HStack(spacing: 8) {
-            RoundedRectangle(cornerRadius: 1.4, style: .continuous)
+        return HStack(spacing: 9) {
+            RoundedRectangle(cornerRadius: 1.2, style: .continuous)
                 .fill(accent)
-                .frame(width: 2.6, height: 32)
+                .frame(width: 2.4, height: 30)
+
+            Image(systemName: "arrowshape.turn.up.left.fill")
+                .font(.system(size: 10.5, weight: .bold))
+                .foregroundStyle(accent)
 
             VStack(alignment: .leading, spacing: 1.5) {
                 HStack(spacing: 4) {
-                    Image(systemName: "text.quote")
-                        .font(.system(size: 9.5, weight: .bold))
-                    Text(Tr("引用"))
-                        .font(pf(9.5, .semibold))
-                    Text("·")
-                        .font(pf(9.5, .medium))
-                        .opacity(0.65)
                     Text(q.senderId == myId ? Tr("我") : displayName(q))
-                        .font(pf(11.5, .semibold))
+                        .font(pf(12, .semibold))
+                        .lineLimit(1)
+                    Text("·")
+                        .font(pf(10, .medium))
+                        .opacity(0.65)
+                    Text(Tr("引用"))
+                        .font(pf(10, .medium))
+                        .foregroundStyle(secondary)
                         .lineLimit(1)
                 }
                 .foregroundStyle(accent)
@@ -10079,13 +10081,13 @@ struct ChatDetailView: View {
 
             if !thumb.isEmpty {
                 RemoteImage(path: thumb, mode: .fill, maxSide: 240)
-                    .frame(width: 46, height: 34)
-                    .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                    .frame(width: 42, height: 34)
+                    .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                     .overlay {
-                        RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        RoundedRectangle(cornerRadius: 9, style: .continuous)
                             .stroke(
                                 composerUsesLightInk
-                                    ? Color.white.opacity(0.12)
+                                    ? Color.white.opacity(0.18)
                                     : Color.black.opacity(0.08),
                                 lineWidth: 0.5
                             )
@@ -10099,11 +10101,11 @@ struct ChatDetailView: View {
                 Image(systemName: "xmark")
                     .font(.system(size: 9.5, weight: .bold))
                     .foregroundStyle(secondary)
-                    .frame(width: 24, height: 24)
+                    .frame(width: 26, height: 26)
                     .background(
                         composerUsesLightInk
-                            ? Color.white.opacity(0.075)
-                            : Color.primary.opacity(0.052),
+                            ? Color.white.opacity(0.10)
+                            : Color.primary.opacity(0.055),
                         in: Circle()
                     )
             }
@@ -10111,21 +10113,21 @@ struct ChatDetailView: View {
             .xHitExpansion(10)
             .accessibilityLabel(Tr("取消引用"))
         }
-        .padding(.leading, 8)
+        .padding(.leading, 10)
         .padding(.trailing, 6)
-        .frame(height: 48)
+        .frame(height: 50)
         .background {
-            RoundedRectangle(cornerRadius: 11, style: .continuous)
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .fill(
                     composerUsesLightInk
-                        ? Color.white.opacity(0.075)
-                        : Color(uiColor: .secondarySystemGroupedBackground).opacity(0.72)
+                        ? Color.white.opacity(0.10)
+                        : Color(uiColor: .secondarySystemGroupedBackground).opacity(0.88)
                 )
                 .overlay {
-                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
                         .stroke(
                             composerUsesLightInk
-                                ? Color.white.opacity(0.10)
+                                ? Color.white.opacity(0.14)
                                 : Color.black.opacity(0.055),
                             lineWidth: 0.5
                         )
@@ -13606,11 +13608,11 @@ struct QuoteInspectView: View {
             LinearGradient(
                 colors: scheme == .dark
                     ? [
-                        Color(hex: 0x19332C).opacity(0.34),
+                        Color(hex: 0x2C2C2E).opacity(0.42),
                         Color.clear
                     ]
                     : [
-                        Color(hex: 0xE2F3EC).opacity(0.72),
+                        Color.white.opacity(0.88),
                         Color.clear
                     ],
                 startPoint: .top,
@@ -13812,29 +13814,29 @@ struct QuoteInspectView: View {
             .padding(.vertical, 13)
         }
         .background {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
                 .fill(
                     scheme == .dark
-                        ? Color.white.opacity(0.055)
-                        : Color.white.opacity(0.92)
+                        ? Color(hex: 0x1C1C1E)
+                        : Color(uiColor: .systemBackground)
                 )
                 .overlay {
-                    RoundedRectangle(cornerRadius: 18,
+                    RoundedRectangle(cornerRadius: 22,
                                      style: .continuous)
                         .stroke(
                             scheme == .dark
-                                ? Color.white.opacity(0.09)
-                                : Color.black.opacity(0.065),
+                                ? Color.white.opacity(0.10)
+                                : Color.black.opacity(0.06),
                             lineWidth: 0.6
                         )
                 }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 18,
+        .clipShape(RoundedRectangle(cornerRadius: 22,
                                     style: .continuous))
         .shadow(
-            color: Color.black.opacity(scheme == .dark ? 0.16 : 0.055),
-            radius: 14,
-            y: 6
+            color: Color.black.opacity(scheme == .dark ? 0.18 : 0.06),
+            radius: 16,
+            y: 7
         )
     }
 
@@ -13843,34 +13845,34 @@ struct QuoteInspectView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 15)
             .background {
-                RoundedRectangle(cornerRadius: 20,
+                RoundedRectangle(cornerRadius: 22,
                                  style: .continuous)
                     .fill(
                         scheme == .dark
-                            ? Color.white.opacity(0.065)
-                            : Color.white.opacity(0.95)
+                            ? Color(hex: 0x1C1C1E)
+                            : Color(uiColor: .systemBackground)
                     )
                     .overlay {
-                        RoundedRectangle(cornerRadius: 20,
+                        RoundedRectangle(cornerRadius: 22,
                                          style: .continuous)
                             .stroke(
                                 scheme == .dark
                                     ? Color.white.opacity(0.10)
-                                    : Color.black.opacity(0.065),
+                                    : Color.black.opacity(0.06),
                                 lineWidth: 0.6
                             )
                     }
             }
             .clipShape(
-                RoundedRectangle(cornerRadius: 20,
+                RoundedRectangle(cornerRadius: 22,
                                  style: .continuous)
             )
             .shadow(
                 color: Color.black.opacity(
-                    scheme == .dark ? 0.16 : 0.055
+                    scheme == .dark ? 0.18 : 0.06
                 ),
-                radius: 14,
-                y: 6
+                radius: 16,
+                y: 7
             )
     }
 
@@ -13904,20 +13906,14 @@ struct QuoteInspectView: View {
                     )
             }
             .foregroundStyle(
-                scheme == .dark
-                    ? Color(hex: 0x6DD9B5)
-                    : Color(hex: 0x16785D)
+                Color(uiColor: .systemBlue)
             )
 
             HStack(alignment: .top, spacing: 10) {
                 RoundedRectangle(cornerRadius: 1.4,
                                  style: .continuous)
-                    .fill(
-                        scheme == .dark
-                            ? Color(hex: 0x5ED5AE)
-                            : Color(hex: 0x238565)
-                    )
-                    .frame(width: 2.6, height: 38)
+                    .fill(Color(uiColor: .systemBlue))
+                    .frame(width: 2.2, height: 40)
 
                 Text(quote.summary.isEmpty ? Tr("[引用]") : quote.summary)
                     .font(systemTextFont(
@@ -13976,14 +13972,7 @@ struct QuoteInspectView: View {
                                  ? 0 : 16)
                         .frame(height: 48)
                         .background(
-                            LinearGradient(
-                                colors: [
-                                    Color(hex: 0x2AAE83),
-                                    Color(hex: 0x177A5E)
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
+                            Color(uiColor: .systemBlue),
                             in: RoundedRectangle(
                                 cornerRadius: 24,
                                 style: .continuous
@@ -14002,7 +13991,7 @@ struct QuoteInspectView: View {
         case "livephoto": return "livephoto"
         case "audio": return "waveform"
         default: return quote.thumbPath.isEmpty
-            ? "text.quote" : "photo.fill"
+            ? "arrowshape.turn.up.left.fill" : "photo.fill"
         }
     }
 
@@ -14366,38 +14355,38 @@ struct MessageRow: View {
 
     private var quoteSurface: Color {
         if ChatTheme.usesClearGlass {
-            return Color.black.opacity(0.045)
+            return Color.primary.opacity(0.055)
         }
         return mine
-            ? Color.black.opacity(0.055)
-            : Color.dyn(0xE7EAE8, 0x303532).opacity(0.94)
+            ? Color.white.opacity(0.13)
+            : Color.dyn(0xEFF1F3, 0x2C2C2E).opacity(0.94)
     }
 
     private var quoteBorder: Color {
         if ChatTheme.usesClearGlass {
-            return Color.black.opacity(0.085)
+            return Color.primary.opacity(0.07)
         }
         return mine
-            ? Color.black.opacity(0.09)
-            : Color.dyn(0xCDD2CF, 0x474D49).opacity(0.72)
+            ? Color.white.opacity(0.16)
+            : Color.dyn(0xD5D8DC, 0x3E3F42).opacity(0.75)
     }
 
     private var quoteAccentInk: Color {
         if ChatTheme.usesClearGlass {
-            return Color.black.opacity(0.50)
+            return Color.black.opacity(0.30)
         }
         return mine
-            ? Color.black.opacity(0.48)
-            : Color.dyn(0x238565, 0x47CEA5)
+            ? Color.white.opacity(0.62)
+            : Color(uiColor: .systemBlue)
     }
 
     private var quoteSecondaryInk: Color {
         if ChatTheme.usesClearGlass {
-            return Color(hex: 0x111315).opacity(0.68)
+            return Color(hex: 0x111315).opacity(0.62)
         }
         return mine
             ? ChatTheme.secondaryOnMine
-            : Color.dyn(0x626A66, 0xB9C0BC)
+            : Color.dyn(0x5F6368, 0xBCBEC3)
     }
 
     @ViewBuilder
@@ -14766,11 +14755,11 @@ struct MessageRow: View {
                 HStack(alignment: .center, spacing: 8) {
                     RoundedRectangle(cornerRadius: 1.4, style: .continuous)
                         .fill(quoteAccentInk)
-                        .frame(width: 2.6, height: 34)
+                        .frame(width: 2.2, height: 32)
 
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 4) {
-                            Image(systemName: "quote.opening")
+                            Image(systemName: "arrowshape.turn.up.left.fill")
                                 .font(.system(size: 9.5, weight: .bold))
                             Text(q.sender.isEmpty ? Tr("引用") : q.sender)
                                 .font(pf(12, .semibold))
@@ -14791,15 +14780,15 @@ struct MessageRow: View {
                         quoteThumbnail(q)
                     }
                 }
-                .padding(.horizontal, 9)
-                .padding(.vertical, 8)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 9)
                 .background {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
                         .fill(quoteSurface)
                 }
                 .overlay {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .stroke(quoteBorder, lineWidth: 0.5)
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .stroke(quoteBorder, lineWidth: 0.55)
                 }
                 .contentShape(Rectangle())
             }
@@ -14835,10 +14824,10 @@ struct MessageRow: View {
                     .offset(x: 1)
             }
         }
-        .frame(width: 46, height: 42)
-        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous)
-            .stroke(Color.black.opacity(0.10), lineWidth: 0.5))
+        .frame(width: 44, height: 38)
+        .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous)
+            .stroke(Color.white.opacity(0.22), lineWidth: 0.6))
         .accessibilityHidden(true)
     }
 

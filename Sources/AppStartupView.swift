@@ -5,6 +5,10 @@ struct AppStartupView: View {
     let ready: Bool
     let onFinished: () -> Void
 
+    /// Kept behind one switch so the branded launch gate can be restored
+    /// later without changing the app shell.
+    private static let experienceEnabled = false
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var minimumElapsed = false
     @State private var leaving = false
@@ -13,6 +17,18 @@ struct AppStartupView: View {
     @State private var eyeLookX: CGFloat = 0
 
     var body: some View {
+        if Self.experienceEnabled {
+            startupExperience
+        } else {
+            Color.clear
+                .frame(width: 0, height: 0)
+                .onAppear {
+                    onFinished()
+                }
+        }
+    }
+
+    private var startupExperience: some View {
         ZStack {
             Color.black
 

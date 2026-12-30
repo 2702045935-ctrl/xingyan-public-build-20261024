@@ -174,6 +174,7 @@ struct StarWorldSystemView: View {
     @State private var musicRouteActive = false
     @State private var remotePreview: [StarWorldRoute: String] = [:]
     @State private var previewText: [StarWorldRoute: String] = [:]
+    @State private var momentPreviewPager: PhotoPager.Item?
     @State private var bottleTotal = 0
     @State private var loadingPreviews = false
 
@@ -226,6 +227,17 @@ struct StarWorldSystemView: View {
             }
             .fullScreenCover(isPresented: $scanPresented) {
                 ScannerView { text in handleScanned(text, app: app) }
+            }
+            .fullScreenCover(item: $momentPreviewPager) { item in
+                PhotoPager(
+                    paths: item.paths,
+                    startIndex: item.index,
+                    showActions: true,
+                    startsWithChromeVisible: true,
+                    autoHideChrome: false
+                ) {
+                    momentPreviewPager = nil
+                }
             }
             .onReceive(
                 NotificationCenter.default.publisher(
@@ -451,7 +463,7 @@ struct StarWorldSystemView: View {
         return StarWorldGroupSurface {
             NavigationLink(value: StarWorldRoute.moments) {
                 ZStack(alignment: .bottomLeading) {
-                    if latestMomentImage.isEmpty {
+                    if currentMomentPreviewImage.isEmpty {
                         LinearGradient(
                             colors: [
                                 Color(hex: 0x1677FF),
@@ -462,7 +474,7 @@ struct StarWorldSystemView: View {
                         )
                     } else {
                         RemoteImage(
-                            path: latestMomentImage,
+                            path: currentMomentPreviewImage,
                             mode: .fill,
                             maxSide: 720
                         )
@@ -523,6 +535,32 @@ struct StarWorldSystemView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(XDesignPressStyle(scale: 0.985))
+            .overlay(alignment: .topLeading) {
+                if !currentMomentPreviewImage.isEmpty {
+                    Button {
+                        openMomentPhotoPreview()
+                    } label: {
+                        Image(systemName: "arrow.up.left.and.arrow.down.right")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .frame(width: 30, height: 30)
+                            .background(
+                                Color.black.opacity(0.34),
+                                in: Circle()
+                            )
+                            .overlay {
+                                Circle()
+                                    .stroke(
+                                        Color.white.opacity(0.24),
+                                        lineWidth: 0.6
+                                    )
+                            }
+                    }
+                    .buttonStyle(XDesignPressStyle(scale: 0.92))
+                    .padding(10)
+                    .accessibilityLabel(Tr("预览主图"))
+                }
+            }
             .accessibilityLabel(Tr("打开生活圈"))
         }
     }
@@ -586,6 +624,11 @@ struct StarWorldSystemView: View {
                         height: 44,
                         radius: 12
                     )
+                    .highPriorityGesture(
+                        TapGesture().onEnded {
+                            openMomentPhotoPreview(startIndex: 0)
+                        }
+                    )
                     VStack(spacing: 3) {
                         momentPreviewTile(
                             shown[1],
@@ -609,6 +652,11 @@ struct StarWorldSystemView: View {
                         height: 44,
                         radius: 11
                     )
+                    .highPriorityGesture(
+                        TapGesture().onEnded {
+                            openMomentPhotoPreview(startIndex: 0)
+                        }
+                    )
                     momentPreviewTile(
                         shown[1],
                         width: 35,
@@ -622,6 +670,11 @@ struct StarWorldSystemView: View {
                     width: 58,
                     height: 44,
                     radius: 12
+                )
+                .highPriorityGesture(
+                    TapGesture().onEnded {
+                        openMomentPhotoPreview(startIndex: 0)
+                    }
                 )
             }
         }
@@ -725,7 +778,7 @@ struct StarWorldSystemView: View {
         if moment.video != nil {
             return Tr("朋友刚刚分享了一段视频")
         }
-        if !latestMomentImage.isEmpty {
+        if !currentMomentPreviewImage.isEmpty {
             return Tr("朋友刚刚更新了照片")
         }
         return Tr("朋友刚刚更新了动态")
@@ -757,9 +810,7 @@ struct StarWorldSystemView: View {
     private func previewPath(_ item: StarWorldRoute) -> String {
         switch item {
         case .moments:
-            return latestMomentImage.isEmpty
-                ? (remotePreview[.moments] ?? "")
-                : latestMomentImage
+            return currentMomentPreviewImage
         case .channels:
             return latestVideoImage.isEmpty
                 ? (remotePreview[.channels] ?? "")
@@ -798,6 +849,11 @@ struct StarWorldSystemView: View {
         return ""
     }
 
+    private var currentMomentPreviewImage: String {
+        let live = latestMomentImage
+        return live.isEmpty ? (remotePreview[.moments] ?? "") : live
+    }
+
     private var latestMomentPreviews: [String] {
         var result: [String] = []
         var seen = Set<String>()
@@ -822,6 +878,20 @@ struct StarWorldSystemView: View {
             result.append(fallback)
         }
         return result
+    }
+
+    private func openMomentPhotoPreview(startIndex: Int = 0) {
+        let previews = latestMomentPreviews
+        let fallback = currentMomentPreviewImage
+        let paths = previews.isEmpty && !fallback.isEmpty
+            ? [fallback]
+            : previews
+        guard !paths.isEmpty else { return }
+        UISelectionFeedbackGenerator().selectionChanged()
+        momentPreviewPager = PhotoPager.Item(
+            paths: paths,
+            index: min(max(0, startIndex), paths.count - 1)
+        )
     }
 
     private var latestVideoImage: String {
@@ -897,7 +967,7 @@ struct StarWorldSystemView: View {
 
         var next: [StarWorldRoute: String] = [:]
         var nextText: [StarWorldRoute: String] = [:]
-        next[.moments] = latestMomentImage
+        next[.moments] = currentMomentPreviewImage
         next[.channels] = latestVideoImage
 
         if let cover = look?.videos?.first(where: {
