@@ -13,6 +13,10 @@ MESSAGE_FIXTURE = (ROOT / "Sources" / "MessageStressFixture.swift").read_text(
     encoding="utf-8"
 )
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
+CONVERSATION_FIXTURE = (
+    ROOT / "Sources" / "ConversationTurbulenceFixture.swift"
+).read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -76,6 +80,19 @@ require(
 require(
     "python3 tools/verify-message-turbulence.py" in WORKFLOW,
     "message turbulence must stay in the iOS build gate",
+)
+require(
+    "enum ConversationTurbulenceFixture" in CONVERSATION_FIXTURE
+    and "static let isActive = MessageTurbulenceFixture.isActive" in CONVERSATION_FIXTURE
+    and "static let maxRows = 18" in CONVERSATION_FIXTURE
+    and "static let unreadCounts = [0, 1, 17, 99, 137, 999]" in CONVERSATION_FIXTURE
+    and "static func mutate(_ chat: Chat, index: Int, tick: Int) -> Chat" in CONVERSATION_FIXTURE
+    and "next.lastMessage = LastMessage(" in CONVERSATION_FIXTURE
+    and "ConversationTurbulenceFixture.isActive" in CHATS
+    and "private func advanceConversationTurbulence()" in CHATS
+    and "private func rotateTurbulenceEntries(" in CHATS
+    and "stressChatEntries = next" in CHATS,
+    "the conversation-list page must have its own local-only live turbulence",
 )
 
 print("message-turbulence: passed")

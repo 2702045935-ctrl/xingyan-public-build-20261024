@@ -1425,6 +1425,7 @@ struct ChatsView: View {
     @State private var filterHidden = false
     @State private var refreshingChats = false
     @State private var chatsJustUpdated = false
+    @State private var conversationTurbulenceTick = 0
     @State private var headerFlashState: ChatHeaderState? = nil
     @State private var headerFlashTask: Task<Void, Never>?
 
@@ -3345,6 +3346,58 @@ struct ChatsView: View {
         refreshCachedChatEntries(snapshot)
     }
 
+    private func advanceConversationTurbulence() {
+        guard ConversationTurbulenceFixture.isActive,
+              StressChatWindow.isActive,
+              !stressChatEntries.isEmpty else { return }
+        var row = 0
+        let mutated = stressChatEntries.map { entry -> NativeChatEntry in
+            guard entry.kind == .chat, let chat = entry.chat else { return entry }
+            let updated = ConversationTurbulenceFixture.mutate(
+                chat,
+                index: row,
+                tick: conversationTurbulenceTick
+            )
+            if updated != chat { row += 1 }
+            guard updated != chat else { return entry }
+            return NativeChatEntry(
+                id: entry.id,
+                kind: entry.kind,
+                signature: entry.signature,
+                chat: updated
+            )
+        }
+        let next = rotateTurbulenceEntries(
+            mutated,
+            tick: conversationTurbulenceTick
+        )
+        guard next != stressChatEntries else { return }
+        stressChatEntries = next
+        let snapshot = chatSnapshot()
+        cachedSnapshot = snapshot
+        cachedChatEntries = nativeChatEntries(snapshot)
+        cachedChatEntriesRevision &+= 1
+    }
+
+    private func rotateTurbulenceEntries(
+        _ entries: [NativeChatEntry],
+        tick: Int
+    ) -> [NativeChatEntry] {
+        let indices = Array(
+            entries.indices
+                .filter { entries[$0].chat?.pinned != true }
+                .prefix(12)
+        )
+        guard indices.count > 1 else { return entries }
+        let values = indices.map { entries[$0] }
+        let shift = max(0, tick) % indices.count
+        var result = entries
+        for (offset, target) in indices.enumerated() {
+            result[target] = values[(offset + shift) % values.count]
+        }
+        return result
+    }
+
     private func refreshCachedChatEntries(_ snapshot: ChatFilterSnapshot) {
         let next = nativeChatEntries(snapshot)
         guard next != cachedChatEntries else { return }
@@ -4288,6 +4341,9 @@ struct ChatsView: View {
             .onChange(of: floorUp) { v in
                 withAnimation(.easeOut(duration: 0.2)) { app.floorFull = v }
             }
+            .onChange(of: conversationTurbulenceTick) { _ in
+                advanceConversationTurbulence()
+            }
 
             .navigationDestination(for: Chat.self) { chat in
                 chatDest(chat) {
@@ -4442,6 +4498,16 @@ struct ChatsView: View {
         }
         .task {
             await refreshPayOfficialPreview()
+        }
+        .task {
+            guard ConversationTurbulenceFixture.isActive else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(
+                    nanoseconds: ConversationTurbulenceFixture.cadenceNanoseconds
+                )
+                guard !Task.isCancelled else { break }
+                conversationTurbulenceTick &+= 1
+            }
         }
         .task(id: app.me?.id ?? "") {
             officialAccounts.activateAccountScope(
