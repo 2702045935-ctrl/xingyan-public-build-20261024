@@ -51,24 +51,38 @@ require(
     and "MomentNotice.visible(" in DISCOVER
     and "MomentNotice.visible(" in NOTICES
     and "MomentNotice.visible(app.momentNotices, clearedAt: clearedAt)" in NOTICES,
-    "the eyes, peek and complete list must derive from one account-scoped "
+    "the bell, peek and complete list must derive from one account-scoped "
     "notice snapshot instead of storing separate counts and rows",
 )
 require(
-    "active && !reduceMotion && surfaceMotionActive" in DISCOVER
-    and "MomentNoticeEyes(" in DISCOVER
+    "private struct MomentNoticeEyes: View" in DISCOVER
+    and "MomentNoticeBell" not in DISCOVER
+    and "private var momentNoticeState: MomentNoticePresentationState" in DISCOVER
+    and "momentNoticePresentationState(\n            app,\n            clearedAt: momentNoticesClearedAt\n        )"
+    in DISCOVER
+    and "enum MomentNoticePresentationState: Equatable" in NOTICES
+    and "static func resolve(" in NOTICES
+    and "items.isEmpty, serverUnread > 0" in NOTICES
+    and "let motion = eyeMotion(" in DISCOVER
+    and "let time = date.timeIntervalSinceReferenceDate" in DISCOVER
+    and "if active {" in DISCOVER
     and "private var momentNoticeAlertActive: Bool" in DISCOVER
-    and DISCOVER.count("app.momentNoticeUnread > 0") == 1
-    and "eyeActive: momentNoticeAlertActive" in DISCOVER
-    and "MomentNoticeEyes(\n                    active: eyeActive" in DISCOVER
+    and "momentNoticeState.isUnread" in DISCOVER
+    and "MomentNoticeEyes(\n                    state: state" in DISCOVER
+    and "MomentNoticeEyes(\n                        state: momentNoticeState" in DISCOVER
+    and "showsBadge: false" in DISCOVER
+    and "blinkLoop" not in DISCOVER
+    and "glanceLoop" not in DISCOVER
+    and "private var momentNoticeLocallySeenIds" in APP
+    and "normalizedMomentNotices(" in APP
+    and "momentNoticeLocallySeenIds.formUnion(" in APP
     and DISCOVER.count("acknowledgeMomentNotices(app)") >= 2
     and "func acknowledgeMomentNotices(_ app: AppState)" in NOTICES
     and NOTICES.count("app.clearMomentNoticeUnread()") >= 2
     and NOTICES.count("await API.shared.markMomentNoticesSeen()") >= 2,
-    "the Life Circle eye must stop blinking and cool down as soon as the "
-    "authoritative unread count is cleared; the main eye, peek eye, glow and "
-    "red dot must derive from one momentNoticeAlertActive source, and clearing "
-    "or opening notices must synchronize the list and server seen state",
+    "the rebuilt Life Circle eyes must derive active, closed/open and badge "
+    "state from one visible notice state with one shared time phase, and "
+    "clearing or opening notices must synchronize list and server seen state",
 )
 require(
     'else if ev.type == "moment-notice",\n'

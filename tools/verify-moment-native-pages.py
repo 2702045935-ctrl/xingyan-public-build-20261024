@@ -58,6 +58,34 @@ require(
     "moment comments must render only the visible viewport with LazyVStack "
     "instead of synchronously premeasuring every comment row on main thread",
 )
+context_block = COMMENTS[
+    COMMENTS.index("private var commentContextStrip"):
+    COMMENTS.index("private var frostedBackground", COMMENTS.index("private var commentContextStrip"))
+]
+row_block = COMMENTS[
+    COMMENTS.index("private func commentRow"):
+    COMMENTS.index("private func commentLikeAction", COMMENTS.index("private func commentRow"))
+]
+composer_block = COMMENTS[
+    COMMENTS.index("private var composer"):
+    COMMENTS.index("private func send()", COMMENTS.index("private var composer"))
+]
+require(
+    "HStack(alignment: .center, spacing: 10)" in context_block
+    and "lineLimit(1)" in context_block
+    and "commentLikeAction(item)" in row_block
+    and "HStack(spacing: 10) {" in row_block
+    and ".onTapGesture { beginReply(item) }" not in row_block
+    and "in Capsule(style: .continuous)" not in row_block
+    and 'TextField(Tr("说点什么…"), text: $text)' in composer_block
+    and "Capsule(style: .continuous).fill(" in composer_block
+    and "GlassBackground(" not in composer_block[
+        composer_block.index("TextField(Tr(\"说点什么…\")"):
+        composer_block.index("Button(action: send)")
+    ],
+    "the comments drawer must stay quiet and shallow: one compact context "
+    "row, one inline metadata/action line and one input capsule",
+)
 require(
     "NativeStaticList(" in LIKES
     and "MomentLikeNativeItem" in LIKES

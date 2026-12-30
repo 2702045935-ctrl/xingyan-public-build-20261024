@@ -1,5 +1,52 @@
 import SwiftUI
 
+enum MomentNoticePresentationState: Equatable {
+    case empty
+    case seen(count: Int)
+    case unread(count: Int)
+
+    var isUnread: Bool {
+        if case .unread = self { return true }
+        return false
+    }
+
+    var unreadCount: Int {
+        if case .unread(let count) = self { return count }
+        return 0
+    }
+
+    static func resolve(
+        items: [MomentNotice],
+        clearedAt: Double,
+        serverUnread: Int
+    ) -> MomentNoticePresentationState {
+        let visible = MomentNotice.visible(items, clearedAt: clearedAt)
+        let unreadRows = visible.filter { $0.state == "unread" }.count
+        if unreadRows > 0 {
+            return .unread(
+                count: max(unreadRows, max(0, serverUnread))
+            )
+        }
+        if items.isEmpty, serverUnread > 0 {
+            return .unread(count: serverUnread)
+        }
+        if visible.isEmpty { return .empty }
+        return .seen(count: visible.count)
+    }
+}
+
+@MainActor
+func momentNoticePresentationState(
+    _ app: AppState,
+    clearedAt: Double
+) -> MomentNoticePresentationState {
+    MomentNoticePresentationState.resolve(
+        items: app.momentNotices,
+        clearedAt: clearedAt,
+        serverUnread: app.momentNoticeUnread
+    )
+}
+
 @MainActor
 func acknowledgeMomentNotices(_ app: AppState) {
     app.clearMomentNoticeUnread()

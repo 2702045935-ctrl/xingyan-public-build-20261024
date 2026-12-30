@@ -337,7 +337,9 @@ final class AppState: ObservableObject {
     @Published private(set) var momentNotices: [MomentNotice] = []
     private var momentNoticeRevision: UInt64 = 0
     private var momentNoticeSnapshotProtectedUntil = Date.distantPast
+    private var momentNoticeLocallySeenIds: Set<String> = []
     private static let momentNoticeSnapshotLimit = 120
+    private static let momentNoticeLocallySeenLimit = 600
 
     @Published var quickChips: [QuickChip] = QuickChip.defaults
 
@@ -742,6 +744,7 @@ final class AppState: ObservableObject {
         momentNotices = []
         momentNoticeRevision &+= 1
         momentNoticeSnapshotProtectedUntil = .distantPast
+        momentNoticeLocallySeenIds.removeAll()
         friendRequests = 0
         localOutgoingFriendRequests = []
         openChat = nil
@@ -4295,10 +4298,11 @@ final class AppState: ObservableObject {
     ) {
         momentNoticeRevision &+= 1
         if let snapshot {
-            momentNotices = Array(
+            momentNotices = normalizedMomentNotices(Array(
                 snapshot.prefix(Self.momentNoticeSnapshotLimit)
-            )
+            ))
         } else if let notice {
+            let notice = normalizedMomentNotice(notice)
             if let index = momentNotices.firstIndex(where: {
                 $0.id == notice.id
             }) {
@@ -4338,6 +4342,17 @@ final class AppState: ObservableObject {
     func clearMomentNoticeUnread() {
         momentNoticeRevision &+= 1
         momentNoticeUnread = 0
+        momentNoticeLocallySeenIds.formUnion(
+            momentNotices.map(\.id)
+        )
+        if momentNoticeLocallySeenIds.count
+            > Self.momentNoticeLocallySeenLimit {
+            momentNoticeLocallySeenIds = Set(
+                momentNotices
+                    .prefix(Self.momentNoticeSnapshotLimit)
+                    .map(\.id)
+            )
+        }
         momentNotices = momentNotices.map { notice in
             guard notice.state == "unread" else { return notice }
             var next = notice
@@ -4358,11 +4373,29 @@ final class AppState: ObservableObject {
             return momentNotices
         }
         momentNoticeRevision &+= 1
-        momentNotices = Array(
+        momentNotices = normalizedMomentNotices(Array(
             snapshot.items.prefix(Self.momentNoticeSnapshotLimit)
-        )
+        ))
         setAuthoritativeMomentNoticeUnread(snapshot.unread)
         return momentNotices
+    }
+
+    private func normalizedMomentNotices(
+        _ items: [MomentNotice]
+    ) -> [MomentNotice] {
+        items.map(normalizedMomentNotice)
+    }
+
+    private func normalizedMomentNotice(
+        _ notice: MomentNotice
+    ) -> MomentNotice {
+        guard notice.state == "unread",
+              momentNoticeLocallySeenIds.contains(notice.id) else {
+            return notice
+        }
+        var next = notice
+        next.state = "seen"
+        return next
     }
 
     func loadMoments() async {

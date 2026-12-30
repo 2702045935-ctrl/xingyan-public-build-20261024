@@ -2449,113 +2449,130 @@ private struct MomentDateJumpSheet: View {
 }
 
 private struct MomentNoticeEyes: View {
-    let active: Bool
+    let state: MomentNoticePresentationState
     let tint: Color
+    var showsBadge = true
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.surfaceMotionActive) private var surfaceMotionActive
-    @State private var blink: CGFloat = 0
-    @State private var lookX: CGFloat = 0
 
-    private var shouldAnimate: Bool {
+    private var active: Bool { state.isUnread }
+
+    private var animates: Bool {
         active && !reduceMotion && surfaceMotionActive
     }
 
     var body: some View {
-        HStack(spacing: 3.8) {
-            eye
-            eye
-        }
-        .frame(width: 27, height: 20)
-        .opacity(active ? 1 : 0.76)
-        .task(id: shouldAnimate) {
-            guard shouldAnimate else {
-                withAnimation(.easeOut(duration: 0.15)) {
-                    blink = 0
-                    lookX = 0
+        ZStack(alignment: .topTrailing) {
+            TimelineView(
+                .animation(
+                    minimumInterval: 1.0 / 30.0,
+                    paused: !animates
+                )
+            ) { context in
+                let motion = eyeMotion(
+                    at: animates ? context.date : nil
+                )
+                HStack(spacing: 3.8) {
+                    eye(
+                        blink: motion.blink,
+                        lookX: motion.lookX
+                    )
+                    eye(
+                        blink: motion.blink,
+                        lookX: motion.lookX
+                    )
                 }
-                return
             }
-            async let blinking: Void = blinkLoop()
-            async let glancing: Void = glanceLoop()
-            _ = await (blinking, glancing)
+            .frame(width: 28, height: 20)
+            .opacity(active ? 1 : 0.72)
+
+            if showsBadge, state.isUnread {
+                let count = state.unreadCount
+                Text(count > 99 ? "99+" : "\(count)")
+                    .font(.system(size: count > 9 ? 8.5 : 9.5,
+                                  weight: .bold))
+                    .monospacedDigit()
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .padding(.horizontal, count > 9 ? 4 : 0)
+                    .frame(minWidth: 14, minHeight: 14)
+                    .background(
+                        Capsule().fill(tint)
+                    )
+                    .overlay {
+                        Capsule()
+                            .stroke(
+                                Color.white.opacity(0.86),
+                                lineWidth: 1.1
+                            )
+                    }
+                    .offset(x: 6, y: -3)
+            }
         }
+        .frame(width: 34, height: 34)
         .accessibilityHidden(true)
     }
 
-    private var eye: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 4.6, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            tint.opacity(active ? 0.99 : 0.82),
-                            tint.opacity(active ? 0.78 : 0.62)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
+    @ViewBuilder
+    private func eye(blink: CGFloat, lookX: CGFloat) -> some View {
+        if active {
+            ZStack {
+                RoundedRectangle(cornerRadius: 4.6, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                tint.opacity(0.99),
+                                tint.opacity(0.78)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
                     )
-                )
 
-            Ellipse()
-                .fill(Color.black.opacity(active ? 0.32 : 0.20))
-                .frame(width: 2.8, height: 3.3)
-                .offset(x: lookX * 1.35, y: 1.15)
-                .opacity(blink > 0.7 ? 0 : 1)
+                Ellipse()
+                    .fill(Color.black.opacity(0.34))
+                    .frame(width: 2.8, height: 3.4)
+                    .offset(x: lookX * 1.4, y: 1.1)
 
-            Circle()
-                .fill(Color.white.opacity(active ? 0.96 : 0.78))
-                .frame(width: 1.8, height: 1.8)
-                .offset(
-                    x: lookX * 1.35 - (lookX >= 0 ? 0.66 : -0.66),
-                    y: 0.15
-                )
-                .opacity(blink > 0.7 ? 0 : 1)
-        }
-        .frame(width: 9.2, height: 12.2)
-        .overlay {
-            RoundedRectangle(cornerRadius: 4.6, style: .continuous)
-                .strokeBorder(
-                    Color.white.opacity(active ? 0.18 : 0.08),
-                    lineWidth: 0.55
-                )
-        }
-        .scaleEffect(y: max(0.14, 1 - blink * 0.92))
-        .shadow(
-            color: active ? tint.opacity(0.26) : .clear,
-            radius: active ? 2.4 : 0,
-            y: 0.6
-        )
-    }
-
-    private func blinkLoop() async {
-        while !Task.isCancelled {
-            try? await Task.sleep(
-                nanoseconds: UInt64(
-                    Double.random(in: 2.4...4.6) * 1_000_000_000
-                )
-            )
-            guard !Task.isCancelled else { return }
-            withAnimation(.easeInOut(duration: 0.08)) { blink = 1 }
-            try? await Task.sleep(nanoseconds: 92_000_000)
-            guard !Task.isCancelled else { return }
-            withAnimation(.easeInOut(duration: 0.12)) { blink = 0 }
-        }
-    }
-
-    private func glanceLoop() async {
-        while !Task.isCancelled {
-            try? await Task.sleep(
-                nanoseconds: UInt64(
-                    Double.random(in: 1.4...2.8) * 1_000_000_000
-                )
-            )
-            guard !Task.isCancelled else { return }
-            let next: CGFloat = [CGFloat(-1), 1].randomElement() ?? 1
-            withAnimation(.easeInOut(duration: 0.44)) {
-                lookX = next
+                Circle()
+                    .fill(Color.white.opacity(0.96))
+                    .frame(width: 1.8, height: 1.8)
+                    .offset(
+                        x: lookX * 1.4 - (lookX >= 0 ? 0.68 : -0.68),
+                        y: 0.08
+                    )
             }
+            .frame(width: 9.2, height: 12.2)
+            .overlay {
+                RoundedRectangle(cornerRadius: 4.6, style: .continuous)
+                    .strokeBorder(
+                        Color.white.opacity(0.20),
+                        lineWidth: 0.55
+                    )
+            }
+            .scaleEffect(y: max(0.16, 1 - blink * 0.90))
+        } else {
+            Capsule(style: .continuous)
+                .fill(tint.opacity(0.78))
+                .frame(width: 8.6, height: 2.2)
+                .frame(width: 9.2, height: 12.2)
         }
+    }
+
+    private func eyeMotion(
+        at date: Date?
+    ) -> (blink: CGFloat, lookX: CGFloat) {
+        guard let date else { return (0, 0) }
+        let time = date.timeIntervalSinceReferenceDate
+        let blinkCycle = time.truncatingRemainder(dividingBy: 4.6)
+        let blink = blinkCycle < 0.18
+            ? CGFloat(sin(Double.pi * blinkCycle / 0.18))
+            : 0
+        let lookX = CGFloat(
+            sin(time * 2 * Double.pi / 3.2) * 0.82
+        )
+        return (min(1, max(0, blink)), lookX)
     }
 }
 
@@ -2564,9 +2581,11 @@ private struct MomentNoticePeekCard: View {
     let loading: Bool
     let dark: Bool
     let accent: Color
-    let eyeActive: Bool
+    let state: MomentNoticePresentationState
     let onOpen: (MomentNotice) -> Void
     let onSeeAll: () -> Void
+
+    private var eyeActive: Bool { state.isUnread }
 
     private var surface: Color {
         dark ? Color(hex: 0x1B1B1D).opacity(0.76)
@@ -2587,17 +2606,21 @@ private struct MomentNoticePeekCard: View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
                 MomentNoticeEyes(
-                    active: eyeActive,
-                    tint: eyeActive ? accent : C.subLabel
+                    state: state,
+                    tint: eyeActive ? accent : C.subLabel,
+                    showsBadge: false
                 )
-                .scaleEffect(0.78)
-                .frame(width: 24, height: 20)
+                .frame(width: 30, height: 30)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(Tr("最近互动"))
                         .font(pfStyled(size: 16.5, weight: .semibold))
                         .foregroundStyle(C.label)
-                    Text(Tr("先看最近一条赞和评论"))
+                    Text(
+                        state.isUnread
+                            ? "\(state.unreadCount) \(Tr("条未读"))"
+                            : Tr("先看最近一条赞和评论")
+                    )
                         .font(pfStyled(size: 11.5, weight: .regular))
                         .foregroundStyle(C.subLabel.opacity(0.84))
                 }
@@ -3898,7 +3921,7 @@ struct MomentsView: View {
                         loading: momentNoticePeekLoading,
                         dark: momentsIsDark,
                         accent: momentsNoticeAccent,
-                        eyeActive: momentNoticeAlertActive,
+                        state: momentNoticeState,
                         onOpen: { notice in
                             openMomentNoticeFromPeek(notice)
                         },
@@ -5859,77 +5882,23 @@ struct MomentsView: View {
 
                 Spacer(minLength: 0)
 
-                ZStack(alignment: .topTrailing) {
-                    Button { toggleMomentNoticePeek() } label: {
-                        ZStack {
-                            if momentNoticeAlertActive {
-                                Circle()
-                                    .fill(momentsNoticeAccent.opacity(
-                                        solid ? 0.09 : 0.16
-                                    ))
-                                    .frame(width: 32, height: 32)
-                                    .overlay {
-                                        Circle()
-                                            .strokeBorder(
-                                                momentsNoticeAccent.opacity(
-                                                    solid ? 0.16 : 0.22
-                                                ),
-                                                lineWidth: 0.6
-                                            )
-                                    }
-                            }
-                            MomentNoticeEyes(
-                                active: momentNoticeAlertActive,
-                                tint: momentNoticeAlertActive
-                                    ? momentsNoticeAccent
-                                    : (solid ? C.label : .white)
-                            )
-                        }
-                            .frame(width: 40, height: 44)
-                            .shadow(
-                                color: momentNoticeAlertActive
-                                    ? momentsNoticeAccent.opacity(0.28)
-                                    : (solid
-                                        ? .clear
-                                        : Color.black.opacity(0.55)),
-                                radius: momentNoticeAlertActive ? 3 : 2,
-                                x: 0,
-                                y: 1
-                            )
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Tr("生活圈互动"))
-                    if momentNoticeAlertActive {
-                        ZStack {
-                            Circle()
-                                .fill(momentsNoticeAccent.opacity(0.18))
-                                .frame(width: 14, height: 14)
-                            Circle()
-                                .fill(
-                                    LinearGradient(
-                                        colors: [
-                                            Color(hex: 0xE0D4FF),
-                                            momentsNoticeAccent,
-                                            Color(hex: 0x6B4DBD)
-                                        ],
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    )
-                                )
-                                .frame(width: 8, height: 8)
-                                .overlay {
-                                    Circle()
-                                        .stroke(Color.white.opacity(0.82),
-                                                lineWidth: 1)
-                                }
-                        }
-                        .shadow(color: momentsNoticeAccent.opacity(0.34),
-                                radius: 4, y: 1)
-                            .offset(x: -7, y: 9)
-                            .allowsHitTesting(false)
-                    }
+                Button { toggleMomentNoticePeek() } label: {
+                    MomentNoticeEyes(
+                        state: momentNoticeState,
+                        tint: momentNoticeAlertActive
+                            ? momentsNoticeAccent
+                            : (solid ? C.label : .white)
+                    )
+                    .frame(width: 40, height: 44)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Tr("生活圈互动"))
+                .accessibilityValue(
+                    momentNoticeAlertActive
+                        ? "\(momentNoticeState.unreadCount) \(Tr("条未读"))"
+                        : ""
+                )
                 .animation(
                     .easeOut(duration: 0.18),
                     value: momentNoticeAlertActive
@@ -6559,8 +6528,15 @@ struct MomentsView: View {
         Color.dyn(0x7050C7, 0xB99CFF)
     }
 
+    private var momentNoticeState: MomentNoticePresentationState {
+        momentNoticePresentationState(
+            app,
+            clearedAt: momentNoticesClearedAt
+        )
+    }
+
     private var momentNoticeAlertActive: Bool {
-        app.momentNoticeUnread > 0
+        momentNoticeState.isUnread
     }
 
     private func closeMomentReader() {

@@ -213,45 +213,34 @@ struct MomentCommentsSheet: View {
     }
 
     private var commentEmptyState: some View {
-        VStack(spacing: 8) {
-            Image(systemName: "bubble.left")
-                .font(.title2)
-                .foregroundStyle(secondaryInk)
+        VStack(spacing: 5) {
             Text(Tr("还没有评论"))
-                .font(pfStyled(size: 17, weight: .semibold))
+                .font(pfStyled(size: 16.5, weight: .semibold))
                 .foregroundStyle(primaryInk)
             Text(Tr("说点什么，成为第一个评论的人"))
                 .font(pfStyled(size: 13))
                 .foregroundStyle(secondaryInk)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 54)
+        .padding(.vertical, 46)
         .background(sheetSurface)
     }
 
     private var commentSheetHeader: some View {
-        VStack(spacing: 2) {
+        VStack(spacing: 0) {
             Capsule()
                 .fill(secondaryInk.opacity(islandStyle ? 0.42 : 0.28))
-                .frame(width: 34, height: 4)
+                .frame(width: 36, height: 4)
                 .padding(.top, 8)
+                .padding(.bottom, 3)
 
-            HStack {
-                HStack(spacing: 5) {
-                    if islandStyle {
-                        Image(systemName: "water.waves")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(
-                                NearbyIslandPalette.gold(islandDark)
-                            )
-                    }
-                    Text(Tr("评论"))
-                        .font(pf(18, .semibold))
-                        .foregroundColor(primaryInk)
-                    Text("\(comments.count)")
-                        .font(pf(12, .medium))
-                        .foregroundColor(secondaryInk)
-                }
+            HStack(spacing: 8) {
+                Text(Tr("评论"))
+                    .font(pf(18, .semibold))
+                    .foregroundColor(primaryInk)
+                Text("\(comments.count)")
+                    .font(pf(12, .medium))
+                    .foregroundColor(secondaryInk)
                 Spacer(minLength: 8)
                 Button { dismiss() } label: {
                     Image(systemName: "xmark")
@@ -263,7 +252,9 @@ struct MomentCommentsSheet: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(Tr("关闭"))
             }
-            .padding(.horizontal, 8)
+            .padding(.leading, 16)
+            .padding(.trailing, 8)
+            .padding(.bottom, 8)
         }
         .background(sheetSurface)
         .overlay(alignment: .bottom) {
@@ -277,7 +268,7 @@ struct MomentCommentsSheet: View {
     }
 
     private var commentContextStrip: some View {
-        HStack(alignment: .top, spacing: 10) {
+        HStack(alignment: .center, spacing: 10) {
             Group {
                 if let first = images.first {
                     RemoteImage(path: first, icon: "photo", maxSide: 360)
@@ -289,31 +280,40 @@ struct MomentCommentsSheet: View {
                         : C.searchBg
                 }
             }
-            .frame(width: 48, height: 48)
-            .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .frame(width: 42, height: 42)
+            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
 
-            VStack(alignment: .leading, spacing: 3) {
-                Text(live.author?.name ?? "")
-                    .nicknameStyle(.sender)
-                    .foregroundColor(secondaryInk.opacity(0.88))
-                    .lineLimit(1)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text(live.author?.name ?? "")
+                        .nicknameStyle(.sender)
+                        .foregroundColor(primaryInk)
+                        .lineLimit(1)
+                    Text(TimeFmt.ago(live.createdAt))
+                        .font(pf(10.5))
+                        .foregroundColor(secondaryInk)
+                        .lineLimit(1)
+                }
                 Text(live.content?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
                      ? (live.content ?? "")
                      : Tr("分享了动态"))
-                    .font(pf(13.5))
+                    .font(pf(13))
                     .foregroundColor(primaryInk)
-                    .lineLimit(2)
-                Text(TimeFmt.ago(live.createdAt))
-                    .font(pf(10.5))
-                    .foregroundColor(secondaryInk)
+                    .lineLimit(1)
             }
-            Spacer(minLength: 0)
+
+            Spacer(minLength: 8)
+
             Button(action: toggleLike) {
-                VStack(spacing: 2) {
-                    Image(systemName: live.likedByMe == true ? "heart.fill" : "heart")
-                        .font(.system(size: 18, weight: .medium))
+                HStack(spacing: 4) {
+                    ZStack {
+                        Image(systemName: live.likedByMe == true ? "heart.fill" : "heart")
+                            .font(.system(size: 16, weight: .medium))
+                        if heartBurst { HeartBurst(intensity: 0.92) }
+                    }
                     if likes.count > 0 {
-                        Text("\(likes.count)").font(pf(10.5))
+                        Text("\(likes.count)")
+                            .font(pf(10.5, .medium))
                     }
                 }
                 .foregroundColor(
@@ -321,13 +321,14 @@ struct MomentCommentsSheet: View {
                         ? Color(hex: 0xFA5151)
                         : secondaryInk
                 )
-                .frame(width: 38, height: 38)
+                .frame(minWidth: 36, minHeight: 36)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .disabled(likeBusy)
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 11)
+        .padding(.vertical, 9)
         .background(sheetSurface)
         .overlay(alignment: .bottom) {
             if islandStyle {
@@ -589,30 +590,35 @@ struct MomentCommentsSheet: View {
         let key = commentKey(item, index)
         let canDelete = item.userId == app.me?.id
         let isAuthor = !(item.userId ?? "").isEmpty && item.userId == live.author?.id
-        return HStack(alignment: .top, spacing: 11) {
+        return HStack(alignment: .top, spacing: 10) {
             commentAvatar(item)
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 5) {
                     Text(item.nickname ?? "")
                         .nicknameStyle(.participant)
-                        .foregroundColor(secondaryInk)
+                        .foregroundColor(primaryInk)
                         .lineLimit(1)
                     if isAuthor {
                         Text(Tr("作者"))
-                            .font(pf(9.5, .semibold))
+                            .font(pf(10, .semibold))
                             .foregroundColor(accentInk)
-                            .padding(.horizontal, 6)
-                            .frame(height: 18)
-                            .background(accentInk.opacity(0.11),
-                                        in: Capsule(style: .continuous))
+                    }
+                    if let target = item.replyToName, !target.isEmpty {
+                        Text(Tr("回复"))
+                            .font(pf(11.5))
+                            .foregroundColor(secondaryInk)
+                        Text("@" + target)
+                            .nicknameStyle(.participant)
+                            .foregroundColor(secondaryInk)
+                            .lineLimit(1)
                     }
                     Spacer(minLength: 0)
                 }
 
                 Text(item.content ?? "")
-                    .font(systemTextFont(15.5, .regular, relativeTo: .body))
+                    .font(systemTextFont(15.2, .regular, relativeTo: .body))
                     .foregroundColor(primaryInk)
-                    .lineSpacing(4)
+                    .lineSpacing(3.5)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
 
@@ -621,29 +627,22 @@ struct MomentCommentsSheet: View {
                         .font(pf(10.5))
                         .foregroundColor(secondaryInk.opacity(0.82))
 
-                    if let target = item.replyToName, !target.isEmpty {
-                        Text(Tr("回复") + " @" + target)
-                            .font(pf(10.5, .medium))
-                            .foregroundColor(secondaryInk.opacity(0.82))
-                            .lineLimit(1)
-                    }
-
                     Button {
                         beginReply(item)
                     } label: {
                         Text(Tr("回复"))
-                            .font(pf(11, .semibold))
+                            .font(pf(11.5, .medium))
                             .foregroundColor(secondaryInk)
                     }
                     .buttonStyle(.plain)
 
                     Spacer(minLength: 0)
+                    commentLikeAction(item)
                 }
             }
-            commentLikeAction(item)
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 12)
+        .padding(.vertical, 11)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(sheetSurface)
         .overlay(alignment: .bottom) {
@@ -651,12 +650,11 @@ struct MomentCommentsSheet: View {
                 Rectangle()
                     .fill(dividerInk.opacity(0.42))
                     .frame(height: 0.5)
-                    .padding(.leading, 59)
+                    .padding(.leading, 58)
                     .padding(.trailing, 14)
             }
         }
         .contentShape(Rectangle())
-        .onTapGesture { beginReply(item) }
         .simultaneousGesture(
             LongPressGesture(minimumDuration: 0.45).onEnded { _ in
                 if canDelete, let id = item.id {
@@ -673,7 +671,7 @@ struct MomentCommentsSheet: View {
         return Button {
             toggleCommentLike(item)
         } label: {
-            VStack(spacing: 3) {
+            HStack(spacing: 4) {
                 ZStack {
                     if commentHeartBurst == id, !id.isEmpty {
                         HeartBurst(intensity: 0.92)
@@ -686,7 +684,6 @@ struct MomentCommentsSheet: View {
                                 : secondaryInk
                         )
                 }
-                .frame(width: 28, height: 24)
 
                 if count > 0 {
                     Text("\(count)")
@@ -694,7 +691,7 @@ struct MomentCommentsSheet: View {
                         .foregroundColor(secondaryInk)
                 }
             }
-            .frame(width: 36)
+            .frame(minWidth: 36, minHeight: 28)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -762,41 +759,52 @@ struct MomentCommentsSheet: View {
         VStack(spacing: 0) {
             if !replyToName.isEmpty {
                 HStack(spacing: 6) {
+                    Image(systemName: "arrowshape.turn.up.left.fill")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundColor(accentInk)
                     Text(Tr("回复") + " @" + replyToName)
-                        .font(pf(11.5))
+                        .font(pf(12, .medium))
                         .foregroundColor(secondaryInk)
+                        .lineLimit(1)
                     Spacer(minLength: 0)
                     Button {
                         replyToId = ""
                         replyToName = ""
                     } label: {
-                        Text(Tr("取消回复"))
-                            .font(pf(11.5))
-                            .foregroundColor(accentInk)
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundColor(secondaryInk.opacity(0.75))
+                            .frame(width: 30, height: 30)
+                            .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(Tr("取消回复"))
                 }
                 .padding(.horizontal, 16)
-                .padding(.top, 7)
+                .padding(.top, 5)
             }
             HStack(spacing: 8) {
-                TextField(Tr("发条评论，说说你的感受"), text: $text)
-                    .font(pf(14.5))
+                TextField(Tr("说点什么…"), text: $text)
+                    .font(pf(15))
                     .foregroundColor(primaryInk)
                     .focused($commentFocused)
                     .padding(.horizontal, 14)
-                    .frame(height: 44)
+                    .frame(height: 42)
                     .background {
-                        GlassBackground(
-                            shape: Capsule(style: .continuous),
-                            opacity: 0.88,
-                            edgeAlpha: 0.18,
-                            seed: 0.13,
-                            native: true,
-                            tint: islandStyle
-                                ? NearbyIslandPalette.commentGlass(islandDark)
-                                : nil
+                        Capsule(style: .continuous).fill(
+                            islandStyle
+                                ? NearbyIslandPalette.socialSurface(islandDark)
+                                : C.fieldBg
                         )
+                    }
+                    .overlay {
+                        Capsule(style: .continuous)
+                            .strokeBorder(
+                                islandStyle
+                                    ? dividerInk.opacity(0.55)
+                                    : C.hairline.opacity(0.55),
+                                lineWidth: 0.5
+                            )
                     }
                     .submitLabel(.send)
                     .onSubmit { send() }
@@ -815,8 +823,8 @@ struct MomentCommentsSheet: View {
                 .accessibilityLabel(Tr("发送"))
             }
             .padding(.horizontal, 12)
-            .padding(.top, 8)
-            .padding(.bottom, max(9, L.safeBottom))
+            .padding(.top, 6)
+            .padding(.bottom, max(8, L.safeBottom))
         }
         .background {
             GlassBackground(
