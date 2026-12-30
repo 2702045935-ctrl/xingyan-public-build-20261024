@@ -29647,7 +29647,10 @@ async function handleApi(req, res, pathname, query) {
       });
     }
     /* 陌生人的朋友圈不给看：只能看自己或好友的 */
-    if (onlyUser && onlyUser !== user.id && !friendSetCached(user.id).has(onlyUser)) {
+    const strangerViewing = Boolean(
+      onlyUser && onlyUser !== user.id && !friendSetCached(user.id).has(onlyUser)
+    );
+    if (strangerViewing) {
       /* 隐私：对方开了「允许陌生人查看朋友圈」就给看（但只给看最近 10 条） */
       const other = findUser(onlyUser);
       if (!other || !userPrivacy(other).strangerMoments) return fail(res, 403, '只能看好友的朋友圈');
@@ -29767,6 +29770,7 @@ async function handleApi(req, res, pathname, query) {
         return idA === idB ? 0 : (idA < idB ? 1 : -1);
       });
     }
+    if (strangerViewing) list = list.slice(0, 10);
     const feedProfileSortMs = Date.now() - feedProfileStartedAt;
     const timelineDates = list
       .map((m) => String(m.createdAt || ''))

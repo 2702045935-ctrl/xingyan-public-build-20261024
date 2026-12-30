@@ -5929,35 +5929,58 @@ private struct StarredPayload: Decodable {
         }
     }
 
-    func privacy() async -> PrivacySettings {
-        struct Payload: Decodable {
-            var privacy: Raw?; var notify: Raw?
-            struct Raw: Decodable {
-                var needVerify: Bool?; var strangerMoments: Bool?
-                var addByWx: Bool?; var addByPhone: Bool?; var addByGroup: Bool?; var addByQR: Bool?
-
-                var momentsRange: String?
-            }
+    private struct PrivacyEnvelope: Decodable {
+        var privacy: Raw?
+        struct Raw: Decodable {
+            var needVerify: Bool?
+            var strangerMoments: Bool?
+            var addByWx: Bool?
+            var addByPhone: Bool?
+            var addByGroup: Bool?
+            var addByQR: Bool?
+            var momentsRange: String?
         }
-        guard let p: Payload = try? await get("/api/me/privacy", as: Payload.self), let r = p.privacy
-        else { return PrivacySettings() }
-        var s = PrivacySettings()
-        s.needVerify = r.needVerify ?? true
-        s.strangerMoments = r.strangerMoments ?? false
-        s.addByWx = r.addByWx ?? true
-        s.addByPhone = r.addByPhone ?? true
-        s.addByGroup = r.addByGroup ?? true
-        s.addByQR = r.addByQR ?? true
-        s.momentsRange = (r.momentsRange == "3d" || r.momentsRange == "6m") ? r.momentsRange! : "all"
-        return s
     }
 
-    func setPrivacy(_ key: String, _ value: Bool) async {
-        _ = try? await request("PATCH", "/api/me/privacy", body: [key: value])
+    private func resolvedPrivacy(
+        _ raw: PrivacyEnvelope.Raw
+    ) -> PrivacySettings {
+        var settings = PrivacySettings()
+        settings.needVerify = raw.needVerify ?? true
+        settings.strangerMoments = raw.strangerMoments ?? false
+        settings.addByWx = raw.addByWx ?? true
+        settings.addByPhone = raw.addByPhone ?? true
+        settings.addByGroup = raw.addByGroup ?? true
+        settings.addByQR = raw.addByQR ?? true
+        settings.momentsRange = (
+            raw.momentsRange == "3d" || raw.momentsRange == "6m"
+        ) ? (raw.momentsRange ?? "all") : "all"
+        return settings
     }
 
-    func setPrivacyText(_ key: String, _ value: String) async {
-        _ = try? await request("PATCH", "/api/me/privacy", body: [key: value])
+    func privacySettings() async throws -> PrivacySettings {
+        let envelope = try await get(
+            "/api/me/privacy",
+            as: PrivacyEnvelope.self
+        )
+        guard let raw = envelope.privacy else {
+            throw APIError.message("隐私设置读取失败")
+        }
+        return resolvedPrivacy(raw)
+    }
+
+    func updatePrivacy(
+        _ fields: [String: Any]
+    ) async throws -> PrivacySettings {
+        let envelope = try await patch(
+            "/api/me/privacy",
+            fields,
+            as: PrivacyEnvelope.self
+        )
+        guard let raw = envelope.privacy else {
+            throw APIError.message("隐私设置未保存")
+        }
+        return resolvedPrivacy(raw)
     }
 
     func notifySettings() async -> NotifySettings {

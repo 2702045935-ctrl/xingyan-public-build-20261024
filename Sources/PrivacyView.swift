@@ -2,16 +2,81 @@ import SwiftUI
 
 struct PrivacyView: View {
     @ObservedObject private var lang = LangStore.shared
-    @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
-    @State private var p = PrivacySettings()
+    @StateObject private var store = PrivacySettingsStore()
     @State private var showRange = false
 
     var body: some View {
+        Group {
+            switch store.loadState {
+            case .idle, .loading:
+                loadingState
+            case .failed(let message):
+                loadFailureState(message)
+            case .ready:
+                privacySettingsList
+            }
+        }
+        .navigationTitle(Tr("隐私"))
+        .hidesTabBar()
+        .task { await store.loadIfNeeded() }
+        .confirmationDialog(Tr("朋友圈可见范围"), isPresented: $showRange, titleVisibility: .visible) {
+            Button(Tr("最近三天")) {
+                Task { await store.setMomentsRange("3d") }
+            }
+            Button(Tr("最近半年")) {
+                Task { await store.setMomentsRange("6m") }
+            }
+            Button(Tr("全部")) {
+                Task { await store.setMomentsRange("all") }
+            }
+            Button(Tr("取消"), role: .cancel) { }
+        }
+    }
+
+    private var loadingState: some View {
+        VStack(spacing: 10) {
+            ProgressView()
+            Text(Tr("正在读取隐私设置…"))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(C.pageBg.ignoresSafeArea())
+    }
+
+    private func loadFailureState(_ message: String) -> some View {
+        VStack(spacing: 12) {
+            Image(systemName: "exclamationmark.arrow.triangle.2.circlepath")
+                .font(.system(size: 30, weight: .medium))
+                .foregroundStyle(.secondary)
+            Text(message)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            Button(Tr("重试")) {
+                Task { await store.load() }
+            }
+            .buttonStyle(.borderedProminent)
+        }
+        .padding(.horizontal, 28)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(C.pageBg.ignoresSafeArea())
+    }
+
+    private var privacySettingsList: some View {
         List {
             Section {
-                row(Tr("加我为朋友时需要验证"), $p.needVerify, "needVerify")
-                row(Tr("允许陌生人查看朋友圈"), $p.strangerMoments, "strangerMoments")
+                row(
+                    Tr("加我为朋友时需要验证"),
+                    value: privacyBool("needVerify"),
+                    key: "needVerify"
+                )
+                row(
+                    Tr("允许陌生人查看朋友圈"),
+                    value: privacyBool("strangerMoments"),
+                    key: "strangerMoments"
+                )
                 Button {
                     showRange = true
                 } label: {
@@ -27,14 +92,19 @@ struct PrivacyView: View {
                     }
                     .contentShape(Rectangle())
                 }
+                .disabled(!store.controlsEnabled)
+            } footer: {
+                settingsStatusFooter
             }
 
-            Section(header: Text(Tr("添加我的方式")),
-                    footer: Text(Tr("关掉之后，别人就不能用这个方式找到你、加你好友。"))) {
-                row(Tr("账号"), $p.addByWx, "addByWx")
-                row(Tr("手机号"), $p.addByPhone, "addByPhone")
-                row(Tr("群聊"), $p.addByGroup, "addByGroup")
-                row(Tr("二维码"), $p.addByQR, "addByQR")
+            Section(
+                header: Text(Tr("添加我的方式")),
+                footer: Text(Tr("关掉之后，别人就不能用这个方式找到你、加你好友。"))
+            ) {
+                row(Tr("账号"), value: privacyBool("addByWx"), key: "addByWx")
+                row(Tr("手机号"), value: privacyBool("addByPhone"), key: "addByPhone")
+                row(Tr("群聊"), value: privacyBool("addByGroup"), key: "addByGroup")
+                row(Tr("二维码"), value: privacyBool("addByQR"), key: "addByQR")
             }
 
             Section(header: Text(Tr("朋友权限"))) {
@@ -51,38 +121,60 @@ struct PrivacyView: View {
             }
         }
         .listStyle(.insetGrouped)
-        .navigationTitle(Tr("隐私"))
-        .hidesTabBar()
-        .task { p = await API.shared.privacy() }
-        .confirmationDialog(Tr("朋友圈可见范围"), isPresented: $showRange, titleVisibility: .visible) {
-            Button(Tr("最近三天")) { setRange("3d") }
-            Button(Tr("最近半年")) { setRange("6m") }
-            Button(Tr("全部")) { setRange("all") }
-            Button(Tr("取消"), role: .cancel) { }
+        .disabled(store.isSaving)
+    }
+
+    @ViewBuilder
+    private var settingsStatusFooter: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if store.isSaving {
+                HStack(spacing: 6) {
+                    ProgressView()
+                        .controlSize(.mini)
+                    Text(Tr("正在保存…"))
+                }
+                .foregroundStyle(.secondary)
+            }
+            if let error = store.saveError {
+                Text(error)
+                    .foregroundStyle(Color(hex: 0xFF453A))
+            }
         }
     }
 
     private var rangeLabel: String {
-        switch p.momentsRange {
+        switch store.settings.momentsRange {
         case "3d": return Tr("最近三天")
         case "6m": return Tr("最近半年")
         default: return Tr("全部")
         }
     }
 
-    private func setRange(_ v: String) {
-        p.momentsRange = v
-        Task { await API.shared.setPrivacyText("momentsRange", v) }
+    private func privacyBool(_ key: String) -> Bool {
+        switch key {
+        case "needVerify": return store.settings.needVerify
+        case "strangerMoments": return store.settings.strangerMoments
+        case "addByWx": return store.settings.addByWx
+        case "addByPhone": return store.settings.addByPhone
+        case "addByGroup": return store.settings.addByGroup
+        case "addByQR": return store.settings.addByQR
+        default: return false
+        }
     }
 
-    private func row(_ title: String, _ value: Binding<Bool>, _ key: String) -> some View {
+    private func row(
+        _ title: String,
+        value: Bool,
+        key: String
+    ) -> some View {
         Toggle(title, isOn: Binding(
-            get: { value.wrappedValue },
-            set: { v in
-                value.wrappedValue = v
-                Task { await API.shared.setPrivacy(key, v) }
+            get: { privacyBool(key) },
+            set: { next in
+                guard next != value else { return }
+                Task { await store.setBool(key, value: next) }
             }
         ))
+        .disabled(!store.controlsEnabled)
     }
 }
 

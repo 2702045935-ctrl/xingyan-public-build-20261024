@@ -362,6 +362,7 @@ jobs:
           python3 tools/verify-sidebar-theme-switch.py
           python3 tools/verify-nearby-moments-algorithm.py
           node server/test/moment-nearby-ranking.test.js
+          python3 tools/verify-moment-privacy-state.py
           python3 tools/verify-account-semantic-colors.py
           python3 tools/verify-theme-immediacy.py
           python3 tools/verify-chat-theme-page.py
