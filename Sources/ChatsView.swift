@@ -13,18 +13,19 @@ func normalizedConversationLine(_ input: String, limit: Int = 96) -> String {
 
 private enum ChatListVisual {
     static var rowHeight: CGFloat { NativeChatRowMetrics.rowHeight }
-    static let rowLeading: CGFloat = 16
+    static var rowLeading: CGFloat { NativeChatRowMetrics.rowLeading }
     static let headerLeading: CGFloat = 12
-    static let trailing: CGFloat = 16
-    static let minimumTimeWidth: CGFloat = 52
-    static let avatarSize: CGFloat = 50
-    static let avatarGap: CGFloat = 12
-    static let dividerLeading: CGFloat = 78
-    static let previewFontSize: CGFloat = 15
+    static var trailing: CGFloat { NativeChatRowMetrics.rowTrailing }
+    static var minimumTimeWidth: CGFloat { NativeChatRowMetrics.timeRailWidth }
+    static var avatarSize: CGFloat { NativeChatRowMetrics.avatarSize }
+    static var avatarGap: CGFloat { NativeChatRowMetrics.avatarGap }
+    static var dividerLeading: CGFloat { NativeChatRowMetrics.dividerLeading }
+    static var previewFontSize: CGFloat { NativeChatRowMetrics.previewFontSize }
 
     static let ink = Color.dyn(0x000000, 0xF2F2F4)
     static let iconInk = Color.dyn(0x3C3C43, 0xAEAEB2)
     static let utilityIconInk = Color.dyn(0x8E8E93, 0x8E8E93)
+    static let chevronInk = Color(uiColor: .tertiaryLabel)
     static let previewInk = Color.dyn(0x8E8E93, 0x9C9CA1)
     static let conversationPreviewInk = Color.dyn(0x8E8E93, 0x9C9CA1)
     static let previewAccentInk = Color.dyn(0x007AFF, 0xFA5151)
@@ -41,8 +42,8 @@ private enum ChatListVisual {
 }
 
 /// SwiftUI conversation rows share the native row's optical grid:
-/// one 50pt avatar column, one identity column, and a 52pt right metadata
-/// rail whose first baseline is locked to the conversation title.
+/// one 45pt avatar column, one identity column, a right metadata rail and
+/// one vertically centered system disclosure chevron.
 private struct ChatListTextColumn<Title: View, Subtitle: View, Meta: View>: View {
     let title: Title
     let subtitle: Subtitle
@@ -57,19 +58,55 @@ private struct ChatListTextColumn<Title: View, Subtitle: View, Meta: View>: View
     }
 
     var body: some View {
-        VStack(alignment: .leading,
-               spacing: NativeChatRowMetrics.titlePreviewSpacing) {
-            HStack(alignment: .firstTextBaseline, spacing: 0) {
-                HStack(alignment: .center, spacing: 5) {
-                    title
+        HStack(alignment: .center, spacing: 0) {
+            VStack(alignment: .leading,
+                   spacing: NativeChatRowMetrics.titlePreviewSpacing) {
+                HStack(alignment: .firstTextBaseline, spacing: 0) {
+                    HStack(alignment: .center, spacing: 5) {
+                        title
+                    }
+                    Spacer(minLength: 8)
+                    meta
+                        .padding(
+                            .trailing,
+                            NativeChatRowMetrics.metaTrailingInset
+                        )
+                        .layoutPriority(1)
                 }
-                Spacer(minLength: 8)
-                meta
-                    .layoutPriority(1)
+                subtitle
             }
-            subtitle
+            .padding(.top, NativeChatRowMetrics.rowVerticalPadding)
+            .frame(
+                maxWidth: .infinity,
+                maxHeight: .infinity,
+                alignment: .topLeading
+            )
+
+            ChatListDisclosureChevron()
+                .padding(.leading, NativeChatRowMetrics.chevronGap)
+                .padding(
+                    .trailing,
+                    NativeChatRowMetrics.chevronTrailingInset
+                )
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(
+            maxWidth: .infinity,
+            maxHeight: .infinity,
+            alignment: .leading
+        )
+    }
+}
+
+private struct ChatListDisclosureChevron: View {
+    var body: some View {
+        Image(systemName: "chevron.forward")
+            .font(.system(size: 14, weight: .semibold))
+            .foregroundStyle(ChatListVisual.chevronInk)
+            .frame(
+                width: NativeChatRowMetrics.chevronGlyphWidth,
+                height: 14
+            )
+            .accessibilityHidden(true)
     }
 }
 
@@ -539,14 +576,14 @@ struct ChatRow: View, Equatable {
                     .regular,
                     relativeTo: .subheadline
                 ))
-                .lineLimit(1)
+                .lineLimit(NativeChatRowMetrics.previewLineCount)
                 .truncationMode(.tail)
         } meta: {
             Text(TimeFmt.listConversation(chat.listTimestamp))
                 .font(NativeChatRowMetrics.swiftFont(
                     NativeChatRowMetrics.timeFontSize,
                     weight: .regular,
-                    textStyle: .footnote
+                    textStyle: .subheadline
                 ))
                 .foregroundStyle(ChatListVisual.timeInk)
                 .lineLimit(1)
@@ -1899,7 +1936,7 @@ struct ChatsView: View {
                 .font(NativeChatRowMetrics.swiftFont(
                     NativeChatRowMetrics.timeFontSize,
                     weight: .regular,
-                    textStyle: .footnote
+                    textStyle: .subheadline
                 ))
                 .foregroundStyle(ChatListVisual.timeInk)
                 .lineLimit(1)
@@ -2752,7 +2789,7 @@ struct ChatsView: View {
                                 relativeTo: .subheadline
                             ))
                             .foregroundStyle(ChatListVisual.conversationPreviewInk)
-                            .lineLimit(1)
+                            .lineLimit(NativeChatRowMetrics.previewLineCount)
                     } meta: {
                         chatListMetaSlot {
                             Text(officialRowTime("official"))
@@ -2855,7 +2892,7 @@ struct ChatsView: View {
                             relativeTo: .subheadline
                         ))
                         .foregroundStyle(ChatListVisual.conversationPreviewInk)
-                        .lineLimit(1)
+                        .lineLimit(NativeChatRowMetrics.previewLineCount)
                 } meta: {
                     chatListMetaSlot {
                         Text(officialRowTime("digest"))
@@ -2940,16 +2977,9 @@ struct ChatsView: View {
         ].joined(separator: "|")
     }
 
-    /// 支付行跟随统一会话行高，不再单独重复缩放字号。
+    /// 支付行与其他会话共用同一套 iOS 27 光学网格。
     private var payOfficialConversationRowHeight: CGFloat {
-        max(
-            ChatListVisual.rowHeight,
-            ceil(ChatListVisual.rowHeight * max(1, fontScale))
-        )
-    }
-
-    private var fontScale: CGFloat {
-        AppFontPrefs.scale
+        ChatListVisual.rowHeight
     }
 
     private var payOfficialConversationRow: some View {
@@ -2990,8 +3020,7 @@ struct ChatsView: View {
                                radius: 14, circle: true)
                     }
 
-                    VStack(alignment: .leading,
-                           spacing: NativeChatRowMetrics.titlePreviewSpacing) {
+                    ChatListTextColumn {
                         HStack(spacing: 5) {
                             Text(payOfficialRowName)
                                 .font(systemTextFont(
@@ -3002,18 +3031,17 @@ struct ChatsView: View {
                                 .foregroundStyle(ChatListVisual.ink)
                                 .lineLimit(1)
                         }
+                    } subtitle: {
                         Text(payOfficialConversationPreview)
                             .font(systemTextFont(ChatListVisual.previewFontSize,
                                                  .regular,
                                                  relativeTo: .subheadline))
                             .foregroundStyle(ChatListVisual.conversationPreviewInk)
-                            .lineLimit(1)
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
-                    .layoutPriority(1)
-                    Spacer(minLength: 8)
-                    chatListMetaSlot {
-                        Text(payOfficialConversationTime)
+                            .lineLimit(NativeChatRowMetrics.previewLineCount)
+                    } meta: {
+                        chatListMetaSlot {
+                            Text(payOfficialConversationTime)
+                        }
                     }
                 }
                 .padding(.leading, ChatListVisual.rowLeading)
@@ -3111,7 +3139,7 @@ struct ChatsView: View {
                                                  .regular,
                                                  relativeTo: .subheadline))
                             .foregroundStyle(ChatListVisual.conversationPreviewInk)
-                            .lineLimit(1)
+                            .lineLimit(NativeChatRowMetrics.previewLineCount)
                     } meta: {
                         chatListMetaSlot {
                             Text(officialRowTime("weather"))
