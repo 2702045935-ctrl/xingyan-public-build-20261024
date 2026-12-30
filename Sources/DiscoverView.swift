@@ -2820,20 +2820,29 @@ private func stableMomentLikes(
 }
 
 enum NearbyIslandPalette {
+    static func oceanTop(_ dark: Bool) -> Color {
+        dark ? Color(hex: 0x0A2B4D) : Color(hex: 0x2B93C4)
+    }
+    static func oceanMid(_ dark: Bool) -> Color {
+        dark ? Color(hex: 0x06203F) : Color(hex: 0x176F9F)
+    }
+    static func oceanBottom(_ dark: Bool) -> Color {
+        dark ? Color(hex: 0x03142B) : Color(hex: 0x0B527E)
+    }
     static func skyTop(_ dark: Bool) -> Color {
-        dark ? Color(hex: 0x061725) : Color(hex: 0xDDF6F1)
+        dark ? Color(hex: 0x09243F) : Color(hex: 0xA9DDF5)
     }
     static func skyMid(_ dark: Bool) -> Color {
-        dark ? Color(hex: 0x0A2B3A) : Color(hex: 0xBFE9E4)
+        dark ? Color(hex: 0x0B3152) : Color(hex: 0x72C4E8)
     }
     static func horizon(_ dark: Bool) -> Color {
-        dark ? Color(hex: 0x0B4753) : Color(hex: 0x67C8C0)
+        dark ? Color(hex: 0x0D4770) : Color(hex: 0x4BAED7)
     }
     static func seaTop(_ dark: Bool) -> Color {
-        dark ? Color(hex: 0x0A3544) : Color(hex: 0x32A6B0)
+        dark ? Color(hex: 0x0A365F) : Color(hex: 0x2C94C8)
     }
     static func seaBottom(_ dark: Bool) -> Color {
-        dark ? Color(hex: 0x031B28) : Color(hex: 0x0B6579)
+        dark ? Color(hex: 0x041B36) : Color(hex: 0x0F5F93)
     }
     static func sun(_ dark: Bool) -> Color {
         dark ? Color(hex: 0xEAF6FF) : Color(hex: 0xFFF2BF)
@@ -2843,6 +2852,9 @@ enum NearbyIslandPalette {
     }
     static func islandDeep(_ dark: Bool) -> Color {
         dark ? Color(hex: 0x0A282A) : Color(hex: 0x1F5B4D)
+    }
+    static func islandHaze(_ dark: Bool) -> Color {
+        dark ? Color(hex: 0x16425F) : Color(hex: 0x527F95)
     }
     static func sand(_ dark: Bool) -> Color {
         dark ? Color(hex: 0x30433A) : Color(hex: 0xF2DFB5)
@@ -2860,43 +2872,47 @@ enum NearbyIslandPalette {
         dark ? Color(hex: 0xFF9C93) : Color(hex: 0xD66C5B)
     }
     static func bannerTop(_ dark: Bool) -> Color {
-        dark ? Color(hex: 0x0B3B48) : Color(hex: 0x0A5A69)
+        dark ? Color(hex: 0x0A345B) : Color(hex: 0x1B78A8)
     }
     static func bannerBottom(_ dark: Bool) -> Color {
-        dark ? Color(hex: 0x082D3B) : Color(hex: 0x0A4658)
+        dark ? Color(hex: 0x061F3A) : Color(hex: 0x0E5A88)
     }
     static func cardTop(_ dark: Bool) -> Color {
-        dark ? Color(hex: 0x0C3D4A) : Color(hex: 0x0A596A)
+        dark ? Color(hex: 0x0A355E) : Color(hex: 0x226F9D)
     }
     static func cardBottom(_ dark: Bool) -> Color {
-        dark ? Color(hex: 0x041D2A) : Color(hex: 0x073D50)
+        dark ? Color(hex: 0x041B36) : Color(hex: 0x0C4C77)
     }
     static func feedSurface(_ dark: Bool) -> Color {
-        dark ? Color(hex: 0x06232F) : Color(hex: 0xF2FBF8)
+        dark ? Color(hex: 0x061F3A) : Color(hex: 0x0F5A88)
     }
     static func socialSurface(_ dark: Bool) -> Color {
-        dark ? Color(hex: 0x0A3441) : Color(hex: 0xE1F3EF)
+        dark ? Color(hex: 0x0B375E) : Color(hex: 0x237FAE)
     }
     static func divider(_ dark: Bool) -> Color {
-        dark ? Color(hex: 0x1B4A55) : Color(hex: 0xB8D9D2)
+        dark ? Color(hex: 0x245B82) : Color(hex: 0x7AC6EA)
     }
     static func primaryInk(_ dark: Bool) -> Color {
-        dark ? Color(hex: 0xF2FBF8) : Color(hex: 0x0B2D34)
+        dark ? Color(hex: 0xF4FAFF) : Color(hex: 0xFFFFFF)
     }
     static func secondaryInk(_ dark: Bool) -> Color {
-        dark ? Color(hex: 0xA7CDCC) : Color(hex: 0x4F7778)
+        dark ? Color(hex: 0xACCDE4) : Color(hex: 0xD4ECFA)
     }
     static func commentTop(_ dark: Bool) -> Color {
-        dark ? Color(hex: 0x061B28) : Color(hex: 0xE4F8F3)
+        dark ? Color(hex: 0x082747) : Color(hex: 0x0E5F8F)
     }
     static func commentBottom(_ dark: Bool) -> Color {
-        dark ? Color(hex: 0x031822) : Color(hex: 0xCFEDE9)
+        dark ? Color(hex: 0x04182F) : Color(hex: 0x08456F)
     }
     static func commentGlass(_ dark: Bool) -> Color {
-        dark ? Color(hex: 0x0C3946).opacity(0.86) : Color.white.opacity(0.68)
+        dark
+            ? Color(hex: 0x0B3B61).opacity(0.86)
+            : Color(hex: 0x0F5682).opacity(0.68)
     }
     static func radiusGlass(_ dark: Bool) -> Color {
-        dark ? Color(hex: 0x0D4351).opacity(0.86) : Color(hex: 0x0B6472).opacity(0.82)
+        dark
+            ? Color(hex: 0x0C385E).opacity(0.86)
+            : Color(hex: 0x0B4E79).opacity(0.82)
     }
 }
 
@@ -2962,10 +2978,75 @@ private struct NearbyIslandScene: View {
                 with: .linearGradient(
                     Gradient(colors: [
                         NearbyIslandPalette.seaTop(dark),
+                        NearbyIslandPalette.oceanMid(dark),
                         NearbyIslandPalette.seaBottom(dark)
                     ]),
                     startPoint: CGPoint(x: w * 0.18, y: horizon),
                     endPoint: CGPoint(x: w * 0.82, y: h)
+                )
+            )
+            let hazeRect = CGRect(
+                x: 0,
+                y: max(0, horizon - h * 0.065),
+                width: w,
+                height: max(18, h * 0.13)
+            )
+            context.fill(
+                Path(hazeRect),
+                with: .linearGradient(
+                    Gradient(colors: [
+                        Color.clear,
+                        foam.opacity(dark ? 0.08 : 0.20),
+                        Color.clear
+                    ]),
+                    startPoint: CGPoint(x: w * 0.5, y: hazeRect.minY),
+                    endPoint: CGPoint(x: w * 0.5, y: hazeRect.maxY)
+                )
+            )
+
+            let cloudColor = Color.white.opacity(dark ? 0.055 : 0.22)
+            for spec in [
+                (x: w * 0.16, y: h * 0.14, rx: w * 0.16, ry: max(4, h * 0.035)),
+                (x: w * 0.38, y: h * 0.09, rx: w * 0.21, ry: max(5, h * 0.040)),
+                (x: w * 0.68, y: h * 0.17, rx: w * 0.19, ry: max(4, h * 0.032))
+            ] {
+                let rect = CGRect(
+                    x: spec.x - spec.rx,
+                    y: spec.y - spec.ry,
+                    width: spec.rx * 2,
+                    height: spec.ry * 2
+                )
+                context.fill(
+                    Path(ellipseIn: rect),
+                    with: .radialGradient(
+                        Gradient(colors: [
+                            cloudColor,
+                            cloudColor.opacity(0.55),
+                            .clear
+                        ]),
+                        center: CGPoint(x: spec.x, y: spec.y),
+                        startRadius: 0,
+                        endRadius: max(spec.rx, spec.ry)
+                    )
+                )
+            }
+
+            let reflection = CGRect(
+                x: sun.x - sunRadius * 1.05,
+                y: horizon + 1,
+                width: sunRadius * 2.1,
+                height: h * 0.34
+            )
+            context.fill(
+                Path(reflection),
+                with: .linearGradient(
+                    Gradient(colors: [
+                        sunColor.opacity(dark ? 0.28 : 0.26),
+                        sunColor.opacity(0.09),
+                        .clear
+                    ]),
+                    startPoint: CGPoint(x: sun.x, y: reflection.minY),
+                    endPoint: CGPoint(x: sun.x, y: reflection.maxY)
                 )
             )
 
@@ -2986,8 +3067,8 @@ private struct NearbyIslandScene: View {
                 farLeft,
                 with: .linearGradient(
                     Gradient(colors: [
-                        NearbyIslandPalette.island(dark),
-                        NearbyIslandPalette.islandDeep(dark)
+                        NearbyIslandPalette.islandHaze(dark),
+                        NearbyIslandPalette.island(dark)
                     ]),
                     startPoint: CGPoint(x: w * 0.18, y: horizon - h * 0.08),
                     endPoint: CGPoint(x: w * 0.2, y: horizon + 2)
@@ -3012,8 +3093,9 @@ private struct NearbyIslandScene: View {
                 farRight,
                 with: .linearGradient(
                     Gradient(colors: [
-                        NearbyIslandPalette.island(dark),
-                        NearbyIslandPalette.islandDeep(dark)
+                        NearbyIslandPalette.islandHaze(dark)
+                            .opacity(0.92),
+                        NearbyIslandPalette.islandHaze(dark)
                     ]),
                     startPoint: CGPoint(x: w * 0.78, y: horizon - h * 0.07),
                     endPoint: CGPoint(x: w * 0.78, y: horizon + 2)
@@ -3131,6 +3213,46 @@ private struct NearbyIslandScene: View {
                 hull,
                 with: .color(NearbyIslandPalette.coral(dark).opacity(0.92))
             )
+            var wake = Path()
+            wake.move(to: CGPoint(
+                x: boatX - sailHeight * 0.46,
+                y: boatY + sailHeight * 0.24
+            ))
+            wake.addCurve(
+                to: CGPoint(
+                    x: boatX - sailHeight * 1.45,
+                    y: boatY + sailHeight * 0.30
+                ),
+                control1: CGPoint(
+                    x: boatX - sailHeight * 0.82,
+                    y: boatY + sailHeight * 0.18
+                ),
+                control2: CGPoint(
+                    x: boatX - sailHeight * 1.12,
+                    y: boatY + sailHeight * 0.27
+                )
+            )
+            context.stroke(
+                wake,
+                with: .linearGradient(
+                    Gradient(colors: [
+                        foam.opacity(0.46),
+                        foam.opacity(0.02)
+                    ]),
+                    startPoint: CGPoint(
+                        x: boatX - sailHeight * 0.46,
+                        y: boatY + sailHeight * 0.24
+                    ),
+                    endPoint: CGPoint(
+                        x: boatX - sailHeight * 1.45,
+                        y: boatY + sailHeight * 0.30
+                    )
+                ),
+                style: StrokeStyle(
+                    lineWidth: max(0.8, h * 0.004),
+                    lineCap: .round
+                )
+            )
 
             var shore = Path()
             shore.move(to: CGPoint(x: w * 0.56, y: h + 2))
@@ -3171,6 +3293,14 @@ private struct NearbyIslandScene: View {
             )
             context.stroke(
                 shoreline,
+                with: .color(foam.opacity(0.16)),
+                style: StrokeStyle(
+                    lineWidth: max(2.2, h * 0.016),
+                    lineCap: .round
+                )
+            )
+            context.stroke(
+                shoreline,
                 with: .color(foam.opacity(0.44)),
                 style: StrokeStyle(lineWidth: max(0.8, h * 0.004), lineCap: .round)
             )
@@ -3190,19 +3320,29 @@ private struct NearbyIslandScene: View {
             )
             context.stroke(
                 trunk,
-                with: .color(Color(hex: dark ? 0x3C5A47 : 0x6A5135)),
+                with: .linearGradient(
+                    Gradient(colors: [
+                        Color(hex: dark ? 0x4A6A55 : 0x806342),
+                        Color(hex: dark ? 0x274739 : 0x553D26)
+                    ]),
+                    startPoint: palmBase,
+                    endPoint: crown
+                ),
                 style: StrokeStyle(
                     lineWidth: max(2.2, min(5, h * 0.014)),
                     lineCap: .round
                 )
             )
             let leafColor = Color(hex: dark ? 0x3B8A67 : 0x2F7B58)
+            let leafLight = Color(hex: dark ? 0x55A27D : 0x47956F)
             let leafOffsets: [(CGFloat, CGFloat)] = [
                 (-trunkHeight * 0.56, -trunkHeight * 0.10),
                 (trunkHeight * 0.56, -trunkHeight * 0.12),
                 (-trunkHeight * 0.38, trunkHeight * 0.10),
                 (trunkHeight * 0.42, trunkHeight * 0.08),
-                (0, -trunkHeight * 0.28)
+                (0, -trunkHeight * 0.28),
+                (-trunkHeight * 0.48, trunkHeight * 0.02),
+                (trunkHeight * 0.50, trunkHeight * 0.01)
             ]
             for offset in leafOffsets {
                 let end = CGPoint(x: crown.x + offset.0, y: crown.y + offset.1)
@@ -3215,12 +3355,23 @@ private struct NearbyIslandScene: View {
                         y: min(crown.y, end.y) - trunkHeight * 0.10
                     )
                 )
-                context.stroke(
+                leaf.addQuadCurve(
+                    to: crown,
+                    control: CGPoint(
+                        x: (crown.x + end.x) * 0.5,
+                        y: min(crown.y, end.y) - trunkHeight * 0.02
+                    )
+                )
+                leaf.closeSubpath()
+                context.fill(
                     leaf,
-                    with: .color(leafColor.opacity(0.94)),
-                    style: StrokeStyle(
-                        lineWidth: max(1.8, min(4.2, h * 0.011)),
-                        lineCap: .round
+                    with: .linearGradient(
+                        Gradient(colors: [
+                            leafLight.opacity(0.96),
+                            leafColor.opacity(0.90)
+                        ]),
+                        startPoint: crown,
+                        endPoint: end
                     )
                 )
             }
@@ -3303,19 +3454,225 @@ private struct NearbyIslandBackdrop: View {
     let dark: Bool
 
     var body: some View {
-        ZStack {
-            LinearGradient(
-                colors: [
-                    NearbyIslandPalette.skyTop(dark),
-                    NearbyIslandPalette.horizon(dark).opacity(0.86),
-                    NearbyIslandPalette.seaTop(dark),
-                    NearbyIslandPalette.seaBottom(dark)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            NearbyIslandWavePattern(opacity: dark ? 0.11 : 0.18)
+        GeometryReader { geo in
+            ZStack {
+                LinearGradient(
+                    colors: [
+                        NearbyIslandPalette.oceanTop(dark),
+                        NearbyIslandPalette.oceanMid(dark),
+                        NearbyIslandPalette.oceanBottom(dark)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                RadialGradient(
+                    colors: [
+                        Color.white.opacity(dark ? 0.065 : 0.16),
+                        Color.clear
+                    ],
+                    center: UnitPoint(x: 0.82, y: 0.16),
+                    startRadius: 0,
+                    endRadius: max(180, geo.size.width * 0.72)
+                )
+                LinearGradient(
+                    colors: [
+                        Color.clear,
+                        NearbyIslandPalette.foam(dark)
+                            .opacity(dark ? 0.05 : 0.13),
+                        Color.clear
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: max(130, geo.size.height * 0.18))
+                .position(
+                    x: geo.size.width * 0.5,
+                    y: geo.size.height * 0.40
+                )
+                NearbyIslandWavePattern(opacity: dark ? 0.08 : 0.14)
+            }
         }
+    }
+}
+
+private struct NearbyBeachFlightOverlay: View {
+    let dark: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var progress: CGFloat = 0
+
+    var body: some View {
+        GeometryReader { geo in
+            let width = max(1, geo.size.width)
+            let height = max(1, geo.size.height)
+            let start = CGPoint(x: -width * 0.08, y: height * 0.76)
+            let control = CGPoint(x: width * 0.40, y: height * 0.12)
+            let end = CGPoint(x: width * 1.12, y: height * 0.26)
+            let position = curvePoint(
+                start,
+                control,
+                end,
+                progress: progress
+            )
+            let tangent = curveTangent(
+                start,
+                control,
+                end,
+                progress: progress
+            )
+            let tangentLength = max(
+                0.001,
+                sqrt(tangent.x * tangent.x + tangent.y * tangent.y)
+            )
+            let normal = CGPoint(
+                x: -tangent.y / tangentLength,
+                y: tangent.x / tangentLength
+            )
+            let angle = atan2(tangent.y, tangent.x)
+            let scale = 1 - progress * 0.30
+            let trailOpacity = min(1, progress / 0.14)
+                * min(1, max(0, (1 - progress) / 0.18))
+            let planeOpacity = progress > 0.86
+                ? max(0, (1 - progress) / 0.14)
+                : 1
+            let subControl = CGPoint(
+                x: start.x + (control.x - start.x) * progress,
+                y: start.y + (control.y - start.y) * progress
+            )
+
+            ZStack {
+                Canvas { context, _ in
+                    guard progress > 0.005 else { return }
+                    var trail = Path()
+                    trail.move(to: start)
+                    trail.addQuadCurve(
+                        to: position,
+                        control: subControl
+                    )
+                    context.stroke(
+                        trail,
+                        with: .color(
+                            Color.white.opacity(0.10 * trailOpacity)
+                        ),
+                        style: StrokeStyle(
+                            lineWidth: 11 * scale,
+                            lineCap: .round
+                        )
+                    )
+                    for sign in [-1.0, 1.0] {
+                        let offset = CGFloat(sign) * 3.1 * scale
+                        let shifted = trail.applying(
+                            CGAffineTransform(
+                                translationX: normal.x * offset,
+                                y: normal.y * offset
+                            )
+                        )
+                        context.stroke(
+                            shifted,
+                            with: .linearGradient(
+                                Gradient(colors: [
+                                    Color.clear,
+                                    Color.white.opacity(
+                                        0.10 * trailOpacity
+                                    ),
+                                    Color.white.opacity(
+                                        0.72 * trailOpacity
+                                    )
+                                ]),
+                                startPoint: start,
+                                endPoint: position
+                            ),
+                            style: StrokeStyle(
+                                lineWidth: max(1.35, 2.25 * scale),
+                                lineCap: .round
+                            )
+                        )
+                    }
+                }
+                .frame(width: width, height: height)
+
+                Image(systemName: "airplane")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 54, height: 54)
+                    .foregroundStyle(
+                        LinearGradient(
+                            colors: [
+                                Color(hex: 0xFFFFFF),
+                                Color(hex: 0xE6F5FF),
+                                Color(hex: 0x9DBFD9)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .shadow(
+                        color: Color.black.opacity(dark ? 0.38 : 0.26),
+                        radius: 10,
+                        x: 0,
+                        y: 6
+                    )
+                    .shadow(
+                        color: Color.white.opacity(0.18),
+                        radius: 11
+                    )
+                    .rotationEffect(.radians(angle))
+                    .scaleEffect(scale)
+                    .opacity(planeOpacity)
+                    .position(position)
+            }
+        }
+        .ignoresSafeArea()
+        .onAppear {
+            progress = 0
+            guard !reduceMotion else {
+                progress = 1
+                return
+            }
+            withAnimation(
+                .timingCurve(
+                    0.18,
+                    0.72,
+                    0.30,
+                    1.0,
+                    duration: 1.42
+                )
+            ) {
+                progress = 1
+            }
+        }
+    }
+
+    private func curvePoint(
+        _ start: CGPoint,
+        _ control: CGPoint,
+        _ end: CGPoint,
+        progress: CGFloat
+    ) -> CGPoint {
+        let t = min(1, max(0, progress))
+        let inv = 1 - t
+        return CGPoint(
+            x: inv * inv * start.x
+                + 2 * inv * t * control.x
+                + t * t * end.x,
+            y: inv * inv * start.y
+                + 2 * inv * t * control.y
+                + t * t * end.y
+        )
+    }
+
+    private func curveTangent(
+        _ start: CGPoint,
+        _ control: CGPoint,
+        _ end: CGPoint,
+        progress: CGFloat
+    ) -> CGPoint {
+        let t = min(1, max(0, progress))
+        return CGPoint(
+            x: 2 * (1 - t) * (control.x - start.x)
+                + 2 * t * (end.x - control.x),
+            y: 2 * (1 - t) * (control.y - start.y)
+                + 2 * t * (end.y - control.y)
+        )
     }
 }
 
@@ -3390,6 +3747,7 @@ private struct NearbyIslandHeader: View {
     let height: CGFloat
     let compact: Bool
     let radiusKm: Double
+    let onSelectRadius: (Double) -> Void
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
@@ -3429,10 +3787,28 @@ private struct NearbyIslandHeader: View {
 
                     Spacer(minLength: 8)
 
-                    NearbyIslandRadiusPill(
-                        radiusKm: radiusKm,
-                        dark: dark
-                    )
+                    Menu {
+                        ForEach([3.0, 8.0, 15.0, 25.0], id: \.self) { radius in
+                            Button {
+                                onSelectRadius(radius)
+                            } label: {
+                                if radius == radiusKm {
+                                    Label(
+                                        "\(Int(radius)) km",
+                                        systemImage: "checkmark"
+                                    )
+                                } else {
+                                    Text("\(Int(radius)) km")
+                                }
+                            }
+                        }
+                    } label: {
+                        NearbyIslandRadiusPill(
+                            radiusKm: radiusKm,
+                            dark: dark,
+                            showsChevron: true
+                        )
+                    }
                     .accessibilityLabel(Tr("附近范围"))
                 }
                 .padding(.horizontal, max(18, L.safeLeft + 16))
@@ -3611,6 +3987,7 @@ struct MomentsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var target: User? = nil
 
@@ -3631,6 +4008,9 @@ struct MomentsView: View {
     @State private var feedScope: FeedScope = .friends
     @State private var nearbyFeedState: NearbyFeedState = .idle
     @State private var nearbyRadiusKm: Double = 8
+    @State private var nearbyFlightActive = false
+    @State private var nearbyFlightID = UUID()
+    @State private var nearbyFlightTask: Task<Void, Never>?
     @State private var momentFeedbackQueue: [[String: Any]] = []
     @State private var momentFeedbackTask: Task<Void, Never>?
     @State private var seenNearbyMomentIds: Set<String> = []
@@ -3870,21 +4250,15 @@ struct MomentsView: View {
 
             momentsTimeline
 
-            navBar
-
-            if isPublicMomentFeed && feedScope == .nearby {
-                nearbyFeedBanner
-                    .padding(
-                        .top,
-                        L.navH + 6
-                            + (solid && !momentTimeMarks.isEmpty
-                                ? MomentTimeCompass.height
-                                : 0)
-                    )
-                    .padding(.horizontal, 12)
-                    .frame(maxHeight: .infinity, alignment: .top)
-                    .zIndex(26)
+            if nearbyFlightActive, isNearbyIslandFeed {
+                NearbyBeachFlightOverlay(dark: momentsIsDark)
+                    .id(nearbyFlightID)
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
+                    .zIndex(20)
             }
+
+            navBar
 
             if isPublicMomentFeed,
                feedScope == .nearby,
@@ -4034,6 +4408,7 @@ struct MomentsView: View {
         .onDisappear {
             momentCoverPlaybackRevision &+= 1
             nearbyLocator.stop()
+            cancelNearbyBeachFlight()
             flushMomentFeedback()
             PushCenter.setMomentsLandscape(
                 landscapeRequesterID,
@@ -4491,7 +4866,12 @@ struct MomentsView: View {
                         dark: momentsIsDark,
                         height: feedHeaderHeight + extra,
                         compact: landscape,
-                        radiusKm: nearbyRadiusKm
+                        radiusKm: nearbyRadiusKm,
+                        onSelectRadius: { radius in
+                            guard radius != nearbyRadiusKm else { return }
+                            nearbyRadiusKm = radius
+                            Task { await reload() }
+                        }
                     )
                 } else if landscape {
                     Color.clear
@@ -7670,8 +8050,39 @@ struct MomentsView: View {
             }
             return
         }
+        let entersNearbyBeach = feedScope == .friends && scope == .nearby
         withAnimation(.easeOut(duration: 0.18)) {
             feedScope = scope
+        }
+        if entersNearbyBeach {
+            playNearbyBeachFlight()
+        } else if scope == .friends {
+            cancelNearbyBeachFlight()
+        }
+    }
+
+    private func playNearbyBeachFlight() {
+        cancelNearbyBeachFlight()
+        guard !reduceMotion else { return }
+        nearbyFlightID = UUID()
+        withAnimation(.easeOut(duration: 0.12)) {
+            nearbyFlightActive = true
+        }
+        nearbyFlightTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 1_720_000_000)
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.22)) {
+                nearbyFlightActive = false
+            }
+            nearbyFlightTask = nil
+        }
+    }
+
+    private func cancelNearbyBeachFlight() {
+        nearbyFlightTask?.cancel()
+        nearbyFlightTask = nil
+        if nearbyFlightActive {
+            nearbyFlightActive = false
         }
     }
 

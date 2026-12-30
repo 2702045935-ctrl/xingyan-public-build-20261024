@@ -99,8 +99,13 @@ require(
 require(
     "@StateObject private var nearbyLocator = NearbyLocator()" in VIEW
     and "private var feedScope: FeedScope = .friends" in VIEW
+    and "private var isNearbyIslandFeed: Bool {\n"
+        "        isPublicMomentFeed && feedScope == .nearby\n"
+        "    }" in VIEW
     and "private var momentScopePicker: some View" in VIEW
-    and "nearbyFeedBanner" in VIEW
+    and "nearbyFeedBanner\n                    .padding(" not in VIEW
+    and "onSelectRadius: { radius in" in VIEW
+    and "showsChevron: true" in VIEW
     and "private func reloadNearbyMoments() async" in VIEW
     and 'mode: "nearby"' in VIEW
     and "nearbyLocator.start()" in VIEW
@@ -124,6 +129,15 @@ require(
     and "private struct NearbyIslandMedallion: View" in VIEW
     and "private struct NearbyIslandRadiusPill: View" in VIEW
     and "NearbyIslandBackdrop(dark: momentsIsDark)" in VIEW
+    and "static func oceanTop(_ dark: Bool)" in VIEW
+    and "static func oceanMid(_ dark: Bool)" in VIEW
+    and "static func oceanBottom(_ dark: Bool)" in VIEW
+    and "dark ? Color(hex: 0x0A2B4D) : Color(hex: 0x2B93C4)" in VIEW
+    and "dark ? Color(hex: 0x06203F) : Color(hex: 0x176F9F)" in VIEW
+    and "dark ? Color(hex: 0x03142B) : Color(hex: 0x0B527E)" in VIEW
+    and "NearbyIslandPalette.oceanTop(dark)" in VIEW
+    and "NearbyIslandPalette.oceanMid(dark)" in VIEW
+    and "NearbyIslandPalette.oceanBottom(dark)" in VIEW
     and "NearbyIslandHeader(" in VIEW
     and "NearbyIslandRadiusPill(" in VIEW
     and "lighthouseBase" in VIEW
@@ -135,7 +149,7 @@ require(
     and "private func nearbyIslandActionButton(" in VIEW,
     "the nearby beach scope must use a dedicated island scene with sea, "
     "waves, islands, lighthouse, palm, island-glass banner and medallion "
-    "states rather than a generic themed feed",
+    "states over one deep ocean-blue canvas rather than a generic themed feed",
 )
 require(
     "var islandTheme = false" in ROW
@@ -157,6 +171,37 @@ require(
     "the nearby theme must recolour the existing presentation cells and "
     "comments drawer through static palette hooks without touching the "
     "NativeMomentFeed scroll/prefetch kernel",
+)
+require(
+    "private struct NearbyBeachFlightOverlay: View" in VIEW
+    and "if nearbyFlightActive, isNearbyIslandFeed {" in VIEW
+    and "NearbyBeachFlightOverlay(dark: momentsIsDark)" in VIEW
+    and "let entersNearbyBeach = feedScope == .friends && scope == .nearby"
+    in VIEW
+    and "private func playNearbyBeachFlight()" in VIEW
+    and "private func cancelNearbyBeachFlight()" in VIEW
+    and 'Image(systemName: "airplane")' in VIEW
+    and "trail.addQuadCurve(" in VIEW
+    and "duration: 1.42" in VIEW
+    and "guard !reduceMotion else { return }" in VIEW,
+    "switching from friends to the explicitly selected nearby scope must "
+    "launch one finite jet-and-contrail vacation transition behind the chrome; "
+    "it must not exist in the friends scope, block touches or run under Reduce Motion",
+)
+require(
+    "static func islandHaze(_ dark: Bool)" in VIEW
+    and "NearbyIslandPalette.islandHaze(dark)" in VIEW
+    and "let cloudColor = Color.white.opacity" in VIEW
+    and "let reflection = CGRect(" in VIEW
+    and "sunColor.opacity(dark ? 0.28 : 0.26)" in VIEW
+    and "var wake = Path()" in VIEW
+    and "foam.opacity(0.16)" in VIEW
+    and "let leafLight = Color(hex:" in VIEW
+    and "NearbyIslandScene: View" in VIEW
+    and "Canvas { context, size in" in VIEW,
+    "the nearby beach scene must use one static vector Canvas with "
+    "atmospheric island haze, clouds, sun reflection, boat wake, layered "
+    "shore foam and volumetric palm fronds instead of flat color blocks",
 )
 require(
     "let keepsVisibleFeed = nearbyFeedState != .idle" in VIEW
