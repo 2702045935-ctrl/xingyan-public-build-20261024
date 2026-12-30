@@ -2,6 +2,7 @@ import SwiftUI
 
 import SwiftUI
 import UIKit
+import QuartzCore
 
 struct TopScrollKey: PreferenceKey {
     static var defaultValue: CGFloat = 0
@@ -566,6 +567,93 @@ struct NativeTopGlassMask: View {
                    value: active)
     }
 }
+
+#if canImport(UIKit)
+final class NativeTopBlurMaskView: UIView {
+    private let blurView = UIVisualEffectView(effect: nil)
+    private let fadeMask = CAGradientLayer()
+    private var appliedDark: Bool?
+    private var appliedReducedTransparency: Bool?
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        backgroundColor = .clear
+        blurView.isUserInteractionEnabled = false
+        blurView.backgroundColor = .clear
+        addSubview(blurView)
+
+        fadeMask.startPoint = CGPoint(x: 0.5, y: 0)
+        fadeMask.endPoint = CGPoint(x: 0.5, y: 1)
+        fadeMask.locations = [0, 0.58, 0.82, 1]
+        fadeMask.colors = [
+            UIColor.black.withAlphaComponent(0.96).cgColor,
+            UIColor.black.withAlphaComponent(0.82).cgColor,
+            UIColor.black.withAlphaComponent(0.34).cgColor,
+            UIColor.clear.cgColor
+        ]
+        layer.mask = fadeMask
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    func apply(dark: Bool, reduceTransparency: Bool) {
+        guard appliedDark != dark
+                || appliedReducedTransparency != reduceTransparency else {
+            return
+        }
+        appliedDark = dark
+        appliedReducedTransparency = reduceTransparency
+        if reduceTransparency {
+            blurView.effect = nil
+            isHidden = true
+        } else {
+            isHidden = false
+            blurView.effect = UIBlurEffect(
+                style: dark
+                    ? .systemUltraThinMaterialDark
+                    : .systemUltraThinMaterialLight
+            )
+        }
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        blurView.frame = bounds
+        fadeMask.frame = bounds
+        CATransaction.commit()
+    }
+}
+
+/// Navigation-bar scroll-edge blur only. It has no base color, wash,
+/// hairline or interactive panel: content stays sharp until it moves under
+/// the feathered native material.
+struct NativeTopBlurMask: UIViewRepresentable {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    func makeUIView(context: Context) -> NativeTopBlurMaskView {
+        let view = NativeTopBlurMaskView(frame: .zero)
+        view.apply(
+            dark: scheme == .dark,
+            reduceTransparency: reduceTransparency
+        )
+        return view
+    }
+
+    func updateUIView(_ view: NativeTopBlurMaskView, context: Context) {
+        view.apply(
+            dark: scheme == .dark,
+            reduceTransparency: reduceTransparency
+        )
+    }
+}
+#endif
 
 final class NativeTopScrollRegistry {
     static let shared = NativeTopScrollRegistry()

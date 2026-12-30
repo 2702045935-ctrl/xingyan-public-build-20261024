@@ -23,6 +23,7 @@ require(
     and "chatsHeaderBackdropFill\n"
         "                .frame(height: L.safeTop + chatsHeaderH + chatsSearchH + 16)" in CHATS
     and "NativeTopGlassMask" not in CHATS
+    and "NativeTopBlurMask()" in CHATS
     and "NativeScrollEdgeElementBridge(" in CHATS
     and "NativeChatListScrollRegistry.shared.chats" in CHATS
     and "showsNativeTopEdgeEffect: true" in CHATS

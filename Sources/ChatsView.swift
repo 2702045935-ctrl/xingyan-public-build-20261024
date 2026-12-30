@@ -4012,6 +4012,12 @@ struct ChatsView: View {
                                     Color.clear
                                         .contentShape(Rectangle())
                                 }
+                                NativeTopBlurMask()
+                                    .frame(
+                                        maxWidth: .infinity,
+                                        maxHeight: .infinity
+                                    )
+                                    .allowsHitTesting(false)
                                 if #available(iOS 26.0, *) {
                                     NativeScrollEdgeElementBridge(
                                         scrollView: {
