@@ -12,12 +12,34 @@ WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
 PREPARER = (ROOT / "tools" / "prepare-liquid-icon.sh").read_text(encoding="utf-8")
+PACKAGE_BUILD = (ROOT / "tools" / "build-liquid-icon-package.py").read_text(
+    encoding="utf-8"
+)
+ASSET_BUILD = (ROOT / "tools" / "build-liquid-icon-assets.py").read_text(
+    encoding="utf-8"
+)
+GENERATOR = (ROOT / "tools" / "generate-star-orbit-icon.py").read_text(
+    encoding="utf-8"
+)
 INFO = (ROOT / "Info.plist").read_text(encoding="utf-8")
 
 
 def require(condition: bool, message: str) -> None:
     if not condition:
         raise SystemExit("liquid app icon verification failed: " + message)
+
+
+def p3(hex_value: str) -> str:
+    value = hex_value.lstrip("#")
+    channels = [
+        int(value[index:index + 2], 16) / 255
+        for index in (0, 2, 4)
+    ]
+    return (
+        "display-p3:"
+        + ",".join(f"{channel:.5f}" for channel in channels)
+        + ",1.00000"
+    )
 
 
 require(
@@ -38,6 +60,24 @@ require(
     and (ROOT / "tools" / "build-liquid-icon-assets.py").is_file()
     and "AppIcon.icon" in PREPARER,
     "the build must consume committed liquid-glass rasters and produce an Icon Composer package",
+)
+require(
+    'compose("#4CAEFF", "#0058D8", "#76D5FF", 74)' in ASSET_BUILD
+    and 'compose("#1B5BA6", "#020D20", "#2C8CEB", 54)' in ASSET_BUILD
+    and "#20312B" not in ASSET_BUILD
+    and "#101A17" not in ASSET_BUILD
+    and 'p3("#4CAEFF")' in PACKAGE_BUILD
+    and 'p3("#0058D8")' in PACKAGE_BUILD
+    and 'p3("#1B5BA6")' in PACKAGE_BUILD
+    and 'p3("#020D20")' in PACKAGE_BUILD
+    and "top: tuple[int, int, int] = (76, 174, 255)" in GENERATOR
+    and "bottom: tuple[int, int, int] = (0, 88, 216)" in GENERATOR
+    and "orbit_halo = Image.new" in GENERATOR
+    and "orbit_core = Image.new" in GENERATOR
+    and "glass_glow = Image.new" in GENERATOR
+    and "ImageFilter.GaussianBlur(34)" in GENERATOR,
+    "the Liquid Glass app icon must use the approved Apple-blue light and "
+    "dark backgrounds instead of the retired green canvas",
 )
 for name in (
     "app-icon-liquid-orbit-1024.png",
@@ -83,6 +123,26 @@ with tempfile.TemporaryDirectory() as temp:
     manifest = json.loads((package / "icon.json").read_text(encoding="utf-8"))
     require(len(manifest.get("groups", [])) == 1, "one composed icon group is required")
     group = manifest["groups"][0]
+    require(
+        manifest.get("fill", {}).get("linear-gradient")
+        == [p3("#4CAEFF"), p3("#0058D8")],
+        "the light Liquid Glass icon fill must run from vivid sky blue to "
+        "Apple blue",
+    )
+    specializations = manifest.get("fill-specializations", [])
+    dark_fill = next(
+        (
+            item.get("value", {})
+            for item in specializations
+            if item.get("appearance") == "dark"
+        ),
+        {},
+    )
+    require(
+        dark_fill.get("linear-gradient")
+        == [p3("#1B5BA6"), p3("#020D20")],
+        "the dark Liquid Glass icon fill must remain a deep readable blue",
+    )
     require(
         group.get("lighting") == "individual"
         and group.get("specular") is True

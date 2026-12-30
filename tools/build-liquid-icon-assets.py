@@ -67,7 +67,7 @@ def glass_rim(image: Image.Image, alpha: int) -> Image.Image:
         (36, 28, SIZE - 36, SIZE - 72),
         start=202,
         end=318,
-        fill=(191, 255, 235, min(255, alpha + 36)),
+        fill=(205, 238, 255, min(255, alpha + 36)),
         width=8,
     )
     return Image.alpha_composite(image, overlay.filter(
@@ -103,8 +103,8 @@ def save(image: Image.Image, name: str) -> None:
 
 
 def main() -> None:
-    light = compose("#20312B", "#050807", "#21A87B", 74)
-    dark = compose("#101A17", "#000000", "#167E5D", 54)
+    light = compose("#4CAEFF", "#0058D8", "#76D5FF", 74)
+    dark = compose("#1B5BA6", "#020D20", "#2C8CEB", 54)
     tinted = light.convert("L").convert("RGBA")
 
     save(light, "app-icon-liquid-glass-1024.png")
@@ -123,7 +123,7 @@ def main() -> None:
         "AppIcon60x60@3x.png",
     )
 
-    preview = Image.new("RGBA", (1180, 420), (236, 240, 237, 255))
+    preview = Image.new("RGBA", (1180, 420), (236, 241, 248, 255))
     for index, icon in enumerate((light, dark, tinted)):
         tile = icon.resize((340, 340), Image.Resampling.LANCZOS)
         preview.alpha_composite(tile, (55 + index * 375, 40))

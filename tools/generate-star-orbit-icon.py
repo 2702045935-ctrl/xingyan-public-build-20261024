@@ -77,14 +77,14 @@ def star_mask(size: int, outer: float, inner: float) -> Image.Image:
 def add_vignette(image: Image.Image) -> Image.Image:
     radial = Image.radial_gradient("L").resize((SIZE, SIZE), Image.Resampling.BICUBIC)
     edge_alpha = ImageOps.invert(radial).point(lambda value: int(value * 0.14))
-    shade = Image.new("RGBA", (SIZE, SIZE), (0, 69, 43, 255))
+    shade = Image.new("RGBA", (SIZE, SIZE), (0, 42, 120, 255))
     shade.putalpha(edge_alpha)
     return Image.alpha_composite(image, shade)
 
 
 def build_icon(
-    top: tuple[int, int, int] = (89, 222, 112),
-    bottom: tuple[int, int, int] = (28, 173, 73),
+    top: tuple[int, int, int] = (76, 174, 255),
+    bottom: tuple[int, int, int] = (0, 88, 216),
 ) -> Image.Image:
     background = diagonal_gradient(
         SIZE,
@@ -96,7 +96,7 @@ def build_icon(
     # Diffuse top-left light gives the green material depth without a glossy bevel.
     ambient = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     ambient_draw = ImageDraw.Draw(ambient)
-    ambient_draw.ellipse((190, 110, 1640, 1560), fill=(112, 255, 150, 66))
+    ambient_draw.ellipse((190, 110, 1640, 1560), fill=(120, 211, 255, 66))
     ambient = ambient.filter(ImageFilter.GaussianBlur(250))
     background = Image.alpha_composite(background, ambient)
 
@@ -105,7 +105,7 @@ def build_icon(
     orbit_draw = ImageDraw.Draw(orbit)
     orbit_draw.ellipse(
         (326, 704, 1722, 1344),
-        outline=(232, 255, 245, 112),
+        outline=(236, 249, 255, 128),
         width=23,
     )
     orbit = orbit.rotate(-25, resample=Image.Resampling.BICUBIC, center=(CENTER, CENTER))
@@ -133,21 +133,21 @@ def build_icon(
     star = Image.new("RGBA", (star_size, star_size), (0, 0, 0, 0))
     star_fill = diagonal_gradient(
         star_size,
-        (255, 255, 253),
-        (220, 255, 240),
+        (255, 255, 255),
+        (222, 244, 255),
     ).convert("RGBA")
     star_fill.putalpha(mask)
     star.alpha_composite(star_fill)
     star = star.resize((SIZE, SIZE), Image.Resampling.LANCZOS)
 
     shadow = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
-    shadow.paste((0, 39, 25, 108), (0, 0), star.getchannel("A"))
+    shadow.paste((0, 20, 74, 112), (0, 0), star.getchannel("A"))
     shadow = shadow.filter(ImageFilter.GaussianBlur(58))
     shadow = ImageChops.offset(shadow, 8, 36)
     background = Image.alpha_composite(background, shadow)
 
     contact = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
-    contact.paste((0, 30, 20, 84), (0, 0), star.getchannel("A"))
+    contact.paste((0, 12, 48, 90), (0, 0), star.getchannel("A"))
     contact = contact.filter(ImageFilter.GaussianBlur(18))
     contact = ImageChops.offset(contact, 3, 15)
     background = Image.alpha_composite(background, contact)
@@ -167,42 +167,59 @@ def build_icon(
     detail.rounded_rectangle(
         (954, 974, 998, 1042),
         radius=22,
-        fill=(3, 111, 69, 255),
+        fill=(6, 55, 138, 255),
     )
     detail.rounded_rectangle(
         (1050, 974, 1094, 1042),
         radius=22,
-        fill=(3, 111, 69, 255),
+        fill=(6, 55, 138, 255),
     )
     detail.ellipse((1514, 500, 1590, 576), fill=(255, 255, 252, 244))
-    detail.ellipse((1488, 474, 1616, 602), outline=(236, 255, 245, 42), width=8)
-    detail.ellipse((486, 1416, 542, 1472), fill=(188, 255, 221, 224))
+    detail.ellipse((1488, 474, 1616, 602), outline=(236, 249, 255, 48), width=8)
+    detail.ellipse((486, 1416, 542, 1472), fill=(194, 244, 255, 228))
 
     rim = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     ImageDraw.Draw(rim).rounded_rectangle(
         (4, 4, SIZE - 5, SIZE - 5),
         radius=446,
-        outline=(245, 255, 250, 32),
+        outline=(240, 250, 255, 38),
         width=5,
     )
     return Image.alpha_composite(background, rim).convert("RGB")
 
 
 def build_liquid_layers() -> tuple[Image.Image, Image.Image, Image.Image, Image.Image]:
-    orbit = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
-    orbit_draw = ImageDraw.Draw(orbit)
+    orbit_halo = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    orbit_halo_draw = ImageDraw.Draw(orbit_halo)
+    orbit_halo_draw.ellipse(
+        (326, 704, 1722, 1344),
+        outline=(232, 248, 255, 54),
+        width=42,
+    )
+    orbit_halo_draw.arc(
+        (420, 760, 1628, 1302),
+        198,
+        337,
+        fill=(255, 226, 164, 72),
+        width=34,
+    )
+    orbit_halo = orbit_halo.filter(ImageFilter.GaussianBlur(14))
+
+    orbit_core = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    orbit_draw = ImageDraw.Draw(orbit_core)
     orbit_draw.ellipse(
         (326, 704, 1722, 1344),
-        outline=(238, 255, 250, 178),
-        width=24,
+        outline=(248, 252, 255, 222),
+        width=14,
     )
     orbit_draw.arc(
         (420, 760, 1628, 1302),
         198,
         337,
-        fill=(255, 232, 177, 218),
-        width=18,
+        fill=(255, 235, 186, 242),
+        width=14,
     )
+    orbit = Image.alpha_composite(orbit_halo, orbit_core)
     orbit = orbit.rotate(
         -25,
         resample=Image.Resampling.BICUBIC,
@@ -215,14 +232,14 @@ def build_liquid_layers() -> tuple[Image.Image, Image.Image, Image.Image, Image.
     star_fill = diagonal_gradient(
         star_size,
         (255, 255, 255),
-        (215, 255, 240),
+        (214, 237, 255),
     ).convert("RGBA")
     star_fill.putalpha(mask)
     star.alpha_composite(star_fill)
     star = star.resize((SIZE, SIZE), Image.Resampling.LANCZOS)
 
     shadow = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
-    shadow.paste((0, 28, 18, 132), (0, 0), star.getchannel("A"))
+    shadow.paste((0, 18, 64, 138), (0, 0), star.getchannel("A"))
     shadow = shadow.filter(ImageFilter.GaussianBlur(52))
     shadow = ImageChops.offset(shadow, 8, 34)
 
@@ -231,15 +248,29 @@ def build_liquid_layers() -> tuple[Image.Image, Image.Image, Image.Image, Image.
     detail.rounded_rectangle(
         (954, 974, 998, 1042),
         radius=22,
-        fill=(3, 111, 69, 255),
+        fill=(6, 55, 138, 255),
     )
     detail.rounded_rectangle(
         (1050, 974, 1094, 1042),
         radius=22,
-        fill=(3, 111, 69, 255),
+        fill=(6, 55, 138, 255),
     )
     detail.ellipse((1514, 500, 1590, 576), fill=(255, 255, 252, 255))
-    detail.ellipse((486, 1416, 542, 1472), fill=(188, 255, 221, 255))
+    detail.ellipse((486, 1416, 542, 1472), fill=(194, 244, 255, 255))
+
+    glass_glow = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    ImageDraw.Draw(glass_glow).ellipse(
+        (590, 230, 1320, 960),
+        fill=(255, 255, 255, 64),
+    )
+    glass_glow = glass_glow.filter(ImageFilter.GaussianBlur(34))
+    glass_glow.putalpha(
+        ImageChops.multiply(
+            glass_glow.getchannel("A"),
+            star.getchannel("A"),
+        )
+    )
+    accents = Image.alpha_composite(glass_glow, accents)
 
     def downsample(layer: Image.Image) -> Image.Image:
         return layer.resize((1024, 1024), Image.Resampling.LANCZOS)
