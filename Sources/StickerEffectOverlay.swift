@@ -1857,7 +1857,7 @@ private final class StickerEffectStageView: UIView {
         addLayer(trail)
 
         let rocket = CALayer()
-        rocket.contents = StickerParticleArt.spark.cgImage
+        rocket.contents = StickerParticleArt.spark
         rocket.contentsGravity = .resizeAspect
         rocket.bounds = CGRect(x: 0, y: 0, width: 24, height: 24)
         rocket.position = start

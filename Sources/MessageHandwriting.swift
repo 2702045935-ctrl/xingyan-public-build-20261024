@@ -105,7 +105,7 @@ private struct HandwritingCanvasRepresentable: UIViewRepresentable {
     @ObservedObject var draft: HandwritingDraft
 
     func makeUIView(context: Context) -> HandwritingCanvasView {
-        let view = HandwritingCanvasView()
+        let view = HandwritingCanvasView(frame: .zero)
         view.backgroundColor = .clear
         view.draft = draft
         draft.canvas = view
@@ -396,6 +396,7 @@ struct MessageHandwritingPadView: View {
                         .allowsHitTesting(false)
                     }
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .overlay {
                     RoundedRectangle(cornerRadius: 30, style: .continuous)
                         .stroke(
