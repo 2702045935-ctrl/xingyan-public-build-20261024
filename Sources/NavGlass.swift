@@ -621,9 +621,11 @@ final class NativeTopBlurMaskView: UIView {
         isHidden = false
         blurView.overrideUserInterfaceStyle = dark ? .dark : .light
         if active {
+            // Use the thinnest dark system material so rolling content still
+            // blurs while the lunar 151517 header does not gain a grey veil.
             blurView.effect = UIBlurEffect(
                 style: dark
-                    ? .systemThinMaterialDark
+                    ? .systemUltraThinMaterialDark
                     : .systemThinMaterialLight
             )
             if canAnimate {

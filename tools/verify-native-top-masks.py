@@ -80,7 +80,7 @@ require(
     and "blurView.effect = nil" in NAV
     and "blurView.effect = UIBlurEffect(\n"
         "                style: dark\n"
-        "                    ? .systemThinMaterialDark\n"
+        "                    ? .systemUltraThinMaterialDark\n"
         "                    : .systemThinMaterialLight\n"
         "            )" in NAV
     and "blurView.overrideUserInterfaceStyle = dark ? .dark : .light" in NAV
@@ -88,8 +88,9 @@ require(
     and "blurView.alpha = 0" in NAV
     and "layer.mask = fadeMask" in NAV
     and "NativeTopBlurMask().ignoresSafeArea" not in CHATS,
-    "the conversation scroll mask must stay invisible at rest and activate "
-    "the thicker system thin material only while content rolls under the header",
+    "the conversation scroll mask must stay invisible at rest, use the "
+    "thinnest dark material on the lunar canvas so no grey veil appears, "
+    "and keep rolling content blurred in both appearances",
 )
 require(
     "table.topEdgeEffect.style = .hard" in NATIVE_LIST
