@@ -44,11 +44,16 @@ require(
     and "player?.volume = 0.82" in SOURCE
     and "if player.play() { return }" in SOURCE
     and "CallCenter.shared.phase.isBusy" in SOURCE
-    and "AVAudioSession" not in SOURCE
+    and "AVAudioSession.sharedInstance()" in SOURCE
+    and "session.outputVolume > 0.001" in SOURCE
+    and "session.category == .ambient" in SOURCE
+    and "session.category == .soloAmbient" in SOURCE
+    and "setCategory(" not in SOURCE
     and "setActive" not in SOURCE,
     "sent-message sound must play immediately through the bundled audio "
-    "player with the system-sound path as fallback, without taking the shared "
-    "audio session",
+    "player with the system-sound path as fallback, while reading the existing "
+    "audio session so playback/recording routes cannot bypass the hardware mute "
+    "switch",
 )
 require(
     CHAT.count("MessageSendSound.play(isMuted: liveChat.muted == true)") == 1

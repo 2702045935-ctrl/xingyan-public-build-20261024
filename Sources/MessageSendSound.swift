@@ -12,6 +12,12 @@ enum MessageSendSound {
     static func play(isMuted: Bool) {
         guard !isMuted else { return }
         guard !CallCenter.shared.phase.isBusy else { return }
+        let session = AVAudioSession.sharedInstance()
+        guard session.outputVolume > 0.001 else { return }
+        guard session.category == .ambient
+                || session.category == .soloAmbient else {
+            return
+        }
         let now = Date()
         guard now.timeIntervalSince(lastPlayedAt) >= 0.055 else { return }
         lastPlayedAt = now
