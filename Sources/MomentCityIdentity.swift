@@ -26,7 +26,10 @@ enum MomentCityIdentity {
         let provinces = provinceStems
             .filter { !autonomousStems.contains($0) }
             .flatMap { [$0 + "省", $0] }
-        let values = direct + autonomousRegions + autonomousStems + provinces
+        let values = direct
+            + autonomousRegions
+            + Array(autonomousStems)
+            + provinces
         return Array(Set(values)).sorted {
             if $0.count != $1.count { return $0.count > $1.count }
             return $0 < $1
