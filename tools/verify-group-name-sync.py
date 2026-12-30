@@ -9,6 +9,7 @@ STATE = (ROOT / "Sources" / "GroupNameSyncState.swift").read_text(
 APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
 INFO = (ROOT / "Sources" / "GroupInfoView.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
 NOTIFY = (ROOT / "Sources" / "InAppGroupNotification.swift").read_text(
     encoding="utf-8"
 )
@@ -17,6 +18,10 @@ WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
 )
 SAVE_NAME = INFO.split("private func saveName()", 1)[1].split(
     "private func clearHistory()", 1
+)[0]
+SAVE_ALIAS = INFO.split("private func saveAlias()", 1)[1].split(
+    "private func editorSheet(",
+    1,
 )[0]
 
 
@@ -86,6 +91,22 @@ require(
 require(
     "func replacingGroupName(_ name: String)" in NOTIFY,
     "an active in-app group notification must follow the renamed group immediately",
+)
+require(
+    "aliasTarget = nil" in INFO
+    and "private func applyAliasUpdate(" in INFO
+    and "event.type == \"group-alias\"" in INFO
+    and "await loadInitialMembers()" in INFO
+    and "applyAliasUpdate(" in SAVE_ALIAS
+    and "aliasDraft = text" in SAVE_ALIAS
+    and "ev.type == \"group-alias\"" in CHAT
+    and "await load(initial: false)" in CHAT
+    and "applyVisibleGroupAlias(" not in CHAT
+    and "API.shared.setGroupAlias(" in INFO
+    and "chat.aliases[targetId] = alias" in SERVER
+    and "type: 'group-alias'" in SERVER,
+    "my in-group nickname must submit for the current user, update the member "
+    "and mention caches, and refresh chat names from the existing group-alias event",
 )
 require(
     "python3 tools/verify-group-name-sync.py" in WORKFLOW,

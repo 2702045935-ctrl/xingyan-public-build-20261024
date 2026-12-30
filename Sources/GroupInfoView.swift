@@ -305,6 +305,17 @@ struct GroupInfoView: View {
                 aliasDraft = myAlias
             }
         }
+        .onReceive(Realtime.shared.$event) { event in
+            guard event.type == "group-alias",
+                  event.chatId == chat.id,
+                  !event.userId.isEmpty else { return }
+            Task {
+                await loadInitialMembers()
+                if inlineField != .alias {
+                    aliasDraft = myAlias
+                }
+            }
+        }
 
         .navigationDestination(isPresented: $showAnnounce) { announceEditor }
         .sheet(isPresented: $showAlias) { aliasEditor }
@@ -549,7 +560,9 @@ struct GroupInfoView: View {
         let target = aliasTarget?.id ?? (app.me?.id ?? "")
         let text = aliasDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         if target == app.me?.id, text == myAlias {
+            aliasDraft = text
             inlineField = nil
+            aliasTarget = nil
             return
         }
         Task {
@@ -558,8 +571,35 @@ struct GroupInfoView: View {
             inlineField = nil
             guard ok else { app.show(Tr("没保存上，再试一次")); return }
 
-            if let i = members.firstIndex(where: { $0.id == target }) { members[i].alias = text }
+            applyAliasUpdate(userId: target, alias: text)
+            if target == app.me?.id { aliasDraft = text }
+            aliasTarget = nil
             app.show(text.isEmpty ? Tr("群昵称已取消") : Tr("群昵称已设置"))
+        }
+    }
+
+    private func applyAliasUpdate(
+        userId: String,
+        alias: String
+    ) {
+        let value = alias.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        if let index = members.firstIndex(where: { $0.id == userId }) {
+            members[index].alias = value
+        }
+        if let index = mentionMembers.firstIndex(where: {
+            $0.id == userId
+        }) {
+            mentionMembers[index].alias = value
+        }
+        if let index = mentionHomeMembers.firstIndex(where: {
+            $0.id == userId
+        }) {
+            mentionHomeMembers[index].alias = value
+        }
+        if userId == app.me?.id, inlineField != .alias {
+            aliasDraft = value
         }
     }
 
@@ -1232,6 +1272,7 @@ struct GroupInfoView: View {
                             if u.id == app.me?.id || isOwner {
                                 Button {
                                     if u.id == app.me?.id {
+                                        aliasTarget = nil
                                         aliasDraft = myAlias
                                         inlineField = .alias
                                     } else {
@@ -1401,6 +1442,7 @@ struct GroupInfoView: View {
         .frame(minHeight: ChatInfoLayout.rowMinHeight)
         .contentShape(Rectangle())
         .onTapGesture {
+            aliasTarget = nil
             aliasDraft = myAlias
             inlineField = .alias
         }

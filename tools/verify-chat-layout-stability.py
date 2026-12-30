@@ -222,7 +222,7 @@ require(
     "feather or per-cell brightness changes",
 )
 message_count_change = CHAT.split(
-    ".onChange(of: messages.count)", 1
+    ".onChange(of: messageTailRevision)", 1
 )[1].split(".onChange(of: loading)", 1)[0]
 require(
     "let next = gap <= 4 && !hasNewer" in CHAT
@@ -239,6 +239,16 @@ require(
         "            )" in message_count_change,
     "incoming messages may follow the tail only while the user is actually "
     "within 4pt of the bottom; being the latest sender must never steal the anchor",
+)
+require(
+    "private var messageTailRevision: String" in CHAT
+    and r'"\(messages.count)|\(messages.last?.id ?? "")"' in CHAT
+    and "private var deferredAutomaticTailPin = false" in CHAT
+    and "if atBottomNow { deferredAutomaticTailPin = true }" in CHAT
+    and "private func flushDeferredAutomaticTailPin()" in CHAT
+    and "flushDeferredAutomaticTailPin()" in CHAT,
+    "chat entry must follow a same-sized sliding message window and retain "
+    "an automatic tail pin across first-frame settling",
 )
 require(
     "let hasOptimisticTail = !outbox.isEmpty\n"

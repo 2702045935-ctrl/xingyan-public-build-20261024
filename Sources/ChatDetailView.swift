@@ -1626,6 +1626,7 @@ struct ChatDetailView: View {
     @State private var initialOpenSettling = false
     @State private var initialOpenQuietUntil = Date.distantPast
     @State private var initialScrollTask: Task<Void, Never>?
+    @State private var deferredAutomaticTailPin = false
     @State private var panel: PanelKind = .none
     @State private var emojiPanelExpanded = false
     @State private var plusItems: [PlusItem] = []
@@ -5471,6 +5472,7 @@ struct ChatDetailView: View {
                         actionMessage = nil
                         actionPreviewImage = nil
                     }
+                    deferredAutomaticTailPin = false
                     if atBottom { atBottom = false }
                     if wasAtBottom { wasAtBottom = false }
                     if initialOpenSettling { initialOpenSettling = false }
@@ -5516,6 +5518,7 @@ struct ChatDetailView: View {
                 guard atBottomNow, !holdScroll else { return }
                 if ChatScrollHandle.shared.moving { return }
                 if Date() < followOwnSendUntil { return }
+                deferredAutomaticTailPin = false
                 ChatScrollDiag.shared.note("内容变高 → 原生消息列表贴底")
                 nativeMessageController.scrollToBottom(
                     animated: shouldAnimateAutomaticBottomScroll
@@ -5573,21 +5576,24 @@ struct ChatDetailView: View {
                 }
             }
         )
-        .onChange(of: messages.count) { _ in
+        .onChange(of: messageTailRevision) { _ in
             if isJumpingToSearchResult { return }
             seedUnreadMessageIDsIfNeeded()
             backfillVoiceText()
             prefetchRecentChatMedia()
             if initialOpenSettling {
+                if atBottomNow { deferredAutomaticTailPin = true }
                 return
             }
             if !initialScrollReady {
                 if !loading { settleInitialNativeScroll() }
+                if atBottomNow { deferredAutomaticTailPin = true }
                 return
             }
             guard !holdScroll else { return }
             if Date() < followOwnSendUntil { return }
             guard atBottomNow else { return }
+            deferredAutomaticTailPin = false
             nativeMessageController.scrollToBottom(
                 animated: shouldAnimateAutomaticBottomScroll
             )
@@ -5688,6 +5694,13 @@ struct ChatDetailView: View {
             items.append(NativeGroupItem(id: "native-spacer", kind: .spacer))
         }
         return items
+    }
+
+    /// A bounded history reconciliation can replace the last row without
+    /// changing the total row count. Observe the tail identity as well so a
+    /// same-sized sliding window still follows the new message.
+    private var messageTailRevision: String {
+        "\(messages.count)|\(messages.last?.id ?? "")"
     }
 
     /// Row height includes the gap to the following message, while a group
@@ -6904,6 +6917,7 @@ struct ChatDetailView: View {
             initialScrollReady = true
             initialOpenSettling = false
             allowSettledBottom = true
+            flushDeferredAutomaticTailPin()
         }
     }
 
@@ -6991,6 +7005,17 @@ struct ChatDetailView: View {
 
         if ev.type == "sync", ev.action == "read", ev.chatId == chat.id {
             clearVisibleUnreadProgress()
+        }
+
+        if ev.type == "group-alias",
+           ev.chatId == chat.id {
+            pushTask?.cancel()
+            pushTask = Task {
+                try? await Task.sleep(nanoseconds: 180_000_000)
+                if !Task.isCancelled {
+                    await load(initial: false)
+                }
+            }
         }
 
         if (ev.type == "receipt" || ev.type == "read"),
@@ -7283,6 +7308,15 @@ struct ChatDetailView: View {
             if let gap = ChatScrollHandle.shared.gap, gap > 24 { return }
             pinTick += 1
         }
+    }
+
+    private func flushDeferredAutomaticTailPin() {
+        guard deferredAutomaticTailPin else { return }
+        deferredAutomaticTailPin = false
+        guard atBottomNow, !holdScroll, !ChatScrollHandle.shared.moving,
+              Date() >= followOwnSendUntil else { return }
+        nativeMessageController.scrollToBottom(animated: false)
+        scheduleSettledBottom()
     }
 
     private var shouldAnimateAutomaticBottomScroll: Bool {
