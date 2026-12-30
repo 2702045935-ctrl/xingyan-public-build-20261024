@@ -5,6 +5,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 AUDIO = (ROOT / "Sources" / "CallAudio.swift").read_text(encoding="utf-8")
 CALL = (ROOT / "Sources" / "CallCenter.swift").read_text(encoding="utf-8")
+RINGTONE = (ROOT / "Sources" / "Ringtone.swift").read_text(encoding="utf-8")
+RINGTONE_PICKER = (
+    ROOT / "Sources" / "RingtonePicker.swift"
+).read_text(encoding="utf-8")
 SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
 
 
@@ -57,6 +61,14 @@ require(
     "function markCallMediaReady(call, userId, kind)" in SERVER
     and "callTransition(call, 'active', 'media-ready')" in SERVER,
     "the bidirectional media-ready call state machine must remain authoritative",
+)
+require(
+    "try? s.setCategory(.ambient, mode: .default, options: [])" in RINGTONE
+    and ".defaultToSpeaker" not in RINGTONE
+    and "UISelectionFeedbackGenerator().selectionChanged()" in RINGTONE
+    and "手机会遵循静音键，静音时只震动不播放铃声" in RINGTONE_PICKER,
+    "call ringtones must follow the hardware Ring/Silent switch instead of "
+    "forcing speaker playback",
 )
 
 print("call-voice-quality: passed")

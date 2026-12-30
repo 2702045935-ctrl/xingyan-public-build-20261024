@@ -39,6 +39,39 @@ enum StickerAssetSource {
         urls.append(resolved)
         return urls
     }
+
+    static func data(
+        for url: URL,
+        timeout: TimeInterval = 60
+    ) async throws -> Data {
+        if url.isFileURL {
+            return try Data(contentsOf: url)
+        }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = timeout
+        let host = url.host ?? ""
+        let trusted = API.trustedHost(host)
+        if trusted, !API.shared.token.isEmpty {
+            request.setValue(
+                "Bearer \(API.shared.token)",
+                forHTTPHeaderField: "Authorization"
+            )
+        }
+        let result: (Data, URLResponse)
+        if trusted {
+            result = try await API.shared.session.data(for: request)
+        } else {
+            result = try await URLSession.shared.data(for: request)
+        }
+        if let http = result.1 as? HTTPURLResponse,
+           !(200...299).contains(http.statusCode) {
+            throw URLError(.badServerResponse)
+        }
+        guard !result.0.isEmpty else {
+            throw URLError(.zeroByteResource)
+        }
+        return result.0
+    }
 }
 
 private struct StickerCatalogPayload: Decodable {
@@ -211,7 +244,7 @@ final class StickerPackDownloader: ObservableObject {
         var completed = paths.count - missing.count
         onProgress(Double(completed) / Double(paths.count))
 
-        let batchSize = 8
+        let batchSize = 2
         var failed = false
         for start in stride(from: 0, to: missing.count, by: batchSize) {
             let end = min(missing.count, start + batchSize)
@@ -219,11 +252,20 @@ final class StickerPackDownloader: ObservableObject {
             await withTaskGroup(of: Bool.self) { group in
                 for path in batch {
                     group.addTask {
-                        for url in StickerAssetSource.candidates(for: path) {
-                            if let data = try? await API.shared.assetData(url),
-                               !data.isEmpty {
-                                StickerDiskCache.shared.store(data, for: path)
-                                return true
+                        let candidates = StickerAssetSource.candidates(for: path)
+                        for attempt in 0..<2 {
+                            for url in candidates {
+                                if let data = try? await StickerAssetSource.data(
+                                    for: url
+                                ) {
+                                    StickerDiskCache.shared.store(data, for: path)
+                                    return true
+                                }
+                            }
+                            if attempt == 0, !Task.isCancelled {
+                                try? await Task.sleep(
+                                    nanoseconds: 450_000_000
+                                )
                             }
                         }
                         return false

@@ -1657,6 +1657,8 @@ struct CallView: View {
 
 struct CallMiniWindow: View {
     @ObservedObject private var call = CallCenter.shared
+    @State private var islandOrigin: CGPoint? = nil
+    @State private var dragDelta: CGSize = .zero
 
     var body: some View {
         GeometryReader { geo in
@@ -1666,12 +1668,64 @@ struct CallMiniWindow: View {
             )
             let h: CGFloat = call.isVideo ? 72 : 56
             let topSafe = max(geo.safeAreaInsets.top, 24)
-            let top = max(8, topSafe - 12)
+            let minX: CGFloat = 8
+            let minY = max(8, topSafe - 12)
+            let maxX = max(minX, geo.size.width - w - 8)
+            let maxY = max(
+                minY,
+                geo.size.height - h - L.tabH - L.safeBottom - 8
+            )
+            let defaultOrigin = CGPoint(
+                x: min(max(minX, (geo.size.width - w) / 2), maxX),
+                y: minY
+            )
+            let base = islandOrigin ?? defaultOrigin
+            let x = min(max(base.x + dragDelta.width, minX), maxX)
+            let y = min(max(base.y + dragDelta.height, minY), maxY)
             islandBody(width: w, height: h)
                 .position(
-                    x: geo.size.width / 2,
-                    y: top + h / 2
+                    x: x + w / 2,
+                    y: y + h / 2
                 )
+                .scaleEffect(dragDelta == .zero ? 1 : 0.975)
+                .highPriorityGesture(
+                    DragGesture(minimumDistance: 10)
+                        .onChanged { value in
+                            dragDelta = value.translation
+                        }
+                        .onEnded { value in
+                            let moved = abs(value.translation.width) > 24
+                                || abs(value.translation.height) > 24
+                            let nextX: CGFloat
+                            if moved {
+                                nextX = (base.x + value.translation.width)
+                                    + w / 2 < geo.size.width / 2
+                                    ? minX
+                                    : maxX
+                            } else {
+                                nextX = defaultOrigin.x
+                            }
+                            let nextY = min(
+                                max(
+                                    base.y + value.translation.height,
+                                    minY
+                                ),
+                                maxY
+                            )
+                            withAnimation(
+                                .spring(
+                                    response: 0.32,
+                                    dampingFraction: 0.84
+                                )
+                            ) {
+                                islandOrigin = CGPoint(x: nextX, y: nextY)
+                                dragDelta = .zero
+                            }
+                            UISelectionFeedbackGenerator()
+                                .selectionChanged()
+                        }
+                )
+                .accessibilityHint(Tr("拖动调整画中画位置"))
         }
     }
 

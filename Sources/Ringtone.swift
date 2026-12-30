@@ -1,6 +1,7 @@
 import Foundation
 import AVFoundation
 import Combine
+import UIKit
 
 @MainActor
 final class Ringtone: ObservableObject {
@@ -65,6 +66,7 @@ final class Ringtone: ObservableObject {
     func preview(_ id: String) {
         stop()
         previewing = id
+        UISelectionFeedbackGenerator().selectionChanged()
         activate()
         guard let buf = makeBuffer(melody(id)) else { return }
         player.stop()
@@ -94,7 +96,9 @@ final class Ringtone: ObservableObject {
 
     private func activate() {
         let s = AVAudioSession.sharedInstance()
-        try? s.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker])
+        // Ambient follows the hardware Ring/Silent switch, just like the
+        // system Phone app. Incoming calls still buzz through UINotification.
+        try? s.setCategory(.ambient, mode: .default, options: [])
         try? s.setActive(true)
     }
 

@@ -2198,6 +2198,7 @@ enum L10n {
         "邀请成员加入空麦位": "Invite someone to the empty seat",
         "邀请成员加入房间": "Invite member to room",
         "重连中": "Reconnecting",
+        "点一下切换并试听；手机会遵循静音键，静音时只震动不播放铃声。": "Tap to switch and preview. The ringtone follows the Ring/Silent switch and only vibrates when muted.",
 
     ]
 

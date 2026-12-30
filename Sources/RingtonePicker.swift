@@ -41,7 +41,7 @@ struct RingtonePicker: View {
                 } header: {
                     Text(Tr("来电铃声"))
                 } footer: {
-                    Text(Tr("点一下切换并试听；铃声是 App 里合成的，声音走外放，手机静音键也听得见。"))
+                    Text(Tr("点一下切换并试听；手机会遵循静音键，静音时只震动不播放铃声。"))
                 }
             }
         }
