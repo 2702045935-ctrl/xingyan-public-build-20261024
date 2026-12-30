@@ -43,6 +43,16 @@ require(
     and "return String(value.prefix(1)).uppercased()" in CORE,
     "contacts without artwork must use the shared Apple-style avatar monogram",
 )
+contact_row = VIEW[
+    VIEW.index("private func contactRow(_ user: User)"):
+    VIEW.index("private func contactAvatar(_ user: User)")
+]
+require(
+    'Text("@" + username)' not in contact_row
+    and "user.username" not in contact_row,
+    "contact list rows must show the contact identity without a trailing "
+    "@username secondary line",
+)
 require(
     "private var plusButton" in VIEW
     and "Text(C.tabText1)" in VIEW

@@ -1163,20 +1163,6 @@ private var funcs: [(String, String, Color, String)] {
                     .lineLimit(1)
                     .minimumScaleFactor(0.94)
                     .layoutPriority(1)
-
-                if let username = user.username,
-                   !username.trimmingCharacters(
-                    in: .whitespacesAndNewlines
-                   ).isEmpty {
-                    Text("@" + username)
-                        .font(systemTextFont(
-                            13,
-                            .regular,
-                            relativeTo: .subheadline
-                        ))
-                        .foregroundStyle(contactsSecondary)
-                        .lineLimit(1)
-                }
             }
 
             Spacer(minLength: 0)
