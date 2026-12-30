@@ -7,6 +7,10 @@ APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
 STATE = (ROOT / "Sources" / "PinnedConversationState.swift").read_text(encoding="utf-8")
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
 GROUP = (ROOT / "Sources" / "GroupInfoView.swift").read_text(encoding="utf-8")
+OFFICIAL_STATE = (ROOT / "Sources" / "OfficialAccountState.swift").read_text(
+    encoding="utf-8"
+)
+SETTINGS = (ROOT / "Sources" / "AppleSettingsView.swift").read_text(encoding="utf-8")
 
 
 def require(condition: bool, message: str) -> None:
@@ -115,10 +119,10 @@ require(
     and "kind: .pinned" in CHATS
     and "chats: pinnedChats" in CHATS
     and CHATS.index("kind: .pinned")
-        < CHATS.index("entries.append(contentsOf: regularEntries)")
-        < CHATS.index("kind: .serviceHeader")
         < CHATS.index("for key in sortedOfficialRowKeys")
-        and "private var serviceConversationHeader" in CHATS
+        < CHATS.index("entries.append(contentsOf: regularEntries)")
+        and 'id: "serviceHeader"' not in CHATS
+        and "private var serviceConversationHeader" not in CHATS
         and "private func pinnedConversationStrip" in CHATS
         and "static func == (lhs: NativeChatEntry, rhs: NativeChatEntry)" in CHATS
         and "return lhs.chats.map(\\.id) == rhs.chats.map(\\.id)" in CHATS
@@ -143,10 +147,19 @@ require(
 require(
     'let priority = ["digest": 3, "weather": 2, "pay": 1]' in CHATS
     and 'keys.append("official")' not in CHATS
+    and "officialAccounts.builtInVisible(.digest)" in CHATS
+    and "officialAccounts.builtInVisible(.weather)" in CHATS
+    and "officialAccounts.builtInVisible(.pay)" in CHATS
     and 'case "weather":' in CHATS
     and "weatherConversationRow" in CHATS
-    and 'id: "weather"' in CHATS,
-    "the weather service row must stay grouped inside the services section",
+    and 'id: "weather"' in CHATS
+    and "var builtInPinnedVisible: Bool" in OFFICIAL_STATE
+    and "func setBuiltInPinnedVisible(_ visible: Bool)" in OFFICIAL_STATE
+    and "private struct SettingsOfficialPinnedToggle: View" in SETTINGS
+    and 'Label(Tr("会话页官方置顶"), systemImage: "pin.fill")' in SETTINGS
+    and "officialAccounts.setBuiltInPinnedVisible(value)" in SETTINGS,
+    "official rows must stay pinned above regular conversations without a "
+    "services group, and the pinned section must remain user-disableable",
 )
 
 print("pinned-chat-order: passed")

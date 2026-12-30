@@ -1255,7 +1255,6 @@ private struct NativeChatEntry: Identifiable, Equatable {
         case top
         case search
         case pinned
-        case serviceHeader
         case official
         case pay
         case weather
@@ -2184,6 +2183,31 @@ struct ChatsView: View {
                     )
                 }
                 .clipShape(Circle())
+
+                Button {
+                    UISelectionFeedbackGenerator().selectionChanged()
+                    NotificationCenter.default.post(
+                        name: .chrisOpenAccountSidebar,
+                        object: nil
+                    )
+                } label: {
+                    Avatar(
+                        path: app.me?.avatarPath ?? "",
+                        size: 36,
+                        radius: 18,
+                        circle: true
+                    )
+                    .frame(width: 44, height: 44)
+                    .background {
+                        NativeUltraThinFrostedSurface(
+                            shape: AnyShape(Circle()),
+                            showsEdge: true
+                        )
+                    }
+                    .clipShape(Circle())
+                }
+                .buttonStyle(ChatChromeIconPressStyle())
+                .accessibilityLabel(Tr("打开账户侧边栏"))
             }
         }
         .padding(.horizontal, 16)
@@ -2266,12 +2290,8 @@ struct ChatsView: View {
     }
 
     private var chatsPageBackground: some View {
-        VStack(spacing: 0) {
-            chatsTopFill
-            Color.clear
-                .frame(height: L.safeBottom)
-        }
-        .ignoresSafeArea()
+        chatsTopFill
+            .ignoresSafeArea()
     }
 
     private var pullDots: some View {
@@ -2712,8 +2732,13 @@ struct ChatsView: View {
     private var sortedOfficialRowKeys: [String] {
         let priority = ["digest": 3, "weather": 2, "pay": 1]
         var keys: [String] = []
-        if officialAccounts.hasDigestAccounts { keys.append("digest") }
-        keys.append("weather")
+        if officialAccounts.hasDigestAccounts,
+           officialAccounts.builtInVisible(.digest) {
+            keys.append("digest")
+        }
+        if officialAccounts.builtInVisible(.weather) {
+            keys.append("weather")
+        }
         if officialAccounts.builtInVisible(.pay) { keys.append("pay") }
         return keys.sorted { lhs, rhs in
             let left = priority[lhs, default: 0]
@@ -3229,22 +3254,7 @@ struct ChatsView: View {
             ))
         }
 
-        if chatEntries.isEmpty {
-            entries.append(NativeChatEntry(
-                id: "empty",
-                kind: .empty,
-                signature: "\(appearance)-\(chatListEmptyTitle)-\(chatListEmptyDetail)-\(app.loadError != nil)"
-            ))
-        } else {
-            entries.append(contentsOf: regularEntries)
-        }
-
         if !sortedOfficialRowKeys.isEmpty {
-            entries.append(NativeChatEntry(
-                id: "serviceHeader",
-                kind: .serviceHeader,
-                signature: "\(appearance)-services"
-            ))
             for key in sortedOfficialRowKeys {
                 switch key {
                 case "digest":
@@ -3269,6 +3279,16 @@ struct ChatsView: View {
                     break
                 }
             }
+        }
+
+        if chatEntries.isEmpty {
+            entries.append(NativeChatEntry(
+                id: "empty",
+                kind: .empty,
+                signature: "\(appearance)-\(chatListEmptyTitle)-\(chatListEmptyDetail)-\(app.loadError != nil)"
+            ))
+        } else {
+            entries.append(contentsOf: regularEntries)
         }
 
         entries.append(NativeChatEntry(
@@ -3364,8 +3384,6 @@ struct ChatsView: View {
             chatsSearchBar
         case .pinned:
             pinnedConversationStrip(entry.chats)
-        case .serviceHeader:
-            serviceConversationHeader
         case .official:
             digestConversationRow
         case .pay:
@@ -3399,8 +3417,6 @@ struct ChatsView: View {
             return chatsSearchH
         case .pinned:
             return pinnedStripHeight
-        case .serviceHeader:
-            return 38
         case .official, .weather, .chat:
             return ChatListVisual.rowHeight
         case .pay:
@@ -3533,27 +3549,6 @@ struct ChatsView: View {
         DispatchQueue.main.async {
             proxy.scrollTo(target, anchor: .leading)
         }
-    }
-
-    private var serviceConversationHeader: some View {
-        HStack(spacing: 0) {
-            Text(Tr("服务"))
-                .font(systemTextFont(
-                    13,
-                    .semibold,
-                    relativeTo: .footnote
-                ))
-                .tracking(-0.01)
-                .foregroundStyle(ChatListVisual.previewInk)
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 16)
-        .padding(.top, 12)
-        .frame(maxWidth: chatsContentMaxWidth)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .frame(height: 38, alignment: .bottom)
-        .background(chatsRowFill)
-        .accessibilityAddTraits(.isHeader)
     }
 
     private func pinnedConversationButton(_ chat: Chat) -> some View {
@@ -4065,7 +4060,9 @@ struct ChatsView: View {
                                     Color.clear
                                         .contentShape(Rectangle())
                                 }
-                                NativeTopBlurMask()
+                                NativeTopBlurMask(
+                                    active: chatTopScrolled > 0
+                                )
                                     .frame(
                                         maxWidth: .infinity,
                                         maxHeight: .infinity

@@ -337,6 +337,20 @@ final class OfficialAccountStore: ObservableObject {
         digestAccounts.compactMap(\.activityAt).max()
     }
 
+    private var builtInPinnedKinds: [OfficialAccountKind] {
+        [.digest, .weather, .pay]
+    }
+
+    var builtInPinnedVisible: Bool {
+        builtInPinnedKinds.contains { builtInVisible($0) }
+    }
+
+    func setBuiltInPinnedVisible(_ visible: Bool) {
+        for kind in builtInPinnedKinds {
+            setBuiltInVisible(kind, visible: visible)
+        }
+    }
+
     func refreshIfNeeded(force: Bool = false) async {
         if !force,
            accountsLoaded,
@@ -512,32 +526,28 @@ final class OfficialAccountStore: ObservableObject {
     }
 
     func builtInVisible(_ kind: OfficialAccountKind) -> Bool {
-        let id: String
-        switch kind {
-        case .announcements: id = "system:announcements"
-        case .pay: id = "system:pay"
-        case .weather: id = "system:weather"
-        case .digest: id = "system:digest"
-        default: return true
+        guard let id = builtInIdentity(kind) else { return true }
+        if let stored = accounts[id] {
+            return stored.lifecycle.canAppearInConversation
         }
-        return accounts[id]?.lifecycle.canAppearInConversation ?? true
+        let key = builtInVisibilityKey(id)
+        if UserDefaults.standard.object(forKey: key) != nil {
+            return UserDefaults.standard.bool(forKey: key)
+        }
+        return true
     }
 
     func setBuiltInVisible(_ kind: OfficialAccountKind, visible: Bool) {
-        let id: String
+        guard let id = builtInIdentity(kind) else { return }
         let destination: OfficialAccountDestination
         switch kind {
         case .announcements:
-            id = "system:announcements"
             destination = .announcements
         case .pay:
-            id = "system:pay"
             destination = .pay
         case .weather:
-            id = "system:weather"
             destination = .weather
         case .digest:
-            id = "system:digest"
             destination = .officialList
         default: return
         }
@@ -550,6 +560,21 @@ final class OfficialAccountStore: ObservableObject {
         )
         state.lifecycle.send(visible ? .revealConversation : .hideConversation)
         accounts[id] = state
+        UserDefaults.standard.set(visible, forKey: builtInVisibilityKey(id))
+    }
+
+    private func builtInIdentity(_ kind: OfficialAccountKind) -> String? {
+        switch kind {
+        case .announcements: return "system:announcements"
+        case .pay: return "system:pay"
+        case .weather: return "system:weather"
+        case .digest: return "system:digest"
+        default: return nil
+        }
+    }
+
+    private func builtInVisibilityKey(_ id: String) -> String {
+        "chris.officialConversationVisible." + id
     }
 
     func open(_ account: OfficialAccountState) -> OfficialAccountDestination? {

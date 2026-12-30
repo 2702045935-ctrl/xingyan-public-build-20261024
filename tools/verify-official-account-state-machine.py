@@ -61,6 +61,9 @@ require(
     and "final class OfficialAccountStore: ObservableObject" in STATE
     and "@Published private(set) var accounts: [String: OfficialAccountState]" in STATE
     and "func shouldShowInConversation(_ chat: Chat) -> Bool" in STATE
+    and "var builtInPinnedVisible: Bool" in STATE
+    and "func setBuiltInPinnedVisible(_ visible: Bool)" in STATE
+    and "UserDefaults.standard.set(visible, forKey: builtInVisibilityKey(id))" in STATE
     and "stored.lifecycle.delivery == .direct" in STATE
     and "var digestAccounts: [OfficialAccountState]" in STATE
     and "Task.sleep(nanoseconds: 250_000_000)" in STATE

@@ -574,6 +574,7 @@ final class NativeTopBlurMaskView: UIView {
     private let fadeMask = CAGradientLayer()
     private var appliedDark: Bool?
     private var appliedReducedTransparency: Bool?
+    private var appliedActive: Bool?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -600,23 +601,57 @@ final class NativeTopBlurMaskView: UIView {
         fatalError("init(coder:) has not been implemented")
     }
 
-    func apply(dark: Bool, reduceTransparency: Bool) {
+    func apply(dark: Bool, reduceTransparency: Bool, active: Bool) {
         guard appliedDark != dark
-                || appliedReducedTransparency != reduceTransparency else {
+                || appliedReducedTransparency != reduceTransparency
+                || appliedActive != active else {
             return
         }
+        let canAnimate = appliedDark != nil
+            && appliedReducedTransparency == reduceTransparency
         appliedDark = dark
         appliedReducedTransparency = reduceTransparency
+        appliedActive = active
         if reduceTransparency {
             blurView.effect = nil
+            blurView.alpha = 0
             isHidden = true
-        } else {
-            isHidden = false
+            return
+        }
+        isHidden = false
+        blurView.overrideUserInterfaceStyle = dark ? .dark : .light
+        if active {
             blurView.effect = UIBlurEffect(
                 style: dark
-                    ? .systemUltraThinMaterialDark
-                    : .systemUltraThinMaterialLight
+                    ? .systemThinMaterialDark
+                    : .systemThinMaterialLight
             )
+            if canAnimate {
+                blurView.alpha = 0
+                UIView.animate(
+                    withDuration: 0.16,
+                    delay: 0,
+                    options: [.allowUserInteraction, .beginFromCurrentState]
+                ) {
+                    self.blurView.alpha = 1
+                }
+            } else {
+                blurView.alpha = 1
+            }
+        } else if canAnimate {
+            UIView.animate(
+                withDuration: 0.14,
+                delay: 0,
+                options: [.allowUserInteraction, .beginFromCurrentState]
+            ) {
+                self.blurView.alpha = 0
+            } completion: { _ in
+                guard self.appliedActive == false else { return }
+                self.blurView.effect = nil
+            }
+        } else {
+            blurView.alpha = 0
+            blurView.effect = nil
         }
     }
 
@@ -634,6 +669,8 @@ final class NativeTopBlurMaskView: UIView {
 /// hairline or interactive panel: content stays sharp until it moves under
 /// the feathered native material.
 struct NativeTopBlurMask: UIViewRepresentable {
+    var active: Bool
+
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
@@ -641,7 +678,8 @@ struct NativeTopBlurMask: UIViewRepresentable {
         let view = NativeTopBlurMaskView(frame: .zero)
         view.apply(
             dark: scheme == .dark,
-            reduceTransparency: reduceTransparency
+            reduceTransparency: reduceTransparency,
+            active: active
         )
         return view
     }
@@ -649,7 +687,8 @@ struct NativeTopBlurMask: UIViewRepresentable {
     func updateUIView(_ view: NativeTopBlurMaskView, context: Context) {
         view.apply(
             dark: scheme == .dark,
-            reduceTransparency: reduceTransparency
+            reduceTransparency: reduceTransparency,
+            active: active
         )
     }
 }

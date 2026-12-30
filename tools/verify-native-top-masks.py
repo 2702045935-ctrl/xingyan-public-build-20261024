@@ -60,7 +60,9 @@ require(
 )
 require(
     "NativeTopGlassMask" not in CHATS
-    and "NativeTopBlurMask()" in CHATS
+    and "NativeTopBlurMask(\n"
+        "                                    active: chatTopScrolled > 0\n"
+        "                                )" in CHATS
     and "NativeScrollEdgeElementBridge(" in CHATS
     and "NativeChatListScrollRegistry.shared.chats" in CHATS
     and "showsNativeTopEdgeEffect: true" in CHATS,
@@ -73,12 +75,22 @@ require(
     and "UIBlurEffect(" in NAV
     and ".systemUltraThinMaterialDark" in NAV
     and ".systemUltraThinMaterialLight" in NAV
+    and ".systemThinMaterialDark" in NAV
+    and ".systemThinMaterialLight" in NAV
     and "CAGradientLayer" in NAV
     and "blurView.effect = nil" in NAV
+    and "blurView.effect = UIBlurEffect(\n"
+        "                style: dark\n"
+        "                    ? .systemThinMaterialDark\n"
+        "                    : .systemThinMaterialLight\n"
+        "            )" in NAV
+    and "blurView.overrideUserInterfaceStyle = dark ? .dark : .light" in NAV
+    and "private var appliedActive: Bool?" in NAV
+    and "blurView.alpha = 0" in NAV
     and "layer.mask = fadeMask" in NAV
     and "NativeTopBlurMask().ignoresSafeArea" not in CHATS,
-    "the conversation scroll mask must be a feathered native material blur "
-    "without an opaque base layer",
+    "the conversation scroll mask must stay invisible at rest and activate "
+    "the thicker system thin material only while content rolls under the header",
 )
 require(
     "if showsNativeTopEdgeEffect {" in NATIVE_LIST

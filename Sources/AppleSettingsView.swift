@@ -59,8 +59,9 @@ struct AppleSettingsView: View {
                 }
             }
 
-            Section(header: Text(Tr("聊天与通话"))) {
+            Section {
                 SettingsMomentsToggle()
+                SettingsOfficialPinnedToggle()
                 NavigationLink {
                     VoiceChangerView()
                 } label: {
@@ -92,6 +93,10 @@ struct AppleSettingsView: View {
                                     symbol: "arrow.triangle.2.circlepath",
                                     color: .green)
                 }
+            } header: {
+                Text(Tr("聊天与通话"))
+            } footer: {
+                Text(Tr("关闭会话页官方置顶后，订阅号、天气与支付入口会从顶部收起，公众号页面仍保留。"))
             }
 
             Section(header: Text(Tr("健康与保护"))) {
@@ -264,6 +269,26 @@ private struct SettingsMomentsToggle: View {
         transaction.disablesAnimations = true
         withTransaction(transaction) {
             momentsOn = next
+        }
+    }
+}
+
+private struct SettingsOfficialPinnedToggle: View {
+    @EnvironmentObject private var app: AppState
+    @ObservedObject private var officialAccounts = OfficialAccountStore.shared
+
+    var body: some View {
+        Toggle(isOn: Binding(
+            get: { officialAccounts.builtInPinnedVisible },
+            set: { value in
+                guard value != officialAccounts.builtInPinnedVisible else { return }
+                UISelectionFeedbackGenerator().selectionChanged()
+                officialAccounts.setBuiltInPinnedVisible(value)
+                app.show(value ? Tr("会话页官方置顶已开启")
+                               : Tr("会话页官方置顶已关闭"))
+            }
+        )) {
+            Label(Tr("会话页官方置顶"), systemImage: "pin.fill")
         }
     }
 }

@@ -95,10 +95,12 @@ require(
     and ".onReceive(NotificationCenter.default.publisher(for: .chrisOpenAccountSidebar))" in MAIN
     and 'id: "switch-account"' in CHATS
     and "name: .chrisOpenAccountSidebar" in CHATS
+    and 'accessibilityLabel(Tr("打开账户侧边栏"))' in CHATS
+    and "Avatar(\n                        path: app.me?.avatarPath ?? \"\"" in CHATS
     and "showAccounts = true" not in CHATS
     and ".sheet(isPresented: $showAccounts)" not in CHATS,
-    "account switching must stay in the iOS 27 compose menu and open the "
-    "global non-full-screen account drawer",
+    "the original avatar button and compose-menu account switch must both "
+    "open the global non-full-screen account drawer",
 )
 require(
     "isOpen ? dragTranslation : -width - 24" in SIDEBAR

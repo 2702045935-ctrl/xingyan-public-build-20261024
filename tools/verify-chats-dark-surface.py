@@ -23,7 +23,9 @@ require(
     and "chatsHeaderBackdropFill\n"
         "                .frame(height: L.safeTop + chatsHeaderH + chatsSearchH + 16)" in CHATS
     and "NativeTopGlassMask" not in CHATS
-    and "NativeTopBlurMask()" in CHATS
+    and "NativeTopBlurMask(\n"
+        "                                    active: chatTopScrolled > 0\n"
+        "                                )" in CHATS
     and "NativeScrollEdgeElementBridge(" in CHATS
     and "NativeChatListScrollRegistry.shared.chats" in CHATS
     and "showsNativeTopEdgeEffect: true" in CHATS
@@ -32,7 +34,11 @@ require(
     and "Color(uiColor: .secondarySystemBackground)" in CHATS
     and ".background(chatsTopFill.ignoresSafeArea(edges: .horizontal))" in CHATS
     and "private var chatsPageBackground: some View" in CHATS
-    and "Color.clear\n                .frame(height: L.safeBottom)" in CHATS
+    and "private var chatsPageBackground: some View {\n"
+        "        chatsTopFill\n"
+        "            .ignoresSafeArea()\n"
+        "    }" in CHATS
+    and "Color.clear\n                .frame(height: L.safeBottom)" not in CHATS
     and ".background(chatsPageBackground)" in CHATS
     and "private var chatsRowFill: Color" in CHATS
     and "Color(uiColor: .secondarySystemBackground)" in CHATS

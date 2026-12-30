@@ -42,10 +42,12 @@ require(
     and "headerFlashState?.detail ?? chatHeaderState.detail" in HEADER
     and "ChatConnectionOrbit(" not in HEADER
     and "Image(systemName: \"magnifyingglass\")" not in HEADER
-    and "打开账户侧边栏" not in HEADER
+    and "打开账户侧边栏" in HEADER
+    and "name: .chrisOpenAccountSidebar" in HEADER
+    and "Avatar(\n                        path: app.me?.avatarPath ?? \"\"" in HEADER
     and "ProgressView()" not in HEADER,
-    "strict iOS 27 iMessage chrome must keep one clean title and one "
-    "compose action without extra header controls",
+    "iOS 27 iMessage chrome must keep one clean title and compose action "
+    "while restoring the original avatar entry to the account sidebar",
 )
 require(
     "final class ChatConnectionOrbitView: UIView" in (
