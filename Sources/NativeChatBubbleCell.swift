@@ -1259,6 +1259,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         imageView.layer.cornerRadius = 0
         imageView.layer.cornerCurve = .circular
         imageView.backgroundColor = .clear
+        imageView.layer.borderWidth = 0
         galleryDeckBacks.forEach {
             $0.isHidden = true
             $0.transform = .identity
@@ -1273,6 +1274,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         iconView.isHidden = true
         iconView.backgroundColor = .clear
         iconView.layer.cornerRadius = 0
+        iconView.layer.borderWidth = 0
         groupInviteAvatarView.isHidden = true
         groupInviteAvatarView.invalidate()
         inviterAvatarToken = UUID()
@@ -1641,6 +1643,11 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 let avatarPath = model.cardAvatarPath.trimmingCharacters(
                     in: .whitespacesAndNewlines
                 )
+                let rimColor = (
+                    dark
+                        ? UIColor.white.withAlphaComponent(0.26)
+                        : UIColor.white.withAlphaComponent(0.92)
+                ).cgColor
                 if avatarPath.isEmpty {
                     iconView.isHidden = false
                     iconView.image = UIImage(systemName: "person.fill")
@@ -1651,6 +1658,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                     iconView.layer.cornerRadius =
                         NativeUserCardMetrics.avatarRadius
                     iconView.layer.cornerCurve = .continuous
+                    iconView.layer.borderWidth = 0.9
+                    iconView.layer.borderColor = rimColor
                     imageView.isHidden = true
                 } else {
                     imageView.isHidden = false
@@ -1659,6 +1668,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                         NativeUserCardMetrics.avatarSide / 2
                     imageView.layer.cornerCurve = .continuous
                     imageView.backgroundColor = .secondarySystemFill
+                    imageView.layer.borderWidth = 0.9
+                    imageView.layer.borderColor = rimColor
                     loadImage(avatarPath)
                 }
 

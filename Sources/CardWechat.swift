@@ -213,22 +213,7 @@ struct ContactCardWechat: View {
                         )
                     }
                 }
-                .frame(width: avatarSize, height: avatarSize)
-                .clipShape(Circle())
-                .overlay {
-                    Circle()
-                        .stroke(
-                            scheme == .dark
-                                ? Color.white.opacity(0.18)
-                                : Color.white.opacity(0.92),
-                            lineWidth: 1
-                        )
-                }
-                .shadow(
-                    color: Color.black.opacity(scheme == .dark ? 0.28 : 0.10),
-                    radius: 12,
-                    y: 5
-                )
+                .messageContactPortraitFrame(avatarSize)
                 .contentShape(Circle())
             }
             .buttonStyle(XDesignPressStyle(scale: 0.96))

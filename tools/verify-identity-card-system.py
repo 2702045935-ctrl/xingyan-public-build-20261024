@@ -52,10 +52,14 @@ require(
     and "circle: true" in VISUAL
     and "C.cardBg" in VISUAL
     and "RadialGradient" not in VISUAL
-    and "LinearGradient" not in VISUAL
+    and "struct MessageContactPortraitFrame" in VISUAL
+    and "func messageContactPortraitFrame(" in VISUAL
+    and "messageContactPortraitFrame(\n                    XingyanIdentityVisual.avatarSide\n                )"
+    in VISUAL
+    and ".strokeBorder(" in VISUAL
     and "var ambientGlow = false" in VISUAL,
     "identity cards must use one clean Apple contact-card component "
-    "without decorative gradients",
+    "and one iMessage-grade portrait frame without decorative card gradients",
 )
 require(
     "private enum NativeUserCardMetrics" in NATIVE
@@ -68,6 +72,12 @@ require(
     and "loadImage(avatarPath)" in NATIVE
     and "let accent = UIColor.systemBlue" in NATIVE
     and "NativeUserCardMetrics.avatarSide / 2" in NATIVE
+    and "imageView.layer.borderWidth = 0.9" in NATIVE
+    and "iconView.layer.borderWidth = 0.9" in NATIVE
+    and "UIColor.white.withAlphaComponent(0.26)"
+    in NATIVE
+    and "UIColor.white.withAlphaComponent(0.92)"
+    in NATIVE
     and "cardFooter.backgroundColor = .clear" in NATIVE
     and "cardFooterSymbol.isHidden = true" in NATIVE
     and "NativeUserCardMetrics.radius" in NATIVE
@@ -96,6 +106,7 @@ require(
     and "private func quickAction(" in PROFILE
     and "private func sectionCard" in PROFILE
     and "private func infoRow(" in PROFILE
+    and "messageContactPortraitFrame(avatarSize)" in PROFILE
     and "Color(uiColor: .systemBlue)" in PROFILE
     and "XDesignPressStyle" in PROFILE,
     "the detail identity surface must use the Apple contact hierarchy while "

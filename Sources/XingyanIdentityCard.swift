@@ -48,6 +48,59 @@ struct XingyanIdentityGlyph: View {
     }
 }
 
+struct MessageContactPortraitFrame: ViewModifier {
+    let size: CGFloat
+
+    @Environment(\.colorScheme) private var scheme
+
+    func body(content: Content) -> some View {
+        content
+            .frame(width: size, height: size)
+            .clipShape(Circle())
+            .overlay {
+                Circle()
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(
+                                    scheme == .dark ? 0.38 : 0.94
+                                ),
+                                Color.white.opacity(
+                                    scheme == .dark ? 0.10 : 0.30
+                                )
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: max(0.8, size * 0.012)
+                    )
+            }
+            .overlay {
+                Circle()
+                    .strokeBorder(
+                        Color.black.opacity(
+                            scheme == .dark ? 0.24 : 0.075
+                        ),
+                        lineWidth: 0.5
+                    )
+                    .padding(max(0.7, size * 0.008))
+            }
+            .shadow(
+                color: Color.black.opacity(
+                    scheme == .dark ? 0.26 : 0.10
+                ),
+                radius: max(4, size * 0.09),
+                y: max(1.5, size * 0.03)
+            )
+    }
+}
+
+extension View {
+    func messageContactPortraitFrame(_ size: CGFloat) -> some View {
+        modifier(MessageContactPortraitFrame(size: size))
+    }
+}
+
 struct XingyanIdentityCompactCard: View {
     let name: String
     let username: String
@@ -68,19 +121,9 @@ struct XingyanIdentityCompactCard: View {
                     circle: true,
                     fallbackName: name
                 )
-                .frame(
-                    width: XingyanIdentityVisual.avatarSide,
-                    height: XingyanIdentityVisual.avatarSide
+                .messageContactPortraitFrame(
+                    XingyanIdentityVisual.avatarSide
                 )
-                .overlay {
-                    Circle()
-                        .stroke(
-                            Color.primary.opacity(
-                                scheme == .dark ? 0.16 : 0.065
-                            ),
-                            lineWidth: 0.6
-                        )
-                }
 
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
