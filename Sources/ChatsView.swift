@@ -502,7 +502,7 @@ struct ChatRow: View, Equatable {
     private var textColumn: some View {
         ChatListTextColumn {
             Text(displayTitle)
-                .font(systemTextFont(17, .medium, relativeTo: .headline))
+                .font(systemTextFont(17, .semibold, relativeTo: .headline))
                 .foregroundStyle(ChatListVisual.ink)
                 .lineLimit(1)
                 .truncationMode(.tail)
@@ -529,12 +529,20 @@ struct ChatRow: View, Equatable {
                 .fixedSize()
         } subtitle: {
             mentionPreview
-                .font(systemTextFont(14, .regular, relativeTo: .body))
+                .font(systemTextFont(
+                    15,
+                    .regular,
+                    relativeTo: .subheadline
+                ))
                 .lineLimit(1)
                 .truncationMode(.tail)
         } meta: {
             Text(TimeFmt.listConversation(chat.listTimestamp))
-                .font(pfStyled(size: 12, weight: .medium))
+                .font(NativeChatRowMetrics.swiftFont(
+                    NativeChatRowMetrics.timeFontSize,
+                    weight: .regular,
+                    textStyle: .footnote
+                ))
                 .foregroundStyle(ChatListVisual.timeInk)
                 .lineLimit(1)
                 .minimumScaleFactor(0.86)
@@ -2733,7 +2741,11 @@ struct ChatsView: View {
                             .lineLimit(1)
                     } subtitle: {
                         Text(officialRowSubtitle)
-                            .font(systemTextFont(14, .regular, relativeTo: .body))
+                            .font(systemTextFont(
+                                15,
+                                .regular,
+                                relativeTo: .subheadline
+                            ))
                             .foregroundStyle(ChatListVisual.conversationPreviewInk)
                             .lineLimit(1)
                     } meta: {
@@ -2832,7 +2844,11 @@ struct ChatsView: View {
                 } subtitle: {
                     Text("\(officialAccounts.digestAccounts.count) "
                          + Tr("个订阅号"))
-                        .font(systemTextFont(14, .regular, relativeTo: .body))
+                        .font(systemTextFont(
+                            15,
+                            .regular,
+                            relativeTo: .subheadline
+                        ))
                         .foregroundStyle(ChatListVisual.conversationPreviewInk)
                         .lineLimit(1)
                 } meta: {
@@ -2987,7 +3003,7 @@ struct ChatsView: View {
                         Text(payOfficialConversationPreview)
                             .font(systemTextFont(ChatListVisual.previewFontSize,
                                                  .regular,
-                                                 relativeTo: .body))
+                                                 relativeTo: .subheadline))
                             .foregroundStyle(ChatListVisual.conversationPreviewInk)
                             .lineLimit(1)
                     }
@@ -3091,7 +3107,7 @@ struct ChatsView: View {
                         Text(weatherRowSubtitle)
                             .font(systemTextFont(ChatListVisual.previewFontSize,
                                                  .regular,
-                                                 relativeTo: .body))
+                                                 relativeTo: .subheadline))
                             .foregroundStyle(ChatListVisual.conversationPreviewInk)
                             .lineLimit(1)
                     } meta: {

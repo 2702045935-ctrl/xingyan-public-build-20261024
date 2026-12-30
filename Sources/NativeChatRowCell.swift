@@ -13,9 +13,9 @@ private func inlineAvatarData(_ path: String) -> Data? {
 }
 
 /// One conversation-row optical grid shared by every row. At the default
-/// settings the type scale is 17 / 14 / 12pt inside a 74pt row with a 48pt
-/// avatar, and app font size, Care Mode and Dynamic Type all feed the exact
-/// same scaling path.
+/// settings the iMessage type scale is 17 / 15 / 13pt inside a 74pt row
+/// with a 50pt avatar, and app font size, Care Mode and Dynamic Type all
+/// feed the exact same scaling path.
 enum NativeChatRowMetrics {
     private static var cacheReady = false
     private static var cachedDynamicScale: CGFloat?
@@ -33,7 +33,7 @@ enum NativeChatRowMetrics {
     static let dividerLeading: CGFloat = 78
     static let timeRailWidth: CGFloat = 52
     static let timeBaselineLift: CGFloat = 0
-    static let titlePreviewSpacing: CGFloat = 4
+    static let titlePreviewSpacing: CGFloat = 3
     static let titleFontSize: CGFloat = 17
     static let previewFontSize: CGFloat = 15
     static let timeFontSize: CGFloat = 13

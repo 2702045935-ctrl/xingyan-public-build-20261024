@@ -178,8 +178,6 @@ require(
     and "let safe = window?.safeAreaInsets ?? .zero" in STRESS_CONTACTS
     and "labelLeadingConstraint?.constant = 16 + max(0, safe.left)" in STRESS_CONTACTS
     and "labelTrailingConstraint?.constant = -12 - max(0, safe.right)" in STRESS_CONTACTS
-    and ".padding(.leading, max(18, L.safeLeft + 18))" in WORLD
-    and ".padding(.trailing, max(18, L.safeRight + 18))" in WORLD
     and ".padding(.leading, max(18, L.safeLeft + 18))" in ME
     and ".padding(.trailing, max(18, L.safeRight + 18))" in ME
     and ".padding(.leading, L.safeLeft)" in DISCOVER

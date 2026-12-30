@@ -28,15 +28,19 @@ require(
 )
 require(
     "private var momentsRow: some View" in WORLD
-    and "NavigationLink(value: StarWorldRoute.moments)" in WORLD
-    and "worldListRow(.moments)" in WORLD
-    and "RemoteImage(path: path, mode: .fill, maxSide: 120)" not in WORLD
+    and "private var momentsHeroCard: some View" in WORLD
+    and "navigationPath.append(StarWorldRoute.moments)" in WORLD
+    and "private var worldMediaGrid: some View" in WORLD
+    and "private func worldMediaTile(_ item: StarWorldRoute)" in WORLD
+    and "worldListLink(.music)" in WORLD
+    and "RemoteImage(\n                    path: latestMomentImage,\n                    mode: .fill,\n                    maxSide: 1_200" in WORLD
     and "worldListLink(item)" in WORLD
     and "if active && musicPlayer.playing" in WORLD
     and 'Image(systemName: "waveform")' in WORLD
     and "Capsule().fill(ChatNotificationVisual.color)" in WORLD,
-    "the live timeline and app entries must share one clean native row "
-    "hierarchy, with playing state and unread counts kept inline",
+    "the world page must pair one editorial moments card with a native "
+    "media grid and clean grouped rows, keeping playing state and unread "
+    "counts inline",
 )
 require(
     "python3 tools/verify-world-group-hierarchy.py" in WORKFLOW,

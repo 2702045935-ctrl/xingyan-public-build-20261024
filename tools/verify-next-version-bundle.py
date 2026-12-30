@@ -92,11 +92,13 @@ require(
     and "iconShape.fill(tint)" in WORLD
     and ".symbolRenderingMode(.monochrome)" in WORLD
     and "private var momentsRow" in WORLD
-    and "worldListRow(.moments)" in WORLD
-    and "RemoteImage(path: path, mode: .fill, maxSide: 120)" not in WORLD,
-    "the World entry icons must stay one flat native tile family and the "
-    "moments entry must use the same clean system list row as every other "
-    "World destination",
+    and "private var momentsHeroCard" in WORLD
+    and "navigationPath.append(StarWorldRoute.moments)" in WORLD
+    and "private var worldMediaGrid" in WORLD
+    and "private func worldMediaTile(_ item: StarWorldRoute)" in WORLD
+    and "private var portraitWorldList: some View {\n        List {" in WORLD,
+    "the World page must retain one flat native icon family inside a "
+    "native grouped list with an editorial moments card and media grid",
 )
 require(
     "python3 tools/verify-next-version-bundle.py" in WORKFLOW,

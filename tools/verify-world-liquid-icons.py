@@ -73,7 +73,7 @@ require(
     "orientation with the same monochrome system icon language",
 )
 require(
-    WORLD.count("if item == .music {") >= 2
+    WORLD.count("if item == .music {") >= 1
     and "case .music:\n            ListenView()" in WORLD
     and "ListenView(onLeave: { dismiss() })" not in WORLD
     and "if sendMode {\n            libraryBody" in MUSIC

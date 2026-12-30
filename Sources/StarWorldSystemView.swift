@@ -132,33 +132,6 @@ private enum StarWorldRoute: String, Identifiable, Hashable {
     }
 }
 
-private struct StarWorldGroupSurface<Content: View>: View {
-    @Environment(\.colorScheme) private var scheme
-    let content: Content
-
-    init(@ViewBuilder content: () -> Content) {
-        self.content = content()
-    }
-
-    private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: 18, style: .continuous)
-    }
-
-    var body: some View {
-        content
-            .background(shape.fill(C.cardBg))
-            .clipShape(shape)
-            .overlay {
-                shape.stroke(
-                    scheme == .dark
-                        ? C.hairline
-                        : Color.black.opacity(0.045),
-                    lineWidth: 0.6
-                )
-            }
-    }
-}
-
 struct StarWorldSystemView: View {
     var embedded = true
     var active = true
@@ -178,7 +151,7 @@ struct StarWorldSystemView: View {
     @State private var loadingPreviews = false
 
     private let contentRoutes: [StarWorldRoute] = [
-        .channels, .live, .news, .games, .music
+        .channels, .live, .news, .games
     ]
     private let discoveryRoutes: [StarWorldRoute] = [
         .look, .nearby, .bottle, .search
@@ -254,24 +227,17 @@ struct StarWorldSystemView: View {
         }
     }
 
-    private func openMiniMusicPlayer() {
-        guard let track = musicPlayer.current else { return }
-        MusicSheet.shared.open(track)
+    private var contentRouteRows: [[StarWorldRoute]] {
+        stride(from: 0, to: contentRoutes.count, by: 2).map { index in
+            Array(
+                contentRoutes[
+                    index..<min(index + 2, contentRoutes.count)
+                ]
+            )
+        }
     }
 
-    private var isLandscapeViewport: Bool {
-        L.width > L.height
-    }
-
-    private var landscapeWorldRailWidth: CGFloat {
-        min(300, max(238, L.width * 0.34))
-    }
-
-    private var landscapeWorldColumns: [GridItem] {
-        [GridItem(.adaptive(minimum: 70, maximum: 108), spacing: 8)]
-    }
-
-    /// 全屏统一使用原生 inset-grouped 列表，不额外覆盖系统分组间距。
+    /// 全屏统一使用原生 inset-grouped 列表：顶部主视觉，下方原生分组。
     private var portraitWorldContent: some View {
         portraitWorldList
     }
@@ -280,14 +246,22 @@ struct StarWorldSystemView: View {
         List {
             Section {
                 momentsRow
-            } header: {
-                worldListSectionHeader(Tr("动态"))
+                    .listRowInsets(
+                        EdgeInsets(
+                            top: 6,
+                            leading: 16,
+                            bottom: 10,
+                            trailing: 16
+                        )
+                    )
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
             }
 
             Section {
-                ForEach(contentRoutes) { item in
-                    worldListLink(item)
-                }
+                worldMediaGrid
+                    .listRowInsets(EdgeInsets())
+                worldListLink(.music)
             } header: {
                 worldListSectionHeader(Tr("内容与现场"))
             }
@@ -309,9 +283,12 @@ struct StarWorldSystemView: View {
             }
         }
         .listStyle(.insetGrouped)
-        .environment(\.defaultMinListRowHeight, 52)
+        .environment(\.defaultMinListRowHeight, 56)
         .scrollContentBackground(.hidden)
         .background(C.pageBg.ignoresSafeArea())
+        .refreshable {
+            await loadPreviews()
+        }
     }
 
     private func worldListSectionHeader(_ title: String) -> some View {
@@ -395,231 +372,241 @@ struct StarWorldSystemView: View {
                     .background(Capsule().fill(ChatNotificationVisual.color))
             }
         }
-        .frame(minHeight: 54)
+        .frame(minHeight: 56)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityLabel(item.title + "，" + previewSubtitle(item))
     }
 
-    /// 横屏采用 iPad 式双栏：左侧固定动态入口，右侧为高密度自适应图标组。
-    private var landscapeWorldContent: some View {
-        HStack(alignment: .top, spacing: 18) {
-            VStack(alignment: .leading, spacing: 10) {
-                worldSectionTitle(Tr("动态"), horizontalPadding: 0)
-                landscapeMomentsCard
-            }
-            .frame(
-                width: landscapeWorldRailWidth,
-                alignment: .topLeading
-            )
-
-            VStack(alignment: .leading, spacing: 10) {
-                worldSectionTitle(Tr("探索"), horizontalPadding: 0)
-                StarWorldGroupSurface {
-                    VStack(spacing: 0) {
-                        landscapeWorldGridSection(
-                            title: Tr("内容与现场"),
-                            routes: contentRoutes
-                        )
-                        worldGroupRule
-                        landscapeWorldGridSection(
-                            title: Tr("发现"),
-                            routes: discoveryRoutes
-                        )
-                        worldGroupRule
-                        landscapeWorldGridSection(
-                            title: Tr("服务与工具"),
-                            routes: serviceRoutes
-                        )
-                    }
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .topLeading)
-        }
-        .padding(.leading, max(18, L.safeLeft + 18))
-        .padding(.trailing, max(18, L.safeRight + 18))
-        .padding(.top, 8)
-        .padding(.bottom, max(22, L.safeBottom + 16))
-    }
-
-    private var landscapeMomentsCard: some View {
-        let cardHeight = min(220, max(148, L.height * 0.44))
-        return StarWorldGroupSurface {
-            NavigationLink(value: StarWorldRoute.moments) {
-                ZStack(alignment: .bottomLeading) {
-                    if latestMomentImage.isEmpty {
-                        LinearGradient(
-                            colors: [
-                                Color(hex: 0x1677FF),
-                                Color(hex: 0x5AB7FF)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    } else {
-                        RemoteImage(
-                            path: latestMomentImage,
-                            mode: .fill,
-                            maxSide: 720
-                        )
-                    }
-
-                    LinearGradient(
-                        colors: [
-                            Color.black.opacity(0.03),
-                            Color.black.opacity(0.68)
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-
-                    VStack(alignment: .leading, spacing: 7) {
-                        HStack {
-                            Spacer(minLength: 8)
-                            if app.moments.count > 0 {
-                                Text(UnreadBadgeText.value(app.moments.count))
-                                    .font(systemTextFont(
-                                        10.5,
-                                        .bold,
-                                        relativeTo: .caption2
-                                    ))
-                                    .foregroundStyle(.white)
-                                    .padding(.horizontal, 7)
-                                    .frame(minHeight: 22)
-                                    .background(
-                                        Capsule().fill(ChatNotificationVisual.color)
-                                    )
-                            }
+    private var worldMediaGrid: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(contentRouteRows.enumerated()), id: \.offset) {
+                rowIndex, row in
+                HStack(spacing: 0) {
+                    ForEach(Array(row.enumerated()), id: \.element) {
+                        columnIndex, item in
+                        worldMediaTile(item)
+                        if columnIndex < row.count - 1 {
+                            Rectangle()
+                                .fill(C.hairline)
+                                .frame(width: 0.5)
+                                .padding(.vertical, 12)
                         }
-
-                        Spacer(minLength: 0)
-
-                        Text(Tr("生活圈"))
-                            .font(systemTextFont(
-                                19,
-                                .semibold,
-                                relativeTo: .headline
-                            ))
-                            .foregroundStyle(.white)
-                        Text(momentSummary)
-                            .font(systemTextFont(
-                                12.5,
-                                .regular,
-                                relativeTo: .footnote
-                            ))
-                            .foregroundStyle(.white.opacity(0.84))
-                            .lineLimit(2)
                     }
-                    .padding(14)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                .frame(maxWidth: .infinity)
-                .frame(height: cardHeight)
-                .clipped()
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(XDesignPressStyle(scale: 0.985))
-            .accessibilityLabel(Tr("打开生活圈"))
-        }
-    }
-
-    private func landscapeWorldGridSection(
-        title: String,
-        routes: [StarWorldRoute]
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 11) {
-            Text(title)
-                .font(systemTextFont(13, .semibold, relativeTo: .subheadline))
-                .foregroundStyle(C.subLabel)
-                .tracking(0.14)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityAddTraits(.isHeader)
-
-            LazyVGrid(columns: landscapeWorldColumns, spacing: 11) {
-                ForEach(routes) { item in
-                    worldGridLink(item)
+                if rowIndex < contentRouteRows.count - 1 {
+                    Rectangle()
+                        .fill(C.hairline)
+                        .frame(height: 0.5)
+                        .padding(.leading, 14)
                 }
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
     }
 
-    private func worldSectionTitle(
-        _ title: String,
-        horizontalPadding: CGFloat = 20
-    ) -> some View {
-        HStack(spacing: 9) {
-            Text(title)
-                .font(systemTextFont(13, .semibold, relativeTo: .footnote))
-                .foregroundStyle(C.subLabel)
-                .tracking(0.18)
-            Rectangle()
-                .fill(C.hairline.opacity(0.72))
-                .frame(height: 0.5)
+    private func worldMediaTile(_ item: StarWorldRoute) -> some View {
+        Button {
+            navigationPath.append(item)
+        } label: {
+            VStack(alignment: .leading, spacing: 9) {
+                StarWorldRouteIcon(
+                    symbol: item.symbol,
+                    tint: item.tint,
+                    preview: "",
+                    size: 34,
+                    glyphScale: item.glyphScale
+                )
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(item.title)
+                        .font(systemTextFont(
+                            15,
+                            .semibold,
+                            relativeTo: .headline
+                        ))
+                        .foregroundStyle(C.label)
+                        .lineLimit(1)
+                    Text(previewSubtitle(item))
+                        .font(systemTextFont(
+                            13,
+                            .regular,
+                            relativeTo: .footnote
+                        ))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: 92, alignment: .leading)
+            .contentShape(Rectangle())
         }
-        .padding(.horizontal, horizontalPadding)
-        .frame(height: 32)
-        .accessibilityAddTraits(.isHeader)
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(item.title + "，" + previewSubtitle(item))
+        .accessibilityHint(Tr("轻点打开"))
     }
 
     private var momentsRow: some View {
-        NavigationLink(value: StarWorldRoute.moments) {
-            worldListRow(.moments)
+        Button {
+            navigationPath.append(StarWorldRoute.moments)
+        } label: {
+            momentsHeroCard
         }
+        .buttonStyle(XDesignPressStyle(scale: 0.985))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Tr("打开生活圈"))
+        .accessibilityValue(momentSummary)
     }
 
-    private var worldGroupRule: some View {
-        Rectangle()
-            .fill(C.hairline)
-            .frame(height: 0.5)
-            .padding(.horizontal, 18)
-    }
-
-    @ViewBuilder
-    private func worldGridLink(_ item: StarWorldRoute) -> some View {
-        if item == .music {
-            NavigationLink {
-                ListenView()
-                    .environmentObject(app)
-            } label: {
-                worldGridTile(item)
-            }
-            .buttonStyle(XDesignPressStyle(scale: 0.95))
-        } else {
-            NavigationLink(value: item) {
-                worldGridTile(item)
-            }
-            .buttonStyle(XDesignPressStyle(scale: 0.95))
-        }
-    }
-
-    private func worldGridTile(_ item: StarWorldRoute) -> some View {
-        VStack(spacing: 8) {
-            StarWorldRouteIcon(
-                symbol: item.symbol,
-                tint: item.tint,
-                preview: "",
-                playing: item == .music && musicPlayer.playing,
-                badge: item == .bottle && bottleTotal > 0
-                    ? UnreadBadgeText.value(bottleTotal)
-                    : "",
-                size: 52,
-                glyphScale: item.glyphScale
+    private var momentsHeroCard: some View {
+        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+        return ZStack(alignment: .bottomLeading) {
+            LinearGradient(
+                colors: [
+                    Color(hex: 0x0A84FF),
+                    Color(hex: 0x0A5ED7),
+                    Color(hex: 0x0A3A8F)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
             )
 
-            Text(item.title)
-                .font(systemTextFont(12.5, .medium, relativeTo: .caption1))
-                .foregroundStyle(C.label)
-                .lineLimit(1)
-                .minimumScaleFactor(0.78)
-                .frame(maxWidth: .infinity)
+            if latestMomentImage.isEmpty {
+                Image(systemName: "photo.stack.fill")
+                    .font(.system(size: 94, weight: .light))
+                    .foregroundStyle(.white.opacity(0.14))
+                    .frame(
+                        maxWidth: .infinity,
+                        maxHeight: .infinity,
+                        alignment: .topTrailing
+                    )
+                    .padding(.trailing, 22)
+                    .padding(.top, 12)
+            } else {
+                RemoteImage(
+                    path: latestMomentImage,
+                    mode: .fill,
+                    maxSide: 1_200
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .clipped()
+            }
+
+            LinearGradient(
+                colors: [
+                    Color.black.opacity(0.02),
+                    Color.black.opacity(0.74)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .top) {
+                    if app.moments.count > 0 {
+                        Text(UnreadBadgeText.value(app.moments.count))
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(.white)
+                            .monospacedDigit()
+                            .padding(.horizontal, app.moments.count > 9 ? 7 : 0)
+                            .frame(minWidth: 24, minHeight: 24)
+                            .background(
+                                Capsule().fill(ChatNotificationVisual.color)
+                            )
+                    }
+
+                    Spacer(minLength: 8)
+
+                    if !momentAvatarPaths.isEmpty {
+                        momentAvatarStack
+                    }
+                }
+
+                Spacer(minLength: 10)
+
+                HStack(alignment: .bottom, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(Tr("生活圈"))
+                            .font(systemTextFont(
+                                24,
+                                .bold,
+                                relativeTo: .title2
+                            ))
+                            .tracking(-0.3)
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+
+                        Text(momentSummary)
+                            .font(systemTextFont(
+                                15,
+                                .regular,
+                                relativeTo: .subheadline
+                            ))
+                            .foregroundStyle(.white.opacity(0.84))
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    Spacer(minLength: 8)
+
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.86))
+                        .accessibilityHidden(true)
+                }
+            }
+            .padding(16)
         }
-        .frame(maxWidth: .infinity)
-        .frame(height: 78, alignment: .top)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(item.title + "，" + previewSubtitle(item))
+        .frame(height: 184)
+        .clipShape(shape)
+        .overlay {
+            shape.stroke(
+                Color.white.opacity(scheme == .dark ? 0.12 : 0.20),
+                lineWidth: 0.6
+            )
+        }
+        .shadow(
+            color: Color.black.opacity(scheme == .dark ? 0.24 : 0.12),
+            radius: 18,
+            y: 8
+        )
+        .contentShape(shape)
+    }
+
+    private var momentAvatarStack: some View {
+        HStack(spacing: -9) {
+            ForEach(
+                Array(momentAvatarPaths.prefix(3).enumerated()),
+                id: \.offset
+            ) { _, path in
+                RemoteImage(path: path, mode: .fill, maxSide: 120)
+                    .frame(width: 30, height: 30)
+                    .clipShape(Circle())
+                    .overlay {
+                        Circle()
+                            .stroke(
+                                Color.white.opacity(0.74),
+                                lineWidth: 1.2
+                            )
+                    }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private var momentAvatarPaths: [String] {
+        var result: [String] = []
+        var seen = Set<String>()
+        for moment in app.moments {
+            guard let path = moment.author?.avatar, !path.isEmpty,
+                  seen.insert(path).inserted else {
+                continue
+            }
+            result.append(path)
+            if result.count == 3 { break }
+        }
+        return result
     }
 
     private var momentSummary: String {
