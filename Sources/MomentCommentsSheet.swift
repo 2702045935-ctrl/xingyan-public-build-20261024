@@ -30,6 +30,7 @@ struct MomentCommentsSheet: View {
     @State private var actionPath = ""
     @State private var fullImageActions = false
     @State private var fullActionPath = ""
+    @State private var avatarViewerPath: String?
     @State private var lastCommentCount = 0
     @FocusState private var commentFocused: Bool
 
@@ -207,6 +208,21 @@ struct MomentCommentsSheet: View {
                             .presentationDragIndicator(.visible)
                     }
                 }
+            }
+        }
+        .fullScreenCover(isPresented: Binding(
+            get: { avatarViewerPath != nil },
+            set: { if !$0 { avatarViewerPath = nil } }
+        )) {
+            if let path = avatarViewerPath, !path.isEmpty {
+                PhotoPager(
+                    paths: [path],
+                    startIndex: 0,
+                    showActions: false
+                ) {
+                    avatarViewerPath = nil
+                }
+                .environmentObject(app)
             }
         }
         .onDisappear { onChanged() }
@@ -591,7 +607,14 @@ struct MomentCommentsSheet: View {
         let canDelete = item.userId == app.me?.id
         let isAuthor = !(item.userId ?? "").isEmpty && item.userId == live.author?.id
         return HStack(alignment: .top, spacing: 10) {
-            commentAvatar(item)
+            Button {
+                openCommentAvatar(item)
+            } label: {
+                commentAvatar(item)
+            }
+            .buttonStyle(.plain)
+            .disabled(avatar(for: item.userId ?? "").isEmpty)
+            .accessibilityLabel(Tr("查看头像"))
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 5) {
                     Text(item.nickname ?? "")
@@ -959,6 +982,12 @@ struct MomentCommentsSheet: View {
         } else {
             Avatar(path: path, size: 34, radius: 17)
         }
+    }
+
+    private func openCommentAvatar(_ item: MomentComment) {
+        let path = avatar(for: item.userId ?? "")
+        guard !path.isEmpty else { return }
+        avatarViewerPath = path
     }
 
     private func commentKey(_ item: MomentComment, _ index: Int) -> String {

@@ -17,6 +17,7 @@ struct NativeMomentActions {
     var allowsMore = true
     var nearbyLikeEffects = false
     var islandTheme = false
+    var openAvatarImage: ((String) -> Void)? = nil
 }
 
 private enum NativeMomentCommentGlyph {
@@ -1717,7 +1718,7 @@ final class NativeMomentRowCell: UITableViewCell {
         avatar.translatesAutoresizingMaskIntoConstraints = false
         avatar.isUserInteractionEnabled = true
         avatar.addGestureRecognizer(UITapGestureRecognizer(target: self,
-                                                           action: #selector(openAuthor)))
+                                                           action: #selector(openAvatarImage)))
 
         nameLabel.font = NicknameTypography.uiFont(.moment)
         nameLabel.textColor = MomentSemanticColor.authorNameUI
@@ -2893,6 +2894,22 @@ final class NativeMomentRowCell: UITableViewCell {
     @objc private func openAuthor() {
         guard let user = moment?.author else { return }
         actions?.openAvatar(user)
+    }
+
+    @objc private func openAvatarImage() {
+        guard let moment, let actions else { return }
+        let authorId = moment.author?.id ?? moment.authorId ?? ""
+        let direct = (moment.author?.avatarPath ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let resolved = direct.isEmpty
+            ? actions.avatarPathFor(authorId)
+            : direct
+        if !resolved.isEmpty,
+           let open = actions.openAvatarImage {
+            open(resolved)
+        } else if let user = moment.author {
+            actions.openAvatar(user)
+        }
     }
 
     @objc private func toggleLike() {

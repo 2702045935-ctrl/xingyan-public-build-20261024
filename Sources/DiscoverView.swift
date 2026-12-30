@@ -4091,6 +4091,7 @@ struct MomentsView: View {
     @State private var viewerPaths: [String] = []
     @State private var viewerIndex: Int?
     @State private var viewerMoment: Moment?
+    @State private var avatarViewerPath: String?
 
     @State private var momentVideo: URL?
 
@@ -4280,6 +4281,17 @@ struct MomentsView: View {
                let moment = viewerMoment,
                !viewerPaths.isEmpty {
                 momentViewerOverlay(moment: moment, startIndex: i)
+            }
+
+            if let path = avatarViewerPath, !path.isEmpty {
+                PhotoPager(
+                    paths: [path],
+                    startIndex: 0,
+                    showActions: false
+                ) {
+                    avatarViewerPath = nil
+                }
+                .zIndex(45)
             }
 
             if showMomentNoticePeek {
@@ -6127,7 +6139,10 @@ struct MomentsView: View {
             },
             allowsMore: !isPublicMomentFeed || feedScope == .nearby,
             nearbyLikeEffects: feedScope == .nearby && isPublicMomentFeed,
-            islandTheme: isNearbyIslandFeed
+            islandTheme: isNearbyIslandFeed,
+            openAvatarImage: { path in
+                avatarViewerPath = path
+            }
         )
     }
 
@@ -9473,6 +9488,7 @@ struct MomentGroupPage: View {
     @State private var viewerPaths: [String] = []
     @State private var viewerIndex: Int?
     @State private var viewerMoment: Moment?
+    @State private var avatarViewerPath: String?
     @State private var moments: [Moment]
     @State private var commentsMoment: Moment?
     @State private var likesSnapshot: [MomentLike] = []
@@ -9566,6 +9582,17 @@ struct MomentGroupPage: View {
                     .zIndex(40)
                 }
             }
+
+            if let path = avatarViewerPath, !path.isEmpty {
+                PhotoPager(
+                    paths: [path],
+                    startIndex: 0,
+                    showActions: false
+                ) {
+                    avatarViewerPath = nil
+                }
+                .zIndex(45)
+            }
         }
         .background(C.pageBg.ignoresSafeArea(edges: .top))
         .toolbar(.hidden, for: .navigationBar)
@@ -9655,7 +9682,10 @@ struct MomentGroupPage: View {
                     }
                 }
             },
-            more: { actionMoment = $0 }
+            more: { actionMoment = $0 },
+            openAvatarImage: { path in
+                avatarViewerPath = path
+            }
         )
     }
 

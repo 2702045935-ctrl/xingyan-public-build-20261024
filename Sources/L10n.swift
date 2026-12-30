@@ -1714,6 +1714,7 @@ enum L10n {
         "隐私设置未保存": "Privacy settings weren't saved",
         "保存失败，已恢复原状态": "Couldn't save. Restored the previous setting.",
         "读取失败，请重试": "Couldn't load. Try again.",
+        "查看头像": "View profile photo",
         "添加我的方式": "Ways to add me",
         "账号": "ID",
         "星言号": "Xingyan ID",
