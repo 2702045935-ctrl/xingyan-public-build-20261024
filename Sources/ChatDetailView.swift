@@ -3975,9 +3975,13 @@ struct ChatDetailView: View {
                             }
                         }
                         .background {
-                            NativeUltraThinFrostedSurface(
+                            NativeMediaGlassSurface(
                                 shape: AnyShape(chatJumpWallShape),
-                                showsEdge: true
+                                interactive: true,
+                                showsEdge: true,
+                                clear: true,
+                                tint: nil,
+                                liquid: true
                             )
                         }
                         .clipShape(chatJumpWallShape)

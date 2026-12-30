@@ -206,9 +206,13 @@ require(
     and 'Image(systemName: "chevron.down")\n'
         "                                        .font(.system(size: 15.5, weight: .medium))"
     in CHAT
-    and "NativeUltraThinFrostedSurface(\n"
+    and "NativeMediaGlassSurface(\n"
         "                                shape: AnyShape(chatJumpWallShape),\n"
-        "                                showsEdge: true\n"
+        "                                interactive: true,\n"
+        "                                showsEdge: true,\n"
+        "                                clear: true,\n"
+        "                                tint: nil,\n"
+        "                                liquid: true\n"
         "                            )" in CHAT
     and "tint: scheme == .dark\n"
         "                                    ? Color.black.opacity(0.36)\n"
@@ -216,8 +220,8 @@ require(
     and ".padding(.trailing, L.safeRight)" in CHAT
     and "chatJumpWallShape" in CHAT,
     "chat up/down controls must use the compact 38pt wall-hugging native "
-    "frosted half capsule, expand to 54pt for unread counts and keep 15.5pt "
-    "medium chevrons without custom dark tint or heavy shadow",
+    "Liquid Glass half capsule, expand to 54pt for unread counts and keep "
+    "15.5pt medium chevrons without custom dark tint or heavy shadow",
 )
 require(
     "struct ComposerQSmileGlyph: View" in GLYPH

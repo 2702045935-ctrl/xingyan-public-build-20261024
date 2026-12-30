@@ -59,10 +59,14 @@ require(
     and "liquid: true" in DISCOVER
     and "liquid: true" in CHAT
     and "liquid: true" in NATIVE_BUBBLE
-    and SOURCES.count("liquid: true") == 5
+    and "shape: AnyShape(chatJumpWallShape)" in CHAT
+    and "liquid: true\n                            )\n                        }\n                        .clipShape(chatJumpWallShape)"
+    in CHAT
+    and SOURCES.count("liquid: true") == 6
     and "NativeUltraThinFrostedSurface(" in PANELS,
-    "only the mall capsule, Moments publish and clear chat bubbles may "
-    "opt into Liquid Glass; chat chrome uses its shared iOS 27 glass wrapper",
+    "only the mall capsule, Moments publish, clear chat bubbles and the "
+    "compact chat-jump half capsule may opt into Liquid Glass; other chat "
+    "chrome keeps its shared iOS 27 glass wrapper",
 )
 require(
     "struct NativeFrostedHeaderMaterial" in NAV
