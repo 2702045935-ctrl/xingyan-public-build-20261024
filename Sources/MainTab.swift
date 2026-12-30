@@ -65,6 +65,10 @@ struct MainTabView: View {
         return SolidNativeTabBar.standardHeight
     }
 
+    private var rootTabBarBottomGap: CGFloat {
+        min(17, max(8, L.safeBottom * 0.5))
+    }
+
     private var rootTabBarLeadingInset: CGFloat {
         max(
             XDesign.Layout.dockInset(for: L.referenceWidth),
@@ -202,7 +206,8 @@ struct MainTabView: View {
                           onUnreadLongPress: {
                               showUnreadAggregate = true
                           })
-        .frame(height: SolidNativeTabBar.standardHeight + L.safeBottom)
+        .frame(height: SolidNativeTabBar.standardHeight)
+        .padding(.bottom, rootTabBarBottomGap)
         .transition(.move(edge: .bottom))
     }
 
