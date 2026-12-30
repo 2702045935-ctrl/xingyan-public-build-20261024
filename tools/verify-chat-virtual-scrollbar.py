@@ -43,5 +43,17 @@ require(
     "the message timeline must replace the coarse system indicator with the "
     "same custom Xingyan capsule in both appearances",
 )
+require(
+    "final class NativeChatScrollIndicatorView: UIView, UIGestureRecognizerDelegate"
+    in CHAT_LIST
+    and "? UIColor(hex: 0x151517)" in CHAT_LIST
+    and ": UIColor.black.withAlphaComponent(0.28)" in CHAT_LIST
+    and "UILongPressGestureRecognizer(" in CHAT_LIST
+    and "private func setExpanded(_ value: Bool)" in CHAT_LIST
+    and "private var thumbFrame: CGRect" in CHAT_LIST
+    and "override func point(" in CHAT_LIST,
+    "the shared dark scrollbar must follow the #151517 canvas while light "
+    "stays unchanged, and a long press must widen the capsule",
+)
 
 print("chat-native-scrollbar: passed")

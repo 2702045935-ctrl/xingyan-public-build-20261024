@@ -121,23 +121,26 @@ private final class ChatRefreshControl: UIRefreshControl {
 }
 
 /// Shared iMessage-style scroll indicator used by chat lists and timelines.
-/// It is a thin uniform system-gray capsule that fades while scrolling.
-final class NativeChatScrollIndicatorView: UIView {
+/// Dark mode follows the conversation canvas colour and can be held to widen.
+final class NativeChatScrollIndicatorView: UIView, UIGestureRecognizerDelegate {
     private let gradientLayer = CAGradientLayer()
     private var hideWorkItem: DispatchWorkItem?
+    private var growGesture: UILongPressGestureRecognizer?
     private var wantsVisible = false
     private var visible = false
     private var dark = false
+    private var expanded = false
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        isUserInteractionEnabled = false
+        isUserInteractionEnabled = true
         isOpaque = false
         backgroundColor = .clear
         isHidden = true
         alpha = 0
+        isExclusiveTouch = false
         layer.zPosition = 10_000
-        layer.masksToBounds = true
+        layer.masksToBounds = false
         layer.shadowOpacity = 0
         layer.shadowRadius = 0
         layer.shadowOffset = .zero
@@ -148,6 +151,17 @@ final class NativeChatScrollIndicatorView: UIView {
         gradientLayer.masksToBounds = true
         gradientLayer.borderWidth = 0
         layer.addSublayer(gradientLayer)
+        let grow = UILongPressGestureRecognizer(
+            target: self,
+            action: #selector(handleGrowGesture(_:))
+        )
+        grow.minimumPressDuration = 0.16
+        grow.allowableMovement = 8
+        grow.cancelsTouchesInView = false
+        grow.delaysTouchesBegan = false
+        grow.delegate = self
+        addGestureRecognizer(grow)
+        growGesture = grow
         applyAppearance()
     }
 
@@ -160,9 +174,69 @@ final class NativeChatScrollIndicatorView: UIView {
         super.layoutSubviews()
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        gradientLayer.frame = bounds.insetBy(dx: 0.2, dy: 0)
-        gradientLayer.cornerRadius = gradientLayer.bounds.width / 2
+        applyThumbGeometry()
         CATransaction.commit()
+    }
+
+    private var thumbFrame: CGRect {
+        guard expanded else {
+            return bounds.insetBy(dx: 0.2, dy: 0)
+        }
+        let expandedWidth = max(bounds.width, 7.2)
+        let horizontalOverflow = (expandedWidth - bounds.width) / 2
+        return bounds.insetBy(dx: -horizontalOverflow, dy: 0)
+    }
+
+    override func point(
+        inside point: CGPoint,
+        with event: UIEvent?
+    ) -> Bool {
+        guard !isHidden, alpha > 0.05 else { return false }
+        return bounds.insetBy(dx: -10, dy: -6).contains(point)
+    }
+
+    func gestureRecognizer(
+        _ gestureRecognizer: UIGestureRecognizer,
+        shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
+    ) -> Bool {
+        otherGestureRecognizer is UIPanGestureRecognizer
+    }
+
+    @objc private func handleGrowGesture(
+        _ gesture: UILongPressGestureRecognizer
+    ) {
+        switch gesture.state {
+        case .began:
+            setExpanded(true)
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        case .ended:
+            setExpanded(false)
+            fadeOut(after: 0.72)
+        case .cancelled, .failed:
+            setExpanded(false)
+            fadeOut(after: 0.72)
+        default:
+            break
+        }
+    }
+
+    private func setExpanded(_ value: Bool) {
+        guard expanded != value else { return }
+        expanded = value
+        let reduceMotion = UIAccessibility.isReduceMotionEnabled
+        CATransaction.begin()
+        CATransaction.setDisableActions(reduceMotion)
+        CATransaction.setAnimationDuration(0.15)
+        CATransaction.setAnimationTimingFunction(
+            CAMediaTimingFunction(name: .easeOut)
+        )
+        applyThumbGeometry()
+        CATransaction.commit()
+    }
+
+    private func applyThumbGeometry() {
+        gradientLayer.frame = thumbFrame
+        gradientLayer.cornerRadius = gradientLayer.bounds.width / 2
     }
 
     func setDark(_ dark: Bool) {
@@ -175,7 +249,7 @@ final class NativeChatScrollIndicatorView: UIView {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         let ink = dark
-            ? UIColor.white.withAlphaComponent(0.34)
+            ? UIColor(hex: 0x151517)
             : UIColor.black.withAlphaComponent(0.28)
         gradientLayer.colors = [ink.cgColor, ink.cgColor]
         gradientLayer.borderWidth = 0
@@ -223,6 +297,14 @@ final class NativeChatScrollIndicatorView: UIView {
         wantsVisible = false
         let work = DispatchWorkItem { [weak self] in
             guard let self else { return }
+            if self.expanded {
+                self.hideWorkItem = nil
+                self.wantsVisible = true
+                self.alpha = 1
+                self.visible = true
+                self.isHidden = false
+                return
+            }
             UIView.animate(
                 withDuration: UIAccessibility.isReduceMotionEnabled ? 0.01 : 0.24,
                 delay: 0,
@@ -231,6 +313,7 @@ final class NativeChatScrollIndicatorView: UIView {
                 self.alpha = 0
             } completion: { _ in
                 self.transform = .identity
+                self.setExpanded(false)
                 if self.wantsVisible {
                     self.alpha = 1
                     self.visible = true
@@ -254,6 +337,13 @@ final class NativeChatScrollIndicatorView: UIView {
         alpha = 0
         transform = .identity
         isHidden = true
+        if expanded {
+            expanded = false
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            applyThumbGeometry()
+            CATransaction.commit()
+        }
     }
 }
 

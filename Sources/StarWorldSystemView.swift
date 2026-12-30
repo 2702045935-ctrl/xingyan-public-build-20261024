@@ -5,9 +5,6 @@ import XingyanVideoFeature
 private struct StarWorldRouteIcon: View {
     let symbol: String
     let tint: Color
-    let preview: String
-    var playing = false
-    var badge = ""
     var size: CGFloat = 30
     var glyphScale: CGFloat = 0.48
 
@@ -128,6 +125,182 @@ private enum StarWorldRoute: String, Identifiable, Hashable {
         case .search: return 0.46
         case .news: return 0.47
         case .bottle: return 0.50
+        }
+    }
+}
+
+private struct StarWorldRowPreview: View {
+    let item: StarWorldRoute
+    let paths: [String]
+    let bottleTotal: Int
+    let playing: Bool
+    var width: CGFloat = 58
+    var height: CGFloat = 44
+    var cornerRadius: CGFloat = 11
+    var showsBottleBadge = false
+
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+    }
+
+    var body: some View {
+        Group {
+            if item == .bottle {
+                bottlePreview
+            } else if paths.count >= 4 {
+                mosaicPreview(Array(paths.prefix(4)))
+            } else if paths.count >= 2 {
+                splitPreview(Array(paths.prefix(2)))
+            } else if let path = paths.first {
+                mediaPreview(path)
+            } else if item == .search {
+                searchFallback
+            } else {
+                routeFallback
+            }
+        }
+        .frame(width: width, height: height)
+        .clipShape(shape)
+        .overlay {
+            shape.strokeBorder(C.hairline.opacity(0.88), lineWidth: 0.6)
+        }
+        .overlay(alignment: .bottomTrailing) {
+            previewIndicator
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func mediaPreview(_ path: String) -> some View {
+        RemoteImage(path: path, mode: .fill, maxSide: 240)
+            .frame(width: width, height: height)
+    }
+
+    private func splitPreview(_ shown: [String]) -> some View {
+        GeometryReader { geo in
+            let gap: CGFloat = 1.5
+            let tileWidth = max(0, (geo.size.width - gap) / 2)
+            HStack(spacing: gap) {
+                ForEach(Array(shown.enumerated()), id: \.offset) { _, path in
+                    RemoteImage(path: path, mode: .fill, maxSide: 180)
+                        .frame(width: tileWidth, height: geo.size.height)
+                }
+            }
+        }
+    }
+
+    private func mosaicPreview(_ shown: [String]) -> some View {
+        GeometryReader { geo in
+            let gap: CGFloat = 1.5
+            let tileWidth = max(0, (geo.size.width - gap) / 2)
+            let tileHeight = max(0, (geo.size.height - gap) / 2)
+            let columns = [
+                GridItem(.fixed(tileWidth), spacing: gap),
+                GridItem(.fixed(tileWidth), spacing: gap)
+            ]
+            LazyVGrid(columns: columns, spacing: gap) {
+                ForEach(Array(shown.enumerated()), id: \.offset) { _, path in
+                    RemoteImage(path: path, mode: .fill, maxSide: 180)
+                        .frame(width: tileWidth, height: tileHeight)
+                }
+            }
+        }
+    }
+
+    private var bottlePreview: some View {
+        ZStack {
+            LinearGradient(
+                colors: [
+                    Color(hex: 0x0B5870),
+                    Color(hex: 0x1694AA),
+                    Color(hex: 0x75D5DE)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            Circle()
+                .fill(Color.white.opacity(0.13))
+                .frame(width: 36, height: 36)
+                .offset(x: 18, y: -15)
+            Capsule()
+                .fill(Color.white.opacity(0.16))
+                .frame(width: 72, height: 16)
+                .rotationEffect(.degrees(-8))
+                .offset(y: 17)
+            Image(systemName: "waterbottle.fill")
+                .font(.system(
+                    size: min(width, height) * 0.43,
+                    weight: .semibold
+                ))
+                .foregroundStyle(.white)
+                .shadow(color: .black.opacity(0.18), radius: 2, y: 1)
+        }
+        .frame(width: width, height: height)
+    }
+
+    private var searchFallback: some View {
+        ZStack {
+            LinearGradient(
+                colors: [
+                    Color(hex: 0x3B4651),
+                    Color(hex: 0x7A8794)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            Image(systemName: "magnifyingglass")
+                .font(.system(
+                    size: min(width, height) * 0.40,
+                    weight: .semibold
+                ))
+                .foregroundStyle(.white)
+        }
+        .frame(width: width, height: height)
+    }
+
+    private var routeFallback: some View {
+        ZStack {
+            shape.fill(item.tint)
+            Image(systemName: item.symbol)
+                .font(.system(
+                    size: min(width, height) * item.glyphScale,
+                    weight: .semibold
+                ))
+                .symbolRenderingMode(.monochrome)
+                .foregroundStyle(.white)
+        }
+        .frame(width: width, height: height)
+    }
+
+    @ViewBuilder
+    private var previewIndicator: some View {
+        if item == .music && playing {
+            HStack(spacing: 1.5) {
+                ForEach(0..<3, id: \.self) { index in
+                    Capsule()
+                        .fill(Color.white)
+                        .frame(
+                            width: 1.7,
+                            height: index == 1 ? 10 : (index == 0 ? 6 : 5)
+                        )
+                }
+            }
+            .padding(.horizontal, 4)
+            .padding(.vertical, 2.5)
+            .background(Color.black.opacity(0.46), in: Capsule())
+            .padding(5)
+        } else if showsBottleBadge, item == .bottle, bottleTotal > 0 {
+            Text(UnreadBadgeText.value(bottleTotal))
+                .font(.system(
+                    size: max(8.5, min(width, height) * 0.20),
+                    weight: .bold,
+                    design: .rounded
+                ))
+                .foregroundStyle(.white)
+                .monospacedDigit()
+                .padding(.horizontal, 4)
+                .frame(minHeight: 17)
+                .background(Color.black.opacity(0.44), in: Capsule())
+                .padding(4)
         }
     }
 }
@@ -359,11 +532,11 @@ struct StarWorldSystemView: View {
             }
             return nil
         }()
+        let showsPreview = item != .moments && hasWorldRowPreview(item)
         return HStack(spacing: 12) {
             StarWorldRouteIcon(
                 symbol: item.symbol,
                 tint: item.tint,
-                preview: "",
                 size: 29
             )
 
@@ -385,7 +558,7 @@ struct StarWorldSystemView: View {
             Spacer(minLength: 8)
 
             if active && musicPlayer.playing {
-                if item == .music {
+                if item == .music, !showsPreview {
                     Image(systemName: "waveform")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(.secondary)
@@ -393,8 +566,13 @@ struct StarWorldSystemView: View {
                 }
             }
 
-            if item == .moments, !latestMomentPreviews.isEmpty {
-                momentPreviewCluster(latestMomentPreviews)
+            if showsPreview {
+                StarWorldRowPreview(
+                    item: item,
+                    paths: worldRowPreviewPaths(item),
+                    bottleTotal: bottleTotal,
+                    playing: item == .music && musicPlayer.playing
+                )
             }
 
             if let badgeText {
@@ -607,109 +785,101 @@ struct StarWorldSystemView: View {
 
     private var momentsRow: some View {
         NavigationLink(value: StarWorldRoute.moments) {
-            worldListRow(.moments)
-        }
-    }
+            HStack(spacing: 12) {
+                StarWorldRouteIcon(
+                    symbol: StarWorldRoute.moments.symbol,
+                    tint: StarWorldRoute.moments.tint,
+                    size: 32,
+                    glyphScale: 0.50
+                )
 
-    private func momentPreviewCluster(
-        _ paths: [String]
-    ) -> some View {
-        let shown = Array(paths.prefix(3))
-        return Group {
-            if shown.count >= 3 {
-                HStack(spacing: 3) {
-                    momentPreviewTile(
-                        shown[0],
-                        width: 42,
-                        height: 44,
-                        radius: 12
-                    )
-                    .highPriorityGesture(
-                        TapGesture().onEnded {
-                            openMomentPhotoPreview(startIndex: 0)
-                        }
-                    )
-                    VStack(spacing: 3) {
-                        momentPreviewTile(
-                            shown[1],
-                            width: 27,
-                            height: 20,
-                            radius: 8
-                        )
-                        momentPreviewTile(
-                            shown[2],
-                            width: 27,
-                            height: 21,
-                            radius: 8
-                        )
-                    }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(Tr("生活圈"))
+                        .font(systemTextFont(
+                            17,
+                            .semibold,
+                            relativeTo: .headline
+                        ))
+                        .foregroundStyle(C.label)
+                    Text(momentSummary)
+                        .font(systemTextFont(
+                            13,
+                            .regular,
+                            relativeTo: .footnote
+                        ))
+                        .foregroundStyle(C.subLabel)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-            } else if shown.count == 2 {
-                HStack(spacing: 3) {
-                    momentPreviewTile(
-                        shown[0],
-                        width: 34,
-                        height: 44,
-                        radius: 11
-                    )
-                    .highPriorityGesture(
-                        TapGesture().onEnded {
-                            openMomentPhotoPreview(startIndex: 0)
+
+                Spacer(minLength: 8)
+
+                if !latestMomentPreviews.isEmpty {
+                    HStack(spacing: -8) {
+                        ForEach(
+                            Array(latestMomentPreviews.prefix(3).enumerated()),
+                            id: \.offset
+                        ) { index, path in
+                            RemoteImage(
+                                path: path,
+                                mode: .fill,
+                                maxSide: 120
+                            )
+                            .frame(width: 31, height: 40)
+                            .clipShape(
+                                RoundedRectangle(
+                                    cornerRadius: 8,
+                                    style: .continuous
+                                )
+                            )
+                            .overlay {
+                                RoundedRectangle(
+                                    cornerRadius: 8,
+                                    style: .continuous
+                                )
+                                .strokeBorder(
+                                    Color.white.opacity(0.34),
+                                    lineWidth: 0.7
+                                )
+                            }
+                            .contentShape(
+                                RoundedRectangle(
+                                    cornerRadius: 8,
+                                    style: .continuous
+                                )
+                            )
+                            .highPriorityGesture(
+                                TapGesture().onEnded {
+                                    openMomentPhotoPreview(startIndex: index)
+                                }
+                            )
                         }
-                    )
-                    momentPreviewTile(
-                        shown[1],
-                        width: 35,
-                        height: 44,
-                        radius: 11
-                    )
-                }
-            } else if let first = shown.first {
-                momentPreviewTile(
-                    first,
-                    width: 58,
-                    height: 44,
-                    radius: 12
-                )
-                .highPriorityGesture(
-                    TapGesture().onEnded {
-                        openMomentPhotoPreview(startIndex: 0)
                     }
-                )
+                    .padding(.trailing, 4)
+                }
+
+                if app.moments.count > 0 {
+                    Text(UnreadBadgeText.value(app.moments.count))
+                        .font(systemTextFont(
+                            10,
+                            .bold,
+                            relativeTo: .caption2
+                        ))
+                        .foregroundStyle(.white)
+                        .monospacedDigit()
+                        .padding(
+                            .horizontal,
+                            app.moments.count > 9 ? 5 : 0
+                        )
+                        .frame(minWidth: 20, minHeight: 20)
+                        .background(
+                            Capsule().fill(ChatNotificationVisual.color)
+                        )
+                }
             }
-        }
-        .frame(width: 72, height: 44, alignment: .trailing)
-        .shadow(
-            color: Color.black.opacity(0.10),
-            radius: 3,
-            x: 0,
-            y: 1.5
-        )
-        .accessibilityHidden(true)
-    }
-
-    private func momentPreviewTile(
-        _ path: String,
-        width: CGFloat,
-        height: CGFloat,
-        radius: CGFloat
-    ) -> some View {
-        let shape = RoundedRectangle(
-            cornerRadius: radius,
-            style: .continuous
-        )
-        return RemoteImage(
-            path: path,
-            mode: .fill,
-            maxSide: 240
-        )
-        .frame(width: width, height: height)
-        .clipShape(shape)
-        .overlay {
-            shape.strokeBorder(
-                Color.white.opacity(0.28),
-                lineWidth: 0.5
-            )
+            .padding(.vertical, 6)
+            .frame(minHeight: 76)
+            .contentShape(Rectangle())
         }
     }
 
@@ -740,16 +910,15 @@ struct StarWorldSystemView: View {
 
     private func worldGridTile(_ item: StarWorldRoute) -> some View {
         VStack(spacing: 8) {
-            StarWorldRouteIcon(
-                symbol: item.symbol,
-                tint: item.tint,
-                preview: "",
+            StarWorldRowPreview(
+                item: item,
+                paths: worldRowPreviewPaths(item),
+                bottleTotal: bottleTotal,
                 playing: item == .music && musicPlayer.playing,
-                badge: item == .bottle && bottleTotal > 0
-                    ? UnreadBadgeText.value(bottleTotal)
-                    : "",
-                size: 52,
-                glyphScale: item.glyphScale
+                width: 52,
+                height: 52,
+                cornerRadius: 13,
+                showsBottleBadge: true
             )
 
             Text(item.title)
@@ -812,9 +981,10 @@ struct StarWorldSystemView: View {
         case .moments:
             return currentMomentPreviewImage
         case .channels:
-            return latestVideoImage.isEmpty
+            let live = latestVideoImage
+            return live.isEmpty
                 ? (remotePreview[.channels] ?? "")
-                : latestVideoImage
+                : live
         case .music:
             if musicPlayer.playing,
                let cover = musicPlayer.current?.cover,
@@ -837,8 +1007,36 @@ struct StarWorldSystemView: View {
         }
     }
 
+    private func hasWorldRowPreview(_ item: StarWorldRoute) -> Bool {
+        item == .bottle
+            || item == .search
+            || !worldRowPreviewPaths(item).isEmpty
+    }
+
+    private func worldRowPreviewPaths(
+        _ item: StarWorldRoute
+    ) -> [String] {
+        if item == .search {
+            var result: [String] = []
+            var seen = Set<String>()
+            let candidates: [StarWorldRoute] = [
+                .search, .moments, .channels, .live, .news,
+                .look, .music, .games, .miniApps, .shop, .nearby
+            ]
+            for route in candidates {
+                guard let path = remotePreview[route], !path.isEmpty,
+                      seen.insert(path).inserted else { continue }
+                result.append(path)
+                if result.count == 4 { break }
+            }
+            return result
+        }
+        let path = previewPath(item)
+        return path.isEmpty ? [] : [path]
+    }
+
     private var latestMomentImage: String {
-        for moment in app.moments {
+        for moment in app.moments.prefix(24) {
             if let image = moment.images?.first, !image.isEmpty {
                 return image
             }
@@ -857,7 +1055,7 @@ struct StarWorldSystemView: View {
     private var latestMomentPreviews: [String] {
         var result: [String] = []
         var seen = Set<String>()
-        for moment in app.moments {
+        for moment in app.moments.prefix(24) {
             for image in moment.images ?? [] where !image.isEmpty {
                 if seen.insert(image).inserted {
                     result.append(image)
@@ -895,7 +1093,8 @@ struct StarWorldSystemView: View {
     }
 
     private var latestVideoImage: String {
-        for moment in app.moments where !(moment.video ?? "").isEmpty {
+        for moment in app.moments.prefix(24)
+        where !(moment.video ?? "").isEmpty {
             if let cover = moment.videoCover, !cover.isEmpty {
                 return cover
             }
@@ -909,6 +1108,14 @@ struct StarWorldSystemView: View {
         let apps = API.shared.cachedMiniApps()
         let tracks = API.shared.cachedMusicTracks()
 
+        let momentImage = currentMomentPreviewImage
+        if !momentImage.isEmpty {
+            next[.moments] = momentImage
+        }
+        let videoImage = latestVideoImage
+        if !videoImage.isEmpty {
+            next[.channels] = videoImage
+        }
         if let game = apps.first(where: {
             $0.isGame && !($0.cover ?? "").isEmpty
         }) {
@@ -965,31 +1172,41 @@ struct StarWorldSystemView: View {
         let tracks = await musicRequest
         let bottles = await bottleRequest
 
-        var next: [StarWorldRoute: String] = [:]
-        var nextText: [StarWorldRoute: String] = [:]
-        next[.moments] = currentMomentPreviewImage
-        next[.channels] = latestVideoImage
-
-        if let cover = look?.videos?.first(where: {
-            !($0.cover ?? "").isEmpty
-        })?.cover ?? look?.hot?.first(where: {
-            !($0.cover ?? "").isEmpty
-        })?.cover {
-            next[.channels] = next[.channels] ?? cover
-            next[.look] = cover
+        var next = remotePreview
+        var nextText = previewText
+        let momentImage = currentMomentPreviewImage
+        if !momentImage.isEmpty {
+            next[.moments] = momentImage
         }
-        if let video = look?.videos?.first(where: {
+        let localVideoImage = latestVideoImage
+        let lookVideo = look?.videos?.first(where: {
             !($0.cover ?? "").isEmpty
         }) ?? look?.hot?.first(where: {
             !($0.cover ?? "").isEmpty
+        })
+        if !localVideoImage.isEmpty {
+            next[.channels] = localVideoImage
+        } else if let cover = lookVideo?.cover, !cover.isEmpty {
+            next[.channels] = cover
+        }
+        if let title = lookVideo?.title, !title.isEmpty {
+            nextText[.channels] = title
+        }
+        if let article = look?.articles?.first(where: {
+            !($0.cover ?? "").isEmpty
+        }) ?? look?.friendArticles?.first(where: {
+            !($0.cover ?? "").isEmpty
         }) {
-            nextText[.channels] = video.title ?? Tr("短视频与新内容")
-            nextText[.look] = video.title ?? Tr("值得阅读")
+            next[.look] = article.cover
+            nextText[.look] = article.title
+        } else if let cover = lookVideo?.cover, !cover.isEmpty {
+            next[.look] = cover
+            nextText[.look] = lookVideo?.title ?? Tr("值得阅读")
         }
         if let postImage = look?.moments?.first(where: {
             !($0.images ?? []).isEmpty
-        })?.images?.first {
-            next[.moments] = next[.moments] ?? postImage
+        })?.images?.first, next[.moments] == nil {
+            next[.moments] = postImage
         }
 
         if let room = liveRooms.first(where: {
@@ -1028,12 +1245,15 @@ struct StarWorldSystemView: View {
             !($0.avatar ?? "").isEmpty
         }) {
             next[.nearby] = person.avatar
-            nextText[.nearby] = person.name + " · " + person.distanceText
+            nextText[.nearby] = person.distanceText.isEmpty
+                ? person.name
+                : person.name + " · " + person.distanceText
         }
         if let product = mall.products.first(where: {
             !($0.img ?? "").isEmpty
         }), let image = product.img {
             next[.shop] = image
+            nextText[.shop] = product.title
         } else if let banner = mall.banners.first {
             next[.shop] = banner
         }
@@ -1044,6 +1264,8 @@ struct StarWorldSystemView: View {
                 ? Tr("99+ 个星愿瓶正在漂流")
                 : (bottles == 1 ? Tr("1 个星愿瓶正在漂流")
                    : "\(bottles) " + Tr("个星愿瓶正在漂流"))
+        } else {
+            nextText[.bottle] = ""
         }
         remotePreview = next
         previewText = nextText

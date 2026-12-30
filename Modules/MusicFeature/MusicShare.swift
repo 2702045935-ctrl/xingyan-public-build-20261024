@@ -4959,17 +4959,15 @@ private struct MusicPresenceSeal: View {
     var body: some View {
         ZStack {
             Circle()
-                .fill(jade.opacity(playing ? 0.18 : 0.08))
-                .frame(width: 52, height: 52)
-                .blur(radius: 12)
-                .drawingGroup()
-
-            NativeMediaGlassSurface(
-                shape: AnyShape(Circle()),
-                interactive: true,
-                showsEdge: true
-            )
+                .fill(Color.black.opacity(playing ? 0.30 : 0.20))
                 .frame(width: 42, height: 42)
+                .overlay {
+                    Circle()
+                        .strokeBorder(
+                            Color.white.opacity(playing ? 0.16 : 0.10),
+                            lineWidth: 0.6
+                        )
+                }
 
             TimelineView(
                 .animation(
@@ -5004,7 +5002,6 @@ private struct MusicPresenceSeal: View {
                             .frame(width: 1.8, height: 5 + energy * 13)
                     }
                 }
-                .shadow(color: jade.opacity(0.34), radius: 4)
             }
         }
         .frame(width: 52, height: 52)
@@ -5350,27 +5347,6 @@ private struct FullPlayerAmbient: View {
                         endPoint: .bottomTrailing
                     )
                 }
-
-                LinearGradient(
-                    colors: [
-                        palette.primary.opacity(scheme == .dark ? 0.13 : 0.08),
-                        Color.clear,
-                        palette.secondary.opacity(scheme == .dark ? 0.10 : 0.06)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-                .blendMode(scheme == .dark ? .screen : .softLight)
-
-                RadialGradient(
-                    colors: [
-                        palette.highlight.opacity(scheme == .dark ? 0.12 : 0.16),
-                        Color.clear
-                    ],
-                    center: .topLeading,
-                    startRadius: 4,
-                    endRadius: max(geo.size.width, geo.size.height) * 0.70
-                )
 
                 LinearGradient(
                     stops: [
@@ -6276,9 +6252,9 @@ public struct MusicPlayingView: View {
                            seed: t?.artworkSeed ?? "")
                     .overlay {
                         RoundedRectangle(cornerRadius: 24, style: .continuous)
-                            .stroke(.white.opacity(0.18), lineWidth: 0.7)
+                            .stroke(.white.opacity(0.14), lineWidth: 0.6)
                     }
-                    .shadow(color: .black.opacity(0.22), radius: 34, y: 18)
+                    .shadow(color: .black.opacity(0.20), radius: 20, y: 10)
             }
             .opacity(flipped ? 0 : 1)
             .rotation3DEffect(.degrees(flipped ? -90 : 0),
@@ -6290,13 +6266,12 @@ public struct MusicPlayingView: View {
                 .padding(18)
                 .frame(width: side, height: side)
                 .background {
-                    NativeMediaGlassSurface(
-                        shape: AnyShape(
-                            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        ),
-                        interactive: false,
-                        showsEdge: true
-                    )
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .fill(Color(uiColor: .secondarySystemBackground))
+                }
+                .overlay {
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .strokeBorder(C.hairline.opacity(0.8), lineWidth: 0.6)
                 }
                 .opacity(flipped ? 1 : 0)
                 .rotation3DEffect(.degrees(flipped ? 0 : 90),
@@ -6305,18 +6280,6 @@ public struct MusicPlayingView: View {
                 .allowsHitTesting(flipped)
         }
         .frame(width: side, height: side)
-        .background {
-            if !flipped, let cover = t?.cover, !cover.isEmpty {
-                RemoteImage(path: cover, mode: .fill, maxSide: 520)
-                    .frame(width: side * 0.92, height: side * 0.92)
-                    .scaleEffect(1.24)
-                    .blur(radius: 40, opaque: false)
-                    .saturation(1.2)
-                    .opacity(player.playing ? 0.25 : 0.10)
-                    .allowsHitTesting(false)
-                    .id(cover)
-            }
-        }
         .animation(.spring(response: 0.48, dampingFraction: 0.86), value: flipped)
     }
 
@@ -6406,19 +6369,15 @@ public struct MusicPlayingView: View {
             .font(.system(size: 16, weight: .semibold))
             .foregroundColor(scheme == .dark ? .white : C.label)
             .frame(width: 44, height: 44)
-            .background {
-                ZStack {
-                    NativeMediaGlassSurface(
-                        shape: AnyShape(Circle()),
-                        interactive: true,
-                        showsEdge: true
+            .background(chromeButtonFill, in: Circle())
+            .overlay {
+                Circle()
+                    .strokeBorder(
+                        chromeInk.opacity(scheme == .dark ? 0.12 : 0.08),
+                        lineWidth: 0.6
                     )
-                    Circle()
-                        .fill(chromeButtonFill.opacity(0.72))
-                }
             }
             .contentShape(Circle())
-            .shadow(color: .black.opacity(scheme == .dark ? 0.24 : 0.10), radius: 5, y: 2)
     }
 
     private var chromeInk: Color { scheme == .dark ? .white : C.label }
@@ -6844,42 +6803,15 @@ public struct MusicPlayingView: View {
     private func portraitCoverFace(width: CGFloat, height: CGFloat) -> some View {
         let corner = max(24, min(32, width * 0.075))
         return ZStack {
-            if let cover = t?.cover, !cover.isEmpty {
-                RemoteImage(path: cover, mode: .fill, maxSide: 280)
-                    .frame(width: width, height: height)
-                    .scaleEffect(1.12)
-                    .blur(radius: 26, opaque: false)
-                    .saturation(scheme == .dark ? 1.32 : 1.46)
-                    .id(cover)
-            } else {
-                LinearGradient(
-                    colors: [Color(hex: 0xDDF3E6), Color(hex: 0x88B9A3), Color(hex: 0x254C3E)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            }
-
             LinearGradient(
-                colors: scheme == .dark
-                    ? [Color.black.opacity(0.16), Color.black.opacity(0.42)]
-                    : [Color.white.opacity(0.10), Color.black.opacity(0.30)],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-
-            RadialGradient(
                 colors: [
-                    palette.primary.opacity(scheme == .dark ? 0.44 : 0.30),
-                    palette.secondary.opacity(scheme == .dark ? 0.26 : 0.20),
-                    palette.highlight.opacity(scheme == .dark ? 0.10 : 0.18),
-                    .clear
+                    palette.primary.opacity(scheme == .dark ? 0.72 : 0.78),
+                    palette.secondary.opacity(scheme == .dark ? 0.48 : 0.56),
+                    Color(hex: scheme == .dark ? 0x0C0F10 : 0x202527)
                 ],
-                center: .center,
-                startRadius: width * 0.10,
-                endRadius: width * 0.66
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
             )
-            .blendMode(scheme == .dark ? .screen : .softLight)
-            .allowsHitTesting(false)
 
             MusicCover(
                 path: t?.cover ?? "",
@@ -6887,7 +6819,7 @@ public struct MusicPlayingView: View {
                 radius: 26,
                 seed: t?.artworkSeed ?? ""
             )
-            .shadow(color: .black.opacity(0.30), radius: 28, y: 16)
+            .shadow(color: .black.opacity(0.22), radius: 18, y: 10)
 
             VStack {
                 HStack {
@@ -6930,93 +6862,26 @@ public struct MusicPlayingView: View {
         .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: corner, style: .continuous)
-                .stroke(
-                    LinearGradient(
-                        colors: [.white.opacity(0.52), .white.opacity(0.08), C.green.opacity(0.20)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 0.8
+                .strokeBorder(
+                    Color.white.opacity(scheme == .dark ? 0.14 : 0.20),
+                    lineWidth: 0.6
                 )
         }
-        .shadow(color: .black.opacity(scheme == .dark ? 0.30 : 0.20), radius: 26, y: 14)
+        .shadow(color: .black.opacity(scheme == .dark ? 0.24 : 0.16), radius: 18, y: 10)
     }
 
     private func lyricsCard(width: CGFloat, height: CGFloat) -> some View {
         let corner = max(24, min(32, width * 0.075))
         return ZStack(alignment: .bottomTrailing) {
-            if let cover = t?.cover, !cover.isEmpty {
-                RemoteImage(path: cover, mode: .fill, maxSide: 240)
-                    .frame(width: width, height: height)
-                    .scaleEffect(1.18)
-                    .blur(radius: 28, opaque: false)
-                    .saturation(scheme == .dark ? 1.24 : 1.48)
-                    .brightness(scheme == .dark ? 0 : 0.035)
-                    .id(cover)
-            } else {
-                LinearGradient(
-                    colors: [
-                        Color(hex: 0x496B58),
-                        Color(hex: 0x1A3028),
-                        Color(hex: 0x111A16)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            }
-
-            NativeMediaGlassSurface(
-                shape: AnyShape(
-                    RoundedRectangle(cornerRadius: corner, style: .continuous)
-                ),
-                interactive: false,
-                showsEdge: false,
-                clear: true
-            )
-
             LinearGradient(
-                colors: scheme == .dark
-                    ? [Color.black.opacity(0.06), Color.black.opacity(0.20)]
-                    : [Color.white.opacity(0.05), Color.black.opacity(0.22)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-
-            LinearGradient(
-                stops: [
-                    .init(color: Color.white.opacity(0.18), location: 0),
-                    .init(color: .clear, location: 0.34),
-                    .init(color: .clear, location: 0.68),
-                    .init(color: palette.tertiary.opacity(0.16), location: 1)
+                colors: [
+                    palette.primary.opacity(scheme == .dark ? 0.58 : 0.52),
+                    palette.secondary.opacity(scheme == .dark ? 0.36 : 0.32),
+                    Color(hex: scheme == .dark ? 0x0D1110 : 0x151918)
                 ],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
-
-            RadialGradient(
-                colors: [
-                    palette.primary.opacity(scheme == .dark ? 0.24 : 0.18),
-                    palette.secondary.opacity(scheme == .dark ? 0.12 : 0.10),
-                    .clear
-                ],
-                center: .topLeading,
-                startRadius: 8,
-                endRadius: max(width, height) * 0.72
-            )
-            .blendMode(scheme == .dark ? .screen : .softLight)
-            .allowsHitTesting(false)
-
-            RadialGradient(
-                colors: [
-                    Color.black.opacity(scheme == .dark ? 0.11 : 0.16),
-                    Color.black.opacity(scheme == .dark ? 0.06 : 0.08),
-                    Color.clear
-                ],
-                center: .center,
-                startRadius: 12,
-                endRadius: max(width, height) * 0.66
-            )
-            .allowsHitTesting(false)
 
             lyricsViewport(active: flipped)
                 .padding(.vertical, 8)
@@ -7031,17 +6896,9 @@ public struct MusicPlayingView: View {
         .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: corner, style: .continuous)
-                .stroke(
-                    LinearGradient(
-                        colors: [
-                            Color.white.opacity(scheme == .dark ? 0.34 : 0.68),
-                            Color.white.opacity(0.10),
-                            palette.highlight.opacity(0.28)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 0.85
+                .strokeBorder(
+                    Color.white.opacity(scheme == .dark ? 0.16 : 0.20),
+                    lineWidth: 0.6
                 )
         }
         .overlay(alignment: .topTrailing) {
@@ -7054,19 +6911,23 @@ public struct MusicPlayingView: View {
                     .font(.system(size: 12.5, weight: .semibold))
                     .foregroundColor(.white.opacity(0.88))
                     .frame(width: 34, height: 34)
-                    .background {
-                        NativeMediaGlassSurface(
-                            shape: AnyShape(Circle()),
-                            interactive: true,
-                            showsEdge: true
-                        )
+                    .background(
+                        Color.black.opacity(0.24),
+                        in: Circle()
+                    )
+                    .overlay {
+                        Circle()
+                            .strokeBorder(
+                                Color.white.opacity(0.14),
+                                lineWidth: 0.6
+                            )
                     }
             }
             .buttonStyle(.plain)
             .padding(12)
             .accessibilityLabel(Tr("翻到封面"))
         }
-        .shadow(color: Color.black.opacity(scheme == .dark ? 0.30 : 0.18), radius: 26, y: 14)
+        .shadow(color: Color.black.opacity(scheme == .dark ? 0.24 : 0.16), radius: 18, y: 10)
     }
 
     private func landscapePlayer(size: CGSize) -> some View {

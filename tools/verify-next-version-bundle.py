@@ -44,9 +44,10 @@ require(
     and "context.drawLayer" in MUSIC
     and ".shadow(color: glow.opacity(0.72)" in MUSIC
     and "onCommit: { value in\n                    player.seek(value)" in MUSIC
-    and "NativeMediaGlassSurface(" in MUSIC
-    and "shape: AnyShape(Circle())" in MUSIC,
-    "music progress and actions must use the artwork timeline and real glass controls",
+    and MUSIC.count("NativeMediaGlassSurface(") == 1
+    and "shape: AnyShape(shape)" in MUSIC,
+    "music progress and actions must use the artwork timeline while keeping "
+    "native liquid glass limited to the search field",
 )
 require(
     "private var resultText: String" in CHAT
@@ -92,11 +93,15 @@ require(
     and "iconShape.fill(tint)" in WORLD
     and ".symbolRenderingMode(.monochrome)" in WORLD
     and "private var momentsRow" in WORLD
-    and "worldListRow(.moments)" in WORLD
-    and "RemoteImage(path: path, mode: .fill, maxSide: 120)" not in WORLD,
-    "the World entry icons must stay one flat native tile family and the "
-    "moments entry must use the same clean system list row as every other "
-    "World destination",
+    and "worldListRow(.moments)" not in WORLD
+    and "HStack(spacing: -8)" in WORLD
+    and ".frame(width: 31, height: 40)" in WORLD
+    and "maxSide: 120" in WORLD
+    and "private struct StarWorldRowPreview: View" in WORLD
+    and "paths: worldRowPreviewPaths(item)" in WORLD,
+    "the World entry icons must stay one flat native tile family while the "
+    "moments row restores its overlapping photo previews and every other "
+    "destination renders a real-content preview",
 )
 require(
     "python3 tools/verify-next-version-bundle.py" in WORKFLOW,

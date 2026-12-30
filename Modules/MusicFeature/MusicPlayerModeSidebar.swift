@@ -279,12 +279,6 @@ struct MusicPlayerModeSidebar: View {
                 endPoint: .bottomTrailing
             )
 
-            NativeMediaGlassSurface(
-                shape: AnyShape(Rectangle()),
-                interactive: false,
-                showsEdge: false
-            )
-
             RadialGradient(
                 colors: [
                     primary.opacity(scheme == .dark ? 0.16 : 0.12),
@@ -450,7 +444,7 @@ struct MusicPlayerModeSidebar: View {
                 .fill(hairline)
                 .frame(width: 0.7)
         }
-        .shadow(color: .black.opacity(0.38), radius: 30, x: 10)
+        .shadow(color: .black.opacity(0.22), radius: 16, x: 4)
     }
 
     private var primaryInk: Color {

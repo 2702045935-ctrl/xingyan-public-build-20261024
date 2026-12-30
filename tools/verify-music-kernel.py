@@ -6,6 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FEATURE = ROOT / "Modules" / "MusicFeature"
 KERNEL = (FEATURE / "SystemMusicKernel.swift").read_text(encoding="utf-8")
 PLAYER = (FEATURE / "MusicShare.swift").read_text(encoding="utf-8")
+FULL_PLAYER = PLAYER[PLAYER.index("public struct MusicPlayingView"):]
 MAIN_TAB = (ROOT / "Sources" / "MainTab.swift").read_text(encoding="utf-8")
 BALL = (FEATURE / "MiniPlayerBall.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
@@ -185,7 +186,8 @@ require(
     and "|| reduceMotion" in PLAYER
     and "|| !surfaceMotionActive" in PLAYER
     and "MusicLyricsCache.shared.lines" in PLAYER
-    and "NativeMediaGlassSurface(" in PLAYER
+    and "NativeMediaGlassSurface(" not in FULL_PLAYER
+    and "chromeButtonFill, in: Circle()" in FULL_PLAYER
     and 'Tr("翻到歌词")' in PLAYER
     and "MusicPlayer.shared.next()" in PLAYER
     and "MusicPlayer.shared.prev()" in PLAYER
@@ -218,10 +220,10 @@ require(
     "@StateObject private var palettes = MusicArtworkPaletteStore.shared" in ambient
     and "palette.primary.opacity" in ambient
     and "palette.secondary.opacity" in ambient
-    and "palette.highlight.opacity" in ambient
     and "primePalette()" in ambient
     and ".brightness(0.025)" in ambient
     and ambient.count(".drawingGroup()") >= 1
+    and ".blendMode(" not in ambient
     and ".opacity(0.76)" in ambient
     and ambient.count(".mask {") >= 1
     and "detail-\\(ambientCover)" not in ambient
@@ -279,7 +281,7 @@ require(
     and ".animation(.easeOut(duration: 0.24), value: ambientCover)" in PLAYER
     and ".animation(.easeOut(duration: 0.28), value: palette.key)" in PLAYER
     and ".id(path)" in PLAYER
-    and ".id(cover)" in PLAYER
+    and ".id(ambientCover)" in PLAYER
     and "maxSide: 220" in PLAYER
     and ".blur(radius: 46, opaque: false)" in PLAYER
     and "await Task.detached(priority: .utility) {\n                ImageStore.shared.diskWrite(cacheKey, data)"
@@ -296,7 +298,11 @@ require(
     "let catalog = Array(tracks.prefix(3_000))" in PLAYER
     and "var remaining = Array(ranked.prefix(480))" in PLAYER
     and "minimumInterval: 1.0 / 20.0" in PLAYER
-    and ".drawingGroup()" in PLAYER[
+    and "NativeMediaGlassSurface(" not in PLAYER[
+        PLAYER.index("private struct MusicPresenceSeal"):
+        PLAYER.index("private struct MusicTransportOrbit")
+    ]
+    and ".blur(" not in PLAYER[
         PLAYER.index("private struct MusicPresenceSeal"):
         PLAYER.index("private struct MusicTransportOrbit")
     ],
@@ -319,10 +325,11 @@ require(
     and "L.safeTop" in SIDEBAR
     and 'Image(systemName: "checkmark")' in SIDEBAR
     and "Text(\"\\(MusicListeningModes.all.count)\")" in SIDEBAR
-    and "NativeMediaGlassSurface(" in SIDEBAR
-    and "shape: AnyShape(Rectangle())" in SIDEBAR,
+    and "NativeMediaGlassSurface(" not in SIDEBAR
+    and "RadialGradient(" in SIDEBAR
+    and "RoundedRectangle(cornerRadius: 28" in SIDEBAR,
     "the mode sidebar must use adaptive platform typography, safe-area spacing, "
-    "native material and a clear selected state",
+    "restrained solid surfaces and a clear selected state",
 )
 require(
     "var freshnessBoost: Int" in SIDEBAR

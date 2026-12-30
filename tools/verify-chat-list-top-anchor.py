@@ -40,21 +40,25 @@ require(
     "table.showsVerticalScrollIndicator = false" in NATIVE
     and "controller.tableView.showsVerticalScrollIndicator = false" in NATIVE
     and "table.indicatorStyle = dark ? .white : .black" in NATIVE
-    and "final class NativeChatScrollIndicatorView: UIView" in NATIVE
+    and "final class NativeChatScrollIndicatorView: UIView, UIGestureRecognizerDelegate" in NATIVE
     and "CAGradientLayer()" in NATIVE
     and "gradientLayer.locations = [0, 1]" in NATIVE
     and "func setDark(_ dark: Bool)" in NATIVE
     and "private func applyAppearance()" in NATIVE
-    and "gradientLayer.frame = bounds.insetBy(dx: 0.2, dy: 0)" in NATIVE
-    and "UIColor.white.withAlphaComponent(0.34)" in NATIVE
+    and "gradientLayer.frame = thumbFrame" in NATIVE
+    and "UIColor(hex: 0x151517)" in NATIVE
     and "UIColor.black.withAlphaComponent(0.28)" in NATIVE
     and "gradientLayer.borderWidth = 0" in NATIVE
     and "layer.shadowOpacity = 0" in NATIVE
     and "indicator.reveal()" in NATIVE
     and "scrollIndicator?.fadeOut()" in NATIVE
-    and "isUserInteractionEnabled = false" in NATIVE,
-    "both light and dark conversation lists must use the same thin "
-    "iMessage-style uniform scroll indicator without gloss or shadow",
+    and "isUserInteractionEnabled = true" in NATIVE
+    and "UILongPressGestureRecognizer(" in NATIVE
+    and "private func setExpanded(_ value: Bool)" in NATIVE
+    and "private var thumbFrame: CGRect" in NATIVE
+    and "fadeOut(after: 0.72)" in NATIVE,
+    "both conversation lists must keep the thin custom scroll indicator, "
+    "match the dark canvas colour, and widen while long-pressed",
 )
 require(
     '.id("\\(app.me?.id ?? "")-\\(chatFilter)")' in CHATS,

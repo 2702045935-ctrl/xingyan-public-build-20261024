@@ -85,17 +85,35 @@ require(
 )
 require(
     "private var latestMomentPreviews: [String]" in WORLD
-    and "if item == .moments, !latestMomentPreviews.isEmpty" in WORLD
-    and "momentPreviewCluster(latestMomentPreviews)" in WORLD
-    and "private func momentPreviewCluster(" in WORLD
-    and "private func momentPreviewTile(" in WORLD
-    and ".frame(width: 72, height: 44, alignment: .trailing)" in WORLD
-    and "mode: .fill,\n            maxSide: 240" in WORLD
-    and ".strokeBorder(\n                Color.white.opacity(0.28)" in WORLD
+    and "if !latestMomentPreviews.isEmpty" in WORLD
+    and "HStack(spacing: -8)" in WORLD
+    and ".frame(width: 31, height: 40)" in WORLD
+    and "maxSide: 120" in WORLD
+    and "Color.white.opacity(0.34)" in WORLD
+    and "momentPreviewCluster" not in WORLD
     and "for image in moment.images ?? [] where !image.isEmpty" in WORLD
     and "remotePreview[.moments]" in WORLD,
-    "the world page Life Circle row must restore a restrained three-photo "
-    "triptych preview from recent moments with a remote preview fallback",
+    "the world page Life Circle row must restore the previous overlapping "
+    "three-photo preview layout with a remote preview fallback",
+)
+require(
+    "private struct StarWorldRowPreview: View" in WORLD
+    and "private func worldRowPreviewPaths(" in WORLD
+    and "private func hasWorldRowPreview(_ item: StarWorldRoute)" in WORLD
+    and "let showsPreview = item != .moments && hasWorldRowPreview(item)" in WORLD
+    and "paths: worldRowPreviewPaths(item)" in WORLD
+    and "private func mosaicPreview(" in WORLD
+    and "private func splitPreview(" in WORLD
+    and "private var bottlePreview: some View" in WORLD
+    and "private var searchFallback: some View" in WORLD
+    and "let candidates: [StarWorldRoute] = [" in WORLD
+    and ".games, .live, .look, .nearby, .miniApps, .shop, .news" not in WORLD
+    and "look?.articles" in WORLD
+    and "nearby?.people" in WORLD
+    and "bottleTotal: bottleTotal" in WORLD
+    and "showsBottleBadge: true" in WORLD,
+    "every World entry must render a real-content thumbnail preview in the "
+    "portrait list and landscape grid, with native search and bottle previews",
 )
 require(
     "private var currentMomentPreviewImage: String" in WORLD
@@ -103,7 +121,7 @@ require(
     and "momentPreviewPager: PhotoPager.Item?" in WORLD
     and "PhotoPager(\n                    paths: item.paths" in WORLD
     and "arrow.up.left.and.arrow.down.right" in WORLD
-    and "openMomentPhotoPreview(startIndex: 0)" in WORLD,
+    and "openMomentPhotoPreview(startIndex: index)" in WORLD,
     "the World Life Circle main image and preview triptych must open real "
     "photos in the native pager with a restrained preview control",
 )

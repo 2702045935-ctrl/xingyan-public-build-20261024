@@ -29,14 +29,19 @@ require(
 require(
     "private var momentsRow: some View" in WORLD
     and "NavigationLink(value: StarWorldRoute.moments)" in WORLD
-    and "worldListRow(.moments)" in WORLD
-    and "RemoteImage(path: path, mode: .fill, maxSide: 120)" not in WORLD
+    and "worldListRow(.moments)" not in WORLD
+    and "HStack(spacing: -8)" in WORLD
+    and ".frame(width: 31, height: 40)" in WORLD
+    and "maxSide: 120" in WORLD
+    and "private struct StarWorldRowPreview: View" in WORLD
+    and "paths: worldRowPreviewPaths(item)" in WORLD
     and "worldListLink(item)" in WORLD
     and "if active && musicPlayer.playing" in WORLD
     and 'Image(systemName: "waveform")' in WORLD
     and "Capsule().fill(ChatNotificationVisual.color)" in WORLD,
-    "the live timeline and app entries must share one clean native row "
-    "hierarchy, with playing state and unread counts kept inline",
+    "the live timeline keeps its restored overlapping photo previews while "
+    "app entries share one native row hierarchy with real previews, playing "
+    "state and unread counts kept inline",
 )
 require(
     "python3 tools/verify-world-group-hierarchy.py" in WORKFLOW,
