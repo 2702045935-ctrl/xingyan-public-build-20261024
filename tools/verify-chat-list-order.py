@@ -66,6 +66,14 @@ require(
     "built-in official service entries must keep a fixed priority instead of moving by activity time",
 )
 require(
+    "rawRegularEntries.enumerated().map" in ENTRIES
+    and "entry.chat?.listActivityDate ?? .distantPast" in ENTRIES
+    and "return lhs.date > rhs.date" in ENTRIES
+    and "return lhs.offset < rhs.offset" in ENTRIES,
+    "the conversation-page presentation layer must interleave official and "
+    "personal chats by latest activity without changing the protected core order",
+)
+require(
     "locallyHiddenLastMessage" in APP
     and "locallyHiddenLastMessageAt" in APP
     and "hiddenChatHasNewerActivity(incomingChat)" in APP

@@ -3202,7 +3202,27 @@ struct ChatsView: View {
             ? stressChatEntries
             : snapshot.list.map(nativeChatEntry(for:))
         let pinnedEntries = chatEntries.filter { $0.chat?.pinned == true }
-        let regularEntries = chatEntries.filter { $0.chat?.pinned != true }
+        let rawRegularEntries = chatEntries.filter { $0.chat?.pinned != true }
+        let regularEntries: [NativeChatEntry]
+        if StressChatWindow.isActive {
+            regularEntries = rawRegularEntries
+        } else {
+            let indexed: [
+                (offset: Int, entry: NativeChatEntry, date: Date)
+            ] = rawRegularEntries.enumerated().map { index, entry in
+                (
+                    index,
+                    entry,
+                    entry.chat?.listActivityDate ?? .distantPast
+                )
+            }
+            regularEntries = indexed.sorted { lhs, rhs in
+                if lhs.date != rhs.date {
+                    return lhs.date > rhs.date
+                }
+                return lhs.offset < rhs.offset
+            }.map(\.entry)
+        }
         let pinnedChats = pinnedEntries.compactMap(\.chat)
         if !pinnedChats.isEmpty {
             let pinnedSignature = pinnedChats.map { chat in
