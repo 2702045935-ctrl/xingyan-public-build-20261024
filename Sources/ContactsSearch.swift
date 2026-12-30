@@ -71,7 +71,11 @@ struct ContactsSearchView: View {
                 HStack(spacing: 5) {
                     SVGIcon(markup: I.searchSmall, size: 16, color: C.searchIcon)
                     TextField("", text: $q, prompt: Text(Tr("搜索")).foregroundColor(C.searchIcon))
-                        .font(pf(16))
+                        .font(systemTextFont(
+                            17,
+                            .regular,
+                            relativeTo: .body
+                        ))
                         .foregroundColor(C.label)
                         .focused($focused)
                         .submitLabel(.search)
@@ -110,7 +114,11 @@ struct ContactsSearchView: View {
                 }
 
                 Button(Tr("取消")) { onCancel() }
-                    .font(pf(16))
+                    .font(systemTextFont(
+                        17,
+                        .regular,
+                        relativeTo: .body
+                    ))
                     .foregroundColor(C.label)
                     .buttonStyle(.plain)
             }
@@ -146,20 +154,44 @@ struct ContactsSearchView: View {
                         if history.isEmpty {
                             VStack(spacing: 8) {
                                 SVGIcon(markup: I.searchBig, size: 42, color: C.subLabel)
-                                Text(Tr("搜索联系人 / 群聊")).font(pf(14)).foregroundColor(C.subLabel)
-                                Text(Tr("备注、昵称、账号、拼音首字母都能搜")).font(pf(12.5)).foregroundColor(C.subLabel)
+                                Text(Tr("搜索联系人 / 群聊"))
+                                    .font(systemTextFont(
+                                        15,
+                                        .regular,
+                                        relativeTo: .subheadline
+                                    ))
+                                    .foregroundColor(C.subLabel)
+                                Text(Tr("备注、昵称、账号、拼音首字母都能搜"))
+                                    .font(systemTextFont(
+                                        15,
+                                        .regular,
+                                        relativeTo: .subheadline
+                                    ))
+                                    .foregroundColor(C.subLabel)
                             }
                             .frame(maxWidth: .infinity)
                             .padding(.top, 60)
                         } else {
                             HStack {
-                                Text(Tr("最近搜索")).font(pf(13)).foregroundColor(C.subLabel)
+                                Text(Tr("最近搜索"))
+                                    .font(systemTextFont(
+                                        13,
+                                        .semibold,
+                                        relativeTo: .footnote
+                                    ))
+                                    .foregroundColor(C.subLabel)
                                 Spacer(minLength: 0)
                                 Button {
                                     ContactSearchHistory.clear()
                                     history = []
                                 } label: {
-                                    Text(Tr("清空")).font(pf(13)).foregroundColor(C.subLabel)
+                                    Text(Tr("清空"))
+                                        .font(systemTextFont(
+                                            13,
+                                            .regular,
+                                            relativeTo: .footnote
+                                        ))
+                                        .foregroundColor(C.subLabel)
                                 }
                                 .buttonStyle(.plain)
                             }
@@ -171,7 +203,13 @@ struct ContactsSearchView: View {
                                 } label: {
                                     HStack(spacing: 8) {
                                         SVGIcon(markup: I.searchSmall, size: 15, color: C.subLabel)
-                                        Text(h).font(pf(15)).foregroundColor(C.label)
+                                        Text(h)
+                                            .font(systemTextFont(
+                                                15,
+                                                .regular,
+                                                relativeTo: .subheadline
+                                            ))
+                                            .foregroundColor(C.label)
                                         Spacer(minLength: 0)
                                     }
                                     .padding(.horizontal, 16)
@@ -186,7 +224,13 @@ struct ContactsSearchView: View {
                     } else if nothingFound {
                         VStack(spacing: 8) {
                             SVGIcon(markup: I.searchBig, size: 42, color: C.subLabel)
-                            Text(Tr("没有找到") + "「" + q + "」" + Tr("相关的联系人")).font(pf(14)).foregroundColor(C.subLabel)
+                            Text(Tr("没有找到") + "「" + q + "」" + Tr("相关的联系人"))
+                                .font(systemTextFont(
+                                    15,
+                                    .regular,
+                                    relativeTo: .subheadline
+                                ))
+                                .foregroundColor(C.subLabel)
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.top, 60)
@@ -208,11 +252,19 @@ struct ContactsSearchView: View {
                                                        fallbackName: u.name)
                                                 VStack(alignment: .leading, spacing: 3) {
                                                     highlightMatch(u.name, q)
-                                                        .font(pf(16, .medium))
+                                                        .font(systemTextFont(
+                                                            17,
+                                                            .regular,
+                                                            relativeTo: .body
+                                                        ))
                                                         .foregroundColor(C.label)
                                                     if let un = u.username, !un.isEmpty {
                                                         highlightMatch(un, q)
-                                                            .font(pf(12.5))
+                                                            .font(systemTextFont(
+                                                                15,
+                                                                .regular,
+                                                                relativeTo: .subheadline
+                                                            ))
                                                             .foregroundColor(C.subLabel)
                                                     }
                                                 }
@@ -249,11 +301,19 @@ struct ContactsSearchView: View {
                                                        fallbackName: c.title ?? "")
                                                 VStack(alignment: .leading, spacing: 3) {
                                                     highlightMatch(c.title ?? "", q)
-                                                        .font(pf(16, .medium))
+                                                        .font(systemTextFont(
+                                                            17,
+                                                            .regular,
+                                                            relativeTo: .body
+                                                        ))
                                                         .foregroundColor(C.label)
                                                     if let n = c.memberCount {
                                                         Text(Tr("\(n) 人"))
-                                                            .font(pf(12.5))
+                                                            .font(systemTextFont(
+                                                                15,
+                                                                .regular,
+                                                                relativeTo: .subheadline
+                                                            ))
                                                             .foregroundColor(C.subLabel)
                                                     }
                                                 }
@@ -288,7 +348,13 @@ struct ContactsSearchView: View {
 
     private func groupHeader(_ text: String) -> some View {
         HStack {
-            Text(text).font(pf(13)).foregroundColor(C.subLabel)
+            Text(text)
+                .font(systemTextFont(
+                    13,
+                    .regular,
+                    relativeTo: .footnote
+                ))
+                .foregroundColor(C.subLabel)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 16)

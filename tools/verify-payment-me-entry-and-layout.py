@@ -46,7 +46,7 @@ require(
     and ".padding(.horizontal, 16)" in PAY
     and "RoundedRectangle(cornerRadius: 18, style: .continuous)" in PAY
     and "Text(subtitle)" in PAY
-    and ".font(pf(34, .bold))" in PAY,
+    and "systemTextFont(\n                    34,\n                    .bold,\n                    relativeTo: .largeTitle\n                )" in PAY,
     "the pay page must use one Apple Pay-style hierarchy without page-dot clutter",
 )
 require(

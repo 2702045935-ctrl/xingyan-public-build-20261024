@@ -145,7 +145,11 @@ struct InAppGroupNotificationHost: View {
                         Text(note.groupName.isEmpty
                              ? Tr("群聊")
                              : note.groupName)
-                            .font(pf(14.5, .semibold))
+                            .font(systemTextFont(
+                                15,
+                                .semibold,
+                                relativeTo: .subheadline
+                            ))
                             .foregroundStyle(C.label)
                             .lineLimit(1)
                             .truncationMode(.tail)
@@ -170,7 +174,11 @@ struct InAppGroupNotificationHost: View {
                     }
 
                     Text(notificationBody(note))
-                        .font(pf(12.5))
+                        .font(systemTextFont(
+                            13,
+                            .regular,
+                            relativeTo: .footnote
+                        ))
                         .foregroundStyle(C.subLabel)
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -185,7 +193,7 @@ struct InAppGroupNotificationHost: View {
             .background {
                 NativeMediaGlassSurface(
                     shape: AnyShape(RoundedRectangle(
-                        cornerRadius: 17,
+                        cornerRadius: 18,
                         style: .continuous
                     )),
                     interactive: false,
@@ -201,7 +209,7 @@ struct InAppGroupNotificationHost: View {
                 y: 6
             )
             .contentShape(
-                RoundedRectangle(cornerRadius: 17, style: .continuous)
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
             )
         }
         .buttonStyle(InAppGroupNotificationPressStyle())

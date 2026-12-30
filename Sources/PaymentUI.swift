@@ -159,7 +159,11 @@ struct PayAppleHeader<Right: View>: View {
             .frame(height: L.navH)
 
             Text(title)
-                .font(pf(34, .bold))
+                .font(systemTextFont(
+                    34,
+                    .bold,
+                    relativeTo: .largeTitle
+                ))
                 .tracking(-0.7)
                 .foregroundStyle(C.label)
                 .lineLimit(1)
@@ -169,7 +173,11 @@ struct PayAppleHeader<Right: View>: View {
                 .trimmingCharacters(in: .whitespacesAndNewlines)
                 .isEmpty {
                 Text(subtitle)
-                    .font(pf(12.5, .medium))
+                    .font(systemTextFont(
+                        15,
+                        .medium,
+                        relativeTo: .subheadline
+                    ))
                     .foregroundStyle(PayVisual.secondaryInk)
                     .lineLimit(1)
                     .padding(.top, 2)
@@ -262,7 +270,11 @@ struct PayBankCardHeader: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(pf(16.5, .semibold))
+                    .font(systemTextFont(
+                        17,
+                        .semibold,
+                        relativeTo: .headline
+                    ))
                     .foregroundStyle(C.label)
                 Text(subtitle)
                     .font(pfExact(8.5, .bold))
@@ -852,7 +864,11 @@ struct PaySectionLabel: View {
 
     var body: some View {
         Text(text)
-            .font(pf(13, .semibold))
+            .font(systemTextFont(
+                13,
+                .semibold,
+                relativeTo: .footnote
+            ))
             .foregroundColor(PayVisual.secondaryInk)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 4)
@@ -898,11 +914,19 @@ struct PayDetailRow: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 14) {
             Text(title)
-                .font(pf(15))
+                .font(systemTextFont(
+                    15,
+                    .regular,
+                    relativeTo: .subheadline
+                ))
                 .foregroundColor(PayVisual.secondaryInk)
             Spacer(minLength: 12)
             Text(value)
-                .font(pf(15, .medium))
+                .font(systemTextFont(
+                    15,
+                    .medium,
+                    relativeTo: .subheadline
+                ))
                 .foregroundColor(valueColor)
                 .multilineTextAlignment(.trailing)
                 .textSelection(.enabled)
@@ -929,11 +953,19 @@ struct PayEmptyState: View {
                 .font(.system(size: 32, weight: .regular))
                 .foregroundColor(PayVisual.secondaryInk)
             Text(title)
-                .font(pf(16, .semibold))
+                .font(systemTextFont(
+                    17,
+                    .semibold,
+                    relativeTo: .headline
+                ))
                 .foregroundColor(C.label)
             if !detail.isEmpty {
                 Text(detail)
-                    .font(pf(13))
+                    .font(systemTextFont(
+                        15,
+                        .regular,
+                        relativeTo: .subheadline
+                    ))
                     .foregroundColor(PayVisual.secondaryInk)
                     .multilineTextAlignment(.center)
             }
@@ -950,7 +982,11 @@ struct PayPrimaryButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(pf(17, .semibold))
+            .font(systemTextFont(
+                17,
+                .semibold,
+                relativeTo: .headline
+            ))
             .foregroundColor(.white)
             .frame(maxWidth: .infinity)
             .frame(height: 52)
@@ -967,7 +1003,11 @@ struct PaySecondaryButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(pf(16, .semibold))
+            .font(systemTextFont(
+                17,
+                .semibold,
+                relativeTo: .headline
+            ))
             .foregroundColor(tint)
             .frame(maxWidth: .infinity)
             .frame(height: 50)
@@ -988,7 +1028,11 @@ struct ApplePayAuthorizationButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(pf(17, .semibold))
+            .font(systemTextFont(
+                17,
+                .semibold,
+                relativeTo: .headline
+            ))
             .foregroundStyle(Color.dyn(0xFFFFFF, 0x000000))
             .frame(maxWidth: .infinity)
             .frame(height: 52)

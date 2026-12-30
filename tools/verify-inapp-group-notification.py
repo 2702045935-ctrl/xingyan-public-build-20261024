@@ -86,7 +86,7 @@ require(
     and "struct InAppGroupNotificationHost: View" in NOTE
     and "var isEnabled: Bool = true" in NOTE
     and "NativeMediaGlassSurface(" in NOTE
-    and "cornerRadius: 17" in NOTE
+    and "cornerRadius: 18" in NOTE
     and "interactive: false" in NOTE
     and "frame(maxWidth: 560)" in NOTE
     and ".padding(.top, max(6, topInset + 6))" in NOTE

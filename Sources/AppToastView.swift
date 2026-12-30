@@ -89,7 +89,11 @@ struct AppToastView: View {
             .frame(width: 26, height: 26)
 
             Text(notice.text)
-                .font(pfStyled(size: 15, weight: .medium))
+                .font(systemTextFont(
+                    15,
+                    .medium,
+                    relativeTo: .subheadline
+                ))
                 .foregroundStyle(.primary)
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
@@ -100,15 +104,15 @@ struct AppToastView: View {
         .padding(.vertical, 11)
         .frame(maxWidth: min(360, max(220, L.width - 36)))
         .background {
-            RoundedRectangle(cornerRadius: 17, style: .continuous)
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .fill(C.floatingSurface)
-            RoundedRectangle(cornerRadius: 17, style: .continuous)
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .fill(scheme == .dark
                       ? Color(hex: 0x1C1C1E).opacity(0.82)
                       : Color.white.opacity(0.84))
         }
         .overlay {
-            RoundedRectangle(cornerRadius: 17, style: .continuous)
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .stroke(scheme == .dark
                         ? Color.white.opacity(0.10)
                         : Color.black.opacity(0.055),

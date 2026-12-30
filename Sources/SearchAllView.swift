@@ -102,7 +102,8 @@ struct SearchAllView: View {
                 HStack(spacing: 5) {
                     SVGIcon(markup: I.searchSmall, size: 16, color: C.searchIcon)
                     TextField("", text: $q, prompt: Text(Tr("搜索")).foregroundColor(C.searchIcon))
-                        .font(pf(16)).foregroundColor(C.label)
+                        .font(systemTextFont(17, .regular, relativeTo: .body))
+                        .foregroundColor(C.label)
                         .focused($focused)
                         .submitLabel(.search)
                         .onSubmit { remember() }
@@ -117,7 +118,8 @@ struct SearchAllView: View {
                 .frame(height: 36)
                 .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(C.searchBg))
                 Button(Tr("取消")) { dismiss() }
-                    .font(pf(16)).foregroundColor(C.label)
+                    .font(systemTextFont(17, .regular, relativeTo: .body))
+                    .foregroundColor(C.label)
                     .buttonStyle(MenuPressStyle())
             }
             .padding(.horizontal, 12)
@@ -134,9 +136,10 @@ struct SearchAllView: View {
                         } label: {
                             VStack(spacing: 5) {
                                 Text(Tr(s.1))
-                                    .font(pf(
-                                        14.5,
-                                        scope == s.0 ? .semibold : .regular
+                                    .font(systemTextFont(
+                                        15,
+                                        scope == s.0 ? .semibold : .regular,
+                                        relativeTo: .subheadline
                                     ))
                                     .foregroundColor(
                                         scope == s.0 ? C.green : C.label
@@ -166,16 +169,36 @@ struct SearchAllView: View {
                         if history.isEmpty {
                             VStack(spacing: 8) {
                                 SVGIcon(markup: I.searchBig, size: 42, color: C.subLabel)
-                                Text(Tr("搜聊天记录、联系人、群聊、朋友圈、视频号")).font(pf(14)).foregroundColor(C.subLabel)
+                                Text(Tr("搜聊天记录、联系人、群聊、朋友圈、视频号"))
+                                    .font(systemTextFont(
+                                        15,
+                                        .regular,
+                                        relativeTo: .subheadline
+                                    ))
+                                    .foregroundColor(C.subLabel)
                             }
                             .frame(maxWidth: .infinity).padding(.top, 60)
                         } else {
                             HStack {
-                                Text(Tr("最近搜索")).font(pf(13)).foregroundColor(C.subLabel)
+                                Text(Tr("最近搜索"))
+                                    .font(systemTextFont(
+                                        13,
+                                        .semibold,
+                                        relativeTo: .footnote
+                                    ))
+                                    .foregroundColor(C.subLabel)
                                 Spacer(minLength: 0)
                                 Button {
                                     ContactSearchHistory.clear(); history = []
-                                } label: { Text(Tr("清空")).font(pf(13)).foregroundColor(C.subLabel) }
+                                } label: {
+                                    Text(Tr("清空"))
+                                        .font(systemTextFont(
+                                            13,
+                                            .regular,
+                                            relativeTo: .footnote
+                                        ))
+                                        .foregroundColor(C.subLabel)
+                                }
                                 .buttonStyle(MenuPressStyle())
                             }
                             .padding(.horizontal, 16).frame(height: 34)
@@ -183,7 +206,13 @@ struct SearchAllView: View {
                                 Button { q = h; runSearch() } label: {
                                     HStack(spacing: 8) {
                                         SVGIcon(markup: I.searchSmall, size: 15, color: C.subLabel)
-                                        Text(Tr(h)).font(pf(15)).foregroundColor(C.label)
+                                        Text(Tr(h))
+                                            .font(systemTextFont(
+                                                15,
+                                                .regular,
+                                                relativeTo: .subheadline
+                                            ))
+                                            .foregroundColor(C.label)
                                         Spacer(minLength: 0)
                                     }
                                     .padding(.horizontal, 16).frame(height: 46)
@@ -196,7 +225,13 @@ struct SearchAllView: View {
                     } else if searching && data == nil {
                         VStack(spacing: 10) {
                             ProgressView()
-                            Text(Tr("正在搜索…")).font(pf(13)).foregroundColor(C.subLabel)
+                            Text(Tr("正在搜索…"))
+                                .font(systemTextFont(
+                                    13,
+                                    .regular,
+                                    relativeTo: .footnote
+                                ))
+                                .foregroundColor(C.subLabel)
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.top, 44)
@@ -206,13 +241,25 @@ struct SearchAllView: View {
                                 .font(.system(size: 30, weight: .light))
                                 .foregroundColor(C.subLabel)
                             Text(Tr("搜索暂时不可用"))
-                                .font(pf(15, .semibold))
+                                .font(systemTextFont(
+                                    17,
+                                    .semibold,
+                                    relativeTo: .headline
+                                ))
                                 .foregroundColor(C.label)
                             Text(Tr("检查网络后再试一次"))
-                                .font(pf(12.5))
+                                .font(systemTextFont(
+                                    15,
+                                    .regular,
+                                    relativeTo: .subheadline
+                                ))
                                 .foregroundColor(C.subLabel)
                             Button(Tr("重新搜索")) { runSearch() }
-                                .font(pf(14, .medium))
+                                .font(systemTextFont(
+                                    15,
+                                    .medium,
+                                    relativeTo: .subheadline
+                                ))
                                 .foregroundColor(C.green)
                                 .padding(.horizontal, 14)
                                 .frame(height: 34)
@@ -233,11 +280,19 @@ struct SearchAllView: View {
                                 Image(systemName: "exclamationmark.circle.fill")
                                     .foregroundStyle(C.orange)
                                 Text(Tr("结果可能没有更新"))
-                                    .font(pf(12.5))
+                                    .font(systemTextFont(
+                                        13,
+                                        .regular,
+                                        relativeTo: .footnote
+                                    ))
                                     .foregroundStyle(C.subLabel)
                                 Spacer(minLength: 0)
                                 Button(Tr("重试")) { runSearch() }
-                                    .font(pf(12.5, .semibold))
+                                    .font(systemTextFont(
+                                        13,
+                                        .semibold,
+                                        relativeTo: .footnote
+                                    ))
                                     .foregroundStyle(C.green)
                                     .buttonStyle(MenuPressStyle())
                             }
@@ -297,7 +352,13 @@ struct SearchAllView: View {
             && msgs.isEmpty && matchedTools.isEmpty {
             VStack(spacing: 8) {
                 SVGIcon(markup: I.searchBig, size: 42, color: C.subLabel)
-                Text(Tr("没有找到") + "「" + q + "」" + Tr("相关的内容")).font(pf(14)).foregroundColor(C.subLabel)
+                Text(Tr("没有找到") + "「" + q + "」" + Tr("相关的内容"))
+                    .font(systemTextFont(
+                        15,
+                        .regular,
+                        relativeTo: .subheadline
+                    ))
+                    .foregroundColor(C.subLabel)
             }
             .frame(maxWidth: .infinity).padding(.top, 60)
         }
@@ -315,11 +376,19 @@ struct SearchAllView: View {
                                    circle: true)
                             VStack(alignment: .leading, spacing: 3) {
                                 highlightMatch(p.name ?? "", q)
-                                    .font(pf(16, .medium))
+                                    .font(systemTextFont(
+                                        17,
+                                        .regular,
+                                        relativeTo: .body
+                                    ))
                                     .foregroundColor(C.label)
                                 if let u = p.username, !u.isEmpty {
                                     highlightMatch(u, q)
-                                        .font(pf(12.5))
+                                        .font(systemTextFont(
+                                            15,
+                                            .regular,
+                                            relativeTo: .subheadline
+                                        ))
                                         .foregroundColor(C.subLabel)
                                 }
                             }
@@ -342,10 +411,18 @@ struct SearchAllView: View {
                                    group: true)
                             VStack(alignment: .leading, spacing: 3) {
                                 highlightMatch(g.name ?? "", q)
-                                    .font(pf(16, .medium))
+                                    .font(systemTextFont(
+                                        17,
+                                        .regular,
+                                        relativeTo: .body
+                                    ))
                                     .foregroundColor(C.label)
                                 Text(Tr("\((g.members ?? 0)) 人"))
-                                    .font(pf(12.5))
+                                    .font(systemTextFont(
+                                        15,
+                                        .regular,
+                                        relativeTo: .subheadline
+                                    ))
                                     .foregroundColor(C.subLabel)
                             }
                         }
@@ -370,12 +447,20 @@ struct SearchAllView: View {
                             VStack(alignment: .leading, spacing: 3) {
                                 HStack(spacing: 6) {
                                     Text(m.chatTitle ?? "")
-                                        .font(pf(16, .medium))
+                                        .font(systemTextFont(
+                                            17,
+                                            .regular,
+                                            relativeTo: .body
+                                        ))
                                         .foregroundColor(C.label)
                                         .lineLimit(1)
                                     if m.isGroup ?? false {
                                         Text(Tr("群"))
-                                            .font(pf(10.5, .semibold))
+                                            .font(systemTextFont(
+                                                11,
+                                                .semibold,
+                                                relativeTo: .caption2
+                                            ))
                                             .foregroundColor(C.subLabel)
                                             .padding(.horizontal, 5)
                                             .frame(height: 17)
@@ -384,11 +469,19 @@ struct SearchAllView: View {
                                     }
                                     Spacer(minLength: 0)
                                     Text(shortDate(m.at))
-                                        .font(pf(11.5))
+                                        .font(systemTextFont(
+                                            13,
+                                            .regular,
+                                            relativeTo: .footnote
+                                        ))
                                         .foregroundColor(C.subLabel)
                                 }
                                 highlightMatch(m.text ?? "", q)
-                                    .font(pf(12.5))
+                                    .font(systemTextFont(
+                                        15,
+                                        .regular,
+                                        relativeTo: .subheadline
+                                    ))
                                     .foregroundColor(C.subLabel)
                                     .lineLimit(1)
                             }
@@ -410,10 +503,18 @@ struct SearchAllView: View {
                                    radius: 10)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(p.author ?? Tr("生活圈"))
-                                    .font(pf(16, .medium))
+                                    .font(systemTextFont(
+                                        17,
+                                        .regular,
+                                        relativeTo: .body
+                                    ))
                                     .foregroundColor(C.label)
                                 highlightMatch(p.content ?? "", q)
-                                    .font(pf(12.5))
+                                    .font(systemTextFont(
+                                        15,
+                                        .regular,
+                                        relativeTo: .subheadline
+                                    ))
                                     .foregroundColor(C.subLabel)
                                     .lineLimit(1)
                             }
@@ -446,11 +547,19 @@ struct SearchAllView: View {
                                 }
                             VStack(alignment: .leading, spacing: 3) {
                                 highlightMatch(v.title ?? "", q)
-                                    .font(pf(16, .medium))
+                                    .font(systemTextFont(
+                                        17,
+                                        .regular,
+                                        relativeTo: .body
+                                    ))
                                     .foregroundColor(C.label)
                                     .lineLimit(1)
                                 Text(v.author ?? "")
-                                    .font(pf(12.5))
+                                    .font(systemTextFont(
+                                        15,
+                                        .regular,
+                                        relativeTo: .subheadline
+                                    ))
                                     .foregroundColor(C.subLabel)
                             }
                         }
@@ -478,10 +587,18 @@ struct SearchAllView: View {
                                                                  style: .continuous))
                             VStack(alignment: .leading, spacing: 3) {
                                 highlightMatch(tool.title, q)
-                                    .font(pf(16, .medium))
+                                    .font(systemTextFont(
+                                        17,
+                                        .regular,
+                                        relativeTo: .body
+                                    ))
                                     .foregroundColor(C.label)
                                 Text(tool.sub)
-                                    .font(pf(12.5))
+                                    .font(systemTextFont(
+                                        15,
+                                        .regular,
+                                        relativeTo: .subheadline
+                                    ))
                                     .foregroundColor(C.subLabel)
                                     .lineLimit(1)
                             }
@@ -494,9 +611,20 @@ struct SearchAllView: View {
 
     private func header(_ t: String, _ n: Int) -> some View {
         HStack {
-            Text(t).font(pf(12.5, .semibold)).foregroundColor(C.subLabel)
+            Text(t)
+                .font(systemTextFont(
+                    13,
+                    .semibold,
+                    relativeTo: .footnote
+                ))
+                .foregroundColor(C.subLabel)
             Spacer(minLength: 0)
-            Text("\(n)").font(pf(11.5, .medium))
+            Text("\(n)")
+                .font(systemTextFont(
+                    13,
+                    .medium,
+                    relativeTo: .footnote
+                ))
                 .foregroundColor(C.subLabel.opacity(0.75)).monospacedDigit()
         }
         .padding(.horizontal, 16).frame(height: 32).background(C.pageBg)

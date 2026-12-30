@@ -1166,7 +1166,11 @@ struct SearchPage: View {
                     Tr(contactsOnly ? "搜索联系人" : "搜索人、消息与官方工具"),
                     text: $q
                 )
-                    .font(pfStyled(size: 15.5, weight: .regular))
+                    .font(systemTextFont(
+                        17,
+                        .regular,
+                        relativeTo: .body
+                    ))
                     .foregroundStyle(C.label)
                     .focused($focused)
                     .submitLabel(.search)
@@ -1189,7 +1193,11 @@ struct SearchPage: View {
             )
 
             Button(Tr("取消")) { dismiss() }
-                .font(pfStyled(size: 14.5, weight: .regular))
+                .font(systemTextFont(
+                    17,
+                    .regular,
+                    relativeTo: .body
+                ))
                 .foregroundStyle(C.label)
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
@@ -1265,7 +1273,11 @@ struct SearchPage: View {
                 }
 
                 Text(label)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(systemTextFont(
+                        15,
+                        .semibold,
+                        relativeTo: .subheadline
+                    ))
                     .foregroundStyle(
                         voiceHolding || voiceCancel ? .white : C.label
                     )
@@ -2170,10 +2182,18 @@ struct SearchPage: View {
                                                      style: .continuous))
                 VStack(alignment: .leading, spacing: 3) {
                     Text(tool.title)
-                        .font(pfStyled(size: 16, weight: .medium))
+                        .font(systemTextFont(
+                            17,
+                            .regular,
+                            relativeTo: .body
+                        ))
                         .foregroundStyle(C.label)
                     Text(Tr(tool.subtitle))
-                        .font(pfStyled(size: 12.5))
+                        .font(systemTextFont(
+                            15,
+                            .regular,
+                            relativeTo: .subheadline
+                        ))
                         .foregroundStyle(C.subLabel)
                         .lineLimit(1)
                 }
@@ -2204,14 +2224,22 @@ struct SearchPage: View {
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(chatTitle(chat))
-                        .font(pfStyled(size: 16, weight: .medium))
+                        .font(systemTextFont(
+                            17,
+                            .regular,
+                            relativeTo: .body
+                        ))
                         .foregroundStyle(C.label)
                         .lineLimit(1)
 
                     Text(chat.lastMessage?.preview?.isEmpty == false
                          ? chat.lastMessage?.preview ?? ""
                          : Tr("打开会话"))
-                        .font(pfStyled(size: 13.5, weight: .regular))
+                        .font(systemTextFont(
+                            15,
+                            .regular,
+                            relativeTo: .subheadline
+                        ))
                         .foregroundStyle(C.subLabel)
                         .lineLimit(1)
                 }
@@ -2259,14 +2287,22 @@ struct SearchPage: View {
                         .foregroundStyle(C.label)
                         .lineLimit(1)
                     Text(detail.isEmpty ? Tr("联系人") : detail)
-                        .font(pfStyled(size: 13.5, weight: .regular))
+                        .font(systemTextFont(
+                            15,
+                            .regular,
+                            relativeTo: .subheadline
+                        ))
                         .foregroundStyle(C.subLabel)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 8)
                 if contactsOnly {
                     Text(contactRecentChatLabel(contactRecentDates[user.id]))
-                        .font(pfStyled(size: 11.5, weight: .regular))
+                        .font(systemTextFont(
+                            13,
+                            .regular,
+                            relativeTo: .footnote
+                        ))
                         .foregroundStyle(C.subLabel.opacity(0.74))
                         .lineLimit(1)
                 }
@@ -2306,11 +2342,19 @@ struct SearchPage: View {
                        circle: true)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(person.name ?? Tr("联系人"))
-                        .font(pfStyled(size: 16, weight: .regular))
+                        .font(systemTextFont(
+                            17,
+                            .regular,
+                            relativeTo: .body
+                        ))
                         .foregroundStyle(C.label)
                         .lineLimit(1)
                     Text(person.username?.isEmpty == false ? "@\(person.username ?? "")" : Tr("联系人"))
-                        .font(pfStyled(size: 13.5))
+                        .font(systemTextFont(
+                            15,
+                            .regular,
+                            relativeTo: .subheadline
+                        ))
                         .foregroundStyle(C.subLabel)
                         .lineLimit(1)
                 }
@@ -2339,11 +2383,19 @@ struct SearchPage: View {
                        group: true)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(group.name ?? Tr("群聊"))
-                        .font(pfStyled(size: 16, weight: .regular))
+                        .font(systemTextFont(
+                            17,
+                            .regular,
+                            relativeTo: .body
+                        ))
                         .foregroundStyle(C.label)
                         .lineLimit(1)
                     Text("\(group.members ?? 0) " + Tr("人"))
-                        .font(pfStyled(size: 13.5))
+                        .font(systemTextFont(
+                            15,
+                            .regular,
+                            relativeTo: .subheadline
+                        ))
                         .foregroundStyle(C.subLabel)
                 }
                 Spacer(minLength: 8)
@@ -2380,16 +2432,28 @@ struct SearchPage: View {
                 VStack(alignment: .leading, spacing: 5) {
                     HStack {
                         Text(title)
-                            .font(pfStyled(size: 14.5, weight: .semibold))
+                            .font(systemTextFont(
+                                17,
+                                .semibold,
+                                relativeTo: .headline
+                            ))
                             .foregroundStyle(C.label)
                             .lineLimit(1)
                         Spacer()
                         Text(compactSearchTime(hit.at))
-                            .font(pfStyled(size: 10.5))
+                            .font(systemTextFont(
+                                13,
+                                .regular,
+                                relativeTo: .footnote
+                            ))
                             .foregroundStyle(C.subLabel)
                     }
                     Text(hit.text ?? "")
-                        .font(pfStyled(size: 13.5, weight: .regular))
+                        .font(systemTextFont(
+                            15,
+                            .regular,
+                            relativeTo: .subheadline
+                        ))
                         .foregroundStyle(C.subLabel)
                         .lineLimit(3)
                 }
@@ -2429,11 +2493,19 @@ struct SearchPage: View {
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(post.content ?? Tr("朋友圈"))
-                        .font(pfStyled(size: 15.5, weight: .medium))
+                        .font(systemTextFont(
+                            17,
+                            .regular,
+                            relativeTo: .body
+                        ))
                         .foregroundStyle(C.label)
                         .lineLimit(2)
                     Text(post.author ?? "")
-                        .font(pfStyled(size: 12.5))
+                        .font(systemTextFont(
+                            15,
+                            .regular,
+                            relativeTo: .subheadline
+                        ))
                         .foregroundStyle(C.subLabel)
                         .lineLimit(1)
                 }
@@ -2480,11 +2552,19 @@ struct SearchPage: View {
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(video.title ?? Tr("视频号"))
-                        .font(pfStyled(size: 15.5, weight: .medium))
+                        .font(systemTextFont(
+                            17,
+                            .regular,
+                            relativeTo: .body
+                        ))
                         .foregroundStyle(C.label)
                         .lineLimit(2)
                     Text(video.author ?? "")
-                        .font(pfStyled(size: 12.5))
+                        .font(systemTextFont(
+                            15,
+                            .regular,
+                            relativeTo: .subheadline
+                        ))
                         .foregroundStyle(C.subLabel)
                         .lineLimit(1)
                 }

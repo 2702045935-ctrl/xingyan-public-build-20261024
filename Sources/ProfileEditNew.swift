@@ -1042,7 +1042,11 @@ struct ProfileEditView: View {
             }
             HStack(spacing: 10) {
                 Text(Tr("星言号") + "：" + (app.me?.username ?? "-"))
-                    .font(pf(13))
+                    .font(systemTextFont(
+                        13,
+                        .regular,
+                        relativeTo: .footnote
+                    ))
                     .foregroundColor(.white.opacity(0.62))
                     .lineLimit(1)
 
@@ -1082,11 +1086,19 @@ struct ProfileEditView: View {
             field(Tr("昵称"), $profile.form.nickname)
             HStack(spacing: 8) {
                 Text(Tr("最多 16 个字符；不能用 < > \" ' / \\ 等符号，不能冒用官方或客服"))
-                    .font(pf(11.5))
+                    .font(systemTextFont(
+                        13,
+                        .regular,
+                        relativeTo: .footnote
+                    ))
                     .foregroundColor(C.subLabel)
                 Spacer(minLength: 0)
                 Text("\(nickname.count)/16")
-                    .font(pf(11.5))
+                    .font(systemTextFont(
+                        13,
+                        .medium,
+                        relativeTo: .footnote
+                    ))
                     .foregroundColor(nickname.count > 16 ? C.red : C.subLabel)
             }
             .padding(.horizontal, 14)
@@ -1104,12 +1116,14 @@ struct ProfileEditView: View {
 
             HStack(spacing: 8) {
                 Text(Tr("星语提示"))
-                    .font(pf(16)).foregroundColor(C.label)
+                    .font(systemTextFont(17, .regular, relativeTo: .body))
+                    .foregroundColor(C.label)
                     .frame(width: 82, alignment: .leading)
 
                 Spacer(minLength: 8)
                 TextField(Tr("收到一束星光"), text: $profile.form.patText)
-                    .font(pf(16)).foregroundColor(C.label)
+                    .font(systemTextFont(17, .regular, relativeTo: .body))
+                    .foregroundColor(C.label)
                     .multilineTextAlignment(.trailing)
                     .onChange(of: patText) { v in
                         if v.count > 10 { patText = String(v.prefix(10)) }
@@ -1119,16 +1133,18 @@ struct ProfileEditView: View {
             .frame(height: 56)
             HStack(spacing: 8) {
                 Text(Tr("显示在好友发来的星语提醒后，最多 10 个字"))
-                    .font(pf(11.5)).foregroundColor(C.subLabel)
+                    .font(systemTextFont(13, .regular, relativeTo: .footnote))
+                    .foregroundColor(C.subLabel)
                 Spacer(minLength: 0)
                 Text("\(patText.count)/10")
-                    .font(pf(11.5)).foregroundColor(patText.count >= 10 ? C.red : C.subLabel)
+                    .font(systemTextFont(13, .medium, relativeTo: .footnote))
+                    .foregroundColor(patText.count >= 10 ? C.red : C.subLabel)
             }
             .padding(.horizontal, 14)
             .padding(.bottom, 10)
         }
-        .background { CardGlassBox(radius: 14) }
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(C.hairline, lineWidth: 0.6))
+        .background { CardGlassBox(radius: 18) }
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(C.hairline, lineWidth: 0.6))
     }
 
     private var contactCard: some View {
@@ -1144,10 +1160,12 @@ struct ProfileEditView: View {
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundColor(.white)
                     }
-                    Text(Tr("手机号")).font(pf(16)).foregroundColor(C.label)
+                    Text(Tr("手机号"))
+                        .font(systemTextFont(17, .regular, relativeTo: .body))
+                        .foregroundColor(C.label)
                     Spacer(minLength: 8)
                     Text(phone.isEmpty ? Tr("未绑定") : maskPhone(phone))
-                        .font(pf(15))
+                        .font(systemTextFont(15, .regular, relativeTo: .subheadline))
                         .foregroundColor(C.subLabel)
                     Chevron(size: 8, line: 1.5)
                 }
@@ -1157,8 +1175,8 @@ struct ProfileEditView: View {
             }
             .buttonStyle(.plain)
         }
-        .background { CardGlassBox(radius: 14) }
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(C.hairline, lineWidth: 0.6))
+        .background { CardGlassBox(radius: 18) }
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(C.hairline, lineWidth: 0.6))
     }
 
     private var ringCard: some View {
@@ -1174,16 +1192,20 @@ struct ProfileEditView: View {
                         .foregroundColor(.white)
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(Tr("来电铃声")).font(pf(16)).foregroundColor(C.label)
-                    Text(ring.currentName).font(pf(12)).foregroundColor(C.subLabel)
+                    Text(Tr("来电铃声"))
+                        .font(systemTextFont(17, .regular, relativeTo: .body))
+                        .foregroundColor(C.label)
+                    Text(ring.currentName)
+                        .font(systemTextFont(15, .regular, relativeTo: .subheadline))
+                        .foregroundColor(C.subLabel)
                 }
                 Spacer(minLength: 0)
                 Chevron(size: 8, line: 1.5)
             }
             .padding(.horizontal, 14)
             .frame(height: 60)
-            .background { CardGlassBox(radius: 14) }
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(C.hairline, lineWidth: 0.6))
+            .background { CardGlassBox(radius: 18) }
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(C.hairline, lineWidth: 0.6))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -1192,7 +1214,9 @@ struct ProfileEditView: View {
     private var avatarRow: some View {
         Button { showPhoto = true } label: {
             HStack(spacing: 12) {
-                Text(Tr("头像")).font(pf(16)).foregroundColor(C.label)
+                Text(Tr("头像"))
+                    .font(systemTextFont(17, .regular, relativeTo: .body))
+                    .foregroundColor(C.label)
                 Spacer(minLength: 8)
                 Avatar(path: avatarDisplayPath, size: 48, radius: 6,
                        circle: false, level: growth.shownLevel)
@@ -1207,10 +1231,13 @@ struct ProfileEditView: View {
 
     private var patRow: some View {
         HStack(spacing: 8) {
-            Text(Tr("星语提示")).font(pf(16)).foregroundColor(C.label)
+            Text(Tr("星语提示"))
+                .font(systemTextFont(17, .regular, relativeTo: .body))
+                .foregroundColor(C.label)
                 .frame(width: 82, alignment: .leading)
             TextField(Tr("收到一束星光"), text: $profile.form.patText)
-                .font(pf(16)).foregroundColor(C.label)
+                .font(systemTextFont(17, .regular, relativeTo: .body))
+                .foregroundColor(C.label)
                 .multilineTextAlignment(.trailing)
                 .onChange(of: patText) { v in
                     if v.count > 10 { patText = String(v.prefix(10)) }
@@ -1223,10 +1250,13 @@ struct ProfileEditView: View {
     private var phoneRow: some View {
         Button { showPhone = true } label: {
             HStack(spacing: 12) {
-                Text(Tr("手机号")).font(pf(16)).foregroundColor(C.label)
+                Text(Tr("手机号"))
+                    .font(systemTextFont(17, .regular, relativeTo: .body))
+                    .foregroundColor(C.label)
                 Spacer(minLength: 8)
                 Text(phone.isEmpty ? Tr("未绑定") : maskPhone(phone))
-                    .font(pf(15)).foregroundColor(C.subLabel)
+                    .font(systemTextFont(15, .regular, relativeTo: .subheadline))
+                    .foregroundColor(C.subLabel)
                 Chevron(size: 8, line: 1.5)
             }
             .padding(.horizontal, 14)
@@ -1239,9 +1269,14 @@ struct ProfileEditView: View {
     private var ringRow: some View {
         Button { showRingtone = true } label: {
             HStack(spacing: 12) {
-                Text(Tr("来电铃声")).font(pf(16)).foregroundColor(C.label)
+                Text(Tr("来电铃声"))
+                    .font(systemTextFont(17, .regular, relativeTo: .body))
+                    .foregroundColor(C.label)
                 Spacer(minLength: 8)
-                Text(ring.currentName).font(pf(15)).foregroundColor(C.subLabel).lineLimit(1)
+                Text(ring.currentName)
+                    .font(systemTextFont(15, .regular, relativeTo: .subheadline))
+                    .foregroundColor(C.subLabel)
+                    .lineLimit(1)
                 Chevron(size: 8, line: 1.5)
             }
             .padding(.horizontal, 14)
@@ -1255,9 +1290,12 @@ struct ProfileEditView: View {
 
     private func field(_ title: String, _ text: Binding<String>) -> some View {
         HStack(spacing: 12) {
-            Text(title).font(pf(16)).foregroundColor(C.label).frame(width: 70, alignment: .leading)
+            Text(title)
+                .font(systemTextFont(17, .regular, relativeTo: .body))
+                .foregroundColor(C.label)
+                .frame(width: 70, alignment: .leading)
             TextField("", text: text)
-                .font(pf(16))
+                .font(systemTextFont(17, .regular, relativeTo: .body))
                 .foregroundColor(C.label)
                 .multilineTextAlignment(.trailing)
         }
@@ -1268,9 +1306,14 @@ struct ProfileEditView: View {
     private func tapRow(_ title: String, _ value: String, _ tap: @escaping () -> Void) -> some View {
         Button(action: tap) {
             HStack(spacing: 12) {
-                Text(title).font(pf(16)).foregroundColor(C.label)
+                Text(title)
+                    .font(systemTextFont(17, .regular, relativeTo: .body))
+                    .foregroundColor(C.label)
                 Spacer(minLength: 8)
-                Text(value).font(pf(15)).foregroundColor(C.subLabel).lineLimit(1)
+                Text(value)
+                    .font(systemTextFont(15, .regular, relativeTo: .subheadline))
+                    .foregroundColor(C.subLabel)
+                    .lineLimit(1)
                 Chevron(size: 8, line: 1.5)
             }
             .padding(.horizontal, 14)
@@ -1282,9 +1325,14 @@ struct ProfileEditView: View {
 
     private func linkLabel(_ title: String, _ value: String) -> some View {
         HStack(spacing: 12) {
-            Text(title).font(pf(16)).foregroundColor(C.label)
+            Text(title)
+                .font(systemTextFont(17, .regular, relativeTo: .body))
+                .foregroundColor(C.label)
             Spacer(minLength: 8)
-            Text(value).font(pf(15)).foregroundColor(C.subLabel).lineLimit(1)
+            Text(value)
+                .font(systemTextFont(15, .regular, relativeTo: .subheadline))
+                .foregroundColor(C.subLabel)
+                .lineLimit(1)
             Chevron(size: 8, line: 1.5)
         }
         .padding(.horizontal, 14)
