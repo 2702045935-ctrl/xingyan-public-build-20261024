@@ -3770,33 +3770,37 @@ struct ChatDetailView: View {
                 .transaction { $0.animation = nil }
                 .zIndex(0)
 
-            conversationSurface
-
-                .contentShape(Rectangle())
-                .simultaneousGesture(TapGesture().onEnded { dismissTyping() })
-
-                .simultaneousGesture(
-                    DragGesture(minimumDistance: 8)
-                        .onChanged { _ in
-                            guard focused || panel != .none else { return }
-                            guard !dismissDragActive else { return }
-                            dismissDragActive = true
-                            dismissTyping()
-                            ScrollGate.shared.setScrolling(true)
-                        }
-                        .onEnded { _ in
-                            guard dismissDragActive else { return }
-                            dismissDragActive = false
-                            ScrollGate.shared.setScrolling(false)
-                        },
-                    including: (
-                        focused || panel != .none
-                    ) ? .all : .none
-                )
-                .zIndex(1)
+            if !(isStarWorld && newsMode) {
+                conversationSurface
+                    .contentShape(Rectangle())
+                    .simultaneousGesture(
+                        TapGesture().onEnded { dismissTyping() }
+                    )
+                    .simultaneousGesture(
+                        DragGesture(minimumDistance: 8)
+                            .onChanged { _ in
+                                guard focused || panel != .none else { return }
+                                guard !dismissDragActive else { return }
+                                dismissDragActive = true
+                                dismissTyping()
+                                ScrollGate.shared.setScrolling(true)
+                            }
+                            .onEnded { _ in
+                                guard dismissDragActive else { return }
+                                dismissDragActive = false
+                                ScrollGate.shared.setScrolling(false)
+                            },
+                        including: (
+                            focused || panel != .none
+                        ) ? .all : .none
+                    )
+                    .zIndex(1)
+            }
 
             if isStarWorld && newsMode {
                 NewsFeedView(compact: true, transparentChrome: true)
+                    .padding(.top, chatHeaderOverlayHeight)
+                    .padding(.bottom, chatComposerOverlayHeight)
                     .zIndex(12)
             }
 
@@ -3808,7 +3812,7 @@ struct ChatDetailView: View {
                 .zIndex(60)
             }
 
-            if !atBottomNow {
+            if !atBottomNow && !(isStarWorld && newsMode) {
                 VStack {
                     Spacer(minLength: 0)
                     HStack {

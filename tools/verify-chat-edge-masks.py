@@ -46,6 +46,9 @@ require(
     and "NativeFrostedHeaderMaterial(chrome: prominent)" not in CHAT
     and "newsMaskColor" not in CHAT
     and "NewsFeedView(compact: true, transparentChrome: true)" in CHAT
+    and "if !(isStarWorld && newsMode)" in CHAT
+    and ".padding(.top, chatHeaderOverlayHeight)" in CHAT
+    and ".padding(.bottom, chatComposerOverlayHeight)" in CHAT
     and "var transparentChrome: Bool = false" in NEWS
     and "background(transparentChrome ? Color.clear : newsPageBg)" in NEWS,
     "chat top must have no full-width mask, feathered blur or frosted header "
