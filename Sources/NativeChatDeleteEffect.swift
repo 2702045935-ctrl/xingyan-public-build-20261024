@@ -116,7 +116,7 @@ final class NativeChatDeleteEffectView: UIView {
         shape.fillColor = UIColor.clear.cgColor
         shape.strokeColor = UIColor.white.withAlphaComponent(0.44).cgColor
         shape.lineWidth = 1.1
-        shape.shadowColor = mistBlue.cgColor
+        shape.shadowColor = Self.mistBlue.cgColor
         shape.shadowOpacity = 0.42
         shape.shadowRadius = 7
         shape.shadowOffset = .zero

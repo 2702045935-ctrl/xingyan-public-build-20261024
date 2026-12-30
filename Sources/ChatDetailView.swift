@@ -1812,7 +1812,14 @@ struct ChatDetailView: View {
 
     @ViewBuilder
     private func messageLargePreview(_ m: Message) -> some View {
-        let object = dict(m.body)
+        let object: [String: Any] = {
+            guard let data = m.body.data(using: .utf8),
+                  let raw = try? JSONSerialization.jsonObject(with: data),
+                  let value = raw as? [String: Any] else {
+                return [:]
+            }
+            return value
+        }()
         let kind = m.kindName.lowercased()
         let summary = MessagePreviewCatalog.preview(
             kind: m.kindName,

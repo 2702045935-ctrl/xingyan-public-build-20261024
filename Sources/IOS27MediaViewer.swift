@@ -46,8 +46,11 @@ struct IOS27PhotoPager: View {
             Color.black
                 .opacity(
                     max(
-                        0.56,
-                        1 - max(0, dismissOffset) / 900
+                        CGFloat(0.56),
+                        CGFloat(1) - max(
+                            CGFloat(0),
+                            dismissOffset
+                        ) / CGFloat(900)
                     )
                 )
                 .ignoresSafeArea()
