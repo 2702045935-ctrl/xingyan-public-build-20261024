@@ -57,9 +57,16 @@ require(
 require(
     "active && !reduceMotion && surfaceMotionActive" in DISCOVER
     and "MomentNoticeEyes(" in DISCOVER
-    and "active: app.momentNoticeUnread > 0" in DISCOVER,
+    and "active: app.momentNoticeUnread > 0" in DISCOVER
+    and "eyeActive: app.momentNoticeUnread > 0" in DISCOVER
+    and "MomentNoticeEyes(\n                    active: eyeActive" in DISCOVER
+    and "private func acknowledgeMomentNotices()" in DISCOVER
+    and "app.clearMomentNoticeUnread()" in DISCOVER
+    and NOTICES.count("app.clearMomentNoticeUnread()") >= 2
+    and NOTICES.count("await API.shared.markMomentNoticesSeen()") >= 2,
     "the Life Circle eye must stop blinking and cool down as soon as the "
-    "authoritative unread count is cleared",
+    "authoritative unread count is cleared, and clearing or opening notices "
+    "must synchronize the always-on eye, peek eye, list and server seen state",
 )
 require(
     'else if ev.type == "moment-notice",\n'

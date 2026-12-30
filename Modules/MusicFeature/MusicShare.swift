@@ -4949,62 +4949,78 @@ public final class MusicSheet: ObservableObject {
     }
 }
 
-private struct MusicPresenceSeal: View {
+struct MusicPresenceSeal: View {
     let playing: Bool
-
-    private let jade = Color(hex: 0x51E8AE)
+    let primary: Color
+    let secondary: Color
+    let highlight: Color
+    var cover: String = ""
+    var seed: String = ""
+    var size: CGFloat = 48
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.surfaceMotionActive) private var surfaceMotionActive
 
     var body: some View {
-        ZStack {
-            Circle()
-                .fill(Color.black.opacity(playing ? 0.30 : 0.20))
-                .frame(width: 42, height: 42)
-                .overlay {
-                    Circle()
-                        .strokeBorder(
-                            Color.white.opacity(playing ? 0.16 : 0.10),
-                            lineWidth: 0.6
-                        )
-                }
-
-            TimelineView(
-                .animation(
-                    minimumInterval: 1.0 / 12.0,
-                    paused: !playing
-                        || reduceMotion
-                        || !surfaceMotionActive
-                )
-            ) { timeline in
-                let time = timeline.date.timeIntervalSinceReferenceDate
+        let disc = max(28, size - 6)
+        let core = disc * 0.40
+        return TimelineView(
+            .animation(
+                minimumInterval: 1.0 / 12.0,
+                paused: !playing || reduceMotion || !surfaceMotionActive
+            )
+        ) { timeline in
+            let time = timeline.date.timeIntervalSinceReferenceDate
+            let angle = playing ? time * 42 : -72
+            ZStack {
                 Circle()
-                    .trim(from: 0.08, to: 0.54)
-                    .stroke(jade.opacity(playing ? 0.82 : 0.28),
-                            style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
-                    .frame(width: 31, height: 31)
-                    .rotationEffect(.degrees(playing ? time * 54 : 0))
-
-                HStack(alignment: .center, spacing: 2.4) {
-                    ForEach(0..<5, id: \.self) { index in
-                        let wave = (sin(time * 5.4 + Double(index) * 1.18) + 1) / 2
-                        let energy = playing
-                            ? 0.56 * (0.32 + wave * 0.68)
-                            : 0.16
-                        Capsule()
-                            .fill(
-                                LinearGradient(
-                                    colors: [Color.white.opacity(0.94), jade],
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                )
+                    .fill(Color.black.opacity(playing ? 0.42 : 0.30))
+                    .frame(width: disc, height: disc)
+                Circle()
+                    .strokeBorder(Color.white.opacity(0.15), lineWidth: 0.6)
+                    .frame(width: disc, height: disc)
+                Circle()
+                    .strokeBorder(Color.white.opacity(0.075), lineWidth: 0.55)
+                    .frame(width: disc * 0.76, height: disc * 0.76)
+                Circle()
+                    .strokeBorder(Color.white.opacity(0.055), lineWidth: 0.5)
+                    .frame(width: disc * 0.58, height: disc * 0.58)
+                MusicCover(
+                    path: cover,
+                    size: core,
+                    radius: core / 2,
+                    seed: seed
+                )
+                    .frame(width: core, height: core)
+                    .overlay {
+                        Circle()
+                            .strokeBorder(
+                                Color.white.opacity(0.24),
+                                lineWidth: 0.6
                             )
-                            .frame(width: 1.8, height: 5 + energy * 13)
                     }
-                }
+                Circle()
+                    .trim(from: 0.06, to: 0.34)
+                    .stroke(
+                        AngularGradient(
+                            colors: [
+                                highlight.opacity(0.96),
+                                primary.opacity(0.88),
+                                secondary.opacity(0.56),
+                                highlight.opacity(0.96)
+                            ],
+                            center: .center
+                        ),
+                        style: StrokeStyle(
+                            lineWidth: max(1.8, size * 0.045),
+                            lineCap: .round
+                        )
+                    )
+                    .frame(width: disc, height: disc)
+                    .rotationEffect(.degrees(angle))
             }
         }
-        .frame(width: 52, height: 52)
+        .frame(width: size, height: size)
+        .shadow(color: .black.opacity(0.18), radius: 4, y: 2)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -6887,7 +6903,12 @@ public struct MusicPlayingView: View {
                 .padding(.vertical, 8)
 
             MusicPresenceSeal(
-                playing: player.playing
+                playing: player.playing,
+                primary: palette.primary,
+                secondary: palette.secondary,
+                highlight: palette.highlight,
+                cover: t?.cover ?? "",
+                seed: t?.artworkSeed ?? ""
             )
             .padding(.trailing, 8)
             .padding(.bottom, 12)
@@ -7022,6 +7043,8 @@ public struct MusicPlayingView: View {
                         MusicPlayerModeSidebar(
                             primary: palette.primary,
                             secondary: palette.secondary,
+                            highlight: palette.highlight,
+                            trackCover: t?.cover ?? "",
                             trackTitle: t?.title ?? "",
                             trackArtist: t?.artistText ?? "",
                             playing: player.playing,

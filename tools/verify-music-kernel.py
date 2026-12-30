@@ -299,11 +299,24 @@ require(
     and "var remaining = Array(ranked.prefix(480))" in PLAYER
     and "minimumInterval: 1.0 / 20.0" in PLAYER
     and "NativeMediaGlassSurface(" not in PLAYER[
-        PLAYER.index("private struct MusicPresenceSeal"):
+        PLAYER.index("struct MusicPresenceSeal"):
         PLAYER.index("private struct MusicTransportOrbit")
     ]
     and ".blur(" not in PLAYER[
-        PLAYER.index("private struct MusicPresenceSeal"):
+        PLAYER.index("struct MusicPresenceSeal"):
+        PLAYER.index("private struct MusicTransportOrbit")
+    ]
+    and "Circle()\n                    .trim(from: 0.06, to: 0.34)" in PLAYER[
+        PLAYER.index("struct MusicPresenceSeal"):
+        PLAYER.index("private struct MusicTransportOrbit")
+    ]
+    and "let angle = playing ? time * 42 : -72" in PLAYER[
+        PLAYER.index("struct MusicPresenceSeal"):
+        PLAYER.index("private struct MusicTransportOrbit")
+    ]
+    and "MusicCover(\n                    path: cover,\n                    size: core"
+    in PLAYER[
+        PLAYER.index("struct MusicPresenceSeal"):
         PLAYER.index("private struct MusicTransportOrbit")
     ],
     "music queues and lyric motion must use bounded synchronous work so "
@@ -311,25 +324,34 @@ require(
 )
 require(
     SIDEBAR.count("mode(\"") >= 60
-    and "count: 3" in SIDEBAR
+    and "private static let featuredIDs" in SIDEBAR
+    and "private static let sectionSpecs" in SIDEBAR
     and 'Text(Tr("听歌模式"))' in SIDEBAR
-    and 'Text(Tr("所有模式"))' in SIDEBAR
+    and 'sectionHeader(Tr("精选"))' in SIDEBAR
+    and "private func featuredCard(" in SIDEBAR
+    and "private func modeRow(" in SIDEBAR
     and "MusicPlayerModeSidebar(" in PLAYER
+    and "trackCover: t?.cover ?? \"\"" in PLAYER
+    and "highlight: palette.highlight" in PLAYER
+    and "cover: trackCover" in SIDEBAR
     and "selectedListeningModeID" in PLAYER
     and 'Image(systemName: "line.3.horizontal")' in PLAYER,
-    "the full player must expose the designed 60-mode three-column side panel",
+    "the full player must expose the Apple Music style grouped 60-mode side panel",
 )
 require(
     "@Environment(\\.colorScheme) private var scheme" in SIDEBAR
-    and "private struct MusicSidebarTileStyle: ButtonStyle" in SIDEBAR
+    and "private struct MusicSidebarSection: Identifiable" in SIDEBAR
+    and "private struct MusicSidebarPressStyle: ButtonStyle" in SIDEBAR
     and "L.safeTop" in SIDEBAR
     and 'Image(systemName: "checkmark")' in SIDEBAR
     and "Text(\"\\(MusicListeningModes.all.count)\")" in SIDEBAR
     and "NativeMediaGlassSurface(" not in SIDEBAR
-    and "RadialGradient(" in SIDEBAR
+    and "MusicPresenceSeal(" in SIDEBAR
+    and "private var panelBackground: Color" in SIDEBAR
+    and "Color(hex: scheme == .dark ? 0x151517 : 0xF7F5F2)" in SIDEBAR
     and "RoundedRectangle(cornerRadius: 28" in SIDEBAR,
-    "the mode sidebar must use adaptive platform typography, safe-area spacing, "
-    "restrained solid surfaces and a clear selected state",
+    "the mode sidebar must use Apple-style typography, grouped solid surfaces, "
+    "a live record glyph and a clear selected state without stacked glass",
 )
 require(
     "var freshnessBoost: Int" in SIDEBAR

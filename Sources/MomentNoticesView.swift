@@ -66,8 +66,12 @@ struct MomentNoticesView: View {
         .alert(Tr("清空消息列表？"), isPresented: $confirmClear) {
             Button(Tr("取消"), role: .cancel) { }
             Button(Tr("清空"), role: .destructive) {
+                app.clearMomentNoticeUnread()
                 withAnimation(.easeOut(duration: 0.2)) {
                     clearedAt = Date().timeIntervalSince1970
+                }
+                Task {
+                    await API.shared.markMomentNoticesSeen()
                 }
                 app.show(Tr("消息列表已清空"))
             }

@@ -55,6 +55,9 @@ require(
     and "Color(hex: 0xE0D4FF)" in VIEW
     and "private func blinkLoop() async" in VIEW
     and "private func glanceLoop() async" in VIEW
+    and ".frame(width: 9.2, height: 12.2)" in VIEW
+    and "lookX * 1.35" in VIEW
+    and "Ellipse()\n                .fill(Color.black.opacity" in VIEW
     and ".shadow(color: momentsNoticeAccent.opacity(0.34)" in VIEW,
     "likes, comments and replies must share one blinking Q-eye notice "
     "that switches to high-visibility purple when unread",

@@ -2458,11 +2458,12 @@ private struct MomentNoticeEyes: View {
     }
 
     var body: some View {
-        HStack(spacing: 5) {
+        HStack(spacing: 3.8) {
             eye
             eye
         }
-        .frame(width: 25, height: 18)
+        .frame(width: 27, height: 20)
+        .opacity(active ? 1 : 0.76)
         .task(id: shouldAnimate) {
             guard shouldAnimate else {
                 withAnimation(.easeOut(duration: 0.15)) {
@@ -2479,24 +2480,48 @@ private struct MomentNoticeEyes: View {
     }
 
     private var eye: some View {
-        RoundedRectangle(cornerRadius: 4, style: .continuous)
-            .fill(tint)
-            .frame(width: 8.2, height: 11.5)
-            .scaleEffect(y: max(0.14, 1 - blink * 0.92))
-            .overlay(alignment: .topLeading) {
-                Ellipse()
-                    .fill(Color.white.opacity(active ? 0.92 : 0.66))
-                    .frame(width: active ? 3.2 : 2.8,
-                           height: active ? 2.4 : 2.0)
-                    .offset(x: 1.2, y: 1.3)
-                    .opacity(blink > 0.7 ? 0 : 1)
-            }
-            .offset(x: lookX * 0.8)
-            .shadow(
-                color: active ? tint.opacity(0.42) : .clear,
-                radius: active ? 3 : 0,
-                y: 0.5
-            )
+        ZStack {
+            RoundedRectangle(cornerRadius: 4.6, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            tint.opacity(active ? 0.99 : 0.82),
+                            tint.opacity(active ? 0.78 : 0.62)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+
+            Ellipse()
+                .fill(Color.black.opacity(active ? 0.32 : 0.20))
+                .frame(width: 2.8, height: 3.3)
+                .offset(x: lookX * 1.35, y: 1.15)
+                .opacity(blink > 0.7 ? 0 : 1)
+
+            Circle()
+                .fill(Color.white.opacity(active ? 0.96 : 0.78))
+                .frame(width: 1.8, height: 1.8)
+                .offset(
+                    x: lookX * 1.35 - (lookX >= 0 ? 0.66 : -0.66),
+                    y: 0.15
+                )
+                .opacity(blink > 0.7 ? 0 : 1)
+        }
+        .frame(width: 9.2, height: 12.2)
+        .overlay {
+            RoundedRectangle(cornerRadius: 4.6, style: .continuous)
+                .strokeBorder(
+                    Color.white.opacity(active ? 0.18 : 0.08),
+                    lineWidth: 0.55
+                )
+        }
+        .scaleEffect(y: max(0.14, 1 - blink * 0.92))
+        .shadow(
+            color: active ? tint.opacity(0.26) : .clear,
+            radius: active ? 2.4 : 0,
+            y: 0.6
+        )
     }
 
     private func blinkLoop() async {
@@ -2535,6 +2560,7 @@ private struct MomentNoticePeekCard: View {
     let loading: Bool
     let dark: Bool
     let accent: Color
+    let eyeActive: Bool
     let onOpen: (MomentNotice) -> Void
     let onSeeAll: () -> Void
 
@@ -2556,9 +2582,12 @@ private struct MomentNoticePeekCard: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
-                MomentNoticeEyes(active: true, tint: accent)
-                    .scaleEffect(0.78)
-                    .frame(width: 24, height: 20)
+                MomentNoticeEyes(
+                    active: eyeActive,
+                    tint: eyeActive ? accent : C.subLabel
+                )
+                .scaleEffect(0.78)
+                .frame(width: 24, height: 20)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(Tr("最近互动"))
@@ -3865,6 +3894,7 @@ struct MomentsView: View {
                         loading: momentNoticePeekLoading,
                         dark: momentsIsDark,
                         accent: momentsNoticeAccent,
+                        eyeActive: app.momentNoticeUnread > 0,
                         onOpen: { notice in
                             openMomentNoticeFromPeek(notice)
                         },
@@ -5831,9 +5861,18 @@ struct MomentsView: View {
                             if app.momentNoticeUnread > 0 {
                                 Circle()
                                     .fill(momentsNoticeAccent.opacity(
-                                        solid ? 0.12 : 0.20
+                                        solid ? 0.09 : 0.16
                                     ))
-                                    .frame(width: 31, height: 31)
+                                    .frame(width: 32, height: 32)
+                                    .overlay {
+                                        Circle()
+                                            .strokeBorder(
+                                                momentsNoticeAccent.opacity(
+                                                    solid ? 0.16 : 0.22
+                                                ),
+                                                lineWidth: 0.6
+                                            )
+                                    }
                             }
                             MomentNoticeEyes(
                                 active: app.momentNoticeUnread > 0,
@@ -5845,11 +5884,11 @@ struct MomentsView: View {
                             .frame(width: 40, height: 44)
                             .shadow(
                                 color: app.momentNoticeUnread > 0
-                                    ? momentsNoticeAccent.opacity(0.42)
+                                    ? momentsNoticeAccent.opacity(0.28)
                                     : (solid
                                         ? .clear
                                         : Color.black.opacity(0.55)),
-                                radius: app.momentNoticeUnread > 0 ? 5 : 2,
+                                radius: app.momentNoticeUnread > 0 ? 3 : 2,
                                 x: 0,
                                 y: 1
                             )
@@ -6502,12 +6541,21 @@ struct MomentsView: View {
             app.show(Tr("这条动态已经删除了"))
             return
         }
+        acknowledgeMomentNotices()
         openNotice(notice)
     }
 
     private func showAllMomentNotices() {
         closeMomentNoticePeek()
+        acknowledgeMomentNotices()
         showNoticeList = true
+    }
+
+    private func acknowledgeMomentNotices() {
+        app.clearMomentNoticeUnread()
+        Task {
+            await API.shared.markMomentNoticesSeen()
+        }
     }
 
     private var momentsNoticeAccent: Color {
