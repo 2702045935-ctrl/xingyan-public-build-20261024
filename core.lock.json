@@ -33,8 +33,8 @@
     },
     {
       "path": "Sources/CallView.swift",
-      "size": 57627,
-      "sha256": "c829c1f535e84541d6fb880542282463b7448eb6da6a548b149d9f52decc0304"
+      "size": 75101,
+      "sha256": "d4f49764cf90ee46a59e734b1b42c6c40a99571aa89618ffc0bf028e92355a24"
     },
     {
       "path": "Sources/AICall.swift",
@@ -93,8 +93,8 @@
     },
     {
       "path": "Sources/StressTestConfiguration.swift",
-      "size": 5691,
-      "sha256": "743763a8951be7973ca4a0db03344927f49549bcd73796d19b0f2256bd9f5d4a"
+      "size": 5694,
+      "sha256": "6428d7b645abb6b9a6ad4af1106a2a6de63ee7ce245654953a6570925ccefe3b"
     },
     {
       "path": "Modules/VideoFeature/VideoPlaybackKernel.swift",

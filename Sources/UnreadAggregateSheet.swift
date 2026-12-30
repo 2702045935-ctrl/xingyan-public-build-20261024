@@ -111,13 +111,12 @@ struct UnreadAggregateSheet: View {
             UnreadAggregateVisual.canvas
                 .ignoresSafeArea()
 
-            tvDisplay(
+            aggregateContent(
                 rows: rows,
                 totalText: totalText
             )
-            .padding(.horizontal, 10)
-            .padding(.top, 12)
-            .padding(.bottom, max(8, L.safeBottom * 0.34))
+            .padding(.top, 6)
+            .padding(.bottom, max(8, L.safeBottom * 0.22))
         }
         .modifier(UnreadAggregatePresentationModifier())
         .task {
@@ -127,185 +126,114 @@ struct UnreadAggregateSheet: View {
         }
     }
 
-    private func tvDisplay(
+    private func aggregateContent(
         rows: [Chat],
         totalText: String
     ) -> some View {
         VStack(spacing: 0) {
-            HStack(spacing: 0) {
-                Circle()
-                    .fill(Color.white.opacity(0.18))
-                    .frame(width: 4, height: 4)
-                Spacer(minLength: 0)
-                Capsule(style: .continuous)
-                    .fill(Color.black.opacity(0.52))
-                    .frame(width: 42, height: 4)
-                Spacer(minLength: 0)
-                Circle()
-                    .fill(
-                        AppSemanticColor.highlight.opacity(
-                            rows.isEmpty ? 0.24 : 0.92
-                        )
-                    )
-                    .frame(width: 5, height: 5)
-                    .shadow(
-                        color: AppSemanticColor.highlight.opacity(
-                            rows.isEmpty ? 0 : 0.48
-                        ),
-                        radius: 4
-                    )
-            }
-            .padding(.horizontal, 22)
-            .frame(height: 22)
+            aggregateHeader
 
-            VStack(spacing: 0) {
-                aggregateNavigationBar
-
-                if rows.isEmpty {
-                    emptyState
-                } else {
-                    aggregateSectionHeader(
-                        rows: rows,
-                        totalText: totalText
-                    )
-
-                    NativeChatList(
-                        items: rows,
-                        revision: aggregateRevision(rows),
-                        dark: aggregateIsDark,
-                        height: { _ in NativeChatRowMetrics.rowHeight },
-                        nativeRow: { chat in
-                            aggregateRowConfiguration(
-                                chat,
-                                isLast: chat.id == rows.last?.id
-                            )
-                        },
-                        onOffsetChange: { _ in },
-                        onZoneChange: { _ in },
-                        onApproachingStart: {},
-                        onApproachingEnd: {},
-                        onRefresh: {},
-                        allowInsertionDuringScroll: false,
-                        allowsContextMenu: false,
-                        registersScroll: false
-                    ) { _ in
-                        EmptyView()
-                    }
-                    .background(UnreadAggregateVisual.canvas)
-                    .ignoresSafeArea(edges: .bottom)
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(UnreadAggregateVisual.canvas)
-            .clipShape(
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-            )
-            .overlay {
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .stroke(
-                        Color.white.opacity(
-                            aggregateIsDark ? 0.08 : 0.14
-                        ),
-                        lineWidth: 0.7
-                    )
-            }
-            .padding(.horizontal, 8)
-
-            HStack(spacing: 0) {
-                Spacer(minLength: 0)
-                Capsule(style: .continuous)
-                    .fill(Color.white.opacity(0.08))
-                    .frame(width: 38, height: 3)
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 22)
-            .frame(height: 20)
-        }
-        .padding(.bottom, 4)
-        .background {
-            RoundedRectangle(cornerRadius: 30, style: .continuous)
-                .fill(UnreadAggregateVisual.chassis)
-                .overlay {
-                    RoundedRectangle(
-                        cornerRadius: 30,
-                        style: .continuous
-                    )
-                    .stroke(
-                        LinearGradient(
-                            colors: [
-                                Color.white.opacity(
-                                    aggregateIsDark ? 0.16 : 0.24
-                                ),
-                                Color.white.opacity(0.025)
-                            ],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        ),
-                        lineWidth: 0.8
-                    )
-                }
-                .shadow(
-                    color: Color.black.opacity(
-                        aggregateIsDark ? 0.42 : 0.20
-                    ),
-                    radius: 26,
-                    y: 14
+            if rows.isEmpty {
+                emptyState
+            } else {
+                aggregateSummary(
+                    rows: rows,
+                    totalText: totalText
                 )
+                .padding(.horizontal, 16)
+                .padding(.bottom, 12)
+
+                NativeChatList(
+                    items: rows,
+                    revision: aggregateRevision(rows),
+                    dark: aggregateIsDark,
+                    height: { _ in NativeChatRowMetrics.rowHeight },
+                    nativeRow: { chat in
+                        aggregateRowConfiguration(
+                            chat,
+                            isLast: chat.id == rows.last?.id
+                        )
+                    },
+                    onOffsetChange: { _ in },
+                    onZoneChange: { _ in },
+                    onApproachingStart: {},
+                    onApproachingEnd: {},
+                    onRefresh: {},
+                    allowInsertionDuringScroll: false,
+                    allowsContextMenu: false,
+                    registersScroll: false
+                ) { _ in
+                    EmptyView()
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(UnreadAggregateVisual.surface)
+                .clipShape(
+                    RoundedRectangle(cornerRadius: 20, style: .continuous)
+                )
+                .overlay {
+                    RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .strokeBorder(
+                            UnreadAggregateVisual.hairlineColor,
+                            lineWidth: 0.6
+                        )
+                }
+                .padding(.horizontal, 16)
+            }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(UnreadAggregateVisual.canvas)
     }
 
-    private var aggregateNavigationBar: some View {
-        ZStack {
+    private var aggregateHeader: some View {
+        HStack(alignment: .center, spacing: 12) {
             highlighted(Tr("通知中心"), base: C.label)
-                .font(.system(size: 17, weight: .semibold))
+                .font(.system(size: 32, weight: .bold))
+                .tracking(-0.4)
                 .lineLimit(1)
 
-            HStack {
-                Spacer(minLength: 0)
-                Button {
-                    dismiss()
-                } label: {
-                    Text(Tr("完成"))
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(AppSemanticColor.highlight)
-                        .padding(.horizontal, 12)
-                        .frame(minWidth: 52, minHeight: 32)
-                        .background(
-                            C.fieldBg,
-                            in: Capsule(style: .continuous)
-                        )
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(XDesignPressStyle(scale: 0.94))
-                .accessibilityLabel(Tr("关闭"))
+            Spacer(minLength: 8)
+
+            Button {
+                dismiss()
+            } label: {
+                Text(Tr("完成"))
+                    .font(.system(size: 16.5, weight: .semibold))
+                    .foregroundStyle(AppSemanticColor.highlight)
+                    .frame(minWidth: 52, minHeight: 44)
+                    .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Tr("关闭"))
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, 20)
         .padding(.top, 8)
-        .frame(height: 52)
+        .padding(.bottom, 12)
     }
 
-    private func aggregateSectionHeader(
+    private func aggregateSummary(
         rows: [Chat],
         totalText: String
     ) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: "tray.full.fill")
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(AppSemanticColor.highlight)
-                .frame(width: 38, height: 38)
-                .background(
-                    AppSemanticColor.highlight.opacity(0.10),
-                    in: RoundedRectangle(
-                        cornerRadius: 11,
-                        style: .continuous
+        HStack(spacing: 13) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(AppSemanticColor.highlight.opacity(0.12))
+                Image(systemName: "tray.full.fill")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(AppSemanticColor.highlight)
+            }
+            .frame(width: 40, height: 40)
+            .overlay {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(
+                        AppSemanticColor.highlight.opacity(0.16),
+                        lineWidth: 0.6
                     )
-                )
+            }
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 3) {
                 highlighted(Tr("有通知的会话"), base: C.label)
-                    .font(.system(size: 15.5, weight: .semibold))
+                    .font(.system(size: 16, weight: .semibold))
                     .lineLimit(1)
                 highlighted(
                     "\(rows.count) \(Tr("个会话")) · "
@@ -318,11 +246,11 @@ struct UnreadAggregateSheet: View {
 
             Spacer(minLength: 8)
 
-            VStack(alignment: .trailing, spacing: 1) {
+            VStack(alignment: .trailing, spacing: 0) {
                 Text(totalText)
                     .font(
                         .system(
-                            size: 20,
+                            size: 25,
                             weight: .semibold,
                             design: .rounded
                         )
@@ -330,19 +258,23 @@ struct UnreadAggregateSheet: View {
                     .foregroundStyle(AppSemanticColor.highlight)
                     .monospacedDigit()
                     .lineLimit(1)
-                highlighted(Tr("条未读"), base: C.time)
-                    .font(.system(size: 11.5, weight: .medium))
-                    .lineLimit(1)
+                Text(Tr("条未读"))
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(C.subLabel)
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .frame(minHeight: 68)
-        .background(UnreadAggregateVisual.canvas)
-        .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(UnreadAggregateVisual.divider)
-                .frame(height: UnreadAggregateVisual.hairline)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 13)
+        .background(
+            UnreadAggregateVisual.surface,
+            in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .strokeBorder(
+                    UnreadAggregateVisual.hairlineColor,
+                    lineWidth: 0.6
+                )
         }
     }
 
@@ -407,8 +339,8 @@ struct UnreadAggregateSheet: View {
         let kind = chat.lastMessage?.kind ?? ""
         let isDark = aggregateIsDark
         let rowBackground = isDark
-            ? UIColor(hex: 0x1B1C20)
-            : UIColor(C.chatsRowBg)
+            ? UIColor(hex: 0x1C1C1E)
+            : UIColor(hex: 0xFFFFFF)
         let groupHasOnline = isGroup && (
             chat.onlineMemberIds?.isEmpty == false
             || (chat.memberIds ?? []).contains { id in
@@ -442,7 +374,7 @@ struct UnreadAggregateSheet: View {
                 : .secondaryLabel,
             time: TimeFmt.listConversation(chat.listTimestamp),
             timeColor: isDark
-                ? UIColor(hex: 0x61656C)
+                ? UIColor(hex: 0x76767C)
                 : .tertiaryLabel,
             rowBackground: rowBackground,
             dividerColor: isDark
@@ -525,16 +457,19 @@ struct UnreadAggregateSheet: View {
 }
 
 private enum UnreadAggregateVisual {
-    static var canvas: Color { C.pageBg }
-    static var chassis: Color {
-        Color.dyn(0x15171B, 0x090A0D)
+    static var canvas: Color {
+        Color.dyn(0xF2F2F7, 0x151517)
     }
-    static let divider = Color(UIColor { trait in
-        trait.userInterfaceStyle == .dark
-            ? UIColor(white: 1, alpha: 0.09)
-            : UIColor(white: 0, alpha: 0.065)
-    })
-    static let hairline = 1 / max(1, UIScreen.main.scale)
+    static var surface: Color {
+        Color.dyn(0xFFFFFF, 0x1C1C1E)
+    }
+    static var hairlineColor: Color {
+        Color(UIColor { trait in
+            trait.userInterfaceStyle == .dark
+                ? UIColor(white: 1, alpha: 0.08)
+                : UIColor(white: 0, alpha: 0.06)
+        })
+    }
 }
 
 private struct UnreadAggregatePresentationModifier: ViewModifier {

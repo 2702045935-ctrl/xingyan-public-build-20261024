@@ -182,5 +182,41 @@ require(
     "voice and video must share one immersive call language with a mode label, "
     "stable primary controls, secondary actions, readable falloffs and a rounded PiP",
 )
+require(
+    "private var groupLayer" in CALL
+    and "private func groupRoomHeader(" in CALL
+    and "private func groupVoiceStage(" in CALL
+    and "private func groupVideoStage(" in CALL
+    and "private func groupSeatGrid(" in CALL
+    and "private func groupSeat(" in CALL
+    and "private func groupEmptySeat(" in CALL
+    and "private var groupRoomControls" in CALL
+    and "private var dockInviteKey" in CALL
+    and "ForEach(0..<9, id: \\.self)" in CALL
+    and 'Text("\\(call.roster.count)/9 " + Tr("人在房内"))' in CALL
+    and 'Text(Tr("空麦位"))' in CALL
+    and '"person.badge.plus"' in CALL
+    and "call.isGroupCall && call.phase == .active" in CALL,
+    "group voice and group video must use a real room layout with a featured "
+    "stage, nine persistent seats, tappable empty seats and room controls",
+)
+require(
+    "private func islandBody(width: CGFloat, height: CGFloat)" in CALL
+    and "let w = min(\n                call.isVideo ? 332 : 288" in CALL
+    and "x: geo.size.width / 2" in CALL
+    and "private func islandArtwork(size: CGFloat)" in CALL
+    and "private func islandControl(" in CALL
+    and "MiniCallWaveform()" in CALL
+    and "Color.black,\n            in: RoundedRectangle(cornerRadius: height / 2"
+    in CALL
+    and "Color(hex: 0x30D158)" in CALL
+    and "Color(hex: 0xFA5151)" in CALL
+    and "call.restore()" in CALL
+    and ".scale(scale: 0.86, anchor: .top)" in CALL
+    and "value: call.minimized" in CALL,
+    "minimized voice and video calls must become a fixed Apple-style Dynamic "
+    "Island centered at the top, with live waveform, video preview, mute, "
+    "hangup, 44pt targets and spring restore motion",
+)
 
 print("location-call-polish: passed")

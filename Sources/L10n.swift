@@ -2188,6 +2188,16 @@ enum L10n {
         "卡片": "Card",
         "纯白和深空黑都会跟随应用深浅自动切换。": "Pure white and deep black both follow the app appearance automatically.",
         "自动会跟随应用深浅，壁纸保持原始画质。": "Auto follows the app appearance and keeps the wallpaper unfiltered.",
+        "视频房": "Video Room",
+        "语音房": "Voice Room",
+        "人在房内": "in room",
+        "等待成员加入房间": "Waiting for members to join",
+        "主麦位": "Main Mic",
+        "正在发言": "Speaking",
+        "空麦位": "Empty Seat",
+        "邀请成员加入空麦位": "Invite someone to the empty seat",
+        "邀请成员加入房间": "Invite member to room",
+        "重连中": "Reconnecting",
 
     ]
 

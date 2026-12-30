@@ -36,6 +36,7 @@ require(
 )
 require(
     "private static let hardCap = 7_000_000" in CONFIG
+    and "private static let maxStressGroups = 1_000_000" in CONFIG
     and "stressMomentCount:" in WORKFLOW
     and "STRESS_MOMENT_COUNT_INPUT" in WORKFLOW
     and "Set :XINGYAN_MOMENT_STRESS" in WORKFLOW,

@@ -5,16 +5,27 @@ struct CallOverlay: View {
     @ObservedObject private var call = CallCenter.shared
 
     var body: some View {
-        if call.phase != .idle {
-            if call.minimized {
-
-                CallMiniWindow()
-                    .zIndex(999)
-            } else {
-                CallView()
-                    .zIndex(999)
+        Group {
+            if call.phase != .idle {
+                if call.minimized {
+                    CallMiniWindow()
+                        .transition(
+                            .scale(scale: 0.86, anchor: .top)
+                                .combined(with: .opacity)
+                        )
+                        .zIndex(999)
+                } else {
+                    CallView()
+                        .transition(.opacity)
+                        .zIndex(999)
+                }
             }
         }
+        .animation(
+            .spring(response: 0.34, dampingFraction: 0.86),
+            value: call.minimized
+        )
+        .animation(.easeOut(duration: 0.18), value: call.phase != .idle)
     }
 }
 
@@ -529,48 +540,443 @@ struct CallView: View {
     }
 
     private var groupLayer: some View {
-        VStack(spacing: 14) {
-            Text(call.groupTitle.isEmpty ? Tr("群语音通话") : call.groupTitle)
-                .font(pf(17, .semibold))
-                .foregroundColor(.white.opacity(0.92))
-                .lineLimit(1)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16), count: 3),
-                      spacing: 16) {
-                ForEach(call.roster) { m in
-                    VStack(spacing: 6) {
-                        ZStack {
-                            Avatar(path: m.avatar, size: 62, radius: 12)
-
-                            if speakOn(m) {
-                                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    .stroke(C.green, lineWidth: 2.5)
-                                    .frame(width: 68, height: 68)
-                                    .shadow(color: C.green.opacity(0.65), radius: 8)
-                            }
-                            if m.muted {
-                                Image(systemName: "mic.slash.fill")
-                                    .font(.system(size: 10.5, weight: .semibold))
-                                    .foregroundColor(.white)
-                                    .padding(4)
-                                    .background(Circle().fill(Color.black.opacity(0.55)))
-                                    .offset(x: 23, y: 23)
-                            }
-                        }
-                        Text(m.name.isEmpty ? Tr("成员") : m.name)
-                            .font(pf(12.5))
-                            .foregroundColor(.white.opacity(0.85))
-                            .lineLimit(1)
-                    }
+        GeometryReader { geo in
+            let compact = geo.size.height < 760
+            let horizontal = max(16, min(24, geo.size.width * 0.05))
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: compact ? 10 : 14) {
+                    groupRoomHeader(compact: compact)
+                    groupMainStage(
+                        member: groupFeaturedMember,
+                        compact: compact
+                    )
+                    groupSeatGrid(compact: compact)
                 }
+                .padding(.horizontal, horizontal)
+                .padding(.top, L.safeTop + (compact ? 66 : 76))
+                .padding(.bottom, L.safeBottom + (compact ? 116 : 138))
+                .frame(maxWidth: .infinity, alignment: .top)
             }
-            .padding(.horizontal, 34)
-            Text("\(call.roster.count) " + Tr("人在通话中"))
-                .font(pf(12.5))
-                .foregroundColor(.white.opacity(0.6))
         }
     }
 
+    private var groupRoomAccent: Color {
+        call.isVideo ? Color(hex: 0x4EA4FF) : OrbitTheme.jade
+    }
+
+    private var groupRoomKindText: String {
+        call.isVideo ? Tr("视频房") : Tr("语音房")
+    }
+
+    private var groupFeaturedMember: GroupCallMember? {
+        let active = call.roster.filter { !$0.muted }
+        if let top = active.max(by: {
+            (call.speakerLevels[$0.userId] ?? 0)
+                < (call.speakerLevels[$1.userId] ?? 0)
+        }), speakOn(top) {
+            return top
+        }
+        return active.first ?? call.roster.first
+    }
+
+    private func isMe(_ member: GroupCallMember) -> Bool {
+        let mine = app.me?.id ?? ""
+        return !mine.isEmpty && member.userId == mine
+    }
+
+    private func groupRoomHeader(compact: Bool) -> some View {
+        HStack(spacing: 10) {
+            ZStack {
+                Circle()
+                    .fill(groupRoomAccent.opacity(0.15))
+                Image(systemName: call.isVideo ? "video.fill" : "waveform")
+                    .font(.system(size: compact ? 13 : 14, weight: .semibold))
+                    .foregroundStyle(groupRoomAccent)
+            }
+            .frame(width: compact ? 34 : 38, height: compact ? 34 : 38)
+            .overlay {
+                Circle()
+                    .strokeBorder(groupRoomAccent.opacity(0.24), lineWidth: 0.6)
+            }
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(
+                    call.groupTitle.isEmpty
+                        ? groupRoomKindText
+                        : call.groupTitle
+                )
+                .font(pfExact(compact ? 16 : 17.5, .semibold))
+                .foregroundColor(.white)
+                .lineLimit(1)
+
+                HStack(spacing: 5) {
+                    Text(groupRoomKindText)
+                    Circle()
+                        .fill(Color.white.opacity(0.36))
+                        .frame(width: 3, height: 3)
+                    Text("\(call.roster.count)/9 " + Tr("人在房内"))
+                    Circle()
+                        .fill(Color.white.opacity(0.36))
+                        .frame(width: 3, height: 3)
+                    Text(statusText)
+                        .monospacedDigit()
+                }
+                .font(pfExact(11.5, .medium))
+                .foregroundColor(.white.opacity(0.66))
+                .lineLimit(1)
+            }
+
+            Spacer(minLength: 8)
+
+            if call.weakNet {
+                HStack(spacing: 4) {
+                    Image(systemName: "wifi.exclamationmark")
+                    Text(Tr("重连中"))
+                }
+                .font(pfExact(10.5, .semibold))
+                .foregroundColor(Color(hex: 0xFFD166))
+                .padding(.horizontal, 8)
+                .frame(height: 24)
+                .background(
+                    Color.black.opacity(0.26),
+                    in: Capsule(style: .continuous)
+                )
+            } else if call.phase == .active {
+                Image(systemName: "waveform")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(groupRoomAccent.opacity(0.9))
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, compact ? 8 : 10)
+        .background(
+            Color.white.opacity(0.055),
+            in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.085), lineWidth: 0.6)
+        }
+    }
+
+    @ViewBuilder
+    private func groupMainStage(
+        member: GroupCallMember?,
+        compact: Bool
+    ) -> some View {
+        if let member {
+            if call.isVideo {
+                groupVideoStage(member: member, compact: compact)
+            } else {
+                groupVoiceStage(member: member, compact: compact)
+            }
+        } else {
+            VStack(spacing: 10) {
+                Image(systemName: "person.2.wave.2")
+                    .font(.system(size: 30, weight: .medium))
+                    .foregroundStyle(Color.white.opacity(0.46))
+                Text(Tr("等待成员加入房间"))
+                    .font(pfExact(14, .medium))
+                    .foregroundColor(.white.opacity(0.62))
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: compact ? 118 : 148)
+            .background(
+                Color.white.opacity(0.045),
+                in: RoundedRectangle(cornerRadius: 22, style: .continuous)
+            )
+        }
+    }
+
+    private func groupVoiceStage(
+        member: GroupCallMember,
+        compact: Bool
+    ) -> some View {
+        let speaking = speakOn(member)
+        let level = CGFloat(
+            min(1, max(0, call.speakerLevels[member.userId] ?? 0))
+        )
+        let avatarSize: CGFloat = compact ? 76 : 92
+        return VStack(spacing: compact ? 7 : 10) {
+            ZStack {
+                Circle()
+                    .fill(groupRoomAccent.opacity(speaking ? 0.16 : 0.075))
+                    .frame(width: avatarSize + 40, height: avatarSize + 40)
+                    .scaleEffect(1 + (speaking ? min(0.11, level * 0.18) : 0))
+                    .animation(.easeOut(duration: 0.18), value: level)
+
+                Circle()
+                    .stroke(
+                        groupRoomAccent.opacity(speaking ? 0.78 : 0.20),
+                        lineWidth: speaking ? 2.2 : 1
+                    )
+                    .frame(width: avatarSize + 20, height: avatarSize + 20)
+
+                Avatar(
+                    path: member.avatar,
+                    size: avatarSize,
+                    radius: avatarSize / 2,
+                    circle: true
+                )
+                .overlay {
+                    Circle()
+                        .strokeBorder(Color.white.opacity(0.20), lineWidth: 0.7)
+                }
+
+                if member.muted {
+                    Image(systemName: "mic.slash.fill")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundColor(.white)
+                        .frame(width: 25, height: 25)
+                        .background(Color.black.opacity(0.62), in: Circle())
+                        .overlay {
+                            Circle()
+                                .strokeBorder(Color.white.opacity(0.14), lineWidth: 0.5)
+                        }
+                        .offset(x: avatarSize * 0.36, y: avatarSize * 0.36)
+                }
+            }
+
+            Text(member.name.isEmpty ? Tr("成员") : member.name)
+                .font(pfExact(compact ? 16 : 18, .semibold))
+                .foregroundColor(.white)
+                .lineLimit(1)
+
+            Label(
+                speaking ? Tr("正在发言") : Tr("主麦位"),
+                systemImage: speaking ? "waveform" : "mic.fill"
+            )
+            .font(pfExact(11.5, .medium))
+            .foregroundColor(
+                speaking ? groupRoomAccent : .white.opacity(0.54)
+            )
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, compact ? 4 : 8)
+        .background(
+            Color.white.opacity(0.035),
+            in: RoundedRectangle(cornerRadius: 22, style: .continuous)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .strokeBorder(
+                    groupRoomAccent.opacity(speaking ? 0.34 : 0.08),
+                    lineWidth: 0.7
+                )
+        }
+    }
+
+    private func groupVideoStage(
+        member: GroupCallMember,
+        compact: Bool
+    ) -> some View {
+        let mine = isMe(member)
+        let cameraOff = mine ? call.cameraOff : call.peerCameraOff
+        let speaking = speakOn(member)
+        let track = mine ? call.localVideo : call.remoteVideo
+        return ZStack(alignment: .bottomLeading) {
+            if !cameraOff, let track {
+                VideoSurface(track: track)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ZStack {
+                    Color.black.opacity(0.62)
+                    Avatar(
+                        path: member.avatar,
+                        size: compact ? 64 : 78,
+                        radius: 39,
+                        circle: true
+                    )
+                    .overlay {
+                        Circle()
+                        .strokeBorder(Color.white.opacity(0.20), lineWidth: 0.7)
+                    }
+                    Image(systemName: cameraOff
+                          ? "video.slash.fill"
+                          : "video.fill")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(.white)
+                        .frame(width: 28, height: 28)
+                        .background(Color.black.opacity(0.56), in: Circle())
+                        .offset(x: 28, y: 30)
+                }
+            }
+
+            LinearGradient(
+                colors: [Color.clear, Color.black.opacity(0.68)],
+                startPoint: .center,
+                endPoint: .bottom
+            )
+
+            HStack(spacing: 6) {
+                Text(member.name.isEmpty ? Tr("成员") : member.name)
+                    .font(pfExact(14, .semibold))
+                    .foregroundColor(.white)
+                    .lineLimit(1)
+                if speaking {
+                    Image(systemName: "waveform")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(groupRoomAccent)
+                }
+                if member.muted {
+                    Image(systemName: "mic.slash.fill")
+                        .font(.system(size: 10.5, weight: .semibold))
+                        .foregroundColor(.white.opacity(0.8))
+                }
+            }
+            .padding(.horizontal, 10)
+            .frame(height: 28)
+            .background(Color.black.opacity(0.34), in: Capsule(style: .continuous))
+            .padding(12)
+        }
+        .frame(height: compact ? 132 : 176)
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .strokeBorder(
+                    speaking
+                        ? groupRoomAccent.opacity(0.68)
+                        : Color.white.opacity(0.10),
+                    lineWidth: speaking ? 1.5 : 0.7
+                )
+        }
+    }
+
+    private func groupSeatGrid(compact: Bool) -> some View {
+        let columns = Array(
+            repeating: GridItem(.flexible(), spacing: 8),
+            count: 3
+        )
+        return LazyVGrid(columns: columns, spacing: 8) {
+            ForEach(0..<9, id: \.self) { index in
+                if index < call.roster.count {
+                    groupSeat(
+                        call.roster[index],
+                        compact: compact
+                    )
+                } else {
+                    groupEmptySeat(
+                        index: index,
+                        compact: compact
+                    )
+                }
+            }
+        }
+    }
+
+    private func groupSeat(
+        _ member: GroupCallMember,
+        compact: Bool
+    ) -> some View {
+        let speaking = speakOn(member)
+        let avatarSize: CGFloat = compact ? 36 : 40
+        return VStack(spacing: compact ? 4 : 6) {
+            ZStack {
+                Circle()
+                    .fill(Color.white.opacity(speaking ? 0.12 : 0.065))
+                    .frame(width: avatarSize + 8, height: avatarSize + 8)
+                Avatar(
+                    path: member.avatar,
+                    size: avatarSize,
+                    radius: avatarSize / 2,
+                    circle: true
+                )
+                if speaking {
+                    Circle()
+                        .stroke(groupRoomAccent, lineWidth: 1.8)
+                        .frame(width: avatarSize + 8, height: avatarSize + 8)
+                }
+                if member.muted {
+                    Image(systemName: "mic.slash.fill")
+                        .font(.system(size: 8, weight: .semibold))
+                        .foregroundColor(.white)
+                        .frame(width: 19, height: 19)
+                        .background(Color.black.opacity(0.62), in: Circle())
+                        .offset(x: avatarSize * 0.36, y: avatarSize * 0.36)
+                }
+            }
+
+            Text(member.name.isEmpty ? Tr("成员") : member.name)
+                .font(pfExact(11, speaking ? .semibold : .medium))
+                .foregroundColor(.white.opacity(speaking ? 0.96 : 0.76))
+                .lineLimit(1)
+                .minimumScaleFactor(0.78)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: compact ? 70 : 80)
+        .background(
+            (speaking ? groupRoomAccent.opacity(0.10) : Color.white.opacity(0.05)),
+            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(
+                    speaking
+                        ? groupRoomAccent.opacity(0.54)
+                        : Color.white.opacity(0.075),
+                    lineWidth: speaking ? 1.1 : 0.6
+                )
+        }
+    }
+
+    private func groupEmptySeat(
+        index: Int,
+        compact: Bool
+    ) -> some View {
+        let canInvite = call.phase == .active && !call.groupCallFull
+        return Button {
+            guard canInvite else { return }
+            UISelectionFeedbackGenerator().selectionChanged()
+            showInvite = true
+        } label: {
+            VStack(spacing: compact ? 4 : 6) {
+                ZStack {
+                    Circle()
+                        .stroke(
+                            Color.white.opacity(canInvite ? 0.22 : 0.10),
+                            style: StrokeStyle(
+                                lineWidth: 1,
+                                dash: [4, 3]
+                            )
+                        )
+                        .frame(width: compact ? 38 : 42,
+                               height: compact ? 38 : 42)
+                    Image(systemName: canInvite
+                          ? "person.badge.plus"
+                          : "plus")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundColor(.white.opacity(canInvite ? 0.56 : 0.26))
+                }
+                Text(Tr("空麦位"))
+                    .font(pfExact(10.5, .medium))
+                    .foregroundColor(.white.opacity(canInvite ? 0.46 : 0.26))
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: compact ? 70 : 80)
+            .background(
+                Color.white.opacity(0.018),
+                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(
+                        Color.white.opacity(0.055),
+                        lineWidth: 0.6
+                    )
+            }
+        }
+        .buttonStyle(.plain)
+        .disabled(!canInvite)
+        .accessibilityLabel(
+            canInvite
+                ? Tr("邀请成员加入空麦位") + " \(index + 1)"
+                : Tr("空麦位") + " \(index + 1)"
+        )
+    }
+
     private func speakOn(_ m: GroupCallMember) -> Bool {
+        guard !m.muted else { return false }
         let lv = call.speakerLevels[m.userId] ?? 0
         guard lv > 0.10 else { return false }
         let top = call.speakerLevels.values.max() ?? 0
@@ -655,6 +1061,8 @@ struct CallView: View {
                     }
                 }
                 .padding(.bottom, 42)
+            } else if call.isGroupCall && call.phase == .active {
+                groupRoomControls
             } else if call.isVideo {
                 VStack(spacing: 14) {
                     if call.phase == .active {
@@ -720,6 +1128,36 @@ struct CallView: View {
                     .padding(.bottom, 42)
                 }
             }
+        }
+    }
+
+    private var groupRoomControls: some View {
+        HStack(spacing: 4) {
+            dockMicKey
+            dockSpeakerKey
+            dockInviteKey
+            if call.isVideo {
+                dockCameraKey
+            }
+            dockHangupKey
+        }
+        .padding(.horizontal, 12)
+        .padding(.top, 18)
+        .padding(.bottom, 26)
+        .background(callBottomFalloff)
+    }
+
+    private var dockInviteKey: some View {
+        dockKey(
+            label: Tr("邀请"),
+            bg: Color.white.opacity(0.18),
+            ink: .white,
+            accessibilityLabel: Tr("邀请成员加入房间")
+        ) {
+            showInvite = true
+        } icon: {
+            Image(systemName: "person.badge.plus")
+                .font(.system(size: 22, weight: .medium))
         }
     }
 
@@ -1082,9 +1520,13 @@ struct CallView: View {
         }
         .overlay {
             HStack(spacing: 6) {
-                Image(systemName: call.isVideo ? "video.fill" : "phone.fill")
+                Image(
+                    systemName: call.isGroupCall
+                        ? (call.isVideo ? "video.fill" : "waveform")
+                        : (call.isVideo ? "video.fill" : "phone.fill")
+                )
                     .font(.system(size: 11.5, weight: .semibold))
-                Text(callModeText)
+                Text(call.isGroupCall ? groupRoomKindText : callModeText)
                     .font(pfExact(12.5, .medium))
                     .lineLimit(1)
             }
@@ -1216,147 +1658,185 @@ struct CallView: View {
 struct CallMiniWindow: View {
     @ObservedObject private var call = CallCenter.shared
 
-    @State private var miniX: CGFloat? = nil
-    @State private var miniY: CGFloat? = nil
-    @State private var dragging: CGSize = .zero
-
     var body: some View {
         GeometryReader { geo in
-            let w: CGFloat = call.isVideo ? 132 : 196
-            let h: CGFloat = call.isVideo ? 172 : 60
-
+            let w = min(
+                call.isVideo ? 332 : 288,
+                max(232, geo.size.width - 28)
+            )
+            let h: CGFloat = call.isVideo ? 72 : 56
             let topSafe = max(geo.safeAreaInsets.top, 24)
-            let minY = topSafe + 2
-            let maxX = max(8, geo.size.width - w - 8)
-            let maxY = max(minY, geo.size.height - h - L.tabH - L.safeBottom - 12)
-            let homeX = geo.size.width - w - 12
-            let homeY = topSafe + 6
-            let x = min(max((miniX ?? homeX) + dragging.width, 8), maxX)
-            let y = min(max((miniY ?? homeY) + dragging.height, minY), maxY)
-            windowBody(w: w, h: h)
-                .position(x: x + w / 2, y: y + h / 2)
-                .scaleEffect(dragging == .zero ? 1 : 0.985)
-                .gesture(
-                    DragGesture(minimumDistance: 4)
-                        .onChanged { v in dragging = v.translation }
-                        .onEnded { v in
-                            let nx = (miniX ?? homeX) + v.translation.width
-                            let ny = (miniY ?? homeY) + v.translation.height
-
-                            miniX = nx + w / 2 < geo.size.width / 2 ? 8 : maxX
-                            miniY = min(max(ny, minY), maxY)
-                            dragging = .zero
-                        }
+            let top = max(8, topSafe - 12)
+            islandBody(width: w, height: h)
+                .position(
+                    x: geo.size.width / 2,
+                    y: top + h / 2
                 )
         }
     }
 
-    private func windowBody(w: CGFloat, h: CGFloat) -> some View {
-        ZStack(alignment: .topTrailing) {
-            Group {
-                if call.isVideo {
-                    ZStack {
-                        VideoSurface(track: call.remoteVideo)
-                        if call.remoteVideo == nil {
-                            Avatar(path: call.peerAvatar, size: 54, radius: 27)
-                        }
-                    }
-                } else {
-                    HStack(spacing: 9) {
-                        Avatar(path: call.peerAvatar, size: 34, radius: 17)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(call.peerName)
-                                .font(pfExact(13.5, .semibold))
-                                .foregroundColor(.white)
-                                .lineLimit(1)
-                            Text(call.phase == .active ? miniTimeText : (call.tip.isEmpty ? "通话中" : call.tip))
-                                .font(pfExact(10.5))
-                                .foregroundColor(.white.opacity(0.72))
-                                .lineLimit(1)
-                        }
-                        Spacer(minLength: 0)
-                    }
-                    .padding(.horizontal, 10)
-                    .background {
-                        ZStack {
-                            NativeMediaGlassSurface(
-                                shape: AnyShape(RoundedRectangle(
-                                    cornerRadius: 30,
-                                    style: .continuous
-                                ))
-                            )
-                            Color.black.opacity(0.26)
-                                .clipShape(RoundedRectangle(
-                                    cornerRadius: 30,
-                                    style: .continuous
-                                ))
-                        }
-                    }
-                }
-            }
-            .frame(width: w, height: h)
-            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .stroke(Color.white.opacity(0.16), lineWidth: 0.7))
-            .contentShape(Rectangle())
-            .onTapGesture { call.restore() }
-
+    private func islandBody(width: CGFloat, height: CGFloat) -> some View {
+        HStack(spacing: 9) {
             Button {
-                call.hangup()
+                UISelectionFeedbackGenerator().selectionChanged()
+                call.restore()
             } label: {
-                Image(systemName: "phone.down.fill")
-                    .font(.system(size: 9.5, weight: .bold))
-                    .foregroundColor(.white)
-                    .frame(width: 26, height: 26)
-                    .background(Circle().fill(Color(hex: 0xFA5151)))
+                HStack(spacing: 9) {
+                    islandArtwork(size: call.isVideo ? 50 : 38)
+
+                    VStack(alignment: .leading, spacing: 1.5) {
+                        Text(call.peerName.isEmpty ? Tr("通话") : call.peerName)
+                            .font(pfExact(13.5, .semibold))
+                            .foregroundColor(.white)
+                            .lineLimit(1)
+                        Text(islandStatusText)
+                            .font(pfExact(10.5, .medium))
+                            .foregroundColor(.white.opacity(0.64))
+                            .monospacedDigit()
+                            .lineLimit(1)
+                    }
+
+                    Spacer(minLength: 2)
+                }
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .padding(7)
+            .accessibilityLabel(Tr("回到通话"))
 
-            VStack {
-                Spacer(minLength: 0)
-                HStack(spacing: 7) {
-                    miniActionButton(
-                        symbol: call.muted ? "mic.slash.fill" : "mic.fill",
-                        active: call.muted
-                    ) { call.toggleMute() }
-                    Spacer(minLength: 0)
-                    if call.isVideo {
-                        Text(call.phase == .active ? miniTimeText : "通话中")
-                            .font(pfExact(10.5, .semibold))
-                            .foregroundColor(.white.opacity(0.82))
-                            .monospacedDigit()
-                            .padding(.horizontal, 8)
-                            .frame(height: 24)
-                            .background(Color.black.opacity(0.32), in: Capsule())
-                    }
-                    Spacer(minLength: 0)
-                    miniActionButton(
-                        symbol: "arrow.up.left.and.arrow.down.right",
-                        active: false
-                    ) { call.restore() }
-                }
-                .padding(7)
+            if call.phase == .active && !call.isVideo {
+                MiniCallWaveform()
+                    .frame(width: 18, height: 18)
             }
-            .frame(width: w, height: h)
+
+            islandControl(
+                symbol: call.muted ? "mic.slash.fill" : "mic.fill",
+                label: call.muted ? Tr("取消静音") : Tr("静音"),
+                fill: call.muted
+                    ? Color(hex: 0xFF9F0A)
+                    : Color.white.opacity(0.12),
+                ink: .white
+            ) {
+                UISelectionFeedbackGenerator().selectionChanged()
+                call.toggleMute()
+            }
+
+            islandControl(
+                symbol: "phone.down.fill",
+                label: Tr("挂断通话"),
+                fill: Color(hex: 0xFA5151),
+                ink: .white
+            ) {
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                call.hangup()
+            }
         }
-        .shadow(color: .black.opacity(0.34), radius: 16, y: 7)
+        .padding(.horizontal, 8)
+        .frame(width: width, height: height)
+        .background(
+            Color.black,
+            in: RoundedRectangle(cornerRadius: height / 2, style: .continuous)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: height / 2, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.065), lineWidth: 0.6)
+        }
+        .shadow(color: .black.opacity(0.34), radius: 18, y: 9)
     }
 
-    private func miniActionButton(symbol: String,
-                                  active: Bool,
-                                  action: @escaping () -> Void) -> some View {
+    @ViewBuilder
+    private func islandArtwork(size: CGFloat) -> some View {
+        if call.isVideo {
+            ZStack {
+                VideoSurface(track: call.remoteVideo ?? call.localVideo)
+                if call.remoteVideo == nil && call.localVideo == nil {
+                    Avatar(
+                        path: call.peerAvatar,
+                        size: size * 0.70,
+                        radius: size * 0.35,
+                        circle: true
+                    )
+                }
+                LinearGradient(
+                    colors: [Color.clear, Color.black.opacity(0.34)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                Image(systemName: call.isGroupCall
+                      ? "video.fill"
+                      : "phone.fill")
+                    .font(.system(size: 8.5, weight: .bold))
+                    .foregroundColor(.white)
+                    .frame(width: 17, height: 17)
+                    .background(
+                        Color(hex: 0x30D158),
+                        in: Circle()
+                    )
+                    .frame(
+                        maxWidth: .infinity,
+                        maxHeight: .infinity,
+                        alignment: .bottomLeading
+                    )
+                    .padding(4)
+            }
+            .frame(width: size, height: size)
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.13), lineWidth: 0.6)
+            }
+        } else {
+            Avatar(
+                path: call.peerAvatar,
+                size: size,
+                radius: size / 2,
+                circle: true
+            )
+            .overlay {
+                Circle()
+                    .strokeBorder(Color.white.opacity(0.13), lineWidth: 0.6)
+            }
+            .overlay(alignment: .bottomTrailing) {
+                Image(systemName: call.isGroupCall ? "waveform" : "phone.fill")
+                    .font(.system(size: 7.5, weight: .bold))
+                    .foregroundColor(.white)
+                    .frame(width: 16, height: 16)
+                    .background(Color(hex: 0x30D158), in: Circle())
+                    .overlay {
+                        Circle()
+                            .stroke(Color.black, lineWidth: 2)
+                    }
+                    .offset(x: 2, y: 2)
+            }
+        }
+    }
+
+    private func islandControl(
+        symbol: String,
+        label: String,
+        fill: Color,
+        ink: Color,
+        action: @escaping () -> Void
+    ) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 11.5, weight: .semibold))
-                .foregroundColor(active ? .black : .white)
-                .frame(width: 26, height: 26)
-                .background(
-                    active ? Color.white : Color.black.opacity(0.34),
-                    in: Circle()
-                )
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(ink)
+                .frame(width: 32, height: 32)
+                .background(fill, in: Circle())
+                .frame(width: 40, height: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+
+    private var islandStatusText: String {
+        if call.phase == .active { return miniTimeText }
+        if !call.tip.isEmpty { return call.tip }
+        if call.isGroupCall {
+            return call.isVideo ? Tr("视频房") : Tr("语音房")
+        }
+        return call.isVideo ? Tr("视频通话") : Tr("语音通话")
     }
 
     private var miniTimeText: String {
@@ -1365,6 +1845,32 @@ struct CallMiniWindow: View {
         return h > 0
             ? String(format: "%d:%02d:%02d", h, m, sec)
             : String(format: "%02d:%02d", m, sec)
+    }
+}
+
+private struct MiniCallWaveform: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.surfaceMotionActive) private var surfaceMotionActive
+
+    var body: some View {
+        TimelineView(
+            .animation(
+                minimumInterval: 1.0 / 12.0,
+                paused: reduceMotion || !surfaceMotionActive
+            )
+        ) { timeline in
+            let time = timeline.date.timeIntervalSinceReferenceDate
+            HStack(alignment: .center, spacing: 1.8) {
+                ForEach(0..<4, id: \.self) { index in
+                    let wave = CGFloat(
+                        (sin(time * 5.2 + Double(index) * 1.15) + 1) / 2
+                    )
+                    Capsule()
+                        .fill(Color(hex: 0x30D158))
+                        .frame(width: 2.1, height: 4 + wave * 10)
+                }
+            }
+        }
     }
 }
 

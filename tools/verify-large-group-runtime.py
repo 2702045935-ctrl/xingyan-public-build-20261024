@@ -112,7 +112,7 @@ require(
     'profile == "group-300000-members-10000"' in CONFIG
     and 'profile == "group-2000000-members-10000"' in CONFIG
     and "private static let hardCap = 7_000_000" in CONFIG
-    and "private static let maxStressGroups = 50_000" in CONFIG
+    and "private static let maxStressGroups = 1_000_000" in CONFIG
     and "if largeGroupPressure { return 10_000 }" in CONFIG,
     "device stress must expose 10k-member and two-million-item pressure profiles",
 )
