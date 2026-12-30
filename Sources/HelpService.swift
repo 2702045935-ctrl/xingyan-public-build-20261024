@@ -71,7 +71,11 @@ struct FAQView: View {
                 .font(.system(size: 14, weight: .medium))
                 .foregroundColor(C.searchIcon)
             TextField(cfg?.searchHint ?? Tr("搜索你的问题"), text: $q)
-                .font(pf(14.5))
+                .font(systemTextFont(
+                    17,
+                    .regular,
+                    relativeTo: .body
+                ))
                 .foregroundColor(C.label)
             if !q.isEmpty {
                 Button { q = "" } label: {
@@ -93,10 +97,20 @@ struct FAQView: View {
                 Image(systemName: "questionmark.circle")
                     .font(.system(size: 34, weight: .light))
                     .foregroundColor(C.subLabel)
-                Text(Tr("没找到相关的，换个说法试试")).font(pf(14)).foregroundColor(C.subLabel)
+                Text(Tr("没找到相关的，换个说法试试"))
+                    .font(systemTextFont(
+                        15,
+                        .regular,
+                        relativeTo: .subheadline
+                    ))
+                    .foregroundColor(C.subLabel)
                     Button { showKefu = true } label: {
                         Text(Tr("联系在线客服"))
-                        .font(pf(15, .medium))
+                            .font(systemTextFont(
+                                15,
+                                .medium,
+                                relativeTo: .subheadline
+                            ))
                         .foregroundColor(.white)
                         .padding(.horizontal, 22)
                         .frame(height: 40)
@@ -122,7 +136,13 @@ struct FAQView: View {
         let hot = cfg?.hot ?? []
         if !hot.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
-                Text(Tr("热门问题")).font(pf(13)).foregroundColor(C.subLabel)
+                Text(Tr("热门问题"))
+                    .font(systemTextFont(
+                        13,
+                        .semibold,
+                        relativeTo: .footnote
+                    ))
+                    .foregroundColor(C.subLabel)
                     .padding(.horizontal, 8).padding(.bottom, 6)
                 GroupCard {
                     ForEach(Array(hot.enumerated()), id: \.offset) { idx, it in
@@ -139,7 +159,13 @@ struct FAQView: View {
     @ViewBuilder private var categoryCard: some View {
         if !cats.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
-                Text(Tr("按分类看")).font(pf(13)).foregroundColor(C.subLabel)
+                Text(Tr("按分类看"))
+                    .font(systemTextFont(
+                        13,
+                        .semibold,
+                        relativeTo: .footnote
+                    ))
+                    .foregroundColor(C.subLabel)
                     .padding(.horizontal, 8).padding(.bottom, 6)
                 GroupCard {
                     ForEach(Array(cats.enumerated()), id: \.element.id) { idx, c in
@@ -153,9 +179,20 @@ struct FAQView: View {
                                     .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
                                         .fill(C.green))
                                 VStack(alignment: .leading, spacing: 3) {
-                                    Text(c.title).font(pf(16.5)).foregroundColor(C.label)
+                                    Text(c.title)
+                                        .font(systemTextFont(
+                                            17,
+                                            .regular,
+                                            relativeTo: .body
+                                        ))
+                                        .foregroundColor(C.label)
                                     Text("\((c.items ?? []).count) " + Tr("个问题"))
-                                        .font(pf(12)).foregroundColor(C.subLabel)
+                                        .font(systemTextFont(
+                                            15,
+                                            .regular,
+                                            relativeTo: .subheadline
+                                        ))
+                                        .foregroundColor(C.subLabel)
                                 }
                                 Spacer(minLength: 8)
                                 Chevron(size: 9, line: 1.6)
@@ -176,10 +213,19 @@ struct FAQView: View {
     private var contactFoot: some View {
         VStack(spacing: 10) {
             Text(Tr("还有问题？找在线客服"))
-                .font(pf(13)).foregroundColor(C.subLabel)
+                .font(systemTextFont(
+                    13,
+                    .regular,
+                    relativeTo: .footnote
+                ))
+                .foregroundColor(C.subLabel)
             Button { showKefu = true } label: {
                 Text(Tr("联系在线客服"))
-                    .font(pf(15, .medium))
+                    .font(systemTextFont(
+                        15,
+                        .medium,
+                        relativeTo: .subheadline
+                    ))
                     .foregroundColor(.white)
                     .padding(.horizontal, 24)
                     .frame(height: 42)
@@ -223,7 +269,11 @@ struct WalletUpgradeView: View {
                     upgradeButton
                     if !tip.isEmpty {
                         Text(tip)
-                            .font(pf(13))
+                            .font(systemTextFont(
+                                13,
+                                .regular,
+                                relativeTo: .footnote
+                            ))
                             .foregroundColor(C.red)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal, 24)
@@ -253,10 +303,18 @@ struct WalletUpgradeView: View {
     private var levelHeader: some View {
         VStack(spacing: 6) {
             Text(info?.levelName ?? "…")
-                .font(pf(19, .medium))
+                .font(systemTextFont(
+                    20,
+                    .semibold,
+                    relativeTo: .title3
+                ))
                 .foregroundColor(.white)
             Text(info?.tip ?? "")
-                .font(pf(12.5))
+                .font(systemTextFont(
+                    15,
+                    .regular,
+                    relativeTo: .subheadline
+                ))
                 .foregroundColor(Color.white.opacity(0.85))
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 24)
@@ -285,14 +343,26 @@ struct WalletUpgradeView: View {
     private func limitCell(_ title: String, _ value: String) -> some View {
         VStack(spacing: 4) {
             Text(value).font(pfMoney(17)).foregroundColor(C.label)
-            Text(title).font(pf(12)).foregroundColor(C.subLabel)
+            Text(title)
+                .font(systemTextFont(
+                    13,
+                    .regular,
+                    relativeTo: .footnote
+                ))
+                .foregroundColor(C.subLabel)
         }
         .frame(maxWidth: .infinity)
     }
 
     private var stepsCard: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(Tr("升级要做的两步")).font(pf(13)).foregroundColor(C.subLabel)
+            Text(Tr("升级要做的两步"))
+                .font(systemTextFont(
+                    13,
+                    .semibold,
+                    relativeTo: .footnote
+                ))
+                .foregroundColor(C.subLabel)
                 .padding(.horizontal, 8).padding(.bottom, 6)
             GroupCard {
                 let steps: [API.WalletLevelStep] = info?.steps ?? []
@@ -319,12 +389,20 @@ struct WalletUpgradeView: View {
                         done ? CheckmarkVisual.blue : C.subLabel
                     )
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(st.name ?? "").font(pf(16)).foregroundColor(C.label)
-                    Text(st.hint ?? "").font(pf(12)).foregroundColor(C.subLabel)
+                    Text(st.name ?? "")
+                        .font(systemTextFont(17, .regular, relativeTo: .body))
+                        .foregroundColor(C.label)
+                    Text(st.hint ?? "")
+                        .font(systemTextFont(15, .regular, relativeTo: .subheadline))
+                        .foregroundColor(C.subLabel)
                 }
                 Spacer(minLength: 8)
                 Text(done ? Tr("已完成") : Tr("去完成"))
-                    .font(pf(13))
+                    .font(systemTextFont(
+                        13,
+                        .medium,
+                        relativeTo: .footnote
+                    ))
                     .foregroundColor(done ? C.subLabel : C.green)
 
                 Chevron(size: 9, line: 1.6).opacity(done ? 0 : 1)
@@ -338,7 +416,13 @@ struct WalletUpgradeView: View {
 
     private var levelsCard: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(Tr("各等级额度")).font(pf(13)).foregroundColor(C.subLabel)
+            Text(Tr("各等级额度"))
+                .font(systemTextFont(
+                    13,
+                    .semibold,
+                    relativeTo: .footnote
+                ))
+                .foregroundColor(C.subLabel)
                 .padding(.horizontal, 8).padding(.bottom, 6)
             GroupCard {
                 let rows: [API.WalletLevelRow] = info?.levels ?? []
@@ -355,15 +439,28 @@ struct WalletUpgradeView: View {
     private func levelRow(_ lv: API.WalletLevelRow) -> some View {
         let cur: Bool = (lv.current == true)
         return HStack(spacing: 10) {
-            Text(lv.name ?? "").font(pf(15)).foregroundColor(C.label)
+            Text(lv.name ?? "")
+                .font(systemTextFont(17, .regular, relativeTo: .body))
+                .foregroundColor(C.label)
             if cur {
-                Text(Tr("当前")).font(pf(10.5)).foregroundColor(.white)
+                Text(Tr("当前"))
+                    .font(systemTextFont(
+                        11,
+                        .semibold,
+                        relativeTo: .caption2
+                    ))
+                    .foregroundColor(.white)
                     .padding(.horizontal, 5).padding(.vertical, 1.5)
                     .background(Capsule().fill(C.green))
             }
             Spacer(minLength: 6)
             Text("单笔 " + money(lv.single) + " · 单日 " + money(lv.day))
-                .font(pf(12.5)).foregroundColor(C.subLabel)
+                .font(systemTextFont(
+                    15,
+                    .regular,
+                    relativeTo: .subheadline
+                ))
+                .foregroundColor(C.subLabel)
         }
         .padding(.horizontal, 16)
         .frame(height: 52)
@@ -372,7 +469,11 @@ struct WalletUpgradeView: View {
     private var upgradeButton: some View {
         Button { upgrade() } label: {
             Text(busy ? Tr("升级中…") : (info?.level == 2 ? Tr("已经是最高等级") : Tr("立即升级")))
-                .font(pf(17, .medium))
+                .font(systemTextFont(
+                    17,
+                    .semibold,
+                    relativeTo: .headline
+                ))
                 .foregroundColor(.white)
                 .frame(maxWidth: .infinity)
                 .frame(height: 48)
@@ -387,7 +488,11 @@ struct WalletUpgradeView: View {
 
     private var footNote: some View {
         Text(Tr("升级不收费，只是把身份信息补全：实名认证 + 绑定一张银行卡。信息只存在我们服务器，卡号只记末四位。"))
-            .font(pf(12.5))
+            .font(systemTextFont(
+                13,
+                .regular,
+                relativeTo: .footnote
+            ))
             .foregroundColor(C.subLabel)
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
