@@ -26,7 +26,7 @@ private enum ChatListVisual {
     static let iconInk = Color.dyn(0x3C3C43, 0xAEAEB2)
     static let utilityIconInk = Color.dyn(0x8E8E93, 0x8E8E93)
     static let previewInk = Color.dyn(0x8E8E93, 0x9C9CA1)
-    static let conversationPreviewInk = Color.dyn(0x8E8E93, 0x9C9CA1)
+    static let conversationPreviewInk = Color.dyn(0x455C75, 0x9C9CA1)
     static let previewAccentInk = Color.dyn(0x007AFF, 0xFA5151)
     static let timeInk = Color.dyn(0x8E8E93, 0x4D4D50)
     static let rule = Color(UIColor { trait in
@@ -2215,32 +2215,31 @@ struct ChatsView: View {
         Button {
             showSearch = true
         } label: {
-            HStack(spacing: 8) {
+            HStack(spacing: 7) {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 16, weight: .medium))
                     .foregroundStyle(chatsSearchInk)
                 Text(Tr("搜索"))
-                    .font(pfStyled(size: 16, weight: .regular))
+                    .font(pfStyled(size: 15, weight: .regular))
                     .foregroundStyle(chatsSearchInk)
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(height: chatsSearchH)
+            .frame(height: 36)
             .background {
-                NativeMediaGlassSurface(
-                    shape: AnyShape(Capsule(style: .continuous)),
-                    interactive: false,
-                    showsEdge: true,
-                    clear: false,
-                    tint: chatsIsDark ? chatsSearchFill : nil
-                )
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .fill(chatsSearchFill)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 9, style: .continuous)
+                            .stroke(chatsSearchBorder, lineWidth: 0.5)
+                    }
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(ChatSearchPressStyle())
         .accessibilityLabel(Tr("搜索"))
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 12)
         .frame(maxWidth: chatsContentMaxWidth)
         .frame(maxWidth: .infinity)
         .frame(height: chatsSearchH)
@@ -3854,7 +3853,7 @@ struct ChatsView: View {
         let titleColor: UIColor = isDark ? UIColor(hex: 0xFAFAFC) : .label
         let previewColor = showsMusicPreview
             ? UIColor(hex: isDark ? 0x42D98B : 0x1F8F5F)
-            : (isDark ? UIColor(hex: 0x9C9CA1) : .secondaryLabel)
+            : (isDark ? UIColor(hex: 0x9C9CA1) : UIColor(hex: 0x455C75))
         let rowBg = isDark
             ? UIColor(hex: 0x151517)
             : UIColor(C.chatsRowBg)

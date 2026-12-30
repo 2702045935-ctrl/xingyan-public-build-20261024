@@ -48,8 +48,9 @@ require(
     and "previewLabel.font = NativeChatRowMetrics.previewFont" in ROW
     and "NativeChatRowMetrics.swiftFont(" in CHATS
     and "static let previewInk = Color.dyn(0x8E8E93, 0x9C9CA1)" in CHATS
-    and "static let conversationPreviewInk = Color.dyn(0x8E8E93, 0x9C9CA1)" in CHATS,
-    "conversation previews must use the restored Apple-style neutral-gray hierarchy",
+    and "static let conversationPreviewInk = Color.dyn(0x455C75, 0x9C9CA1)" in CHATS,
+    "light conversation previews must use the restrained ballpoint-pen ink "
+    "while dark previews keep their existing neutral hierarchy",
 )
 require(
     "private static let previewAccentInk = UIColor { trait in" in ROW

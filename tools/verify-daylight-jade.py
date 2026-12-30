@@ -46,12 +46,12 @@ require(
         "            : Color(uiColor: .secondarySystemBackground)"
     in CHATS
     and "? UIColor(hex: isDark ? 0x42D98B : 0x1F8F5F)" in CHATS
-    and "isDark ? UIColor(hex: 0x9C9CA1) : .secondaryLabel" in CHATS
+    and "isDark ? UIColor(hex: 0x9C9CA1) : UIColor(hex: 0x455C75)" in CHATS
     and "let timeColor = isDark\n"
         "            ? UIColor(hex: 0x4D4D50)\n"
         "            : .secondaryLabel" in CHATS,
     "conversation surfaces must keep the dark lunar hierarchy and the "
-    "genuine iMessage light preview/time hierarchy",
+    "restrained ballpoint-pen light preview with the existing time hierarchy",
 )
 require(
     "static var titleFont: UIFont" in ROW

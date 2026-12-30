@@ -95,6 +95,12 @@ struct NativeChatBubbleModel {
     var groupInviteInviterName = ""
     var usesLightSystemInk = false
     var usesWallpaperBackdrop = false
+
+    /// `__bottom` and `native-spacer` reserve composer clearance. They must
+    /// keep their layout height but never paint an empty system-message pill.
+    var isLayoutSpacer: Bool {
+        id == "__bottom" || id == "native-spacer"
+    }
 }
 
 struct NativeChatQuoteModel {
@@ -1057,6 +1063,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             ? UIColor.black.withAlphaComponent(0.58)
             : UIColor.white.withAlphaComponent(0.82)
         let usesBackdrop = !clearGlass && model.usesWallpaperBackdrop
+        let layoutSpacer = model.isLayoutSpacer
         linkToken = UUID()
         mapToken = UUID()
         self.onTap = onTap
@@ -1110,16 +1117,19 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         systemLabel.layer.zPosition = isPat ? 2 : 0
         bubbleView.layer.zPosition = 0
         systemLabel.backgroundColor = .clear
-        if usesBackdrop && model.style == .system {
+        if usesBackdrop && model.style == .system && !layoutSpacer {
             systemLabel.backgroundColor = adaptiveBackdrop
         }
         systemLabel.contentInsets = usesBackdrop
             && model.style == .system
+            && !layoutSpacer
             ? UIEdgeInsets(top: 5, left: 8, bottom: 5, right: 8)
             : .zero
         systemLabel.layer.cornerRadius = 10
         systemLabel.layer.cornerCurve = .continuous
-        systemLabel.clipsToBounds = usesBackdrop && model.style == .system
+        systemLabel.clipsToBounds = usesBackdrop
+            && model.style == .system
+            && !layoutSpacer
         systemLabel.isOpaque = false
         avatarView.isHidden = model.style == .system || isPat
 
@@ -1150,7 +1160,10 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             style: model.style,
             sticker: model.sticker
         )
-        systemLabel.isHidden = model.style != .system && !isPat
+        systemLabel.isHidden = layoutSpacer
+            || (model.style != .system && !isPat)
+        systemLabel.isAccessibilityElement = !layoutSpacer
+            && model.style == .system
         systemLabel.text = model.title
         if model.style == .system || isPat {
             systemLabel.attributedText = Self.nativeSystemText(
@@ -2895,12 +2908,14 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 ? min(maxBoxWidth, max(80, ceil(rect.width) + 24))
                 : maxBoxWidth
             let boxHeight = max(28, ceil(rect.height) + 16)
-            let systemFrame = CGRect(
-                x: (width - boxWidth) / 2,
-                y: y,
-                width: boxWidth,
-                height: boxHeight
-            )
+            let systemFrame = model.isLayoutSpacer
+                ? .zero
+                : CGRect(
+                    x: (width - boxWidth) / 2,
+                    y: y,
+                    width: boxWidth,
+                    height: boxHeight
+                )
             return Layout(
                 height: ceil(y + boxHeight + model.bottomGap),
                 timeFrame: timeFrame,

@@ -86,10 +86,12 @@ require(
     and "chatsIsDark\n            ? Color.white.opacity(0.12)\n            : Color.black.opacity(0.055)" in CHATS
     and "0x121212" not in CHATS
     and "darkSearchFill" not in CHATS
-    and "NativeMediaGlassSurface(" in CHATS
-    and "shape: AnyShape(Capsule(style: .continuous))" in CHATS
-    and "tint: chatsIsDark ? chatsSearchFill : nil" in CHATS,
-    "iOS 27 conversation search must use the native iMessage glass capsule",
+    and "RoundedRectangle(cornerRadius: 9, style: .continuous)" in CHATS
+    and ".frame(height: 36)" in CHATS
+    and ".padding(.horizontal, 12)" in CHATS
+    and "NativeMediaGlassSurface(" not in CHATS,
+    "conversation search must keep the existing hierarchy in the standard "
+    "WeChat-style rounded field",
 )
 require(
     '"\\(chatsIsDark)-\\(scheme)-\\(Lang.code)' in CHATS
@@ -119,24 +121,24 @@ require(
     "the unread empty state must use the production all-clear hierarchy",
 )
 require(
-    "isDark ? UIColor(hex: 0x9C9CA1) : .secondaryLabel" in CHATS
+    "isDark ? UIColor(hex: 0x9C9CA1) : UIColor(hex: 0x455C75)" in CHATS
     and "let timeColor = isDark\n"
         "            ? UIColor(hex: 0x4D4D50)\n"
         "            : .secondaryLabel" in CHATS
-    and "static let conversationPreviewInk = Color.dyn(0x8E8E93, 0x9C9CA1)" in CHATS
+    and "static let conversationPreviewInk = Color.dyn(0x455C75, 0x9C9CA1)" in CHATS
     and "static let timeInk = Color.dyn(0x8E8E93, 0x4D4D50)" in CHATS
     and "let titleColor: UIColor = isDark ? UIColor(hex: 0xFAFAFC) : .label" in CHATS,
-    "chat-list title, preview and time must use the genuine iMessage light "
-    "hierarchy while preserving the established dark hierarchy",
+    "light conversation previews must use the restrained ballpoint-pen ink "
+    "while dark hierarchy and timestamps stay unchanged",
 )
 require(
     0xF2F2F4 > 0x9C9CA1 > 0x4D4D50 > 0,
     "dark title, preview and time must remain strictly ordered with time weakest",
 )
 require(
-    0x000000 < 0x8E8E93,
-    "light title must stay black while preview and time share iMessage's "
-    "system secondary gray",
+    0x000000 < 0x455C75 < 0x8E8E93,
+    "light hierarchy must keep the title black, preview ballpoint-pen ink "
+    "and timestamps system gray",
 )
 
 
@@ -160,10 +162,11 @@ def contrast(foreground: int, background: int) -> float:
 
 
 require(
-    contrast(0x000000, 0xFFFFFF) > contrast(0x8E8E93, 0xFFFFFF) * 2
+    contrast(0x000000, 0xFFFFFF) > contrast(0x455C75, 0xFFFFFF) * 2
+    and contrast(0x455C75, 0xFFFFFF) > contrast(0x8E8E93, 0xFFFFFF) * 1.8
     and contrast(0x8E8E93, 0xFFFFFF) > 3.0,
-    "light conversation text must match iMessage's black title and readable "
-    "system-secondary metadata hierarchy on pure white",
+    "light conversation text must preserve the black, ballpoint-pen and "
+    "readable system-gray hierarchy on pure white",
 )
 require(
     contrast(0xF2F2F4, 0x151517) > contrast(0x9C9CA1, 0x151517) * 2

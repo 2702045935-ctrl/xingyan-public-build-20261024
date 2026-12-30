@@ -176,6 +176,15 @@ require(
     "message surfaces must stay opaque and stable across wallpaper and theme changes",
 )
 require(
+    "var isLayoutSpacer: Bool" in BUBBLE
+    and 'id == "__bottom" || id == "native-spacer"' in BUBBLE
+    and "let layoutSpacer = model.isLayoutSpacer" in BUBBLE
+    and "systemLabel.isHidden = layoutSpacer" in BUBBLE
+    and "let systemFrame = model.isLayoutSpacer\n                ? .zero" in BUBBLE,
+    "composer-clearance rows must reserve height without painting two empty "
+    "system-message capsules over the wallpaper",
+)
+require(
     "private func jumpToFirstUnread()" in CHAT
     and "let moved = nativeMessageController.scrollToID(" in CHAT
     and "if moved { return }" in CHAT

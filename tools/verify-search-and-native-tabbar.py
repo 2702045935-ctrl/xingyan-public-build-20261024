@@ -23,14 +23,14 @@ search_block = CHATS[
     CHATS.index("private var chatsHeaderBackdrop", CHATS.index("private var chatsSearchBar"))
 ]
 require(
-    ".padding(.horizontal, 16)" in search_block
-    and "NativeMediaGlassSurface(" in search_block
-    and "shape: AnyShape(Capsule(style: .continuous))" in search_block
-    and "clear: false" in search_block
-    and "Capsule()\n                    .fill(chatsSearchFill)" not in search_block
-    and "frame(height: chatsSearchH)" in search_block,
-    "iOS 27 conversation search must use the 16pt native iMessage glass "
-    "capsule inset",
+    ".padding(.horizontal, 12)" in search_block
+    and "RoundedRectangle(cornerRadius: 9, style: .continuous)" in search_block
+    and ".frame(height: 36)" in search_block
+    and "frame(height: chatsSearchH)" in search_block
+    and "NativeMediaGlassSurface(" not in search_block
+    and "Capsule(style: .continuous)" not in search_block,
+    "conversation search must remain a compact WeChat-style rounded field "
+    "with the standard 12pt inset",
 )
 require(
     "if #available(iOS 26.0, *) {\n            // Keep the system-drawn Liquid Glass pill"
