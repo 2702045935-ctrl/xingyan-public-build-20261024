@@ -441,7 +441,7 @@ struct XiaoxingMessageTimeline: UIViewControllerRepresentable {
         Coordinator(parent: self)
     }
 
-    func makeUIViewController(
+    fileprivate func makeUIViewController(
         context: Context
     ) -> XiaoxingTimelineHostController {
         let layout = UICollectionViewFlowLayout()
@@ -500,7 +500,7 @@ struct XiaoxingMessageTimeline: UIViewControllerRepresentable {
         return host
     }
 
-    func updateUIViewController(
+    fileprivate func updateUIViewController(
         _ controller: XiaoxingTimelineHostController,
         context: Context
     ) {
