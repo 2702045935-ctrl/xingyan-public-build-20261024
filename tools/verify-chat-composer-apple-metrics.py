@@ -230,6 +230,25 @@ require(
     "the standalone plus glyph must use the native SF Symbol plus with a "
     "native pull gesture surface over the shared glass material",
 )
+plus_finish_start = CHAT.index("private struct ComposerPlusGlassFinish")
+plus_finish_end = CHAT.index("private struct ChatHeaderButtonStyle", plus_finish_start)
+plus_finish = CHAT[plus_finish_start:plus_finish_end]
+require(
+    "ComposerPlusGlassFinish(" in plus_button
+    and "@ObservedObject var motion: PlusDrawerMotionModel" in plus_finish
+    and "RadialGradient(" in plus_finish
+    and "LinearGradient(" in plus_finish
+    and ".padding(1.4)" in plus_finish
+    and "AngularGradient(" not in plus_finish
+    and "allowsHitTesting(false)" in plus_finish
+    and "private var plusDrawerCommitThreshold: CGFloat" in CHAT
+    and "plusPullThresholdReached" in CHAT
+    and "UIImpactFeedbackGenerator(style: .light)" in CHAT
+    and "impactOccurred(intensity: 0.72)" in CHAT,
+    "the standalone plus must gain only a native glass rim and specular "
+    "finish that follows drawer motion, never at rest, with one threshold "
+    "haptic during pull",
+)
 require(
     "return .systemFont(ofSize: scaled, weight: .regular)" in FIELD
     and "paragraph.lineSpacing = 1.5" in FIELD

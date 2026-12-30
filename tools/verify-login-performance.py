@@ -32,10 +32,12 @@ for source, name in ((LOGIN, "HarmonyLoginView"), (STARTUP, "AppStartupView")):
     )
 
 require(
-    "private struct StartupStarMark: View" in STARTUP
-    and "StartupStarShape()" in STARTUP
+    'Image("LaunchLogo")' in STARTUP
+    and "private struct StartupLaunchHalo" in STARTUP
+    and "private struct StartupLaunchPulse" in STARTUP
+    and "private struct StartupLaunchGleam" in STARTUP
     and 'RemoteImage(' not in STARTUP,
-    "startup must render the local native brand mark without remote assets",
+    "startup must use the native launch emblem with lightweight local geometry",
 )
 require(
     "reduceMotion" in LOGIN and "reduceMotion" in STARTUP,

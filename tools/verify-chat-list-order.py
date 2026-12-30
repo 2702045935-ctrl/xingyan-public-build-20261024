@@ -48,11 +48,15 @@ ENTRIES = CHATS.split("private func nativeChatEntries", 1)[1].split(
 require(
     'id: "weather"' in ENTRIES
     and 'kind: .weather' in ENTRIES
-    and 'id: "official"' not in ENTRIES
+    and 'id: "official"' in ENTRIES
+    and "officialConversationRow" in CHATS
+    and "let hasSystemTeam = chatEntries.contains" in ENTRIES
+    and "if !hasSystemTeam" in ENTRIES
+    and "OfficialNoticeCenterView.activeNoticeCount" in CHATS
     and '"weather": 2' in CHATS
     and 'keys.append("weather")' in CHATS,
-    "weather must be one fixed built-in row while raw announcement "
-    "pseudo conversations stay deleted",
+    "weather and the counted official announcement row must stay fixed "
+    "without duplicating a real system-team conversation",
 )
 require(
     "chat.stableOfficialIdentity" in CHATS

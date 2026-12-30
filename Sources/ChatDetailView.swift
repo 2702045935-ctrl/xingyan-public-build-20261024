@@ -1363,6 +1363,82 @@ private struct ComposerStandaloneGlassButtonStyle: ButtonStyle {
     }
 }
 
+/// A restrained native-glass finish that only appears while the attachment
+/// control is pressed or its drawer is moving. The resting control stays a
+/// pure system-glass circle.
+private struct ComposerPlusGlassFinish: View {
+    @ObservedObject var motion: PlusDrawerMotionModel
+    let restingHeight: CGFloat
+    let active: Bool
+    let pressed: Bool
+    let accent: Color
+    let dark: Bool
+
+    private var progress: CGFloat {
+        let drawer = active
+            ? min(1, max(0, motion.height / max(1, restingHeight)))
+            : 0
+        return min(1, max(drawer, pressed ? 0.56 : 0))
+    }
+
+    var body: some View {
+        let reveal = progress
+        ZStack {
+            Circle()
+                .fill(
+                    RadialGradient(
+                        colors: [
+                            Color.white.opacity(
+                                (dark ? 0.18 : 0.34) * Double(reveal)
+                            ),
+                            Color.clear
+                        ],
+                        center: UnitPoint(x: 0.28, y: 0.16),
+                        startRadius: 0,
+                        endRadius: 24
+                    )
+                )
+            Circle()
+                .padding(1.4)
+                .stroke(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(
+                                (dark ? 0.30 : 0.62) * Double(reveal)
+                            ),
+                            Color.white.opacity(0),
+                            accent.opacity(0.24 * Double(reveal))
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    style: StrokeStyle(lineWidth: 0.85, lineCap: .round)
+                )
+        }
+        .opacity(Double(min(1, reveal * 1.18)))
+        .compositingGroup()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Keeps the floating composer attached to the native drawer's visible top
+/// edge. Only this modifier observes high-frequency height changes, so the
+/// conversation canvas does not rebuild while the drawer moves.
+private struct ComposerPlusDrawerLiftModifier: ViewModifier {
+    @ObservedObject var motion: PlusDrawerMotionModel
+    let safeBottom: CGFloat
+    let bottomPadding: CGFloat
+
+    private var lift: CGFloat {
+        max(0, motion.height - safeBottom - bottomPadding)
+    }
+
+    func body(content: Content) -> some View {
+        content.offset(y: -lift)
+    }
+}
+
 private struct ChatHeaderButtonStyle: ButtonStyle {
     let ink: Color
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -1635,6 +1711,7 @@ struct ChatDetailView: View {
     @State private var plusDrawerMotion = PlusDrawerMotionModel()
     @State private var plusButtonDragging = false
     @State private var plusControlPressed = false
+    @State private var plusPullThresholdReached = false
     @State private var plusButtonDragGuardUntil = Date.distantPast
 
     @State private var showPickCard = false
@@ -4020,7 +4097,7 @@ struct ChatDetailView: View {
                 .zIndex(60)
             }
 
-            if !atBottomNow && !(isStarWorld && newsMode) {
+            if !atBottomNow && !(isStarWorld && newsMode) && !showPlusDrawer {
                 VStack {
                     Spacer(minLength: 0)
                     HStack {
@@ -4564,6 +4641,13 @@ struct ChatDetailView: View {
                         }
                     }
                 }
+                .modifier(
+                    ComposerPlusDrawerLiftModifier(
+                        motion: plusDrawerMotion,
+                        safeBottom: L.safeBottom,
+                        bottomPadding: ChatComposerMetrics.outerVerticalPadding
+                    )
+                )
                 .background {
                     GeometryReader { proxy in
                         Color.clear.preference(
@@ -8611,6 +8695,13 @@ struct ChatDetailView: View {
             )
             .frame(width: 28, height: 28)
             .rotationEffect(.degrees(showPlusDrawer ? 45 : 0))
+            .scaleEffect(
+                plusControlPressed && !reduceMotion
+                    ? 0.88
+                    : (showPlusDrawer ? 1.025 : 1)
+            )
+            .offset(y: plusControlPressed ? 0.3 : 0)
+            .opacity(plusControlPressed ? 0.78 : 1)
             .animation(
                 reduceMotion
                     ? nil
@@ -8620,6 +8711,18 @@ struct ChatDetailView: View {
                         blendDuration: 0.04
                     ),
                 value: showPlusDrawer
+            )
+            .animation(
+                reduceMotion
+                    ? nil
+                    : (plusControlPressed
+                        ? .easeOut(duration: 0.07)
+                        : .interactiveSpring(
+                            response: 0.32,
+                            dampingFraction: 0.58,
+                            blendDuration: 0.04
+                        )),
+                value: plusControlPressed
             )
             .contentShape(Circle())
     }
@@ -9450,18 +9553,30 @@ struct ChatDetailView: View {
         return min(available, max(246, L.height * 0.30))
     }
 
+    private var plusDrawerCommitThreshold: CGFloat {
+        plusDrawerRestingHeight * 0.38
+    }
+
     private var plusDrawerExpandedHeight: CGFloat {
-        let maximum = max(320, L.height - L.safeTop - 8)
-        return min(maximum, max(plusDrawerRestingHeight, L.height * 0.88))
+        let chrome = L.safeTop
+            + max(44, chatHeaderOverlayHeight)
+            + ChatComposerMetrics.textFieldMinHeight
+            + ChatComposerMetrics.outerVerticalPadding * 2
+            + 8
+        let available = max(plusDrawerRestingHeight, L.height - chrome)
+        let ceiling = max(plusDrawerRestingHeight, L.height * 0.86)
+        return min(available, ceiling)
     }
 
     private func presentComposerPlusDrawer() {
+        plusPullThresholdReached = false
         showPlusDrawer = true
         plusDrawerMotion.prepareToPresent()
     }
 
     private func closeComposerPlusDrawer(runPending: Bool) {
         plusButtonDragging = false
+        plusPullThresholdReached = false
         plusDrawerMotion.requestDismiss {
             showPlusDrawer = false
             if runPending {
@@ -9517,10 +9632,20 @@ struct ChatDetailView: View {
                     height: ChatComposerMetrics.plusControlSide
                 )
                 .background {
-                    ChatEmojiPanelMaterial(
-                        shape: AnyShape(Circle()),
-                        interactive: true
-                    )
+                    ZStack {
+                        ChatEmojiPanelMaterial(
+                            shape: AnyShape(Circle()),
+                            interactive: true
+                        )
+                        ComposerPlusGlassFinish(
+                            motion: plusDrawerMotion,
+                            restingHeight: plusDrawerRestingHeight,
+                            active: showPlusDrawer,
+                            pressed: plusControlPressed,
+                            accent: adaptiveTopAccent,
+                            dark: scheme == .dark
+                        )
+                    }
                 }
                 .clipShape(Circle())
                 .contentShape(Circle())
@@ -9553,7 +9678,8 @@ struct ChatDetailView: View {
         .scaleEffect(
             plusControlPressed && !reduceMotion ? 0.94 : 1
         )
-        .opacity(plusControlPressed ? 0.88 : 1)
+        .brightness(plusControlPressed ? 0.045 : 0)
+        .opacity(plusControlPressed ? 0.90 : 1)
         .animation(
             plusControlPressed
                 ? .easeOut(duration: 0.07)
@@ -9570,6 +9696,7 @@ struct ChatDetailView: View {
     private func beginComposerPlusPull() {
         guard !composerInputLocked, !showPlusDrawer else { return }
         plusButtonDragging = true
+        plusPullThresholdReached = false
         pendingPlusDrawerAction = nil
         panel = .none
         focused = false
@@ -9583,10 +9710,19 @@ struct ChatDetailView: View {
         velocity: CGFloat
     ) {
         guard plusButtonDragging else { return }
-        plusDrawerMotion.setExternalPullHeight(min(
+        let nextHeight = min(
             plusDrawerRestingHeight,
             max(0, pull * 1.15)
-        ))
+        )
+        plusDrawerMotion.setExternalPullHeight(nextHeight)
+        let progress = nextHeight / max(1, plusDrawerCommitThreshold)
+        if progress >= 1, !plusPullThresholdReached {
+            plusPullThresholdReached = true
+            UIImpactFeedbackGenerator(style: .light)
+                .impactOccurred(intensity: 0.72)
+        } else if progress < 0.72, plusPullThresholdReached {
+            plusPullThresholdReached = false
+        }
     }
 
     private func endComposerPlusPull(
@@ -9596,9 +9732,10 @@ struct ChatDetailView: View {
     ) {
         guard plusButtonDragging else { return }
         plusButtonDragGuardUntil = Date().addingTimeInterval(0.42)
+        plusPullThresholdReached = false
         let projected = plusDrawerMotion.height
             + max(0, velocity) * 0.17
-        if !cancelled, projected > plusDrawerRestingHeight * 0.38 {
+        if !cancelled, projected > plusDrawerCommitThreshold {
             plusButtonDragging = false
             plusDrawerMotion.settleExternalPull(
                 to: plusDrawerRestingHeight,

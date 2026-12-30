@@ -52,7 +52,7 @@ struct OfficialNoticeCenterView: View {
     @State private var latest: NoticeInfo?
     @State private var loading = true
 
-    private let articles: [OfficialNoticeArticle] = [
+    private static let articles: [OfficialNoticeArticle] = [
         .init(id: 1, symbol: "number.square.fill", title: "验证码绝不转发",
               summary: "任何人索要验证码，都应当立即停止沟通。",
               body: "验证码是账号、支付和找回密码的钥匙。客服、警察、银行和平台工作人员都不会向你索要验证码。收到意外验证码时，先确认是否有人正在尝试登录；不要截图、不要朗读、不要转发给任何人。",
@@ -135,11 +135,19 @@ struct OfficialNoticeCenterView: View {
               tint: Color(hex: 0x7C6A35))
     ]
 
-    private var activeArticles: [OfficialNoticeArticle] {
+    private static var activeArticles: [OfficialNoticeArticle] {
         let cycle = Int(Date().timeIntervalSince1970 / (3 * 86_400))
         let batch = ((cycle % 2) + 2) % 2
         let start = batch * 10
         return Array(articles[start..<min(start + 10, articles.count)])
+    }
+
+    static var activeNoticeCount: Int {
+        activeArticles.count
+    }
+
+    private var activeArticles: [OfficialNoticeArticle] {
+        Self.activeArticles
     }
 
     var body: some View {

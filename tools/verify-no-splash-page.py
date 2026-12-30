@@ -27,29 +27,25 @@ require(
     "the branded SwiftUI startup surface must cover boot and fade into the app",
 )
 require(
-    "StartupStarMark(" in STARTUP
-    and "StartupStarShape" in STARTUP
-    and "private var startupGlasses" in STARTUP
-    and "private func blinkLoop() async" in STARTUP
-    and "private func glanceLoop() async" in STARTUP
-    and "eyeBlink" in STARTUP
+    'Image("LaunchLogo")' in STARTUP
+    and "StartupLaunchHalo" in STARTUP
+    and "StartupLaunchPulse" in STARTUP
+    and "StartupLaunchGleam" in STARTUP
     and "Color.black" in STARTUP
-    and "aura(" in STARTUP
-    and "StartupOrbitRing(" in STARTUP
-    and "private var orbit" not in STARTUP
-    and "private var rotated = false" in STARTUP
-    and "auraDrift" in STARTUP
-    and "private var sweep = false" in STARTUP
+    and "private static let experienceEnabled = true" in STARTUP
+    and "entered" in STARTUP
+    and "settled" in STARTUP
+    and "sweeping" in STARTUP
+    and "pulsing" in STARTUP
     and "TimelineView" not in STARTUP
     and "repeatForever" not in STARTUP
     and ".blur(" not in STARTUP
     and "AppBackgroundTransitionCoordinator.shared.start()" in STARTUP
     and "onFinished()" in STARTUP
-    and "private static let experienceEnabled = true" in STARTUP
     and "420_000_000" in STARTUP
     and "2_000_000_000" in STARTUP,
-    "the startup surface must render the animated Q star, glasses, blink, "
-    "orbital glass ring, gloss sweep, black canvas and colour aura",
+    "the launch surface must keep the native emblem continuous with one "
+    "restrained X-style lift, annular pulse, monochrome gleam and clean fade",
 )
 require(
     "@MainActor\nfinal class AppBackgroundTransitionCoordinator" in LIFE

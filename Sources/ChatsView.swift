@@ -2654,6 +2654,10 @@ struct ChatsView: View {
         return custom.isEmpty ? Tr("官方公告") : custom
     }
 
+    private var officialRowDisplayName: String {
+        officialRowDisplayName(for: officialRowName)
+    }
+
     private var officialRowSubtitle: String {
         let fallback = Tr("平台公告、安全学堂与反诈提醒")
         let custom = UIConfig.text("officialRowSubtitle", "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -2702,11 +2706,19 @@ struct ChatsView: View {
     }
 
     private var sortedOfficialRowKeys: [String] {
-        let priority = ["digest": 3, "weather": 2, "pay": 1]
+        let priority = [
+            "digest": 4,
+            "official": 3,
+            "weather": 2,
+            "pay": 1
+        ]
         var keys: [String] = []
         if officialAccounts.hasDigestAccounts,
            officialAccounts.builtInVisible(.digest) {
             keys.append("digest")
+        }
+        if officialAccounts.builtInVisible(.announcements) {
+            keys.append("official")
         }
         if officialAccounts.builtInVisible(.weather) {
             keys.append("weather")
@@ -2763,7 +2775,7 @@ struct ChatsView: View {
                     }
 
                     ChatListTextColumn {
-                        Text(officialRowName)
+                        Text(officialRowDisplayName)
                             .font(systemTextFont(
                                 17,
                                 .semibold,
@@ -2806,8 +2818,15 @@ struct ChatsView: View {
                 }
             }
             .buttonStyle(XDesignPressStyle())
-            .accessibilityLabel(officialRowName)
+            .accessibilityLabel(officialRowDisplayName)
             .accessibilityHint(Tr("查看官方公告和反诈课堂"))
+            .contextMenu {
+                Button {
+                    unpinOfficialRow(.announcements)
+                } label: {
+                    Label(Tr("取消置顶"), systemImage: "pin.slash")
+                }
+            }
 
             if app.me?.ops == true {
                 Menu {
@@ -3285,6 +3304,17 @@ struct ChatsView: View {
                         kind: .official,
                         signature: "\(appearance)-digest-\(officialAccounts.digestAccounts.count)-\(officialAccounts.digestUnread)-\(officialAccounts.digestActivityAt ?? "")"
                     ))
+                case "official":
+                    let hasSystemTeam = chatEntries.contains {
+                        $0.chat?.sysTeam == true
+                    }
+                    if !hasSystemTeam {
+                        entries.append(NativeChatEntry(
+                            id: "official",
+                            kind: .official,
+                            signature: "\(appearance)-\(officialRowDisplayName)-\(officialRowSubtitle)-\(officialRowAvatar)-\(officialRowTime("official"))-\(app.me?.ops == true)"
+                        ))
+                    }
                 case "pay":
                     entries.append(NativeChatEntry(
                         id: "pay",
@@ -3459,7 +3489,11 @@ struct ChatsView: View {
         case .pinned:
             pinnedConversationStrip(entry.chats)
         case .official:
-            digestConversationRow
+            if entry.id == "digest" {
+                digestConversationRow
+            } else {
+                officialConversationRow
+            }
         case .pay:
             payOfficialConversationRow
         case .weather:
@@ -3744,6 +3778,9 @@ struct ChatsView: View {
             ?? (rawTitle.isEmpty || rawTitle == "未知用户"
                 ? (peer?.name ?? "会话")
                 : rawTitle)
+        let resolvedTitle = chat.sysTeam == true
+            ? officialRowDisplayName(for: displayTitle)
+            : displayTitle
         let groupHasOnline = isGroup && (
             (chat.onlineMemberIds?.isEmpty == false)
             || (chat.memberIds ?? []).contains { id in
@@ -3861,7 +3898,7 @@ struct ChatsView: View {
             ? UIColor(hex: 0x4D4D50)
             : .secondaryLabel
         return NativeChatRowConfiguration(
-            title: displayTitle,
+            title: resolvedTitle,
             titleColor: titleColor,
             isLight: !isDark,
             showsOfficialMark: false,
@@ -3913,6 +3950,16 @@ struct ChatsView: View {
             onPin: { pinned in togglePin(chat, pinned: pinned) },
             isPinned: chat.pinned == true
         )
+    }
+
+    private func officialRowDisplayName(
+        for base: String
+    ) -> String {
+        guard !base.contains("（"), !base.contains("(") else {
+            return base
+        }
+        let count = OfficialNoticeCenterView.activeNoticeCount
+        return count > 0 ? "\(base)（\(count)条）" : base
     }
 
     private func sessionCopy(zh: String, en: String, ru: String) -> String {

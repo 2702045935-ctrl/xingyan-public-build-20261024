@@ -363,7 +363,7 @@ final class OfficialAccountStore: ObservableObject {
     }
 
     private var builtInPinnedKinds: [OfficialAccountKind] {
-        [.digest, .weather, .pay]
+        [.digest, .announcements, .weather, .pay]
     }
 
     var builtInPinnedVisible: Bool {

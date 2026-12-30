@@ -84,6 +84,9 @@ require(
     and "OfficialAccountState.chat(chat)" in CHATS
     and "officialAccounts.shouldShowInConversation(c)" in CHATS
     and "private var digestConversationRow: some View" in CHATS
+    and "OfficialNoticeCenterView.activeNoticeCount" in CHATS
+    and "officialRowDisplayName(for: displayTitle)" in CHATS
+    and r'"\(base)（\(count)条）"' in CHATS
     and "officialAccounts.activateAccountScope(" in CHATS
     and "officialAccounts.refreshIfNeeded(force: true)" in CHATS
     and "openOfficial(.announcements(" in CHATS

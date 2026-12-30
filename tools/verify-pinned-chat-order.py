@@ -145,11 +145,17 @@ require(
     "changes may rebuild it, matching WeChat-level stability",
 )
 require(
-    'let priority = ["digest": 3, "weather": 2, "pay": 1]' in CHATS
-    and 'keys.append("official")' not in CHATS
+    'let priority = [' in CHATS
+    and '"digest": 4,' in CHATS
+    and '"official": 3,' in CHATS
+    and 'keys.append("official")' in CHATS
     and "officialAccounts.builtInVisible(.digest)" in CHATS
+    and "officialAccounts.builtInVisible(.announcements)" in CHATS
     and "officialAccounts.builtInVisible(.weather)" in CHATS
     and "officialAccounts.builtInVisible(.pay)" in CHATS
+    and 'case "official":' in CHATS
+    and "officialConversationRow" in CHATS
+    and 'id: "official"' in CHATS
     and 'case "weather":' in CHATS
     and "weatherConversationRow" in CHATS
     and 'id: "weather"' in CHATS
@@ -162,6 +168,10 @@ require(
     "services group, and the pinned section must remain user-disableable",
 )
 official_row_menus = [
+    CHATS[
+        CHATS.index("private var officialConversationRow"):
+        CHATS.index("private var digestConversationRow")
+    ],
     CHATS[
         CHATS.index("private var digestConversationRow"):
         CHATS.index("private var weatherRowName")
@@ -181,9 +191,10 @@ require(
     and all(".contextMenu {" in block for block in official_row_menus)
     and all('Label(Tr("取消置顶"), systemImage: "pin.slash")' in block
             for block in official_row_menus)
-    and "unpinOfficialRow(.digest)" in official_row_menus[0]
-    and "unpinOfficialRow(.pay)" in official_row_menus[1]
-    and "unpinOfficialRow(.weather)" in official_row_menus[2],
+    and "unpinOfficialRow(.announcements)" in official_row_menus[0]
+    and "unpinOfficialRow(.digest)" in official_row_menus[1]
+    and "unpinOfficialRow(.pay)" in official_row_menus[2]
+    and "unpinOfficialRow(.weather)" in official_row_menus[3],
     "each official pinned row must support its own long-press unpin action "
     "and persist the removal through OfficialAccountStore",
 )
