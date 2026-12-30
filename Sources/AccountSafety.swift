@@ -14,7 +14,11 @@ struct AccountSafetyCenterView: View {
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 0) {
                     Text(Tr("冻结可以由本人解冻；违规封禁只能由管理员审核解封，请通过客服提交申诉。"))
-                        .font(pf(13))
+                        .font(systemTextFont(
+                            15,
+                            .regular,
+                            relativeTo: .subheadline
+                        ))
                         .foregroundColor(C.subLabel)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -51,9 +55,13 @@ struct AccountSafetyCenterView: View {
 
     private func safetyRow(_ title: String, _ right: String, danger: Bool) -> some View {
         HStack(spacing: 8) {
-            Text(title).font(pf(16)).foregroundColor(danger ? C.red : C.label)
+            Text(title)
+                .font(systemTextFont(17, .regular, relativeTo: .body))
+                .foregroundColor(danger ? C.red : C.label)
             Spacer(minLength: 0)
-            Text(right).font(pf(13)).foregroundColor(C.subLabel)
+            Text(right)
+                .font(systemTextFont(15, .regular, relativeTo: .subheadline))
+                .foregroundColor(C.subLabel)
             Chevron(size: 9, line: 1.6)
         }
         .padding(.horizontal, 16).frame(height: 54)
@@ -76,19 +84,35 @@ struct FreezeAccountSheet: View {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(Tr("冻结后：所有设备立刻下线、别人搜不到你、也登不进来；聊天记录、好友、朋友圈都保留。需要时可以随时在这台设备上自助解冻。"))
-                        .font(pf(14))
+                        .font(systemTextFont(
+                            15,
+                            .regular,
+                            relativeTo: .subheadline
+                        ))
                         .foregroundColor(C.label)
                         .fixedSize(horizontal: false, vertical: true)
                     TextField(Tr("登录密码（没设过就留空）"), text: $password)
-                        .font(pf(15))
+                        .font(systemTextFont(17, .regular, relativeTo: .body))
                         .padding(.horizontal, 14).frame(height: 50)
                         .background(RoundedRectangle(cornerRadius: 10).fill(C.fieldBg))
                     Toggle(isOn: $confirm) {
-                        Text(Tr("我已了解，确定要冻结我的账号")).font(pf(14.5)).foregroundColor(C.label)
+                        Text(Tr("我已了解，确定要冻结我的账号"))
+                            .font(systemTextFont(
+                                15,
+                                .regular,
+                                relativeTo: .subheadline
+                            ))
+                            .foregroundColor(C.label)
                     }
                     .tint(C.red)
                     if !error.isEmpty {
-                        Text(error).font(pf(13)).foregroundColor(C.red)
+                        Text(error)
+                            .font(systemTextFont(
+                                13,
+                                .regular,
+                                relativeTo: .footnote
+                            ))
+                            .foregroundColor(C.red)
                     }
                     Spacer().frame(height: 6)
                 }
@@ -97,7 +121,8 @@ struct FreezeAccountSheet: View {
             }
             Button { Task { await doFreeze() } } label: {
                 Text(busy ? Tr("正在冻结…") : Tr("冻结账号"))
-                    .font(pf(16, .medium)).foregroundColor(.white)
+                    .font(systemTextFont(17, .semibold, relativeTo: .headline))
+                    .foregroundColor(.white)
                     .frame(maxWidth: .infinity).frame(height: 46)
                     .background(RoundedRectangle(cornerRadius: 23)
                         .fill(confirm ? C.red : C.subLabel))
@@ -141,22 +166,38 @@ struct UnfreezeSheet: View {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(Tr("输入被冻结的账号和登录密码就能解开（做过实名的再填一下身份证号更稳妥）。解开后自动登录。"))
-                        .font(pf(14))
+                        .font(systemTextFont(
+                            15,
+                            .regular,
+                            relativeTo: .subheadline
+                        ))
                         .foregroundColor(C.label)
                         .fixedSize(horizontal: false, vertical: true)
                     TextField(Tr("账号（星言号或手机号）"), text: $username)
-                        .font(pf(15)).textInputAutocapitalization(.never).autocorrectionDisabled()
+                        .font(systemTextFont(17, .regular, relativeTo: .body))
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
                         .padding(.horizontal, 14).frame(height: 50)
                         .background(RoundedRectangle(cornerRadius: 10).fill(C.fieldBg))
                     SecureField(Tr("登录密码"), text: $password)
-                        .font(pf(15))
+                        .font(systemTextFont(17, .regular, relativeTo: .body))
                         .padding(.horizontal, 14).frame(height: 50)
                         .background(RoundedRectangle(cornerRadius: 10).fill(C.fieldBg))
                     TextField(Tr("实名身份证号（可选）"), text: $idCard)
-                        .font(pf(15)).textInputAutocapitalization(.characters).autocorrectionDisabled()
+                        .font(systemTextFont(17, .regular, relativeTo: .body))
+                        .textInputAutocapitalization(.characters)
+                        .autocorrectionDisabled()
                         .padding(.horizontal, 14).frame(height: 50)
                         .background(RoundedRectangle(cornerRadius: 10).fill(C.fieldBg))
-                    if !error.isEmpty { Text(error).font(pf(13)).foregroundColor(C.red) }
+                    if !error.isEmpty {
+                        Text(error)
+                            .font(systemTextFont(
+                                13,
+                                .regular,
+                                relativeTo: .footnote
+                            ))
+                            .foregroundColor(C.red)
+                    }
                     Spacer().frame(height: 6)
                 }
                 .padding(.horizontal, 18)
@@ -164,7 +205,8 @@ struct UnfreezeSheet: View {
             }
             Button { Task { await submit() } } label: {
                 Text(busy ? Tr("正在解冻…") : Tr("解冻并登录"))
-                    .font(pf(16, .medium)).foregroundColor(.white)
+                    .font(systemTextFont(17, .semibold, relativeTo: .headline))
+                    .foregroundColor(.white)
                     .frame(maxWidth: .infinity).frame(height: 46)
                     .background(RoundedRectangle(cornerRadius: 23).fill(C.green))
                     .padding(.horizontal, 16)
@@ -212,9 +254,16 @@ struct AccountOpsSection: View {
     var body: some View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(Tr("账号状态（冻结 / 解冻 / 封禁 / 解封）")).font(pf(16)).foregroundColor(C.label)
+                Text(Tr("账号状态（冻结 / 解冻 / 封禁 / 解封）"))
+                    .font(systemTextFont(17, .regular, relativeTo: .body))
+                    .foregroundColor(C.label)
                 Text(Tr("输入星言号或手机号，先查状态再操作；冻结可本人解冻，封禁必须由管理员审核解封"))
-                    .font(pf(12)).foregroundColor(C.subLabel)
+                    .font(systemTextFont(
+                        13,
+                        .regular,
+                        relativeTo: .footnote
+                    ))
+                    .foregroundColor(C.subLabel)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -222,11 +271,15 @@ struct AccountOpsSection: View {
 
             HStack(spacing: 8) {
                 TextField(Tr("星言号 / 手机号"), text: $name)
-                    .font(pf(15)).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .font(systemTextFont(17, .regular, relativeTo: .body))
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
                     .padding(.horizontal, 12).frame(height: 44)
                     .background(RoundedRectangle(cornerRadius: 10).fill(C.fieldBg))
                 Button { Task { await look() } } label: {
-                    Text(Tr("查状态")).font(pf(15)).foregroundColor(.white)
+                    Text(Tr("查状态"))
+                        .font(systemTextFont(17, .semibold, relativeTo: .headline))
+                        .foregroundColor(.white)
                         .padding(.horizontal, 14).frame(height: 44)
                         .background(RoundedRectangle(cornerRadius: 10).fill(C.green))
                 }
@@ -236,7 +289,11 @@ struct AccountOpsSection: View {
             .padding(.horizontal, 16)
 
             TextField(Tr("原因（封禁/冻结会写在提示里）"), text: $reason)
-                .font(pf(14))
+                .font(systemTextFont(
+                    15,
+                    .regular,
+                    relativeTo: .subheadline
+                ))
                 .padding(.horizontal, 12).frame(height: 44)
                 .background(RoundedRectangle(cornerRadius: 10).fill(C.fieldBg))
                 .padding(.horizontal, 16).padding(.top, 8)
@@ -252,12 +309,22 @@ struct AccountOpsSection: View {
             if banType != "permanent" {
                 Stepper(Tr("处罚天数：") + "\(durationDays)",
                         value: $durationDays, in: 1...365)
-                    .font(pf(14))
+                    .font(systemTextFont(
+                        15,
+                        .regular,
+                        relativeTo: .subheadline
+                    ))
                     .padding(.horizontal, 16).padding(.top, 4)
             }
 
             if !stateText.isEmpty {
-                Text(stateText).font(pf(13)).foregroundColor(C.subLabel)
+                Text(stateText)
+                    .font(systemTextFont(
+                        13,
+                        .regular,
+                        relativeTo: .footnote
+                    ))
+                    .foregroundColor(C.subLabel)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16).padding(.top, 10)
             }
@@ -276,7 +343,13 @@ struct AccountOpsSection: View {
 
     private func actBtn(_ t: String, _ action: String, _ color: Color) -> some View {
         Button { Task { await act(action) } } label: {
-            Text(t).font(pf(14, .medium)).foregroundColor(.white)
+            Text(t)
+                .font(systemTextFont(
+                    15,
+                    .medium,
+                    relativeTo: .subheadline
+                ))
+                .foregroundColor(.white)
                 .frame(maxWidth: .infinity).frame(height: 38)
                 .background(RoundedRectangle(cornerRadius: 10).fill(color))
         }

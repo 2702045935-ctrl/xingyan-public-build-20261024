@@ -283,12 +283,20 @@ struct AccountSecurityView: View {
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(Tr("账号保护"))
-                        .font(pf(18, .semibold))
+                        .font(systemTextFont(
+                            20,
+                            .semibold,
+                            relativeTo: .title3
+                        ))
                         .foregroundColor(C.label)
                     Text(enabledProtectionCount == 4
                          ? Tr("所有保护项均已开启")
                          : Tr("已开启") + " \(enabledProtectionCount)/4 " + Tr("项保护"))
-                        .font(pf(12.5))
+                        .font(systemTextFont(
+                            15,
+                            .regular,
+                            relativeTo: .subheadline
+                        ))
                         .foregroundColor(C.subLabel)
                 }
 
@@ -320,7 +328,11 @@ struct AccountSecurityView: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
-                .font(pf(13, .semibold))
+                .font(systemTextFont(
+                    13,
+                    .semibold,
+                    relativeTo: .footnote
+                ))
                 .foregroundColor(C.subLabel)
                 .padding(.horizontal, 4)
 
@@ -336,7 +348,11 @@ struct AccountSecurityView: View {
 
             if !footer.isEmpty {
                 Text(footer)
-                    .font(pf(11.5))
+                    .font(systemTextFont(
+                        13,
+                        .regular,
+                        relativeTo: .footnote
+                    ))
                     .foregroundColor(C.subLabel)
                     .padding(.horizontal, 4)
                     .fixedSize(horizontal: false, vertical: true)
@@ -388,12 +404,20 @@ struct AccountSecurityView: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(pf(15.5))
+                    .font(systemTextFont(
+                        17,
+                        .regular,
+                        relativeTo: .body
+                    ))
                     .foregroundColor(titleColor)
                     .lineLimit(1)
                 if !detail.isEmpty {
                     Text(detail)
-                        .font(pf(11.5))
+                        .font(systemTextFont(
+                            15,
+                            .regular,
+                            relativeTo: .subheadline
+                        ))
                         .foregroundColor(C.subLabel)
                         .lineLimit(1)
                 }
@@ -403,12 +427,15 @@ struct AccountSecurityView: View {
 
             if !value.isEmpty {
                 Text(value)
-                    .font(title == Tr("账号")
-                          ? pfStyled(size: 13.5, weight: .medium, design: .monospaced)
-                          : pf(13.5))
+                    .font(systemTextFont(
+                        15,
+                        title == Tr("账号") ? .medium : .regular,
+                        relativeTo: .subheadline
+                    ))
                     .tracking(title == Tr("账号") ? 0.42 : 0)
                     .foregroundColor(C.subLabel)
                     .lineLimit(1)
+                    .monospacedDigit()
             }
 
             if showsChevron {
@@ -418,7 +445,7 @@ struct AccountSecurityView: View {
             }
         }
         .padding(.horizontal, 15)
-        .frame(minHeight: 62)
+        .frame(minHeight: 60)
         .contentShape(Rectangle())
     }
 }
