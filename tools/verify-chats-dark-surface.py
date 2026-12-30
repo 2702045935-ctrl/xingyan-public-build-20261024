@@ -26,9 +26,8 @@ require(
     and "NativeTopBlurMask(\n"
         "                                    active: chatTopScrolled > 0\n"
         "                                )" in CHATS
-    and "NativeScrollEdgeElementBridge(" in CHATS
-    and "NativeChatListScrollRegistry.shared.chats" in CHATS
-    and "showsNativeTopEdgeEffect: true" in CHATS
+    and "NativeScrollEdgeElementBridge(" not in CHATS
+    and "showsNativeTopEdgeEffect" not in CHATS
     and "chatsHeaderBackdrop\n\n                NativeChatList(" in CHATS
     and "NativeChatList(\n                    items: entries" in CHATS
     and "Color(uiColor: .secondarySystemBackground)" in CHATS
@@ -64,11 +63,12 @@ require(
     "native row cells must apply the divider visibility configuration",
 )
 require(
-    "table.topEdgeEffect.style = .soft" in NATIVE_LIST
-    and "table.topEdgeEffect.isHidden = false" in NATIVE_LIST
+    "table.topEdgeEffect.style = .hard" in NATIVE_LIST
+    and "table.topEdgeEffect.isHidden = true" in NATIVE_LIST
+    and "table.topEdgeEffect.style = .soft" not in NATIVE_LIST
     and "scrollView.topEdgeEffect.isHidden = hidden" not in NATIVE_LIST
     and "dark: chatsIsDark" in CHATS,
-    "the conversation list must keep the native soft top scroll edge visible",
+    "the conversation list must keep rows straight by hiding the deforming top edge",
 )
 require(
     "previewLabel.attributedText = nil" in ROW

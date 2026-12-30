@@ -4064,8 +4064,7 @@ struct ChatsView: View {
                     onRefresh: {
                         Task { await refreshChats() }
                     },
-                    allowInsertionDuringScroll: false,
-                    showsNativeTopEdgeEffect: true
+                    allowInsertionDuringScroll: false
                 ) { entry in
                     nativeChatEntry(entry)
                 }
@@ -4126,14 +4125,6 @@ struct ChatsView: View {
                                         maxHeight: .infinity
                                     )
                                     .allowsHitTesting(false)
-                                if #available(iOS 26.0, *) {
-                                    NativeScrollEdgeElementBridge(
-                                        scrollView: {
-                                            NativeChatListScrollRegistry.shared.chats
-                                        }
-                                    )
-                                    .allowsHitTesting(false)
-                                }
                             }
                             .ignoresSafeArea(edges: .top)
                         }

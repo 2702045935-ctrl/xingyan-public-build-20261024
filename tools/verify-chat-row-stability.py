@@ -22,18 +22,19 @@ require(
     "conversation rows must use deterministic fixed heights instead of self-sizing",
 )
 require(
-    "table.topEdgeEffect.style = .soft" in LIST
-    and "table.topEdgeEffect.isHidden = false" in LIST
-    and "controller.tableView.topEdgeEffect.style = .soft" not in LIST
+    "table.topEdgeEffect.style = .hard" in LIST
+    and "table.topEdgeEffect.isHidden = true" in LIST
+    and "table.topEdgeEffect.style = .soft" not in LIST
     and "configureScrollEdgeEffects(for: table)" in LIST
     and "configureScrollEdgeEffects(for: controller.tableView)" in LIST
     and "table.bottomEdgeEffect.style = .hard" in LIST,
-    "the conversation list must use the native soft top scroll edge",
+    "the conversation list must disable the deforming top scroll edge",
 )
 require(
     "let hidden = y <= 8" not in LIST
-    and "scrollView.topEdgeEffect.isHidden = hidden" not in LIST,
-    "the native soft scroll edge must stay mounted instead of toggling with offset",
+    and "scrollView.topEdgeEffect.isHidden = hidden" not in LIST
+    and "showsNativeTopEdgeEffect" not in LIST,
+    "the conversation list must not re-enable a deforming scroll edge by offset",
 )
 require(
     "func tableView(_ tableView: UITableView,\n"

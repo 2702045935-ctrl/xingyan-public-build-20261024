@@ -133,12 +133,12 @@ require(
 )
 require(
     "NativeTopGlassMask" not in CHATS
-    and "NativeScrollEdgeElementBridge(" in CHATS
-    and "NativeChatListScrollRegistry.shared.chats" in CHATS
-    and "showsNativeTopEdgeEffect: true" in CHATS
+    and "NativeScrollEdgeElementBridge(" not in CHATS
+    and "showsNativeTopEdgeEffect" not in CHATS
+    and "NativeTopBlurMask(" in CHATS
     and "NativeChatsTopEdgeChrome" not in NAV_GLASS
     and "value: scrolled > 0" not in NAV_GLASS,
-    "the chats top chrome must use the always-mounted native scroll edge",
+    "the chats top chrome must use a non-deforming native blur mask",
 )
 
 require(

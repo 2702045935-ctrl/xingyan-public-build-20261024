@@ -57,9 +57,9 @@ require(
 )
 require(
     "chatsIsDark ? Color(hex: 0x191A1D) : chatsTopFill" in CHATS
-    and "NativeScrollEdgeElementBridge(" in CHATS
-    and "showsNativeTopEdgeEffect: true" in CHATS,
-    "dark conversation chrome must use the iOS 27 #191A1D surface",
+    and "NativeScrollEdgeElementBridge(" not in CHATS
+    and "showsNativeTopEdgeEffect" not in CHATS,
+    "dark conversation chrome must use #191A1D without a deforming scroll edge",
 )
 require(
     "SolidNativeTabBar(selection:" in MAIN

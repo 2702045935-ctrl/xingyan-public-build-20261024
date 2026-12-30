@@ -368,7 +368,6 @@ where Item.ID: Hashable {
     let allowInsertionDuringScroll: Bool
     var allowsContextMenu = true
     var registersScroll = true
-    var showsNativeTopEdgeEffect = false
     @ViewBuilder let row: (Item) -> Row
 
     func makeCoordinator() -> Coordinator {
@@ -499,13 +498,8 @@ where Item.ID: Hashable {
 
     private func configureScrollEdgeEffects(for table: UITableView) {
         guard #available(iOS 26.0, *) else { return }
-        if showsNativeTopEdgeEffect {
-            table.topEdgeEffect.style = .soft
-            table.topEdgeEffect.isHidden = false
-        } else {
-            table.topEdgeEffect.style = .hard
-            table.topEdgeEffect.isHidden = true
-        }
+        table.topEdgeEffect.style = .hard
+        table.topEdgeEffect.isHidden = true
         table.bottomEdgeEffect.style = .hard
         table.bottomEdgeEffect.isHidden = true
     }
