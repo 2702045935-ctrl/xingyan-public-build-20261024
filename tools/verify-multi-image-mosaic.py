@@ -79,8 +79,9 @@ require(
     "private func openAlbum(_ paths: [String], startIndex: Int)" in CHAT
     and "openAlbum(paths, startIndex: 0)" in CHAT
     and "viewer = PhotoPager.Item(" in CHAT
-    and "startsWithChromeVisible: item.paths.count > 1" in CHAT
-    and "autoHideChrome: item.paths.count <= 1" in CHAT
+    and "IOS27PhotoPager(" in CHAT
+    and "startsWithChromeVisible: true" in CHAT
+    and "autoHideChrome: true" in CHAT
     and "let paths = (object[\"paths\"] as? [String]) ?? []" in CHAT
     and "media.kind == \"image\" || media.kind == \"images\"" in CHAT,
     "tapping a multi-image message must open that message's real photos in "

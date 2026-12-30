@@ -6,6 +6,9 @@ ROOT = Path(__file__).resolve().parents[1]
 NAV = (ROOT / "Sources" / "NavGlass.swift").read_text(encoding="utf-8")
 CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
 VIDEO = (ROOT / "Sources" / "ChatMediaBubbles.swift").read_text(encoding="utf-8")
+VIEWER = (ROOT / "Sources" / "IOS27MediaViewer.swift").read_text(
+    encoding="utf-8"
+)
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 PIP = (
     ROOT / "Modules" / "VideoFeature" / "PiPPlayer.swift"
@@ -68,16 +71,34 @@ require(
     and "private var videoPlaybackBar" in VIDEO
     and "private var videoActionBar" in VIDEO
     and "private var scrubBar" in VIDEO
-    and "NativeMediaGlassSurface(" in VIDEO
-    and "AnyShape(Capsule(style: .continuous))" in VIDEO
-    and "interactive: true" in VIDEO
+    and "private var videoDismissGesture" in VIDEO
+    and ".scaleEffect(dismissScale)" in VIDEO
+    and "clear: true" in VIDEO
     and "ApplePhotoGlassPressStyle()" in VIDEO
-    and "NativeMediaGlassSurface()" in VIDEO
-    and "NativeMediaGlassCircleBackground()" in VIDEO
+    and "autoHideControls()" in VIDEO
     and "GlassBackground(" not in VIDEO,
-    "photo and video viewer controls must float with native glass: top "
-    "circular controls, a compact playback/scrubber capsule and an icon-only "
-    "bottom action capsule with restrained press feedback",
+    "iOS 27 video viewer controls must float in clear native Liquid Glass, "
+    "support interactive swipe-down dismiss, keep a compact playback/scrubber "
+    "capsule and auto-hide only while playing",
+)
+require(
+    "struct IOS27PhotoPager: View" in VIEWER
+    and "private var dismissGesture: some Gesture" in VIEWER
+    and "private var topBar: some View" in VIEWER
+    and "private var actionBar: some View" in VIEWER
+    and "struct IOS27ZoomableImage: View" in VIEWER
+    and "SpatialTapGesture(count: 2)" in VIEWER
+    and "MagnificationGesture()" in VIEWER
+    and "TabView(selection: $index)" in VIEWER
+    and ".tabViewStyle(.page(indexDisplayMode: .never))" in VIEWER
+    and "ForEach(paths.indices, id: \\.self)" in VIEWER
+    and "NativeMediaGlassSurface(" in VIEWER
+    and "private func scheduleChromeHide()" in VIEWER
+    and "private func clamped(" in VIEWER
+    and ".persistentSystemOverlays(.hidden)" in VIEWER,
+    "iOS 27 Photos viewer must use an edge-to-edge native pager, "
+    "pinch/double-tap zoom, swipe-down dismissal, auto-hiding Liquid Glass "
+    "chrome and aspect-fit high-resolution imagery",
 )
 require(
     "private var messagesChatHeader: some View" in CHAT

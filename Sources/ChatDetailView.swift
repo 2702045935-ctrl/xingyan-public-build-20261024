@@ -4742,12 +4742,12 @@ struct ChatDetailView: View {
         }
         .fullScreenCover(item: $viewer) { item in
 
-            PhotoPager(
+            IOS27PhotoPager(
                 paths: item.paths,
                 startIndex: item.index,
                 showActions: true,
-                startsWithChromeVisible: item.paths.count > 1,
-                autoHideChrome: item.paths.count <= 1
+                startsWithChromeVisible: true,
+                autoHideChrome: true
             ) {
                 viewer = nil
             }

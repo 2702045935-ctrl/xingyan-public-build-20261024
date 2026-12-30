@@ -400,6 +400,8 @@ struct VideoPlayerSheet: View {
     @State private var speed: Double = 1
 
     @State private var lastHaptic = 0.0
+    @State private var dismissOffset: CGFloat = 0
+    @State private var dismissScale: CGFloat = 1
 
     var body: some View {
         GeometryReader { geo in
@@ -410,7 +412,26 @@ struct VideoPlayerSheet: View {
                 if let p = player {
                     PiPHostView(player: p, box: pip)
                         .ignoresSafeArea()
+                        .scaleEffect(dismissScale)
+                        .offset(y: dismissOffset)
+                        .clipShape(
+                            RoundedRectangle(
+                                cornerRadius: min(
+                                    30,
+                                    max(0, dismissOffset / 8)
+                                ),
+                                style: .continuous
+                            )
+                        )
+                        .shadow(
+                            color: .black.opacity(
+                                dismissOffset > 2 ? 0.48 : 0
+                            ),
+                            radius: 28,
+                            y: 12
+                        )
                         .onTapGesture { toggleControls() }
+                        .simultaneousGesture(videoDismissGesture)
                 }
 
                 if pip.active {
@@ -442,9 +463,9 @@ struct VideoPlayerSheet: View {
                         .padding(30)
                 }
 
-                if controls && !pip.active {
+                if controls && !playing && !pip.active {
                     Button(action: togglePlayback) {
-                        Image(systemName: playing ? "pause.fill" : "play.fill")
+                        Image(systemName: "play.fill")
                             .font(.system(size: 26, weight: .semibold))
                             .foregroundColor(.white)
                             .frame(width: 64, height: 64)
@@ -453,7 +474,7 @@ struct VideoPlayerSheet: View {
                     }
                     .buttonStyle(ApplePhotoGlassPressStyle())
                     .transition(.scale(scale: 0.86).combined(with: .opacity))
-                    .accessibilityLabel(Text(playing ? Tr("暂停") : Tr("播放")))
+                    .accessibilityLabel(Text(Tr("播放")))
                 }
 
                 VStack(spacing: 0) {
@@ -508,6 +529,45 @@ struct VideoPlayerSheet: View {
         return [url.absoluteString]
     }
 
+    private var videoDismissGesture: some Gesture {
+        DragGesture(minimumDistance: 18)
+            .onChanged { value in
+                let dy = value.translation.height
+                guard dy > 0,
+                      abs(dy) > abs(value.translation.width) * 1.08 else {
+                    return
+                }
+                if controls {
+                    withAnimation(.easeOut(duration: 0.12)) {
+                        controls = false
+                    }
+                }
+                dismissOffset = dy
+                dismissScale = max(0.84, 1 - dy / 1_500)
+            }
+            .onEnded { value in
+                let dy = value.translation.height
+                let projected = dy
+                    + value.predictedEndTranslation.height * 0.18
+                if dy > 110 || projected > 230 {
+                    dismissOffset = 480
+                    dismiss()
+                } else {
+                    withAnimation(
+                        .spring(
+                            response: 0.34,
+                            dampingFraction: 0.84,
+                            blendDuration: 0.04
+                        )
+                    ) {
+                        dismissOffset = 0
+                        dismissScale = 1
+                    }
+                    autoHideControls()
+                }
+            }
+    }
+
     private var videoTopBar: some View {
         HStack(spacing: 8) {
             Button {
@@ -518,7 +578,15 @@ struct VideoPlayerSheet: View {
                     .foregroundColor(.white)
                     .frame(width: 40, height: 40)
                     .contentShape(Circle())
-                    .background { NativeMediaGlassCircleBackground() }
+                    .background {
+                        NativeMediaGlassSurface(
+                            shape: AnyShape(Circle()),
+                            interactive: true,
+                            showsEdge: true,
+                            clear: true,
+                            tint: nil
+                        )
+                    }
                     .frame(width: 44, height: 44)
             }
             .buttonStyle(ApplePhotoGlassPressStyle())
@@ -534,7 +602,15 @@ struct VideoPlayerSheet: View {
                     .foregroundColor(.white)
                     .frame(width: 40, height: 40)
                     .contentShape(Circle())
-                    .background { NativeMediaGlassCircleBackground() }
+                    .background {
+                        NativeMediaGlassSurface(
+                            shape: AnyShape(Circle()),
+                            interactive: true,
+                            showsEdge: true,
+                            clear: true,
+                            tint: nil
+                        )
+                    }
                     .frame(width: 44, height: 44)
             }
             .buttonStyle(ApplePhotoGlassPressStyle())
@@ -547,18 +623,22 @@ struct VideoPlayerSheet: View {
         .padding(.trailing, max(0, L.safeRight))
         .padding(.top, max(6, L.safeTop + 2))
         .padding(.bottom, 12)
-        .background {
-            LinearGradient(
-                colors: [Color.black.opacity(0.46), Color.black.opacity(0.10), .clear],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea(edges: .top)
-        }
     }
 
     private var videoPlaybackBar: some View {
         HStack(spacing: 8) {
+            Button {
+                togglePlayback()
+            } label: {
+                Image(systemName: playing ? "pause.fill" : "play.fill")
+                    .font(.system(size: 13.5, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 28, height: 28)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(ApplePhotoGlassPressStyle())
+            .accessibilityLabel(Text(playing ? Tr("暂停") : Tr("播放")))
+
             Text(Self.fmt(now))
                 .font(pfStyled(size: 12, weight: .medium))
                 .foregroundColor(.white.opacity(0.88))
@@ -605,7 +685,10 @@ struct VideoPlayerSheet: View {
         .background {
             NativeMediaGlassSurface(
                 shape: AnyShape(Capsule(style: .continuous)),
-                interactive: true
+                interactive: true,
+                showsEdge: true,
+                clear: true,
+                tint: nil
             )
         }
         .padding(.horizontal, 14)
@@ -624,18 +707,16 @@ struct VideoPlayerSheet: View {
         .padding(.horizontal, 6)
         .frame(height: 54)
         .background {
-            NativeMediaGlassSurface()
+            NativeMediaGlassSurface(
+                shape: AnyShape(Capsule(style: .continuous)),
+                interactive: true,
+                showsEdge: true,
+                clear: true,
+                tint: nil
+            )
         }
         .frame(maxWidth: 236)
         .padding(.horizontal, 24)
-        .background(alignment: .bottom) {
-            LinearGradient(
-                colors: [.clear, Color.black.opacity(0.28)],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea(edges: .bottom)
-        }
     }
 
     /// 横屏时操作收进右侧悬浮坞，把底部留给画面和进度条。
@@ -661,7 +742,10 @@ struct VideoPlayerSheet: View {
                         style: .continuous
                     )
                 ),
-                interactive: true
+                interactive: true,
+                showsEdge: true,
+                clear: true,
+                tint: nil
             )
         }
     }
@@ -692,6 +776,7 @@ struct VideoPlayerSheet: View {
                 DragGesture(minimumDistance: 0)
                     .onChanged { v in
                         if !dragging { dragging = true; lastHaptic = 0 }
+                        hideTask?.cancel()
                         let f = min(1, max(0, Double(v.location.x / w)))
                         now = f * max(total, 0.1)
 
@@ -708,6 +793,7 @@ struct VideoPlayerSheet: View {
                             p.play()
                             p.rate = Float(speed)
                         }
+                        autoHideControls()
                     }
             )
         }
@@ -807,7 +893,7 @@ struct VideoPlayerSheet: View {
 
     private func autoHideControls() {
         hideTask?.cancel()
-        guard controls else { return }
+        guard controls, playing else { return }
         hideTask = Task { @MainActor in
             try? await Task.sleep(nanoseconds: 3_000_000_000)
             if Task.isCancelled { return }

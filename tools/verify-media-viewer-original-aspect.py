@@ -4,6 +4,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
+VIEWER = (ROOT / "Sources" / "IOS27MediaViewer.swift").read_text(
+    encoding="utf-8"
+)
 PIP = (
     ROOT / "Modules" / "VideoFeature" / "PiPPlayer.swift"
 ).read_text(encoding="utf-8")
@@ -72,6 +75,17 @@ require(
     "PiPHostView(player: p, box: pip)\n                        .ignoresSafeArea()" in
     (ROOT / "Sources" / "ChatMediaBubbles.swift").read_text(encoding="utf-8"),
     "the aspect-fit video layer must remain full screen",
+)
+require(
+    "IOS27PhotoPager" in VIEWER
+    and "IOS27ZoomableImage" in VIEWER
+    and "RemoteImage(\n                        path: path,\n                        mode: .fit,\n                        maxSide: 4096\n                    )" in VIEWER
+    and ".scaledToFit()" in VIEWER
+    and "private func fittedSize(" in VIEWER
+    and "scaleEffect(scale)" in VIEWER
+    and "SpatialTapGesture(count: 2)" in VIEWER,
+    "the iOS 27 image viewer must keep native aspect-fit decoding, "
+    "high-resolution loading, pinch zoom and double-tap zoom",
 )
 
 print("media-viewer-original-aspect: passed")
