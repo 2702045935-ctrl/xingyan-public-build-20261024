@@ -85,13 +85,17 @@ require(
 )
 require(
     "private var latestMomentPreviews: [String]" in WORLD
-    and "Array(latestMomentPreviews.prefix(3).enumerated())" in WORLD
-    and "RemoteImage(" in WORLD
-    and ".frame(width: 31, height: 40)" in WORLD
+    and "if item == .moments, !latestMomentPreviews.isEmpty" in WORLD
+    and "momentPreviewCluster(latestMomentPreviews)" in WORLD
+    and "private func momentPreviewCluster(" in WORLD
+    and "private func momentPreviewTile(" in WORLD
+    and ".frame(width: 72, height: 44, alignment: .trailing)" in WORLD
+    and "mode: .fill,\n            maxSide: 240" in WORLD
+    and ".strokeBorder(\n                Color.white.opacity(0.28)" in WORLD
     and "for image in moment.images ?? [] where !image.isEmpty" in WORLD
     and "remotePreview[.moments]" in WORLD,
-    "the world page Life Circle row must restore three real photo previews "
-    "from recent moments with a remote preview fallback",
+    "the world page Life Circle row must restore a restrained three-photo "
+    "triptych preview from recent moments with a remote preview fallback",
 )
 require(
     "UIBackgroundModes" in INFO,

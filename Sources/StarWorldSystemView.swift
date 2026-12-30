@@ -381,6 +381,10 @@ struct StarWorldSystemView: View {
                 }
             }
 
+            if item == .moments, !latestMomentPreviews.isEmpty {
+                momentPreviewCluster(latestMomentPreviews)
+            }
+
             if let badgeText {
                 Text(badgeText)
                     .font(systemTextFont(
@@ -565,91 +569,94 @@ struct StarWorldSystemView: View {
 
     private var momentsRow: some View {
         NavigationLink(value: StarWorldRoute.moments) {
-            HStack(spacing: 12) {
-                StarWorldRouteIcon(
-                    symbol: StarWorldRoute.moments.symbol,
-                    tint: StarWorldRoute.moments.tint,
-                    preview: "",
-                    size: 32,
-                    glyphScale: 0.50
-                )
+            worldListRow(.moments)
+        }
+    }
 
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(Tr("生活圈"))
-                        .font(systemTextFont(
-                            17,
-                            .semibold,
-                            relativeTo: .headline
-                        ))
-                        .foregroundStyle(C.label)
-                    Text(momentSummary)
-                        .font(systemTextFont(
-                            13,
-                            .regular,
-                            relativeTo: .footnote
-                        ))
-                        .foregroundStyle(C.subLabel)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                Spacer(minLength: 8)
-
-                if !latestMomentPreviews.isEmpty {
-                    HStack(spacing: -8) {
-                        ForEach(
-                            Array(latestMomentPreviews.prefix(3).enumerated()),
-                            id: \.offset
-                        ) { _, path in
-                            RemoteImage(
-                                path: path,
-                                mode: .fill,
-                                maxSide: 120
-                            )
-                            .frame(width: 31, height: 40)
-                            .clipShape(
-                                RoundedRectangle(
-                                    cornerRadius: 8,
-                                    style: .continuous
-                                )
-                            )
-                            .overlay {
-                                RoundedRectangle(
-                                    cornerRadius: 8,
-                                    style: .continuous
-                                )
-                                .strokeBorder(
-                                    Color.white.opacity(0.34),
-                                    lineWidth: 0.7
-                                )
-                            }
-                        }
+    private func momentPreviewCluster(
+        _ paths: [String]
+    ) -> some View {
+        let shown = Array(paths.prefix(3))
+        return Group {
+            if shown.count >= 3 {
+                HStack(spacing: 3) {
+                    momentPreviewTile(
+                        shown[0],
+                        width: 42,
+                        height: 44,
+                        radius: 12
+                    )
+                    VStack(spacing: 3) {
+                        momentPreviewTile(
+                            shown[1],
+                            width: 27,
+                            height: 20,
+                            radius: 8
+                        )
+                        momentPreviewTile(
+                            shown[2],
+                            width: 27,
+                            height: 21,
+                            radius: 8
+                        )
                     }
-                    .padding(.trailing, 4)
                 }
-
-                if app.moments.count > 0 {
-                    Text(UnreadBadgeText.value(app.moments.count))
-                        .font(systemTextFont(
-                            10,
-                            .bold,
-                            relativeTo: .caption2
-                        ))
-                        .foregroundStyle(.white)
-                        .monospacedDigit()
-                        .padding(
-                            .horizontal,
-                            app.moments.count > 9 ? 5 : 0
-                        )
-                        .frame(minWidth: 20, minHeight: 20)
-                        .background(
-                            Capsule().fill(ChatNotificationVisual.color)
-                        )
+            } else if shown.count == 2 {
+                HStack(spacing: 3) {
+                    momentPreviewTile(
+                        shown[0],
+                        width: 34,
+                        height: 44,
+                        radius: 11
+                    )
+                    momentPreviewTile(
+                        shown[1],
+                        width: 35,
+                        height: 44,
+                        radius: 11
+                    )
                 }
+            } else if let first = shown.first {
+                momentPreviewTile(
+                    first,
+                    width: 58,
+                    height: 44,
+                    radius: 12
+                )
             }
-            .padding(.vertical, 6)
-            .frame(minHeight: 76)
-            .contentShape(Rectangle())
+        }
+        .frame(width: 72, height: 44, alignment: .trailing)
+        .shadow(
+            color: Color.black.opacity(0.10),
+            radius: 3,
+            x: 0,
+            y: 1.5
+        )
+        .accessibilityHidden(true)
+    }
+
+    private func momentPreviewTile(
+        _ path: String,
+        width: CGFloat,
+        height: CGFloat,
+        radius: CGFloat
+    ) -> some View {
+        let shape = RoundedRectangle(
+            cornerRadius: radius,
+            style: .continuous
+        )
+        return RemoteImage(
+            path: path,
+            mode: .fill,
+            maxSide: 240
+        )
+        .frame(width: width, height: height)
+        .clipShape(shape)
+        .overlay {
+            shape.strokeBorder(
+                Color.white.opacity(0.28),
+                lineWidth: 0.5
+            )
         }
     }
 
