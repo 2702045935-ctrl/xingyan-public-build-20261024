@@ -1,0 +1,274 @@
+import Foundation
+import PhotosUI
+import SwiftUI
+import UIKit
+
+private extension UIColor {
+    convenience init(xaHex: UInt32) {
+        self.init(
+            red: CGFloat((xaHex >> 16) & 0xFF) / 255,
+            green: CGFloat((xaHex >> 8) & 0xFF) / 255,
+            blue: CGFloat(xaHex & 0xFF) / 255,
+            alpha: 1
+        )
+    }
+}
+
+extension Color {
+    init(hex: UInt32) {
+        self.init(UIColor(xaHex: hex))
+    }
+}
+
+enum C {
+    private static func dynamic(
+        _ light: UInt32,
+        _ dark: UInt32
+    ) -> Color {
+        Color(UIColor { traits in
+            UIColor(
+                xaHex: traits.userInterfaceStyle == .dark ? dark : light
+            )
+        })
+    }
+
+    static let pageBg = dynamic(0xF2F2F7, 0x191919)
+    static let cardBg = dynamic(0xFFFFFF, 0x1C1C1E)
+    static let fieldBg = dynamic(0xE9E9EE, 0x2C2C2E)
+    static let label = dynamic(0x17191C, 0xFFFFFF)
+    static let subLabel = dynamic(0x72767D, 0x8E8E93)
+    static let hairline = dynamic(0xE2E2E7, 0x2C2C2E)
+}
+
+private let xaEnglish: [String: String] = [
+    "小星助手": "Xiaoxing Assistant",
+    "本地预览": "Local preview",
+    "返回": "Back",
+    "历史对话": "History",
+    "新对话": "New chat",
+    "最近对话": "Recent chats",
+    "常用能力": "Capabilities",
+    "试试这样问我": "Try asking",
+    "本地对话记录": "Local conversations",
+    "对话设置": "Chat settings",
+    "智能体广场": "Agent gallery",
+    "发送": "Send",
+    "停止生成": "Stop",
+    "添加内容": "Add content",
+    "语音输入": "Voice input",
+    "语音通话": "Voice call",
+    "复制": "Copy",
+    "分享": "Share",
+    "完成": "Done",
+    "清除": "Clear",
+    "智能体": "Agents",
+    "本地界面预览 · 暂未接入智能体":
+        "Local UI preview · Agent not connected"
+]
+
+func Tr(_ zh: String) -> String {
+    let display = zh.replacingOccurrences(of: "朋友圈", with: "生活圈")
+    let raw = UserDefaults.standard.string(forKey: "chris.lang")
+        ?? Locale.preferredLanguages.first?.lowercased()
+        ?? "zh"
+    if raw.lowercased().hasPrefix("en") {
+        return xaEnglish[zh] ?? xaEnglish[display] ?? display
+    }
+    return display
+}
+
+func systemTextFont(
+    _ size: CGFloat,
+    _ weight: Font.Weight = .regular,
+    relativeTo style: UIFont.TextStyle = .body
+) -> Font {
+    let preferred = max(11, size)
+    let scaled = UIFontMetrics(forTextStyle: style).scaledValue(
+        for: preferred
+    )
+    return .system(size: scaled.rounded(), weight: weight)
+}
+
+struct XDesignPressStyle: ButtonStyle {
+    var scale: CGFloat = 0.98
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? scale : 1)
+            .opacity(configuration.isPressed ? 0.78 : 1)
+            .animation(
+                .easeOut(duration: 0.10),
+                value: configuration.isPressed
+            )
+    }
+}
+
+enum SystemHaptics {
+    static func selection() {
+        UISelectionFeedbackGenerator().selectionChanged()
+    }
+
+    static func soft() {
+        UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+    }
+}
+
+enum L {
+    private static var activeWindow: UIWindow? {
+        let scenes = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+        let scene = scenes.first {
+            $0.activationState == .foregroundActive
+        } ?? scenes.first
+        return scene?.windows.first(where: { $0.isKeyWindow })
+            ?? scene?.windows.first
+    }
+
+    static var width: CGFloat {
+        if let width = activeWindow?.bounds.width, width > 0 {
+            return width
+        }
+        return UIScreen.main.bounds.width
+    }
+
+    static var height: CGFloat {
+        if let height = activeWindow?.bounds.height, height > 0 {
+            return height
+        }
+        return UIScreen.main.bounds.height
+    }
+
+    static var safeTop: CGFloat {
+        activeWindow?.safeAreaInsets.top ?? 20
+    }
+
+    static var safeBottom: CGFloat {
+        max(0, activeWindow?.safeAreaInsets.bottom ?? 0)
+    }
+}
+
+struct PhotoPicker: UIViewControllerRepresentable {
+    let onPicked: (UIImage) -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onPicked: onPicked)
+    }
+
+    func makeUIViewController(
+        context: Context
+    ) -> PHPickerViewController {
+        var configuration = PHPickerConfiguration(
+            photoLibrary: .shared()
+        )
+        configuration.filter = .images
+        configuration.selectionLimit = 1
+        let picker = PHPickerViewController(
+            configuration: configuration
+        )
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(
+        _ uiViewController: PHPickerViewController,
+        context: Context
+    ) {}
+
+    final class Coordinator: NSObject, PHPickerViewControllerDelegate {
+        let onPicked: (UIImage) -> Void
+
+        init(onPicked: @escaping (UIImage) -> Void) {
+            self.onPicked = onPicked
+        }
+
+        func picker(
+            _ picker: PHPickerViewController,
+            didFinishPicking results: [PHPickerResult]
+        ) {
+            picker.dismiss(animated: true)
+            guard let provider = results.first?.itemProvider,
+                  provider.canLoadObject(ofClass: UIImage.self) else {
+                return
+            }
+            provider.loadObject(ofClass: UIImage.self) {
+                [weak self] object, _ in
+                guard let image = object as? UIImage else { return }
+                DispatchQueue.main.async {
+                    self?.onPicked(image)
+                }
+            }
+        }
+    }
+}
+
+struct CameraPicker: UIViewControllerRepresentable {
+    let onPicked: (UIImage) -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onPicked: onPicked)
+    }
+
+    func makeUIViewController(
+        context: Context
+    ) -> UIImagePickerController {
+        let picker = UIImagePickerController()
+        picker.sourceType = UIImagePickerController.isSourceTypeAvailable(
+            .camera
+        ) ? .camera : .photoLibrary
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(
+        _ uiViewController: UIImagePickerController,
+        context: Context
+    ) {}
+
+    final class Coordinator: NSObject,
+                            UIImagePickerControllerDelegate,
+                            UINavigationControllerDelegate {
+        let onPicked: (UIImage) -> Void
+
+        init(onPicked: @escaping (UIImage) -> Void) {
+            self.onPicked = onPicked
+        }
+
+        func imagePickerController(
+            _ picker: UIImagePickerController,
+            didFinishPickingMediaWithInfo info: [
+                UIImagePickerController.InfoKey: Any
+            ]
+        ) {
+            picker.dismiss(animated: true)
+            if let image = info[.originalImage] as? UIImage {
+                DispatchQueue.main.async { [onPicked] in
+                    onPicked(image)
+                }
+            }
+        }
+
+        func imagePickerControllerDidCancel(
+            _ picker: UIImagePickerController
+        ) {
+            picker.dismiss(animated: true)
+        }
+    }
+}
+
+struct ShareSheet: UIViewControllerRepresentable {
+    let items: [Any]
+
+    func makeUIViewController(
+        context: Context
+    ) -> UIActivityViewController {
+        UIActivityViewController(
+            activityItems: items,
+            applicationActivities: nil
+        )
+    }
+
+    func updateUIViewController(
+        _ uiViewController: UIActivityViewController,
+        context: Context
+    ) {}
+}

@@ -11,6 +11,7 @@ private enum MeVisual {
 
     static func colors(for action: String?) -> [Color] {
         switch (action ?? "").lowercased() {
+        case "ai": return violet
         case "service": return blue
         case "pay", "paycode", "bills": return blue
         case "moments": return green
@@ -152,6 +153,7 @@ private struct NotesBookGlyph: View {
 private enum MeLineGlyph {
     static func symbol(action: String?, label: String) -> String {
         switch (action ?? "").lowercased() {
+        case "ai": return "sparkles"
         case "moments": return "camera.fill"
         case "works", "channels": return "play.rectangle.fill"
         case "cards": return "creditcard.fill"
@@ -565,7 +567,7 @@ struct MeView: View {
     private func routeKey(for item: DiscoverItem) -> String {
         let action = item.action ?? "soon"
         switch action {
-        case "cards", "shop", "service", "pay", "favorites", "moments", "works",
+        case "ai", "cards", "shop", "service", "pay", "favorites", "moments", "works",
              "stickers", "settings", "channels", "plugins":
             return action
         default:
@@ -583,7 +585,10 @@ struct MeView: View {
                 TeenModeView().environmentObject(app)
             }
             .navigationDestination(for: String.self) { key in
-                if key == "settings" {
+                if key == "ai" {
+                    XiaoxingAssistantHostView()
+                        .environmentObject(app)
+                } else if key == "settings" {
                     AppleSettingsView()
                 } else if key == "moments" {
 
@@ -984,9 +989,13 @@ struct MeView: View {
     private var effectiveItems: [DiscoverItem] {
         let hasCards = items.contains { $0.action == "cards" }
         let hasPay = items.contains { $0.action == "pay" }
+        let hasAI = items.contains { $0.action == "ai" }
         var out: [DiscoverItem] = []
         var insertedCards = false
         var insertedPay = false
+        if !hasAI {
+            out.append(aiItem(group: 1))
+        }
 
         for item in items {
             if item.action == "stickers" { continue }
@@ -1010,6 +1019,7 @@ struct MeView: View {
             out.append(cardsItem(group: 2))
         }
         let priority: [String: Int] = [
+            "ai": 0,
             "service": 0,
             "pay": 1,
             "favorites": 10,
@@ -1028,7 +1038,7 @@ struct MeView: View {
 
     private func meGroup(for item: DiscoverItem) -> Int {
         switch item.action ?? "" {
-        case "service", "pay": return 1
+        case "ai", "service", "pay": return 1
         case "favorites", "moments", "works", "cards": return 2
         case "settings": return 4
         default: return item.group ?? 5
@@ -1038,6 +1048,19 @@ struct MeView: View {
     private func cardsItem(group: Int?) -> DiscoverItem {
         DiscoverItem(id: "m-cards", label: "卡包", icon: "i.wallet", svg: I.wallet,
                      color: "#59C47E", action: "cards", group: group ?? 2, enabled: true)
+    }
+
+    private func aiItem(group: Int?) -> DiscoverItem {
+        DiscoverItem(
+            id: "m-ai",
+            label: "小星助手",
+            icon: "i.ai",
+            svg: "",
+            color: "#6A5CF5",
+            action: "ai",
+            group: group ?? 1,
+            enabled: true
+        )
     }
 
     private func payItem(group: Int?) -> DiscoverItem {
@@ -1078,6 +1101,7 @@ struct MeView: View {
 
     private func open(_ item: DiscoverItem) {
         switch item.action ?? "soon" {
+        case "ai": path.append("ai")
         case "cards": path.append("cards")
         case "shop": path.append("shop")
         case "service": path.append("service")

@@ -107,6 +107,14 @@ MINI_APP_TEXT = "\n".join(
 MINI_APP_HOST = (ROOT / "Sources" / "MiniAppFeatureHost.swift").read_text(
     encoding="utf-8"
 )
+ASSISTANT_FEATURE = ROOT / "Modules" / "XingyanAssistantFeature"
+ASSISTANT_TEXT = "\n".join(
+    path.read_text(encoding="utf-8")
+    for path in sorted(ASSISTANT_FEATURE.glob("*.swift"))
+)
+ASSISTANT_HOST = (
+    ROOT / "Sources" / "XiaoxingAssistantHostView.swift"
+).read_text(encoding="utf-8")
 require(
     "public protocol MiniAppFeatureHost" in MINI_APP_TEXT
     and "public enum MiniAppFeature" in MINI_APP_TEXT
@@ -123,6 +131,23 @@ require(
     ).read_text(encoding="utf-8"),
     "mini-app catalog, sharing and web runtime must compile behind "
     "MiniAppFeatureHost without AppState dependencies",
+)
+require(
+    (ASSISTANT_FEATURE / "XiaoxingAssistantView.swift").is_file()
+    and (ASSISTANT_FEATURE / "AssistantSupport.swift").is_file()
+    and "public struct XiaoxingAssistantView: View" in ASSISTANT_TEXT
+    and "accountId: String" in ASSISTANT_TEXT
+    and "private let onToast: (String) -> Void" in ASSISTANT_TEXT
+    and "AppState" not in ASSISTANT_TEXT
+    and "API.shared" not in ASSISTANT_TEXT
+    and "@EnvironmentObject" not in ASSISTANT_TEXT
+    and "import XingyanAssistantFeature" in ASSISTANT_HOST
+    and "XiaoxingAssistantView(\n            accountId: app.me?.id ?? \"\"" in ASSISTANT_HOST
+    and "onClose: { dismiss() }" in ASSISTANT_HOST
+    and ".swipeBack { dismiss() }" in ASSISTANT_HOST
+    and ".hidesTabBar()" in ASSISTANT_HOST,
+    "the assistant must compile as an isolated feature module behind a "
+    "narrow account/close/toast host adapter",
 )
 
 require(
@@ -176,6 +201,13 @@ for build in (MAC, WORKFLOW):
         and "Modules/MiniAppFeature/*.swift" in build
         and "-lXingyanMiniAppFeature" in build,
         "the complete mini-app feature must be separately compiled and linked",
+    )
+    require(
+        "module-name XingyanAssistantFeature" in build
+        and "Modules/XingyanAssistantFeature/*.swift" in build
+        and "-lXingyanAssistantFeature" in build,
+        "the complete Xiaoxing Assistant feature must be separately compiled "
+        "and linked",
     )
     require(
         "module-name XingyanStreamingCore" in build
