@@ -975,6 +975,7 @@ public final class MusicPlayer: NSObject, ObservableObject,
     private let playbackClock = MusicPlaybackClock.shared
 
     private var listenedSeconds: Double = 0
+    private var playbackGeneration: UInt64 = 0
 
     public var queue: [MusicTrack] = []
     private var adaptiveRecommendations = false
@@ -1150,6 +1151,8 @@ public final class MusicPlayer: NSObject, ObservableObject,
 
         guard let url = API.shared.assetURL(t.url) else { return }
         current = t
+        playbackGeneration &+= 1
+        let generation = playbackGeneration
         listenedSeconds = 0
         LyricCacheCore.shared.prewarm(id: t.id, raw: t.lyrics ?? "")
         ensureRemote()
@@ -1191,13 +1194,21 @@ public final class MusicPlayer: NSObject, ObservableObject,
             return
         }
 
-        startStream(t, httpsURL: url)
+        startStream(t, httpsURL: url, generation: generation)
     }
 
-    private func startStream(_ t: MusicTrack, httpsURL: URL) {
+    private func startStream(
+        _ t: MusicTrack,
+        httpsURL: URL,
+        generation: UInt64
+    ) {
         guard let p = StreamPlay.player(httpsURL) else {
 
-            startDownloadFallback(t, url: httpsURL)
+            startDownloadFallback(
+                t,
+                url: httpsURL,
+                generation: generation
+            )
             return
         }
         stopTimer()
@@ -1217,11 +1228,16 @@ public final class MusicPlayer: NSObject, ObservableObject,
 
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 6_000_000_000)
-            guard self.stream === p else { return }
+            guard self.playbackGeneration == generation,
+                  self.stream === p else { return }
             let advanced = CMTimeGetSeconds(p.currentTime()) > 0.15
             if !advanced, p.currentItem?.status != .readyToPlay {
                 self.stopStream()
-                self.startDownloadFallback(t, url: httpsURL)
+                self.startDownloadFallback(
+                    t,
+                    url: httpsURL,
+                    generation: generation
+                )
             }
         }
 
@@ -1261,12 +1277,18 @@ public final class MusicPlayer: NSObject, ObservableObject,
         stream = nil
     }
 
-    private func startDownloadFallback(_ t: MusicTrack, url: URL) {
+    private func startDownloadFallback(
+        _ t: MusicTrack,
+        url: URL,
+        generation: UInt64
+    ) {
         loadingId = t.id
         Task {
             do {
                 let data = try await API.shared.assetData(url)
                 await MainActor.run {
+                    guard self.playbackGeneration == generation,
+                          self.current?.id == t.id else { return }
                     self.loadingId = ""
                     self.cache[t.id] = data
                     self.start(data: data, track: t)
@@ -1278,6 +1300,8 @@ public final class MusicPlayer: NSObject, ObservableObject,
                 }
             } catch {
                 await MainActor.run {
+                    guard self.playbackGeneration == generation,
+                          self.current?.id == t.id else { return }
                     self.loadingId = ""
                     self.current = nil
                     self.playing = false
@@ -1318,6 +1342,7 @@ public final class MusicPlayer: NSObject, ObservableObject,
     }
 
     public func stop() {
+        playbackGeneration &+= 1
         recordPlaybackOutcome()
         adaptiveRefreshTask?.cancel()
         adaptiveRefreshTask = nil
@@ -1326,6 +1351,7 @@ public final class MusicPlayer: NSObject, ObservableObject,
         stopStream()
         playing = false
         level = 0
+        loadingId = ""
         current = nil
         updatePlaybackPosition(seconds: 0, progress: 0)
         total = 0
@@ -1334,6 +1360,22 @@ public final class MusicPlayer: NSObject, ObservableObject,
         kernel.stop()
         prefetchTasks.values.forEach { $0.cancel() }
         prefetchTasks.removeAll()
+        syncNowPlaying()
+    }
+
+    public func resetForAccountChange() {
+        stop()
+        queue.removeAll()
+        adaptiveRecommendations = false
+        adaptiveRefreshTask?.cancel()
+        adaptiveRefreshTask = nil
+        playMode = 0
+        loopOne = false
+        sleepStopped = false
+        setSleep(minutes: 0)
+        cache.removeAll()
+        prefetchedTracks.removeAll()
+        kernel.queueChanged()
         syncNowPlaying()
     }
 

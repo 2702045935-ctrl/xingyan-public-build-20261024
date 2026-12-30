@@ -9,6 +9,9 @@ SIDEBAR = (ROOT / "Sources" / "AccountSidebarView.swift").read_text(encoding="ut
 SETTINGS = (ROOT / "Sources" / "AppleSettingsView.swift").read_text(
     encoding="utf-8"
 )
+MUSIC = (
+    ROOT / "Modules" / "MusicFeature" / "MusicShare.swift"
+).read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -111,6 +114,23 @@ require(
 require(
     "python3 tools/verify-account-switch-readiness.py" in WORKFLOW,
     "account switch responsiveness must run in the iOS gate",
+)
+
+transition_start = APP.index("private func beginAccountTransition()")
+transition_end = APP.index("private func beginChatHydration", transition_start)
+transition = APP[transition_start:transition_end]
+require(
+    "accountEpoch += 1\n        MusicPlayer.shared.resetForAccountChange()"
+    in transition
+    and "queue.removeAll()" in MUSIC
+    and "adaptiveRecommendations = false" in MUSIC
+    and "prefetchedTracks.removeAll()" in MUSIC
+    and "public func resetForAccountChange()" in MUSIC
+    and "playbackGeneration &+= 1" in MUSIC
+    and "guard self.playbackGeneration == generation" in MUSIC
+    and "self.current?.id == t.id" in MUSIC,
+    "switching accounts must stop the global audio player immediately, clear "
+    "the old playback queue and invalidate pending stream fallbacks",
 )
 
 print("account-switch-readiness: passed")

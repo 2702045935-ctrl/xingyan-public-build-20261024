@@ -700,6 +700,7 @@ final class AppState: ObservableObject {
     /// 切号时先清掉账号作用域的数据和旧任务，避免旧账号响应落到新账号界面。
     private func beginAccountTransition() {
         accountEpoch += 1
+        MusicPlayer.shared.resetForAccountChange()
         chatHydrationDeadlineTask?.cancel()
         chatHydrationDeadlineTask = nil
         chatHydrationPhase = .idle
