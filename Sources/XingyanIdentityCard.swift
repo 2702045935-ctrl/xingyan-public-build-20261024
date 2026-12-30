@@ -5,17 +5,10 @@ enum XingyanIdentityVisual {
     static var accentSoft: Color {
         Color(uiColor: .systemBlue).opacity(0.12)
     }
-    static var primaryInk: Color { Color.dyn(0x171B19, 0xFFFFFF) }
-    static var secondaryInk: Color {
-        Color.dyn(0x59635D, 0xFFFFFF).opacity(0.96)
-    }
-    static var tertiaryInk: Color {
-        Color.dyn(0x7D8781, 0xFFFFFF).opacity(0.66)
-    }
-    static var hairline: Color { Color.dyn(0xE1E7E3, 0x2B312E) }
-    static var chipFill: Color { Color.dyn(0xF2F5F3, 0x202623) }
-    static var top: Color { Color.dyn(0xFFFFFF, 0x171C19) }
-    static var bottom: Color { Color.dyn(0xEFF4F0, 0x080B09) }
+    static var primaryInk: Color { Color(uiColor: .label) }
+    static var secondaryInk: Color { Color(uiColor: .secondaryLabel) }
+    static var tertiaryInk: Color { Color(uiColor: .tertiaryLabel) }
+    static var hairline: Color { Color(uiColor: .separator) }
     static let width: CGFloat = ChatMessageSurface.cardWidth
     static let radius: CGFloat = 20
     static let innerRadius: CGFloat = 16

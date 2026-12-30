@@ -38,8 +38,12 @@ require(
     and "static let radius: CGFloat = 20" in VISUAL
     and "static let innerRadius: CGFloat = 16" in VISUAL
     and "static let avatarSide: CGFloat = 64" in VISUAL
-    and "static var primaryInk: Color { Color.dyn(0x171B19, 0xFFFFFF) }" in VISUAL
-    and "static var secondaryInk: Color" in VISUAL
+    and "static var primaryInk: Color { Color(uiColor: .label) }" in VISUAL
+    and "static var secondaryInk: Color { Color(uiColor: .secondaryLabel) }"
+    in VISUAL
+    and "static var tertiaryInk: Color { Color(uiColor: .tertiaryLabel) }"
+    in VISUAL
+    and "static var hairline: Color { Color(uiColor: .separator) }" in VISUAL
     and "struct XingyanIdentityGlyph" in VISUAL
     and "struct XingyanIdentityCompactCard" in VISUAL
     and 'Text(Tr("星言身份"))' in VISUAL
