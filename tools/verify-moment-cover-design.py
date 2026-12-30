@@ -174,6 +174,23 @@ require(
     "the empty cover picker must win hit testing without changing the 11/20 edit button",
 )
 require(
+    'Text(Tr("把这一刻留作封面"))' in cover
+    and "Color.black.opacity(0.58)" not in cover
+    and 'XDesign.Radius.sheet' not in cover,
+    "an account without a Moments cover must use a soft integrated prompt "
+    "instead of a hard dark rounded card",
+)
+require(
+    'Tr("新的一天从第一条动态开始")' in DISCOVER
+    and "private final class NativeMomentEmptyFooterView: UIView" in NATIVE
+    and "var emptyStateText: String? = nil" in NATIVE
+    and "func updateEmptyStateFooter(" in NATIVE
+    and "label.textColor = .secondaryLabel" in NATIVE
+    and "table.tableFooterView = footer" in NATIVE,
+    "a new account with no Moments must receive one quiet native text hint "
+    "below the cover rather than an empty feed or a hard card",
+)
+require(
     "python3 tools/verify-moment-cover-design.py" in WORKFLOW,
     "moment cover design regression must run in the iOS gate",
 )

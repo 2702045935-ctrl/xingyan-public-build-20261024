@@ -50,6 +50,44 @@ struct MomentFeedHeaderRoot<Content: View>: View {
     }
 }
 
+private final class NativeMomentEmptyFooterView: UIView {
+    private let label = UILabel()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .clear
+        autoresizingMask = [.flexibleWidth]
+
+        label.numberOfLines = 0
+        label.textAlignment = .center
+        label.textColor = .secondaryLabel
+        label.adjustsFontForContentSizeCategory = true
+        label.font = UIFontMetrics(forTextStyle: .body).scaledFont(
+            for: .systemFont(ofSize: 15.5, weight: .regular)
+        )
+        addSubview(label)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    func setText(_ text: String) {
+        label.text = text
+        setNeedsLayout()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        label.frame = CGRect(
+            x: 30,
+            y: 28,
+            width: max(0, bounds.width - 60),
+            height: max(0, bounds.height - 56)
+        )
+    }
+}
+
 struct NativeMomentFeedItem {
     let id: String
     let moment: Moment
@@ -88,6 +126,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
     let dayLabel: (Moment) -> String
     var onVisibleMomentChange: ((Moment) -> Void)? = nil
     var scrollRequest: MomentFeedScrollRequest? = nil
+    var emptyStateText: String? = nil
     @ViewBuilder let header: (CGFloat) -> Header
 
     func makeCoordinator() -> Coordinator {
@@ -112,6 +151,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             virtualMomentAt: virtualMomentAt,
             dayLabel: dayLabel,
             onVisibleMomentChange: onVisibleMomentChange,
+            emptyStateText: emptyStateText,
             header: header
         )
     }
@@ -193,6 +233,11 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             mineOnly: mineOnly,
             dayKey: dayKey
         )
+        context.coordinator.updateEmptyStateFooter(
+            in: table,
+            isEmpty: moments.isEmpty
+                && (virtualMomentCount ?? 0) == 0
+        )
         NativeScrollPrewarmer.schedule(
             table,
             fingerprint: "moments:\(moments.count):\(revision):\(mineOnly)",
@@ -234,6 +279,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         coordinator.virtualMomentCount = virtualMomentCount
         coordinator.virtualMomentAt = virtualMomentAt
         coordinator.onVisibleMomentChange = onVisibleMomentChange
+        coordinator.emptyStateText = emptyStateText
         coordinator.requestEnd = { [weak coordinator] in
             coordinator?.requestNextPage()
         }
@@ -250,6 +296,11 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             revision: revision,
             mineOnly: mineOnly,
             dayKey: dayKey
+        )
+        coordinator.updateEmptyStateFooter(
+            in: controller.tableView,
+            isEmpty: moments.isEmpty
+                && (virtualMomentCount ?? 0) == 0
         )
         NativeScrollPrewarmer.schedule(
             controller.tableView,
@@ -291,6 +342,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         var virtualMomentCount: Int?
         var virtualMomentAt: ((Int) -> Moment?)?
         var onVisibleMomentChange: ((Moment) -> Void)?
+        var emptyStateText: String?
         var requestEnd: (() -> Void)?
         private let sizingCell = NativeMomentRowCell(
             style: .default,
@@ -314,6 +366,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         private var virtualProviderDayKey = ""
         private var virtualProviderMineOnly = false
         private var footerSignature = ""
+        private var emptyFooterSignature = ""
         private let baseHeaderHeight: CGFloat
         private var headerHeight: CGFloat
         private var collapseOffset: CGFloat
@@ -376,6 +429,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
              virtualMomentAt: ((Int) -> Moment?)?,
              dayLabel: @escaping (Moment) -> String,
              onVisibleMomentChange: ((Moment) -> Void)?,
+             emptyStateText: String?,
              header: @escaping (CGFloat) -> Header) {
             _ = moments
             _ = revision
@@ -398,6 +452,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             self.virtualMomentCount = virtualMomentCount
             self.virtualMomentAt = virtualMomentAt
             self.onVisibleMomentChange = onVisibleMomentChange
+            self.emptyStateText = emptyStateText
             self.lastScrollRequestToken = nil
             self.dayLabel = dayLabel
             self.header = header
@@ -517,6 +572,47 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                 return cell
             }
             dataSource = source
+        }
+
+        func updateEmptyStateFooter(
+            in table: UITableView,
+            isEmpty: Bool
+        ) {
+            let text = (emptyStateText ?? "")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            let shouldShow = isEmpty && !text.isEmpty
+            if !shouldShow {
+                guard emptyFooterSignature.isEmpty else {
+                    emptyFooterSignature = ""
+                    table.tableFooterView = nil
+                    return
+                }
+                return
+            }
+            let width = max(1, table.bounds.width > 20
+                ? table.bounds.width
+                : L.width)
+            let signature = "\(text)|\(Int(width.rounded()))"
+            if signature == emptyFooterSignature,
+               table.tableFooterView is NativeMomentEmptyFooterView {
+                return
+            }
+            emptyFooterSignature = signature
+            let footer: NativeMomentEmptyFooterView
+            if let existing = table.tableFooterView
+                as? NativeMomentEmptyFooterView {
+                footer = existing
+            } else {
+                footer = NativeMomentEmptyFooterView(frame: .zero)
+            }
+            footer.setText(text)
+            footer.frame = CGRect(
+                x: 0,
+                y: 0,
+                width: width,
+                height: 230
+            )
+            table.tableFooterView = footer
         }
 
         private func toggleBodyExpansion(_ id: String,

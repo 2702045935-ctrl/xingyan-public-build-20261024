@@ -4128,6 +4128,7 @@ struct MomentsView: View {
     @State private var lastRouteOpenAt = Date.distantPast
     @State private var loadingMore = false
     @State private var momentTotal = 0
+    @State private var momentInitialLoadFinished = false
 
     @State private var pullY: CGFloat = 0
     @State private var pulling = false
@@ -4486,6 +4487,7 @@ struct MomentsView: View {
                 }
             }
             await reload()
+            momentInitialLoadFinished = true
         }
 
         .onReceive(Realtime.shared.$event) { event in
@@ -4872,6 +4874,12 @@ struct MomentsView: View {
                 }
             },
             scrollRequest: momentScrollRequest,
+            emptyStateText: (
+                coverEditable
+                    && !isNearbyIslandFeed
+                    && momentInitialLoadFinished
+                    && !pulling
+            ) ? Tr("新的一天从第一条动态开始") : nil,
             header: { extra in
                 if isNearbyIslandFeed {
                     NearbyIslandHeader(
@@ -5524,61 +5532,94 @@ struct MomentsView: View {
             }
 
             if cover.isEmpty && coverEditable {
-                VStack(spacing: 10) {
-                    Image(systemName: "photo.badge.plus")
-                        .font(.system(size: 21, weight: .semibold))
-                        .foregroundColor(.white)
-                        .frame(width: 46, height: 46)
-                        .background(Circle().fill(Color.black.opacity(0.48)))
+                ZStack(alignment: .bottom) {
+                    LinearGradient(
+                        colors: [
+                            Color.clear,
+                            Color.black.opacity(0.34)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .allowsHitTesting(false)
 
-                    Text(Tr("设置生活圈封面"))
-                        .font(pf(16.5, .semibold))
-                        .foregroundColor(.white)
+                    VStack(spacing: 8) {
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(.white.opacity(0.88))
+                            .shadow(
+                                color: Color.black.opacity(0.22),
+                                radius: 4,
+                                y: 2
+                            )
 
-                    Text(Tr("从相册选一张图，让朋友一眼记住你"))
-                        .font(pf(12.2))
-                        .foregroundColor(.white.opacity(0.82))
-                        .multilineTextAlignment(.center)
-
-                    Button {
-                        coverSheet = .source
-                    } label: {
-                        Text(Tr("立即设置"))
-                            .font(pf(14.5, .semibold))
+                        Text(Tr("把这一刻留作封面"))
+                            .font(pf(19, .semibold))
                             .foregroundColor(.white)
-                            .frame(width: 118, height: 38)
-                            .background(Capsule(style: .continuous)
-                                .fill(C.green.opacity(0.92)))
+                            .shadow(
+                                color: Color.black.opacity(0.24),
+                                radius: 5,
+                                y: 2
+                            )
+
+                        Text(Tr("一张照片，让朋友更认识你"))
+                            .font(pf(12.5))
+                            .foregroundColor(.white.opacity(0.82))
+                            .multilineTextAlignment(.center)
+                            .shadow(
+                                color: Color.black.opacity(0.20),
+                                radius: 4,
+                                y: 1
+                            )
+
+                        Button {
+                            coverSheet = .source
+                        } label: {
+                            HStack(spacing: 7) {
+                                Image(systemName: "photo.badge.plus")
+                                    .font(.system(
+                                        size: 14,
+                                        weight: .semibold
+                                    ))
+                                Text(Tr("选择封面"))
+                                    .font(pf(14.5, .semibold))
+                            }
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 16)
+                            .frame(height: 40)
+                            .background(
+                                .ultraThinMaterial,
+                                in: Capsule(style: .continuous)
+                            )
                             .overlay {
                                 Capsule(style: .continuous)
-                                    .stroke(Color.white.opacity(0.42), lineWidth: 0.8)
+                                    .stroke(
+                                        Color.white.opacity(0.28),
+                                        lineWidth: 0.6
+                                    )
                             }
+                            .shadow(
+                                color: Color.black.opacity(0.16),
+                                radius: 8,
+                                y: 4
+                            )
+                        }
+                        .buttonStyle(.plain)
+                        .contentShape(Capsule(style: .continuous))
+                        .highPriorityGesture(
+                            TapGesture().onEnded { coverSheet = .source }
+                        )
                     }
-                    .buttonStyle(.plain)
-                    .contentShape(Capsule(style: .continuous))
-                    .highPriorityGesture(
-                        TapGesture().onEnded { coverSheet = .source }
+                    .padding(.horizontal, 20)
+                    .padding(
+                        .bottom,
+                        max(22, min(52, visualHeight * 0.18))
                     )
                 }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 18)
-                .frame(maxWidth: 286)
-                .background(
-                    RoundedRectangle(
-                        cornerRadius: XDesign.Radius.sheet,
-                        style: .continuous
-                    )
-                    .fill(Color.black.opacity(0.58))
+                .frame(
+                    width: max(1, L.width),
+                    height: visualHeight
                 )
-                .overlay {
-                    RoundedRectangle(
-                        cornerRadius: XDesign.Radius.sheet,
-                        style: .continuous
-                    )
-                        .stroke(Color.white.opacity(0.24), lineWidth: 0.7)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(.horizontal, 24)
                 .zIndex(4)
             }
 
