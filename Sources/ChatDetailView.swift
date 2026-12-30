@@ -1610,6 +1610,7 @@ struct ChatDetailView: View {
     @State private var hiddenMessageIds: Set<String> = []
     @State private var recalledMessageIds: Set<String> = []
     @State private var recallTransitionGate = RecallTransitionGate()
+    @State private var deleteTransitionGate = RecallTransitionGate()
     @State private var messageReactions: [String: String] = [:]
 
     @State private var persistTask: Task<Void, Never>?
@@ -2199,9 +2200,7 @@ struct ChatDetailView: View {
                 multiBusy = false
             }
         case "del":
-            persistDeletedMessageIds([m.id])
-            messages.removeAll { $0.id == m.id }
-            rebuildIndex()
+            deleteMessages([m.id])
         case "report":
             report(m)
         default:
@@ -2661,11 +2660,66 @@ struct ChatDetailView: View {
         guard !multiBusy, !selected.isEmpty else { return }
         let ids = Array(selected)
         guard !ids.isEmpty else { return }
-        persistDeletedMessageIds(ids)
-        messages.removeAll { ids.contains($0.id) }
-        rebuildIndex()
-        SystemHaptics.success()
-        exitSelectMode()
+        multiBusy = true
+        deleteMessages(ids, exitSelectionAfter: true)
+    }
+
+    private func deleteMessages(
+        _ ids: [String],
+        exitSelectionAfter: Bool = false
+    ) {
+        let clean = Array(Set(ids.filter { !$0.isEmpty }))
+        guard !clean.isEmpty else {
+            if exitSelectionAfter { exitSelectMode() }
+            return
+        }
+        let pending = clean.filter {
+            deleteTransitionGate.active.insert($0).inserted
+        }
+        guard !pending.isEmpty else {
+            if exitSelectionAfter { exitSelectMode() }
+            return
+        }
+
+        var animated = false
+        if !reduceMotion {
+            for id in pending {
+                if playDeleteAnimationIfVisible(id) {
+                    animated = true
+                }
+            }
+        }
+
+        if animated {
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 320_000_000)
+                persistDeletedMessageIds(pending)
+                messages.removeAll { pending.contains($0.id) }
+                rebuildIndex()
+                for id in pending {
+                    deleteTransitionGate.active.remove(id)
+                }
+                if exitSelectionAfter {
+                    SystemHaptics.success()
+                    exitSelectMode()
+                } else {
+                    SystemHaptics.light()
+                }
+            }
+        } else {
+            persistDeletedMessageIds(pending)
+            messages.removeAll { pending.contains($0.id) }
+            rebuildIndex()
+            for id in pending {
+                deleteTransitionGate.active.remove(id)
+            }
+            if exitSelectionAfter {
+                SystemHaptics.success()
+                exitSelectMode()
+            } else {
+                SystemHaptics.light()
+            }
+        }
     }
 
     private func dropSelectedMessages(_ ids: [String]) {
@@ -3825,7 +3879,7 @@ struct ChatDetailView: View {
                             } label: {
                                 ZStack {
                                 Image(systemName: "chevron.up")
-                                    .font(.system(size: 17, weight: .medium))
+                                    .font(.system(size: 15.5, weight: .medium))
                                     .offset(
                                         x: chatUnreadJumpCount > 0 ? -8 : 0
                                     )
@@ -3848,7 +3902,7 @@ struct ChatDetailView: View {
                                 .foregroundStyle(C.label)
                                 .frame(
                                     width: chatJumpWidth,
-                                    height: ChatChromeMetrics.floatingSegmentHeight
+                                    height: chatJumpSegmentHeight
                                 )
                                 .contentShape(Rectangle())
                             }
@@ -3869,7 +3923,7 @@ struct ChatDetailView: View {
                                         scheme == .dark ? 0.75 : 0.62
                                     ))
                                     .frame(
-                                        width: chatJumpWidth - 18,
+                                        width: max(22, chatJumpWidth - 18),
                                         height: 0.5
                                     )
                                     .accessibilityHidden(true)
@@ -3896,7 +3950,7 @@ struct ChatDetailView: View {
                                                 .offset(x: -10)
                                         }
                                     Image(systemName: "chevron.down")
-                                        .font(.system(size: 17, weight: .medium))
+                                        .font(.system(size: 15.5, weight: .medium))
                                         .offset(
                                             x: chatUnreadJumpCount > 0 ? 8 : 0
                                         )
@@ -3904,7 +3958,7 @@ struct ChatDetailView: View {
                                     .foregroundStyle(C.label)
                                     .frame(
                                         width: chatJumpWidth,
-                                        height: ChatChromeMetrics.floatingSegmentHeight
+                                        height: chatJumpSegmentHeight
                                     )
                                     .contentShape(Rectangle())
                                 }
@@ -8855,14 +8909,16 @@ struct ChatDetailView: View {
 
     private var chatJumpWidth: CGFloat {
         chatUnreadJumpCount > 0
-            ? ChatChromeMetrics.floatingControl + 14
-            : ChatChromeMetrics.floatingControl
+            ? 54
+            : 38
     }
+
+    private var chatJumpSegmentHeight: CGFloat { 38 }
 
     private var chatJumpWallShape: UnevenRoundedRectangle {
         UnevenRoundedRectangle(
-            topLeadingRadius: 22,
-            bottomLeadingRadius: 22,
+            topLeadingRadius: 19,
+            bottomLeadingRadius: 19,
             bottomTrailingRadius: 0,
             topTrailingRadius: 0,
             style: .continuous
@@ -12255,6 +12311,13 @@ struct ChatDetailView: View {
         _ messageId: String
     ) -> Bool {
         visibleMessageCell(messageId)?.playRecallAnimation() ?? false
+    }
+
+    @discardableResult
+    private func playDeleteAnimationIfVisible(
+        _ messageId: String
+    ) -> Bool {
+        visibleMessageCell(messageId)?.playDeleteAnimation() ?? false
     }
 
     @discardableResult

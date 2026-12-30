@@ -192,18 +192,19 @@ require(
     and "if nativeMessageController.scrollToBottom(animated: true)" in CHAT
     and "scroll.contentSize.height - scroll.bounds.height" in CHAT
     and "private var chatJumpWallShape: UnevenRoundedRectangle" in CHAT
-    and "topLeadingRadius: 22" in CHAT
+    and "private var chatJumpSegmentHeight: CGFloat { 38 }" in CHAT
+    and "? 54\n            : 38" in CHAT
+    and "topLeadingRadius: 19" in CHAT
     and "bottomTrailingRadius: 0" in CHAT
     and 'Image(systemName: "chevron.up")' in CHAT
     and 'Image(systemName: "chevron.down")' in CHAT
-    and "ChatChromeMetrics.floatingControl" in CHAT
-    and "ChatChromeMetrics.floatingSegmentHeight" in CHAT
+    and "height: chatJumpSegmentHeight" in CHAT
     and "ChatChromeMetrics.hitTarget" in CHAT
     and 'Image(systemName: "chevron.up")\n'
-        "                                    .font(.system(size: 17, weight: .medium))"
+        "                                    .font(.system(size: 15.5, weight: .medium))"
     in CHAT
     and 'Image(systemName: "chevron.down")\n'
-        "                                        .font(.system(size: 17, weight: .medium))"
+        "                                        .font(.system(size: 15.5, weight: .medium))"
     in CHAT
     and "NativeUltraThinFrostedSurface(\n"
         "                                shape: AnyShape(chatJumpWallShape),\n"
@@ -214,9 +215,9 @@ require(
         "                                    : nil" not in CHAT
     and ".padding(.trailing, L.safeRight)" in CHAT
     and "chatJumpWallShape" in CHAT,
-    "chat up/down controls must match iOS 27 iMessage as one 44pt wall-hugging "
-    "native frosted half capsule with 17pt medium chevrons and no custom dark "
-    "tint or heavy shadow",
+    "chat up/down controls must use the compact 38pt wall-hugging native "
+    "frosted half capsule, expand to 54pt for unread counts and keep 15.5pt "
+    "medium chevrons without custom dark tint or heavy shadow",
 )
 require(
     "struct ComposerQSmileGlyph: View" in GLYPH

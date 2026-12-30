@@ -1026,6 +1026,50 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         return true
     }
 
+    @discardableResult
+    func playDeleteAnimation() -> Bool {
+        guard !UIAccessibility.isReduceMotionEnabled,
+              let model,
+              let window = self.window,
+              contentView.bounds.width > 4,
+              contentView.bounds.height > 4 else { return false }
+        contentView.layoutIfNeeded()
+        guard let snapshot = contentView.snapshotView(
+            afterScreenUpdates: false
+        ) else { return false }
+
+        let frame = contentView.convert(contentView.bounds, to: window)
+        let particleTint: UIColor
+        if model.style == .text, !ChatTheme.usesClearGlass {
+            particleTint = UIColor(
+                model.mine ? ChatTheme.mineInk : ChatTheme.ink
+            ).resolvedColor(with: traitCollection)
+        } else {
+            particleTint = UIColor.label.resolvedColor(
+                with: traitCollection
+            )
+        }
+
+        let effect = NativeChatDeleteEffectView(
+            frame: frame,
+            snapshot: snapshot,
+            particleTint: particleTint,
+            driftTowardTrailing: model.mine
+        )
+        window.addSubview(effect)
+        effect.play()
+        contentView.alpha = 0
+
+        // The data source removes the row while the window-level mist is still
+        // finishing. Restore alpha defensively so a delayed update or unusual
+        // reuse can never leave an invisible recycled cell behind.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.46) {
+            [weak self] in
+            self?.contentView.alpha = 1
+        }
+        return true
+    }
+
     override func traitCollectionDidChange(
         _ previousTraitCollection: UITraitCollection?
     ) {

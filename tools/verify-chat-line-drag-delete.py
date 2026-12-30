@@ -9,6 +9,9 @@ TIMELINE = (ROOT / "Sources" / "NativeChatTimeline.swift").read_text(
 CELL = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(
     encoding="utf-8"
 )
+DELETE_EFFECT = (
+    ROOT / "Sources" / "NativeChatDeleteEffect.swift"
+).read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 MENU = (ROOT / "Sources" / "MessageActions.swift").read_text(encoding="utf-8")
 ZH = (ROOT / "Sources" / "L10n.swift").read_text(encoding="utf-8")
@@ -107,12 +110,25 @@ require(
     and "let dropped = Set(ids).intersection(knownIDs)" in CHAT
     and "selected = dropped" in CHAT
     and "multiDelete()" in CHAT
-    and "persistDeletedMessageIds(ids)" in CHAT
-    and "messages.removeAll { ids.contains($0.id) }" in CHAT
+    and "private func deleteMessages(" in CHAT
+    and "deleteTransitionGate.active.insert($0).inserted" in CHAT
+    and "playDeleteAnimationIfVisible(id)" in CHAT
+    and "persistDeletedMessageIds(pending)" in CHAT
+    and "messages.removeAll { pending.contains($0.id) }" in CHAT
+    and 'case "del":\n            deleteMessages([m.id])' in CHAT
+    and "func playDeleteAnimation() -> Bool" in CELL
+    and "NativeChatDeleteEffectView(" in CELL
+    and "contentView.snapshotView(" in CELL
+    and "contentView.alpha = 0" in CELL
+    and "final class NativeChatDeleteEffectView: UIView" in DELETE_EFFECT
+    and "UIView.animateKeyframes(" in DELETE_EFFECT
+    and "addParticleMist()" in DELETE_EFFECT
+    and "self?.removeFromSuperview()" in DELETE_EFFECT
     and "messageDragActive = false" in CHAT
     and "messageDropTargeted = false" in CHAT,
     "drag-delete must exist only in chat multi-select, validate the exact "
-    "selected IDs and reuse multiDelete plus its local/server state machine",
+    "selected IDs, dissolve every visible row through the window-level "
+    "particle effect and then commit the existing local/server deletion",
 )
 require(
     "MultiSelectBar(" in CHAT
