@@ -2693,6 +2693,12 @@ struct ChatsView: View {
         )
     }
 
+    private func unpinOfficialRow(_ kind: OfficialAccountKind) {
+        UISelectionFeedbackGenerator().selectionChanged()
+        officialAccounts.setBuiltInVisible(kind, visible: false)
+        app.show(Tr("已取消官方号置顶"))
+    }
+
     private var sortedOfficialRowKeys: [String] {
         let priority = ["digest": 3, "weather": 2, "pay": 1]
         var keys: [String] = []
@@ -2903,6 +2909,13 @@ struct ChatsView: View {
         .buttonStyle(XDesignPressStyle())
         .accessibilityLabel(Tr("订阅号消息"))
         .accessibilityHint(Tr("查看已关注的订阅号"))
+        .contextMenu {
+            Button {
+                unpinOfficialRow(.digest)
+            } label: {
+                Label(Tr("取消置顶"), systemImage: "pin.slash")
+            }
+        }
     }
 
     private var weatherRowName: String {
@@ -3057,6 +3070,13 @@ struct ChatsView: View {
             .buttonStyle(XDesignPressStyle())
             .accessibilityLabel(payOfficialRowName)
             .accessibilityHint(Tr("查看收付款和账单"))
+            .contextMenu {
+                Button {
+                    unpinOfficialRow(.pay)
+                } label: {
+                    Label(Tr("取消置顶"), systemImage: "pin.slash")
+                }
+            }
 
             if app.me?.ops == true {
                 Menu {
@@ -3159,6 +3179,13 @@ struct ChatsView: View {
             .buttonStyle(XDesignPressStyle())
             .accessibilityLabel(weatherRowName)
             .accessibilityHint(Tr("查看天气和出行提醒"))
+            .contextMenu {
+                Button {
+                    unpinOfficialRow(.weather)
+                } label: {
+                    Label(Tr("取消置顶"), systemImage: "pin.slash")
+                }
+            }
 
             if app.me?.ops == true {
                 Menu {

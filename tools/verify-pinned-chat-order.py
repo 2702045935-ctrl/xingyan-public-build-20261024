@@ -161,6 +161,32 @@ require(
     "official rows must stay pinned above regular conversations without a "
     "services group, and the pinned section must remain user-disableable",
 )
+official_row_menus = [
+    CHATS[
+        CHATS.index("private var digestConversationRow"):
+        CHATS.index("private var weatherRowName")
+    ],
+    CHATS[
+        CHATS.index("private var payOfficialConversationRow"):
+        CHATS.index("private var weatherConversationRow")
+    ],
+    CHATS[
+        CHATS.index("private var weatherConversationRow"):
+        CHATS.index("private func nativeChatEntries")
+    ],
+]
+require(
+    "private func unpinOfficialRow(_ kind: OfficialAccountKind)" in CHATS
+    and "officialAccounts.setBuiltInVisible(kind, visible: false)" in CHATS
+    and all(".contextMenu {" in block for block in official_row_menus)
+    and all('Label(Tr("取消置顶"), systemImage: "pin.slash")' in block
+            for block in official_row_menus)
+    and "unpinOfficialRow(.digest)" in official_row_menus[0]
+    and "unpinOfficialRow(.pay)" in official_row_menus[1]
+    and "unpinOfficialRow(.weather)" in official_row_menus[2],
+    "each official pinned row must support its own long-press unpin action "
+    "and persist the removal through OfficialAccountStore",
+)
 pin_button = CHATS[
     CHATS.index("private func pinnedConversationButton"):
     CHATS.index("private func pinnedConversationLabel")
