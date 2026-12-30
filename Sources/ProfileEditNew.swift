@@ -126,8 +126,8 @@ struct ProfileEditView: View {
     private enum Layout {
         static let pageInset: CGFloat = 16
         static let contentInset: CGFloat = 16
-        static let cardRadius: CGFloat = 16
-        static let rowMinHeight: CGFloat = 54
+        static let cardRadius: CGFloat = 18
+        static let rowMinHeight: CGFloat = 56
         static let iconTileSize: CGFloat = 30
         static let dividerInset: CGFloat = 58
     }

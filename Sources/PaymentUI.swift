@@ -224,7 +224,7 @@ enum PayBankVisual {
     static var key: Color { PayVisual.card }
     static var keyPressed: Color { PayVisual.inset }
     static var border: Color { PayVisual.separator }
-    static let cardRadius: CGFloat = 20
+    static let cardRadius: CGFloat = 18
     static let cardShadowRadius: CGFloat = 12
 }
 
