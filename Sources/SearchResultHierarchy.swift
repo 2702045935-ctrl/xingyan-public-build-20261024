@@ -19,7 +19,7 @@ struct SearchResultSectionCard<Content: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 Text(title)
-                    .font(systemTextFont(13, .medium, relativeTo: .footnote))
+                    .font(systemTextFont(13, .semibold, relativeTo: .footnote))
                     .foregroundStyle(C.subLabel)
                 Spacer(minLength: 0)
             }

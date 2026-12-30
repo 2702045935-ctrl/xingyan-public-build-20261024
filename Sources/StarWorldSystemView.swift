@@ -598,7 +598,7 @@ struct StarWorldSystemView: View {
     private var momentAvatarPaths: [String] {
         var result: [String] = []
         var seen = Set<String>()
-        for moment in app.moments {
+        for moment in app.moments.prefix(24) {
             guard let path = moment.author?.avatar, !path.isEmpty,
                   seen.insert(path).inserted else {
                 continue
