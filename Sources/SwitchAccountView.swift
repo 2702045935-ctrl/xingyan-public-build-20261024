@@ -462,7 +462,11 @@ struct SwitchAccountView: View {
             VStack(spacing: 0) {
                 NavBar(title: Tr("切换账号"), back: { dismiss() }) {
                     Text("\(app.accounts.count)/\(AccountStore.maxCount)")
-                        .font(pfStyled(size: 10.5, weight: .bold, design: .rounded))
+                        .font(systemTextFont(
+                            11,
+                            .bold,
+                            relativeTo: .caption2
+                        ))
                         .foregroundStyle(AppSemanticColor.accent)
                         .padding(.horizontal, 10)
                         .frame(height: 27)
@@ -499,7 +503,11 @@ struct SwitchAccountView: View {
                                     .foregroundStyle(AppSemanticColor.danger)
                                     .padding(.top, 1)
                                 Text(note)
-                                    .font(pfStyled(size: 12.5))
+                                    .font(systemTextFont(
+                                        15,
+                                        .regular,
+                                        relativeTo: .subheadline
+                                    ))
                                     .foregroundStyle(AppSemanticColor.danger)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
@@ -568,11 +576,19 @@ struct SwitchAccountView: View {
                     Image(systemName: "point.3.connected.trianglepath.dotted")
                         .font(.system(size: 10.5, weight: .semibold))
                     Text("IDENTITY ORBIT")
-                        .font(pfStyled(size: 9.5, weight: .bold))
+                        .font(systemTextFont(
+                            11,
+                            .bold,
+                            relativeTo: .caption2
+                        ))
                         .tracking(1.25)
                     Spacer(minLength: 10)
                     Text(Tr("安全切换"))
-                        .font(pfStyled(size: 9.5, weight: .semibold))
+                        .font(systemTextFont(
+                            11,
+                            .semibold,
+                            relativeTo: .caption2
+                        ))
                         .padding(.horizontal, 8)
                         .frame(height: 22)
                         .background(Capsule().fill(Color.white.opacity(0.12)))
@@ -595,10 +611,18 @@ struct SwitchAccountView: View {
 
                     VStack(alignment: .leading, spacing: 5) {
                         Text(Tr("选择你的星言身份"))
-                            .font(pfStyled(size: 21, weight: .bold, design: .rounded))
+                            .font(systemTextFont(
+                                22,
+                                .bold,
+                                relativeTo: .title2
+                            ))
                             .foregroundStyle(.white)
                         Text(Tr("切换后，会话和资料会回到对应账号"))
-                            .font(pfStyled(size: 11.5, weight: .medium))
+                            .font(systemTextFont(
+                                15,
+                                .medium,
+                                relativeTo: .subheadline
+                            ))
                             .foregroundStyle(Color.white.opacity(0.69))
                             .lineLimit(2)
                     }
@@ -613,7 +637,11 @@ struct SwitchAccountView: View {
                             .frame(width: index == 0 ? 23 : 9, height: 4)
                     }
                     Text(app.accounts.isEmpty ? Tr("还没有保存账号") : Tr("左右滑动也可以切换"))
-                        .font(pfStyled(size: 9.5, weight: .medium))
+                        .font(systemTextFont(
+                            13,
+                            .medium,
+                            relativeTo: .footnote
+                        ))
                         .foregroundStyle(Color.white.opacity(0.58))
                         .padding(.leading, 3)
                 }
@@ -689,12 +717,20 @@ struct SwitchAccountView: View {
                     VStack(alignment: .leading, spacing: 5) {
                         HStack(spacing: 7) {
                             Text(displayName(account))
-                                .font(pfStyled(size: 16.5, weight: .semibold))
+                                .font(systemTextFont(
+                                    17,
+                                    .semibold,
+                                    relativeTo: .headline
+                                ))
                                 .foregroundStyle(AppSemanticColor.primaryText)
                                 .lineLimit(1)
                             if current {
                                 Text(Tr("当前使用"))
-                                    .font(pfStyled(size: 9, weight: .bold))
+                                    .font(systemTextFont(
+                                        11,
+                                        .bold,
+                                        relativeTo: .caption2
+                                    ))
                                     .foregroundStyle(AppSemanticColor.accent)
                                     .padding(.horizontal, 7)
                                     .frame(height: 18)
@@ -708,7 +744,12 @@ struct SwitchAccountView: View {
                         }
 
                         Text(account.username)
-                            .font(pfStyled(size: 11.5, weight: .medium, design: .monospaced))
+                            .font(systemTextFont(
+                                13,
+                                .medium,
+                                relativeTo: .footnote
+                            ))
+                            .monospacedDigit()
                             .foregroundStyle(AppSemanticColor.secondaryText)
                             .lineLimit(1)
 
@@ -723,7 +764,11 @@ struct SwitchAccountView: View {
                             Text(statusText(current: current,
                                             loading: loading,
                                             tokenReady: tokenReady))
-                                .font(pfStyled(size: 10.5, weight: .medium))
+                                .font(systemTextFont(
+                                    13,
+                                    .medium,
+                                    relativeTo: .footnote
+                                ))
                                 .foregroundStyle(current
                                                  ? AppSemanticColor.accent
                                                  : (tokenReady
@@ -802,10 +847,18 @@ struct SwitchAccountView: View {
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     Text(Tr("添加一个星言身份"))
-                        .font(pfStyled(size: 15.5, weight: .semibold))
+                        .font(systemTextFont(
+                            17,
+                            .semibold,
+                            relativeTo: .headline
+                        ))
                         .foregroundStyle(AppSemanticColor.primaryText)
                     Text(addSubtitle)
-                        .font(pfStyled(size: 11))
+                        .font(systemTextFont(
+                            15,
+                            .regular,
+                            relativeTo: .subheadline
+                        ))
                         .foregroundStyle(AppSemanticColor.secondaryText)
                 }
                 Spacer(minLength: 8)
@@ -835,10 +888,18 @@ struct SwitchAccountView: View {
                 .padding(.top, 1)
             VStack(alignment: .leading, spacing: 3) {
                 Text(Tr("账号只保存在这台设备"))
-                    .font(pfStyled(size: 11.5, weight: .semibold))
+                    .font(systemTextFont(
+                        13,
+                        .semibold,
+                        relativeTo: .footnote
+                    ))
                     .foregroundStyle(AppSemanticColor.secondaryText)
                 Text(Tr("登录凭证放入本机钥匙串，切换时会先结束旧账号通话"))
-                    .font(pfStyled(size: 10.5))
+                    .font(systemTextFont(
+                        13,
+                        .regular,
+                        relativeTo: .footnote
+                    ))
                     .foregroundStyle(AppSemanticColor.tertiaryText)
                     .fixedSize(horizontal: false, vertical: true)
             }

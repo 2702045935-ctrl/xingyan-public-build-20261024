@@ -691,10 +691,18 @@ struct FileTransferCenterView: View {
 
             VStack(alignment: .leading, spacing: 5) {
                 Text(overviewTitle)
-                    .font(pf(17, .semibold))
+                    .font(systemTextFont(
+                        17,
+                        .semibold,
+                        relativeTo: .headline
+                    ))
                     .foregroundStyle(C.label)
                 Text(overviewSubtitle)
-                    .font(pf(12.5))
+                    .font(systemTextFont(
+                        15,
+                        .regular,
+                        relativeTo: .subheadline
+                    ))
                     .foregroundStyle(C.subLabel)
                     .lineLimit(1)
                 if !activeJobs.isEmpty {
@@ -787,10 +795,18 @@ struct FileTransferCenterView: View {
                 .font(.system(size: 42, weight: .light))
                 .foregroundStyle(C.subLabel.opacity(0.66))
             Text(filter == .active ? Tr("没有正在传输的文件") : Tr("暂无记录"))
-                .font(pf(16, .medium))
+                .font(systemTextFont(
+                    17,
+                    .semibold,
+                    relativeTo: .headline
+                ))
                 .foregroundStyle(C.label)
             Text(Tr("在聊天里发送文件、图片或视频后会进入全局队列"))
-                .font(pf(13))
+                .font(systemTextFont(
+                    15,
+                    .regular,
+                    relativeTo: .subheadline
+                ))
                 .foregroundStyle(C.subLabel)
                 .multilineTextAlignment(.center)
         }
@@ -804,11 +820,20 @@ struct FileTransferCenterView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(group.title)
-                    .font(pf(13, .semibold))
+                    .font(systemTextFont(
+                        13,
+                        .semibold,
+                        relativeTo: .footnote
+                    ))
                     .foregroundStyle(C.subLabel)
                 Spacer()
                 Text("\(group.jobs.count)")
-                    .font(pf(12, .medium).monospacedDigit())
+                    .font(systemTextFont(
+                        13,
+                        .medium,
+                        relativeTo: .footnote
+                    ))
+                    .monospacedDigit()
                     .foregroundStyle(C.subLabel.opacity(0.72))
             }
             .padding(.horizontal, 4)
@@ -827,10 +852,10 @@ struct FileTransferCenterView: View {
             }
             .background(
                 C.cardBg,
-                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                in: RoundedRectangle(cornerRadius: 18, style: .continuous)
             )
             .overlay {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .strokeBorder(C.hairline.opacity(0.62), lineWidth: 0.6)
             }
         }
@@ -857,13 +882,21 @@ struct FileTransferCenterView: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .firstTextBaseline, spacing: 7) {
                     Text(job.fileName)
-                        .font(pf(15.5, .semibold))
+                        .font(systemTextFont(
+                            17,
+                            .semibold,
+                            relativeTo: .headline
+                        ))
                         .foregroundStyle(C.label)
                         .lineLimit(2)
                         .truncationMode(.middle)
                     Spacer(minLength: 4)
                     Text(statusLabel(job.phase))
-                        .font(pf(11.5, .medium))
+                        .font(systemTextFont(
+                            13,
+                            .medium,
+                            relativeTo: .footnote
+                        ))
                         .foregroundStyle(statusColor(job.phase))
                         .monospacedDigit()
                 }
@@ -872,7 +905,11 @@ struct FileTransferCenterView: View {
                     (job.direction == .upload ? Tr("发送给") : Tr("来自"))
                         + " " + job.chatName
                 )
-                .font(pf(12.5))
+                .font(systemTextFont(
+                    15,
+                    .regular,
+                    relativeTo: .subheadline
+                ))
                 .foregroundStyle(C.subLabel)
                 .lineLimit(1)
 
@@ -903,13 +940,22 @@ struct FileTransferCenterView: View {
                         }
                     }
                 }
-                .font(pf(11.5).monospacedDigit())
+                .font(systemTextFont(
+                    13,
+                    .regular,
+                    relativeTo: .footnote
+                ))
+                .monospacedDigit()
                 .foregroundStyle(C.subLabel.opacity(0.88))
                 .lineLimit(1)
 
                 if let reason = job.failureReason, !reason.isEmpty {
                     Text(reason)
-                        .font(pf(12))
+                        .font(systemTextFont(
+                            13,
+                            .regular,
+                            relativeTo: .footnote
+                        ))
                         .foregroundStyle(C.red)
                         .lineLimit(2)
                 }
