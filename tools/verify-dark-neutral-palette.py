@@ -112,7 +112,8 @@ require(
     "uses its own ocean scene",
 )
 require(
-    ".background(C.pageBg.ignoresSafeArea())" in MAIN_TAB
+    "private var rootTabBackdrop: Color" in MAIN_TAB
+    and ".background(rootTabBackdrop.ignoresSafeArea())" in MAIN_TAB
     and ".background(contactsCanvas.ignoresSafeArea())" in CONTACTS
     and "private var contactsRowFill: Color {\n        usesDarkContacts ? C.chatRowBg : C.chatsRowBg\n    }" in CONTACTS
     and "private var contactsSearchFill: Color" in CONTACTS
@@ -123,12 +124,12 @@ require(
     in CONTACTS
     and "NativeScrollEdgeElementBridge(" in CONTACTS
     and "AppCanvas.color(appearance: app.appearance, scheme: scheme)" in CHATS
-    and "chatsIsDark ? Color(hex: 0x191A1D) : chatsTopFill" in CHATS
+    and "chatsIsDark ? Color(hex: 0x151517) : chatsTopFill" in CHATS
     and "NativeTopGlassMask" not in CHATS
     and "NativeScrollEdgeElementBridge(" not in CHATS
     and "showsNativeTopEdgeEffect" not in CHATS
     and "NativeTopBlurMask(" in CHATS
-    and "private var chatsSearchFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x242428)\n"
+    and "private var chatsSearchFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x151517)\n"
         "            : Color(uiColor: .secondarySystemBackground)"
     in CHATS,
     "root tab pages must share the same app canvas without changing the native tab bar",

@@ -65,6 +65,12 @@ struct MainTabView: View {
         return SolidNativeTabBar.standardHeight
     }
 
+    private var rootTabBackdrop: Color {
+        AppCanvas.isDark(appearance: app.appearance, scheme: scheme)
+            ? Color(hex: 0x151517)
+            : C.pageBg
+    }
+
     private var rootTabBarBottomGap: CGFloat {
         min(17, max(8, L.safeBottom * 0.5))
     }
@@ -177,7 +183,7 @@ struct MainTabView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(C.pageBg.ignoresSafeArea())
+        .background(rootTabBackdrop.ignoresSafeArea())
         .ignoresSafeArea(edges: [.horizontal, .bottom])
         .overlay(alignment: .top) {
             if rootTabBarVisible {
@@ -215,7 +221,7 @@ struct MainTabView: View {
         ZStack(alignment: .bottom) {
             tabRootStack
         }
-        .background(C.pageBg.ignoresSafeArea())
+        .background(rootTabBackdrop.ignoresSafeArea())
         .overlay {
             AccountSidebarOverlay(
                 isOpen: showAccountSidebar,

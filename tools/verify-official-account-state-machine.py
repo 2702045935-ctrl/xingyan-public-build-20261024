@@ -63,7 +63,10 @@ require(
     and "func shouldShowInConversation(_ chat: Chat) -> Bool" in STATE
     and "var builtInPinnedVisible: Bool" in STATE
     and "func setBuiltInPinnedVisible(_ visible: Bool)" in STATE
-    and "UserDefaults.standard.set(visible, forKey: builtInVisibilityKey(id))" in STATE
+    and "private var scopedAccounts: [String: OfficialAccountState]" in STATE
+    and "func activateAccountScope(_ rawScope: String? = nil)" in STATE
+    and "UserDefaults.standard.set(" in STATE
+    and "forKey: builtInVisibilityKey(id, scope: accountScope)" in STATE
     and "stored.lifecycle.delivery == .direct" in STATE
     and "var digestAccounts: [OfficialAccountState]" in STATE
     and "Task.sleep(nanoseconds: 250_000_000)" in STATE
@@ -81,7 +84,8 @@ require(
     and "OfficialAccountState.chat(chat)" in CHATS
     and "officialAccounts.shouldShowInConversation(c)" in CHATS
     and "private var digestConversationRow: some View" in CHATS
-    and "officialAccounts.refreshIfNeeded()" in CHATS
+    and "officialAccounts.activateAccountScope(" in CHATS
+    and "officialAccounts.refreshIfNeeded(force: true)" in CHATS
     and "openOfficial(.announcements(" in CHATS
     and "openOfficial(.pay(" in CHATS
     and "openOfficial(.weather(" in CHATS,

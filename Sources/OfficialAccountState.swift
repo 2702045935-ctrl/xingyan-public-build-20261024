@@ -315,10 +315,35 @@ final class OfficialAccountStore: ObservableObject {
 
     private var machine = OfficialAccountMachine()
     private var lastSyncedAt: Date?
+    private var accountScope = ""
     private init() {}
 
+    private var activeAccountScope: String {
+        (UserDefaults.standard.string(forKey: "chris.activeUsername") ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+    }
+
+    private var scopedAccounts: [String: OfficialAccountState] {
+        accountScope == activeAccountScope ? accounts : [:]
+    }
+
+    func activateAccountScope(_ rawScope: String? = nil) {
+        let next = (rawScope ?? activeAccountScope)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+        guard next != accountScope else { return }
+        accountScope = next
+        accounts.removeAll(keepingCapacity: true)
+        accountsLoaded = false
+        current = nil
+        lastSyncedAt = nil
+        phase = .ready
+        machine = OfficialAccountMachine()
+    }
+
     var digestAccounts: [OfficialAccountState] {
-        accounts.values.filter {
+        scopedAccounts.values.filter {
             $0.kind == .subscription
                 && $0.lifecycle.canAppearInConversation
                 && $0.lifecycle.delivery == .digest
@@ -352,6 +377,8 @@ final class OfficialAccountStore: ObservableObject {
     }
 
     func refreshIfNeeded(force: Bool = false) async {
+        let scope = activeAccountScope
+        activateAccountScope(scope)
         if !force,
            accountsLoaded,
            let lastSyncedAt,
@@ -359,10 +386,12 @@ final class OfficialAccountStore: ObservableObject {
             return
         }
         guard let list = try? await API.shared.oaList() else { return }
+        guard scope == activeAccountScope, scope == accountScope else { return }
         sync(list.map(OfficialAccountState.account))
     }
 
     func sync(_ incoming: [OfficialAccountState]) {
+        activateAccountScope(activeAccountScope)
         for next in incoming {
             if var previous = accounts[next.id] {
                 let notificationsEnabled = previous.lifecycle.notificationsEnabled
@@ -384,7 +413,7 @@ final class OfficialAccountStore: ObservableObject {
 
     func state(for chat: Chat) -> OfficialAccountState? {
         guard var state = OfficialAccountState.chat(chat) else { return nil }
-        if let stored = accounts[state.id] {
+        if let stored = scopedAccounts[state.id] {
             let chatUnread = state.unread
             let notificationsEnabled = state.lifecycle.notificationsEnabled
             state.kind = stored.kind
@@ -404,7 +433,7 @@ final class OfficialAccountStore: ObservableObject {
     /// Conversation visibility is a presentation choice, never a directory
     /// deletion. Search and 公众号 both consume this complete index.
     func directory(for chats: [Chat]) -> [OfficialAccountState] {
-        var candidates: [OfficialAccountState] = Array(accounts.values)
+        var candidates: [OfficialAccountState] = Array(scopedAccounts.values)
         candidates.append(contentsOf: builtInDirectory())
         candidates.append(contentsOf: chats.compactMap { state(for: $0) })
 
@@ -470,7 +499,7 @@ final class OfficialAccountStore: ObservableObject {
             activityAt: digestActivityAt
         )
         return [pay, announcements, weather, digest].map { candidate in
-            guard var stored = accounts[candidate.id] else {
+            guard var stored = scopedAccounts[candidate.id] else {
                 return candidate
             }
             if stored.title.isEmpty { stored.title = candidate.title }
@@ -517,7 +546,7 @@ final class OfficialAccountStore: ObservableObject {
             // not create a duplicate conversation.
             return accountsLoaded ? false : state.lifecycle.canAppearInConversation
         case .subscription:
-            guard let stored = accounts[state.id] else { return true }
+            guard let stored = scopedAccounts[state.id] else { return true }
             return stored.lifecycle.canAppearInConversation
                 && stored.lifecycle.delivery == .direct
         case .service, .systemTeam, .announcements, .pay, .weather, .bot:
@@ -527,10 +556,10 @@ final class OfficialAccountStore: ObservableObject {
 
     func builtInVisible(_ kind: OfficialAccountKind) -> Bool {
         guard let id = builtInIdentity(kind) else { return true }
-        if let stored = accounts[id] {
+        if let stored = scopedAccounts[id] {
             return stored.lifecycle.canAppearInConversation
         }
-        let key = builtInVisibilityKey(id)
+        let key = builtInVisibilityKey(id, scope: activeAccountScope)
         if UserDefaults.standard.object(forKey: key) != nil {
             return UserDefaults.standard.bool(forKey: key)
         }
@@ -539,6 +568,7 @@ final class OfficialAccountStore: ObservableObject {
 
     func setBuiltInVisible(_ kind: OfficialAccountKind, visible: Bool) {
         guard let id = builtInIdentity(kind) else { return }
+        activateAccountScope(activeAccountScope)
         let destination: OfficialAccountDestination
         switch kind {
         case .announcements:
@@ -560,7 +590,10 @@ final class OfficialAccountStore: ObservableObject {
         )
         state.lifecycle.send(visible ? .revealConversation : .hideConversation)
         accounts[id] = state
-        UserDefaults.standard.set(visible, forKey: builtInVisibilityKey(id))
+        UserDefaults.standard.set(
+            visible,
+            forKey: builtInVisibilityKey(id, scope: accountScope)
+        )
     }
 
     private func builtInIdentity(_ kind: OfficialAccountKind) -> String? {
@@ -573,11 +606,14 @@ final class OfficialAccountStore: ObservableObject {
         }
     }
 
-    private func builtInVisibilityKey(_ id: String) -> String {
-        "chris.officialConversationVisible." + id
+    private func builtInVisibilityKey(_ id: String, scope: String) -> String {
+        "chris.officialConversationVisible."
+            + (scope.isEmpty ? "unknown" : scope)
+            + "." + id
     }
 
     func open(_ account: OfficialAccountState) -> OfficialAccountDestination? {
+        activateAccountScope(activeAccountScope)
         guard !phase.isOpening else { return nil }
         machine.send(.open(account.id))
         phase = machine.phase
@@ -595,6 +631,7 @@ final class OfficialAccountStore: ObservableObject {
     func updateSubscription(accountId: String,
                             following: Bool,
                             delivery: OfficialAccountDelivery) {
+        activateAccountScope(activeAccountScope)
         let id = "oa:\(accountId)"
         var account: OfficialAccountState
         if let existing = accounts[id] {

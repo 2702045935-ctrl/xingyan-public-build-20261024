@@ -56,10 +56,10 @@ require(
     "configuration remains explicit",
 )
 require(
-    "chatsIsDark ? Color(hex: 0x191A1D) : chatsTopFill" in CHATS
+    "chatsIsDark ? Color(hex: 0x151517) : chatsTopFill" in CHATS
     and "NativeScrollEdgeElementBridge(" not in CHATS
     and "showsNativeTopEdgeEffect" not in CHATS,
-    "dark conversation chrome must use #191A1D without a deforming scroll edge",
+    "dark conversation chrome must unify on #151517 without a deforming scroll edge",
 )
 require(
     "SolidNativeTabBar(selection:" in MAIN

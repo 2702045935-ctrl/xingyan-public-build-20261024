@@ -16,7 +16,8 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "AppCanvas.isDark(appearance: app.appearance, scheme: scheme)" in CHATS
-    and "private var chatsPageFill: Color {\n        AppCanvas.color(" in CHATS
+    and "private var chatsPageFill: Color {\n        chatsIsDark\n"
+        "            ? Color(hex: 0x151517)" in CHATS
     and "private var chatsTopFill: Color" in CHATS
     and "chatsIsDark ? Color(hex: 0x151517) : C.chatsRowBg" in CHATS
     and "private var chatsHeaderBackdrop: some View" in CHATS
@@ -46,7 +47,7 @@ require(
     and "let rowBg = isDark\n            ? UIColor(hex: 0x151517)\n            : UIColor(C.chatsRowBg)" in CHATS
     and 'UIConfig.fixedDark("chatsRowBg", 0xFFFFFF, 0x191919)' in CORE
     and "AppInfo.isIPhoneAir" not in CHATS,
-    "iOS 27 dark rows must use #151517 under #191A1D chrome while light "
+    "iOS 27 dark conversation surfaces must unify on #151517 while light "
     "rows use the unified white surface",
 )
 require(
@@ -79,7 +80,7 @@ require(
     "reused native rows must clear old text and render on an opaque surface",
 )
 require(
-    "chatsIsDark\n            ? Color(hex: 0x242428)" in CHATS
+    "chatsIsDark\n            ? Color(hex: 0x151517)" in CHATS
     and "Color(uiColor: .secondarySystemBackground)" in CHATS
     and "chatsIsDark ? Color(hex: 0x8E8E96) : Color(hex: 0x8B8B91)" in CHATS
     and "chatsIsDark\n            ? Color.white.opacity(0.12)\n            : Color.black.opacity(0.055)" in CHATS

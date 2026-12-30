@@ -1369,13 +1369,15 @@ struct ChatsView: View {
         AppCanvas.isDark(appearance: app.appearance, scheme: scheme)
     }
     private var chatsPageFill: Color {
-        AppCanvas.color(appearance: app.appearance, scheme: scheme)
+        chatsIsDark
+            ? Color(hex: 0x151517)
+            : AppCanvas.color(appearance: app.appearance, scheme: scheme)
     }
     private var chatsTopFill: Color {
         chatsIsDark ? Color(hex: 0x151517) : C.chatsRowBg
     }
     private var chatsChromeFill: Color {
-        chatsIsDark ? Color(hex: 0x191A1D) : chatsTopFill
+        chatsIsDark ? Color(hex: 0x151517) : chatsTopFill
     }
     private var chatsRowFill: Color {
         chatsIsDark
@@ -1386,8 +1388,8 @@ struct ChatsView: View {
         LinearGradient(
             colors: chatsIsDark
                 ? [
-                    Color(hex: 0x1A1A1D),
-                    Color(hex: 0x18181B),
+                    Color(hex: 0x151517),
+                    Color(hex: 0x151517),
                     chatsRowFill
                 ]
                 : [
@@ -1404,7 +1406,7 @@ struct ChatsView: View {
     }
     private var chatsSearchFill: Color {
         chatsIsDark
-            ? Color(hex: 0x242428)
+            ? Color(hex: 0x151517)
             : Color(uiColor: .secondarySystemBackground)
     }
     private var chatsSearchBorder: Color {
@@ -4441,8 +4443,11 @@ struct ChatsView: View {
         .task {
             await refreshPayOfficialPreview()
         }
-        .task {
-            await officialAccounts.refreshIfNeeded()
+        .task(id: app.me?.id ?? "") {
+            officialAccounts.activateAccountScope(
+                app.me?.username ?? ""
+            )
+            await officialAccounts.refreshIfNeeded(force: true)
         }
         .task {
             try? await Task.sleep(nanoseconds: 900_000_000)

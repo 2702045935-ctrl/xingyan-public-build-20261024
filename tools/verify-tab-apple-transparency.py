@@ -146,7 +146,7 @@ require(
         "                    .zIndex(20)\n"
         "            }"
     in MAIN
-    and ".background(C.pageBg.ignoresSafeArea())\n"
+    and ".background(rootTabBackdrop.ignoresSafeArea())\n"
         "        .ignoresSafeArea(edges: [.horizontal, .bottom])\n"
         "        .overlay(alignment: .top)" in MAIN
     and ".safeAreaInset(edge: .bottom, spacing: 0)" not in MAIN

@@ -1369,7 +1369,13 @@ private struct AccountSidebarPanel: View {
     private func inlineAccountName(_ account: SavedAccount) -> String {
         let name = account.nickname
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        return name.isEmpty ? account.username : name
+        if !name.isEmpty { return name }
+        if let cached = AppState.cachedUser(username: account.username) {
+            let cachedName = (cached.nickname ?? "")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if !cachedName.isEmpty { return cachedName }
+        }
+        return account.username
     }
 
     private func switchSidebarAccount(_ account: SavedAccount) {
