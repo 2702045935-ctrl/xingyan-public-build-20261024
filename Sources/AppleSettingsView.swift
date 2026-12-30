@@ -139,7 +139,11 @@ struct AppleSettingsView: View {
                                         color: .gray)
                         Spacer()
                         Text(AppInfo.build)
-                            .font(pfStyled(size: 12))
+                            .font(systemTextFont(
+                                13,
+                                .regular,
+                                relativeTo: .footnote
+                            ))
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -207,7 +211,11 @@ private struct SettingsProfileSection: View {
                             .nicknameStyle(.identity)
                             .foregroundStyle(.primary)
                         Text(accountSubtitle)
-                            .font(pfStyled(size: 12))
+                            .font(systemTextFont(
+                                15,
+                                .regular,
+                                relativeTo: .subheadline
+                            ))
                             .foregroundStyle(.secondary)
                     }
                 }
