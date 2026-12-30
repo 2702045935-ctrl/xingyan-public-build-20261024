@@ -14,11 +14,11 @@ enum NativeChatBubbleStyle {
 }
 
 private enum NativeUserCardMetrics {
-    static let height: CGFloat = 108
-    static let footerHeight: CGFloat = 32
-    static let avatarSide: CGFloat = 50
-    static let avatarRadius: CGFloat = 13
-    static let radius: CGFloat = ChatMessageSurface.cardRadius
+    static let height: CGFloat = 114
+    static let footerHeight: CGFloat = 40
+    static let avatarSide: CGFloat = 56
+    static let avatarRadius: CGFloat = 28
+    static let radius: CGFloat = 20
 }
 
 private enum NativeChatCardMetrics {
@@ -1600,10 +1600,10 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             )
             detailLabel.isHidden = model.detail.isEmpty
             if model.isUserCard {
-                let accent = UIColor(XingyanIdentityVisual.accent)
+                let accent = UIColor.systemBlue
                 titleLabel.font = UIFontMetrics(forTextStyle: .headline)
                     .scaledFont(
-                        for: .systemFont(ofSize: 17, weight: .semibold)
+                        for: .systemFont(ofSize: 18, weight: .semibold)
                     )
                 titleLabel.numberOfLines = 1
                 titleLabel.lineBreakMode = .byTruncatingTail
@@ -1614,7 +1614,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 detailLabel.isHidden = false
                 detailLabel.font = UIFontMetrics(forTextStyle: .footnote)
                     .scaledFont(
-                        for: .systemFont(ofSize: 12.5, weight: .medium)
+                        for: .systemFont(ofSize: 13, weight: .regular)
                     )
                 detailLabel.textColor = secondary
                 detailLabel.text = handle.isEmpty
@@ -1624,17 +1624,17 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
 
                 chatRecordMetaLabel.isHidden = false
                 chatRecordMetaLabel.attributedText = NSAttributedString(
-                    string: "XINGYAN · " + Tr("个人名片"),
+                    string: Tr("星言身份"),
                     attributes: [
-                        .font: UIFontMetrics(forTextStyle: .caption2)
+                        .font: UIFontMetrics(forTextStyle: .footnote)
                             .scaledFont(
                                 for: .systemFont(
-                                    ofSize: 9.4,
-                                    weight: .bold
+                                    ofSize: 11.5,
+                                    weight: .semibold
                                 )
                             ),
                         .foregroundColor: accent,
-                        .kern: 0.9
+                        .kern: 0.1
                     ]
                 )
 
@@ -1656,34 +1656,25 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                     imageView.isHidden = false
                     imageView.contentMode = .scaleAspectFill
                     imageView.layer.cornerRadius =
-                        NativeUserCardMetrics.avatarRadius
+                        NativeUserCardMetrics.avatarSide / 2
                     imageView.layer.cornerCurve = .continuous
-                    imageView.backgroundColor = accent.withAlphaComponent(
-                        dark ? 0.16 : 0.10
-                    )
+                    imageView.backgroundColor = .secondarySystemFill
                     loadImage(avatarPath)
                 }
 
                 cardFooter.isHidden = false
-                cardFooter.backgroundColor = accent.withAlphaComponent(
-                    dark ? 0.12 : 0.065
-                )
+                cardFooter.backgroundColor = .clear
                 cardFooterSeparator.backgroundColor =
-                    accent.withAlphaComponent(0.18)
+                    UIColor.separator.withAlphaComponent(0.55)
                 cardFooterLabel.text = model.footerTitle.isEmpty
                     ? Tr("查看名片") : model.footerTitle
                 cardFooterLabel.font = UIFontMetrics(forTextStyle: .footnote)
                     .scaledFont(
-                        for: .systemFont(ofSize: 12, weight: .semibold)
+                        for: .systemFont(ofSize: 13.5, weight: .semibold)
                     )
                 cardFooterLabel.textColor = accent
-                cardFooterSymbol.isHidden = false
-                cardFooterSymbol.image = UIImage(
-                    systemName: model.footerSymbol.isEmpty
-                        ? "person.text.rectangle" : model.footerSymbol
-                )
-                cardFooterSymbol.tintColor = accent
-                cardFooterChevron.tintColor = accent.withAlphaComponent(0.72)
+                cardFooterSymbol.isHidden = true
+                cardFooterChevron.tintColor = accent
                 cardFooterAction.isHidden = true
             }
             if model.chatRecord {
@@ -2122,7 +2113,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         let radius: CGFloat = model.style == .audio || model.style == .pat
             ? bubbleView.bounds.height / 2
             : (model.style == .card
-                ? ChatMessageSurface.cardRadius
+                ? (model.isUserCard
+                    ? NativeUserCardMetrics.radius
+                    : ChatMessageSurface.cardRadius)
                 : (model.style == .text || model.style == .media
                     ? ChatFeedMetrics.bubbleRadius
                     : ChatFeedMetrics.compactBubbleRadius))
@@ -2355,7 +2348,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 )
                 let avatarSide = NativeUserCardMetrics.avatarSide
                 let avatarFrame = CGRect(
-                    x: 12,
+                    x: 14,
                     y: max(8, (contentHeight - avatarSide) / 2),
                     width: avatarSide,
                     height: avatarSide
@@ -2366,23 +2359,23 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 let textX = avatarFrame.maxX + 12
                 let textWidth = max(
                     1,
-                    bubbleView.bounds.width - textX - 14
+                    bubbleView.bounds.width - textX - 16
                 )
                 chatRecordMetaLabel.frame = CGRect(
                     x: textX,
-                    y: 10,
+                    y: 11,
                     width: textWidth,
-                    height: 12
+                    height: 14
                 )
                 titleLabel.frame = CGRect(
                     x: textX,
-                    y: 23,
+                    y: 28,
                     width: textWidth,
-                    height: 21
+                    height: 22
                 )
                 detailLabel.frame = CGRect(
                     x: textX,
-                    y: 44,
+                    y: 52,
                     width: textWidth,
                     height: 16
                 )
@@ -2402,26 +2395,21 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 ]
                 cardFooter.clipsToBounds = true
                 cardFooterSeparator.frame = CGRect(
-                    x: 12,
+                    x: 14,
                     y: 0,
-                    width: max(1, cardFooter.bounds.width - 24),
+                    width: max(1, cardFooter.bounds.width - 28),
                     height: 0.5
                 )
-                cardFooterSymbol.frame = CGRect(
-                    x: 12,
-                    y: 8,
-                    width: 16,
-                    height: 16
-                )
+                cardFooterSymbol.frame = .zero
                 cardFooterLabel.frame = CGRect(
-                    x: 36,
+                    x: 14,
                     y: 0,
-                    width: max(1, cardFooter.bounds.width - 68),
+                    width: max(1, cardFooter.bounds.width - 48),
                     height: footerHeight
                 )
                 cardFooterChevron.frame = CGRect(
-                    x: cardFooter.bounds.width - 18,
-                    y: 10,
+                    x: cardFooter.bounds.width - 22,
+                    y: 15,
                     width: 5,
                     height: 10
                 )

@@ -1,8 +1,10 @@
 import SwiftUI
 
 enum XingyanIdentityVisual {
-    static var accent: Color { Color.dyn(0x0F8B65, 0x55DDB5) }
-    static var accentSoft: Color { Color.dyn(0xE2F3EA, 0x17352C) }
+    static var accent: Color { Color(uiColor: .systemBlue) }
+    static var accentSoft: Color {
+        Color(uiColor: .systemBlue).opacity(0.12)
+    }
     static var primaryInk: Color { Color.dyn(0x171B19, 0xFFFFFF) }
     static var secondaryInk: Color {
         Color.dyn(0x59635D, 0xFFFFFF).opacity(0.96)
@@ -25,44 +27,31 @@ struct XingyanIdentityGlyph: View {
     var size: CGFloat = 24
 
     var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: size * 0.29,
-                             style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            Color(hex: 0x16372E),
-                            Color(hex: 0x0B1713)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
+        Image(systemName: "person.text.rectangle.fill")
+            .font(.system(
+                size: size * 0.62,
+                weight: .semibold
+            ))
+            .foregroundStyle(XingyanIdentityVisual.accent)
+            .frame(width: size, height: size)
+            .background(
+                XingyanIdentityVisual.accent.opacity(0.12),
+                in: RoundedRectangle(
+                    cornerRadius: size * 0.28,
+                    style: .continuous
                 )
-            Circle()
+            )
+            .overlay {
+                RoundedRectangle(
+                    cornerRadius: size * 0.28,
+                    style: .continuous
+                )
                 .stroke(
-                    XingyanIdentityVisual.accent.opacity(0.82),
-                    style: StrokeStyle(
-                        lineWidth: max(0.8, size * 0.052),
-                        dash: [size * 0.12, size * 0.08]
-                    )
+                    XingyanIdentityVisual.accent.opacity(0.14),
+                    lineWidth: 0.5
                 )
-                .padding(size * 0.17)
-                .rotationEffect(.degrees(-24))
-            Circle()
-                .fill(XingyanIdentityVisual.accent)
-                .frame(width: size * 0.18, height: size * 0.18)
-            Circle()
-                .fill(Color.white.opacity(0.92))
-                .frame(width: size * 0.075, height: size * 0.075)
-                .offset(x: size * 0.21, y: -size * 0.16)
-        }
-        .frame(width: size, height: size)
-        .overlay {
-            RoundedRectangle(cornerRadius: size * 0.29,
-                             style: .continuous)
-                .stroke(Color.white.opacity(0.18), lineWidth: 0.6)
-        }
-        .accessibilityHidden(true)
+            }
+            .accessibilityHidden(true)
     }
 }
 
@@ -72,153 +61,116 @@ struct XingyanIdentityCompactCard: View {
     let avatar: String
     var footer: String = Tr("查看名片")
     var showsFooter = true
-    var ambientGlow = true
+    var ambientGlow = false
 
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 12) {
-                ZStack {
-                    RoundedRectangle(
-                        cornerRadius: XingyanIdentityVisual.innerRadius + 2,
-                        style: .continuous
-                    )
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                XingyanIdentityVisual.accent.opacity(
-                                    scheme == .dark ? 0.22 : 0.13
-                                ),
-                                XingyanIdentityVisual.accentSoft
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    Avatar(
-                        path: avatar,
-                        size: XingyanIdentityVisual.avatarSide,
-                        radius: XingyanIdentityVisual.innerRadius
-                    )
-                    .overlay {
-                        RoundedRectangle(
-                            cornerRadius: XingyanIdentityVisual.innerRadius,
-                            style: .continuous
-                        )
-                        .stroke(
-                            Color.white.opacity(scheme == .dark ? 0.16 : 0.62),
-                            lineWidth: 0.7
-                        )
-                    }
-                }
-                .frame(width: XingyanIdentityVisual.avatarSide + 4,
-                       height: XingyanIdentityVisual.avatarSide + 4)
-                .shadow(
-                    color: Color.black.opacity(scheme == .dark ? 0.22 : 0.09),
-                    radius: 8,
-                    y: 4
+            HStack(spacing: 14) {
+                Avatar(
+                    path: avatar,
+                    size: XingyanIdentityVisual.avatarSide,
+                    radius: XingyanIdentityVisual.avatarSide / 2,
+                    circle: true,
+                    fallbackName: name
                 )
+                .frame(
+                    width: XingyanIdentityVisual.avatarSide,
+                    height: XingyanIdentityVisual.avatarSide
+                )
+                .overlay {
+                    Circle()
+                        .stroke(
+                            Color.primary.opacity(
+                                scheme == .dark ? 0.16 : 0.065
+                            ),
+                            lineWidth: 0.6
+                        )
+                }
 
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
-                        XingyanIdentityGlyph(size: 17)
-                        Text("XINGYAN · " + Tr("个人名片"))
-                            .font(pfStyled(size: 8.8, weight: .semibold))
-                            .tracking(1.05)
+                        XingyanIdentityGlyph(size: 18)
+                        Text(Tr("星言身份"))
+                            .font(systemTextFont(
+                                11.5,
+                                .semibold,
+                                relativeTo: .subheadline
+                            ))
+                            .foregroundStyle(
+                                XingyanIdentityVisual.accent
+                            )
+                            .lineLimit(1)
+                    }
+
+                    Text(name.isEmpty ? Tr("星言用户") : name)
+                        .font(systemTextFont(
+                            17.5,
+                            .semibold,
+                            relativeTo: .headline
+                        ))
+                        .tracking(-0.12)
+                        .foregroundStyle(XingyanIdentityVisual.primaryInk)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.76)
+
+                    HStack(spacing: 5) {
+                        Text(Tr("星言号"))
+                            .foregroundStyle(
+                                XingyanIdentityVisual.tertiaryInk
+                            )
+                        Text(username.isEmpty ? "—" : username)
                             .foregroundStyle(
                                 XingyanIdentityVisual.secondaryInk
                             )
                             .lineLimit(1)
-                    }
-                    Text(name.isEmpty ? Tr("星言用户") : name)
-                        .font(pf(16.5, .semibold))
-                        .foregroundStyle(XingyanIdentityVisual.primaryInk)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.78)
-                    HStack(spacing: 5) {
-                        Text(Tr("星言号"))
-                            .font(pf(10.5, .medium))
-                            .foregroundStyle(XingyanIdentityVisual.tertiaryInk)
-                        Text(username.isEmpty ? "—" : username)
-                            .font(pfStyled(
-                                size: 11,
-                                weight: .medium,
-                                design: .monospaced
-                            ))
-                            .tracking(0.28)
-                            .foregroundStyle(XingyanIdentityVisual.secondaryInk)
-                            .lineLimit(1)
                             .minimumScaleFactor(0.72)
                     }
+                    .font(systemTextFont(
+                        12,
+                        .regular,
+                        relativeTo: .footnote
+                    ))
                 }
+
                 Spacer(minLength: 0)
             }
             .padding(XingyanIdentityVisual.padding)
 
             if showsFooter {
                 Rectangle()
-                    .fill(XingyanIdentityVisual.hairline.opacity(0.9))
+                    .fill(
+                        XingyanIdentityVisual.hairline
+                            .opacity(scheme == .dark ? 0.66 : 0.86)
+                    )
                     .frame(height: 0.5)
                     .padding(.horizontal, XingyanIdentityVisual.padding)
 
                 HStack(spacing: 6) {
-                    XingyanIdentityGlyph(size: 16)
                     Text(footer)
-                        .font(pf(11, .medium))
+                        .font(systemTextFont(
+                            13.5,
+                            .semibold,
+                            relativeTo: .subheadline
+                        ))
                     Spacer(minLength: 0)
-                    Image(systemName: "arrow.up.right")
-                        .font(.system(size: 9, weight: .bold))
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .semibold))
                 }
-                .foregroundStyle(XingyanIdentityVisual.secondaryInk)
+                .foregroundStyle(XingyanIdentityVisual.accent)
                 .padding(.horizontal, XingyanIdentityVisual.padding)
-                .frame(height: 34)
+                .frame(height: 40)
+                .contentShape(Rectangle())
             }
         }
         .frame(width: XingyanIdentityVisual.width)
         .background {
-            ZStack(alignment: .topTrailing) {
-                RoundedRectangle(
-                    cornerRadius: XingyanIdentityVisual.radius,
-                    style: .continuous
-                )
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            XingyanIdentityVisual.top,
-                            XingyanIdentityVisual.bottom
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-                LinearGradient(
-                    colors: [
-                        Color.white.opacity(scheme == .dark ? 0.10 : 0.66),
-                        Color.clear,
-                        Color.clear
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-                if ambientGlow {
-                    RadialGradient(
-                        colors: [
-                            XingyanIdentityVisual.accent.opacity(
-                                scheme == .dark ? 0.14 : 0.09
-                            ),
-                            .clear
-                        ],
-                        center: .topTrailing,
-                        startRadius: 4,
-                        endRadius: 180
-                    )
-                    .clipShape(RoundedRectangle(
-                        cornerRadius: XingyanIdentityVisual.radius,
-                        style: .continuous
-                    ))
-                }
-            }
+            RoundedRectangle(
+                cornerRadius: XingyanIdentityVisual.radius,
+                style: .continuous
+            )
+            .fill(C.cardBg)
         }
         .overlay {
             RoundedRectangle(
@@ -226,15 +178,10 @@ struct XingyanIdentityCompactCard: View {
                 style: .continuous
             )
             .stroke(
-                LinearGradient(
-                    colors: [
-                        Color.white.opacity(scheme == .dark ? 0.12 : 0.72),
-                        XingyanIdentityVisual.hairline.opacity(0.85)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
+                XingyanIdentityVisual.hairline.opacity(
+                    scheme == .dark ? 0.76 : 0.90
                 ),
-                lineWidth: 0.7
+                lineWidth: 0.6
             )
         }
         .clipShape(RoundedRectangle(
@@ -242,9 +189,10 @@ struct XingyanIdentityCompactCard: View {
             style: .continuous
         ))
         .shadow(
-            color: Color.black.opacity(scheme == .dark ? 0.24 : 0.08),
-            radius: 14,
-            y: 6
+            color: Color.black.opacity(scheme == .dark ? 0.16 : 0.045),
+            radius: 7,
+            y: 2
         )
+        .accessibilityElement(children: .combine)
     }
 }

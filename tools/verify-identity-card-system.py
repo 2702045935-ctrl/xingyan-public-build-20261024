@@ -42,9 +42,16 @@ require(
     and "static var secondaryInk: Color" in VISUAL
     and "struct XingyanIdentityGlyph" in VISUAL
     and "struct XingyanIdentityCompactCard" in VISUAL
-    and 'Text("XINGYAN · " + Tr("个人名片"))' in VISUAL
-    and 'var footer: String = Tr("查看名片")' in VISUAL,
-    "identity cards must share one measured visual component",
+    and 'Text(Tr("星言身份"))' in VISUAL
+    and 'var footer: String = Tr("查看名片")' in VISUAL
+    and "Avatar(" in VISUAL
+    and "circle: true" in VISUAL
+    and "C.cardBg" in VISUAL
+    and "RadialGradient" not in VISUAL
+    and "LinearGradient" not in VISUAL
+    and "var ambientGlow = false" in VISUAL,
+    "identity cards must use one clean Apple contact-card component "
+    "without decorative gradients",
 )
 require(
     "private enum NativeUserCardMetrics" in NATIVE
@@ -55,6 +62,11 @@ require(
     and "NativeUserCardMetrics.avatarSide" in NATIVE
     and "NativeUserCardMetrics.height" in NATIVE
     and "loadImage(avatarPath)" in NATIVE
+    and "let accent = UIColor.systemBlue" in NATIVE
+    and "NativeUserCardMetrics.avatarSide / 2" in NATIVE
+    and "cardFooter.backgroundColor = .clear" in NATIVE
+    and "cardFooterSymbol.isHidden = true" in NATIVE
+    and "NativeUserCardMetrics.radius" in NATIVE
     and "model.isUserCard = true" in CHAT_DETAIL
     and "model.cardAvatarPath = rawAvatar.isEmpty" in CHAT_DETAIL
     and '"avatar": user.avatarPath' in SHARE,
@@ -64,9 +76,10 @@ require(
 require(
     "XingyanIdentityCompactCard(" in CHAT
     and "XingyanIdentityCompactCard(" in SHARE
+    and "SharePreviewCard {\n                    XingyanIdentityCompactCard("
+    not in SHARE
     and "ambientGlow: false" in CHAT
-    and "var ambientGlow = true" in VISUAL
-    and "if ambientGlow {\n                    RadialGradient(" in VISUAL
+    and "var ambientGlow = false" in VISUAL
     and "private var avatarSize: CGFloat { 104 }" in PROFILE
     and "private var cardRadius: CGFloat { XDesign.Radius.sheet }" in PROFILE
     and "private var cardSurface" in PROFILE

@@ -64,14 +64,12 @@ struct CardShareView: View {
                     .padding(.top, 4)
                     .padding(.bottom, 10)
 
-                SharePreviewCard {
-                    XingyanIdentityCompactCard(
-                        name: decode(user.name),
-                        username: decode(user.username ?? ""),
-                        avatar: user.avatarPath
-                    )
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
+                XingyanIdentityCompactCard(
+                    name: decode(user.name),
+                    username: decode(user.username ?? ""),
+                    avatar: user.avatarPath
+                )
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16)
                 .padding(.bottom, 10)
             }
