@@ -28,11 +28,12 @@ require(
 )
 require(
     "SolidNativeTabBar(selection: Binding(" in MAIN
-    and ".frame(height: SolidNativeTabBar.standardHeight + L.safeBottom)" in MAIN
+    and ".frame(height: SolidNativeTabBar.standardHeight)" in MAIN
+    and ".padding(.bottom, rootTabBarBottomGap)" in MAIN
     and "NativeUltraThinFrostedSurface(" in NATIVE
     and "NativeTabDockGlassSurface(surface: surface)" in NATIVE,
     "every OS version must use the explicit 62pt iMessage UIGlassEffect "
-    "icon-only capsule with no support tray",
+    "icon-only capsule with a clear bottom gap instead of a support tray",
 )
 require(
     MAIN.count("selectTab(") >= 5

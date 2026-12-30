@@ -19,7 +19,7 @@ require(
     "static let trailing: CGFloat = 16" in CHATS
     and "static let minimumTimeWidth: CGFloat = 52" in CHATS
     and "private let rowTrailing: CGFloat = 16" in NATIVE,
-    "native and SwiftUI conversation rows must share the WeChat metadata grid",
+    "native and SwiftUI conversation rows must share the iMessage metadata grid",
 )
 require(
     "let titleToTime = titleRow.trailingAnchor.constraint(" in NATIVE
@@ -92,7 +92,7 @@ require(
     and "static let titleFontSize: CGFloat = 17" in NATIVE
     and "static let previewFontSize: CGFloat = 15" in NATIVE
     and "static let timeFontSize: CGFloat = 13" in NATIVE
-    and "static let titlePreviewSpacing: CGFloat = 4" in NATIVE
+    and "static let titlePreviewSpacing: CGFloat = 3" in NATIVE
     and "configuration.showsOfficialMark\n                ? .semibold\n                : .medium"
     not in NATIVE
     and "weight: .regular,\n            textStyle: .footnote" in NATIVE

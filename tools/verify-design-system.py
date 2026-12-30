@@ -65,7 +65,9 @@ require(
     and "UIGraphicsImageRenderer(" in tab
     and "let side = L.tabIcon" in tab
     and "static let standardHeight: CGFloat = XDesign.Layout.dockVisualHeight" in tab
-    and "SolidNativeTabBar.standardHeight + L.safeBottom" in main
+    and "private var rootTabBarBottomGap: CGFloat" in main
+    and ".frame(height: SolidNativeTabBar.standardHeight)" in main
+    and ".padding(.bottom, rootTabBarBottomGap)" in main
     and "rootTabBar\n"
         "                    .padding(.leading, rootTabBarLeadingInset)\n"
         "                    .padding(.trailing, rootTabBarTrailingInset)\n"

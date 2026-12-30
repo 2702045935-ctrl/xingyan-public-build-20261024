@@ -330,8 +330,10 @@ private func wechatSmallGroupTitle(for chat: Chat,
                                    app: AppState) -> String? {
     let isGroup = chat.type == "group" || (chat.memberCount ?? 0) > 2
     guard isGroup else { return nil }
-    let rawTitle = (chat.title ?? "")
-        .trimmingCharacters(in: .whitespacesAndNewlines)
+    let rawTitle = imessageConversationTitle(
+        chat.title ?? "",
+        isGroup: true
+    )
     if !rawTitle.isEmpty,
        rawTitle != "未知用户",
        rawTitle != "群聊",
@@ -349,6 +351,20 @@ private func wechatSmallGroupTitle(for chat: Chat,
     }
     guard names.count == count else { return nil }
     return names.joined(separator: "、")
+}
+
+private func imessageConversationTitle(_ raw: String,
+                                       isGroup: Bool) -> String {
+    guard isGroup else { return raw }
+    var value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+    while let range = value.range(
+        of: #"\s*[（(]\s*\d+\s*[）)]\s*$"#,
+        options: .regularExpression
+    ) {
+        value.removeSubrange(range)
+        value = value.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    return value
 }
 
 private struct ChatListUnreadBadge: View {
@@ -444,7 +460,10 @@ struct ChatRow: View, Equatable {
         ) {
             return smallGroupTitle
         }
-        let raw = (chat.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let raw = imessageConversationTitle(
+            chat.title ?? "",
+            isGroup: isGroupAvatar
+        )
         if !raw.isEmpty, raw != "未知用户" { return raw }
         if let peer { return peer.name }
         let sender = (chat.lastMessage?.senderName ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -502,24 +521,10 @@ struct ChatRow: View, Equatable {
     private var textColumn: some View {
         ChatListTextColumn {
             Text(displayTitle)
-                .font(systemTextFont(17, .medium, relativeTo: .headline))
+                .font(systemTextFont(17, .semibold, relativeTo: .headline))
                 .foregroundStyle(ChatListVisual.ink)
                 .lineLimit(1)
                 .truncationMode(.tail)
-
-            if isGroupAvatar {
-                let count = max(chat.memberCount ?? 0, chat.memberIds?.count ?? 0)
-                if count > 0 {
-                    Text("(\(count))")
-                        .font(systemTextFont(12.5,
-                                             .regular,
-                                             relativeTo: .footnote))
-                        .foregroundStyle(
-                            ChatListVisual.ink.opacity(chatsIsDark ? 0.58 : 0.48)
-                        )
-                        .lineLimit(1)
-                }
-            }
 
             MemberBadge(tier: chat.memberTier,
                         short: chat.memberShort,
@@ -529,12 +534,20 @@ struct ChatRow: View, Equatable {
                 .fixedSize()
         } subtitle: {
             mentionPreview
-                .font(systemTextFont(14, .regular, relativeTo: .body))
+                .font(systemTextFont(
+                    15,
+                    .regular,
+                    relativeTo: .subheadline
+                ))
                 .lineLimit(1)
                 .truncationMode(.tail)
         } meta: {
             Text(TimeFmt.listConversation(chat.listTimestamp))
-                .font(pfStyled(size: 12, weight: .medium))
+                .font(NativeChatRowMetrics.swiftFont(
+                    NativeChatRowMetrics.timeFontSize,
+                    weight: .regular,
+                    textStyle: .footnote
+                ))
                 .foregroundStyle(ChatListVisual.timeInk)
                 .lineLimit(1)
                 .minimumScaleFactor(0.86)
@@ -2733,7 +2746,11 @@ struct ChatsView: View {
                             .lineLimit(1)
                     } subtitle: {
                         Text(officialRowSubtitle)
-                            .font(systemTextFont(14, .regular, relativeTo: .body))
+                            .font(systemTextFont(
+                                15,
+                                .regular,
+                                relativeTo: .subheadline
+                            ))
                             .foregroundStyle(ChatListVisual.conversationPreviewInk)
                             .lineLimit(1)
                     } meta: {
@@ -2832,7 +2849,11 @@ struct ChatsView: View {
                 } subtitle: {
                     Text("\(officialAccounts.digestAccounts.count) "
                          + Tr("个订阅号"))
-                        .font(systemTextFont(14, .regular, relativeTo: .body))
+                        .font(systemTextFont(
+                            15,
+                            .regular,
+                            relativeTo: .subheadline
+                        ))
                         .foregroundStyle(ChatListVisual.conversationPreviewInk)
                         .lineLimit(1)
                 } meta: {
@@ -2980,14 +3001,11 @@ struct ChatsView: View {
                                 ))
                                 .foregroundStyle(ChatListVisual.ink)
                                 .lineLimit(1)
-                            Image(systemName: "checkmark.seal.fill")
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(PayVisual.tint)
                         }
                         Text(payOfficialConversationPreview)
                             .font(systemTextFont(ChatListVisual.previewFontSize,
                                                  .regular,
-                                                 relativeTo: .body))
+                                                 relativeTo: .subheadline))
                             .foregroundStyle(ChatListVisual.conversationPreviewInk)
                             .lineLimit(1)
                     }
@@ -3091,7 +3109,7 @@ struct ChatsView: View {
                         Text(weatherRowSubtitle)
                             .font(systemTextFont(ChatListVisual.previewFontSize,
                                                  .regular,
-                                                 relativeTo: .body))
+                                                 relativeTo: .subheadline))
                             .foregroundStyle(ChatListVisual.conversationPreviewInk)
                             .lineLimit(1)
                     } meta: {
@@ -3368,7 +3386,11 @@ struct ChatsView: View {
     }
 
     private func pinnedConversationTitle(_ chat: Chat) -> String {
-        let rawTitle = normalizedConversationLine(chat.title ?? "", limit: 40)
+        let isGroup = chat.type == "group" || (chat.memberCount ?? 0) > 2
+        let rawTitle = imessageConversationTitle(
+            normalizedConversationLine(chat.title ?? "", limit: 40),
+            isGroup: isGroup
+        )
         let sender = chat.lastMessage?.senderId
         let peerId = (chat.memberIds ?? []).first { $0 != app.me?.id }
             ?? (sender != app.me?.id ? sender : nil)
@@ -3575,7 +3597,11 @@ struct ChatsView: View {
         let peerId = (chat.memberIds ?? []).first { $0 != app.me?.id }
             ?? (sender != app.me?.id ? sender : nil)
         let peer = peerId.flatMap { app.contact(for: $0) }
-        let rawTitle = normalizedConversationLine(chat.title ?? "", limit: 80)
+        let isGroup = chat.type == "group" || (chat.memberCount ?? 0) > 2
+        let rawTitle = imessageConversationTitle(
+            normalizedConversationLine(chat.title ?? "", limit: 80),
+            isGroup: isGroup
+        )
         let displayTitle = wechatSmallGroupTitle(
             for: chat,
             app: app
@@ -3583,7 +3609,6 @@ struct ChatsView: View {
             ?? (rawTitle.isEmpty || rawTitle == "未知用户"
                 ? (peer?.name ?? "会话")
                 : rawTitle)
-        let isGroup = chat.type == "group" || (chat.memberCount ?? 0) > 2
         let groupHasOnline = isGroup && (
             (chat.onlineMemberIds?.isEmpty == false)
             || (chat.memberIds ?? []).contains { id in
@@ -4012,6 +4037,12 @@ struct ChatsView: View {
                                     Color.clear
                                         .contentShape(Rectangle())
                                 }
+                                NativeTopBlurMask()
+                                    .frame(
+                                        maxWidth: .infinity,
+                                        maxHeight: .infinity
+                                    )
+                                    .allowsHitTesting(false)
                                 if #available(iOS 26.0, *) {
                                     NativeScrollEdgeElementBridge(
                                         scrollView: {

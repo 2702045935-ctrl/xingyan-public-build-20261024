@@ -58,7 +58,10 @@ header = DETAIL[
 require(
     "var groupMemberCount: Int = 0" in NATIVE
     and "private let groupCountLabel = UILabel()" in NATIVE
-    and "groupCountLabel.text = configuration.groupMemberCount > 0" in NATIVE
+    and "groupCountLabel.text = nil" in NATIVE
+    and "groupCountLabel.isHidden = true" in NATIVE
+    and "private func imessageConversationTitle(" in CHATS
+    and CHATS.count("imessageConversationTitle(") >= 4
     and "groupMemberCount: 0," in CHATS
     and "showsOfficialMark: false," in CHATS
     and 'Text("(\\(liveGroupMemberCount))")' not in DETAIL

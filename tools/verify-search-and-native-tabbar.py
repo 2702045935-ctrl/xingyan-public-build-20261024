@@ -148,11 +148,11 @@ require(
 )
 require(
     "OfficialVerifiedV(size: 14)" not in CHATS
-    and 'Image(systemName: "checkmark.seal.fill")' in CHATS[
+    and 'Image(systemName: "checkmark.seal.fill")' not in CHATS[
         CHATS.index("private var payOfficialConversationRow"):
         CHATS.index("private var weatherConversationRow")
     ],
-    "built-in official rows must retain their own business colors",
+    "built-in official rows must stay clean without an appended seal",
 )
 
 print("search-native-tabbar: passed")

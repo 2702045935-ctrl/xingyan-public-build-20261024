@@ -54,7 +54,7 @@ require(
     and "font(titleFontSize, weight: .semibold, textStyle: .headline)"
     in NATIVE_CHAT
     and "static var previewFont: UIFont" in NATIVE_CHAT
-    and "font(previewFontSize, weight: .regular, textStyle: .body)"
+    and "font(previewFontSize, weight: .regular, textStyle: .subheadline)"
     in NATIVE_CHAT
     and "static var titleBaseline: CGFloat" in NATIVE_CHAT
     and "static var previewBaseline: CGFloat" in NATIVE_CHAT

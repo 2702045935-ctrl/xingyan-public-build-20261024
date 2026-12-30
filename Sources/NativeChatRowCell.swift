@@ -13,9 +13,9 @@ private func inlineAvatarData(_ path: String) -> Data? {
 }
 
 /// One conversation-row optical grid shared by every row. At the default
-/// settings the type scale is 17 / 14 / 12pt inside a 74pt row with a 48pt
-/// avatar, and app font size, Care Mode and Dynamic Type all feed the exact
-/// same scaling path.
+/// settings the iMessage type scale is 17 / 15 / 13pt inside a 74pt row
+/// with a 50pt avatar, and app font size, Care Mode and Dynamic Type all
+/// feed the exact same scaling path.
 enum NativeChatRowMetrics {
     private static var cacheReady = false
     private static var cachedDynamicScale: CGFloat?
@@ -33,7 +33,7 @@ enum NativeChatRowMetrics {
     static let dividerLeading: CGFloat = 78
     static let timeRailWidth: CGFloat = 52
     static let timeBaselineLift: CGFloat = 0
-    static let titlePreviewSpacing: CGFloat = 4
+    static let titlePreviewSpacing: CGFloat = 3
     static let titleFontSize: CGFloat = 17
     static let previewFontSize: CGFloat = 15
     static let timeFontSize: CGFloat = 13
@@ -64,11 +64,11 @@ enum NativeChatRowMetrics {
     }
 
     static var previewFont: UIFont {
-        font(previewFontSize, weight: .regular, textStyle: .body)
+        font(previewFontSize, weight: .regular, textStyle: .subheadline)
     }
 
     static var previewEmphasisFont: UIFont {
-        font(previewFontSize, weight: .medium, textStyle: .body)
+        font(previewFontSize, weight: .medium, textStyle: .subheadline)
     }
 
     static var timeFont: UIFont {
@@ -478,10 +478,8 @@ final class NativeChatRowCell: UITableViewCell {
         contentView.isOpaque = true
         titleLabel.text = configuration.title
         titleLabel.textColor = configuration.titleColor
-        groupCountLabel.text = configuration.groupMemberCount > 0
-            ? "(\(configuration.groupMemberCount))"
-            : nil
-        groupCountLabel.isHidden = configuration.groupMemberCount <= 0
+        groupCountLabel.text = nil
+        groupCountLabel.isHidden = true
         groupCountLabel.font = NativeChatRowMetrics.font(
             12.5,
             weight: .regular,
@@ -498,7 +496,7 @@ final class NativeChatRowCell: UITableViewCell {
         titleLabel.layer.shadowRadius = 0
         titleLabel.layer.shadowOffset = .zero
         titleLabel.layer.masksToBounds = false
-        officialBadge.isHidden = !configuration.showsOfficialMark
+        officialBadge.isHidden = true
         previewLabel.font = NativeChatRowMetrics.previewFont
         let baselines = NativeChatRowMetrics.baselineConstants(
             titleFont: NativeChatRowMetrics.titleEmphasisFont,

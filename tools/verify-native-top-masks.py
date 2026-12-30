@@ -60,10 +60,25 @@ require(
 )
 require(
     "NativeTopGlassMask" not in CHATS
+    and "NativeTopBlurMask()" in CHATS
     and "NativeScrollEdgeElementBridge(" in CHATS
     and "NativeChatListScrollRegistry.shared.chats" in CHATS
     and "showsNativeTopEdgeEffect: true" in CHATS,
-    "the conversation list must use the native scroll-edge bridge",
+    "the conversation list must use the always-mounted native blur mask "
+    "and native scroll-edge bridge",
+)
+require(
+    "struct NativeTopBlurMask: UIViewRepresentable" in NAV
+    and "private let blurView = UIVisualEffectView(effect: nil)" in NAV
+    and "UIBlurEffect(" in NAV
+    and ".systemUltraThinMaterialDark" in NAV
+    and ".systemUltraThinMaterialLight" in NAV
+    and "CAGradientLayer" in NAV
+    and "blurView.effect = nil" in NAV
+    and "layer.mask = fadeMask" in NAV
+    and "NativeTopBlurMask().ignoresSafeArea" not in CHATS,
+    "the conversation scroll mask must be a feathered native material blur "
+    "without an opaque base layer",
 )
 require(
     "if showsNativeTopEdgeEffect {" in NATIVE_LIST
