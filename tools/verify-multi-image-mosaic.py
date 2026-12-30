@@ -45,7 +45,8 @@ require(
 require(
     "private let galleryDeckBacks = (0..<4).map" in BUBBLE
     and "galleryDeckBacks.forEach { bubbleView.addSubview($0) }" in BUBBLE
-    and "loadGalleryImages(visiblePaths)" in BUBBLE
+    and "loadGalleryImages(activePage: galleryPageIndex)" in BUBBLE
+    and "private var galleryViewPaths" in BUBBLE
     and "ChatAlbumStackLayout.layers(" in BUBBLE
     and "photo.transform = CGAffineTransform(" in BUBBLE
     and "private lazy var gallerySwipeLeft" in BUBBLE
@@ -54,8 +55,10 @@ require(
     and "gesture.direction = .right" in BUBBLE
     and "handleGallerySwipe(_ gesture: UISwipeGestureRecognizer)" in BUBBLE
     and "let step = gesture.direction == .left ? 1 : -1" in BUBBLE
+    and "let count = model.galleryPaths.count" in BUBBLE
     and "guard next >= 0, next < count else" in BUBBLE
-    and "let photoIndex = (activePage + offset) % count" in BUBBLE
+    and "let pathIndex = (activePage + offset) % total" in BUBBLE
+    and "let photoIndex = pathIndex % self.galleryViews.count" in BUBBLE
     and "layoutGalleryPhotos(layers: layers, animated: true)" in BUBBLE
     and "backing.layer.shadowPath = UIBezierPath(" in BUBBLE
     and '"photo.on.rectangle.angled"' in BUBBLE
@@ -65,7 +68,8 @@ require(
     and "timeMaterialView" in BUBBLE,
     "native multi-image messages must render real overlapping photos with "
     "bounded card shadows, one album count badge and horizontal real-photo "
-    "swipes inside the bubble",
+    "swipes through every path inside the bubble while keeping the visible "
+    "deck bounded to four layers",
 )
 require(
     "width: ChatMediaCardMetrics.albumWidth" in MEDIA

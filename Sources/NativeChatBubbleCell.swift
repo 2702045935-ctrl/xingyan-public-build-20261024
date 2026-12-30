@@ -353,6 +353,11 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private var galleryToken = UUID()
     private var galleryLayoutSignature = ""
     private var galleryPageIndex = 0
+    private var galleryViewPaths = [String](
+        repeating: "",
+        count: 4
+    )
+    private var galleryViewTokens = (0..<4).map { _ in UUID() }
     private var footerIconToken = UUID()
     private var inviterAvatarToken = UUID()
     private var linkToken = UUID()
@@ -956,6 +961,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         imageToken = UUID()
         quoteImageToken = UUID()
         galleryToken = UUID()
+        galleryViewPaths = galleryViewPaths.map { _ in "" }
+        galleryViewTokens = galleryViewTokens.map { _ in UUID() }
         footerIconToken = UUID()
         inviterAvatarToken = UUID()
         linkToken = UUID()
@@ -1390,18 +1397,18 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             : UIColor.white.withAlphaComponent(0.82)
         let usesBackdrop = !clearGlass && model.usesWallpaperBackdrop
         let layoutSpacer = model.isLayoutSpacer
-        let visibleGalleryPaths = model.style == .media
+        let isGallery = model.style == .media
             && model.galleryPaths.count > 1
             && !model.sticker
-            ? Array(model.galleryPaths.prefix(
-                ChatAlbumStackLayout.maximumVisibleCount
-            ))
-            : []
-        let isGallery = visibleGalleryPaths.count > 1
-        let gallerySignature = visibleGalleryPaths.joined(separator: "\u{1F}")
+        let gallerySignature = isGallery
+            ? model.galleryPaths.joined(separator: "\u{1F}")
+            : ""
         if gallerySignature != galleryLayoutSignature {
             galleryLayoutSignature = gallerySignature
             galleryPageIndex = 0
+            galleryToken = UUID()
+            galleryViewPaths = galleryViewPaths.map { _ in "" }
+            galleryViewTokens = galleryViewTokens.map { _ in UUID() }
         }
         linkToken = UUID()
         mapToken = UUID()
@@ -1778,22 +1785,21 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         case .media:
             let gallery = model.galleryPaths.count > 1
                 && !model.sticker
-            let visiblePaths = gallery
-                ? Array(model.galleryPaths.prefix(
-                    ChatAlbumStackLayout.maximumVisibleCount
-                ))
-                : []
+            let visibleCount = ChatAlbumStackLayout.visibleCount(
+                for: model.galleryPaths.count
+            )
             imageView.isHidden = gallery
             galleryViews.enumerated().forEach { index, view in
                 view.transform = .identity
-                view.isHidden = !gallery || index >= visiblePaths.count
-                if !gallery || index >= visiblePaths.count {
+                view.isHidden = !gallery || index >= visibleCount
+                if !gallery || index >= visibleCount {
                     view.image = nil
+                    galleryViewPaths[index] = ""
                 }
             }
             galleryDeckBacks.enumerated().forEach { index, view in
                 view.transform = .identity
-                view.isHidden = !gallery || index >= visiblePaths.count
+                view.isHidden = !gallery || index >= visibleCount
             }
             galleryCountIcon.isHidden = !gallery
             mediaShade.isHidden = model.sticker || gallery
@@ -1806,7 +1812,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             ? UIEdgeInsets(top: 0, left: 23, bottom: 0, right: 7)
             : .zero
             if gallery {
-                loadGalleryImages(visiblePaths)
+                loadGalleryImages(activePage: galleryPageIndex)
                 setNeedsLayout()
                 bubbleView.bringSubviewToFront(galleryCountIcon)
                 bubbleView.bringSubviewToFront(mediaMetaLabel)
@@ -4158,19 +4164,25 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         }
     }
 
-    private func loadGalleryImages(_ paths: [String]) {
-        let token = UUID()
-        galleryToken = token
-        for (index, view) in galleryViews.enumerated() {
+    private func loadGalleryImages(activePage: Int) {
+        guard let model,
+              model.galleryPaths.count > 1,
+              model.style == .media,
+              !model.sticker else { return }
+        let total = model.galleryPaths.count
+        let visibleCount = ChatAlbumStackLayout.visibleCount(for: total)
+        let cellToken = galleryToken
+        for offset in 0..<visibleCount {
+            let pathIndex = (activePage + offset) % total
+            let viewIndex = pathIndex % galleryViews.count
+            let path = model.galleryPaths[pathIndex]
+            guard galleryViewPaths[viewIndex] != path else { continue }
+
+            let view = galleryViews[viewIndex]
             view.transform = .identity
-            guard index < min(
-                ChatAlbumStackLayout.maximumVisibleCount,
-                paths.count
-            ) else {
-                view.image = nil
-                continue
-            }
-            let path = paths[index]
+            let token = UUID()
+            galleryViewPaths[viewIndex] = path
+            galleryViewTokens[viewIndex] = token
             let key = ImageCacheKey.stablePath(path)
             guard !key.isEmpty else {
                 view.image = nil
@@ -4187,9 +4199,11 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                     maxSide: 720
                 ) else { return }
                 await MainActor.run {
-                    guard self.galleryToken == token,
-                          index < self.galleryViews.count else { return }
-                    self.galleryViews[index].image = image
+                    guard self.galleryToken == cellToken,
+                          self.galleryViewPaths[viewIndex] == path,
+                          self.galleryViewTokens[viewIndex] == token
+                    else { return }
+                    self.galleryViews[viewIndex].image = image
                 }
             }
         }
@@ -4598,10 +4612,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
               !model.selectionMode,
               model.style == .media,
               !model.sticker else { return }
-        let count = min(
-            ChatAlbumStackLayout.maximumVisibleCount,
-            model.galleryPaths.count
-        )
+        let count = model.galleryPaths.count
         guard count > 1 else { return }
 
         let step = gesture.direction == .left ? 1 : -1
@@ -4627,16 +4638,19 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         guard let model,
               model.style == .media,
               !model.sticker else { return }
-        let count = min(layers.count, galleryViews.count)
-        guard count > 1 else { return }
-        galleryPageIndex = min(max(0, galleryPageIndex), count - 1)
+        let total = model.galleryPaths.count
+        let visibleCount = min(layers.count, galleryViews.count, total)
+        guard visibleCount > 1 else { return }
+        galleryPageIndex = min(max(0, galleryPageIndex), total - 1)
         let activePage = galleryPageIndex
+        loadGalleryImages(activePage: activePage)
 
         let apply = { [weak self] in
             guard let self else { return }
-            for offset in 0..<count {
+            for offset in 0..<visibleCount {
                 let layer = layers[offset]
-                let photoIndex = (activePage + offset) % count
+                let pathIndex = (activePage + offset) % total
+                let photoIndex = pathIndex % self.galleryViews.count
                 let photo = self.galleryViews[photoIndex]
                 photo.isHidden = false
                 photo.transform = .identity
@@ -4645,14 +4659,15 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                     rotationAngle: layer.angle
                 )
             }
-            for index in count..<self.galleryViews.count {
+            for index in visibleCount..<self.galleryViews.count {
                 self.galleryViews[index].isHidden = true
                 self.galleryViews[index].image = nil
                 self.galleryViews[index].transform = .identity
                 self.galleryViews[index].frame = .zero
             }
-            for offset in stride(from: count - 1, through: 0, by: -1) {
-                let photoIndex = (activePage + offset) % count
+            for offset in stride(from: visibleCount - 1, through: 0, by: -1) {
+                let pathIndex = (activePage + offset) % total
+                let photoIndex = pathIndex % self.galleryViews.count
                 self.bubbleView.bringSubviewToFront(
                     self.galleryViews[photoIndex]
                 )
