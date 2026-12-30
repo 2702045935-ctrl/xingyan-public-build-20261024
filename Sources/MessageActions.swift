@@ -184,10 +184,74 @@ private struct ForwardSendPlan: Sendable {
     let payloads: [ForwardSendPayload]
 }
 
+private struct ForwardPickerSection: Identifiable {
+    let letter: String
+    let chats: [Chat]
+    var id: String { letter }
+}
+
+private struct ForwardPickerDirectory {
+    let sections: [ForwardPickerSection]
+
+    static func build(chats: [Chat], keyword: String) -> Self {
+        let query = keyword.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        var seen = Set<String>()
+        seen.reserveCapacity(chats.count)
+        var rows: [Chat] = []
+        rows.reserveCapacity(chats.count)
+        for chat in chats {
+            guard seen.insert(chat.id).inserted else { continue }
+            if !query.isEmpty {
+                let nameMatches = chat.name.localizedCaseInsensitiveContains(
+                    query
+                )
+                let previewMatches = (chat.lastMessage?.preview ?? "")
+                    .localizedCaseInsensitiveContains(query)
+                guard nameMatches || previewMatches else { continue }
+            }
+            rows.append(chat)
+        }
+        rows.sort { left, right in
+            let order = left.name.localizedCompare(right.name)
+            if order == .orderedSame {
+                return left.id < right.id
+            }
+            return order == .orderedAscending
+        }
+
+        var order: [String] = []
+        var grouped: [String: [Chat]] = [:]
+        grouped.reserveCapacity(28)
+        for chat in rows {
+            let letter = pinyinInitial(chat.name)
+            if grouped[letter] == nil {
+                order.append(letter)
+            }
+            grouped[letter, default: []].append(chat)
+        }
+        order.sort {
+            if $0 == "#" { return false }
+            if $1 == "#" { return true }
+            return $0 < $1
+        }
+        return Self(
+            sections: order.map {
+                ForwardPickerSection(
+                    letter: $0,
+                    chats: grouped[$0] ?? []
+                )
+            }
+        )
+    }
+}
+
 struct ForwardPickerView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let items: [ForwardItem]
     var preserveDuplicates: Bool = false
@@ -203,18 +267,12 @@ struct ForwardPickerView: View {
 
     @State private var keyword = ""
     @State private var sending = false
-
     @State private var picked: Set<String> = []
-
-    private var list: [Chat] {
-        let base = app.chats
-        let key = keyword.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !key.isEmpty else { return base }
-        return base.filter {
-            $0.name.localizedCaseInsensitiveContains(key) ||
-            ($0.lastMessage?.preview ?? "").localizedCaseInsensitiveContains(key)
-        }
-    }
+    @State private var sections: [ForwardPickerSection] = []
+    @State private var directoryReady = false
+    @State private var activeLetter: String?
+    @State private var bubbleLetter: String?
+    @State private var bubbleTask: Task<Void, Never>?
 
     private var selectedChats: [Chat] {
         var seen = Set<String>()
@@ -253,6 +311,18 @@ struct ForwardPickerView: View {
     private var pageChrome: Color { C.chrome }
     private var searchFill: Color { C.fieldBg }
     private var pageRule: Color { C.hairline }
+    private var trimmedKeyword: String {
+        keyword.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    private var showsDirectoryIndex: Bool {
+        directoryReady && trimmedKeyword.isEmpty && !sections.isEmpty
+    }
+    private var listLeadingInset: CGFloat {
+        max(16, L.safeLeft + 16)
+    }
+    private var listTrailingInset: CGFloat {
+        max(16, L.safeRight + 16) + (showsDirectoryIndex ? 42 : 0)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -261,72 +331,150 @@ struct ForwardPickerView: View {
             pickerSearch
                 .padding(.horizontal, 16)
                 .padding(.top, 6)
-                .padding(.bottom, 14)
+                .padding(.bottom, selectedChats.isEmpty ? 10 : 8)
                 .background(Color.clear)
 
             if !selectedChats.isEmpty {
                 selectedChatsStrip
             }
 
-            ScrollView(showsIndicators: false) {
-                LazyVStack(alignment: .leading, spacing: 0) {
-                    pickerSectionTitle(
-                        keyword.trimmingCharacters(
-                            in: .whitespacesAndNewlines
-                        ).isEmpty ? Tr("选择聊天") : Tr("搜索结果")
-                    )
-                    if list.isEmpty {
-                        Text(Tr("没有找到匹配的会话"))
-                            .font(systemTextFont(
-                                15,
-                                .regular,
-                                relativeTo: .body
-                            ))
-                            .foregroundColor(C.subLabel)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 120)
-                    } else {
-                        LazyVStack(spacing: 0) {
-                            ForEach(Array(list.enumerated()),
-                                    id: \.element.id) { index, chat in
-                                Button {
-                                    toggle(chat.id)
-                                } label: {
-                                    chatRow(
-                                        chat,
-                                        showsDivider: index < list.count - 1
-                                    )
+            ScrollViewReader { proxy in
+                ZStack(alignment: .trailing) {
+                    ScrollView(showsIndicators: false) {
+                        LazyVStack(
+                            alignment: .leading,
+                            spacing: 0,
+                            pinnedViews: [.sectionHeaders]
+                        ) {
+                            if !directoryReady {
+                                ProgressView()
+                                    .controlSize(.small)
+                                    .frame(maxWidth: .infinity)
+                                    .frame(height: 160)
+                            } else if sections.isEmpty {
+                                pickerEmptyState
+                            } else {
+                                ForEach(sections) { section in
+                                    Section {
+                                        VStack(spacing: 0) {
+                                            ForEach(
+                                                Array(
+                                                    section.chats.enumerated()
+                                                ),
+                                                id: \.element.id
+                                            ) { index, chat in
+                                                Button {
+                                                    toggle(chat.id)
+                                                } label: {
+                                                    chatRow(
+                                                        chat,
+                                                        showsDivider:
+                                                            index
+                                                            < section.chats.count
+                                                                - 1
+                                                    )
+                                                }
+                                                .buttonStyle(MenuPressStyle())
+                                                .accessibilityAddTraits(
+                                                    picked.contains(chat.id)
+                                                        ? .isSelected : []
+                                                )
+                                            }
+                                        }
+                                        .shareGroupedSurface()
+                                        .padding(.leading, listLeadingInset)
+                                        .padding(.trailing, listTrailingInset)
+                                        .padding(.bottom, 10)
+                                    } header: {
+                                        pickerSectionHeader(section.letter)
+                                    }
                                 }
-                                .buttonStyle(MenuPressStyle())
-                                .accessibilityAddTraits(
-                                    picked.contains(chat.id)
-                                        ? .isSelected : []
-                                )
                             }
+
+                            Color.clear
+                                .frame(
+                                    height: max(24, L.safeBottom + 14)
+                                )
                         }
-                        .shareGroupedSurface()
-                        .padding(.horizontal, 16)
-                        .padding(.bottom, 12)
+                    }
+                    .scrollDismissesKeyboard(.interactively)
+
+                    if showsDirectoryIndex {
+                        ContactIndexBar(
+                            available: Set(sections.map(\.letter)),
+                            onPick: { letter in
+                                activeLetter = letter
+                                jumpToForwardSection(letter, proxy: proxy)
+                                showIndexBubble(letter)
+                            },
+                            onSearch: {},
+                            onHighlight: { letter in
+                                activeLetter = letter
+                            }
+                        )
+                        .padding(.trailing, L.safeRight)
+                        .frame(
+                            maxHeight: .infinity,
+                            alignment: .center
+                        )
                     }
 
-                    Spacer(minLength: max(24, L.safeBottom))
+                    if let bubbleLetter {
+                        LetterBubble(letter: bubbleLetter)
+                            .frame(
+                                maxWidth: .infinity,
+                                maxHeight: .infinity,
+                                alignment: .center
+                            )
+                            .offset(y: -34)
+                    }
                 }
             }
         }
         .background(pageCanvas.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .swipeBack { dismiss() }
+        .onAppear {
+            rebuildDirectory()
+        }
+        .onChange(of: keyword) { _ in
+            bubbleTask?.cancel()
+            bubbleTask = nil
+            activeLetter = nil
+            bubbleLetter = nil
+            rebuildDirectory()
+        }
+        .onChange(of: app.chats) { _ in
+            rebuildDirectory()
+        }
+        .onDisappear {
+            bubbleTask?.cancel()
+            bubbleTask = nil
+        }
     }
 
     private var pickerTopBar: some View {
         ZStack {
-            Text(Tr("转发给朋友"))
-                .font(systemTextFont(
-                    17,
-                    .semibold,
-                    relativeTo: .headline
-                ))
-                .foregroundStyle(C.label)
+            VStack(spacing: 1) {
+                Text(Tr("转发"))
+                    .font(systemTextFont(
+                        17,
+                        .semibold,
+                        relativeTo: .headline
+                    ))
+                    .foregroundStyle(C.label)
+                Text(contentSummary)
+                    .font(systemTextFont(
+                        11,
+                        .medium,
+                        relativeTo: .caption
+                    ))
+                    .foregroundStyle(C.subLabel)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.84)
+            }
+            .padding(.horizontal, 78)
+            .accessibilityElement(children: .combine)
 
             HStack(spacing: 0) {
                 Button { dismiss() } label: {
@@ -350,6 +498,7 @@ struct ForwardPickerView: View {
                         if sending {
                             ProgressView()
                                 .controlSize(.small)
+                                .tint(.white)
                         } else {
                             Text(picked.isEmpty
                                  ? Tr("发送")
@@ -362,18 +511,29 @@ struct ForwardPickerView: View {
                                 .foregroundStyle(
                                     picked.isEmpty
                                         ? C.subLabel
-                                        : CheckmarkVisual.blue
+                                        : Color.white
                                 )
+                                .padding(.horizontal, picked.isEmpty ? 0 : 12)
                         }
                     }
                     .frame(minWidth: 54, minHeight: 36, alignment: .trailing)
+                    .background {
+                        if !picked.isEmpty || sending {
+                            Capsule(style: .continuous)
+                                .fill(
+                                    CheckmarkVisual.blue.opacity(
+                                        sending ? 0.72 : 1
+                                    )
+                                )
+                        }
+                    }
                 }
                 .buttonStyle(XDesignPressStyle(scale: 0.96))
                 .disabled(picked.isEmpty || sending)
             }
             .padding(.horizontal, 14)
         }
-        .frame(height: 48)
+        .frame(height: 54)
         .background {
             NativeMediaGlassSurface(
                 shape: AnyShape(Rectangle()),
@@ -393,8 +553,7 @@ struct ForwardPickerView: View {
     }
 
     private var pickerSearch: some View {
-        HStack(spacing: 6) {
-            Spacer(minLength: 0)
+        HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 15, weight: .medium))
                 .foregroundColor(C.subLabel)
@@ -407,27 +566,42 @@ struct ForwardPickerView: View {
                 .foregroundColor(C.label)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 180)
-            Spacer(minLength: 0)
+                .submitLabel(.search)
+            if !keyword.isEmpty {
+                Button {
+                    keyword = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundColor(C.subLabel.opacity(0.72))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Tr("清除"))
+            }
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, 12)
         .frame(height: 40)
         .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            Capsule(style: .continuous)
                 .fill(searchFill)
         )
         .overlay {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            Capsule(style: .continuous)
                 .stroke(pageRule.opacity(0.52), lineWidth: 0.5)
         }
     }
 
     private var selectedChatsStrip: some View {
         let visible = Array(selectedChats.prefix(24))
-        return VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                Text(String(format: Tr("已选择 %d 个聊天"), picked.count))
+        return VStack(alignment: .leading, spacing: 9) {
+            HStack(spacing: 6) {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(CheckmarkVisual.blue)
+                Text(String(
+                    format: Tr("已选择 %d 个聊天"),
+                    selectedChats.count
+                ))
                     .font(systemTextFont(
                         12.5,
                         .semibold,
@@ -436,7 +610,9 @@ struct ForwardPickerView: View {
                     .foregroundColor(C.subLabel)
                 Spacer(minLength: 0)
                 Button {
-                    withAnimation(.easeOut(duration: 0.18)) {
+                    withAnimation(
+                        reduceMotion ? nil : .easeOut(duration: 0.18)
+                    ) {
                         picked.removeAll()
                     }
                 } label: {
@@ -465,7 +641,7 @@ struct ForwardPickerView: View {
                             toggle(chat.id)
                         } label: {
                             HStack(spacing: 7) {
-                                pickerAvatar(chat, size: 30)
+                                pickerAvatar(chat, size: 28)
                                 Text(chat.name)
                                     .font(systemTextFont(
                                         13,
@@ -513,23 +689,73 @@ struct ForwardPickerView: View {
                 }
             }
         }
+        .padding(10)
+        .shareGroupedSurface()
         .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .background(Color.clear)
+        .padding(.bottom, 8)
     }
 
-    private func pickerSectionTitle(_ title: String) -> some View {
-        Text(title)
-            .font(systemTextFont(
-                13,
-                .semibold,
-                relativeTo: .footnote
-            ))
-            .foregroundColor(C.subLabel)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.leading, 20)
-            .frame(height: 30)
-            .background(Color.clear)
+    private func pickerSectionHeader(_ letter: String) -> some View {
+        HStack(spacing: 0) {
+            Text(letter)
+                .font(systemTextFont(
+                    12.5,
+                    .semibold,
+                    relativeTo: .footnote
+                ))
+                .tracking(0.35)
+                .foregroundStyle(
+                    activeLetter == letter ? Color.white : C.subLabel
+                )
+                .frame(width: 26, height: 22)
+                .background {
+                    if activeLetter == letter {
+                        Capsule(style: .continuous)
+                            .fill(CheckmarkVisual.blue)
+                    }
+                }
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+        }
+        .padding(.leading, listLeadingInset + 2)
+        .padding(.trailing, listTrailingInset + 2)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(height: 30)
+        .background(pageCanvas)
+        .id("forward-letter-\(letter)")
+    }
+
+    private var pickerEmptyState: some View {
+        VStack(spacing: 9) {
+            Image(systemName: "person.2.slash")
+                .font(.system(size: 22, weight: .regular))
+                .foregroundStyle(C.subLabel.opacity(0.82))
+                .frame(width: 48, height: 48)
+                .background(
+                    Circle().fill(C.fieldBg.opacity(0.72))
+                )
+            Text(trimmedKeyword.isEmpty
+                 ? Tr("暂无可用会话")
+                 : Tr("没有找到匹配的会话"))
+                .font(systemTextFont(
+                    15,
+                    .semibold,
+                    relativeTo: .body
+                ))
+                .foregroundColor(C.label)
+            if !trimmedKeyword.isEmpty {
+                Text(Tr("试试会话名称或消息内容"))
+                    .font(systemTextFont(
+                        12.5,
+                        .regular,
+                        relativeTo: .footnote
+                    ))
+                    .foregroundColor(C.subLabel)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 54)
+        .padding(.bottom, 40)
     }
 
     private func chatRow(
@@ -538,39 +764,55 @@ struct ForwardPickerView: View {
     ) -> some View {
         let selected = picked.contains(chat.id)
         return HStack(spacing: 0) {
+            pickerAvatar(chat, size: 42)
+                .padding(.leading, 14)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(chat.name)
+                    .font(systemTextFont(
+                        16,
+                        .medium,
+                        relativeTo: .body
+                    ))
+                    .foregroundColor(C.label)
+                    .lineLimit(1)
+                    .layoutPriority(1)
+                Text(subtitle(for: chat))
+                    .font(systemTextFont(
+                        12.5,
+                        .regular,
+                        relativeTo: .footnote
+                    ))
+                    .foregroundColor(C.subLabel)
+                    .lineLimit(1)
+            }
+            .padding(.leading, 12)
+            .padding(.trailing, 10)
+
+            Spacer(minLength: 8)
+
             SelectionCheck(
                 selected: selected,
-                size: 24,
+                size: 22,
                 tint: CheckmarkVisual.blue,
                 idleInk: C.subLabel
             )
-            .padding(.leading, 16)
-
-            pickerAvatar(chat, size: 40)
-                .padding(.leading, 16)
-
-            Text(chat.name)
-                .font(systemTextFont(
-                    16,
-                    .regular,
-                    relativeTo: .body
-                ))
-                .foregroundColor(C.label)
-                .lineLimit(1)
-                .layoutPriority(1)
-                .padding(.leading, 13)
-
-            Spacer(minLength: 8)
+            .padding(.trailing, 14)
         }
-        .padding(.trailing, 18)
         .frame(height: 62)
-        .background(Color.clear)
+        .background {
+            if selected {
+                CheckmarkVisual.blue.opacity(
+                    scheme == .dark ? 0.115 : 0.055
+                )
+            }
+        }
         .overlay(alignment: .bottom) {
             if showsDivider {
                 Rectangle()
                     .fill(pageRule.opacity(0.72))
                     .frame(height: 0.5)
-                    .padding(.leading, 109)
+                    .padding(.leading, 70)
             }
         }
         .contentShape(Rectangle())
@@ -580,49 +822,89 @@ struct ForwardPickerView: View {
     private func pickerAvatar(_ chat: Chat, size: CGFloat) -> some View {
         let raw = (chat.avatar ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        let group = chat.type == "group"
-            || (chat.memberCount ?? 0) > 2
+        let group = isGroup(chat)
         if group && (raw.isEmpty || raw.contains("/uploads/group-")) {
             GroupAvatarMosaic(
                 chatId: chat.id,
                 memberIds: chat.memberIds ?? [],
                 size: size,
-                radius: size * 0.15,
+                radius: size / 2,
                 sphereIntensity: 0
             )
         } else {
             Avatar(
                 path: raw,
                 size: size,
-                radius: group ? size * 0.15 : size / 2,
-                circle: !group,
-                group: group
+                radius: size / 2,
+                circle: true,
+                group: group,
+                fallbackName: chat.name
             )
+        }
+        .overlay {
+            Circle()
+                .strokeBorder(
+                    Color.primary.opacity(
+                        scheme == .dark ? 0.10 : 0.055
+                    ),
+                    lineWidth: 0.5
+                )
         }
     }
 
     private func toggle(_ id: String) {
         SystemHaptics.selection()
-        withAnimation(.easeOut(duration: 0.14)) {
+        withAnimation(
+            reduceMotion ? nil : .easeOut(duration: 0.14)
+        ) {
             if picked.contains(id) { picked.remove(id) } else { picked.insert(id) }
         }
     }
 
+    private func isGroup(_ chat: Chat) -> Bool {
+        chat.type == "group" || (chat.memberCount ?? 0) > 2
+    }
+
     private func subtitle(for chat: Chat) -> String {
+        if isGroup(chat) {
+            if let count = chat.memberCount, count > 0 {
+                return "\(Tr("群聊")) · \(count)\(Tr("人"))"
+            }
+            return Tr("群聊")
+        }
         let preview = (chat.lastMessage?.preview ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         if !preview.isEmpty { return preview }
-        return chat.type == "group" ? Tr("群聊会话") : Tr("最近联系")
+        return Tr("联系人")
     }
 
-    private func badge(for chat: Chat) -> String? {
-        if chat.type == "group", let count = chat.memberCount, count > 0 {
-            return "\(count)" + Tr("人")
+    private func rebuildDirectory() {
+        sections = ForwardPickerDirectory.build(
+            chats: app.chats,
+            keyword: keyword
+        ).sections
+        directoryReady = true
+    }
+
+    private func jumpToForwardSection(
+        _ letter: String,
+        proxy: ScrollViewProxy
+    ) {
+        guard sections.contains(where: { $0.letter == letter }) else {
+            return
         }
-        if let unread = chat.unread, unread > 0 {
-            return UnreadBadgeText.value(unread)
+        proxy.scrollTo("forward-letter-\(letter)", anchor: .top)
+    }
+
+    private func showIndexBubble(_ letter: String) {
+        bubbleLetter = letter
+        bubbleTask?.cancel()
+        bubbleTask = Task {
+            try? await Task.sleep(nanoseconds: 700_000_000)
+            guard !Task.isCancelled else { return }
+            bubbleLetter = nil
+            activeLetter = nil
         }
-        return nil
     }
 
     private func kindName(_ kind: String) -> String {

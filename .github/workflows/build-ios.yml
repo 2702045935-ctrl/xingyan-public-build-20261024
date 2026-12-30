@@ -350,6 +350,7 @@ jobs:
           python3 tools/verify-fullscreen-composer.py
           python3 tools/verify-file-transfer-center.py
           python3 tools/verify-native-press-feedback.py
+          python3 tools/verify-forward-picker-index.py
           python3 tools/verify-share-sheets.py
           python3 tools/verify-sticker-store-native.py
           python3 tools/build-sticker-catalog-v2.py --check
