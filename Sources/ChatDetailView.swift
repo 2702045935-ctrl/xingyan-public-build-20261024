@@ -9986,6 +9986,8 @@ struct ChatDetailView: View {
         guard !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             return
         }
+        focused = false
+        panel = .none
         sendEffectTab = .screen
         sendEffectSelection = .screen(.echo)
         if reduceMotion {

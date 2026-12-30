@@ -88,6 +88,9 @@ require(
     and "showsLibraryTile: false" in drawer
     and "topInset: 4" in drawer
     and ".clipped()" in drawer
+    and "await store.loadIfNeeded(" in drawer
+    and "force: true," in drawer
+    and "requestAccess: true" in drawer
     and drawer.index("NativePlusPanel(") < drawer.index("ChatPhotoAlbumGrid(")
     and "Color.black" in HOST
     and ".opacity(0.12 * reveal)" in HOST
@@ -131,8 +134,12 @@ require(
     and "spacing: spacing" in RECENT
     and "RecentAssetThumbnail(" in RECENT
     and "onOpenLibrary: onOpenLibrary" in RECENT
-    and ".task { await store.loadIfNeeded(requestAccess: true) }" in RECENT,
-    "the drawer must reveal one adaptive, cached PhotoKit album grid",
+    and "await store.loadIfNeeded(force: true, requestAccess: true)" in RECENT
+    and "UIApplication.didBecomeActiveNotification" in RECENT
+    and "guard !isLoading, force || !loaded || assets.isEmpty else { return }"
+    in RECENT,
+    "the drawer must force-refresh the real, cached PhotoKit album grid on "
+    "every opening and after returning from Settings",
 )
 require(
     "private var fetchResult: PHFetchResult<PHAsset>?" in RECENT
@@ -196,9 +203,11 @@ require(
 )
 require(
     "recentPhotos.loadIfNeeded(force: true" not in CHAT
-    and ".task { await store.loadIfNeeded(requestAccess: true) }" in RECENT,
-    "opening the plus panel must reuse the recent-photo cache without forcing "
-    "a library reload",
+    and "await store.loadIfNeeded(force: true, requestAccess: true)"
+    in RECENT
+    and "private let thumbCache = NSCache<NSString, UIImage>()" in RECENT,
+    "opening the plus panel refreshes only the PHAsset list while retaining "
+    "the cached thumbnail and image data",
 )
 
 print("plus-panel-native: passed")

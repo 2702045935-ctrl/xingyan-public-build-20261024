@@ -845,6 +845,12 @@ struct NativePlusDrawerSurface: View {
                 .fill(C.hairline.opacity(0.26))
                 .frame(height: 0.5)
         }
+        .task {
+            await store.loadIfNeeded(
+                force: true,
+                requestAccess: true
+            )
+        }
         .ignoresSafeArea()
     }
 

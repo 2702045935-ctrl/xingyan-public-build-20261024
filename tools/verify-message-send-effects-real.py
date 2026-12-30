@@ -44,9 +44,17 @@ require(
     and "let text: String" in SEND
     and "return StickerFullscreenEffect.messageEffectChoices.map" in SEND
     and "case .bubble:\n            return BubbleSendEffect.allCases.map" in SEND
-    and "var defaultSelection: MessageSendEffectSelection" in SEND,
+    and "var defaultSelection: MessageSendEffectSelection" in SEND
+    and ".highPriorityGesture(" in SEND
+    and "deadline: .now() + 0.34" in SEND
+    and "UIResponder.resignFirstResponder" in SEND
+    and ".ignoresSafeArea(.keyboard, edges: .bottom)" in SEND
+    and "private func presentSendEffectPicker()" in CHAT
+    and "focused = false\n        panel = .none\n        sendEffectTab = .screen"
+    in CHAT,
     "the effect picker must expose the standard screen/bubble catalog and "
-    "play effects on the real outgoing bubble instead of abstract icons",
+    "play effects on the real outgoing bubble with a reliable high-priority "
+    "long press and automatic keyboard dismissal",
 )
 require(
     "func bubbleFrameInWindow() -> CGRect?" in CELL
@@ -71,9 +79,14 @@ require(
     and "private func launchFireworkRocket(" in EFFECT
     and "private func playEcho(token: UUID, origin: CGPoint?)" in EFFECT
     and "private func playSpotlight(token: UUID)" in EFFECT
-    and "private func playLasers(token: UUID)" in EFFECT,
+    and "private func playLasers(token: UUID)" in EFFECT
+    and "if bounds.width < 2 || bounds.height < 2" in EFFECT
+    and "case .balloons: return 2.80" in EFFECT
+    and "width: 0.94," in EFFECT
+    and ".frame(maxWidth: .infinity, maxHeight: .infinity)" in EFFECT,
     "screen effects must render the actual message text and native "
-    "Core Animation rocket/beam/particle choreography",
+    "Core Animation choreography after SwiftUI has laid out a nonzero "
+    "full-screen stage",
 )
 require(
     "struct FullscreenTextEffectPlayback: Equatable" in SEND

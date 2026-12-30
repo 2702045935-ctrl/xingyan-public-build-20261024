@@ -27,7 +27,7 @@ enum StickerFullscreenEffect: String, Equatable {
         case .confetti: return 2.0
         case .hearts: return 1.75
         case .petals: return 2.25
-        case .balloons: return 2.35
+        case .balloons: return 2.80
         case .stars: return 1.85
         case .gift: return 2.35
         case .bubbles: return 2.25
@@ -730,6 +730,7 @@ struct StickerEffectOverlay: View {
             playback: playback,
             onFinished: onFinished
         )
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .ignoresSafeArea()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -1274,6 +1275,20 @@ private final class StickerEffectStageView: UIView {
               origin: CGPoint?,
               token: UUID,
               onFinished: @escaping (UUID) -> Void) {
+        if bounds.width < 2 || bounds.height < 2 {
+            currentToken = token
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.01) {
+                [weak self] in
+                guard let self, self.currentToken == token else { return }
+                self.play(
+                    playback: playback,
+                    origin: origin,
+                    token: token,
+                    onFinished: onFinished
+                )
+            }
+            return
+        }
         clearVisuals()
         currentToken = token
         currentText = playback.text
@@ -2381,46 +2396,47 @@ private final class StickerEffectStageView: UIView {
     }
 
     private func playBalloons(token: UUID) {
-        addVeil(strength: 0.03, duration: 1.9)
+        addVeil(strength: 0.08, duration: 2.65)
         let colors: [UIColor] = [
             UIColor(hex: 0xFF5D8F),
             UIColor(hex: 0x5AC8FA),
             UIColor(hex: 0x63E6A8),
             UIColor(hex: 0xFFD45A),
             UIColor(hex: 0xB58BFF),
-            UIColor(hex: 0xFF8C68)
+            UIColor(hex: 0xFF8C68),
+            UIColor(hex: 0xFF70A8),
+            UIColor(hex: 0x74E0FF)
         ]
         let emitter = makeEmitter()
-        emitter.renderMode = .unordered
-        emitter.emitterPosition = CGPoint(x: bounds.midX, y: bounds.height + 24)
-        emitter.emitterSize = CGSize(width: max(1, bounds.width * 0.78), height: 1)
+        emitter.renderMode = .additive
+        emitter.seed = 27
         emitter.emitterCells = colors.map { color in
             particleCell(
                 content: StickerParticleArt.balloon,
                 color: color,
-                birthRate: 6,
-                lifetime: 1.92,
-                velocity: 176,
-                velocityRange: 54,
+                birthRate: 8,
+                lifetime: 2.25,
+                velocity: 205,
+                velocityRange: 62,
                 emissionLongitude: -.pi / 2,
-                emissionRange: 0.62,
-                scale: 0.86,
-                scaleRange: 0.30,
-                scaleSpeed: -0.015,
-                alphaSpeed: -0.22,
-                spin: 0.20,
-                spinRange: 0.65,
-                yAcceleration: -24
+                emissionRange: 0.72,
+                scale: 1.18,
+                scaleRange: 0.42,
+                scaleSpeed: -0.012,
+                alphaSpeed: -0.18,
+                spin: 0.24,
+                spinRange: 0.72,
+                yAcceleration: -18
             )
         }
         addEmitter(
             emitter,
             x: 0.5,
-            y: 1.04,
-            width: 0.78,
+            y: 1.03,
+            width: 0.94,
             height: 0
         )
-        schedule(after: 0.58, token: token) {
+        schedule(after: 1.02, token: token) {
             emitter.birthRate = 0
         }
         SystemHaptics.selection()

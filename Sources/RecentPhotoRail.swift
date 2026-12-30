@@ -27,7 +27,7 @@ final class RecentPhotoStore: NSObject, ObservableObject, PHPhotoLibraryChangeOb
     }
 
     func loadIfNeeded(force: Bool = false, requestAccess: Bool = false) async {
-        guard !isLoading, force || !loaded else { return }
+        guard !isLoading, force || !loaded || assets.isEmpty else { return }
         isLoading = true
         defer { isLoading = false }
         let status = PHPhotoLibrary.authorizationStatus(for: .readWrite)
@@ -156,6 +156,7 @@ final class RecentPhotoStore: NSObject, ObservableObject, PHPhotoLibraryChangeOb
         nextAssetIndex = 0
         assets = []
         appendNextPage()
+        loaded = true
     }
 
     private func appendNextPage() {
@@ -251,7 +252,21 @@ struct ChatRecentPhotoStrip: View {
         }
         .frame(height: Self.drawerHeight)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .task { await store.loadIfNeeded(requestAccess: true) }
+        .task {
+            await store.loadIfNeeded(force: true, requestAccess: true)
+        }
+        .onReceive(
+            NotificationCenter.default.publisher(
+                for: UIApplication.didBecomeActiveNotification
+            )
+        ) { _ in
+            Task {
+                await store.loadIfNeeded(
+                    force: true,
+                    requestAccess: false
+                )
+            }
+        }
     }
 }
 
@@ -373,7 +388,21 @@ struct ChatPhotoAlbumGrid: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .task { await store.loadIfNeeded(requestAccess: true) }
+        .task {
+            await store.loadIfNeeded(force: true, requestAccess: true)
+        }
+        .onReceive(
+            NotificationCenter.default.publisher(
+                for: UIApplication.didBecomeActiveNotification
+            )
+        ) { _ in
+            Task {
+                await store.loadIfNeeded(
+                    force: true,
+                    requestAccess: false
+                )
+            }
+        }
     }
 
     private func photoButton(

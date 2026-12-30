@@ -207,7 +207,7 @@ struct SendEffectButton: View {
             .interactiveSpring(response: 0.28, dampingFraction: 0.72),
             value: pressed
         )
-        .gesture(
+        .highPriorityGesture(
             DragGesture(minimumDistance: 0)
                 .onChanged { value in
                     guard !pressed else { return }
@@ -215,12 +215,15 @@ struct SendEffectButton: View {
                     longPressed = false
                     pressGeneration &+= 1
                     let token = pressGeneration
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.42) {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.34) {
                         guard self.pressed,
                               self.pressGeneration == token else { return }
                         self.longPressed = true
-                        UIImpactFeedbackGenerator(style: .medium)
-                            .impactOccurred(intensity: 0.80)
+                        let feedback = UIImpactFeedbackGenerator(
+                            style: .rigid
+                        )
+                        feedback.prepare()
+                        feedback.impactOccurred(intensity: 0.86)
                         self.onLongPress()
                     }
                 }
@@ -235,6 +238,10 @@ struct SendEffectButton: View {
                     if shouldTap { onTap() }
                 }
         )
+        .onDisappear {
+            pressGeneration &+= 1
+            pressed = false
+        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Tr("发送"))
         .accessibilityHint(sendEffectCopy(
@@ -360,6 +367,15 @@ struct MessageSendEffectPicker: View {
         }
         .transition(.opacity)
         .zIndex(8)
+        .ignoresSafeArea(.keyboard, edges: .bottom)
+        .onAppear {
+            UIApplication.shared.sendAction(
+                #selector(UIResponder.resignFirstResponder),
+                to: nil,
+                from: nil,
+                for: nil
+            )
+        }
     }
 
     private var tabSelector: some View {
