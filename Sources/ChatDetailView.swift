@@ -8456,6 +8456,13 @@ struct ChatDetailView: View {
     private var leftUnreadBadge: AnyView? {
         guard unreadHere > 0 else { return nil }
         let count = unreadHere
+        let badgeInk: Color = scheme == .dark ? .black : .white
+        let badgeFill = scheme == .dark
+            ? Color.white.opacity(0.94)
+            : Color.black.opacity(0.94)
+        let badgeStroke = scheme == .dark
+            ? Color.black.opacity(0.10)
+            : Color.white.opacity(0.14)
         return AnyView(
             Button {
                 userScrolledSinceEntry = true
@@ -8469,7 +8476,7 @@ struct ChatDetailView: View {
                         relativeTo: .body
                     ))
                     .monospacedDigit()
-                    .foregroundStyle(.white)
+                    .foregroundStyle(badgeInk)
                     .lineLimit(1)
                     .minimumScaleFactor(0.72)
                     .frame(
@@ -8478,15 +8485,13 @@ struct ChatDetailView: View {
                     )
                     .padding(.horizontal, 9)
                     .background(
-                        Color.black.opacity(
-                            scheme == .dark ? 0.88 : 0.94
-                        ),
+                        badgeFill,
                         in: Capsule()
                     )
                     .overlay {
                         Capsule()
                             .stroke(
-                                Color.white.opacity(0.14),
+                                badgeStroke,
                                 lineWidth: 0.5
                             )
                     }
@@ -8497,7 +8502,7 @@ struct ChatDetailView: View {
                     )
                     .contentShape(Capsule())
             }
-            .buttonStyle(ChatHeaderButtonStyle(ink: .white))
+            .buttonStyle(ChatHeaderButtonStyle(ink: badgeInk))
             .accessibilityLabel(
                 Tr("未读消息") + " " + UnreadBadgeText.value(count)
             )

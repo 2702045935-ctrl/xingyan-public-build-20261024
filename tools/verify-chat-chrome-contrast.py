@@ -136,14 +136,17 @@ unread = CHAT.split("private var leftUnreadBadge: AnyView?", 1)[1].split(
     1,
 )[0]
 require(
-    "Color.black.opacity(" in unread
-    and ".foregroundStyle(.white)" in unread
+    "let badgeInk: Color = scheme == .dark ? .black : .white" in unread
+    and "Color.white.opacity(0.94)" in unread
+    and "Color.black.opacity(0.94)" in unread
+    and ".foregroundStyle(badgeInk)" in unread
     and "in: Capsule()" in unread
-    and "ChatHeaderButtonStyle(ink: .white)" in unread
+    and "ChatHeaderButtonStyle(ink: badgeInk)" in unread
     and "clearVisibleUnreadProgress()" in unread
     and "scrollTick += 1" in unread,
-    "the unread-message control beside chat back must stay a black native "
-    "capsule while preserving its real jump-to-unread behavior",
+    "the unread-message control beside chat back must stay a black capsule "
+    "in light mode and a white capsule in dark mode while preserving its "
+    "real jump-to-unread behavior",
 )
 require(
     "static let timeInk = Color.dyn(0x62666D, 0xAEAEB2)" in CHAT
