@@ -54,13 +54,19 @@ require(
     "final class ChatConnectionOrbitView: UIView" in (
         ROOT / "Sources" / "ChatConnectionOrbit.swift"
     ).read_text(encoding="utf-8")
+    and "ChatConnectionOrbit(" in CHATS
+    and "duration: chatHeaderState.orbitDuration" in CHATS
+    and ".id(chatHeaderState)" in CHATS
+    and ".transition(\n                        .asymmetric(" in CHATS
+    and ".interactiveSpring(" in CHATS
     and "arc.strokeEnd = 0.2" in (
         ROOT / "Sources" / "ChatConnectionOrbit.swift"
     ).read_text(encoding="utf-8")
     and "CAMediaTimingFunction(name: .linear)" in (
         ROOT / "Sources" / "ChatConnectionOrbit.swift"
     ).read_text(encoding="utf-8"),
-    "the title connection glyph must use one restrained Core Animation orbit",
+    "the title status must use one restrained native Core Animation orbit "
+    "with X-style spring crossfade and no external banner",
 )
 require(
     "private func updateHeaderFlash(_ state: ChatHeaderState)" in CHATS

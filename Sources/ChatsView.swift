@@ -1349,6 +1349,7 @@ struct ChatsView: View {
     @EnvironmentObject var app: AppState
 
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var keyword = ""
     @State private var chatFilter: ChatFilter = .all
@@ -1966,9 +1967,11 @@ struct ChatsView: View {
             HStack(spacing: 4) {
                 ZStack {
                     if chatHeaderState.isWorking {
-                        ProgressView()
-                            .controlSize(.mini)
-                            .tint(chatHeaderTint)
+                        ChatConnectionOrbit(
+                            tint: chatHeaderTint,
+                            duration: chatHeaderState.orbitDuration
+                        )
+                            .frame(width: 10, height: 10)
                             .transition(.opacity.combined(with: .scale(scale: 0.82)))
                     } else {
                         Circle()
@@ -1977,28 +1980,53 @@ struct ChatsView: View {
                             .transition(.opacity.combined(with: .scale(scale: 0.72)))
                     }
                 }
-                .frame(width: 9, height: 9)
+                .frame(width: 10, height: 10)
 
-                Text(chatHeaderState.title)
-                    .font(pfStyled(size: 9.5, weight: .semibold))
-                    .foregroundStyle(chatHeaderTint)
-                    .contentTransition(.opacity)
+                ZStack(alignment: .leading) {
+                    HStack(spacing: 4) {
+                        Text(chatHeaderState.title)
+                            .font(pfStyled(size: 9.5, weight: .semibold))
+                            .foregroundStyle(chatHeaderTint)
 
-                Text("·")
-                    .font(pfStyled(size: 9.5, weight: .medium))
-                    .foregroundStyle(ChatListVisual.previewInk.opacity(0.55))
+                        Text("·")
+                            .font(pfStyled(size: 9.5, weight: .medium))
+                            .foregroundStyle(
+                                ChatListVisual.previewInk.opacity(0.55)
+                            )
 
-                Text(chatHeaderState.detail)
-                    .font(pfStyled(size: 9.5, weight: .regular))
-                    .foregroundStyle(ChatListVisual.previewInk)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.76)
-                    .contentTransition(.opacity)
+                        Text(chatHeaderState.detail)
+                            .font(pfStyled(size: 9.5, weight: .regular))
+                            .foregroundStyle(ChatListVisual.previewInk)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.76)
+                    }
+                    .id(chatHeaderState)
+                    .transition(
+                        .asymmetric(
+                            insertion: .opacity
+                                .combined(with: .offset(y: 3))
+                                .combined(with: .scale(
+                                    scale: 0.97,
+                                    anchor: .leading
+                                )),
+                            removal: .opacity.combined(with: .offset(y: -2))
+                        )
+                    )
+                }
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(XDesignPressStyle())
-        .animation(.easeInOut(duration: 0.18), value: chatHeaderState)
+        .animation(
+            reduceMotion
+                ? .linear(duration: 0.01)
+                : .interactiveSpring(
+                    response: 0.34,
+                    dampingFraction: 0.88,
+                    blendDuration: 0.03
+                ),
+            value: chatHeaderState
+        )
         .accessibilityLabel(
             chatHeaderState.title + "，" + chatHeaderState.detail
         )
