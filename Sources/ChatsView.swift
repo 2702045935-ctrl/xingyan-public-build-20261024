@@ -1464,6 +1464,7 @@ struct ChatsView: View {
     @State private var cachedChatEntries: [NativeChatEntry] = []
     @State private var cachedChatEntriesRevision = 0
     @State private var pinnedStripAnchor: String?
+    @State private var pinnedDeleteChat: Chat?
 
     @State private var oaOpenId = ""
     @State private var showOA = false
@@ -3557,6 +3558,44 @@ struct ChatsView: View {
         .buttonStyle(XDesignPressStyle())
         .accessibilityLabel(title)
         .accessibilityValue(unreadCopy)
+        .contextMenu {
+            Button {
+                UISelectionFeedbackGenerator().selectionChanged()
+                togglePin(chat, pinned: false)
+            } label: {
+                Label(Tr("取消置顶"), systemImage: "pin.slash")
+            }
+
+            Button {
+                UISelectionFeedbackGenerator().selectionChanged()
+                if chat.flagged == true {
+                    markRead(chat)
+                } else {
+                    markUnread(chat)
+                }
+            } label: {
+                Label(
+                    chat.flagged == true
+                        ? Tr("取消未读")
+                        : Tr("标为未读"),
+                    systemImage: chat.flagged == true
+                        ? "bell.slash"
+                        : "bell"
+                )
+            }
+
+            Button {
+                hide(chat, clear: false)
+            } label: {
+                Label(Tr("不显示"), systemImage: "eye.slash")
+            }
+
+            Button(role: .destructive) {
+                pinnedDeleteChat = chat
+            } label: {
+                Label(Tr("删除"), systemImage: "trash")
+            }
+        }
     }
 
     private func pinnedConversationLabel(
@@ -4129,6 +4168,27 @@ struct ChatsView: View {
             }
             .sheet(isPresented: $showChatFilterSheet) {
                 chatFilterSheet
+            }
+            .confirmationDialog(
+                Tr("删除这个会话？"),
+                isPresented: Binding(
+                    get: { pinnedDeleteChat != nil },
+                    set: { visible in
+                        if !visible { pinnedDeleteChat = nil }
+                    }
+                ),
+                titleVisibility: .visible,
+                presenting: pinnedDeleteChat
+            ) { chat in
+                Button(Tr("删除"), role: .destructive) {
+                    pinnedDeleteChat = nil
+                    remove(chat)
+                }
+                Button(Tr("取消"), role: .cancel) {
+                    pinnedDeleteChat = nil
+                }
+            } message: { _ in
+                Text(Tr("删除后，这台设备上的聊天记录会被清除。"))
             }
             .navigationTitle(chatListBrandTitle)
             .navigationBarTitleDisplayMode(.inline)

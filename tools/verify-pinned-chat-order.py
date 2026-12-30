@@ -161,5 +161,23 @@ require(
     "official rows must stay pinned above regular conversations without a "
     "services group, and the pinned section must remain user-disableable",
 )
+pin_button = CHATS[
+    CHATS.index("private func pinnedConversationButton"):
+    CHATS.index("private func pinnedConversationLabel")
+]
+require(
+    ".contextMenu {" in pin_button
+    and "togglePin(chat, pinned: false)" in pin_button
+    and "markUnread(chat)" in pin_button
+    and "markRead(chat)" in pin_button
+    and "hide(chat, clear: false)" in pin_button
+    and "pinnedDeleteChat = chat" in pin_button
+    and 'Label(Tr("取消置顶"), systemImage: "pin.slash")' in pin_button
+    and "@State private var pinnedDeleteChat: Chat?" in CHATS
+    and "remove(chat)" in CHATS
+    and 'Tr("删除这个会话？")' in CHATS,
+    "every horizontal pinned avatar must support the full long-press menu "
+    "for unpin, unread, hide and confirmed delete",
+)
 
 print("pinned-chat-order: passed")
