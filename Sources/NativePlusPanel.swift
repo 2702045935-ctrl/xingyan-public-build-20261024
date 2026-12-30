@@ -29,17 +29,11 @@ struct NativePlusPanel: UIViewRepresentable {
     }
 
     static func requiredHeight(for items: [PlusItem]) -> CGFloat {
-        let rows = CGFloat(max(1, Int(ceil(Double(min(items.count, 8)) / 4.0))))
         let tileHeight = XDesign.Layout.plusTile
         let tileGap = XDesign.Space.xs
         let gridPad = XDesign.Space.md
-        let gridGap = XDesign.Space.sm
-        let dotsHeight = L.v(22, 6, 26)
-        let needed = gridPad * 2
-            + rows * (tileHeight + tileGap + 28)
-            + max(0, rows - 1) * gridGap
-            + dotsHeight
-        return max(panelH, needed)
+        let rowHeight = tileHeight + tileGap + 28
+        return gridPad * 2 + rowHeight
     }
 
     func makeUIView(context: Context) -> NativePlusPanelView {
@@ -365,7 +359,7 @@ final class NativePlusPanelView: UIView, UICollectionViewDataSource,
         clipsToBounds = true
 
         collectionView.backgroundColor = .clear
-        collectionView.isPagingEnabled = true
+        collectionView.isPagingEnabled = false
         collectionView.showsHorizontalScrollIndicator = false
         collectionView.showsVerticalScrollIndicator = false
         collectionView.alwaysBounceVertical = false
@@ -381,10 +375,7 @@ final class NativePlusPanelView: UIView, UICollectionViewDataSource,
         )
         addSubview(collectionView)
 
-        dots.axis = .horizontal
-        dots.alignment = .center
-        dots.distribution = .fill
-        dots.spacing = L.v(5, 1.6, 7)
+        dots.isHidden = true
         addSubview(dots)
 
         drawerPan.maximumNumberOfTouches = 1
@@ -411,22 +402,23 @@ final class NativePlusPanelView: UIView, UICollectionViewDataSource,
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let dotsHeight = L.v(22, 6, 26)
         collectionView.frame = CGRect(
             x: 0,
             y: 0,
             width: bounds.width,
-            height: max(0, bounds.height - dotsHeight)
+            height: bounds.height
         )
         if abs(lastLayoutWidth - bounds.width) > 0.5 {
             lastLayoutWidth = bounds.width
             collectionView.collectionViewLayout.invalidateLayout()
         }
-        layoutDots(height: dotsHeight)
+        dots.isHidden = true
         if currentPage >= pages.count {
             currentPage = max(0, pages.count - 1)
         }
-        if !collectionView.isDragging, !collectionView.isDecelerating {
+        if collectionView.isPagingEnabled,
+           !collectionView.isDragging,
+           !collectionView.isDecelerating {
             let target = CGPoint(
                 x: CGFloat(currentPage) * bounds.width,
                 y: 0
@@ -438,12 +430,10 @@ final class NativePlusPanelView: UIView, UICollectionViewDataSource,
     }
 
     private func rebuildPages() {
-        pages = stride(from: 0, to: max(1, items.count), by: 8).map { start in
-            Array(items[start..<min(start + 8, items.count)])
-        }
+        pages = items.isEmpty ? [] : [items]
         currentPage = min(currentPage, max(0, pages.count - 1))
-        collectionView.isScrollEnabled = pages.count > 1
-        collectionView.alwaysBounceHorizontal = pages.count > 1
+        collectionView.isScrollEnabled = items.count > 4
+        collectionView.alwaysBounceHorizontal = items.count > 4
         collectionView.reloadData()
         collectionView.collectionViewLayout.invalidateLayout()
         rebuildDots()
@@ -483,17 +473,7 @@ final class NativePlusPanelView: UIView, UICollectionViewDataSource,
             dots.removeArrangedSubview($0)
             $0.removeFromSuperview()
         }
-        dots.isHidden = pages.count <= 1
-        guard pages.count > 1 else { return }
-        for index in pages.indices {
-            let dot = NativePlusDotView()
-            dot.backgroundColor = index == currentPage
-                ? UIColor.label.withAlphaComponent(0.72)
-                : UIColor.tertiaryLabel.withAlphaComponent(0.42)
-            dot.tag = index
-            dots.addArrangedSubview(dot)
-        }
-        updateDotSizes()
+        dots.isHidden = true
     }
 
     private func updateDotSizes() {
@@ -590,14 +570,14 @@ final class NativePlusPanelView: UIView, UICollectionViewDataSource,
                 gesture.velocity(in: self).y
             )
         case .ended:
-            collectionView.isScrollEnabled = pages.count > 1
+            collectionView.isScrollEnabled = items.count > 4
             dragActions?.onEnded(
                 gesture.translation(in: self).y,
                 gesture.velocity(in: self).y,
                 false
             )
         case .cancelled, .failed:
-            collectionView.isScrollEnabled = pages.count > 1
+            collectionView.isScrollEnabled = items.count > 4
             dragActions?.onEnded(
                 gesture.translation(in: self).y,
                 0,
@@ -650,7 +630,6 @@ private final class NativePlusCollectionCell: UICollectionViewCell {
 }
 
 private final class NativePlusPagedGridLayout: UICollectionViewFlowLayout {
-    private let itemsPerPage = 8
     private let columns = 4
 
     override init() {
@@ -676,16 +655,7 @@ private final class NativePlusPagedGridLayout: UICollectionViewFlowLayout {
         guard let collectionView else { return [] }
         let count = collectionView.numberOfItems(inSection: 0)
         guard count > 0, collectionView.bounds.width > 0 else { return [] }
-        let width = collectionView.bounds.width
-        let firstPage = max(0, Int(floor(rect.minX / width)))
-        let lastPage = max(
-            firstPage,
-            Int(floor(max(rect.minX, rect.maxX - 1) / width))
-        )
-        let first = min(count - 1, firstPage * itemsPerPage)
-        let last = min(count, (lastPage + 1) * itemsPerPage)
-        guard first < last else { return [] }
-        return (first..<last)
+        return (0..<count)
             .compactMap {
                 layoutAttributesForItem(at: IndexPath(item: $0, section: 0))
             }
@@ -697,33 +667,20 @@ private final class NativePlusPagedGridLayout: UICollectionViewFlowLayout {
         guard let collectionView else { return nil }
         let attributes = UICollectionViewLayoutAttributes(forCellWith: indexPath)
         let width = max(1, collectionView.bounds.width)
-        let count = max(1, collectionView.numberOfItems(inSection: 0))
         let gridPad = XDesign.Space.md
         let gridGap = XDesign.Space.sm
-        let rowGap = XDesign.Space.sm
         let tileGap = XDesign.Space.xs
         let tileHeight = XDesign.Layout.plusTile
         let rowHeight = tileHeight + tileGap + 28
-        let rows = max(
-            1,
-            Int(ceil(Double(min(count, itemsPerPage)) / Double(columns)))
-        )
-        let contentHeight = CGFloat(rows) * rowHeight
-            + CGFloat(max(0, rows - 1)) * rowGap
         let topInset = max(
-            gridPad,
-            (collectionView.bounds.height - contentHeight) / 2
+            0,
+            (collectionView.bounds.height - rowHeight) / 2
         )
         let usable = max(1, width - gridPad * 2 - gridGap * 3)
         let tileWidth = usable / 4
-        let page = indexPath.item / itemsPerPage
-        let local = indexPath.item % itemsPerPage
-        let row = local / columns
-        let column = local % columns
         attributes.frame = CGRect(
-            x: CGFloat(page) * width + gridPad
-                + CGFloat(column) * (tileWidth + gridGap),
-            y: topInset + CGFloat(row) * (rowHeight + rowGap),
+            x: gridPad + CGFloat(indexPath.item) * (tileWidth + gridGap),
+            y: topInset,
             width: tileWidth,
             height: rowHeight
         )
@@ -732,13 +689,17 @@ private final class NativePlusPagedGridLayout: UICollectionViewFlowLayout {
 
     override var collectionViewContentSize: CGSize {
         guard let collectionView else { return .zero }
-        let pageCount = max(
-            1,
-            Int(ceil(Double(collectionView.numberOfItems(inSection: 0))
-                / Double(itemsPerPage)))
-        )
+        let width = max(1, collectionView.bounds.width)
+        let count = max(0, collectionView.numberOfItems(inSection: 0))
+        let gridPad = XDesign.Space.md
+        let gridGap = XDesign.Space.sm
+        let usable = max(1, width - gridPad * 2 - gridGap * 3)
+        let tileWidth = usable / 4
+        let contentWidth = gridPad * 2
+            + CGFloat(count) * tileWidth
+            + CGFloat(max(0, count - 1)) * gridGap
         return CGSize(
-            width: collectionView.bounds.width * CGFloat(pageCount),
+            width: max(width, contentWidth),
             height: collectionView.bounds.height
         )
     }

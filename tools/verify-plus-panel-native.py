@@ -86,16 +86,15 @@ require(
     and
     "ChatPhotoAlbumGrid(" in drawer
     and "showsLibraryTile: false" in drawer
-    and "topInset: 32 + plusPanelHeight + 6" in drawer
-    and "drawerHeaderFade" in drawer
-    and ".allowsHitTesting(false)" in drawer
-    and drawer.index("ChatPhotoAlbumGrid(") < drawer.index("NativePlusPanel(")
+    and "topInset: 4" in drawer
+    and ".clipped()" in drawer
+    and drawer.index("NativePlusPanel(") < drawer.index("ChatPhotoAlbumGrid(")
     and "Color.black" in HOST
     and ".opacity(0.12 * reveal)" in HOST
     and ".onTapGesture {" in HOST
     and drawer.count("ChatPlusPanelMaterial()") == 1,
-    "the feature tray must float over one continuous PhotoKit gallery "
-    "inside the pull drawer instead of stacking a second album block",
+    "the iMessage drawer must keep one fixed compact app strip above one "
+    "continuous PhotoKit gallery clipped to the remaining sheet",
 )
 require(
     "@State private var plusDrawerMotion = PlusDrawerMotionModel()" in CHAT
@@ -126,8 +125,10 @@ require(
 require(
     "struct ChatPhotoAlbumGrid: View" in RECENT
     and "var showsLibraryTile = true" in RECENT
-    and "let count = min(8, max(3, Int(floor(usable / 110))))" in RECENT
-    and "LazyVGrid(columns: columns, spacing: spacing)" in RECENT
+    and "let count = min(6, max(4, Int(floor(usable / 96))))" in RECENT
+    and "LazyVGrid(" in RECENT
+    and "columns: metrics.columns," in RECENT
+    and "spacing: spacing" in RECENT
     and "RecentAssetThumbnail(" in RECENT
     and "onOpenLibrary: onOpenLibrary" in RECENT
     and ".task { await store.loadIfNeeded(requestAccess: true) }" in RECENT,
@@ -155,7 +156,9 @@ require(
     and "final class NativePlusPanelView: UIView, UICollectionViewDataSource," in NATIVE_PLUS
     and "UICollectionViewDelegate, UIGestureRecognizerDelegate" in NATIVE_PLUS
     and "private final class NativePlusPagedGridLayout: UICollectionViewFlowLayout" in NATIVE_PLUS
-    and "stride(from: 0, to: max(1, items.count), by: 8)" in NATIVE_PLUS
+    and "pages = items.isEmpty ? [] : [items]" in NATIVE_PLUS
+    and "collectionView.isPagingEnabled = false" in NATIVE_PLUS
+    and "collectionView.isScrollEnabled = items.count > 4" in NATIVE_PLUS
     and "let usable = max(1, width - gridPad * 2 - gridGap * 3)" in NATIVE_PLUS
     and "private static func tint(for action: String?) -> UIColor" in NATIVE_PLUS
     and "case \"photo\", \"chain\", \"link\":" in NATIVE_PLUS
@@ -165,16 +168,17 @@ require(
     and "icon.tintColor = .white" in NATIVE_PLUS
     and "label.textColor = UIColor.label.withAlphaComponent(0.78)" in NATIVE_PLUS
     and "case \"photo\": return \"photo.fill\"" in NATIVE_PLUS
-    and "collectionView.isPagingEnabled = true" in NATIVE_PLUS
     and "collectionView.decelerationRate = .fast" in NATIVE_PLUS
     and "collectionView.isPrefetchingEnabled = false" in NATIVE_PLUS
-    and "let firstPage = max(0, Int(floor(rect.minX / width)))" in NATIVE_PLUS
+    and "override func layoutAttributesForItem(at indexPath: IndexPath)" in NATIVE_PLUS
+    and "override var collectionViewContentSize: CGSize" in NATIVE_PLUS
     and "UISelectionFeedbackGenerator()" in NATIVE_PLUS
     and "UIViewPropertyAnimator.runningPropertyAnimator(" in NATIVE_PLUS
-    and "topInset + CGFloat(row) * (rowHeight + rowGap)" in NATIVE_PLUS
+    and "x: gridPad + CGFloat(indexPath.item) * (tileWidth + gridGap)" in NATIVE_PLUS
+    and "CGFloat(max(0, count - 1)) * gridGap" in NATIVE_PLUS
     and "struct PlusPanel: View" not in PANELS,
-    "the 4x2 feature tray must use latest iMessage rounded app icons with "
-    "white symbols on clear native glass",
+    "the iMessage drawer must use one 4-visible app row with white symbols "
+    "on native glass and an edge-to-edge recent photo wall",
 )
 require(
     "RoundedRectangle(cornerRadius: L.v(14, 4.5, 16)" not in PANELS,
@@ -186,7 +190,7 @@ require(
     and "private func refreshPlusPanelConfig() async" in CHAT
     and '.task(id: "plus-panel-\\(chat.id)")' in CHAT
     and "items: plusItems," in CHAT
-    and "NativePlusPanel(\n                    items: items," in HOST,
+    and "NativePlusPanel(\n                items: items," in HOST,
     "the plus panel must stay prebuilt from local defaults and refresh in "
     "the background",
 )

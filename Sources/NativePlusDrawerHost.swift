@@ -800,41 +800,41 @@ struct NativePlusDrawerSurface: View {
     }
 
     var body: some View {
-        ZStack(alignment: .top) {
+        VStack(spacing: 0) {
+            NativePlusDrawerDragHandle(
+                actions: drawerDragActions,
+                title: Tr("拖动附件面板"),
+                onTap: {
+                    motion.toggleNativeDetent()
+                },
+                onAccessibilityStep: { delta in
+                    motion.stepNativeDetent(delta)
+                }
+            )
+            .frame(height: 32)
+
+            NativePlusPanel(
+                items: items,
+                onTap: onTap,
+                onLongPress: onLongPress,
+                dragActions: drawerDragActions
+            )
+            .frame(height: plusPanelHeight)
+
+            Rectangle()
+                .fill(C.hairline.opacity(0.36))
+                .frame(height: 0.5)
+
             ChatPhotoAlbumGrid(
                 store: store,
                 onPick: onPickPhoto,
                 onOpenLibrary: onOpenLibrary,
-                topInset: 32 + plusPanelHeight + 6,
+                topInset: 4,
                 bottomInset: max(14, bottomInset + 18),
                 showsLibraryTile: false
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-            drawerHeaderFade
-
-            VStack(spacing: 0) {
-                NativePlusDrawerDragHandle(
-                    actions: drawerDragActions,
-                    title: Tr("拖动附件面板"),
-                    onTap: {
-                        motion.toggleNativeDetent()
-                    },
-                    onAccessibilityStep: { delta in
-                        motion.stepNativeDetent(delta)
-                    }
-                )
-                .frame(height: 32)
-
-                NativePlusPanel(
-                    items: items,
-                    onTap: onTap,
-                    onLongPress: onLongPress,
-                    dragActions: drawerDragActions
-                )
-                .frame(height: plusPanelHeight)
-            }
-            .frame(maxWidth: .infinity, alignment: .top)
+            .clipped()
         }
         .background {
             ChatPlusPanelMaterial()
@@ -872,21 +872,6 @@ struct NativePlusDrawerSurface: View {
                 )
             }
         )
-    }
-
-    private var drawerHeaderFade: some View {
-        LinearGradient(
-            colors: [
-                Color.primary.opacity(0.045),
-                Color.primary.opacity(0.018),
-                Color.clear
-            ],
-            startPoint: .top,
-            endPoint: .bottom
-        )
-        .frame(height: 32 + plusPanelHeight + 30)
-        .frame(maxWidth: .infinity, alignment: .top)
-        .allowsHitTesting(false)
     }
 
 }

@@ -72,14 +72,14 @@ require(
 )
 require(
     "private let selectionFeedback = UISelectionFeedbackGenerator()" in NATIVE
-    and "private let pageFeedback = UISelectionFeedbackGenerator()" in NATIVE
     and NATIVE.count(".selectionChanged()") >= 2
-    and "collectionView.isPagingEnabled = true" in NATIVE
+    and "collectionView.isPagingEnabled = false" in NATIVE
     and "collectionView.decelerationRate = .fast" in NATIVE
-    and "func scrollViewWillEndDragging(" in NATIVE
-    and "targetContentOffset.pointee.x = CGFloat(next) * bounds.width" in NATIVE
-    and "func scrollViewDidEndDragging(" in NATIVE,
-    "plus panel paging must give the scroll gesture priority and keep native haptics",
+    and "collectionView.isPrefetchingEnabled = false" in NATIVE
+    and "collectionView.isScrollEnabled = items.count > 4" in NATIVE
+    and "collectionView.alwaysBounceHorizontal = items.count > 4" in NATIVE,
+    "the iMessage app drawer must use one horizontally scrolling native row "
+    "with four visible app tiles and restrained haptics",
 )
 
 print("plus-panel: passed")

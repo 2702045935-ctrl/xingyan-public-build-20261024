@@ -314,93 +314,150 @@ struct ChatPhotoAlbumGrid: View {
 
     @State private var loadingId = ""
     private let spacing: CGFloat = 2
-    private let cornerRadius: CGFloat = 8
+    private let cornerRadius: CGFloat = 4
+    private let horizontalPadding: CGFloat = 2
 
     var body: some View {
         GeometryReader { proxy in
             let metrics = gridMetrics(width: proxy.size.width)
-            let columns = metrics.columns
             ScrollView(.vertical, showsIndicators: false) {
-                LazyVGrid(columns: columns, spacing: spacing) {
-                    if showsLibraryTile {
-                        libraryTile(title: Tr("相册"),
-                                    symbol: "photo.stack")
-                    }
-
-                    if store.isLoading && store.assets.isEmpty {
-                        ForEach(0..<11, id: \.self) { _ in
-                            gridPlaceholder
-                        }
-                    } else if store.assets.isEmpty {
-                        if !showsLibraryTile {
+                if store.isLoading && store.assets.isEmpty {
+                    LazyVGrid(
+                        columns: metrics.columns,
+                        spacing: spacing
+                    ) {
+                        if showsLibraryTile {
                             libraryTile(
-                                title: Tr("从相册选择"),
-                                symbol: "photo.badge.plus"
+                                title: Tr("相册"),
+                                symbol: "photo.stack"
                             )
                         }
-                        ForEach(0..<5, id: \.self) { _ in
+                        ForEach(0..<12, id: \.self) { _ in
                             gridPlaceholder
                         }
-                    } else {
+                    }
+                    .padding(.horizontal, horizontalPadding)
+                    .padding(.top, topInset)
+                    .padding(.bottom, bottomInset)
+                } else if store.assets.isEmpty {
+                    photoEmptyState
+                        .frame(
+                            maxWidth: .infinity,
+                            minHeight: max(
+                                142,
+                                proxy.size.height - topInset - 12
+                            )
+                        )
+                        .padding(.horizontal, 22)
+                        .padding(.top, topInset)
+                        .padding(.bottom, bottomInset)
+                } else {
+                    LazyVGrid(
+                        columns: metrics.columns,
+                        spacing: spacing
+                    ) {
+                        if showsLibraryTile {
+                            libraryTile(
+                                title: Tr("相册"),
+                                symbol: "photo.stack"
+                            )
+                        }
                         ForEach(store.assets, id: \.localIdentifier) { asset in
-                            Button {
-                                guard loadingId.isEmpty else { return }
-                                loadingId = asset.localIdentifier
-                                Task {
-                                    let image = await store.preview(for: asset)
-                                    loadingId = ""
-                                    if let image { onPick(image) }
-                                }
-                            }
-                            label: {
-                                ZStack {
-                                    RecentAssetThumbnail(
-                                        asset: asset,
-                                        store: store,
-                                        side: metrics.side
-                                    )
-                                    if loadingId == asset.localIdentifier {
-                                        RoundedRectangle(
-                                            cornerRadius: cornerRadius,
-                                            style: .continuous
-                                        )
-                                        .fill(Color.black.opacity(0.34))
-                                        ProgressView().tint(.white)
-                                    }
-                                }
-                                .aspectRatio(1, contentMode: .fit)
-                                .clipShape(
-                                    RoundedRectangle(
-                                        cornerRadius: cornerRadius,
-                                        style: .continuous
-                                    )
-                                )
-                                .contentShape(
-                                    RoundedRectangle(
-                                        cornerRadius: cornerRadius,
-                                        style: .continuous
-                                    )
-                                )
-                            }
-                            .buttonStyle(XDesignPressStyle(scale: 0.97))
-                            .accessibilityLabel(Tr("照片"))
+                            photoButton(asset, metrics: metrics)
                         }
                     }
+                    .padding(.horizontal, horizontalPadding)
+                    .padding(.top, topInset)
+                    .padding(.bottom, bottomInset)
                 }
-                .padding(.horizontal, 8)
-                .padding(.top, topInset)
-                .padding(.bottom, bottomInset)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .task { await store.loadIfNeeded(requestAccess: true) }
     }
 
+    private func photoButton(
+        _ asset: PHAsset,
+        metrics: (columns: [GridItem], side: CGFloat)
+    ) -> some View {
+        Button {
+            guard loadingId.isEmpty else { return }
+            loadingId = asset.localIdentifier
+            Task {
+                let image = await store.preview(for: asset)
+                loadingId = ""
+                if let image { onPick(image) }
+            }
+        } label: {
+            ZStack {
+                RecentAssetThumbnail(
+                    asset: asset,
+                    store: store,
+                    side: metrics.side
+                )
+                if loadingId == asset.localIdentifier {
+                    RoundedRectangle(
+                        cornerRadius: cornerRadius,
+                        style: .continuous
+                    )
+                    .fill(Color.black.opacity(0.34))
+                    ProgressView().tint(.white)
+                }
+            }
+            .aspectRatio(1, contentMode: .fit)
+            .clipShape(
+                RoundedRectangle(
+                    cornerRadius: cornerRadius,
+                    style: .continuous
+                )
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(XDesignPressStyle(scale: 0.96))
+        .accessibilityLabel(Tr("照片"))
+    }
+
+    private var photoEmptyState: some View {
+        let denied = store.accessState == .denied
+            || store.accessState == .restricted
+        return VStack(spacing: 10) {
+            Image(systemName: denied
+                  ? "photo.badge.exclamationmark"
+                  : "photo.on.rectangle.angled")
+                .font(.system(size: 28, weight: .regular))
+                .foregroundStyle(.secondary)
+            Text(denied ? Tr("照片访问未开启") : Tr("还没有最近照片"))
+                .font(systemTextFont(15, .semibold, relativeTo: .body))
+                .foregroundStyle(C.label)
+            Text(Tr("可以从系统相册中选择照片发送"))
+                .font(systemTextFont(12.5, .regular, relativeTo: .footnote))
+                .foregroundStyle(.secondary)
+            Button(action: onOpenLibrary) {
+                Text(Tr("从相册选择"))
+                    .font(systemTextFont(
+                        14,
+                        .semibold,
+                        relativeTo: .subheadline
+                    ))
+                    .foregroundStyle(Color(uiColor: .systemBlue))
+                    .padding(.horizontal, 15)
+                    .frame(height: 34)
+                    .background(
+                        Color(uiColor: .systemBlue).opacity(0.10),
+                        in: Capsule()
+                    )
+            }
+            .buttonStyle(XDesignPressStyle(scale: 0.95))
+            .padding(.top, 2)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
     private func gridMetrics(
         width: CGFloat
     ) -> (columns: [GridItem], side: CGFloat) {
-        let usable = max(1, width - 16)
-        let count = min(8, max(3, Int(floor(usable / 110))))
+        let usable = max(1, width - horizontalPadding * 2)
+        let count = min(6, max(4, Int(floor(usable / 96))))
         let columns = Array(
             repeating: GridItem(
                 .flexible(minimum: 64),
