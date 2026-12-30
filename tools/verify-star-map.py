@@ -86,15 +86,19 @@ require(
 require(
     "private var latestMomentPreviews: [String]" in WORLD
     and "if !latestMomentPreviews.isEmpty" in WORLD
-    and "HStack(spacing: -8)" in WORLD
-    and ".frame(width: 31, height: 40)" in WORLD
-    and "maxSide: 120" in WORLD
-    and "Color.white.opacity(0.34)" in WORLD
-    and "momentPreviewCluster" not in WORLD
+    and "private enum StarWorldMomentPreviewMetrics" in WORLD
+    and "static let limit = 6" in WORLD
+    and "private struct StarWorldMomentPreviewMosaic: View" in WORLD
+    and "Array(paths.prefix(StarWorldMomentPreviewMetrics.limit))" in WORLD
+    and "StarWorldMomentPreviewMosaic(\n                        paths: latestMomentPreviews" in WORLD
+    and "onSelect(index)" in WORLD
+    and "Color.white.opacity(0.28)" in WORLD
+    and "if result.count == StarWorldMomentPreviewMetrics.limit" in WORLD
+    and "if result.count < StarWorldMomentPreviewMetrics.limit" in WORLD
     and "for image in moment.images ?? [] where !image.isEmpty" in WORLD
     and "remotePreview[.moments]" in WORLD,
-    "the world page Life Circle row must restore the previous overlapping "
-    "three-photo preview layout with a remote preview fallback",
+    "the world page Life Circle row must show a compact six-photo mosaic "
+    "with a remote preview fallback",
 )
 require(
     "private struct StarWorldRowPreview: View" in WORLD
@@ -122,7 +126,7 @@ require(
     and "PhotoPager(\n                    paths: item.paths" in WORLD
     and "arrow.up.left.and.arrow.down.right" in WORLD
     and "openMomentPhotoPreview(startIndex: index)" in WORLD,
-    "the World Life Circle main image and preview triptych must open real "
+    "the World Life Circle main image and six-photo preview mosaic must open real "
     "photos in the native pager with a restrained preview control",
 )
 require(

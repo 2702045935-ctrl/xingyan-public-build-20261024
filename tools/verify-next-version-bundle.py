@@ -94,13 +94,13 @@ require(
     and ".symbolRenderingMode(.monochrome)" in WORLD
     and "private var momentsRow" in WORLD
     and "worldListRow(.moments)" not in WORLD
-    and "HStack(spacing: -8)" in WORLD
-    and ".frame(width: 31, height: 40)" in WORLD
-    and "maxSide: 120" in WORLD
+    and "StarWorldMomentPreviewMosaic" in WORLD
+    and "static let limit = 6" in WORLD
+    and "private enum StarWorldMomentPreviewMetrics" in WORLD
     and "private struct StarWorldRowPreview: View" in WORLD
     and "paths: worldRowPreviewPaths(item)" in WORLD,
     "the World entry icons must stay one flat native tile family while the "
-    "moments row restores its overlapping photo previews and every other "
+    "moments row shows the six-photo preview mosaic and every other "
     "destination renders a real-content preview",
 )
 require(

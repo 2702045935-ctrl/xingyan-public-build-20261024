@@ -129,6 +129,102 @@ private enum StarWorldRoute: String, Identifiable, Hashable {
     }
 }
 
+private enum StarWorldMomentPreviewMetrics {
+    static let limit = 6
+    static let width: CGFloat = 70
+    static let height: CGFloat = 48
+    static let gap: CGFloat = 1.5
+    static let radius: CGFloat = 6
+    static let maxSide: CGFloat = 96
+}
+
+private struct StarWorldMomentPreviewMosaic: View {
+    let paths: [String]
+    var onSelect: (Int) -> Void
+
+    private var shown: [String] {
+        Array(paths.prefix(StarWorldMomentPreviewMetrics.limit))
+    }
+
+    private var columnCount: Int {
+        switch shown.count {
+        case 0, 1: return 1
+        case 2: return 2
+        case 3: return 3
+        case 4: return 2
+        default: return 3
+        }
+    }
+
+    private var rowCount: Int {
+        guard !shown.isEmpty else { return 0 }
+        return (shown.count + columnCount - 1) / columnCount
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            let columns = max(1, columnCount)
+            let rows = max(1, rowCount)
+            let gap = StarWorldMomentPreviewMetrics.gap
+            let tileWidth = max(
+                0,
+                (geo.size.width - gap * CGFloat(columns - 1))
+                    / CGFloat(columns)
+            )
+            let tileHeight = max(
+                0,
+                (geo.size.height - gap * CGFloat(rows - 1))
+                    / CGFloat(rows)
+            )
+
+            VStack(spacing: gap) {
+                ForEach(0..<rows, id: \.self) { row in
+                    let start = row * columns
+                    let count = min(columns, shown.count - start)
+                    HStack(spacing: gap) {
+                        ForEach(0..<max(0, count), id: \.self) { column in
+                            let index = start + column
+                            let shape = RoundedRectangle(
+                                cornerRadius: StarWorldMomentPreviewMetrics.radius,
+                                style: .continuous
+                            )
+                            RemoteImage(
+                                path: shown[index],
+                                mode: .fill,
+                                maxSide: StarWorldMomentPreviewMetrics.maxSide
+                            )
+                            .frame(width: tileWidth, height: tileHeight)
+                            .clipShape(shape)
+                            .overlay {
+                                shape.strokeBorder(
+                                    Color.white.opacity(0.28),
+                                    lineWidth: 0.55
+                                )
+                            }
+                            .contentShape(shape)
+                            .highPriorityGesture(
+                                TapGesture().onEnded {
+                                    onSelect(index)
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+            .frame(
+                width: geo.size.width,
+                height: geo.size.height,
+                alignment: .center
+            )
+        }
+        .frame(
+            width: StarWorldMomentPreviewMetrics.width,
+            height: StarWorldMomentPreviewMetrics.height
+        )
+        .accessibilityHidden(true)
+    }
+}
+
 private struct StarWorldRowPreview: View {
     let item: StarWorldRoute
     let paths: [String]
@@ -823,45 +919,10 @@ struct StarWorldSystemView: View {
                 Spacer(minLength: 8)
 
                 if !latestMomentPreviews.isEmpty {
-                    HStack(spacing: -8) {
-                        ForEach(
-                            Array(latestMomentPreviews.prefix(3).enumerated()),
-                            id: \.offset
-                        ) { index, path in
-                            RemoteImage(
-                                path: path,
-                                mode: .fill,
-                                maxSide: 120
-                            )
-                            .frame(width: 31, height: 40)
-                            .clipShape(
-                                RoundedRectangle(
-                                    cornerRadius: 8,
-                                    style: .continuous
-                                )
-                            )
-                            .overlay {
-                                RoundedRectangle(
-                                    cornerRadius: 8,
-                                    style: .continuous
-                                )
-                                .strokeBorder(
-                                    Color.white.opacity(0.34),
-                                    lineWidth: 0.7
-                                )
-                            }
-                            .contentShape(
-                                RoundedRectangle(
-                                    cornerRadius: 8,
-                                    style: .continuous
-                                )
-                            )
-                            .highPriorityGesture(
-                                TapGesture().onEnded {
-                                    openMomentPhotoPreview(startIndex: index)
-                                }
-                            )
-                        }
+                    StarWorldMomentPreviewMosaic(
+                        paths: latestMomentPreviews
+                    ) { index in
+                        openMomentPhotoPreview(startIndex: index)
                     }
                     .padding(.trailing, 4)
                 }
@@ -1071,16 +1132,18 @@ struct StarWorldSystemView: View {
                 if seen.insert(image).inserted {
                     result.append(image)
                 }
-                if result.count == 3 { return result }
+                if result.count == StarWorldMomentPreviewMetrics.limit {
+                    return result
+                }
             }
             if let cover = moment.videoCover,
                !cover.isEmpty,
                seen.insert(cover).inserted {
                 result.append(cover)
             }
-            if result.count == 3 { break }
+            if result.count == StarWorldMomentPreviewMetrics.limit { break }
         }
-        if result.count < 3,
+        if result.count < StarWorldMomentPreviewMetrics.limit,
            let fallback = remotePreview[.moments],
            !fallback.isEmpty,
            seen.insert(fallback).inserted {
