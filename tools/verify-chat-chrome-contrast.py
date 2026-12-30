@@ -131,6 +131,20 @@ require(
     "python3 tools/verify-chat-chrome-contrast.py" in WORKFLOW,
     "chat chrome contrast regression must run in the iOS gate",
 )
+unread = CHAT.split("private var leftUnreadBadge: AnyView?", 1)[1].split(
+    "private func showTime(",
+    1,
+)[0]
+require(
+    "Color.black.opacity(" in unread
+    and ".foregroundStyle(.white)" in unread
+    and "in: Capsule()" in unread
+    and "ChatHeaderButtonStyle(ink: .white)" in unread
+    and "clearVisibleUnreadProgress()" in unread
+    and "scrollTick += 1" in unread,
+    "the unread-message control beside chat back must stay a black native "
+    "capsule while preserving its real jump-to-unread behavior",
+)
 require(
     "static let timeInk = Color.dyn(0x62666D, 0xAEAEB2)" in CHAT
     and CELL.count("UIColor(ChatTheme.secondary)") >= 8

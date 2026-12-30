@@ -8469,17 +8469,35 @@ struct ChatDetailView: View {
                         relativeTo: .body
                     ))
                     .monospacedDigit()
-                    .foregroundStyle(adaptiveTopAccent)
+                    .foregroundStyle(.white)
                     .lineLimit(1)
                     .minimumScaleFactor(0.72)
                     .frame(
-                        minWidth: 20,
-                        minHeight: ChatChromeMetrics.headerControl
+                        minWidth: 28,
+                        minHeight: 32
                     )
-                    .padding(.horizontal, 2)
-                    .contentShape(Rectangle())
+                    .padding(.horizontal, 9)
+                    .background(
+                        Color.black.opacity(
+                            scheme == .dark ? 0.88 : 0.94
+                        ),
+                        in: Capsule()
+                    )
+                    .overlay {
+                        Capsule()
+                            .stroke(
+                                Color.white.opacity(0.14),
+                                lineWidth: 0.5
+                            )
+                    }
+                    .shadow(
+                        color: Color.black.opacity(0.18),
+                        radius: 5,
+                        y: 2
+                    )
+                    .contentShape(Capsule())
             }
-            .buttonStyle(ChatHeaderButtonStyle(ink: adaptiveTopAccent))
+            .buttonStyle(ChatHeaderButtonStyle(ink: .white))
             .accessibilityLabel(
                 Tr("未读消息") + " " + UnreadBadgeText.value(count)
             )
