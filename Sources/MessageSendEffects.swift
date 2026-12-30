@@ -1306,7 +1306,7 @@ struct BubbleSendEffectOverlay: View {
     private func backdropOpacity(_ t: CGFloat) -> Double {
         switch playback.effect {
         case .slam:
-            return Double(0.34 * pow(1 - t, 1.35))
+            return 0.34 * pow(Double(max(0, 1 - t)), 1.35)
         case .loud:
             let pulse = sin(t * .pi) * 0.08
             return Double(0.10 * pulse + 0.14 * (1 - t))
@@ -1522,7 +1522,7 @@ struct BubbleSendEffectOverlay: View {
             let phase = CGFloat(index) * 0.23
             let p = (progress * 1.65 + phase)
                 .truncatingRemainder(dividingBy: 1)
-            let fade = pow(1 - p, 1.35)
+            let fade = CGFloat(pow(Double(max(0, 1 - p)), 1.35))
             let spread = 14 + p * 82
             let ring = frame.insetBy(dx: -spread, dy: -spread)
             let blueOpacity = Double(0.52 * fade)
