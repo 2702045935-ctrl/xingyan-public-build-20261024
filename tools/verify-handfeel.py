@@ -127,9 +127,9 @@ require(
     and ".lineLimit(1)" in time_line
     and "TimeFmt.messageTimestamp(date)" in CHAT_DETAIL
     and "NativeGlassControlMaterial()" in time_line
-    and "adaptiveSystemSurface.opacity(" in time_line
-    and ".fill(adaptiveSystemSurface)" not in time_line,
-    "chat timestamps must use native localized time and lightweight row glass",
+    and ".fill(adaptiveSystemSurface)" in time_line,
+    "chat timestamps must use native localized time with a lightweight "
+    "adaptive contrast surface",
 )
 require(
     "NativeTopGlassMask" not in CHATS

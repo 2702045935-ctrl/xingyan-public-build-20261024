@@ -92,9 +92,11 @@ require(
     and "nameLabel.lineBreakMode = .byTruncatingTail" in NATIVE_BUBBLE
     and "let nameWidth = max(1, maxBubble)" in NATIVE_BUBBLE
     and "ceil(ChatFeedMetrics.senderFont.lineHeight) + 3" in NATIVE_BUBBLE
-    and "width: max(1, nameWidth)" in NATIVE_BUBBLE,
-    "group sender names must stay one truncating line with a fixed name rail "
-    "so the title, sender and bubble hierarchy never shifts",
+    and "let resolvedNameWidth = model.usesWallpaperBackdrop" in NATIVE_BUBBLE
+    and "width: max(1, resolvedNameWidth)" in NATIVE_BUBBLE
+    and "nameLabel.numberOfLines = 1" in NATIVE_BUBBLE,
+    "group sender names must stay one truncating line on the fixed rail or "
+    "the wallpaper-safe contrast chip without shifting the hierarchy",
 )
 require(
     "python3 tools/verify-nickname-typography.py" in WORKFLOW,

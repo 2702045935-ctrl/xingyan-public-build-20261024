@@ -69,8 +69,11 @@ enum ChatWallpaperTone {
     ])
 
     static func prefersDark(for luminance: Double) -> Bool {
-        let lightInkLuminance = 0.86
-        let darkInkLuminance = 0.018
+        // Match the actual wallpaper-level primary ink pair. The previous
+        // pure-black/white crossover switched too early on mid-tone photos,
+        // leaving the 12pt metadata hierarchy well below readable contrast.
+        let lightInkLuminance = 0.82
+        let darkInkLuminance = 0.040
         let lightContrast = (lightInkLuminance + 0.05) / (luminance + 0.05)
         let darkContrast = (luminance + 0.05) / (darkInkLuminance + 0.05)
         return lightContrast > darkContrast

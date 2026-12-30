@@ -82,13 +82,14 @@ require(
     "localized in English, Russian and Chinese",
 )
 require(
-    "ChatTypingDots(color: adaptiveTopInk.opacity(0.62))" in CHAT
+    "ChatTypingDots(color: adaptiveTopInk.opacity(0.82))" in CHAT
+    and ".foregroundStyle(adaptiveTopInk.opacity(0.88))" in CHAT
     and "0x25D366" not in CHAT
     and ".font(pf(11, .medium))" in CHAT
     and ".frame(width: 3.0, height: 3.0)" in CHAT
     and ".contentTransition(.opacity)" in CHAT
     and ".frame(maxWidth: 174, alignment: .leading)" in CHAT,
-    "the typing indicator must use restrained adaptive ink, stable optical "
+    "the typing indicator must use contrast-safe adaptive ink, stable optical "
     "dots and a fixed subtitle rail instead of bright entertainment styling",
 )
 

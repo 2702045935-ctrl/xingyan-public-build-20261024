@@ -102,17 +102,26 @@ require(
 )
 require(
     "var usesLightSystemInk = false" in CELL
+    and "var usesWallpaperBackdrop = false" in CELL
     and "let systemLight = !clearGlass && model.usesLightSystemInk" in CELL
     and "timeLabel.textColor = adaptiveSecondary" in CELL
+    and "nameLabel.backgroundColor = usesBackdrop ? adaptiveBackdrop : .clear" in CELL
+    and "systemLabel.backgroundColor = .clear" in CELL
+    and "systemLabel.backgroundColor = adaptiveBackdrop" in CELL
+    and "wallpaperBackdrop: usesBackdrop" in CELL
+    and "nameLabel.contentInsets = usesBackdrop" in CELL
+    and "systemLabel.contentInsets = usesBackdrop" in CELL
     and "asrLabel.backgroundColor = clearGlass" in CELL
     and "senderNameUsesLightInk ? \"system-light\" : \"system-dark\"" in CHAT
     and "model.usesLightSystemInk = senderNameUsesLightInk" in CHAT
+    and "model.usesWallpaperBackdrop = !usesPlainDefaultChatChrome" in CHAT
+    and "usesWallpaperBackdrop: !usesPlainDefaultChatChrome" in CHAT
     and "private var systemPrimaryInk: Color" in CHAT
     and "private var systemSurface: Color" in CHAT
     and ".foregroundColor(systemPrimaryInk.opacity(0.92))" in CHAT,
     "every wallpaper-level chat label must follow the sampled backdrop "
-    "luminance in both native and SwiftUI rows, including timestamps, "
-    "sender names, receipts, transcription and system notices",
+    "luminance and receive a subtle adaptive contrast chip in both native "
+    "and SwiftUI rows without a global veil or text outline",
 )
 require(
     "func resolved(for _: ColorScheme) -> ChatBackgroundEffect {\n        .original\n    }"

@@ -139,8 +139,8 @@ require(
     and "timeLabel.textColor = clearGlass\n"
         "            ? UIColor(hex: 0x0A0B0C).withAlphaComponent(0.52)\n"
         "            : (dark\n"
-        "                ? UIColor.white.withAlphaComponent(0.78)\n"
-        "                : UIColor(hex: 0x60666D))" in CELL
+        "                ? UIColor.white.withAlphaComponent(0.94)\n"
+        "                : UIColor(hex: 0x24282E))" in CELL
     and "let materialDark = ChatTheme.usesClearGlass" in CELL
     and "model?.usesLightSystemInk" in CELL
     and "secondaryLabel" not in CELL

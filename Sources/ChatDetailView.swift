@@ -344,6 +344,14 @@ enum ChatFeedMetrics {
         }
     }
 
+    static var statusFont: UIFont {
+        cachedFont("status") {
+            UIFontMetrics(forTextStyle: .caption2).scaledFont(
+                for: .systemFont(ofSize: 10.5, weight: .medium)
+            )
+        }
+    }
+
     static var bodyParagraphStyle: NSParagraphStyle {
         let paragraph = NSMutableParagraphStyle()
         paragraph.minimumLineHeight = paragraphLineHeight
@@ -2956,10 +2964,10 @@ struct ChatDetailView: View {
 
     private var chatTypingIndicator: some View {
         HStack(spacing: 4.5) {
-            ChatTypingDots(color: adaptiveTopInk.opacity(0.62))
+            ChatTypingDots(color: adaptiveTopInk.opacity(0.82))
             Text(typingIndicatorText)
                 .font(pf(11, .medium))
-                .foregroundStyle(adaptiveTopInk.opacity(0.68))
+                .foregroundStyle(adaptiveTopInk.opacity(0.88))
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .minimumScaleFactor(0.88)
@@ -3429,8 +3437,8 @@ struct ChatDetailView: View {
 
     private var adaptiveSystemInk: Color {
         senderNameUsesLightInk
-            ? Color.white.opacity(0.94)
-            : Color(uiColor: .label)
+            ? Color.white.opacity(0.98)
+            : Color(hex: 0x17191C)
     }
 
     private var composerUsesLightInk: Bool {
@@ -3469,14 +3477,14 @@ struct ChatDetailView: View {
 
     private var adaptiveSystemSecondaryInk: Color {
         senderNameUsesLightInk
-            ? Color.white.opacity(0.76)
-            : Color(uiColor: .secondaryLabel)
+            ? Color.white.opacity(0.90)
+            : Color(hex: 0x363C43)
     }
 
     private var adaptiveSystemSurface: Color {
         senderNameUsesLightInk
-            ? Color.black.opacity(0.42)
-            : Color.white.opacity(0.84)
+            ? Color.black.opacity(0.58)
+            : Color.white.opacity(0.82)
     }
 
     private var adaptiveSystemBorder: Color {
@@ -5208,7 +5216,7 @@ struct ChatDetailView: View {
                 self.nativeChatCell(collection, indexPath: indexPath, item: item)
             },
             nativeSize: { [self] item, width in
-                let model = self.nativeBubbleModel(item)
+                let model = self.nativeDisplayBubbleModel(item)
                 return NativeChatBubbleCell.size(for: model, width: width)
             },
             dragInteractionEnabled: selectMode,
@@ -5490,6 +5498,15 @@ struct ChatDetailView: View {
         return parts.joined(separator: "\u{1F}")
     }
 
+    private func nativeDisplayBubbleModel(
+        _ item: NativeGroupItem
+    ) -> NativeChatBubbleModel {
+        var model = nativeBubbleModel(item)
+        model.usesLightSystemInk = senderNameUsesLightInk
+        model.usesWallpaperBackdrop = !usesPlainDefaultChatChrome
+        return model
+    }
+
     private func nativeChatCell(
         _ collectionView: UICollectionView,
         indexPath: IndexPath,
@@ -5499,8 +5516,7 @@ struct ChatDetailView: View {
             withReuseIdentifier: NativeChatBubbleCell.reuseIdentifier,
             for: indexPath
         ) as? NativeChatBubbleCell else { return nil }
-        var model = nativeBubbleModel(item)
-        model.usesLightSystemInk = senderNameUsesLightInk
+        let model = nativeDisplayBubbleModel(item)
         cell.configure(
             model,
             dark: scheme == .dark,
@@ -7598,9 +7614,7 @@ struct ChatDetailView: View {
                     ZStack {
                         NativeGlassControlMaterial()
                         Capsule(style: .continuous)
-                            .fill(adaptiveSystemSurface.opacity(
-                                scheme == .dark ? 0.08 : 0.12
-                            ))
+                            .fill(adaptiveSystemSurface)
                     }
                 }
             }
@@ -7623,6 +7637,14 @@ struct ChatDetailView: View {
                 .font(pf(12.5))
                 .foregroundColor(C.red.opacity(0.94))
                 .multilineTextAlignment(.center)
+                .padding(.horizontal, usesPlainDefaultChatChrome ? 0 : 10)
+                .padding(.vertical, usesPlainDefaultChatChrome ? 0 : 4)
+                .background {
+                    if !usesPlainDefaultChatChrome {
+                        Capsule(style: .continuous)
+                            .fill(adaptiveSystemSurface)
+                    }
+                }
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal, ChatFeedMetrics.timeGapTop)
         } else {
@@ -7661,6 +7683,7 @@ struct ChatDetailView: View {
                    senderNameUsesLightInk: senderNameUsesLightInk,
                    senderNameColor: groupSenderNameColor(message),
                    wallpaperTint: wallpaperBottomTint,
+                   usesWallpaperBackdrop: !usesPlainDefaultChatChrome,
                    senderAvatarPath: senderAvatarFor(message),
                    senderQQLevel: app.contact(for: message.senderId ?? "")?.qqLevel ?? 0,
                    senderOnline: senderIsOnline(message),
@@ -12931,7 +12954,7 @@ struct SystemLine: View {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .fill(
                     usesLightInk
-                        ? Color.black.opacity(0.30)
+                        ? Color.black.opacity(0.58)
                         : Color(uiColor: .secondarySystemGroupedBackground)
                             .opacity(0.94)
                 )
@@ -12976,7 +12999,7 @@ struct SystemLine: View {
                             .fill(C.floatingSurface)
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
                             .fill(usesLightInk
-                                  ? Color.black.opacity(0.42)
+                                  ? Color.black.opacity(0.58)
                                   : Color.white.opacity(0.82))
                     }
                 }
@@ -13879,6 +13902,7 @@ struct MessageRow: View {
     var senderNameUsesLightInk: Bool = false
     var senderNameColor: Color? = nil
     var wallpaperTint: Color? = nil
+    var usesWallpaperBackdrop: Bool = false
 
     var senderAvatarPath: String = ""
     var senderQQLevel: Int = 0
@@ -13948,8 +13972,8 @@ struct MessageRow: View {
     private var systemPrimaryInk: Color {
         if ChatTheme.usesClearGlass { return Color(hex: 0x0A0B0C) }
         return systemUsesLightInk
-            ? Color.white.opacity(0.94)
-            : Color(hex: 0x262A30)
+            ? Color.white.opacity(0.98)
+            : Color(hex: 0x17191C)
     }
 
     private var systemSecondaryInk: Color {
@@ -13957,8 +13981,8 @@ struct MessageRow: View {
             return Color(hex: 0x111315).opacity(0.58)
         }
         return systemUsesLightInk
-            ? Color.white.opacity(0.76)
-            : Color(hex: 0x60666D)
+            ? Color.white.opacity(0.90)
+            : Color(hex: 0x363C43)
     }
 
     private var systemTertiaryInk: Color {
@@ -13966,14 +13990,14 @@ struct MessageRow: View {
             return Color(hex: 0x111315).opacity(0.52)
         }
         return systemUsesLightInk
-            ? Color.white.opacity(0.64)
-            : Color(hex: 0x747A82)
+            ? Color.white.opacity(0.80)
+            : Color(hex: 0x4B5158)
     }
 
     private var systemSurface: Color {
         systemUsesLightInk
-            ? Color.black.opacity(0.42)
-            : Color.white.opacity(0.84)
+            ? Color.black.opacity(0.58)
+            : Color.white.opacity(0.82)
     }
 
     private var systemBorder: Color {
@@ -14053,7 +14077,17 @@ struct MessageRow: View {
                                      : ChatTheme.groupSenderNameOnLight))
                     .lineLimit(1)
                     .minimumScaleFactor(0.78)
-                    .padding(.leading, 3)
+                    .padding(.leading, usesWallpaperBackdrop ? 6 : 3)
+                    .padding(.trailing, usesWallpaperBackdrop ? 6 : 0)
+                    .padding(.vertical, usesWallpaperBackdrop ? 2 : 0)
+                    .background {
+                        if usesWallpaperBackdrop {
+                            Capsule(style: .continuous)
+                                .fill(systemUsesLightInk
+                                      ? Color.black.opacity(0.58)
+                                      : Color.white.opacity(0.82))
+                        }
+                    }
             }
             content
 
@@ -16224,6 +16258,7 @@ extension MessageRow: Equatable {
             && lhs.senderNameUsesLightInk == rhs.senderNameUsesLightInk
             && lhs.senderNameColor == rhs.senderNameColor
             && lhs.wallpaperTint == rhs.wallpaperTint
+            && lhs.usesWallpaperBackdrop == rhs.usesWallpaperBackdrop
             && lhs.senderAvatarPath == rhs.senderAvatarPath
             && lhs.senderQQLevel == rhs.senderQQLevel
             && lhs.senderOnline == rhs.senderOnline
