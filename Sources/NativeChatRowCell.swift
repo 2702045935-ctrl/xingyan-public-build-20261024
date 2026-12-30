@@ -1375,6 +1375,8 @@ final class NativeChatAvatarView: UIView {
         tileContainer.layer.cornerCurve = .continuous
         tileContainer.backgroundColor = UIColor.secondarySystemFill
         tileContainer.layer.borderWidth = 0
+        tileContainer.layer.allowsEdgeAntialiasing = true
+        layer.allowsEdgeAntialiasing = true
         layer.shadowColor = UIColor.black.cgColor
         layer.shadowOpacity = 0
         layer.shadowRadius = 0
@@ -1393,6 +1395,9 @@ final class NativeChatAvatarView: UIView {
             $0.clipsToBounds = true
             $0.backgroundColor = UIColor.tertiarySystemFill
             $0.layer.cornerCurve = .continuous
+            $0.layer.allowsEdgeAntialiasing = true
+            $0.layer.minificationFilter = .trilinear
+            $0.layer.magnificationFilter = .trilinear
             tileContainer.addSubview($0)
         }
         fallbackIcon.contentMode = .scaleAspectFit
@@ -1438,11 +1443,11 @@ final class NativeChatAvatarView: UIView {
         super.layoutSubviews()
         tileContainer.frame = bounds
         tileContainer.layer.cornerRadius = min(bounds.width, bounds.height) / 2
+        let avatarSide = min(bounds.width, bounds.height)
         sphereOverlay.frame = bounds
         sphereOverlay.isHidden = true
         fallbackIcon.frame = bounds.insetBy(dx: bounds.width * 0.27,
                                             dy: bounds.height * 0.27)
-        let avatarSide = min(bounds.width, bounds.height)
         let gap = GroupMosaicGeometry.tileGap(for: avatarSide)
         let count = GroupMosaicGeometry.previewCount(memberCount)
         let frames = GroupMosaicGeometry.frames(
@@ -1583,24 +1588,26 @@ final class NativeChatAvatarView: UIView {
         sphereOverlay.isHidden = true
         tileContainer.layer.borderWidth = 0
         tileContainer.layer.borderColor = UIColor.clear.cgColor
-        let placeholder = dark
-            ? UIColor(hex: 0x3B4A54)
-            : UIColor(hex: 0xD1D7DB)
-        let placeholderInk = dark
-            ? UIColor(hex: 0xAEBAC1)
-            : UIColor.white
+        layer.shadowOpacity = 0
+        layer.shadowRadius = 0
+        layer.shadowOffset = .zero
+        layer.shadowPath = nil
+        let placeholder = UIColor.tertiarySystemFill
+        let placeholderInk = UIColor.secondaryLabel
         tileContainer.backgroundColor = placeholder
         fallbackIcon.tintColor = placeholderInk
         onlineDot.layer.borderColor = (dark ? UIColor.black : UIColor.white).cgColor
         overflowLabel.backgroundColor = dark
-            ? UIColor(hex: 0x292D32)
-            : UIColor(hex: 0xE9E9EC)
+            ? UIColor(hex: 0x2C2C2E)
+            : UIColor(hex: 0xE5E5EA)
         tileViews.forEach {
             $0.backgroundColor = placeholder
             $0.layer.borderWidth = 0
             $0.layer.borderColor = UIColor.clear.cgColor
         }
-        overflowLabel.textColor = placeholderInk
+        overflowLabel.textColor = dark
+            ? UIColor(hex: 0xAEAEB2)
+            : UIColor(hex: 0x6C6C70)
         overflowLabel.font = .systemFont(
             ofSize: GroupMosaicGeometry.overflowFontSize(
                 for: min(bounds.width, bounds.height)

@@ -48,11 +48,16 @@ require(
     and "sphereOverlay.isHidden = true" in NATIVE
     and "sphereOverlay.isHidden = false" not in NATIVE
     and "imageView.layer.borderWidth = 0" in NATIVE
-    and "UIColor(hex: 0xD1D7DB)" in NATIVE
-    and "UIColor(hex: 0x3B4A54)" in NATIVE
+    and "tileContainer.layer.allowsEdgeAntialiasing = true" in NATIVE
+    and "$0.layer.allowsEdgeAntialiasing = true" in NATIVE
+    and "$0.layer.minificationFilter = .trilinear" in NATIVE
+    and "$0.layer.magnificationFilter = .trilinear" in NATIVE
+    and "let placeholder = UIColor.tertiarySystemFill" in NATIVE
+    and "let placeholderInk = UIColor.secondaryLabel" in NATIVE
     and "layer.shadowPath = UIBezierPath(ovalIn: bounds).cgPath" not in NATIVE,
     "conversation avatars must keep clean circular iMessage photographs "
-    "without a sphere highlight, border or contact shadow",
+    "with antialiased edges and trilinear image sampling, without a sphere "
+    "highlight, border or contact shadow",
 )
 
 print("conversation-row-skeleton: passed")

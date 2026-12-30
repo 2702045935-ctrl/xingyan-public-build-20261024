@@ -18,6 +18,9 @@ PROFILE = (ROOT / "Sources" / "CardWechat.swift").read_text(
 NATIVE = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(
     encoding="utf-8"
 )
+ROW = (ROOT / "Sources" / "NativeChatRowCell.swift").read_text(
+    encoding="utf-8"
+)
 CHAT_DETAIL = (ROOT / "Sources" / "ChatDetailView.swift").read_text(
     encoding="utf-8"
 )
@@ -86,6 +89,21 @@ require(
     and '"avatar": user.avatarPath' in SHARE,
     "the actual sent message card must render the contact avatar, handle and "
     "footer on a clean card surface without ambient glow",
+)
+require(
+    "final class NativeChatAvatarView: UIView" in ROW
+    and "tileContainer.layer.borderWidth = 0" in ROW
+    and "layer.shadowOpacity = 0" in ROW
+    and "tileContainer.layer.allowsEdgeAntialiasing = true" in ROW
+    and "$0.layer.minificationFilter = .trilinear" in ROW
+    and "$0.layer.magnificationFilter = .trilinear" in ROW
+    and "UIColor.tertiarySystemFill" in ROW
+    and "UIColor.secondaryLabel" in ROW
+    and "GroupMosaicGeometry.frames(" in ROW
+    and "GroupMosaicGeometry.tileCornerRadius(" in ROW,
+    "conversation avatars and group mosaics must use the iMessage circular "
+    "photo surface with antialiased trilinear edges, no visible border or "
+    "shadow, and unchanged mosaic geometry",
 )
 require(
     "XingyanIdentityCompactCard(" in CHAT
