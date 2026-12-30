@@ -3791,8 +3791,8 @@ struct ChatDetailView: View {
                                 ScrollGate.shared.setScrolling(false)
                             },
                         including: (
-                            focused || panel != .none
-                        ) ? .all : .none
+                        focused || panel != .none
+                    ) ? .all : .none
                     )
                     .zIndex(1)
             }
