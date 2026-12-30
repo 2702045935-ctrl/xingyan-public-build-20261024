@@ -114,10 +114,10 @@ require(
 )
 require(
     "static let standardHeight: CGFloat = XDesign.Layout.dockVisualHeight" in SOLID
-    and "static let dockVisualHeight: CGFloat = 62" in (
+    and "static let dockVisualHeight: CGFloat = 49" in (
         ROOT / "Sources" / "XDesign.swift"
     ).read_text(encoding="utf-8")
-    and "static let dockCornerRadius: CGFloat = 31" in (
+    and "static let dockCornerRadius: CGFloat = 25" in (
         ROOT / "Sources" / "XDesign.swift"
     ).read_text(encoding="utf-8")
     and NATIVE.count("static let standardHeight: CGFloat = XDesign.Layout.dockVisualHeight") == 1
@@ -125,8 +125,8 @@ require(
     and 'static var tabH: CGFloat { o("tabH", 49) }' in CORE
     and ".frame(height: SolidNativeTabBar.standardHeight)" in DOCK
     and ".padding(.bottom, rootTabBarBottomGap)" in DOCK,
-    "both iOS 27 dock implementations must use the shared 62pt iMessage "
-    "capsule with 31pt continuous corners",
+    "both dock implementations must use the shared short 49pt capsule "
+    "with 25pt continuous corners",
 )
 require(
     "private var rootTabBarBottomGap: CGFloat {\n"
@@ -152,7 +152,7 @@ require(
     and ".safeAreaInset(edge: .bottom, spacing: 0)" not in MAIN
     and ".clipShape(Capsule(style: .continuous))" not in DOCK
     and ".padding(.horizontal, 18)" not in DOCK,
-    "the 62pt system glass capsule must own its bounds directly and sit above "
+    "the short glass capsule must own its bounds directly and sit above "
     "a clear safe-area gap without reserving a support tray",
 )
 require(

@@ -32,7 +32,7 @@ require(
     and ".padding(.bottom, rootTabBarBottomGap)" in MAIN
     and "NativeUltraThinFrostedSurface(" in NATIVE
     and "NativeTabDockGlassSurface(surface: surface)" in NATIVE,
-    "every OS version must use the explicit 62pt iMessage UIGlassEffect "
+    "every OS version must use the short 49pt UIGlassEffect "
     "icon-only capsule with a clear bottom gap instead of a support tray",
 )
 require(
