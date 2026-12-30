@@ -60,7 +60,8 @@ struct OrbitSectionLabel: View {
             Text(text)
                 .font(XDesign.font(.sectionTitle))
                 .foregroundStyle(OrbitTheme.secondary)
-                .tracking(0.6)
+                .tracking(0.1)
+                .textCase(nil)
             if let count {
                 Text("\(count)")
                     .font(XDesign.font(.caption))

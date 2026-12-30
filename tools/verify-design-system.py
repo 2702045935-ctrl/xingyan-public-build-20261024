@@ -35,7 +35,7 @@ require(
     and "static let xxs: CGFloat = 4" in design
     and "static let xl: CGFloat = 24" in design
     and "static let row: CGFloat = 8" in design
-    and "static let card: CGFloat = 12" in design
+    and "static let card: CGFloat = 18" in design
     and "static let media: CGFloat = 18" in design
     and "static let sheet: CGFloat = 20" in design
     and "static let minimum: CGFloat = 44" in design

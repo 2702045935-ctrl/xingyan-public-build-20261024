@@ -15,7 +15,7 @@ enum XDesign {
 
     enum Radius {
         static let row: CGFloat = 8
-        static let card: CGFloat = 12
+        static let card: CGFloat = 18
         static let media: CGFloat = 18
         static let sheet: CGFloat = 20
     }
@@ -89,9 +89,9 @@ enum XDesign {
             case .pageTitle: return 17
             case .sectionTitle: return 13
             case .rowTitle: return 17
-            case .body: return 16
-            case .secondary: return 13
-            case .meta: return 12
+            case .body: return 17
+            case .secondary: return 15
+            case .meta: return 13
             case .caption: return 11
             case .tab: return 10
             }
@@ -100,16 +100,15 @@ enum XDesign {
         var weight: Font.Weight {
             switch self {
             case .pageTitle, .sectionTitle: return .semibold
-            case .rowTitle: return .medium
             default: return .regular
             }
         }
 
         var uiStyle: UIFont.TextStyle {
             switch self {
-            case .pageTitle, .rowTitle: return .headline
-            case .sectionTitle: return .subheadline
-            case .body: return .body
+            case .pageTitle: return .headline
+            case .sectionTitle: return .footnote
+            case .rowTitle, .body: return .body
             case .secondary: return .subheadline
             case .meta: return .footnote
             case .caption, .tab: return .caption2

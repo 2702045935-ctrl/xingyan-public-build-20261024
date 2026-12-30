@@ -1170,7 +1170,7 @@ private var funcs: [(String, String, Color, String)] {
                    ).isEmpty {
                     Text("@" + username)
                         .font(systemTextFont(
-                            13,
+                            15,
                             .regular,
                             relativeTo: .subheadline
                         ))
