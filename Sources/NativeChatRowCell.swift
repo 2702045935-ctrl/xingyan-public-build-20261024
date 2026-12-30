@@ -64,11 +64,11 @@ enum NativeChatRowMetrics {
     }
 
     static var previewFont: UIFont {
-        font(previewFontSize, weight: .regular, textStyle: .body)
+        font(previewFontSize, weight: .regular, textStyle: .subheadline)
     }
 
     static var previewEmphasisFont: UIFont {
-        font(previewFontSize, weight: .medium, textStyle: .body)
+        font(previewFontSize, weight: .medium, textStyle: .subheadline)
     }
 
     static var timeFont: UIFont {
@@ -478,10 +478,8 @@ final class NativeChatRowCell: UITableViewCell {
         contentView.isOpaque = true
         titleLabel.text = configuration.title
         titleLabel.textColor = configuration.titleColor
-        groupCountLabel.text = configuration.groupMemberCount > 0
-            ? "(\(configuration.groupMemberCount))"
-            : nil
-        groupCountLabel.isHidden = configuration.groupMemberCount <= 0
+        groupCountLabel.text = nil
+        groupCountLabel.isHidden = true
         groupCountLabel.font = NativeChatRowMetrics.font(
             12.5,
             weight: .regular,
@@ -498,7 +496,7 @@ final class NativeChatRowCell: UITableViewCell {
         titleLabel.layer.shadowRadius = 0
         titleLabel.layer.shadowOffset = .zero
         titleLabel.layer.masksToBounds = false
-        officialBadge.isHidden = !configuration.showsOfficialMark
+        officialBadge.isHidden = true
         previewLabel.font = NativeChatRowMetrics.previewFont
         let baselines = NativeChatRowMetrics.baselineConstants(
             titleFont: NativeChatRowMetrics.titleEmphasisFont,

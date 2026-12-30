@@ -507,20 +507,6 @@ struct ChatRow: View, Equatable {
                 .lineLimit(1)
                 .truncationMode(.tail)
 
-            if isGroupAvatar {
-                let count = max(chat.memberCount ?? 0, chat.memberIds?.count ?? 0)
-                if count > 0 {
-                    Text("(\(count))")
-                        .font(systemTextFont(12.5,
-                                             .regular,
-                                             relativeTo: .footnote))
-                        .foregroundStyle(
-                            ChatListVisual.ink.opacity(chatsIsDark ? 0.58 : 0.48)
-                        )
-                        .lineLimit(1)
-                }
-            }
-
             MemberBadge(tier: chat.memberTier,
                         short: chat.memberShort,
                         color: chat.memberColor,
@@ -2996,9 +2982,6 @@ struct ChatsView: View {
                                 ))
                                 .foregroundStyle(ChatListVisual.ink)
                                 .lineLimit(1)
-                            Image(systemName: "checkmark.seal.fill")
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(PayVisual.tint)
                         }
                         Text(payOfficialConversationPreview)
                             .font(systemTextFont(ChatListVisual.previewFontSize,
