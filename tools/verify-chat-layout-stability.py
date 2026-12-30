@@ -173,8 +173,10 @@ require(
     "chat time separators must use the same frosted material as the composer",
 )
 require(
-    "galleryDeckBacks[1].frame" in BUBBLE
-    and "galleryDeckBacks[0].frame" in BUBBLE
+    "for (index, layer) in layers.enumerated()" in BUBBLE
+    and "backing.frame = layer.frame" in BUBBLE
+    and "photo.frame = layer.frame" in BUBBLE
+    and "backing.layer.shadowPath = UIBezierPath(" in BUBBLE
     and "selectionView.image = UIImage(" in BUBBLE
     and "statusLabel.text = model.failed" in BUBBLE
     and "model.deliveryText = mine" in CHAT

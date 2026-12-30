@@ -39,9 +39,11 @@ require(
         "        Task.detached(priority: .utility)" in CHAT
     and "maxSide: stickerLook ? 360 : 640" in CHAT
     and "RemoteImage(path: paths[0], maxSide: 700)" in CHAT
-    and "RemoteImage(path: path, maxSide: 520)" in CHAT,
+    and "RemoteImage(path: paths[index],\n"
+        "                                    mode: .fill,\n"
+        "                                    maxSide: 720)" in CHAT,
     "recent chat thumbnails must share one bounded network-aware loader so "
-    "prefetch and visible bubbles never download or decode twice",
+    "prefetch, single photos and album layers never download or decode twice",
 )
 require(
     "if let local = LocalStore.localURL(path)" in MEDIA

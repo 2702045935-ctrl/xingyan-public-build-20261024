@@ -91,8 +91,9 @@ require(
     and "SendingVideoBubble(" in CHAT
     and "previews: images" in CHAT
     and "pendingMediaProgress[pending.id]" in CHAT
-    and "MultiImageMosaic.frames(" in MEDIA,
-    "the local image or mosaic must render inside the real outbox row while upload continues",
+    and "ChatAlbumStackLayout.layers(" in MEDIA,
+    "the local image or album stack must render inside the real outbox row "
+    "while upload continues",
 )
 require(
     "private var statusText: String" in VIDEO_BUBBLE

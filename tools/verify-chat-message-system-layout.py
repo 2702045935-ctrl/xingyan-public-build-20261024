@@ -117,12 +117,15 @@ require(
 )
 require(
     "private func albumContainer<Content: View>" in CHAT
-    and CHAT.count("albumContainer {") == 3
+    and CHAT.count("albumContainer {") == 1
+    and "private func albumStack(_ paths: [String]) -> some View" in CHAT
+    and "ChatAlbumStackLayout.layers(" in CHAT
     and "stackedMultiImageGlass" not in CHAT
     and ".rotation3DEffect(" not in CHAT
     and "ChatMediaCardMetrics.border" in CHAT
     and "ChatMediaCardMetrics.shadow" in CHAT,
-    "multi-image messages must share one clean system media surface",
+    "single images and multi-image album stacks must share one clean system "
+    "photo surface without a grid or 3D gimmick",
 )
 require(
     "private struct ChatHeaderButtonStyle: ButtonStyle" in CHAT

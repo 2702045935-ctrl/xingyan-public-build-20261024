@@ -15370,7 +15370,6 @@ struct MessageRow: View {
     @ViewBuilder
     private func albumGridBubble(_ paths: [String]) -> some View {
         let total = paths.count
-        let gap = ChatMediaCardMetrics.spacing
         let width = ChatMediaCardMetrics.albumWidth
 
         if total == 0 {
@@ -15389,77 +15388,91 @@ struct MessageRow: View {
                 .buttonStyle(XDesignPressStyle())
                 .accessibilityLabel(Tr("预览图片") + " 1")
             }
-        } else if total == 2 {
-            let tileWidth = (width - gap) / 2
-            albumContainer {
-                HStack(spacing: gap) {
-                    ForEach(Array(paths.enumerated()), id: \.offset) { index, path in
-                        Button {
-                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                            onOpenImage?(path)
-                        } label: {
-                            RemoteImage(path: path, maxSide: 520)
-                                .frame(width: tileWidth, height: tileWidth)
-                                .clipped()
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(XDesignPressStyle())
-                        .accessibilityLabel(Tr("预览图片") + " \(index + 1)")
+        } else {
+            albumStack(paths)
+        }
+    }
+
+    private func albumStack(_ paths: [String]) -> some View {
+        let size = ChatAlbumStackLayout.containerSize(
+            for: paths.count,
+            width: ChatMediaCardMetrics.albumWidth
+        )
+        let layers = ChatAlbumStackLayout.layers(
+            count: paths.count,
+            in: CGRect(origin: .zero, size: size)
+        )
+        return ZStack(alignment: .topTrailing) {
+            ZStack(alignment: .topLeading) {
+                ForEach(Array(layers.indices.reversed()), id: \.self) { index in
+                    let layer = layers[index]
+                    Button {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        onOpenImage?(paths[index])
+                    } label: {
+                        RemoteImage(path: paths[index],
+                                    mode: .fill,
+                                    maxSide: 720)
+                            .frame(width: layer.frame.width,
+                                   height: layer.frame.height)
+                            .clipped()
+                            .clipShape(RoundedRectangle(
+                                cornerRadius: ChatAlbumStackLayout.cornerRadius,
+                                style: .continuous
+                            ))
+                            .overlay {
+                                RoundedRectangle(
+                                    cornerRadius: ChatAlbumStackLayout.cornerRadius,
+                                    style: .continuous
+                                )
+                                .stroke(
+                                    Color.white.opacity(index == 0 ? 0.26 : 0.18),
+                                    lineWidth: 0.6
+                                )
+                            }
+                            .shadow(
+                                color: Color.black.opacity(index == 0 ? 0.22 : 0.14),
+                                radius: index == 0 ? 7 : 4,
+                                y: index == 0 ? 3 : 2
+                            )
+                            .rotationEffect(.radians(Double(layer.angle)))
+                            .offset(
+                                x: layer.frame.minX,
+                                y: layer.frame.minY
+                            )
                     }
+                    .buttonStyle(XDesignPressStyle())
+                    .zIndex(Double(layers.count - index))
+                    .accessibilityLabel(
+                        Tr("预览图片") + " \(index + 1)/\(paths.count)"
+                    )
                 }
             }
-        } else {
-            let columns = total == 4 ? 2 : 3
-            let visible = min(total, columns * 3)
-            let tileWidth = floor(
-                (width - CGFloat(columns - 1) * gap) / CGFloat(columns)
-            )
-            let rows = Int(ceil(Double(visible) / Double(columns)))
-            let height = CGFloat(rows) * tileWidth
-                + CGFloat(max(0, rows - 1)) * gap
+            .frame(width: size.width, height: size.height, alignment: .topLeading)
 
-            albumContainer {
-                LazyVGrid(
-                    columns: Array(
-                        repeating: GridItem(.fixed(tileWidth), spacing: gap),
-                        count: columns
-                    ),
-                    alignment: .leading,
-                    spacing: gap
-                ) {
-                    ForEach(0..<visible, id: \.self) { index in
-                        Button {
-                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                            onOpenImage?(paths[index])
-                        } label: {
-                            ZStack(alignment: .bottomTrailing) {
-                                RemoteImage(path: paths[index], maxSide: 520)
-                                    .frame(width: tileWidth, height: tileWidth)
-                                    .clipped()
-
-                                if index == visible - 1 && total > visible {
-                                    Text("+\(total - visible)")
-                                        .font(.system(size: 12.5,
-                                                      weight: .semibold,
-                                                      design: .rounded))
-                                        .foregroundColor(.white)
-                                        .padding(.horizontal, 8)
-                                        .frame(height: 25)
-                                        .background(.black.opacity(0.48),
-                                                    in: Capsule())
-                                        .padding(5)
-                                }
-                            }
-                            .frame(width: tileWidth, height: tileWidth)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(XDesignPressStyle())
-                        .accessibilityLabel(Tr("预览图片") + " \(index + 1)")
-                    }
+            if paths.count > 1 {
+                HStack(spacing: 4) {
+                    Image(systemName: "photo.on.rectangle.angled")
+                        .font(.system(size: 10.5, weight: .semibold))
+                    Text("\(paths.count)")
+                        .font(.system(size: 11, weight: .semibold))
+                        .monospacedDigit()
                 }
-                .frame(width: width, height: height, alignment: .topLeading)
+                .foregroundStyle(.white)
+                .padding(.horizontal, 8)
+                .frame(height: 22)
+                .background(Color.black.opacity(0.44), in: Capsule())
+                .overlay {
+                    Capsule()
+                        .stroke(Color.white.opacity(0.18), lineWidth: 0.5)
+                }
+                .padding(.top, 10)
+                .padding(.trailing, 16)
+                .allowsHitTesting(false)
             }
         }
+        .frame(width: size.width, height: size.height)
+        .buttonStyle(XDesignPressStyle())
     }
 
     private func albumContainer<Content: View>(

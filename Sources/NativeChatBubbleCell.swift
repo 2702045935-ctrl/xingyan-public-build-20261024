@@ -172,8 +172,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private let imageView = UIImageView()
     private let mediaShade = UIView()
     private let mediaGradient = CAGradientLayer()
-    private let mediaMetaLabel = UILabel()
-    private let galleryDeckBacks = (0..<2).map { _ in UIView() }
+    private let mediaMetaLabel = NativeInsetLabel()
+    private let galleryDeckBacks = (0..<4).map { _ in UIView() }
     private let galleryCountIcon = UIImageView()
     private let liveBadge = UIView()
     private let liveBadgeIcon = UIImageView()
@@ -343,8 +343,11 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         galleryViews.forEach {
             $0.contentMode = .scaleAspectFill
             $0.clipsToBounds = true
-            $0.layer.cornerRadius = 9
+            $0.layer.cornerRadius = ChatAlbumStackLayout.cornerRadius
             $0.layer.cornerCurve = .continuous
+            $0.layer.borderWidth = 0.6
+            $0.layer.borderColor = UIColor.white
+                .withAlphaComponent(0.22).cgColor
             $0.backgroundColor = .tertiarySystemFill
             $0.isHidden = true
         }
@@ -390,22 +393,28 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         mediaMetaLabel.backgroundColor = UIColor.black.withAlphaComponent(0.34)
         mediaMetaLabel.layer.cornerRadius = 10
         mediaMetaLabel.layer.cornerCurve = .continuous
+        mediaMetaLabel.layer.borderWidth = 0.5
+        mediaMetaLabel.layer.borderColor = UIColor.white
+            .withAlphaComponent(0.18).cgColor
         mediaMetaLabel.clipsToBounds = true
         galleryDeckBacks.enumerated().forEach { index, view in
             view.isUserInteractionEnabled = false
             view.isHidden = true
-            view.clipsToBounds = true
-            view.layer.cornerRadius = 16
+            view.clipsToBounds = false
+            view.layer.cornerRadius = ChatAlbumStackLayout.cornerRadius
             view.layer.cornerCurve = .continuous
-            view.layer.borderWidth = 0.6
-            view.layer.borderColor = UIColor.white.withAlphaComponent(
-                index == 0 ? 0.26 : 0.16
-            ).cgColor
-            view.backgroundColor = UIColor.white.withAlphaComponent(
-                index == 0 ? 0.13 : 0.07
+            view.layer.shadowColor = UIColor.black.cgColor
+            view.layer.shadowOpacity = index == 0 ? 0.22 : 0.14
+            view.layer.shadowRadius = index == 0 ? 7 : 4
+            view.layer.shadowOffset = CGSize(
+                width: 0,
+                height: index == 0 ? 3 : 2
             )
+            view.backgroundColor = UIColor(ChatMediaCardMetrics.photoSurface)
         }
-        galleryCountIcon.image = UIImage(systemName: "photo.on.rectangle")
+        galleryCountIcon.image = UIImage(
+            systemName: "photo.on.rectangle.angled"
+        )
         galleryCountIcon.tintColor = .white
         galleryCountIcon.contentMode = .scaleAspectFit
         galleryCountIcon.isHidden = true
@@ -652,6 +661,16 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         imageRetryCount = 0
         imageLoadInFlight = false
         imageView.image = nil
+        galleryViews.forEach {
+            $0.image = nil
+            $0.transform = .identity
+            $0.isHidden = true
+        }
+        galleryDeckBacks.forEach {
+            $0.transform = .identity
+            $0.isHidden = true
+            $0.layer.shadowPath = nil
+        }
         groupInviteAvatarView.invalidate()
         groupInviteAvatarView.isHidden = true
         groupInviteInviterAvatarView.image = nil
@@ -1350,34 +1369,45 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         case .media:
             let gallery = model.galleryPaths.count > 1
                 && !model.sticker
-            imageView.isHidden = false
-            galleryViews.forEach { $0.isHidden = true }
+            let visiblePaths = gallery
+                ? Array(model.galleryPaths.prefix(
+                    ChatAlbumStackLayout.maximumVisibleCount
+                ))
+                : []
+            imageView.isHidden = gallery
+            galleryViews.enumerated().forEach { index, view in
+                view.transform = .identity
+                view.isHidden = !gallery || index >= visiblePaths.count
+                if !gallery || index >= visiblePaths.count {
+                    view.image = nil
+                }
+            }
             galleryDeckBacks.enumerated().forEach { index, view in
-                view.isHidden = !gallery
-                view.backgroundColor = clearGlass
-                    ? .clear
-                    : (dark
-                        ? UIColor.white.withAlphaComponent(
-                            index == 0 ? 0.075 : 0.040
-                        )
-                        : UIColor.white.withAlphaComponent(
-                            index == 0 ? 0.88 : 0.68
-                        ))
+                view.transform = .identity
+                view.isHidden = !gallery || index >= visiblePaths.count
             }
             galleryCountIcon.isHidden = !gallery
             mediaShade.isHidden = model.sticker || gallery
             mediaMetaLabel.isHidden = model.sticker
                 || (!gallery && model.detail.isEmpty)
-            mediaMetaLabel.text = gallery
-                ? "\(model.galleryPaths.count)"
-                : model.detail
+        mediaMetaLabel.text = gallery
+            ? "\(model.galleryPaths.count)"
+            : model.detail
+        mediaMetaLabel.contentInsets = gallery
+            ? UIEdgeInsets(top: 0, left: 23, bottom: 0, right: 7)
+            : .zero
             if gallery {
-                if let path = model.galleryPaths.first,
-                   !path.isEmpty {
-                    loadImage(path)
-                } else {
-                    imageView.image = nil
+                loadGalleryImages(visiblePaths)
+                for index in stride(
+                    from: visiblePaths.count - 1,
+                    through: 0,
+                    by: -1
+                ) {
+                    bubbleView.bringSubviewToFront(galleryViews[index])
                 }
+                bubbleView.bringSubviewToFront(galleryCountIcon)
+                bubbleView.bringSubviewToFront(mediaMetaLabel)
+                bubbleView.bringSubviewToFront(progressView)
             } else if let image = model.image {
                 imageView.image = image
             } else if !model.imagePath.isEmpty {
@@ -2051,34 +2081,59 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             break
         case .media:
             imageView.frame = bubbleView.bounds
-            imageView.layer.cornerRadius = 16
-            imageView.layer.cornerCurve = .continuous
-            imageView.layer.borderWidth = 0
-            if model.galleryPaths.count > 1 {
-                let bounds = bubbleView.bounds
-                imageView.frame = CGRect(
-                    x: bounds.minX,
-                    y: bounds.minY,
-                    width: bounds.width,
-                    height: max(1, bounds.height - 12)
+            let bounds = bubbleView.bounds
+            let gallery = model.galleryPaths.count > 1 && !model.sticker
+            let layers = gallery
+                ? ChatAlbumStackLayout.layers(
+                    count: model.galleryPaths.count,
+                    in: bounds
                 )
-                imageView.layer.borderWidth = 0.6
-                imageView.layer.borderColor = UIColor.white
-                    .withAlphaComponent(0.20).cgColor
-                galleryDeckBacks[1].frame = CGRect(
-                    x: bounds.minX + 10,
-                    y: bounds.minY + 12,
-                    width: max(1, bounds.width - 20),
-                    height: max(1, bounds.height - 12)
-                )
-                galleryDeckBacks[0].frame = CGRect(
-                    x: bounds.minX + 5,
-                    y: bounds.minY + 6,
-                    width: max(1, bounds.width - 10),
-                    height: max(1, bounds.height - 6)
-                )
+                : []
+            if gallery {
+                for (index, layer) in layers.enumerated() {
+                    let photo = galleryViews[index]
+                    let backing = galleryDeckBacks[index]
+                    photo.transform = .identity
+                    photo.frame = layer.frame
+                    photo.transform = CGAffineTransform(
+                        rotationAngle: layer.angle
+                    )
+                    backing.transform = .identity
+                    backing.frame = layer.frame
+                    backing.transform = CGAffineTransform(
+                        rotationAngle: layer.angle
+                    )
+                    backing.layer.shadowPath = UIBezierPath(
+                        roundedRect: backing.bounds,
+                        cornerRadius: ChatAlbumStackLayout.cornerRadius
+                    ).cgPath
+                }
+                for index in layers.count..<galleryViews.count {
+                    galleryViews[index].isHidden = true
+                    galleryViews[index].image = nil
+                    galleryViews[index].transform = .identity
+                    galleryDeckBacks[index].isHidden = true
+                    galleryDeckBacks[index].transform = .identity
+                    galleryDeckBacks[index].layer.shadowPath = nil
+                }
+                imageView.frame = .zero
+            } else {
+                imageView.frame = bubbleView.bounds
+                imageView.layer.cornerRadius = 16
+                imageView.layer.cornerCurve = .continuous
+                imageView.layer.borderWidth = 0
+                galleryViews.forEach {
+                    $0.isHidden = true
+                    $0.transform = .identity
+                    $0.frame = .zero
+                }
+                galleryDeckBacks.forEach {
+                    $0.isHidden = true
+                    $0.transform = .identity
+                    $0.layer.shadowPath = nil
+                }
             }
-            mediaShade.frame = bubbleView.bounds
+            mediaShade.frame = bounds
             mediaShade.layer.cornerRadius = 18
             mediaGradient.frame = mediaShade.bounds
             if !liveBadge.isHidden {
@@ -2101,19 +2156,20 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 let measured = ((mediaMetaLabel.text ?? "") as NSString).size(
                     withAttributes: [.font: mediaMetaLabel.font as Any]
                 )
-                if model.galleryPaths.count > 1 {
-                    let width = ceil(measured.width) + 30
+                if gallery {
+                    let front = layers.first?.frame ?? bounds
+                    let width = ceil(measured.width) + 34
                     mediaMetaLabel.frame = CGRect(
-                        x: bubbleView.bounds.width - width - 9,
-                        y: 9,
+                        x: front.maxX - width - 8,
+                        y: front.minY + 8,
                         width: width,
                         height: 22
                     )
                     galleryCountIcon.frame = CGRect(
-                        x: mediaMetaLabel.frame.minX + 7,
-                        y: 13,
-                        width: 14,
-                        height: 14
+                        x: mediaMetaLabel.frame.minX + 8,
+                        y: mediaMetaLabel.frame.minY + 4,
+                        width: 13,
+                        height: 13
                     )
                 } else {
                     let width = ceil(measured.width) + 14
@@ -2127,12 +2183,22 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 }
             }
             if !progressView.isHidden {
-                progressView.frame = CGRect(
-                    x: 10,
-                    y: bubbleView.bounds.height - 8,
-                    width: max(1, bubbleView.bounds.width - 20),
-                    height: 3
-                )
+                let front = gallery
+                    ? (layers.first?.frame ?? bounds)
+                    : bounds
+                progressView.frame = gallery
+                    ? CGRect(
+                        x: front.minX + 8,
+                        y: front.maxY - 7,
+                        width: max(1, front.width - 16),
+                        height: 3
+                    )
+                    : CGRect(
+                        x: 10,
+                        y: bounds.height - 8,
+                        width: max(1, bounds.width - 20),
+                        height: 3
+                    )
             }
         case .audio:
             iconView.frame = CGRect(
@@ -3611,11 +3677,21 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private func loadGalleryImages(_ paths: [String]) {
         let token = UUID()
         galleryToken = token
-        for (index, view) in galleryViews.enumerated()
-        where index < min(4, paths.count) {
+        for (index, view) in galleryViews.enumerated() {
+            view.transform = .identity
+            guard index < min(
+                ChatAlbumStackLayout.maximumVisibleCount,
+                paths.count
+            ) else {
+                view.image = nil
+                continue
+            }
             let path = paths[index]
             let key = ImageCacheKey.stablePath(path)
-            guard !key.isEmpty else { continue }
+            guard !key.isEmpty else {
+                view.image = nil
+                continue
+            }
             view.image = cachedChatThumbnail(for: key)
             if let cached = ImageStore.shared.getBestAvailable(path) {
                 view.image = cached

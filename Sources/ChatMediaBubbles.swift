@@ -18,6 +18,62 @@ enum ChatMediaCardMetrics {
     static let shadowY: CGFloat = 1
 }
 
+struct ChatAlbumStackLayer: Equatable {
+    let frame: CGRect
+    let angle: CGFloat
+}
+
+/// Shared iMessage-style photo stack geometry for pending, native and
+/// SwiftUI album bubbles. Front photo stays dominant while up to three real
+/// photos fan out behind it, always inside the bubble bounds.
+enum ChatAlbumStackLayout {
+    static let maximumVisibleCount = 4
+    static let cornerRadius: CGFloat = 16
+
+    static func visibleCount(for total: Int) -> Int {
+        min(maximumVisibleCount, max(0, total))
+    }
+
+    static func containerSize(for total: Int, width: CGFloat) -> CGSize {
+        let w = max(1, width)
+        if total <= 1 {
+            return CGSize(width: w, height: min(188, w * 0.82))
+        }
+        return CGSize(
+            width: w,
+            height: min(246, max(196, floor(w * 0.96)))
+        )
+    }
+
+    static func layers(count: Int, in bounds: CGRect) -> [ChatAlbumStackLayer] {
+        let visible = visibleCount(for: count)
+        guard visible > 0 else { return [] }
+        if visible == 1 {
+            return [ChatAlbumStackLayer(frame: bounds, angle: 0)]
+        }
+        let w = bounds.width
+        let h = bounds.height
+        let degree = CGFloat.pi / 180
+        let specs: [(CGFloat, CGFloat, CGFloat, CGFloat, CGFloat)] = [
+            (4, 4, w - 18, h - 18, -1.4 * degree),
+            (10, 8, w - 18, h - 18, 2.2 * degree),
+            (14, 11, w - 22, h - 18, -2.5 * degree),
+            (18, 14, w - 24, h - 20, 1.8 * degree)
+        ]
+        return specs.prefix(visible).map { spec in
+            ChatAlbumStackLayer(
+                frame: CGRect(
+                    x: bounds.minX + spec.0,
+                    y: bounds.minY + spec.1,
+                    width: max(1, spec.2),
+                    height: max(1, spec.3)
+                ),
+                angle: spec.4
+            )
+        }
+    }
+}
+
 // WeChat-style media thumbnails use different boxes for landscape, square and
 // portrait photos. Keeping this calculation in one place prevents pending,
 // confirmed, video and legacy bubbles from drifting into different geometries.
@@ -827,7 +883,7 @@ struct SendingVideoBubble: View {
 
     private var size: CGSize {
         if images.count > 1 {
-            return MultiImageMosaic.containerSize(
+            return ChatAlbumStackLayout.containerSize(
                 for: images.count,
                 width: ChatMediaCardMetrics.albumWidth
             )
@@ -859,24 +915,52 @@ struct SendingVideoBubble: View {
             Group {
                 if images.count > 1 {
                     GeometryReader { geo in
-                        let frames = MultiImageMosaic.frames(
+                        let layers = ChatAlbumStackLayout.layers(
                             count: images.count,
                             in: CGRect(origin: .zero, size: geo.size)
                         )
                         ZStack(alignment: .topLeading) {
-                            ForEach(Array(images.enumerated()), id: \.offset) { index, image in
-                                if index < frames.count {
-                                    Image(uiImage: image)
-                                        .resizable()
-                                        .scaledToFill()
-                                        .frame(width: frames[index].width,
-                                               height: frames[index].height)
-                                        .clipped()
-                                        .offset(x: frames[index].minX,
-                                                y: frames[index].minY)
-                                }
+                            ForEach(Array(layers.indices.reversed()), id: \.self) { index in
+                                let layer = layers[index]
+                                Image(uiImage: images[index])
+                                    .resizable()
+                                    .scaledToFill()
+                                    .frame(
+                                        width: layer.frame.width,
+                                        height: layer.frame.height
+                                    )
+                                    .clipShape(RoundedRectangle(
+                                        cornerRadius: ChatAlbumStackLayout.cornerRadius,
+                                        style: .continuous
+                                    ))
+                                    .overlay {
+                                        RoundedRectangle(
+                                            cornerRadius: ChatAlbumStackLayout.cornerRadius,
+                                            style: .continuous
+                                        )
+                                        .stroke(
+                                            Color.white.opacity(index == 0 ? 0.26 : 0.18),
+                                            lineWidth: 0.6
+                                        )
+                                    }
+                                    .shadow(
+                                        color: Color.black.opacity(index == 0 ? 0.22 : 0.14),
+                                        radius: index == 0 ? 7 : 4,
+                                        y: index == 0 ? 3 : 2
+                                    )
+                                    .rotationEffect(.radians(Double(layer.angle)))
+                                    .offset(
+                                        x: layer.frame.minX,
+                                        y: layer.frame.minY
+                                    )
+                                    .zIndex(Double(layers.count - index))
                             }
                         }
+                        .frame(
+                            width: geo.size.width,
+                            height: geo.size.height,
+                            alignment: .topLeading
+                        )
                     }
                 } else if let c = images.first {
                     ZStack {
