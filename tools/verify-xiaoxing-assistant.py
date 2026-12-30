@@ -52,6 +52,7 @@ require(
 require(
     (MODULE / "XiaoxingAssistantView.swift").is_file()
     and (MODULE / "AssistantSupport.swift").is_file()
+    and (MODULE / "XiaoxingComposerField.swift").is_file()
     and "import XingyanAssistantFeature" in HOST
     and "public struct XiaoxingAssistantView: View" in VIEW
     and "public var body: some View" in VIEW
@@ -76,17 +77,31 @@ require(
 
 require(
     "private struct XiaoxingComposerView: View" in VIEW
-    and "@State private var text = \"\"" in VIEW
+    and "@StateObject private var bridge = XiaoxingComposerBridge()" in VIEW
     and "XiaoxingComposerView(\n            draft: composerDraft" in VIEW
+    and "XiaoxingComposerTextField(" in VIEW
+    and "XiaoxingComposerPlaceholder(" in VIEW
+    and "XiaoxingComposerSendButton(" in VIEW
+    and "final class XiaoxingNativeTextView: UITextView" in VIEW
+    and "final class XiaoxingComposerBridge: ObservableObject" in VIEW
+    and "@Published private(set) var isEmpty = true" in VIEW
+    and "@Published private(set) var hasContent = false" in VIEW
+    and "func updateText(_ value: String)" in VIEW
+    and "func textViewDidChange(_ textView: UITextView)" in VIEW
+    and "shouldChangeTextIn range: NSRange" in VIEW
+    and "heightDeliveryScheduled" in VIEW
+    and "DispatchQueue.main.async" in VIEW
     and "onChange(of: draft?.id)" in VIEW
     and "onChange(of: focusToken)" in VIEW
     and "onChange(of: blurToken)" in VIEW
     and "let onSend: (String) -> Void" in VIEW
     and "onSend: { value in send(value) }" in VIEW
     and "@State private var prompt" not in VIEW
-    and VIEW.count("TextField(") == 1,
-    "the composer must own its text state so typing never invalidates the "
-    "welcome page, conversation history or message list",
+    and "@State private var text" not in VIEW
+    and "TextField(placeholder" not in VIEW,
+    "the composer must use the same native UITextView architecture as chat, "
+    "with coalesced height updates and hot-state publication only when "
+    "empty/content transitions change",
 )
 
 for token in (

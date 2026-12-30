@@ -1703,8 +1703,8 @@ public struct XiaoxingAssistantView: View {
 private struct XiaoxingComposerView: View {
     @Environment(\.colorScheme) private var scheme
 
-    @State private var text = ""
-    @FocusState private var focused: Bool
+    @StateObject private var bridge = XiaoxingComposerBridge()
+    @State private var inputHeight: CGFloat = 26
 
     let draft: XiaoxingComposerDraft?
     let clearToken: UUID
@@ -1725,10 +1725,23 @@ private struct XiaoxingComposerView: View {
     let onRemoveAttachment: () -> Void
 
     private let accent = Color(hex: 0x5668FF)
+    private let inputTint = UIColor(
+        red: 0x56 / 255,
+        green: 0x68 / 255,
+        blue: 1,
+        alpha: 1
+    )
 
-    private var canSend: Bool {
-        !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            || pendingAttachment != nil
+    private var inputFont: UIFont {
+        let preferred: CGFloat = 16
+        let scaled = UIFontMetrics(forTextStyle: .body).scaledValue(
+            for: preferred
+        )
+        return .systemFont(ofSize: scaled.rounded(), weight: .regular)
+    }
+
+    private var inputMinHeight: CGFloat {
+        ceil(inputFont.lineHeight) + 2
     }
 
     private var placeholder: String {
@@ -1745,26 +1758,33 @@ private struct XiaoxingComposerView: View {
                     attachmentRow(attachment)
                 }
 
-                TextField(placeholder, text: $text, axis: .vertical)
-                    .font(systemTextFont(
-                        16,
-                        .regular,
-                        relativeTo: .body
-                    ))
-                    .foregroundStyle(C.label)
-                    .tint(accent)
-                    .lineLimit(1...5)
-                    .focused($focused)
-                    .submitLabel(.send)
-                    .onSubmit {
-                        submit()
-                    }
-                    .padding(.horizontal, 2)
-                    .frame(minHeight: 28)
+                ZStack(alignment: .topLeading) {
+                    XiaoxingComposerPlaceholder(
+                        bridge: bridge,
+                        text: placeholder
+                    )
+                    XiaoxingComposerTextField(
+                        bridge: bridge,
+                        font: inputFont,
+                        tintColor: inputTint,
+                        textColor: UIColor(C.label),
+                        minHeight: inputMinHeight,
+                        maxHeight: 112,
+                        onHeightChange: { next in
+                            if abs(next - inputHeight) > 0.5 {
+                                inputHeight = next
+                            }
+                        },
+                        onSubmit: submit
+                    )
+                    .frame(height: inputHeight)
+                }
+                .padding(.horizontal, 2)
+                .frame(minHeight: inputMinHeight)
 
                 HStack(spacing: 6) {
                     Button {
-                        focused = false
+                        bridge.blur()
                         onOpenTools()
                     } label: {
                         Image(systemName: "plus")
@@ -1793,7 +1813,7 @@ private struct XiaoxingComposerView: View {
                     Spacer(minLength: 0)
 
                     Button {
-                        focused = false
+                        bridge.blur()
                         onOpenVoice()
                     } label: {
                         Image(systemName: "mic.fill")
@@ -1804,39 +1824,12 @@ private struct XiaoxingComposerView: View {
                     .buttonStyle(XDesignPressStyle(scale: 0.94))
                     .accessibilityLabel(Tr("语音输入"))
 
-                    Button {
-                        if waitingReply {
-                            onStop()
-                        } else {
-                            submit()
-                        }
-                    } label: {
-                        Group {
-                            if waitingReply {
-                                Image(systemName: "stop.fill")
-                                    .font(.system(size: 11.5, weight: .bold))
-                            } else {
-                                Image(systemName: "arrow.up")
-                                    .font(.system(size: 15, weight: .bold))
-                            }
-                        }
-                        .foregroundStyle(
-                            waitingReply || canSend
-                                ? Color.white
-                                : C.subLabel
-                        )
-                        .frame(width: 36, height: 36)
-                        .background(
-                            waitingReply
-                                ? accent
-                                : (canSend ? accent : C.fieldBg),
-                            in: Circle()
-                        )
-                    }
-                    .buttonStyle(XDesignPressStyle(scale: 0.94))
-                    .disabled(!waitingReply && !canSend)
-                    .accessibilityLabel(
-                        waitingReply ? Tr("停止生成") : Tr("发送")
+                    XiaoxingComposerSendButton(
+                        bridge: bridge,
+                        waitingReply: waitingReply,
+                        hasAttachment: pendingAttachment != nil,
+                        onStop: onStop,
+                        onSend: submit
                     )
                 }
             }
@@ -1881,26 +1874,27 @@ private struct XiaoxingComposerView: View {
         )
         .onChange(of: draft?.id) { _ in
             guard let draft else { return }
-            text = draft.text
-            focused = true
+            bridge.setText(draft.text, focus: true)
         }
         .onChange(of: clearToken) { _ in
-            text = ""
-            focused = false
+            bridge.setText("", focus: false)
         }
         .onChange(of: focusToken) { _ in
-            focused = true
+            bridge.focus()
         }
         .onChange(of: blurToken) { _ in
-            focused = false
+            bridge.blur()
         }
     }
 
     private func submit() {
-        guard !waitingReply, canSend else { return }
-        let value = text
-        text = ""
-        focused = true
+        guard !waitingReply else { return }
+        let value = bridge.text
+        let trimmed = value.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        guard !trimmed.isEmpty || pendingAttachment != nil else { return }
+        bridge.setText("", focus: true)
         onSend(value)
     }
 
