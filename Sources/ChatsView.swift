@@ -2095,45 +2095,24 @@ struct ChatsView: View {
 
     private var chatTopHeader: some View {
         ZStack {
-            Text(displayedChatHeaderTitle)
-                .font(systemTextFont(17, .semibold, relativeTo: .headline))
-                .tracking(-0.01)
-                .foregroundStyle(C.label)
-                .lineLimit(1)
-                .opacity(chatTopScrolled > 0 ? 1 : 0)
-                .offset(y: chatTopScrolled > 0 ? 0 : 3)
-                .animation(.easeOut(duration: 0.16), value: chatTopScrolled > 0)
-                .accessibilityHidden(true)
+            VStack(spacing: 1) {
+                Text(displayedChatHeaderTitle)
+                    .font(systemTextFont(
+                        17,
+                        .semibold,
+                        relativeTo: .headline
+                    ))
+                    .tracking(-0.01)
+                    .foregroundStyle(C.label)
+                    .lineLimit(1)
+                    .accessibilityLabel(displayedChatHeaderTitle)
+                chatHeaderStatus
+            }
+            .padding(.horizontal, 104)
+            .frame(maxWidth: .infinity)
 
             HStack(spacing: 8) {
-                Button {
-                    chatHeaderAction()
-                } label: {
-                    Text(displayedChatHeaderTitle)
-                        .font(systemTextFont(
-                            34,
-                            .bold,
-                            relativeTo: .largeTitle
-                        ))
-                        .tracking(-0.4)
-                        .foregroundStyle(C.label)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.72)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .opacity(chatTopScrolled > 0 ? 0 : 1)
-                        .offset(y: chatTopScrolled > 0 ? -4 : 0)
-                        .animation(
-                            .easeOut(duration: 0.16),
-                            value: chatTopScrolled > 0
-                        )
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(XDesignPressStyle())
-                .accessibilityLabel(displayedChatHeaderTitle)
-                .accessibilityValue(
-                    headerFlashState?.detail ?? chatHeaderState.detail
-                )
-                .accessibilityHint(Tr("轻点刷新"))
+                Spacer(minLength: 0)
 
                 NativeNavMenuButton(
                     title: Tr("更多"),

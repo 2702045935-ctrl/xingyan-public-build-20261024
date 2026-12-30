@@ -14,12 +14,11 @@ def require(condition: bool, message: str) -> None:
 require(
     "Text(displayedChatHeaderTitle)" in CHATS
     and "systemTextFont(" in CHATS
-    and "34," in CHATS
-    and ".bold," in CHATS
-    and "relativeTo: .largeTitle" in CHATS
-    and ".tracking(-0.4)" in CHATS
+    and "17," in CHATS
+    and ".semibold," in CHATS
+    and "relativeTo: .headline" in CHATS
     and ".foregroundStyle(C.label)" in CHATS,
-    "connection states must reuse the latest Apple large navigation title",
+    "connection states must reuse the centered compact navigation title",
 )
 require(
     "Text(chatTopTitle)\n                    .font(pf(22, .bold))" not in CHATS,
@@ -30,7 +29,7 @@ require(
     in CHATS
     and "chatsHeaderH: CGFloat { 60 }" in CHATS
     and "chatsSearchH: CGFloat { 42 }" in CHATS,
-    "the iOS 27 large title must stay clean with a 42pt search layer below",
+    "the centered title group must stay clean with a 42pt search layer below",
 )
 require(
     "private enum ChatHeaderState: Equatable" in CHATS

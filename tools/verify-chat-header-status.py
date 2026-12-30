@@ -34,20 +34,21 @@ require(
     "displayedChatHeaderTitle" in HEADER
     and 'Text(displayedChatHeaderTitle)' in HEADER
     and "systemTextFont(" in HEADER
-    and "34," in HEADER
-    and ".bold" in HEADER
-    and "relativeTo: .largeTitle" in HEADER
-    and "systemTextFont(17, .semibold, relativeTo: .headline)" in HEADER
-    and "chatHeaderStatus" not in HEADER
-    and "headerFlashState?.detail ?? chatHeaderState.detail" in HEADER
+    and "17," in HEADER
+    and ".semibold" in HEADER
+    and "relativeTo: .headline" in HEADER
+    and "VStack(spacing: 1)" in HEADER
+    and ".padding(.horizontal, 104)" in HEADER
+    and "chatHeaderStatus" in HEADER
     and "ChatConnectionOrbit(" not in HEADER
     and "Image(systemName: \"magnifyingglass\")" not in HEADER
     and "打开账户侧边栏" in HEADER
     and "name: .chrisOpenAccountSidebar" in HEADER
-    and "Avatar(\n                        path: app.me?.avatarPath ?? \"\"" in HEADER
+    and "Avatar(" in HEADER
+    and "path: app.me?.avatarPath ?? \"\"" in HEADER
     and "ProgressView()" not in HEADER,
-    "iOS 27 iMessage chrome must keep one clean title and compose action "
-    "while restoring the original avatar entry to the account sidebar",
+    "the legacy centered title must be restored with connection, collection, "
+    "refresh, sync and offline feedback in the same title group",
 )
 require(
     "final class ChatConnectionOrbitView: UIView" in (
