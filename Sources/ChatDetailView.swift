@@ -14102,19 +14102,28 @@ struct QuoteInspectView: View {
     }
 
     private func portraitLayout(_ proxy: GeometryProxy) -> some View {
-        quoteCard(
-            imageHeight: min(
-                340,
-                max(220, proxy.size.width * 0.56)
-            )
-        )
-        .frame(maxWidth: 560)
+        VStack(alignment: .leading, spacing: 0) {
+            if !quote.thumbPath.isEmpty {
+                quoteImage(
+                    height: min(
+                        430,
+                        max(250, proxy.size.width * 0.64)
+                    )
+                )
+                .frame(maxWidth: .infinity)
+            }
+
+            quoteCopy
+                .padding(.horizontal, 20)
+                .padding(.top, 18)
+                .padding(.bottom, 24)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
         .frame(
             maxWidth: .infinity,
             minHeight: max(0, proxy.size.height - 176),
-            alignment: .center
+            alignment: .top
         )
-        .padding(.horizontal, 18)
         .padding(.top, max(72, L.safeTop + 52))
         .padding(.bottom, 104)
     }
@@ -14133,17 +14142,6 @@ struct QuoteInspectView: View {
                         380,
                         max(250, proxy.size.width * 0.38)
                     )
-                )
-                .clipShape(
-                    RoundedRectangle(cornerRadius: 20,
-                                     style: .continuous)
-                )
-                .shadow(
-                    color: Color.black.opacity(
-                        scheme == .dark ? 0.18 : 0.07
-                    ),
-                    radius: 16,
-                    y: 7
                 )
             }
 
@@ -14195,77 +14193,10 @@ struct QuoteInspectView: View {
         .accessibilityAddTraits(.isButton)
     }
 
-    private func quoteCard(imageHeight: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if !quote.thumbPath.isEmpty {
-                quoteImage(height: imageHeight)
-            }
-
-            quoteCopy
-            .padding(.horizontal, 14)
-            .padding(.vertical, 13)
-        }
-        .background {
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .fill(
-                    scheme == .dark
-                        ? Color(hex: 0x1C1C1E)
-                        : Color(uiColor: .systemBackground)
-                )
-                .overlay {
-                    RoundedRectangle(cornerRadius: 22,
-                                     style: .continuous)
-                        .stroke(
-                            scheme == .dark
-                                ? Color.white.opacity(0.10)
-                                : Color.black.opacity(0.06),
-                            lineWidth: 0.6
-                        )
-                }
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 22,
-                                    style: .continuous))
-        .shadow(
-            color: Color.black.opacity(scheme == .dark ? 0.18 : 0.06),
-            radius: 16,
-            y: 7
-        )
-    }
-
     private var quoteTextCard: some View {
         quoteCopy
-            .padding(.horizontal, 16)
-            .padding(.vertical, 15)
-            .background {
-                RoundedRectangle(cornerRadius: 22,
-                                 style: .continuous)
-                    .fill(
-                        scheme == .dark
-                            ? Color(hex: 0x1C1C1E)
-                            : Color(uiColor: .systemBackground)
-                    )
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 22,
-                                         style: .continuous)
-                            .stroke(
-                                scheme == .dark
-                                    ? Color.white.opacity(0.10)
-                                    : Color.black.opacity(0.06),
-                                lineWidth: 0.6
-                            )
-                    }
-            }
-            .clipShape(
-                RoundedRectangle(cornerRadius: 22,
-                                 style: .continuous)
-            )
-            .shadow(
-                color: Color.black.opacity(
-                    scheme == .dark ? 0.18 : 0.06
-                ),
-                radius: 16,
-                y: 7
-            )
+            .padding(.horizontal, 18)
+            .padding(.vertical, 16)
     }
 
     private var quoteCopy: some View {

@@ -45,12 +45,16 @@ require(
     and "let landscape = proxy.size.width > proxy.size.height" in quote_sheet
     and "private func portraitLayout(" in quote_sheet
     and "private func landscapeLayout(" in quote_sheet
+    and ".frame(maxWidth: 560)" not in quote_sheet
+    and "private func quoteCard(" not in quote_sheet
+    and "RoundedRectangle(cornerRadius: 22" not in quote_sheet
+    and "quoteImage(\n                    height:" in quote_sheet
     and ".statusBarHidden(true)" in quote_sheet
     and ".persistentSystemOverlays(.hidden)" in quote_sheet
     and "private var topBar: some View" in quote_sheet
     and "private var actions: some View" in quote_sheet,
-    "quoted messages must open on a responsive full-screen canvas instead "
-    "of a half-height modal sheet",
+    "quoted messages must open on a responsive edge-to-edge full-screen "
+    "canvas like WeChat, without a centered rounded modal card",
 )
 require(
     "quoteTextLabel.numberOfLines = 0" in BUBBLE
