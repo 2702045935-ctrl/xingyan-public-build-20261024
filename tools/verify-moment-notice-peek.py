@@ -55,6 +55,13 @@ require(
     "notice snapshot instead of storing separate counts and rows",
 )
 require(
+    "active && !reduceMotion && surfaceMotionActive" in DISCOVER
+    and "MomentNoticeEyes(" in DISCOVER
+    and "active: app.momentNoticeUnread > 0" in DISCOVER,
+    "the Life Circle eye must stop blinking and cool down as soon as the "
+    "authoritative unread count is cleared",
+)
+require(
     'else if ev.type == "moment-notice",\n'
     '                  let n = obj["unread"] as? Int' in REALTIME
     and 'obj["notices"] as? [[String: Any]]' in REALTIME

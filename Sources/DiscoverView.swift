@@ -2454,7 +2454,7 @@ private struct MomentNoticeEyes: View {
     @State private var lookX: CGFloat = 0
 
     private var shouldAnimate: Bool {
-        !reduceMotion && surfaceMotionActive
+        active && !reduceMotion && surfaceMotionActive
     }
 
     var body: some View {
@@ -6930,7 +6930,7 @@ struct MomentsView: View {
             nearbyComposerRow
             HairLine(inset: 52)
             composerRow(
-                icon: "eye",
+                icon: visibilitySymbol,
                 title: Tr("谁可以看"),
                 value: visibilityName
             ) {
@@ -7510,6 +7510,15 @@ struct MomentsView: View {
         case "partial": return Tr("部分可见")
         case "exclude": return Tr("不给谁看")
         default: return Tr("公开")
+        }
+    }
+
+    private var visibilitySymbol: String {
+        switch visibility {
+        case "private", "exclude":
+            return "eye.slash"
+        default:
+            return "eye"
         }
     }
 

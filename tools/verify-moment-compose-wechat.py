@@ -65,7 +65,7 @@ require(
 )
 settings = VIEW.index("private var composerSettingsGroup")
 location = VIEW.index('icon: "location"', settings)
-visibility = VIEW.index('icon: "eye"', location)
+visibility = VIEW.index('icon: visibilitySymbol', location)
 remind = VIEW.index('icon: "at"', visibility)
 row_surfaces = VIEW[location:VIEW.index("private var visibilityName", visibility)]
 require(
@@ -95,7 +95,9 @@ require(
     and 'visibilityOption(\n                "partial"' in VIEW
     and 'visibilityOption(\n                "exclude"' in VIEW
     and 'confirmationDialog(Tr("谁可以看")' not in VIEW
-    and '? "checkmark.circle.fill" : "circle"' in VIEW,
+    and '? "checkmark.circle.fill" : "circle"' in VIEW
+    and "private var visibilitySymbol: String" in VIEW
+    and 'return "eye.slash"' in VIEW,
     "visibility must expand in place under the current composer row "
     "instead of opening another page or dialog",
 )
