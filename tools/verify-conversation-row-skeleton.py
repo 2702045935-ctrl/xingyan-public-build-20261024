@@ -47,27 +47,38 @@ require(
     and "private final class NativeGroupSphereOverlayView: UIView" in NATIVE
     and "sphereOverlay.isHidden = true" in NATIVE
     and "sphereOverlay.isHidden = false" not in NATIVE
-    and "imageView.layer.borderWidth = 0" in NATIVE
     and "tileContainer.layer.allowsEdgeAntialiasing = true" in NATIVE
     and "$0.layer.allowsEdgeAntialiasing = true" in NATIVE
     and "$0.layer.minificationFilter = .trilinear" in NATIVE
     and "$0.layer.magnificationFilter = .trilinear" in NATIVE
+    and "private let placeholderSurface = CAGradientLayer()" in NATIVE
+    and "placeholderSurface.colors = dark" in NATIVE
+    and "placeholderSurface.isHidden = showsMosaic" in NATIVE
+    and "tileContainer.backgroundColor = .clear" in NATIVE
+    and "private func applyPhotoFinish(" in NATIVE
+    and "imageView.layer.borderWidth = 0.4" in NATIVE
+    and "imageView.layer.borderWidth = 0.32" in NATIVE
+    and "imageView.layer.borderWidth = 0.8" in NATIVE
     and "private let monogramLabel = UILabel()" in NATIVE
     and "monogramLabel.textAlignment = .center" in NATIVE
     and "monogramLabel.adjustsFontSizeToFitWidth = true" in NATIVE
     and "baseFont.fontDescriptor.withDesign(.rounded)" in NATIVE
-    and "let placeholder = UIColor.systemGray" in NATIVE
-    and "let placeholderInk = UIColor.white" in NATIVE
+    and "private func placeholderColor(_ dark: Bool)" in NATIVE
+    and "let placeholder = placeholderColor(dark)" in NATIVE
+    and "let placeholderInk = dark" in NATIVE
     and 'monogramLabel.text = group ? "" : monogramText(name)' in NATIVE
     and "private func monogramText(" in NATIVE
-    and "fallbackIcon.isHidden = hasImage || hasMonogram" in NATIVE
+    and "fallbackIcon.isHidden = hasImage" in NATIVE
+    and "|| hasMonogram" in NATIVE
+    and "|| (isGroupAvatar && hasPlannedPhoto)" in NATIVE
+    and "hasPlannedPhoto" in NATIVE
     and "monogramLabel.isHidden = hasImage || !hasMonogram" in NATIVE
     and "name: configuration.title" in NATIVE
     and "layer.shadowPath = UIBezierPath(ovalIn: bounds).cgPath" not in NATIVE,
     "conversation avatars must keep clean circular iMessage photographs "
-    "with antialiased edges and trilinear image sampling, without a sphere "
-    "highlight, border or contact shadow; missing photos must render the "
-    "iMessage rounded gray monogram or group glyph",
+    "with transparent antialiased edges, trilinear sampling and only a "
+    "sub-pixel optical rim; missing photos use a quiet neutral tonal surface "
+    "and rounded monogram or group glyph without gloss or contact shadow",
 )
 
 print("conversation-row-skeleton: passed")

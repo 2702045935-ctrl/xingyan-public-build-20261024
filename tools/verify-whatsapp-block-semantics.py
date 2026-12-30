@@ -20,9 +20,10 @@ def require(condition: bool, message: str) -> None:
 require(
     'Tr("加入黑名单")' in CONTACTS
     and 'Tr("移出黑名单")' in CONTACTS
-    and "colors: PanelTint.blue" in CONTACTS
-    and "colors: PanelTint.gray" in CONTACTS
-    and CONTACTS.count("PanelDangerRow(") >= 1
+    and "tint: Color(uiColor: .systemBlue)" in CONTACTS
+    and "tint: Color(uiColor: .systemGray)" in CONTACTS
+    and "private func contactMoreRow(" in CONTACTS
+    and "destructive: true" in CONTACTS
     and 'title: Tr("删除好友")' in CONTACTS
     and "closeMore { confirmUnblock = true }" in CONTACTS,
     "contacts must separate reversible blocklist actions from destructive "

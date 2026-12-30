@@ -140,12 +140,14 @@ require(
     "private static func nativeSystemText(" in BUBBLE
     and "let attributed = nativeSystemText(" in BUBBLE
     and "usesLightSystemInk: model.usesLightSystemInk" in BUBBLE
-    and "([\"邀请\", \"加入了群聊\", \"加入\", \"已成为朋友\"" in BUBBLE
+    and "([\"邀请\", \"加入了群聊\", \"加入\"], .systemGreen)" in BUBBLE
+    and "([\"已成为朋友\", \"已成为好友\"], friendAccent)" in BUBBLE
     and "([\"移出\", \"退出\", \"踢出\", \"撤回\"]," in BUBBLE
     and "([\"解散\", \"删除\", \"拉黑\", \"黑名单\"], .systemRed)" in BUBBLE
     and "([\"禁言\", \"全员禁言\"], UIColor.systemOrange)" in BUBBLE
     and "([\"通话\", \"语音通话\", \"视频通话\"], .systemBlue)" in BUBBLE
-    and ".backgroundColor: color.withAlphaComponent(0.10)" in BUBBLE,
+    and "let highlightAlpha: CGFloat = friendWord" in BUBBLE
+    and "color.withAlphaComponent(\n                            highlightAlpha" in BUBBLE,
     "native system and group events must color their semantic words",
 )
 require(
@@ -177,7 +179,9 @@ require(
     and "backing.frame = layer.frame" in BUBBLE
     and "photo.frame = layer.frame" in BUBBLE
     and "backing.layer.shadowPath = UIBezierPath(" in BUBBLE
-    and "selectionView.image = UIImage(" in BUBBLE
+    and "selectionView.image = selectionImage(" in BUBBLE
+    and "selectionGlowView.layer.shadowOpacity = 0.34" in BUBBLE
+    and "applySelectionVisual(" in BUBBLE
     and "statusLabel.text = model.failed" in BUBBLE
     and "model.deliveryText = mine" in CHAT
     and "model.asrBusy = asrBusy.contains(message.id)" in CHAT

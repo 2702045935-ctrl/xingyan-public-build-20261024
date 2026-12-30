@@ -418,6 +418,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
         private var contentSizeObservation: NSObjectProtocol?
         private var sizeChangeScheduled = false
         private var waitsForInitialBottom = false
+        private var followsInitialTail = false
         private var lastScrollState: Bool?
         private var lastVisibleFirstID: Item.ID?
         private var lastVisibleLastID: Item.ID?
@@ -436,10 +437,12 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
         private var edgeScrollDirection = 0
         private var lastEdgeScrollOffset: CGFloat?
         private var scrollIndicator: NativeChatScrollIndicatorView?
+        private var chatScrollMotionActive = false
 
         init(parent: NativeChatTimeline) {
             self.parent = parent
             self.waitsForInitialBottom = parent.initiallyPinnedToBottom
+            self.followsInitialTail = parent.initiallyPinnedToBottom
             super.init()
             contentSizeObservation = NotificationCenter.default.addObserver(
                 forName: UIContentSizeCategory.didChangeNotification,
@@ -665,6 +668,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             guard let index = order.firstIndex(where: {
                 String(describing: $0) == id
             }) else { return false }
+            followsInitialTail = false
             collection.scrollToItem(
                 at: IndexPath(item: index, section: 0),
                 at: position,
@@ -965,6 +969,10 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             }
             guard nextOrder != order || nextSignatures != signatures else {
                 pending = nil
+                if followsInitialTail {
+                    collection.layoutIfNeeded()
+                    setBottom(collection, animated: false)
+                }
                 if widthChanged {
                     collection.layoutIfNeeded()
                     collection.visibleCells.forEach { $0.setNeedsLayout() }
@@ -1097,6 +1105,17 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                     }
                     return
                 }
+                if self.waitsForInitialBottom {
+                    self.completeInitialBottom(collection)
+                    return
+                }
+                if self.followsInitialTail {
+                    self.setBottom(collection, animated: false)
+                    if isPrepend {
+                        ChatScrollHandle.shared.clearPendingPrepend()
+                    }
+                    return
+                }
                 if let anchor = oldAnchor,
                    let path = dataSource.indexPath(for: anchor.0),
                    let attrs = collection.collectionViewLayout
@@ -1119,10 +1138,6 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                 guard !collection.isTracking,
                       !collection.isDragging,
                       !collection.isDecelerating else { return }
-                if self.waitsForInitialBottom {
-                    self.completeInitialBottom(collection)
-                    return
-                }
                 let minY = -collection.adjustedContentInset.top
                 let maxY = max(
                     minY,
@@ -1180,12 +1195,19 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
         func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
             ChatScrollHandle.shared.noteUserMotion()
             waitsForInitialBottom = false
+            followsInitialTail = false
             scrollView.alpha = 1
             edgeScrollDirection = 0
             lastEdgeScrollOffset = scrollView.contentOffset.y
+            chatScrollMotionActive = true
             updateEdgeBlurVisibility(scrollView, active: true)
             updateScrollIndicator(in: scrollView, reveal: true)
             publishScrollState(true)
+        }
+
+        func scrollViewShouldScrollToTop(_ scrollView: UIScrollView) -> Bool {
+            followsInitialTail = false
+            return true
         }
 
         func scrollViewDidEndDragging(_ scrollView: UIScrollView,
@@ -1196,6 +1218,9 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                 scrollIndicator?.fadeOut()
                 edgeScrollDirection = 0
                 lastEdgeScrollOffset = nil
+                settleChatScrollMotion(
+                    in: scrollView as? UICollectionView
+                )
                 flush()
             }
         }
@@ -1205,6 +1230,9 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             scrollIndicator?.fadeOut()
             edgeScrollDirection = 0
             lastEdgeScrollOffset = nil
+            settleChatScrollMotion(
+                in: scrollView as? UICollectionView
+            )
             publishScrollState(false)
             flush()
         }
@@ -1229,9 +1257,66 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
                 publishVisibleRange(collection)
                 updateEdgeBlurVisibility(scrollView, active: active)
                 updateScrollIndicator(in: scrollView, reveal: active)
+                if chatScrollMotionActive {
+                    updateChatScrollMotion(in: collection)
+                }
             }
             if active { requestOlderIfNearStart() }
             if active { requestNewerIfNearEnd() }
+        }
+
+        private func updateChatScrollMotion(
+            in collection: UICollectionView
+        ) {
+            UIView.performWithoutAnimation {
+                for cell in collection.visibleCells {
+                    guard let bubble = cell as? NativeChatBubbleCell else {
+                        continue
+                    }
+                    applyChatScrollMotion(
+                        to: bubble,
+                        in: collection,
+                        animated: false
+                    )
+                }
+            }
+        }
+
+        private func applyChatScrollMotion(
+            to cell: NativeChatBubbleCell,
+            in collection: UICollectionView,
+            animated: Bool
+        ) {
+            guard let indexPath = collection.indexPath(for: cell),
+                  let attributes = collection.collectionViewLayout
+                    .layoutAttributesForItem(at: indexPath) else {
+                return
+            }
+            let insets = collection.adjustedContentInset
+            let minY = collection.bounds.minY + insets.top
+            let maxY = collection.bounds.maxY - insets.bottom
+            let viewportHeight = max(1, maxY - minY)
+            let centerY = (minY + maxY) * 0.5
+            let delta = attributes.frame.midY - centerY
+            let progress = min(
+                1,
+                abs(delta) / max(1, viewportHeight * 0.5)
+            )
+            cell.applyScrollMotion(
+                edgeProgress: progress,
+                verticalDirection: delta,
+                animated: animated
+            )
+        }
+
+        private func settleChatScrollMotion(
+            in collection: UICollectionView?
+        ) {
+            guard chatScrollMotionActive else { return }
+            chatScrollMotionActive = false
+            collection?.visibleCells
+                .compactMap { $0 as? NativeChatBubbleCell }
+                .forEach { $0.settleScrollMotion() }
         }
 
         func collectionView(
@@ -1239,9 +1324,20 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             willDisplay cell: UICollectionViewCell,
             forItemAt indexPath: IndexPath
         ) {
-            // Scrolling must not animate text opacity, either per cell or
-            // through a whole-viewport mask.
+            // Scrolling never fades text opacity. Depth is expressed only by
+            // transform, so contrast stays constant under the wallpaper.
             cell.contentView.alpha = 1
+            if let bubble = cell as? NativeChatBubbleCell {
+                if chatScrollMotionActive {
+                    applyChatScrollMotion(
+                        to: bubble,
+                        in: collectionView,
+                        animated: false
+                    )
+                } else {
+                    bubble.resetScrollMotion()
+                }
+            }
         }
 
         func collectionView(
@@ -1250,6 +1346,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             forItemAt indexPath: IndexPath
         ) {
             cell.contentView.alpha = 1
+            (cell as? NativeChatBubbleCell)?.resetScrollMotion()
         }
 
         func collectionView(_ collectionView: UICollectionView,

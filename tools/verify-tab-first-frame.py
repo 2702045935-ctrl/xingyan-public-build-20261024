@@ -22,18 +22,23 @@ require(
 )
 require(
     "SolidNativeTabBar(selection: Binding(" in MAIN
+    and "NativeTabBar(selection: Binding(" in MAIN
     and "get: { tab }" in MAIN
-    and "set: { selectTab($0) })" in MAIN,
-    "the unified dock must use the atomic mount-and-select path",
+    and "set: { selectTab($0) })" in MAIN
+    and "if #available(iOS 26.0, *) {\n            NativeTabBar(selection: Binding("
+    in MAIN,
+    "the native iOS 26 dock and fallback dock must share the atomic "
+    "mount-and-select path",
 )
 require(
     "SolidNativeTabBar(selection: Binding(" in MAIN
     and ".frame(height: SolidNativeTabBar.standardHeight)" in MAIN
+    and ".frame(height: NativeTabBar.standardHeight)" in MAIN
     and ".padding(.bottom, rootTabBarBottomGap)" in MAIN
     and "NativeUltraThinFrostedSurface(" in NATIVE
     and "NativeTabDockGlassSurface(surface: surface)" in NATIVE,
-    "every OS version must use the short 49pt UIGlassEffect "
-    "icon-only capsule with a clear bottom gap instead of a support tray",
+    "iOS 26 must use the native 49pt UIGlassEffect UITabBar while the "
+    "fallback keeps the identical short capsule dimensions and bottom gap",
 )
 require(
     MAIN.count("selectTab(") >= 5
@@ -45,19 +50,19 @@ require(
     "private struct SystemTabDotBadge: View" in MAIN
     and "ChatNotificationVisual.color" in MAIN
     and "if i == 3 && meDot {\n                                SystemTabDotBadge()" in MAIN
-    and "static let badge = UIColor.systemRed" in NATIVE
+    and "static let badge = ChatNotificationVisual.ui" in NATIVE
     and "frame(minWidth: 18, minHeight: 18)" in NATIVE
-    and "let dotSize: CGFloat = index == 3 ? 7 : 8" in NATIVE
+    and "let dotSize = ChatBadgeMetrics.dot - 1" in NATIVE
     and ".frame(width: dotSize, height: dotSize)" in NATIVE
     and "items[3].badgeValue = nil" in NATIVE
     and "func updateWorldDot(in bar: UITabBar, visible: Bool)" in NATIVE
-    and "width: 7,\n                height: 7" in NATIVE
+    and "width: 8,\n                height: 8" in NATIVE
     and "items[4].badgeValue = meDot ? \"\" : nil" in NATIVE
     and "items.forEach { $0.badgeColor = NativeTabBarVisual.badge }" in NATIVE
     and "BrandTabBadgeView" not in NATIVE
     and "dotIndexes" not in NATIVE,
-    "avatar and primary tab badges must use Apple system red while the World "
-    "unread dot uses the smaller WeChat-sized 7pt dot",
+    "avatar, primary tab and World badges must share the same Messages-style "
+    "system-red capsule and dot geometry",
 )
 
 print("tab-first-frame: passed")

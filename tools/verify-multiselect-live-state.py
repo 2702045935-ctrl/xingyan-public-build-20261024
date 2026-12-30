@@ -49,6 +49,17 @@ require(
     "selection updates must match the cell message id instead of the render item id",
 )
 require(
+    "private let selectionGlowView = UIView()" in CELL
+    and "private func applySelectionVisual(" in CELL
+    and "selectionView.image = selectionImage(" in CELL
+    and "bubbleView.alpha = dimmed" in CELL
+    and "private let countBadge = UIView()" in MENU
+    and "countLabel.text = count > 99 ? \"99+\"" in MENU
+    and 'Text(Tr("已选择"))' in CHAT,
+    "multi-select must present a native selection halo, focus dimming, "
+    "spring glyph feedback and a live glass count bar",
+)
+require(
     'selected.contains(message.id) ? "selected" : ""' not in CHAT
     and 'selectMode ? "selection-mode" : ""' in CHAT
     and CHAT.count("transaction.disablesAnimations = true") >= 2

@@ -4,6 +4,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+TIMELINE = (ROOT / "Sources" / "NativeChatTimeline.swift").read_text(
+    encoding="utf-8"
+)
 APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
 STORE = (ROOT / "Sources" / "LocalStore.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
@@ -20,6 +23,26 @@ require(
     "private var initialOpenSettling" in CHAT
     and CHAT.count("if initialOpenSettling {") >= 2,
     "first-frame settling must suppress direct and native size-change pinning",
+)
+require(
+    "private var followsInitialTail = false" in TIMELINE
+    and "self.followsInitialTail = parent.initiallyPinnedToBottom" in TIMELINE
+    and "if self.followsInitialTail {" in TIMELINE
+    and "self.setBottom(collection, animated: false)" in TIMELINE
+    and "func scrollViewShouldScrollToTop(_ scrollView: UIScrollView) -> Bool" in TIMELINE
+    and TIMELINE.count("followsInitialTail = false") >= 3,
+    "an empty first render must reveal its placeholder without consuming the "
+    "tail pin before real or cached messages arrive; only user navigation "
+    "may release the initial tail follow latch",
+)
+tail_anchor = TIMELINE.index("if let tail = self.pendingTailID")
+require(
+    tail_anchor
+        < TIMELINE.index("if self.waitsForInitialBottom {", tail_anchor)
+        < TIMELINE.index("if self.followsInitialTail {", tail_anchor)
+        < TIMELINE.index("if let anchor = oldAnchor", tail_anchor),
+    "first-frame reveal and initial tail following must run before generic "
+    "anchor restoration while preserving the one-shot outgoing-tail animation",
 )
 require(
     "private func settleInitialNativeScroll()" in CHAT
@@ -90,6 +113,15 @@ require(
     ]
     and "LocalStore.cachedChatTail(chat.id, limit: 200)" not in CHAT,
     "chat entry must prewarm only the bounded first-page tail off-main",
+)
+require(
+    "app.rememberChatPageMessages(chat.id, [message])" in CHAT
+    and "app.rememberChatPageMessages(chat.id, snapshot)" in CHAT
+    and "ChatDetailView.outboxPersistenceQueue.sync {}" in CHAT
+    and "let outboxSnapshot = outbox" in CHAT
+    and "prefetched[chatId] = Array(ordered.suffix(240))" in APP,
+    "confirmed messages, outbox snapshots and re-entry pages must stay "
+    "consistent across a quick chat exit and return",
 )
 init_start = CHAT.index("init(chat: Chat,")
 init_end = CHAT.index("@EnvironmentObject var app", init_start)

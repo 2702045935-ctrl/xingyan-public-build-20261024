@@ -135,6 +135,10 @@ require(
         and "restoreRemovedPinnedStripAnchor" in CHATS
         and ".scrollPosition(id: $pinnedStripAnchor)" not in CHATS
         and "private func pinnedConversationScroll" in CHATS
+        and "private func pinnedConversationAvatarBadge" in CHATS
+        and ".frame(width: 68, height: 68)" in CHATS
+        and "trim(from: 0.06, to: 0.34)" in CHATS
+        and "Color.white.opacity(dark ? 0.19 : 0.96)" in CHATS
         and ".frame(width: 86, height: 88, alignment: .top)" in CHATS
         and "chat.lastMessage?.preview" not in CHATS[
             CHATS.index("let pinnedSignature = pinnedChats.map"):

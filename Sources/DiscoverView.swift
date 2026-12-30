@@ -481,11 +481,15 @@ struct DiscoverView: View {
 
                 if !app.moments.isEmpty {
                     Text(UnreadBadgeText.value(app.moments.count))
-                        .font(pfStyled(size: 10, weight: .bold))
+                        .font(pfStyled(size: 10.5, weight: .semibold))
                         .foregroundStyle(.white)
-                        .padding(.horizontal, app.moments.count > 9 ? 6 : 0)
-                        .frame(minWidth: 20, minHeight: 20)
-                        .background(Capsule().fill(WorldVisual.social[1]))
+                        .monospacedDigit()
+                        .padding(.horizontal, app.moments.count > 9 ? 5.5 : 0)
+                        .frame(
+                            minWidth: ChatBadgeMetrics.minSide,
+                            minHeight: ChatBadgeMetrics.minSide
+                        )
+                        .background(Capsule().fill(ChatNotificationVisual.color))
                 }
             }
             .padding(.horizontal, 16)

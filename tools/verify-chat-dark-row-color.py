@@ -20,18 +20,18 @@ require(
     "dark conversation rows must use the fixed #191919 surface",
 )
 require(
-    "chatsIsDark ? Color(hex: 0x151517) : chatsTopFill" in CHATS
-    and "chatsIsDark\n            ? Color(hex: 0x151517)" in CHATS
-    and "isDark\n            ? UIColor(hex: 0x151517)" in CHATS
-    and "chatsIsDark\n            ? Color(hex: 0x151517)" in CHATS,
+    "chatsIsDark ? Color(hex: 0x101012) : C.chatsRowBg" in CHATS
+    and "chatsIsDark\n            ? Color(hex: 0x101012)" in CHATS
+    and "isDark\n            ? UIColor(hex: 0x101012)" in CHATS
+    and "chatsIsDark\n            ? Color(hex: 0x101012)" in CHATS,
     "iOS 27 messages must unify dark conversation chrome, rows and search "
-    "on #151517",
+    "on #101012",
 )
 require(
     "AppCanvas.isDark(appearance: app.appearance, scheme: scheme)" in CHATS
     and "private var chatsPageFill: Color {\n        chatsIsDark\n"
-        "            ? Color(hex: 0x151517)" in CHATS,
-    "the conversation canvas must unify on #151517 in dark mode",
+        "            ? Color(hex: 0x101012)" in CHATS,
+    "the conversation canvas must unify on #101012 in dark mode",
 )
 require(
     "enum AppCanvas" in CORE

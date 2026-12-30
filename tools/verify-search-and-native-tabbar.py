@@ -56,10 +56,10 @@ require(
     "configuration remains explicit",
 )
 require(
-    "chatsIsDark ? Color(hex: 0x151517) : chatsTopFill" in CHATS
+    "chatsIsDark ? Color(hex: 0x101012) : C.chatsRowBg" in CHATS
     and "NativeScrollEdgeElementBridge(" not in CHATS
     and "showsNativeTopEdgeEffect" not in CHATS,
-    "dark conversation chrome must unify on #151517 without a deforming scroll edge",
+    "dark conversation chrome must unify on #101012 without a deforming scroll edge",
 )
 require(
     "SolidNativeTabBar(selection:" in MAIN
@@ -110,11 +110,11 @@ require(
 )
 require(
     "private let unreadDot = UIView()" in ROW
-    and "unreadDot.backgroundColor = UIColor(hex: 0x0A84FF)" in ROW
+    and "unreadDot.backgroundColor = ChatNotificationVisual.ui" in ROW
     and "unreadLabel.isHidden = true" in ROW
     and "unreadFill.isHidden = true" in ROW
     and "previewTrailingReserve = hasUnreadDot ? 15 : 0" in ROW,
-    "iOS 27 unread conversations must use one blue dot under the time rail",
+    "unread conversations must use the unified system-red dot under the time rail",
 )
 require(
     "isDark\n"

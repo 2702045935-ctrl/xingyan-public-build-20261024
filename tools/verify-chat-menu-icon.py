@@ -46,10 +46,16 @@ require(
     and "private enum NativeNavMenuGlyph" in NAV_PLUS
     and "path.lineWidth = 1.8" in NAV_PLUS
     and "CGAffineTransform(scaleX: 0.96, y: 0.96)" in NAV_PLUS
+    and "var pressHighlight: UIColor? = nil" in NAV_PLUS
+    and "private let pressHighlightView = UIView()" in NAV_PLUS
+    and "func setPressHighlight(_ color: UIColor?)" in NAV_PLUS
+    and "private func pulsePressHighlight()" in NAV_PLUS
+    and "CGAffineTransform(scaleX: 0.93, y: 0.93)" in NAV_PLUS
     and "addSubview(iconView)" in NAV_PLUS
     and "addSubview(titleTextLabel)" in NAV_PLUS,
     "the conversation and contacts actions must use a compact vertical card "
-    "with native glass, 44pt rows, safe-area placement and accessibility",
+    "with native glass, 44pt rows, safe-area placement, accessibility and "
+    "Apple-style bright press feedback",
 )
 require(
     "static let iconInk = Color.dyn(0x3C3C43, 0xAEAEB2)" in VIEW

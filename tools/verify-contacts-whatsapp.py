@@ -65,6 +65,13 @@ require(
     "contacts must use the latest Apple large title with a floating glass add control",
 )
 require(
+    "tint: UIColor(hex: 0x0A84FF)" in VIEW
+    and "pressHighlight: UIColor(hex: 0x5AC8FF)" in VIEW
+    and "showsGlassBackground: false" in VIEW,
+    "the contacts add button must keep its existing glass material while "
+    "using an Apple bright-blue tint and a lighter-blue press flash",
+)
+require(
     "ZStack(alignment: .top)" in VIEW
     and "Color.clear\n                                    .frame(height: contactsHeaderHeight)" in VIEW
     and "contactsSearchBar\n"

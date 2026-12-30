@@ -108,6 +108,8 @@ enum ChatTheme {
         preset.mine
     }
     static var bubbleOther: Color { preset.other }
+    static var bubbleOtherTop: Color { preset.otherTop }
+    static var bubbleOtherBottom: Color { preset.otherBottom }
     static var bubbleBorder: Color { preset.bubbleBorder }
     static var bubbleSheen: Color { preset.bubbleSheen }
     static var ink: Color {
@@ -1056,6 +1058,27 @@ struct BubbleShape: Shape {
     }
 }
 
+private struct BubbleRimShape: Shape {
+    let mine: Bool
+    var radius: CGFloat = 8
+    var tail: Bool = true
+    var pill: Bool = false
+    var inset: CGFloat = 0.75
+
+    func path(in rect: CGRect) -> Path {
+        let insetRect = rect.insetBy(dx: inset, dy: inset)
+        let r = min(
+            pill ? min(insetRect.height / 2, 18) : radius,
+            insetRect.height / 2,
+            insetRect.width / 2
+        )
+        return RoundedRectangle(
+            cornerRadius: max(0, r),
+            style: .continuous
+        ).path(in: insetRect)
+    }
+}
+
 private struct BubbleUsesLightInkKey: EnvironmentKey {
     static let defaultValue: Bool? = nil
 }
@@ -1133,6 +1156,26 @@ struct BubbleFill: View {
                             lineWidth: 0.5
                         )
                     } else {
+                        shape.fill(
+                            LinearGradient(
+                                colors: [
+                                    ChatTheme.bubbleOtherTop,
+                                    ChatTheme.bubbleOther,
+                                    ChatTheme.bubbleOtherBottom
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
+                        BubbleRimShape(
+                            mine: mine,
+                            tail: tail,
+                            pill: pill
+                        )
+                        .stroke(
+                            Color.white.opacity(dark ? 0.085 : 0.68),
+                            lineWidth: 0.65
+                        )
                         shape.stroke(
                             ChatTheme.bubbleBorder.opacity(
                                 dark ? 0.10 : 0.075
@@ -1568,6 +1611,22 @@ private struct MultiSelectionSummary: Equatable {
     var forwardableCount = 0
     var canSave = false
     var canReport = false
+}
+
+private struct iMessageReactionTapStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.80 : 1)
+            .brightness(configuration.isPressed ? 0.12 : 0)
+            .opacity(configuration.isPressed ? 0.92 : 1)
+            .animation(
+                .spring(
+                    response: 0.20,
+                    dampingFraction: 0.64
+                ),
+                value: configuration.isPressed
+            )
+    }
 }
 
 private enum ChatRelationshipComposerState: Equatable {
@@ -2041,6 +2100,95 @@ struct ChatDetailView: View {
         }
     }
 
+    private func iMessageReactionBar(
+        _ message: Message
+    ) -> some View {
+        let current = messageReactions[message.id] ?? ""
+        return HStack(spacing: 2) {
+            ForEach(Self.imessageReactionChoices, id: \.self) { emoji in
+                Button {
+                    let feedback = UIImpactFeedbackGenerator(
+                        style: .light
+                    )
+                    feedback.prepare()
+                    feedback.impactOccurred(intensity: 0.82)
+                    setReaction(emoji, on: message)
+                    dismissActionMessage()
+                } label: {
+                    Text(emoji)
+                        .font(.system(size: 21.5))
+                        .frame(width: 40, height: 44)
+                        .background {
+                            ZStack {
+                                if current == emoji {
+                                    Circle()
+                                        .fill(
+                                            Color(uiColor: .systemBlue)
+                                                .opacity(
+                                                    scheme == .dark
+                                                        ? 0.24
+                                                        : 0.14
+                                                )
+                                        )
+                                        .frame(
+                                            width: 35,
+                                            height: 35
+                                        )
+                                }
+                            }
+                        }
+                        .overlay {
+                            if current == emoji {
+                                Circle()
+                                    .strokeBorder(
+                                        Color(uiColor: .systemBlue)
+                                            .opacity(0.32),
+                                        lineWidth: 1
+                                    )
+                                    .frame(width: 35, height: 35)
+                            }
+                        }
+                        .scaleEffect(current == emoji ? 1.08 : 1)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(iMessageReactionTapStyle())
+                .accessibilityLabel(Tr("回应") + " " + emoji)
+            }
+        }
+        .padding(.horizontal, 7)
+        .frame(height: 54)
+        .background {
+            NativeMediaGlassSurface(
+                shape: AnyShape(Capsule()),
+                interactive: true,
+                showsEdge: true,
+                clear: false,
+                tint: scheme == .dark
+                    ? Color(hex: 0x2C2C2E).opacity(0.76)
+                    : Color.white.opacity(0.72)
+            )
+        }
+        .clipShape(Capsule())
+        .overlay {
+            Capsule()
+                .strokeBorder(
+                    Color.white.opacity(
+                        scheme == .dark ? 0.16 : 0.78
+                    ),
+                    lineWidth: 0.7
+                )
+        }
+        .shadow(
+            color: Color.black.opacity(
+                scheme == .dark ? 0.34 : 0.16
+            ),
+            radius: 20,
+            y: 10
+        )
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Tr("回应"))
+    }
+
     private var deletedMessageKey: String { "chris.deleted." + chat.id }
 
     private func loadDeletedMessageIds() {
@@ -2119,6 +2267,7 @@ struct ChatDetailView: View {
             message.recalled = true
         }
         guard !hiddenMessageIds.contains(message.id) else { return }
+        app.rememberChatPageMessages(chat.id, [message])
         let clientId = normalizedClientId(message)
         let isOwnMessage = mineFor(message)
         if isOwnMessage, !clientId.isEmpty {
@@ -2295,11 +2444,6 @@ struct ChatDetailView: View {
             return recalledActions
         }
         var list: [MsgAction] = [
-            MsgAction(
-                key: "react",
-                label: messageReactions[m.id] == nil ? "回应" : "取消回应",
-                icon: "heart.fill"
-            ),
             MsgAction(key: "copy", label: "复制", icon: "doc.on.doc"),
             MsgAction(key: "forward", label: "转发", icon: "arrowshape.turn.up.right")
         ]
@@ -2417,6 +2561,7 @@ struct ChatDetailView: View {
             reEditDraft = nil
             focused = true
         case "multi":
+            UISelectionFeedbackGenerator().selectionChanged()
             nativeMessageController.setSelectionMode(true)
             nativeMessageController.updateSelection(id: m.id, selected: true)
             let summary = summarizeMultiSelection([m])
@@ -3109,6 +3254,14 @@ struct ChatDetailView: View {
 
     private let chatHistoryPageSize = 120
     private let initialMessageWindow = 120
+    private static let imessageReactionChoices = [
+        "❤️",
+        "👍",
+        "👎",
+        "😂",
+        "‼️",
+        "❓"
+    ]
     /* 上翻和下翻每次只消费一页；普通会话保留五页，压力会话保留十页，
        避免一次插页就把当前位置裁出窗口。 */
     private var maxMessageWindow: Int {
@@ -3491,14 +3644,24 @@ struct ChatDetailView: View {
                         exitSelectMode()
                     } label: {
                         Text(Tr("取消"))
-                            .font(pf(15.5))
+                            .font(systemTextFont(
+                                15.5,
+                                .semibold,
+                                relativeTo: .subheadline
+                            ))
                             .foregroundColor(adaptiveTopInk)
-                            .frame(
-                                minWidth: 56,
-                                minHeight: ChatChromeMetrics.hitTarget
-                            )
+                            .padding(.horizontal, 14)
+                            .frame(height: 36)
+                            .background {
+                                NativeUltraThinFrostedSurface(
+                                    shape: AnyShape(Capsule()),
+                                    showsEdge: true
+                                )
+                            }
                     }
                     .buttonStyle(XDesignPressStyle())
+                    .padding(.trailing, 10)
+                    .frame(height: ChatChromeMetrics.hitTarget)
                 }
             )
         }
@@ -3506,6 +3669,61 @@ struct ChatDetailView: View {
     }
 
     private var chatNavigationTitle: AnyView {
+        if selectMode {
+            return AnyView(
+                HStack(spacing: 7) {
+                    ZStack {
+                        Circle()
+                            .fill(
+                                LinearGradient(
+                                    colors: [
+                                        Color(hex: 0x6FDBFF),
+                                        Color(hex: 0x0A84FF),
+                                        Color(hex: 0x0059D8)
+                                    ],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
+                        Circle()
+                            .strokeBorder(
+                                Color.white.opacity(0.30),
+                                lineWidth: 0.7
+                            )
+                        Text("\(selected.count)")
+                            .font(.system(
+                                size: 11.5,
+                                weight: .bold
+                            ))
+                            .monospacedDigit()
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.62)
+                            .contentTransition(.opacity)
+                            .padding(.horizontal, 3)
+                    }
+                    .frame(width: 24, height: 24)
+                    .shadow(
+                        color: Color(hex: 0x0A84FF).opacity(0.32),
+                        radius: 5,
+                        y: 2
+                    )
+
+                    Text(Tr("已选择"))
+                        .font(systemTextFont(
+                            15,
+                            .semibold,
+                            relativeTo: .subheadline
+                        ))
+                        .foregroundStyle(adaptiveTopInk)
+                }
+                .padding(.horizontal, 4)
+                .animation(
+                    .spring(response: 0.28, dampingFraction: 0.72),
+                    value: selected.count
+                )
+            )
+        }
         let text = (selectMode || loadingAllGroupHistory) ? navTitleShown : navTitle
         return AnyView(
             VStack(spacing: 1) {
@@ -4108,34 +4326,18 @@ struct ChatDetailView: View {
                                 userScrolledSinceEntry = true
                                 jumpToFirstUnread()
                             } label: {
-                                ZStack {
                                 Image(systemName: "chevron.up")
-                                    .font(.system(size: 15.5, weight: .medium))
-                                    .offset(
-                                        x: chatUnreadJumpCount > 0 ? -8 : 0
+                                    .font(.system(
+                                        size: 15,
+                                        weight: .semibold
+                                    ))
+                                    .symbolRenderingMode(.hierarchical)
+                                    .foregroundStyle(C.label)
+                                    .frame(
+                                        width: chatJumpWidth,
+                                        height: chatJumpSegmentHeight
                                     )
-                                    if chatUnreadJumpCount > 0 {
-                                        Text(UnreadBadgeText.value(
-                                            chatUnreadJumpCount
-                                        ))
-                                            .font(systemTextFont(
-                                                10.5,
-                                                .semibold,
-                                                relativeTo: .caption2
-                                            ))
-                                            .monospacedDigit()
-                                            .foregroundStyle(
-                                                C.label.opacity(0.68)
-                                            )
-                                            .offset(x: 10)
-                                    }
-                                }
-                                .foregroundStyle(C.label)
-                                .frame(
-                                    width: chatJumpWidth,
-                                    height: chatJumpSegmentHeight
-                                )
-                                .contentShape(Rectangle())
+                                    .contentShape(Rectangle())
                             }
                             .buttonStyle(XDesignPressStyle())
                             .xHitExpansion(
@@ -4164,34 +4366,18 @@ struct ChatDetailView: View {
                                         .selectionChanged()
                                     scrollToLatestConversation()
                                 } label: {
-                                    ZStack {
-                                        if chatUnreadJumpCount > 0 {
-                                            Text(UnreadBadgeText.value(
-                                                chatUnreadJumpCount
-                                            ))
-                                                .font(systemTextFont(
-                                                    10.5,
-                                                    .bold,
-                                                    relativeTo: .caption2
-                                                ))
-                                                .monospacedDigit()
-                                                .foregroundStyle(
-                                                    ChatNotificationVisual.color
-                                                )
-                                                .offset(x: -10)
-                                        }
                                     Image(systemName: "chevron.down")
-                                        .font(.system(size: 15.5, weight: .medium))
-                                        .offset(
-                                            x: chatUnreadJumpCount > 0 ? 8 : 0
+                                        .font(.system(
+                                            size: 15,
+                                            weight: .semibold
+                                        ))
+                                        .symbolRenderingMode(.hierarchical)
+                                        .foregroundStyle(C.label)
+                                        .frame(
+                                            width: chatJumpWidth,
+                                            height: chatJumpSegmentHeight
                                         )
-                                    }
-                                    .foregroundStyle(C.label)
-                                    .frame(
-                                        width: chatJumpWidth,
-                                        height: chatJumpSegmentHeight
-                                    )
-                                    .contentShape(Rectangle())
+                                        .contentShape(Rectangle())
                                 }
                                 .buttonStyle(XDesignPressStyle())
                                 .xHitExpansion(
@@ -4216,6 +4402,46 @@ struct ChatDetailView: View {
                             )
                         }
                         .clipShape(chatJumpWallShape)
+                        .overlay(alignment: .topLeading) {
+                            if chatUnreadJumpCount > 0 {
+                                Text(UnreadBadgeText.value(
+                                    chatUnreadJumpCount
+                                ))
+                                    .font(systemTextFont(
+                                        9.5,
+                                        .semibold,
+                                        relativeTo: .caption2
+                                    ))
+                                    .monospacedDigit()
+                                    .foregroundStyle(.white)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.72)
+                                    .padding(
+                                        .horizontal,
+                                        chatUnreadJumpCount > 9 ? 5 : 0
+                                    )
+                                    .frame(minWidth: 18, minHeight: 18)
+                                    .background(
+                                        Capsule().fill(
+                                            ChatNotificationVisual.gradient
+                                        )
+                                    )
+                                    .overlay {
+                                        Capsule().stroke(
+                                            C.cardBg,
+                                            lineWidth: ChatBadgeMetrics.ring
+                                        )
+                                    }
+                                    .shadow(
+                                        color: Color.black.opacity(0.14),
+                                        radius: 3,
+                                        y: 1
+                                    )
+                                    .offset(x: -7, y: -7)
+                                    .contentTransition(.opacity)
+                                    .accessibilityHidden(true)
+                            }
+                        }
                         .animation(
                             .interactiveSpring(
                                 response: 0.28,
@@ -4743,6 +4969,17 @@ struct ChatDetailView: View {
                                 .scale(scale: 0.86)
                                     .combined(with: .opacity)
                             )
+
+                            if !m.isRecalled {
+                                iMessageReactionBar(m)
+                                    .transition(
+                                        .scale(
+                                            scale: 0.88,
+                                            anchor: .bottom
+                                        )
+                                        .combined(with: .opacity)
+                                    )
+                            }
 
                             MsgMenuBox(
                                 actions: actions(for: m),
@@ -5327,6 +5564,9 @@ struct ChatDetailView: View {
                 if let playback = stickerEffectPlayback {
                     StickerEffectOverlay(playback: playback) { finished in
                         guard stickerEffectPlayback?.id == finished else { return }
+                        if stickerEffectPlayback?.bubbleFrame != nil {
+                            restoreBubbleSendEffectSource()
+                        }
                         stickerEffectPlayback = nil
                     }
                     .allowsHitTesting(false)
@@ -5512,6 +5752,15 @@ struct ChatDetailView: View {
             announcementPulseTask?.cancel()
             announcementPulseTask = nil
             let snapshot = messages
+            app.rememberChatPageMessages(chat.id, snapshot)
+            let outboxSnapshot = outbox
+            let outboxChatId = chat.id
+            Self.outboxPersistenceQueue.async {
+                LocalPersistence.saveOutbox(
+                    outboxChatId,
+                    outboxSnapshot
+                )
+            }
             let clearVersion = LocalStore.clearVersion(chat.id)
             Task.detached(priority: .utility) {
                 LocalStore.saveChat(
@@ -7710,10 +7959,8 @@ struct ChatDetailView: View {
     private func persistOutboxAfterFrame() {
         let chatId = chat.id
         let snapshot = outbox
-        DispatchQueue.main.async {
-            Self.outboxPersistenceQueue.async {
-                LocalPersistence.saveOutbox(chatId, snapshot)
-            }
+        Self.outboxPersistenceQueue.async {
+            LocalPersistence.saveOutbox(chatId, snapshot)
         }
     }
 
@@ -7723,6 +7970,7 @@ struct ChatDetailView: View {
         let loaded: (messages: [PendingMsg], changed: Bool) = await Task.detached(
             priority: .userInitiated
         ) {
+            ChatDetailView.outboxPersistenceQueue.sync {}
             ChatDetailView.sanitizedOutbox(
                 LocalPersistence.loadOutbox(chatId)
             )
@@ -9368,17 +9616,15 @@ struct ChatDetailView: View {
     }
 
     private var chatJumpWidth: CGFloat {
-        chatUnreadJumpCount > 0
-            ? 54
-            : 38
+        44
     }
 
     private var chatJumpSegmentHeight: CGFloat { 38 }
 
     private var chatJumpWallShape: UnevenRoundedRectangle {
         UnevenRoundedRectangle(
-            topLeadingRadius: 19,
-            bottomLeadingRadius: 19,
+            topLeadingRadius: 22,
+            bottomLeadingRadius: 22,
             bottomTrailingRadius: 0,
             topTrailingRadius: 0,
             style: .continuous
@@ -11196,12 +11442,25 @@ struct ChatDetailView: View {
         case .none:
             return
         case .screen(let effect):
-            deliverStickerEffect(
-                effect: effect,
-                micro: nil,
-                itemID: itemID,
-                text: content
-            )
+            if effect == .confetti {
+                stickerEffectSequence &+= 1
+                let sequence = stickerEffectSequence
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.075) {
+                    presentConfettiSendEffect(
+                        effect,
+                        content: content,
+                        itemID: itemID,
+                        sequence: sequence
+                    )
+                }
+            } else {
+                deliverStickerEffect(
+                    effect: effect,
+                    micro: nil,
+                    itemID: itemID,
+                    text: content
+                )
+            }
         case .fullscreenText:
             stickerEffectSequence &+= 1
             let sequence = stickerEffectSequence
@@ -11304,6 +11563,54 @@ struct ChatDetailView: View {
             frame: nil,
             text: content
         )
+    }
+
+    private func presentConfettiSendEffect(
+        _ effect: StickerFullscreenEffect,
+        content: String,
+        itemID: String,
+        sequence: Int,
+        attempt: Int = 0
+    ) {
+        guard stickerEffectSequence == sequence else { return }
+        if let frame = nativeMessageController.bubbleFrameInWindow(for: itemID),
+           frame.width > 1,
+           frame.height > 1 {
+            restoreBubbleSendEffectSource()
+            nativeMessageController.setBubbleSendEffectVisibility(
+                for: itemID,
+                visible: false
+            )
+            bubbleSendEffectSourceID = itemID
+            var playback = StickerEffectPlayback(
+                effect: effect,
+                origin: CGPoint(x: frame.midX, y: frame.midY),
+                bubbleFrame: frame
+            )
+            playback.text = content
+            stickerEffectPlayback = playback
+            return
+        }
+        if attempt < 9 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.04) {
+                presentConfettiSendEffect(
+                    effect,
+                    content: content,
+                    itemID: itemID,
+                    sequence: sequence,
+                    attempt: attempt + 1
+                )
+            }
+            return
+        }
+        restoreBubbleSendEffectSource()
+        var playback = StickerEffectPlayback(
+            effect: effect,
+            origin: nil,
+            bubbleFrame: nil
+        )
+        playback.text = content
+        stickerEffectPlayback = playback
     }
 
     private func restoreBubbleSendEffectSource() {
@@ -12783,12 +13090,19 @@ struct ChatDetailView: View {
     }
 
     private func toggleReaction(_ message: Message) {
+        setReaction("❤️", on: message)
+    }
+
+    private func setReaction(
+        _ reaction: String,
+        on message: Message
+    ) {
         guard !message.isRecalled, !message.id.isEmpty else { return }
         var next = messageReactions
-        if next[message.id] == "❤️" {
+        if next[message.id] == reaction {
             next.removeValue(forKey: message.id)
         } else {
-            next[message.id] = "❤️"
+            next[message.id] = reaction
         }
         messageReactions = next
         if let data = try? JSONEncoder().encode(next) {
@@ -13064,10 +13378,9 @@ struct ChatDetailView: View {
                 hasOlder = rows.count > messages.count
                 hasNewer = false
                 newerHistoryCursor = newestHistorySeq
-                prefetchRecentFiles()
             }
-        } else if initial, messages.isEmpty {
-
+        }
+        if initial {
             let chatId = chat.id
             let local = await Task.detached(priority: .userInitiated) {
                 LocalStore.cachedMessages(
@@ -13079,10 +13392,24 @@ struct ChatDetailView: View {
             if !local.messages.isEmpty {
                 let rows = visibleMessages(local.messages)
                 if !rows.isEmpty {
-                    messages = Array(rows.suffix(activeInitialMessageWindow))
-                    hasOlder = local.hasMore || rows.count > messages.count
+                    var mergedById = Dictionary(
+                        messages.map { ($0.id, $0) },
+                        uniquingKeysWith: { _, latest in latest }
+                    )
+                    for message in rows {
+                        mergedById[message.id] = message
+                    }
+                    let mergedRows = visibleMessages(
+                        Array(mergedById.values)
+                    )
+                    messages = Array(
+                        mergedRows.suffix(activeInitialMessageWindow)
+                    )
+                    hasOlder = local.hasMore
+                        || mergedRows.count > messages.count
                     hasNewer = false
                     newerHistoryCursor = newestHistorySeq
+                    app.rememberChatPageMessages(chat.id, messages)
                     prefetchRecentFiles()
                 }
             }
@@ -13123,6 +13450,10 @@ struct ChatDetailView: View {
             let nextMessages = initial
                 ? Array(visible.suffix(activeInitialMessageWindow))
                 : Array(visible.suffix(maxMessageWindow))
+            app.rememberChatPageMessages(
+                chat.id,
+                nextMessages
+            )
             let same = !initial && nextMessages.count == messages.count
                 && zip(nextMessages, messages).allSatisfy { $0.id == $1.id && $0.body == $1.body }
             if initial || !same {
@@ -13708,7 +14039,23 @@ struct SystemLine: View {
                 .font(.system(size: 12.5, weight: .semibold))
                 .foregroundStyle(promptTint)
                 .frame(width: 25, height: 25)
-                .background(Circle().fill(promptTint.opacity(0.12)))
+                .background(
+                    Circle().fill(
+                        promptTint.opacity(
+                            isFriendAcceptedPrompt
+                                ? (usesLightInk ? 0.18 : 0.10)
+                                : 0.12
+                        )
+                    )
+                )
+                .overlay {
+                    if isFriendAcceptedPrompt {
+                        Circle().stroke(
+                            friendPromptBorder,
+                            lineWidth: 0.6
+                        )
+                    }
+                }
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(promptTitle)
@@ -13730,10 +14077,39 @@ struct SystemLine: View {
                     ZStack {
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
                             .fill(C.floatingSurface)
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(usesLightInk
-                                  ? Color.black.opacity(0.58)
-                                  : Color.white.opacity(0.82))
+                        if isFriendAcceptedPrompt {
+                            RoundedRectangle(
+                                cornerRadius: 12,
+                                style: .continuous
+                            )
+                            .fill(friendPromptSurface)
+                            RoundedRectangle(
+                                cornerRadius: 12,
+                                style: .continuous
+                            )
+                            .fill(
+                                LinearGradient(
+                                    colors: [
+                                        Color.white.opacity(
+                                            usesLightInk ? 0.045 : 0.26
+                                        ),
+                                        Color.clear
+                                    ],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                            )
+                        } else {
+                            RoundedRectangle(
+                                cornerRadius: 12,
+                                style: .continuous
+                            )
+                            .fill(
+                                usesLightInk
+                                    ? Color.black.opacity(0.58)
+                                    : Color.white.opacity(0.82)
+                            )
+                        }
                     }
                 }
             }
@@ -13741,7 +14117,12 @@ struct SystemLine: View {
         .overlay {
             if !plain {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .stroke(promptTint.opacity(0.14), lineWidth: 0.6)
+                    .stroke(
+                        isFriendAcceptedPrompt
+                            ? friendPromptBorder
+                            : promptTint.opacity(0.14),
+                        lineWidth: isFriendAcceptedPrompt ? 0.75 : 0.6
+                    )
             }
         }
         .frame(maxWidth: min(ChatMessageSurface.cardWidth,
@@ -13783,6 +14164,45 @@ struct SystemLine: View {
         return Tr("系统提示")
     }
 
+    private var isFriendAcceptedPrompt: Bool {
+        message.body.contains("已成为朋友")
+            || message.body.contains("已成为好友")
+    }
+
+    private var friendPromptAccent: Color {
+        usesLightInk
+            ? Color(hex: 0x72DFC0)
+            : Color(hex: 0x177A64)
+    }
+
+    private var friendPromptSurface: LinearGradient {
+        LinearGradient(
+            colors: usesLightInk
+                ? [
+                    Color(hex: 0x1B372F),
+                    Color(hex: 0x12251F)
+                ]
+                : [
+                    Color(hex: 0xF8FDFB),
+                    Color(hex: 0xEDF8F4)
+                ],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
+
+    private var friendPromptBorder: Color {
+        usesLightInk
+            ? Color(hex: 0x66D7B9).opacity(0.26)
+            : Color(hex: 0x67BFA8).opacity(0.32)
+    }
+
+    private var friendPromptDetailInk: Color {
+        usesLightInk
+            ? Color.white.opacity(0.74)
+            : Color(hex: 0x365C52)
+    }
+
     private var promptSymbol: String {
         let raw = message.body
         if raw.contains("已成为朋友") || raw.contains("已成为好友") {
@@ -13804,7 +14224,9 @@ struct SystemLine: View {
 
     private var promptTint: Color {
         let raw = message.body
-        if raw.contains("已成为朋友") || raw.contains("已成为好友") { return .green }
+        if raw.contains("已成为朋友") || raw.contains("已成为好友") {
+            return friendPromptAccent
+        }
         if raw.contains("解除好友关系") || raw.contains("删除好友")
             || raw.contains("拉黑") || raw.contains("黑名单") || raw.contains("屏蔽")
             || raw.contains("解散") {
@@ -13848,6 +14270,21 @@ struct SystemLine: View {
 
     private var displayText: Text {
         let raw = message.body
+        if isFriendAcceptedPrompt {
+            let detail: String
+            if let comma = raw.range(of: "，") {
+                detail = String(raw[comma.upperBound...])
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+            } else {
+                detail = ""
+            }
+            return Text(
+                detail.isEmpty
+                    ? Tr("现在可以开始聊天了")
+                    : detail
+            )
+            .foregroundColor(friendPromptDetailInk)
+        }
         guard let invite = raw.range(of: " 邀请 "),
               let joined = raw.range(of: " 加入了群聊", options: .backwards),
               invite.upperBound <= joined.lowerBound else {

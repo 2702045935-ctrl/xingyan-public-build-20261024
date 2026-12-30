@@ -4,8 +4,8 @@ import QuartzCore
 
 private enum NativeTabBarVisual {
     static var normalInk: Color { Color.dyn(0x74787F, 0x8E8E93) }
-    static var selectedInk: Color { Color.dyn(0x000000, 0xFFFFFF) }
-    static let badge = UIColor.systemRed
+    static var selectedInk: Color { Color.dyn(0x000000, 0x0A84FF) }
+    static let badge = ChatNotificationVisual.ui
 }
 
 private enum NativeTabGlyph {
@@ -1046,9 +1046,9 @@ struct SolidNativeTabBar: View {
         } else if (index == 1 && contactsDot)
                     || (index == 3 && momentsDot)
                     || (index == 4 && meDot) {
-            let dotSize: CGFloat = index == 3 ? 7 : 8
-            let dotX: CGFloat = index == 3 ? 3 : 4
-            let dotY: CGFloat = index == 3 ? 0 : -1
+            let dotSize = ChatBadgeMetrics.dot - 1
+            let dotX: CGFloat = 4
+            let dotY: CGFloat = -1
             Circle()
                 .fill(Color(uiColor: NativeTabBarVisual.badge))
                 .frame(width: dotSize, height: dotSize)
@@ -1277,7 +1277,7 @@ struct NativeTabBar: UIViewRepresentable {
         private let worldDot: UIView = {
             let view = UIView()
             view.backgroundColor = NativeTabBarVisual.badge
-            view.layer.cornerRadius = 3.5
+            view.layer.cornerRadius = 4
             view.isUserInteractionEnabled = false
             view.isAccessibilityElement = false
             return view
@@ -1360,8 +1360,8 @@ struct NativeTabBar: UIViewRepresentable {
             worldDot.frame = CGRect(
                 x: bounds.midX + 9,
                 y: 4,
-                width: 7,
-                height: 7
+                width: 8,
+                height: 8
             )
         }
 

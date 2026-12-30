@@ -43,10 +43,11 @@ require(
     and "final class NativeChatScrollIndicatorView: UIView, UIGestureRecognizerDelegate" in NATIVE
     and "CAGradientLayer()" in NATIVE
     and "gradientLayer.locations = [0, 1]" in NATIVE
-    and "func setDark(_ dark: Bool)" in NATIVE
+    and "func setDark(_ dark: Bool, surface: UIColor? = nil)" in NATIVE
     and "private func applyAppearance()" in NATIVE
     and "gradientLayer.frame = thumbFrame" in NATIVE
-    and "UIColor(hex: 0x151517)" in NATIVE
+    and "darkSurface ?? UIColor(hex: 0x151517)" in NATIVE
+    and "darkSurface: UIColor(hex: 0x101012)" in CHATS
     and "UIColor.black.withAlphaComponent(0.28)" in NATIVE
     and "gradientLayer.borderWidth = 0" in NATIVE
     and "layer.shadowOpacity = 0" in NATIVE

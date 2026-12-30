@@ -146,6 +146,120 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     )
     private static let readableBodyParagraphStyle: NSParagraphStyle =
         ChatFeedMetrics.bodyParagraphStyle
+    private static let selectionSelectedImage = makeSelectionImage(
+        selected: true,
+        dark: true
+    )
+    private static let selectionIdleLightImage = makeSelectionImage(
+        selected: false,
+        dark: false
+    )
+    private static let selectionIdleDarkImage = makeSelectionImage(
+        selected: false,
+        dark: true
+    )
+
+    private static func makeSelectionImage(
+        selected: Bool,
+        dark: Bool
+    ) -> UIImage {
+        let side: CGFloat = 26
+        let format = UIGraphicsImageRendererFormat.default()
+        format.opaque = false
+        format.scale = 3
+        return UIGraphicsImageRenderer(
+            size: CGSize(width: side, height: side),
+            format: format
+        ).image { context in
+            let rect = CGRect(x: 2, y: 2, width: 22, height: 22)
+            let circle = UIBezierPath(ovalIn: rect)
+            if selected {
+                context.cgContext.saveGState()
+                context.cgContext.setShadow(
+                    offset: CGSize(width: 0, height: 1.6),
+                    blur: 3.2,
+                    color: UIColor(hex: 0x0066E6)
+                        .withAlphaComponent(0.38).cgColor
+                )
+                circle.addClip()
+                let gradient = CGGradient(
+                    colorsSpace: CGColorSpaceCreateDeviceRGB(),
+                    colors: [
+                        UIColor(hex: 0x63D4FF).cgColor,
+                        UIColor(hex: 0x0A84FF).cgColor,
+                        UIColor(hex: 0x0059D8).cgColor
+                    ] as CFArray,
+                    locations: [0, 0.48, 1]
+                )
+                if let gradient {
+                    context.cgContext.drawLinearGradient(
+                        gradient,
+                        start: CGPoint(x: 6, y: 3),
+                        end: CGPoint(x: 20, y: 24),
+                        options: []
+                    )
+                }
+                context.cgContext.restoreGState()
+                UIColor.black.withAlphaComponent(0.10).setStroke()
+                circle.lineWidth = 1
+                circle.stroke()
+                let rim = UIBezierPath(
+                    ovalIn: rect.insetBy(dx: 1.7, dy: 1.7)
+                )
+                UIColor.white.withAlphaComponent(0.34).setStroke()
+                rim.lineWidth = 0.8
+                rim.stroke()
+
+                let check = UIBezierPath()
+                check.move(to: CGPoint(x: 8.0, y: 13.4))
+                check.addLine(to: CGPoint(x: 11.4, y: 16.7))
+                check.addLine(to: CGPoint(x: 18.2, y: 9.7))
+                check.lineWidth = 2.5
+                check.lineCapStyle = .round
+                check.lineJoinStyle = .round
+                context.cgContext.saveGState()
+                context.cgContext.setShadow(
+                    offset: CGSize(width: 0, height: 1),
+                    blur: 1.8,
+                    color: UIColor.black.withAlphaComponent(0.24).cgColor
+                )
+                UIColor.white.setStroke()
+                check.stroke()
+                context.cgContext.restoreGState()
+            } else {
+                (dark
+                    ? UIColor.white.withAlphaComponent(0.10)
+                    : UIColor.white.withAlphaComponent(0.72)
+                ).setFill()
+                circle.fill()
+                (dark
+                    ? UIColor.white.withAlphaComponent(0.46)
+                    : UIColor.black.withAlphaComponent(0.24)
+                ).setStroke()
+                circle.lineWidth = 1.35
+                circle.stroke()
+                let rim = UIBezierPath(
+                    arcCenter: CGPoint(x: 13, y: 13),
+                    radius: 9.2,
+                    startAngle: -.pi * 0.84,
+                    endAngle: -.pi * 0.18,
+                    clockwise: true
+                )
+                UIColor.white.withAlphaComponent(dark ? 0.30 : 0.72)
+                    .setStroke()
+                rim.lineWidth = 1.0
+                rim.lineCapStyle = .round
+                rim.stroke()
+            }
+        }
+    }
+
+    private func selectionImage(selected: Bool) -> UIImage {
+        if selected { return Self.selectionSelectedImage }
+        return traitCollection.userInterfaceStyle == .dark
+            ? Self.selectionIdleDarkImage
+            : Self.selectionIdleLightImage
+    }
 
     private static func hasInlineLinkCandidate(_ raw: String) -> Bool {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -168,6 +282,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private let nameLabel = NativeInsetLabel()
     private let bubbleView = UIView()
     private let bubbleLayer = CAShapeLayer()
+    private let bubbleGradientLayer = CAGradientLayer()
+    private let bubbleRimLayer = CAShapeLayer()
     private let bubbleGlassView = UIVisualEffectView(effect: nil)
     private let quoteContainer = UIView()
     private let quoteAccent = UIView()
@@ -185,9 +301,11 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private let liveBadgeIcon = UIImageView()
     private let liveBadgeLabel = UILabel()
     private let galleryViews = (0..<4).map { _ in UIImageView() }
+    private let selectionGlowView = UIView()
     private let selectionView = UIImageView()
     private let selectionHitView = UIView()
     private let replyHint = UIImageView()
+    private let reactionBack = UIView()
     private let reactionPill = UIView()
     private let reactionLabel = UILabel()
     private let iconView = UIImageView()
@@ -332,6 +450,19 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         bubbleGlassView.clipsToBounds = true
         bubbleView.addSubview(bubbleGlassView)
         bubbleView.layer.addSublayer(bubbleLayer)
+        bubbleGradientLayer.isHidden = true
+        bubbleGradientLayer.cornerCurve = .continuous
+        bubbleGradientLayer.masksToBounds = true
+        bubbleGradientLayer.startPoint = CGPoint(x: 0.5, y: 0)
+        bubbleGradientLayer.endPoint = CGPoint(x: 0.5, y: 1)
+        bubbleGradientLayer.locations = [0, 0.46, 1]
+        bubbleView.layer.insertSublayer(
+            bubbleGradientLayer,
+            below: bubbleLayer
+        )
+        bubbleRimLayer.isHidden = true
+        bubbleRimLayer.fillColor = UIColor.clear.cgColor
+        bubbleView.layer.addSublayer(bubbleRimLayer)
         bubbleView.clipsToBounds = false
         quoteContainer.clipsToBounds = true
         quoteContainer.layer.cornerRadius = 12
@@ -378,8 +509,21 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             $0.isHidden = true
         }
         selectionView.contentMode = .scaleAspectFit
-        selectionView.tintColor = .systemBlue
         selectionView.isHidden = true
+        selectionGlowView.isUserInteractionEnabled = false
+        selectionGlowView.backgroundColor = .clear
+        selectionGlowView.alpha = 0
+        selectionGlowView.layer.cornerCurve = .continuous
+        selectionGlowView.layer.borderWidth = 1.5
+        selectionGlowView.layer.borderColor = UIColor(
+            hex: 0x0A84FF
+        ).withAlphaComponent(0.78).cgColor
+        selectionGlowView.layer.shadowColor = UIColor(
+            hex: 0x0A84FF
+        ).cgColor
+        selectionGlowView.layer.shadowOpacity = 0.34
+        selectionGlowView.layer.shadowRadius = 11
+        selectionGlowView.layer.shadowOffset = .zero
         selectionHitView.backgroundColor = .clear
         selectionHitView.isHidden = true
         selectionHitView.isUserInteractionEnabled = false
@@ -388,16 +532,34 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         replyHint.contentMode = .scaleAspectFit
         replyHint.alpha = 0
         replyHint.isUserInteractionEnabled = false
+        reactionBack.isHidden = true
+        reactionBack.isUserInteractionEnabled = false
+        reactionBack.backgroundColor = UIColor.secondarySystemGroupedBackground
+        reactionBack.layer.cornerRadius = 11.5
+        reactionBack.layer.cornerCurve = .continuous
+        reactionBack.layer.borderWidth = 0.65
+        reactionBack.layer.borderColor = UIColor.separator
+            .withAlphaComponent(0.24).cgColor
+        reactionBack.layer.shadowColor = UIColor.black.cgColor
+        reactionBack.layer.shadowOpacity = 0.16
+        reactionBack.layer.shadowRadius = 3
+        reactionBack.layer.shadowOffset = CGSize(width: 0, height: 1.5)
         reactionPill.isHidden = true
         reactionPill.isUserInteractionEnabled = false
         reactionPill.backgroundColor = UIColor.secondarySystemGroupedBackground
-        reactionPill.layer.cornerRadius = 11
+        reactionPill.layer.cornerRadius = 13
         reactionPill.layer.cornerCurve = .continuous
-        reactionPill.layer.borderWidth = 0.6
+        reactionPill.layer.borderWidth = 0.7
         reactionPill.layer.borderColor = UIColor.separator.withAlphaComponent(0.28).cgColor
-        reactionLabel.font = .systemFont(ofSize: 13)
+        reactionPill.layer.shadowColor = UIColor.black.cgColor
+        reactionPill.layer.shadowOpacity = 0.18
+        reactionPill.layer.shadowRadius = 4
+        reactionPill.layer.shadowOffset = CGSize(width: 0, height: 1.5)
+        reactionLabel.font = .systemFont(ofSize: 16.5)
         reactionLabel.textAlignment = .center
         reactionLabel.text = "❤️"
+        reactionLabel.adjustsFontSizeToFitWidth = true
+        reactionLabel.minimumScaleFactor = 0.72
         reactionPill.addSubview(reactionLabel)
 
         mediaShade.isUserInteractionEnabled = false
@@ -565,9 +727,11 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         contentView.addSubview(systemLabel)
         contentView.addSubview(selectionView)
         contentView.addSubview(replyHint)
+        contentView.addSubview(selectionGlowView)
         contentView.addSubview(bubbleView)
         contentView.addSubview(asrLabel)
         contentView.addSubview(statusLabel)
+        contentView.addSubview(reactionBack)
         contentView.addSubview(reactionPill)
         contentView.addSubview(selectionHitView)
         galleryDeckBacks.forEach { bubbleView.addSubview($0) }
@@ -685,14 +849,108 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         CATransaction.commit()
     }
 
+    /// Scroll-linked Messages depth motion. It never changes opacity or text
+    /// contrast: the row subtly compresses toward the viewport edge while the
+    /// avatar counter-shifts to keep a shallow physical parallax.
+    func applyScrollMotion(
+        edgeProgress: CGFloat,
+        verticalDirection: CGFloat,
+        animated: Bool
+    ) {
+        let reduceMotion = UIAccessibility.isReduceMotionEnabled
+        let progress = reduceMotion
+            ? 0
+            : min(1, max(0, edgeProgress))
+        let eased = progress * progress * (3 - 2 * progress)
+        let locked = model?.selectionMode == true
+        let rowTransform: CGAffineTransform
+        let avatarTransform: CGAffineTransform
+        if locked || eased <= 0.0005 {
+            rowTransform = .identity
+            avatarTransform = .identity
+        } else {
+            let scale = 1 - 0.018 * eased
+            let direction: CGFloat = verticalDirection == 0
+                ? 0
+                : (verticalDirection < 0 ? -1 : 1)
+            let vertical = -direction * 2.6 * eased
+            let inward: CGFloat = model?.mine == true ? -1.25 : 1.25
+            let horizontal = inward * eased
+            rowTransform = CGAffineTransform(
+                scaleX: scale,
+                y: scale
+            ).translatedBy(x: horizontal, y: vertical)
+            avatarTransform = CGAffineTransform(
+                translationX: horizontal * 0.32,
+                y: direction * 1.15 * eased
+            )
+        }
+        guard animated, !reduceMotion else {
+            contentView.transform = rowTransform
+            avatarView.transform = avatarTransform
+            return
+        }
+        UIView.animate(
+            withDuration: 0.42,
+            delay: 0,
+            usingSpringWithDamping: 0.84,
+            initialSpringVelocity: 0.14,
+            options: [
+                .allowUserInteraction,
+                .beginFromCurrentState
+            ]
+        ) {
+            self.contentView.transform = rowTransform
+            self.avatarView.transform = avatarTransform
+        }
+    }
+
+    /// Once momentum reaches a resting viewport, the compressed edge rows
+    /// re-expand on a restrained system spring.
+    func settleScrollMotion() {
+        guard contentView.transform != .identity
+                || avatarView.transform != .identity else {
+            return
+        }
+        guard !UIAccessibility.isReduceMotionEnabled else {
+            resetScrollMotion()
+            return
+        }
+        UIView.animate(
+            withDuration: 0.46,
+            delay: 0,
+            usingSpringWithDamping: 0.82,
+            initialSpringVelocity: 0.12,
+            options: [
+                .allowUserInteraction,
+                .beginFromCurrentState
+            ]
+        ) {
+            self.contentView.transform = .identity
+            self.avatarView.transform = .identity
+        }
+    }
+
+    func resetScrollMotion() {
+        UIView.performWithoutAnimation {
+            contentView.transform = .identity
+            avatarView.transform = .identity
+        }
+    }
+
     override func prepareForReuse() {
         super.prepareForReuse()
         clearOutgoingArrivalEffect()
         contentView.alpha = 1
+        contentView.transform = .identity
+        avatarView.transform = .identity
         bubbleView.transform = .identity
         bubbleView.alpha = 1
         replyHint.alpha = 0
+        reactionBack.isHidden = true
+        reactionBack.transform = .identity
         reactionPill.isHidden = true
+        reactionPill.transform = .identity
         bubbleView.layer.removeAllAnimations()
         model = nil
         imageToken = UUID()
@@ -1311,11 +1569,19 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         playView.isHidden = true
         progressView.isHidden = true
         selectionView.isHidden = !model.selectionMode
-        selectionView.image = UIImage(
-            systemName: model.selected
-                ? "checkmark.circle.fill"
-                : "circle"
-        )
+        selectionView.image = selectionImage(selected: model.selected)
+        selectionView.transform = .identity
+        selectionGlowView.transform = .identity
+        selectionGlowView.alpha = model.selectionMode && model.selected
+            ? 1
+            : 0
+        let selectionDim: CGFloat = model.selectionMode && !model.selected
+            ? 0.76
+            : 1
+        bubbleView.alpha = selectionDim
+        avatarView.alpha = selectionDim
+        systemLabel.alpha = selectionDim
+        nameLabel.alpha = selectionDim
         selectionHitView.isHidden = !model.selectionMode
         selectionHitView.isUserInteractionEnabled = model.selectionMode
         selectionHitView.accessibilityElementsHidden = !model.selectionMode
@@ -1328,14 +1594,27 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             && model.style == .text
         bubbleView.transform = .identity
         replyHint.alpha = 0
+        reactionBack.isHidden = model.reaction.isEmpty
         reactionPill.isHidden = model.reaction.isEmpty
         reactionLabel.text = model.reaction
-        reactionPill.layer.borderColor = UIColor.separator
-            .resolvedColor(with: UITraitCollection(
-                userInterfaceStyle: dark ? .dark : .light
-            ))
-            .withAlphaComponent(0.28)
-            .cgColor
+        reactionBack.backgroundColor = dark
+            ? UIColor(hex: 0x3A3A3C)
+            : UIColor(hex: 0xE5E5EA)
+        reactionPill.backgroundColor = dark
+            ? UIColor(hex: 0x48484A)
+            : UIColor(hex: 0xFAFAFC)
+        reactionBack.layer.borderColor = (
+            dark
+                ? UIColor.white.withAlphaComponent(0.10)
+                : UIColor.black.withAlphaComponent(0.075)
+        ).cgColor
+        reactionPill.layer.borderColor = (
+            dark
+                ? UIColor.white.withAlphaComponent(0.16)
+                : UIColor.black.withAlphaComponent(0.085)
+        ).cgColor
+        reactionBack.layer.shadowOpacity = dark ? 0.34 : 0.14
+        reactionPill.layer.shadowOpacity = dark ? 0.38 : 0.17
         statusLabel.text = model.failed
             ? (model.failureText.isEmpty ? Tr("发送失败 · 长按重试") : model.failureText)
             : model.deliveryText
@@ -2042,7 +2321,26 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         nameLabel.frame = layout.nameFrame
         systemLabel.frame = layout.systemFrame
         bubbleView.frame = layout.bubbleFrame
-        selectionView.frame = layout.selectionFrame
+        selectionView.frame = layout.selectionFrame.insetBy(dx: -1, dy: -1)
+        let selectionFocus = layout.bubbleFrame.width > 1
+            ? layout.bubbleFrame
+            : layout.systemFrame
+        if selectionFocus.width > 1, selectionFocus.height > 1 {
+            selectionGlowView.frame = selectionFocus.insetBy(
+                dx: -3,
+                dy: -3
+            )
+            selectionGlowView.layer.cornerRadius = min(
+                28,
+                selectionGlowView.bounds.height / 2
+            )
+            selectionGlowView.layer.shadowPath = UIBezierPath(
+                roundedRect: selectionGlowView.bounds,
+                cornerRadius: selectionGlowView.layer.cornerRadius
+            ).cgPath
+        } else {
+            selectionGlowView.frame = .zero
+        }
         selectionHitView.frame = contentView.bounds
         let hintSide: CGFloat = 22
         replyHint.frame = CGRect(
@@ -2054,16 +2352,45 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             height: hintSide
         )
         if !model.reaction.isEmpty {
-            let pillSize = CGSize(width: 34, height: 22)
-            reactionPill.frame = CGRect(
-                x: model.mine
-                    ? layout.bubbleFrame.maxX - pillSize.width
-                    : layout.bubbleFrame.minX + 8,
-                y: min(contentView.bounds.maxY - pillSize.height - 1,
-                       layout.bubbleFrame.maxY - 8),
-                width: pillSize.width,
-                height: pillSize.height
+            let pillSize = CGSize(width: 34, height: 27)
+            let backSize = CGSize(width: 25, height: 23)
+            let groupWidth: CGFloat = 43
+            let maxGroupX = max(
+                2,
+                contentView.bounds.width - groupWidth - 2
             )
+            let rawGroupX = model.mine
+                ? layout.bubbleFrame.minX - 7
+                : layout.bubbleFrame.maxX - groupWidth + 7
+            let groupX = max(2, min(maxGroupX, rawGroupX))
+            let groupY = max(1, layout.bubbleFrame.minY - 12)
+            if model.mine {
+                reactionBack.frame = CGRect(
+                    x: groupX,
+                    y: groupY + 7,
+                    width: backSize.width,
+                    height: backSize.height
+                )
+                reactionPill.frame = CGRect(
+                    x: groupX + 9,
+                    y: groupY,
+                    width: pillSize.width,
+                    height: pillSize.height
+                )
+            } else {
+                reactionPill.frame = CGRect(
+                    x: groupX,
+                    y: groupY,
+                    width: pillSize.width,
+                    height: pillSize.height
+                )
+                reactionBack.frame = CGRect(
+                    x: groupX + 10,
+                    y: groupY + 7,
+                    width: backSize.width,
+                    height: backSize.height
+                )
+            }
             reactionLabel.frame = reactionPill.bounds
         }
         statusLabel.frame = layout.statusFrame
@@ -2071,8 +2398,14 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
 
         bubbleLayer.frame = bubbleView.bounds
         let glassActive = ChatTheme.usesClearGlass && bubbleShowsGlass
+        let dark = traitCollection.userInterfaceStyle == .dark
+        let otherMaterialBubble = !glassActive
+            && !model.mine
+            && (model.style == .text || model.style == .audio)
         bubbleGlassView.isHidden = !glassActive
-        if glassActive {
+        if otherMaterialBubble {
+            bubbleLayer.fillColor = UIColor.clear.cgColor
+        } else if glassActive {
             bubbleLayer.fillColor = UIColor.clear.cgColor
         } else if model.style == .media && model.galleryPaths.count > 1 {
             bubbleLayer.fillColor = UIColor.clear.cgColor
@@ -2089,7 +2422,6 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 model.mine ? ChatTheme.bubbleMine : ChatTheme.bubbleOther
             ).cgColor
         }
-        let dark = traitCollection.userInterfaceStyle == .dark
         let subtleBubbleBorder: UIColor = glassActive
             ? UIColor.black.withAlphaComponent(0.05)
             : (model.mine
@@ -2141,6 +2473,33 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             ).path(in: bubbleView.bounds).cgPath
         )
         bubbleLayer.path = path.cgPath
+        bubbleGradientLayer.isHidden = !otherMaterialBubble
+        bubbleRimLayer.isHidden = !otherMaterialBubble
+        if otherMaterialBubble {
+            let bubbleRadius = min(
+                radius,
+                bubbleView.bounds.height / 2
+            )
+            bubbleGradientLayer.frame = bubbleView.bounds
+            bubbleGradientLayer.cornerRadius = bubbleRadius
+            bubbleGradientLayer.colors = [
+                UIColor(ChatTheme.bubbleOtherTop)
+                    .resolvedColor(with: traitCollection).cgColor,
+                UIColor(ChatTheme.bubbleOther)
+                    .resolvedColor(with: traitCollection).cgColor,
+                UIColor(ChatTheme.bubbleOtherBottom)
+                    .resolvedColor(with: traitCollection).cgColor
+            ]
+            let inset = bubbleView.bounds.insetBy(dx: 0.75, dy: 0.75)
+            bubbleRimLayer.frame = bubbleView.bounds
+            bubbleRimLayer.path = RoundedRectangle(
+                cornerRadius: max(0, bubbleRadius - 0.75),
+                style: .continuous
+            ).path(in: inset).cgPath
+            bubbleRimLayer.strokeColor = UIColor.white
+                .withAlphaComponent(dark ? 0.085 : 0.68).cgColor
+            bubbleRimLayer.lineWidth = 0.65
+        }
         let materialBubble = !glassActive
             && (model.style == .text
                 || model.style == .audio
@@ -3334,7 +3693,11 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         paragraph.alignment = .center
         paragraph.lineSpacing = 1.5
         let palette: (ink: UIColor, accent: UIColor)
-        let baseColor: UIColor
+        var baseColor: UIColor
+        let friendAccepted = !pat
+            && (text.contains("已成为朋友")
+                || text.contains("已成为好友"))
+        let friendAccent: UIColor
         if ChatTheme.usesClearGlass {
             palette = (
                 ink: UIColor(hex: 0x0A0B0C),
@@ -3343,6 +3706,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             baseColor = pat
                 ? UIColor(hex: 0x0A0B0C)
                 : UIColor(hex: 0x111315).withAlphaComponent(0.58)
+            friendAccent = UIColor(hex: 0x0A0B0C)
         } else {
             let light = usesLightSystemInk ?? false
             let patInk = light
@@ -3364,6 +3728,14 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             baseColor = pat
                 ? patInk
                 : (wallpaperBackdrop ? primary : secondary)
+            friendAccent = light
+                ? UIColor(hex: 0x72DFC0)
+                : UIColor(hex: 0x177A64)
+            if friendAccepted {
+                baseColor = light
+                    ? UIColor.white.withAlphaComponent(0.78)
+                    : UIColor(hex: 0x365C52)
+            }
         }
         let attributed = NSMutableAttributedString(
             string: text,
@@ -3400,8 +3772,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             }
         }
         let rules: [([String], UIColor)] = [
-            (["邀请", "加入了群聊", "加入", "已成为朋友", "已成为好友"],
-             .systemGreen),
+            (["邀请", "加入了群聊", "加入"], .systemGreen),
+            (["已成为朋友", "已成为好友"], friendAccent),
             (["移出", "退出", "踢出", "撤回"], UIColor(hex: 0xFF3B30)),
             (["解散", "删除", "拉黑", "黑名单"], .systemRed),
             (["禁言", "全员禁言"], UIColor.systemOrange),
@@ -3420,10 +3792,17 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                         range: search
                     )
                     guard range.location != NSNotFound else { break }
+                    let friendWord = word == "已成为朋友"
+                        || word == "已成为好友"
+                    let highlightAlpha: CGFloat = friendWord
+                        ? ((usesLightSystemInk ?? false) ? 0.18 : 0.11)
+                        : 0.10
                     attributed.addAttributes([
                         .font: emphasisFont,
                         .foregroundColor: color,
-                        .backgroundColor: color.withAlphaComponent(0.10)
+                        .backgroundColor: color.withAlphaComponent(
+                            highlightAlpha
+                        )
                     ], range: range)
                     let next = NSMaxRange(range)
                     guard next < NSMaxRange(search) else { break }
@@ -4044,58 +4423,100 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         }
     }
 
+    private func applySelectionVisual(
+        selected: Bool,
+        animated: Bool
+    ) {
+        let inSelectionMode = model?.selectionMode == true
+        let dimmed: CGFloat = inSelectionMode && !selected ? 0.76 : 1
+        let reduceMotion = UIAccessibility.isReduceMotionEnabled
+        selectionView.layer.removeAllAnimations()
+        selectionGlowView.layer.removeAllAnimations()
+        let apply = {
+            self.selectionView.image = self.selectionImage(
+                selected: selected
+            )
+            self.selectionView.transform = .identity
+            self.selectionView.alpha = 1
+            self.selectionGlowView.alpha = inSelectionMode && selected
+                ? 1
+                : 0
+            self.selectionGlowView.transform = .identity
+            self.bubbleView.alpha = dimmed
+            self.avatarView.alpha = dimmed
+            self.systemLabel.alpha = dimmed
+            self.nameLabel.alpha = dimmed
+        }
+        guard animated, !reduceMotion else {
+            UIView.performWithoutAnimation(apply)
+            return
+        }
+        selectionView.alpha = 0.72
+        selectionView.transform = CGAffineTransform(
+            scaleX: selected ? 0.74 : 0.88,
+            y: selected ? 0.74 : 0.88
+        )
+        selectionGlowView.transform = CGAffineTransform(
+            scaleX: selected ? 0.94 : 1,
+            y: selected ? 0.94 : 1
+        )
+        UIView.animate(
+            withDuration: 0.34,
+            delay: 0,
+            usingSpringWithDamping: 0.62,
+            initialSpringVelocity: 0.46,
+            options: [
+                .allowUserInteraction,
+                .beginFromCurrentState
+            ],
+            animations: apply
+        )
+    }
+
     @objc private func handleTap() {
         guard let id = model?.id else { return }
         if model?.selectionMode == true {
             let next = !(model?.selected ?? false)
             model?.selected = next
-            CATransaction.begin()
-            CATransaction.setDisableActions(true)
-            selectionView.layer.removeAllAnimations()
-            UIView.performWithoutAnimation {
-                selectionView.image = UIImage(
-                    systemName: next
-                        ? "checkmark.circle.fill"
-                        : "circle"
-                )
-            }
-            CATransaction.commit()
+            applySelectionVisual(selected: next, animated: true)
         }
         onTap?(id)
     }
 
     func updateSelection(_ selected: Bool) {
+        guard model?.selected != selected else { return }
         model?.selected = selected
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        selectionView.layer.removeAllAnimations()
-        UIView.performWithoutAnimation {
-            selectionView.image = UIImage(
-                systemName: selected
-                    ? "checkmark.circle.fill"
-                    : "circle"
-            )
-        }
-        CATransaction.commit()
+        applySelectionVisual(selected: selected, animated: true)
     }
 
     func updateReaction(_ reaction: String) {
-        let wasEmpty = (model?.reaction ?? "").isEmpty
+        let previous = model?.reaction ?? ""
+        let wasEmpty = previous.isEmpty
         model?.reaction = reaction
         reactionLabel.text = reaction
+        reactionBack.isHidden = reaction.isEmpty
         reactionPill.isHidden = reaction.isEmpty
-        guard !reaction.isEmpty else { return }
+        guard !reaction.isEmpty else {
+            reactionBack.transform = .identity
+            reactionPill.transform = .identity
+            return
+        }
         setNeedsLayout()
-        if wasEmpty, !UIAccessibility.isReduceMotionEnabled {
-            reactionPill.transform = CGAffineTransform(scaleX: 0.72, y: 0.72)
+        if (wasEmpty || previous != reaction),
+           !UIAccessibility.isReduceMotionEnabled {
+            let start = CGAffineTransform(scaleX: 0.70, y: 0.70)
+                .rotated(by: -0.055)
+            reactionPill.transform = start
+            reactionBack.transform = start
             UIView.animate(
-                withDuration: 0.28,
+                withDuration: 0.34,
                 delay: 0,
-                usingSpringWithDamping: 0.62,
-                initialSpringVelocity: 0.5,
+                usingSpringWithDamping: 0.58,
+                initialSpringVelocity: 0.56,
                 options: [.allowUserInteraction, .beginFromCurrentState]
             ) {
                 self.reactionPill.transform = .identity
+                self.reactionBack.transform = .identity
             }
         }
     }
@@ -4105,25 +4526,17 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         if !enabled {
             model?.selected = false
         }
-        UIView.performWithoutAnimation {
-            CATransaction.begin()
-            CATransaction.setDisableActions(true)
-            selectionView.isHidden = !enabled
-            selectionHitView.isHidden = !enabled
-            selectionHitView.isUserInteractionEnabled = enabled
-            selectionView.layer.removeAllAnimations()
-            selectionHitView.layer.removeAllAnimations()
-            if enabled {
-                selectionView.image = UIImage(
-                    systemName: model?.selected == true
-                        ? "checkmark.circle.fill"
-                        : "circle"
-                )
-            } else {
-                selectionView.image = nil
-            }
-            CATransaction.commit()
+        selectionView.isHidden = !enabled
+        selectionHitView.isHidden = !enabled
+        selectionHitView.isUserInteractionEnabled = enabled
+        selectionHitView.layer.removeAllAnimations()
+        if !enabled {
+            selectionView.image = nil
         }
+        applySelectionVisual(
+            selected: enabled && model?.selected == true,
+            animated: enabled
+        )
         let isGallery = model?.style == .media
             && (model?.galleryPaths.count ?? 0) > 1
             && model?.sticker != true

@@ -50,6 +50,17 @@ require(
     "full-width support strip underneath",
 )
 require(
+    "if #available(iOS 26.0, *) {\n            NativeTabBar(selection: Binding("
+    in MAIN
+    and ".frame(height: NativeTabBar.standardHeight)" in MAIN
+    and ".padding(.bottom, rootTabBarBottomGap)" in MAIN
+    and "struct NativeTabBar: UIViewRepresentable" in NATIVE
+    and "appearance.configureWithTransparentBackground()" in NATIVE
+    and "bar.isTranslucent = true" in NATIVE,
+    "iOS 26 must render the native UIKit Liquid Glass dock at the same "
+    "49pt height and bottom gap as the fallback",
+)
+require(
     "UIBlurEffect(" not in SOLID
     and "UIGlassEffect(" not in SOLID
     and "backgroundEffect" not in SOLID

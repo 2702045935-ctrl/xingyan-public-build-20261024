@@ -24,10 +24,10 @@ enum StickerFullscreenEffect: String, Equatable {
         switch self {
         case .bomb: return 1.86
         case .firework: return 2.0
-        case .confetti: return 2.0
+        case .confetti: return 2.90
         case .hearts: return 1.75
         case .petals: return 2.25
-        case .balloons: return 2.80
+        case .balloons: return 4.60
         case .stars: return 1.85
         case .gift: return 2.35
         case .bubbles: return 2.25
@@ -703,17 +703,35 @@ struct StickerEffectPlayback: Identifiable, Equatable {
     let micro: StickerEmojiEffect?
     let origin: CGPoint?
     var text: String = ""
+    var bubbleFrame: CGRect? = nil
 
     init(effect: StickerFullscreenEffect, origin: CGPoint? = nil) {
         self.effect = effect
         self.micro = nil
         self.origin = origin
+        self.bubbleFrame = nil
     }
 
-    init(micro: StickerEmojiEffect, origin: CGPoint? = nil) {
+    init(
+        effect: StickerFullscreenEffect,
+        origin: CGPoint?,
+        bubbleFrame: CGRect?
+    ) {
+        self.effect = effect
+        self.micro = nil
+        self.origin = origin
+        self.bubbleFrame = bubbleFrame
+    }
+
+    init(
+        micro: StickerEmojiEffect,
+        origin: CGPoint? = nil,
+        bubbleFrame: CGRect? = nil
+    ) {
         self.effect = nil
         self.micro = micro
         self.origin = origin
+        self.bubbleFrame = bubbleFrame
     }
 
     var duration: TimeInterval {
@@ -762,9 +780,13 @@ private struct StickerEffectStageRepresentable: UIViewRepresentable {
         let localOrigin = playback.origin.map {
             view.convert($0, from: nil)
         }
+        let localBubbleFrame = playback.bubbleFrame.map {
+            view.convert($0, from: nil)
+        }
         view.play(
             playback: playback,
             origin: localOrigin,
+            bubbleFrame: localBubbleFrame,
             token: playback.id
         ) { finished in
             context.coordinator.onFinished?(finished)
@@ -786,6 +808,8 @@ private enum StickerParticleArt {
     static let spark: CGImage = makeSpark()
     static let heart: CGImage = makeHeart()
     static let confetti: CGImage = makeConfetti()
+    static let confettiRibbon: CGImage = makeConfettiRibbon()
+    static let confettiDisc: CGImage = makeConfettiDisc()
     static let petal: CGImage = makePetal()
     static let balloon: CGImage = makeBalloon()
     static let star: CGImage = makeStar()
@@ -969,11 +993,84 @@ private enum StickerParticleArt {
             size: CGSize(width: 20, height: 14),
             format: format
         ).image { context in
-            UIColor.white.setFill()
+            let rect = CGRect(x: 2, y: 2, width: 16, height: 10)
+            let path = UIBezierPath(
+                roundedRect: rect,
+                cornerRadius: 2.8
+            )
+            let colors = [
+                UIColor.white.cgColor,
+                UIColor(white: 0.84, alpha: 1).cgColor,
+                UIColor(white: 0.68, alpha: 1).cgColor
+            ] as CFArray
+            if let gradient = CGGradient(
+                colorsSpace: CGColorSpaceCreateDeviceRGB(),
+                colors: colors,
+                locations: [0, 0.56, 1]
+            ) {
+                context.cgContext.saveGState()
+                path.addClip()
+                context.cgContext.drawLinearGradient(
+                    gradient,
+                    start: CGPoint(x: 3, y: 2),
+                    end: CGPoint(x: 17, y: 12),
+                    options: []
+                )
+                context.cgContext.restoreGState()
+            }
+            UIColor.white.withAlphaComponent(0.74).setFill()
             UIBezierPath(
-                roundedRect: CGRect(x: 2, y: 2, width: 16, height: 10),
-                cornerRadius: 3
+                roundedRect: CGRect(x: 4.2, y: 3.2, width: 10.6, height: 2),
+                cornerRadius: 1
             ).fill()
+        }
+        return image.cgImage ?? UIImage().cgImage!
+    }
+
+    private static func makeConfettiRibbon() -> CGImage {
+        let format = UIGraphicsImageRendererFormat.default()
+        format.opaque = false
+        let image = UIGraphicsImageRenderer(
+            size: CGSize(width: 32, height: 13),
+            format: format
+        ).image { _ in
+            let ribbon = UIBezierPath()
+            ribbon.move(to: CGPoint(x: 2, y: 8.6))
+            ribbon.addCurve(
+                to: CGPoint(x: 30, y: 4.4),
+                controlPoint1: CGPoint(x: 9, y: 0.4),
+                controlPoint2: CGPoint(x: 21, y: 12.6)
+            )
+            ribbon.lineWidth = 4.2
+            ribbon.lineCapStyle = .round
+            UIColor(white: 0.84, alpha: 1).setStroke()
+            ribbon.stroke()
+            let highlight = UIBezierPath()
+            highlight.move(to: CGPoint(x: 3, y: 7.8))
+            highlight.addCurve(
+                to: CGPoint(x: 29, y: 4.0),
+                controlPoint1: CGPoint(x: 10, y: 0.6),
+                controlPoint2: CGPoint(x: 20, y: 11.6)
+            )
+            highlight.lineWidth = 1.45
+            highlight.lineCapStyle = .round
+            UIColor.white.withAlphaComponent(0.88).setStroke()
+            highlight.stroke()
+        }
+        return image.cgImage ?? UIImage().cgImage!
+    }
+
+    private static func makeConfettiDisc() -> CGImage {
+        let format = UIGraphicsImageRendererFormat.default()
+        format.opaque = false
+        let image = UIGraphicsImageRenderer(
+            size: CGSize(width: 16, height: 16),
+            format: format
+        ).image { _ in
+            UIColor(white: 0.88, alpha: 1).setFill()
+            UIBezierPath(ovalIn: CGRect(x: 2, y: 2, width: 12, height: 12)).fill()
+            UIColor.white.withAlphaComponent(0.82).setFill()
+            UIBezierPath(ovalIn: CGRect(x: 4, y: 3.4, width: 5.5, height: 3.2)).fill()
         }
         return image.cgImage ?? UIImage().cgImage!
     }
@@ -1227,6 +1324,190 @@ private enum StickerParticleArt {
     }
 }
 
+private enum StickerBalloonArt {
+    static let images: [CGImage] = palette.map(makeBalloon)
+
+    private static let palette: [UIColor] = [
+        UIColor(hex: 0xFF6B81),
+        UIColor(hex: 0x64B5FF),
+        UIColor(hex: 0x63D8A2),
+        UIColor(hex: 0xFFD166),
+        UIColor(hex: 0xA88CFF),
+        UIColor(hex: 0x55D6E8),
+        UIColor(hex: 0xFF86B4),
+        UIColor(hex: 0xFF9A62)
+    ]
+
+    private static let canvas = CGSize(width: 112, height: 184)
+
+    private static func makeBalloon(_ color: UIColor) -> CGImage {
+        let format = UIGraphicsImageRendererFormat.default()
+        format.opaque = false
+        format.scale = 2
+        let image = UIGraphicsImageRenderer(
+            size: canvas,
+            format: format
+        ).image { renderer in
+            let context = renderer.cgContext
+            let body = balloonBodyPath()
+
+            context.saveGState()
+            context.setShadow(
+                offset: CGSize(width: 0, height: 5),
+                blur: 10,
+                color: UIColor.black.withAlphaComponent(0.20).cgColor
+            )
+            color.setFill()
+            body.fill()
+            context.restoreGState()
+
+            context.saveGState()
+            body.addClip()
+            let light = mixed(color, toward: .white, amount: 0.42)
+            let dark = mixed(color, toward: .black, amount: 0.34)
+            if let gradient = CGGradient(
+                colorsSpace: CGColorSpaceCreateDeviceRGB(),
+                colors: [
+                    light.cgColor,
+                    color.cgColor,
+                    dark.cgColor
+                ] as CFArray,
+                locations: [0, 0.46, 1]
+            ) {
+                context.drawLinearGradient(
+                    gradient,
+                    start: CGPoint(x: 24, y: 18),
+                    end: CGPoint(x: 91, y: 126),
+                    options: []
+                )
+            }
+
+            let bottomShade = UIBezierPath(
+                ovalIn: CGRect(x: 31, y: 88, width: 66, height: 50)
+            )
+            UIColor.black.withAlphaComponent(0.12).setFill()
+            bottomShade.fill()
+
+            context.saveGState()
+            context.translateBy(x: 38, y: 49)
+            context.rotate(by: -0.34)
+            let gloss = UIBezierPath(
+                roundedRect: CGRect(
+                    x: -8,
+                    y: -25,
+                    width: 16,
+                    height: 43
+                ),
+                cornerRadius: 8
+            )
+            UIColor.white.withAlphaComponent(0.38).setFill()
+            gloss.fill()
+            let glint = UIBezierPath(
+                roundedRect: CGRect(
+                    x: -2,
+                    y: -19,
+                    width: 5,
+                    height: 22
+                ),
+                cornerRadius: 2.5
+            )
+            UIColor.white.withAlphaComponent(0.40).setFill()
+            glint.fill()
+            context.restoreGState()
+
+            let rim = UIBezierPath(
+                ovalIn: CGRect(x: 21, y: 34, width: 72, height: 86)
+            )
+            UIColor.white.withAlphaComponent(0.12).setStroke()
+            rim.lineWidth = 1.2
+            rim.stroke()
+            context.restoreGState()
+
+            dark.setStroke()
+            body.lineWidth = 1.2
+            body.stroke()
+
+            let knot = UIBezierPath()
+            knot.move(to: CGPoint(x: 50, y: 124))
+            knot.addLine(to: CGPoint(x: 62, y: 124))
+            knot.addLine(to: CGPoint(x: 57, y: 137))
+            knot.close()
+            dark.setFill()
+            knot.fill()
+            UIColor.white.withAlphaComponent(0.20).setStroke()
+            knot.lineWidth = 0.8
+            knot.stroke()
+
+            let string = UIBezierPath()
+            string.move(to: CGPoint(x: 56, y: 136))
+            string.addCurve(
+                to: CGPoint(x: 51, y: 181),
+                controlPoint1: CGPoint(x: 63, y: 149),
+                controlPoint2: CGPoint(x: 45, y: 165)
+            )
+            UIColor.black.withAlphaComponent(0.18).setStroke()
+            string.lineWidth = 2.2
+            string.lineCapStyle = .round
+            string.stroke()
+            UIColor.white.withAlphaComponent(0.66).setStroke()
+            string.lineWidth = 1.15
+            string.lineCapStyle = .round
+            string.stroke()
+        }
+        return image.cgImage ?? UIImage().cgImage!
+    }
+
+    private static func balloonBodyPath() -> UIBezierPath {
+        let body = UIBezierPath()
+        body.move(to: CGPoint(x: 56, y: 126))
+        body.addCurve(
+            to: CGPoint(x: 17, y: 82),
+            controlPoint1: CGPoint(x: 35, y: 121),
+            controlPoint2: CGPoint(x: 18, y: 106)
+        )
+        body.addCurve(
+            to: CGPoint(x: 56, y: 11),
+            controlPoint1: CGPoint(x: 16, y: 45),
+            controlPoint2: CGPoint(x: 32, y: 11)
+        )
+        body.addCurve(
+            to: CGPoint(x: 95, y: 82),
+            controlPoint1: CGPoint(x: 80, y: 11),
+            controlPoint2: CGPoint(x: 96, y: 45)
+        )
+        body.addCurve(
+            to: CGPoint(x: 56, y: 126),
+            controlPoint1: CGPoint(x: 94, y: 106),
+            controlPoint2: CGPoint(x: 77, y: 121)
+        )
+        body.close()
+        return body
+    }
+
+    private static func mixed(
+        _ color: UIColor,
+        toward target: UIColor,
+        amount: CGFloat
+    ) -> UIColor {
+        var r1: CGFloat = 0
+        var g1: CGFloat = 0
+        var b1: CGFloat = 0
+        var a1: CGFloat = 0
+        var r2: CGFloat = 0
+        var g2: CGFloat = 0
+        var b2: CGFloat = 0
+        var a2: CGFloat = 0
+        color.getRed(&r1, green: &g1, blue: &b1, alpha: &a1)
+        target.getRed(&r2, green: &g2, blue: &b2, alpha: &a2)
+        return UIColor(
+            red: r1 + (r2 - r1) * amount,
+            green: g1 + (g2 - g1) * amount,
+            blue: b1 + (b2 - b1) * amount,
+            alpha: a1 + (a2 - a1) * amount
+        )
+    }
+}
+
 private final class StickerEffectStageView: UIView {
     private struct EmitterLayout {
         let layer: CAEmitterLayer
@@ -1273,6 +1554,7 @@ private final class StickerEffectStageView: UIView {
 
     func play(playback: StickerEffectPlayback,
               origin: CGPoint?,
+              bubbleFrame: CGRect? = nil,
               token: UUID,
               onFinished: @escaping (UUID) -> Void) {
         if bounds.width < 2 || bounds.height < 2 {
@@ -1283,6 +1565,7 @@ private final class StickerEffectStageView: UIView {
                 self.play(
                     playback: playback,
                     origin: origin,
+                    bubbleFrame: bubbleFrame,
                     token: token,
                     onFinished: onFinished
                 )
@@ -1301,7 +1584,11 @@ private final class StickerEffectStageView: UIView {
             case .firework:
                 playFirework(token: token)
             case .confetti:
-                playConfetti(token: token)
+                playConfetti(
+                    token: token,
+                    origin: origin,
+                    bubbleFrame: bubbleFrame
+                )
             case .hearts:
                 playHearts(token: token)
             case .petals:
@@ -2040,44 +2327,202 @@ private final class StickerEffectStageView: UIView {
     }
 
     private func playSpotlight(token: UUID) {
-        addVeil(strength: 0.64, duration: 2.25)
-        let beam = CAShapeLayer()
-        beam.frame = bounds
-        let path = UIBezierPath()
-        let top = CGPoint(x: bounds.midX, y: -bounds.height * 0.06)
-        let left = CGPoint(x: bounds.width * 0.10, y: bounds.height * 1.02)
-        let right = CGPoint(x: bounds.width * 0.90, y: bounds.height * 1.02)
-        path.move(to: top)
-        path.addLine(to: right)
-        path.addQuadCurve(
-            to: left,
-            controlPoint: CGPoint(x: bounds.midX, y: bounds.height * 1.08)
-        )
-        path.close()
-        beam.path = path.cgPath
-        beam.fillColor = UIColor(hex: 0xD9F1FF).withAlphaComponent(0.24).cgColor
-        beam.shadowColor = UIColor(hex: 0x8DD4FF).cgColor
-        beam.shadowOpacity = 0.68
-        beam.shadowRadius = 38
-        beam.shadowOffset = .zero
-        beam.opacity = 0
+        let total: TimeInterval = 2.48
+        let rigY = max(58, bounds.height * 0.09)
+        let startTime = CACurrentMediaTime()
+        addVeil(strength: 0.68, duration: total)
 
-        let sweep = CAKeyframeAnimation(keyPath: "transform.rotation.z")
-        sweep.values = [-0.11, 0.10, -0.045, 0.03]
-        sweep.keyTimes = [0, 0.30, 0.64, 1]
-        let scale = CAKeyframeAnimation(keyPath: "transform.scale")
-        scale.values = [0.70, 1.08, 1.0, 1.04]
-        scale.keyTimes = [0, 0.28, 0.62, 1]
-        let fade = CAKeyframeAnimation(keyPath: "opacity")
-        fade.values = [0, 0.95, 0.78, 0]
-        fade.keyTimes = [0, 0.14, 0.74, 1]
-        let group = CAAnimationGroup()
-        group.animations = [sweep, scale, fade]
-        group.duration = 2.18
-        group.fillMode = .both
-        group.isRemovedOnCompletion = false
-        beam.add(group, forKey: "spotlight.beam")
-        addLayer(beam)
+        let pool = CAGradientLayer()
+        pool.type = .radial
+        pool.frame = CGRect(
+            x: bounds.midX - bounds.width * 0.42,
+            y: bounds.height * 0.48,
+            width: bounds.width * 0.84,
+            height: bounds.height * 0.48
+        )
+        pool.startPoint = CGPoint(x: 0.5, y: 0.5)
+        pool.endPoint = CGPoint(x: 1, y: 1)
+        pool.colors = [
+            UIColor(hex: 0xDDF4FF).withAlphaComponent(0.38).cgColor,
+            UIColor(hex: 0x72C4FF).withAlphaComponent(0.18).cgColor,
+            UIColor.clear.cgColor
+        ]
+        pool.locations = [0, 0.42, 1]
+        pool.opacity = 0
+        let poolFade = CAKeyframeAnimation(keyPath: "opacity")
+        poolFade.values = spotlightFlickerValues(
+            peak: 0.66,
+            seed: 0.37
+        )
+        poolFade.keyTimes = spotlightFlickerTimes(
+            count: poolFade.values?.count ?? 0
+        )
+        let poolScale = CAKeyframeAnimation(keyPath: "transform.scale")
+        poolScale.values = [0.74, 1.08, 0.98, 1.03, 0.96, 0.72]
+        poolScale.keyTimes = [0, 0.16, 0.34, 0.58, 0.82, 1]
+        let poolGroup = CAAnimationGroup()
+        poolGroup.animations = [poolFade, poolScale]
+        poolGroup.beginTime = startTime + 0.03
+        poolGroup.duration = total - 0.12
+        poolGroup.fillMode = .both
+        poolGroup.isRemovedOnCompletion = false
+        pool.add(poolGroup, forKey: "spotlight.pool")
+        addLayer(pool)
+
+        let pulse = CAGradientLayer()
+        pulse.type = .radial
+        pulse.frame = bounds
+        pulse.startPoint = CGPoint(x: 0.5, y: 0.34)
+        pulse.endPoint = CGPoint(x: 1, y: 1)
+        pulse.colors = [
+            UIColor.white.withAlphaComponent(0.30).cgColor,
+            UIColor(hex: 0x8BD8FF).withAlphaComponent(0.13).cgColor,
+            UIColor.clear.cgColor
+        ]
+        pulse.locations = [0, 0.34, 1]
+        pulse.opacity = 0
+        let pulseFade = CAKeyframeAnimation(keyPath: "opacity")
+        pulseFade.values = spotlightFlickerValues(
+            peak: 0.46,
+            seed: 0.13
+        )
+        pulseFade.keyTimes = spotlightFlickerTimes(
+            count: pulseFade.values?.count ?? 0
+        )
+        let pulseScale = CAKeyframeAnimation(keyPath: "transform.scale")
+        pulseScale.values = [0.82, 1.06, 0.98, 1.04, 1]
+        pulseScale.keyTimes = [0, 0.18, 0.42, 0.76, 1]
+        let pulseGroup = CAAnimationGroup()
+        pulseGroup.animations = [pulseFade, pulseScale]
+        pulseGroup.beginTime = startTime + 0.06
+        pulseGroup.duration = total - 0.16
+        pulseGroup.fillMode = .both
+        pulseGroup.isRemovedOnCompletion = false
+        pulse.add(pulseGroup, forKey: "spotlight.pulse")
+        addLayer(pulse)
+
+        let rig = CAGradientLayer()
+        rig.frame = CGRect(
+            x: bounds.width * 0.08,
+            y: rigY,
+            width: bounds.width * 0.84,
+            height: 3
+        )
+        rig.colors = [
+            UIColor.clear.cgColor,
+            UIColor(hex: 0xC8D4E7).withAlphaComponent(0.20).cgColor,
+            UIColor.white.withAlphaComponent(0.54).cgColor,
+            UIColor(hex: 0xC8D4E7).withAlphaComponent(0.20).cgColor,
+            UIColor.clear.cgColor
+        ]
+        rig.locations = [0, 0.20, 0.50, 0.80, 1]
+        rig.opacity = 0
+        let rigFade = CAKeyframeAnimation(keyPath: "opacity")
+        rigFade.values = [0, 0.82, 0.56, 0.90, 0.62, 0.86, 0.58, 0]
+        rigFade.keyTimes = [0, 0.07, 0.17, 0.32, 0.50, 0.70, 0.88, 1]
+        rigFade.beginTime = startTime + 0.02
+        rigFade.duration = total - 0.18
+        rigFade.fillMode = .both
+        rigFade.isRemovedOnCompletion = false
+        rig.add(rigFade, forKey: "spotlight.rig")
+        addLayer(rig)
+
+        struct BeamSpec {
+            let sourceX: CGFloat
+            let targetX: CGFloat
+            let spread: CGFloat
+            let color: UIColor
+            let delay: CFTimeInterval
+            let seed: CGFloat
+            let brightness: CGFloat
+        }
+        let specs: [BeamSpec] = [
+            BeamSpec(
+                sourceX: 0.18,
+                targetX: 0.14,
+                spread: 0.22,
+                color: UIColor(hex: 0x72C8FF),
+                delay: 0.00,
+                seed: 0.19,
+                brightness: 0.54
+            ),
+            BeamSpec(
+                sourceX: 0.82,
+                targetX: 0.86,
+                spread: 0.22,
+                color: UIColor(hex: 0xB8A4FF),
+                delay: 0.03,
+                seed: 0.47,
+                brightness: 0.50
+            ),
+            BeamSpec(
+                sourceX: 0.32,
+                targetX: 0.28,
+                spread: 0.18,
+                color: UIColor(hex: 0x8ED5FF),
+                delay: 0.06,
+                seed: 0.71,
+                brightness: 0.42
+            ),
+            BeamSpec(
+                sourceX: 0.68,
+                targetX: 0.72,
+                spread: 0.18,
+                color: UIColor(hex: 0xD6C5FF),
+                delay: 0.04,
+                seed: 0.58,
+                brightness: 0.44
+            ),
+            BeamSpec(
+                sourceX: 0.50,
+                targetX: 0.50,
+                spread: 0.25,
+                color: UIColor(hex: 0xEAF8FF),
+                delay: 0.01,
+                seed: 0.07,
+                brightness: 0.78
+            )
+        ]
+        for (index, spec) in specs.enumerated() {
+            let beginTime = startTime + spec.delay
+            let duration = total - spec.delay - 0.16
+            addSpotlightCone(
+                sourceX: spec.sourceX,
+                targetX: spec.targetX,
+                spread: spec.spread,
+                sourceWidth: index == 4 ? 7 : 5,
+                color: spec.color,
+                peakOpacity: spec.brightness,
+                ripple: 0.022 + CGFloat(index % 3) * 0.008,
+                seed: spec.seed,
+                beginTime: beginTime,
+                duration: duration,
+                index: index
+            )
+            addSpotlightCone(
+                sourceX: spec.sourceX,
+                targetX: spec.targetX,
+                spread: spec.spread * 0.46,
+                sourceWidth: index == 4 ? 2.6 : 1.8,
+                color: index == 4
+                    ? UIColor.white
+                    : UIColor(hex: 0xD9F3FF),
+                peakOpacity: index == 4 ? 0.52 : 0.24,
+                ripple: 0.018 + CGFloat(index % 2) * 0.008,
+                seed: spec.seed + 0.21,
+                beginTime: beginTime + 0.015,
+                duration: duration,
+                index: 20 + index
+            )
+            addSpotlightLamp(
+                at: CGPoint(x: bounds.width * spec.sourceX, y: rigY),
+                color: spec.color,
+                seed: spec.seed,
+                beginTime: beginTime,
+                duration: duration,
+                index: index
+            )
+        }
 
         let trimmed = currentText.trimmingCharacters(
             in: .whitespacesAndNewlines
@@ -2090,31 +2535,34 @@ private final class StickerEffectStageView: UIView {
             message.bounds = CGRect(origin: .zero, size: image.size)
             message.position = CGPoint(
                 x: bounds.midX,
-                y: bounds.height * 0.57
+                y: bounds.height * 0.59
             )
-            message.shadowColor = UIColor.white.cgColor
-            message.shadowOpacity = 0.56
-            message.shadowRadius = 22
+            message.shadowColor = UIColor(hex: 0xA8DEFF).cgColor
+            message.shadowOpacity = 0.58
+            message.shadowRadius = 24
             message.shadowOffset = .zero
             message.opacity = 0
+            message.zPosition = 30
 
             let scale = CAKeyframeAnimation(keyPath: "transform.scale")
-            scale.values = [0.74, 1.08, 1.0, 1.02]
-            scale.keyTimes = [0, 0.26, 0.68, 1]
+            scale.values = [0.70, 1.10, 1.01, 1.035, 1.0]
+            scale.keyTimes = [0, 0.22, 0.48, 0.72, 1]
             let rise = CAKeyframeAnimation(keyPath: "position.y")
             rise.values = [
-                bounds.height * 0.64,
+                bounds.height * 0.67,
+                bounds.height * 0.59,
                 bounds.height * 0.57,
-                bounds.height * 0.55,
-                bounds.height * 0.57
+                bounds.height * 0.585,
+                bounds.height * 0.59
             ]
-            rise.keyTimes = [0, 0.24, 0.72, 1]
+            rise.keyTimes = [0, 0.22, 0.46, 0.72, 1]
             let fade = CAKeyframeAnimation(keyPath: "opacity")
-            fade.values = [0, 1, 0.92, 0]
-            fade.keyTimes = [0, 0.18, 0.76, 1]
+            fade.values = [0, 1, 0.98, 1, 0.92, 1, 0.90, 0]
+            fade.keyTimes = [0, 0.12, 0.23, 0.38, 0.52, 0.68, 0.86, 1]
             let messageGroup = CAAnimationGroup()
             messageGroup.animations = [scale, rise, fade]
-            messageGroup.duration = 2.05
+            messageGroup.beginTime = startTime + 0.12
+            messageGroup.duration = total - 0.30
             messageGroup.fillMode = .both
             messageGroup.isRemovedOnCompletion = false
             messageGroup.timingFunction = CAMediaTimingFunction(
@@ -2125,185 +2573,1020 @@ private final class StickerEffectStageView: UIView {
         }
 
         let emitter = makeEmitter()
-        emitter.emitterShape = .point
+        emitter.emitterShape = .rectangle
         emitter.emitterMode = .outline
         emitter.emitterCells = [
             particleCell(
                 content: StickerParticleArt.glow,
-                color: UIColor(hex: 0xC9EEFF),
-                birthRate: 90,
-                lifetime: 1.55,
-                velocity: 32,
-                velocityRange: 22,
+                color: UIColor(hex: 0xD9F3FF),
+                birthRate: 76,
+                lifetime: 1.60,
+                velocity: 29,
+                velocityRange: 24,
                 emissionLongitude: -.pi / 2,
-                emissionRange: .pi * 1.7,
-                scale: 0.20,
+                emissionRange: .pi * 1.82,
+                scale: 0.16,
                 scaleRange: 0.12,
+                scaleSpeed: -0.05,
+                alphaSpeed: -0.56,
+                spin: 0.7,
+                spinRange: 1.8,
+                yAcceleration: -12
+            ),
+            particleCell(
+                content: StickerParticleArt.spark,
+                color: UIColor.white,
+                birthRate: 34,
+                lifetime: 1.12,
+                velocity: 46,
+                velocityRange: 30,
+                emissionLongitude: -.pi / 2,
+                emissionRange: .pi * 1.75,
+                scale: 0.12,
+                scaleRange: 0.08,
                 scaleSpeed: -0.06,
-                alphaSpeed: -0.58,
-                spin: 0.8,
-                spinRange: 2,
-                yAcceleration: -10
+                alphaSpeed: -0.72,
+                spin: 1.2,
+                spinRange: 2.8,
+                yAcceleration: 6
             )
         ]
         addEmitter(
             emitter,
             x: 0.5,
             y: 0.58,
-            width: 0,
-            height: 0
+            width: 0.48,
+            height: 0.34
         )
-        schedule(after: 1.35, token: token) {
+        schedule(after: 1.42, token: token) {
             emitter.birthRate = 0
         }
+
         SystemHaptics.light()
+        schedule(after: 0.16, token: token) {
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred(
+                intensity: 0.68
+            )
+        }
+        schedule(after: 0.52, token: token) {
+            UISelectionFeedbackGenerator().selectionChanged()
+        }
+    }
+
+    private func addSpotlightCone(
+        sourceX: CGFloat,
+        targetX: CGFloat,
+        spread: CGFloat,
+        sourceWidth: CGFloat,
+        color: UIColor,
+        peakOpacity: CGFloat,
+        ripple: CGFloat,
+        seed: CGFloat,
+        beginTime: CFTimeInterval,
+        duration: CFTimeInterval,
+        index: Int
+    ) {
+        let cone = CAGradientLayer()
+        cone.frame = bounds
+        cone.startPoint = CGPoint(x: 0.5, y: 0)
+        cone.endPoint = CGPoint(x: 0.5, y: 1)
+        cone.colors = [
+            UIColor.white.withAlphaComponent(0.92).cgColor,
+            color.withAlphaComponent(0.72).cgColor,
+            color.withAlphaComponent(0.24).cgColor,
+            UIColor.clear.cgColor
+        ]
+        cone.locations = [0, 0.24, 0.72, 1]
+        cone.opacity = 0
+        cone.masksToBounds = false
+        cone.zPosition = 4
+
+        let mask = CAShapeLayer()
+        mask.frame = bounds
+        mask.fillColor = UIColor.black.cgColor
+        let path = spotlightConePath(
+            sourceX: sourceX,
+            sourceWidth: sourceWidth,
+            targetX: targetX,
+            spread: spread
+        )
+        mask.path = path.cgPath
+        cone.mask = mask
+
+        let sweep = CAKeyframeAnimation(keyPath: "path")
+        sweep.values = [
+            spotlightConePath(
+                sourceX: sourceX,
+                sourceWidth: sourceWidth,
+                targetX: targetX - ripple,
+                spread: spread
+            ).cgPath,
+            spotlightConePath(
+                sourceX: sourceX,
+                sourceWidth: sourceWidth,
+                targetX: targetX + ripple * 0.8,
+                spread: spread * 1.08
+            ).cgPath,
+            spotlightConePath(
+                sourceX: sourceX,
+                sourceWidth: sourceWidth,
+                targetX: targetX - ripple * 0.34,
+                spread: spread * 0.95
+            ).cgPath,
+            spotlightConePath(
+                sourceX: sourceX,
+                sourceWidth: sourceWidth,
+                targetX: targetX + ripple * 0.18,
+                spread: spread
+            ).cgPath
+        ]
+        sweep.keyTimes = [0, 0.24, 0.62, 1]
+        sweep.calculationMode = .linear
+        sweep.beginTime = beginTime
+        sweep.duration = duration
+        sweep.fillMode = .both
+        sweep.isRemovedOnCompletion = false
+        mask.add(sweep, forKey: "spotlight.cone.\(index)")
+
+        let fade = CAKeyframeAnimation(keyPath: "opacity")
+        fade.values = spotlightFlickerValues(
+            peak: peakOpacity,
+            seed: seed
+        )
+        fade.keyTimes = spotlightFlickerTimes(
+            count: fade.values?.count ?? 0
+        )
+        fade.calculationMode = .linear
+        fade.beginTime = beginTime
+        fade.duration = duration
+        fade.fillMode = .both
+        fade.isRemovedOnCompletion = false
+        cone.add(fade, forKey: "spotlight.cone.fade.\(index)")
+        addLayer(cone)
+    }
+
+    private func spotlightConePath(
+        sourceX: CGFloat,
+        sourceWidth: CGFloat,
+        targetX: CGFloat,
+        spread: CGFloat
+    ) -> UIBezierPath {
+        let rigY = max(58, bounds.height * 0.09)
+        let targetY = bounds.height * 1.05
+        let source = CGPoint(
+            x: bounds.width * sourceX,
+            y: rigY - 2
+        )
+        let path = UIBezierPath()
+        path.move(to: CGPoint(
+            x: source.x - sourceWidth / 2,
+            y: source.y
+        ))
+        path.addLine(to: CGPoint(
+            x: bounds.width * (targetX + spread),
+            y: targetY
+        ))
+        path.addQuadCurve(
+            to: CGPoint(
+                x: bounds.width * (targetX - spread),
+                y: targetY
+            ),
+            controlPoint: CGPoint(
+                x: bounds.width * targetX,
+                y: targetY + bounds.height * 0.045
+            )
+        )
+        path.addLine(to: CGPoint(
+            x: source.x + sourceWidth / 2,
+            y: source.y
+        ))
+        path.close()
+        return path
+    }
+
+    private func addSpotlightLamp(
+        at center: CGPoint,
+        color: UIColor,
+        seed: CGFloat,
+        beginTime: CFTimeInterval,
+        duration: CFTimeInterval,
+        index: Int
+    ) {
+        let halo = CAGradientLayer()
+        halo.type = .radial
+        halo.frame = CGRect(
+            x: center.x - 34,
+            y: center.y - 34,
+            width: 68,
+            height: 68
+        )
+        halo.startPoint = CGPoint(x: 0.5, y: 0.5)
+        halo.endPoint = CGPoint(x: 1, y: 1)
+        halo.colors = [
+            UIColor.white.withAlphaComponent(0.96).cgColor,
+            color.withAlphaComponent(0.58).cgColor,
+            color.withAlphaComponent(0.12).cgColor,
+            UIColor.clear.cgColor
+        ]
+        halo.locations = [0, 0.18, 0.52, 1]
+        halo.opacity = 0
+        halo.zPosition = 18
+        let fade = CAKeyframeAnimation(keyPath: "opacity")
+        fade.values = spotlightFlickerValues(
+            peak: 0.86,
+            seed: seed
+        )
+        fade.keyTimes = spotlightFlickerTimes(
+            count: fade.values?.count ?? 0
+        )
+        let scale = CAKeyframeAnimation(keyPath: "transform.scale")
+        scale.values = [0.74, 1.26, 0.94, 1.14, 0.88, 1.08, 0.72]
+        scale.keyTimes = [0, 0.12, 0.28, 0.46, 0.64, 0.82, 1]
+        let group = CAAnimationGroup()
+        group.animations = [fade, scale]
+        group.beginTime = beginTime
+        group.duration = duration
+        group.fillMode = .both
+        group.isRemovedOnCompletion = false
+        halo.add(group, forKey: "spotlight.lamp.halo.\(index)")
+        addLayer(halo)
+
+        let core = CALayer()
+        core.bounds = CGRect(x: 0, y: 0, width: 7, height: 7)
+        core.position = center
+        core.opacity = 0
+        core.zPosition = 20
+        let dot = CALayer()
+        dot.frame = core.bounds
+        dot.cornerRadius = 3.5
+        dot.backgroundColor = UIColor.white.cgColor
+        dot.shadowColor = color.cgColor
+        dot.shadowOpacity = 0.96
+        dot.shadowRadius = 7
+        dot.shadowOffset = .zero
+        core.addSublayer(dot)
+        let coreFade = CAKeyframeAnimation(keyPath: "opacity")
+        coreFade.values = spotlightFlickerValues(
+            peak: 1.0,
+            seed: seed + 0.17
+        )
+        coreFade.keyTimes = spotlightFlickerTimes(
+            count: coreFade.values?.count ?? 0
+        )
+        coreFade.beginTime = beginTime
+        coreFade.duration = duration
+        coreFade.fillMode = .both
+        coreFade.isRemovedOnCompletion = false
+        core.add(coreFade, forKey: "spotlight.lamp.core.\(index)")
+        addLayer(core)
+    }
+
+    private func spotlightFlickerValues(
+        peak: CGFloat,
+        seed: CGFloat
+    ) -> [NSNumber] {
+        let count = 19
+        var values: [NSNumber] = [0]
+        for index in 1..<(count - 1) {
+            let progress = CGFloat(index) / CGFloat(count - 1)
+            let attack = min(1, progress / 0.09)
+            let release = min(1, (1 - progress) / 0.13)
+            let envelope = min(attack, release)
+            let wave = abs(sin(CGFloat(index) * 1.73 + seed * 7.1))
+            let blackout: CGFloat = [4, 10, 14].contains(index)
+                ? 0.18
+                : 1
+            let value = peak
+                * envelope
+                * blackout
+                * (0.26 + wave * 0.74)
+            values.append(NSNumber(value: Double(value)))
+        }
+        values.append(0)
+        return values
+    }
+
+    private func spotlightFlickerTimes(count: Int) -> [NSNumber] {
+        guard count > 1 else { return [0, 1] }
+        return (0..<count).map { index in
+            NSNumber(value: Double(index) / Double(count - 1))
+        }
     }
 
     private func playLasers(token: UUID) {
-        addVeil(strength: 0.54, duration: 2.0)
+        addVeil(strength: 0.42, duration: 2.18)
         let colors: [UIColor] = [
             UIColor(hex: 0x52E7FF),
             UIColor(hex: 0xFF4FC8),
             UIColor(hex: 0x8C7BFF),
             UIColor(hex: 0x6DFFB5),
-            UIColor(hex: 0xFFFFFF),
-            UIColor(hex: 0x55A9FF)
+            UIColor(hex: 0x55A9FF),
+            UIColor(hex: 0xFF7A59)
         ]
-        for index in 0..<16 {
+        let startTime = CACurrentMediaTime()
+        for index in 0..<14 {
             let side = index.isMultiple(of: 2)
-            let beam = CAShapeLayer()
-            beam.frame = bounds
-            let path = UIBezierPath()
             let startY = bounds.height * (
-                0.42 + CGFloat(index % 5) * 0.12
+                0.40 + CGFloat(index % 5) * 0.115
             )
-            let startX = side ? -24 : bounds.width + 24
+            let startX = side ? -42 : bounds.width + 42
             let lane = CGFloat(index % 4)
             let targetFraction = side
                 ? 0.58 + lane * 0.09
                 : 0.12 + lane * 0.08
-            let targetX = bounds.width * targetFraction
+            let targetX = bounds.width * min(
+                0.94,
+                max(0.06, targetFraction + CGFloat((index % 3) - 1) * 0.025)
+            )
             let verticalSlot = CGFloat((index * 3) % 7)
             let targetY = bounds.height * (
-                0.10 + verticalSlot * 0.11
+                0.08 + verticalSlot * 0.12
             )
-            path.move(to: CGPoint(x: startX, y: startY))
-            path.addLine(to: CGPoint(x: targetX, y: targetY))
-            beam.path = path.cgPath
-            beam.fillColor = UIColor.clear.cgColor
             let color = colors[index % colors.count]
-            beam.strokeColor = color.withAlphaComponent(0.92).cgColor
-            beam.lineWidth = index.isMultiple(of: 3) ? 4.0 : 2.2
-            beam.lineCap = .round
-            beam.shadowColor = color.cgColor
-            beam.shadowOpacity = 1
-            beam.shadowRadius = 21
-            beam.shadowOffset = .zero
-            beam.opacity = 0
-            beam.strokeStart = 0
-            beam.strokeEnd = 0
+            let delay = Double(index) * 0.052
+            let duration = 1.78 - Double(index % 3) * 0.08
+            let beginTime = startTime + 0.015 + delay
 
-            let draw = CAKeyframeAnimation(keyPath: "strokeEnd")
-            draw.values = [0, 1, 1, 0.82]
-            draw.keyTimes = [0, 0.26, 0.78, 1]
-            let fade = CAKeyframeAnimation(keyPath: "opacity")
-            fade.values = [0, 1, 0.90, 0]
-            fade.keyTimes = [0, 0.16, 0.72, 1]
-            let rotation = CAKeyframeAnimation(
-                keyPath: "transform.rotation.z"
+            addLaserBeam(
+                from: CGPoint(x: startX, y: startY),
+                to: CGPoint(x: targetX, y: targetY),
+                color: color,
+                width: index.isMultiple(of: 3) ? 3.1 : 2.35,
+                beginTime: beginTime,
+                duration: duration,
+                index: index
             )
-            let direction: CGFloat = side ? 1 : -1
-            rotation.values = [
-                -0.08 * direction,
-                0.07 * direction,
-                -0.04 * direction
-            ]
-            rotation.keyTimes = [0, 0.52, 1]
-            let group = CAAnimationGroup()
-            group.animations = [draw, fade, rotation]
-            group.beginTime = CACurrentMediaTime() + Double(index) * 0.045
-            group.duration = 1.82
-            group.fillMode = .both
-            group.isRemovedOnCompletion = false
-            group.timingFunction = CAMediaTimingFunction(name: .easeOut)
-            beam.add(group, forKey: "lasers.beam.\(index)")
-            addLayer(beam)
+
+            addLaserFlare(
+                at: CGPoint(
+                    x: side ? 4 : bounds.width - 4,
+                    y: startY
+                ),
+                color: color,
+                radius: 62,
+                beginTime: beginTime,
+                duration: 0.92,
+                index: index
+            )
+            if index.isMultiple(of: 3) {
+                addLaserFlare(
+                    at: CGPoint(x: targetX, y: targetY),
+                    color: color,
+                    radius: 38,
+                    beginTime: beginTime + 0.18,
+                    duration: 0.72,
+                    index: 100 + index
+                )
+            }
         }
-
-        let flare = makeEmitter()
-        flare.emitterShape = .point
-        flare.emitterMode = .outline
-        flare.emitterCells = [
-            particleCell(
-                content: StickerParticleArt.spark,
-                color: UIColor(hex: 0xAEEBFF),
-                birthRate: 180,
-                lifetime: 0.72,
-                velocity: 98,
-                velocityRange: 72,
-                emissionLongitude: 0,
-                emissionRange: .pi * 2,
-                scale: 0.18,
-                scaleRange: 0.10,
-                scaleSpeed: -0.07,
-                alphaSpeed: -1.36,
-                spin: 2.4,
-                spinRange: 5,
-                yAcceleration: 20
-            )
-        ]
-        addEmitter(flare, x: 0.5, y: 0.48, width: 0, height: 0)
-        schedule(after: 1.05, token: token) {
-            flare.birthRate = 0
+        schedule(after: 0.10, token: token) {
+            UISelectionFeedbackGenerator().selectionChanged()
         }
         let impact = UIImpactFeedbackGenerator(style: .heavy)
         impact.prepare()
         impact.impactOccurred(intensity: 0.88)
     }
 
-    private func playConfetti(token: UUID) {
-        addVeil(strength: 0.08, duration: 1.85)
-        let colors: [UIColor] = [
-            UIColor(hex: 0xFFD84D),
-            UIColor(hex: 0xFF6B8A),
-            UIColor(hex: 0x63D7FF),
-            UIColor(hex: 0x7CFFB2),
-            UIColor(hex: 0xB68AFF),
-            UIColor(hex: 0xFFA35C)
-        ]
-        let emitter = makeEmitter()
-        emitter.emitterPosition = CGPoint(x: bounds.midX, y: -18)
-        emitter.emitterSize = CGSize(width: max(1, bounds.width * 0.94), height: 1)
-        emitter.emitterCells = colors.map { color in
-            particleCell(
-                content: StickerParticleArt.confetti,
-                color: color,
-                birthRate: 36,
-                lifetime: 1.62,
-                velocity: 204,
-                velocityRange: 74,
-                emissionLongitude: .pi / 2,
-                emissionRange: 0.64,
-                scale: 0.62,
-                scaleRange: 0.32,
-                scaleSpeed: 0.015,
-                alphaSpeed: -0.34,
-                spin: 4.1,
-                spinRange: 5.4,
-                yAcceleration: 188
-            )
+    private func addLaserBeam(
+        from start: CGPoint,
+        to end: CGPoint,
+        color: UIColor,
+        width: CGFloat,
+        beginTime: CFTimeInterval,
+        duration: CFTimeInterval,
+        index: Int
+    ) {
+        let path = UIBezierPath()
+        path.move(to: start)
+        path.addLine(to: end)
+        let direction: CGFloat = end.x >= start.x ? 1 : -1
+
+        struct BeamSpec {
+            let lineWidth: CGFloat
+            let alpha: CGFloat
+            let stroke: UIColor
+            let shadow: CGFloat
+            let shadowOpacity: Float
         }
-        addEmitter(
-            emitter,
-            x: 0.5,
-            y: -0.02,
-            width: 0.94,
-            height: 0
+        let specs = [
+            BeamSpec(
+                lineWidth: width * 6.0,
+                alpha: 0.13,
+                stroke: color,
+                shadow: 36,
+                shadowOpacity: 0.82
+            ),
+            BeamSpec(
+                lineWidth: width * 2.15,
+                alpha: 0.54,
+                stroke: color,
+                shadow: 18,
+                shadowOpacity: 0.96
+            ),
+            BeamSpec(
+                lineWidth: max(1.15, width * 0.48),
+                alpha: 0.98,
+                stroke: .white,
+                shadow: 4,
+                shadowOpacity: 1
+            )
+        ]
+
+        for (part, spec) in specs.enumerated() {
+            let beam = CAShapeLayer()
+            beam.frame = bounds
+            beam.path = path.cgPath
+            beam.fillColor = UIColor.clear.cgColor
+            beam.strokeColor = spec.stroke.withAlphaComponent(spec.alpha).cgColor
+            beam.lineWidth = spec.lineWidth
+            beam.lineCap = .round
+            beam.shadowColor = color.cgColor
+            beam.shadowOpacity = spec.shadowOpacity
+            beam.shadowRadius = spec.shadow
+            beam.shadowOffset = .zero
+            beam.opacity = 0
+            beam.strokeStart = 0
+            beam.strokeEnd = 0
+
+            let draw = CAKeyframeAnimation(keyPath: "strokeEnd")
+            draw.values = [0, 1, 1, 0.94]
+            draw.keyTimes = [0, 0.16, 0.76, 1]
+            draw.timingFunctions = [
+                CAMediaTimingFunction(name: .easeOut),
+                CAMediaTimingFunction(name: .linear),
+                CAMediaTimingFunction(name: .easeIn)
+            ]
+
+            let fade = CAKeyframeAnimation(keyPath: "opacity")
+            fade.values = [0, 1, 0.86, 0]
+            fade.keyTimes = [0, 0.08, 0.74, 1]
+
+            let scan = CAKeyframeAnimation(
+                keyPath: "transform.translation.y"
+            )
+            scan.values = [
+                0,
+                direction * -3.2,
+                direction * 3.8,
+                direction * -1.2,
+                0
+            ]
+            scan.keyTimes = [0, 0.30, 0.56, 0.80, 1]
+            scan.calculationMode = .linear
+
+            let group = CAAnimationGroup()
+            group.animations = [draw, fade, scan]
+            group.beginTime = beginTime
+            group.duration = duration
+            group.fillMode = .both
+            group.isRemovedOnCompletion = false
+            beam.add(group, forKey: "lasers.beam.\(index).\(part)")
+            addLayer(beam)
+        }
+    }
+
+    private func addLaserFlare(
+        at center: CGPoint,
+        color: UIColor,
+        radius: CGFloat,
+        beginTime: CFTimeInterval,
+        duration: CFTimeInterval,
+        index: Int
+    ) {
+        let flare = CAGradientLayer()
+        flare.type = .radial
+        flare.frame = CGRect(
+            x: center.x - radius,
+            y: center.y - radius,
+            width: radius * 2,
+            height: radius * 2
         )
-        schedule(after: 0.54, token: token) {
-            emitter.birthRate = 0
+        flare.startPoint = CGPoint(x: 0.5, y: 0.5)
+        flare.endPoint = CGPoint(x: 1, y: 1)
+        flare.colors = [
+            UIColor.white.withAlphaComponent(0.96).cgColor,
+            color.withAlphaComponent(0.82).cgColor,
+            color.withAlphaComponent(0.22).cgColor,
+            UIColor.clear.cgColor
+        ]
+        flare.locations = [0, 0.12, 0.38, 1]
+        flare.opacity = 0
+
+        let scale = CAKeyframeAnimation(keyPath: "transform.scale")
+        scale.values = [0.32, 1.24, 1.02, 0.76]
+        scale.keyTimes = [0, 0.18, 0.56, 1]
+        scale.timingFunctions = [
+            CAMediaTimingFunction(name: .easeOut),
+            CAMediaTimingFunction(name: .easeInEaseOut),
+            CAMediaTimingFunction(name: .easeIn)
+        ]
+        let fade = CAKeyframeAnimation(keyPath: "opacity")
+        fade.values = [0, 1, 0.72, 0]
+        fade.keyTimes = [0, 0.14, 0.58, 1]
+        let group = CAAnimationGroup()
+        group.animations = [scale, fade]
+        group.beginTime = beginTime
+        group.duration = duration
+        group.fillMode = .both
+        group.isRemovedOnCompletion = false
+        flare.add(group, forKey: "lasers.flare.\(index)")
+        addLayer(flare)
+    }
+
+    private func playConfetti(
+        token: UUID,
+        origin: CGPoint?,
+        bubbleFrame: CGRect?
+    ) {
+        let trimmed = currentText.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        if bubbleFrame != nil || (!trimmed.isEmpty && origin != nil) {
+            launchConfettiBubble(
+                token: token,
+                origin: origin,
+                bubbleFrame: bubbleFrame,
+                text: trimmed
+            )
+        } else {
+            launchAmbientConfetti(token: token)
+        }
+    }
+
+    private func launchConfettiBubble(
+        token: UUID,
+        origin: CGPoint?,
+        bubbleFrame: CGRect?,
+        text: String
+    ) {
+        addVeil(strength: 0.10, duration: 2.84)
+        let fallbackWidth = min(232, max(148, bounds.width * 0.48))
+        let fallbackY = max(
+            L.safeTop + 70,
+            bounds.height - max(142, L.safeBottom + 82)
+        )
+        let source = bubbleFrame ?? CGRect(
+            x: bounds.width - fallbackWidth - 24,
+            y: fallbackY,
+            width: fallbackWidth,
+            height: 54
+        )
+        let start = origin ?? CGPoint(
+            x: source.midX,
+            y: source.midY
+        )
+        let burstX = min(
+            bounds.width * 0.70,
+            max(
+                bounds.width * 0.30,
+                bounds.midX + (start.x - bounds.midX) * 0.34
+            )
+        )
+        let burstY = min(
+            bounds.height * 0.34,
+            max(
+                132,
+                max(bounds.height * 0.25, L.safeTop + 86)
+            )
+        )
+        let burst = CGPoint(x: burstX, y: burstY)
+        let flight: CFTimeInterval = 0.56
+
+        let trail = makeEmitter()
+        trail.renderMode = .additive
+        trail.emitterShape = .point
+        trail.emitterMode = .outline
+        trail.emitterPosition = start
+        trail.emitterSize = .zero
+        trail.zPosition = 12
+        trail.emitterCells = [
+            particleCell(
+                content: StickerParticleArt.spark,
+                color: UIColor(hex: 0xFFD66A),
+                birthRate: 76,
+                lifetime: 0.34,
+                velocity: 26,
+                velocityRange: 20,
+                emissionLongitude: .pi / 2,
+                emissionRange: .pi * 1.4,
+                scale: 0.18,
+                scaleRange: 0.12,
+                scaleSpeed: -0.28,
+                alphaSpeed: -2.1,
+                spin: 3.2,
+                spinRange: 5.6,
+                yAcceleration: 80
+            ),
+            particleCell(
+                content: StickerParticleArt.glow,
+                color: UIColor(hex: 0x8EDBFF),
+                birthRate: 44,
+                lifetime: 0.42,
+                velocity: 20,
+                velocityRange: 15,
+                emissionLongitude: .pi / 2,
+                emissionRange: .pi * 1.2,
+                scale: 0.24,
+                scaleRange: 0.14,
+                scaleSpeed: -0.16,
+                alphaSpeed: -1.55,
+                spin: 0.8,
+                spinRange: 1.6,
+                yAcceleration: 42
+            )
+        ]
+        addLayer(trail)
+        let trailPath = CAKeyframeAnimation(keyPath: "emitterPosition")
+        let trailControl = CGPoint(
+            x: start.x - (start.x - burstX) * 0.16,
+            y: start.y + (burstY - start.y) * 0.45
+        )
+        trailPath.values = [
+            NSValue(cgPoint: start),
+            NSValue(cgPoint: trailControl),
+            NSValue(cgPoint: burst)
+        ]
+        trailPath.keyTimes = [0, 0.48, 1]
+        trailPath.duration = flight
+        trailPath.calculationMode = .linear
+        trailPath.fillMode = .both
+        trailPath.isRemovedOnCompletion = false
+        trail.add(trailPath, forKey: "confetti.trail")
+        schedule(after: flight, token: token) {
+            trail.birthRate = 0
+        }
+
+        let messageImage = makeEffectMessageBubble(
+            text: text.isEmpty ? "🎉" : text
+        )
+        let bubble = CALayer()
+        bubble.contents = messageImage.cgImage
+        bubble.contentsGravity = .resizeAspect
+        bubble.bounds = CGRect(origin: .zero, size: source.size)
+        bubble.position = start
+        bubble.opacity = 0
+        bubble.zPosition = 24
+        bubble.shadowColor = UIColor(hex: 0x8CD3FF).cgColor
+        bubble.shadowOpacity = 0.50
+        bubble.shadowRadius = 18
+        bubble.shadowOffset = CGSize(width: 0, height: 7)
+
+        let arc1 = CGPoint(
+            x: start.x - (start.x - burstX) * 0.08 + 10,
+            y: start.y + (burstY - start.y) * 0.34
+        )
+        let arc2 = CGPoint(
+            x: burstX +(start.x - burstX) * 0.12 - 7,
+            y: burstY - (burstY - start.y) * 0.10
+        )
+        let move = CAKeyframeAnimation(keyPath: "position")
+        move.values = [
+            NSValue(cgPoint: start),
+            NSValue(cgPoint: arc1),
+            NSValue(cgPoint: arc2),
+            NSValue(cgPoint: burst),
+            NSValue(cgPoint: CGPoint(x: burst.x, y: burst.y - 3))
+        ]
+        move.keyTimes = [0, 0.27, 0.68, 0.92, 1]
+        move.timingFunctions = [
+            CAMediaTimingFunction(name: .easeOut),
+            CAMediaTimingFunction(name: .easeInEaseOut),
+            CAMediaTimingFunction(name: .easeIn),
+            CAMediaTimingFunction(name: .linear)
+        ]
+        let scale = CAKeyframeAnimation(keyPath: "transform.scale")
+        scale.values = [0.92, 0.85, 1.05, 1.08, 0.24]
+        scale.keyTimes = [0, 0.28, 0.68, 0.91, 1]
+        let rotate = CAKeyframeAnimation(keyPath: "transform.rotation")
+        rotate.values = [-0.055, 0.024, -0.016, 0.006, 0]
+        rotate.keyTimes = [0, 0.24, 0.58, 0.84, 1]
+        let fade = CAKeyframeAnimation(keyPath: "opacity")
+        fade.values = [0, 1, 1, 0.94, 0]
+        fade.keyTimes = [0, 0.08, 0.80, 0.93, 1]
+        let flightGroup = CAAnimationGroup()
+        flightGroup.animations = [move, scale, rotate, fade]
+        flightGroup.duration = flight
+        flightGroup.fillMode = .both
+        flightGroup.isRemovedOnCompletion = false
+        bubble.add(flightGroup, forKey: "confetti.bubble.flight")
+        addLayer(bubble)
+
+        SystemHaptics.soft()
+        schedule(after: flight - 0.05, token: token) { [weak self] in
+            guard let self else { return }
+            self.burstConfetti(
+                at: burst,
+                token: token,
+                density: 1
+            )
+            let medium = UIImpactFeedbackGenerator(style: .medium)
+            medium.prepare()
+            medium.impactOccurred(intensity: 0.78)
+        }
+    }
+
+    private func launchAmbientConfetti(token: UUID) {
+        addVeil(strength: 0.08, duration: 2.78)
+        let anchors = [
+            CGPoint(x: bounds.width * 0.16, y: bounds.height * 0.08),
+            CGPoint(x: bounds.width * 0.50, y: bounds.height * 0.04),
+            CGPoint(x: bounds.width * 0.84, y: bounds.height * 0.08)
+        ]
+        for (index, point) in anchors.enumerated() {
+            schedule(after: Double(index) * 0.11, token: token) {
+                [weak self] in
+                self?.burstConfetti(
+                    at: point,
+                    token: token,
+                    density: 0.44
+                )
+            }
         }
         SystemHaptics.light()
+    }
+
+    private func burstConfetti(
+        at center: CGPoint,
+        token: UUID,
+        density: CGFloat
+    ) {
+        let burstTime = CACurrentMediaTime()
+        let flashSize = min(bounds.width * 0.38, 176)
+        let flash = CAGradientLayer()
+        flash.type = .radial
+        flash.frame = CGRect(
+            x: center.x - flashSize,
+            y: center.y - flashSize,
+            width: flashSize * 2,
+            height: flashSize * 2
+        )
+        flash.startPoint = CGPoint(x: 0.5, y: 0.5)
+        flash.endPoint = CGPoint(x: 1, y: 1)
+        flash.colors = [
+            UIColor.white.withAlphaComponent(0.96).cgColor,
+            UIColor(hex: 0xFFD46A).withAlphaComponent(0.66).cgColor,
+            UIColor(hex: 0x75D7FF).withAlphaComponent(0.22).cgColor,
+            UIColor.clear.cgColor
+        ]
+        flash.locations = [0, 0.16, 0.44, 1]
+        flash.opacity = 0
+        flash.zPosition = 18
+        let flashScale = CAKeyframeAnimation(keyPath: "transform.scale")
+        flashScale.values = [0.16, 1.28, 1.04, 0.90]
+        flashScale.keyTimes = [0, 0.18, 0.58, 1]
+        let flashFade = CAKeyframeAnimation(keyPath: "opacity")
+        flashFade.values = [0, 0.92, 0.44, 0]
+        flashFade.keyTimes = [0, 0.10, 0.44, 1]
+        let flashGroup = CAAnimationGroup()
+        flashGroup.animations = [flashScale, flashFade]
+        flashGroup.beginTime = burstTime
+        flashGroup.duration = 0.42
+        flashGroup.fillMode = .both
+        flashGroup.isRemovedOnCompletion = false
+        flash.add(flashGroup, forKey: "confetti.flash")
+        addLayer(flash)
+
+        let ring = CAShapeLayer()
+        ring.bounds = CGRect(x: 0, y: 0, width: 120, height: 120)
+        ring.position = center
+        ring.path = UIBezierPath(
+            ovalIn: CGRect(x: 8, y: 8, width: 104, height: 104)
+        ).cgPath
+        ring.fillColor = UIColor.clear.cgColor
+        ring.strokeColor = UIColor(hex: 0xFFF1BD).withAlphaComponent(0.72).cgColor
+        ring.lineWidth = 2.4
+        ring.opacity = 0
+        ring.zPosition = 17
+        let ringScale = CABasicAnimation(keyPath: "transform.scale")
+        ringScale.fromValue = 0.18
+        ringScale.toValue = 1.82
+        ringScale.duration = 0.40
+        ringScale.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        ringScale.fillMode = .both
+        ringScale.isRemovedOnCompletion = false
+        ring.add(ringScale, forKey: "confetti.ring.scale")
+        let ringFade = CAKeyframeAnimation(keyPath: "opacity")
+        ringFade.values = [0, 0.82, 0.30, 0]
+        ringFade.keyTimes = [0, 0.08, 0.42, 1]
+        ringFade.duration = 0.42
+        ringFade.fillMode = .both
+        ringFade.isRemovedOnCompletion = false
+        ring.add(ringFade, forKey: "confetti.ring.fade")
+        addLayer(ring)
+
+        let colors: [UIColor] = [
+            UIColor(hex: 0xFFD84D),
+            UIColor(hex: 0xFF668E),
+            UIColor(hex: 0x58D4FF),
+            UIColor(hex: 0x69E6A1),
+            UIColor(hex: 0xB58AFF),
+            UIColor(hex: 0xFFA24F),
+            UIColor(hex: 0xFFFFFF),
+            UIColor(hex: 0xFF8BC4)
+        ]
+        let paper = makeEmitter()
+        paper.frame = bounds
+        paper.renderMode = .unordered
+        paper.emitterShape = .point
+        paper.emitterMode = .outline
+        paper.emitterPosition = center
+        paper.emitterSize = CGSize(
+            width: 10 * density,
+            height: 10 * density
+        )
+        paper.preservesDepth = true
+        paper.zPosition = 15
+        var paperCells: [CAEmitterCell] = []
+        for (colorIndex, color) in colors.enumerated() {
+            let paperCell = particleCell(
+                content: StickerParticleArt.confetti,
+                color: color,
+                birthRate: 52 * Float(density),
+                lifetime: 1.52 + Float(colorIndex % 4) * 0.12,
+                velocity: 470,
+                velocityRange: 210,
+                emissionLongitude: -.pi / 2,
+                emissionRange: .pi * 1.22,
+                scale: 0.54,
+                scaleRange: 0.30,
+                scaleSpeed: -0.17,
+                alphaSpeed: -0.24,
+                spin: 6.2 + CGFloat(colorIndex) * 0.38,
+                spinRange: 10.5,
+                yAcceleration: 472
+            )
+            paperCell.xAcceleration = colorIndex.isMultiple(of: 2)
+                ? -18
+                : 18
+            paperCell.orientation = Float(colorIndex) * 0.41
+            paperCell.orientationRange = Float.pi * 2
+            paperCells.append(paperCell)
+
+            let streamerCell = particleCell(
+                content: colorIndex.isMultiple(of: 3)
+                    ? StickerParticleArt.confettiDisc
+                    : StickerParticleArt.confettiRibbon,
+                color: color,
+                birthRate: 28 * Float(density),
+                lifetime: 1.78 + Float(colorIndex % 3) * 0.10,
+                velocity: 570,
+                velocityRange: 190,
+                emissionLongitude: -.pi / 2,
+                emissionRange: .pi * 1.06,
+                scale: colorIndex.isMultiple(of: 3) ? 0.44 : 0.64,
+                scaleRange: 0.28,
+                scaleSpeed: -0.21,
+                alphaSpeed: -0.21,
+                spin: 4.2 + CGFloat(colorIndex) * 0.32,
+                spinRange: 7.4,
+                yAcceleration: 438
+            )
+            streamerCell.xAcceleration = colorIndex.isMultiple(of: 2)
+                ? 16
+                : -16
+            streamerCell.orientation = Float(colorIndex) * 0.57
+            streamerCell.orientationRange = Float.pi * 2
+            paperCells.append(streamerCell)
+        }
+        paper.emitterCells = paperCells
+        addLayer(paper)
+        schedule(after: 0.20, token: token) {
+            paper.birthRate = 0
+        }
+
+        let shimmer = makeEmitter()
+        shimmer.frame = bounds
+        shimmer.renderMode = .additive
+        shimmer.emitterShape = .point
+        shimmer.emitterMode = .outline
+        shimmer.emitterPosition = center
+        shimmer.emitterSize = CGSize(width: 8, height: 8)
+        shimmer.zPosition = 16
+        shimmer.emitterCells = [
+            particleCell(
+                content: StickerParticleArt.spark,
+                color: UIColor(hex: 0xFFE39A),
+                birthRate: 68 * Float(density),
+                lifetime: 0.78,
+                velocity: 530,
+                velocityRange: 230,
+                emissionLongitude: -.pi / 2,
+                emissionRange: .pi * 1.46,
+                scale: 0.26,
+                scaleRange: 0.18,
+                scaleSpeed: -0.44,
+                alphaSpeed: -1.42,
+                spin: 3.0,
+                spinRange: 6.0,
+                yAcceleration: 384
+            ),
+            particleCell(
+                content: StickerParticleArt.glow,
+                color: UIColor.white,
+                birthRate: 48 * Float(density),
+                lifetime: 0.62,
+                velocity: 440,
+                velocityRange: 210,
+                emissionLongitude: -.pi / 2,
+                emissionRange: .pi * 1.36,
+                scale: 0.18,
+                scaleRange: 0.14,
+                scaleSpeed: -0.34,
+                alphaSpeed: -1.66,
+                spin: 0.8,
+                spinRange: 2.2,
+                yAcceleration: 316
+            )
+        ]
+        addLayer(shimmer)
+        schedule(after: 0.14, token: token) {
+            shimmer.birthRate = 0
+        }
+
+        schedule(after: 0.045, token: token) { [weak self] in
+            self?.launchConfettiJet(
+                from: CGPoint(
+                    x: center.x - 18 * density,
+                    y: center.y + 8
+                ),
+                longitude: -2.16,
+                colors: [colors[1], colors[2], colors[6]],
+                density: density * 0.34,
+                token: token
+            )
+            self?.launchConfettiJet(
+                from: CGPoint(
+                    x: center.x + 18 * density,
+                    y: center.y + 8
+                ),
+                longitude: -0.98,
+                colors: [colors[0], colors[4], colors[5]],
+                density: density * 0.34,
+                token: token
+            )
+        }
+    }
+
+    private func launchConfettiJet(
+        from point: CGPoint,
+        longitude: CGFloat,
+        colors: [UIColor],
+        density: CGFloat,
+        token: UUID
+    ) {
+        let emitter = makeEmitter()
+        emitter.frame = bounds
+        emitter.renderMode = .unordered
+        emitter.emitterShape = .point
+        emitter.emitterMode = .outline
+        emitter.emitterPosition = point
+        emitter.emitterSize = CGSize(width: 5, height: 5)
+        emitter.zPosition = 14
+        emitter.emitterCells = colors.enumerated().flatMap {
+            colorIndex, color -> [CAEmitterCell] in
+            let paper = particleCell(
+                content: StickerParticleArt.confetti,
+                color: color,
+                birthRate: 44 * Float(density),
+                lifetime: 1.38,
+                velocity: 620,
+                velocityRange: 170,
+                emissionLongitude: longitude,
+                emissionRange: 0.52,
+                scale: 0.50,
+                scaleRange: 0.24,
+                scaleSpeed: -0.18,
+                alphaSpeed: -0.32,
+                spin: 7.0,
+                spinRange: 9.0,
+                yAcceleration: 520
+            )
+            paper.orientationRange = Float.pi * 2
+            let ribbon = particleCell(
+                content: StickerParticleArt.confettiRibbon,
+                color: color,
+                birthRate: 20 * Float(density),
+                lifetime: 1.62,
+                velocity: 700,
+                velocityRange: 150,
+                emissionLongitude: longitude,
+                emissionRange: 0.38,
+                scale: 0.58,
+                scaleRange: 0.20,
+                scaleSpeed: -0.22,
+                alphaSpeed: -0.26,
+                spin: 5.2,
+                spinRange: 6.8,
+                yAcceleration: 468
+            )
+            ribbon.orientation = Float(colorIndex) * 0.7
+            ribbon.orientationRange = Float.pi * 2
+            return [paper, ribbon]
+        }
+        addLayer(emitter)
+        schedule(after: 0.12, token: token) {
+            emitter.birthRate = 0
+        }
     }
 
     private func playHearts(token: UUID) {
@@ -2396,50 +3679,131 @@ private final class StickerEffectStageView: UIView {
     }
 
     private func playBalloons(token: UUID) {
-        addVeil(strength: 0.08, duration: 2.65)
-        let colors: [UIColor] = [
-            UIColor(hex: 0xFF5D8F),
-            UIColor(hex: 0x5AC8FA),
-            UIColor(hex: 0x63E6A8),
-            UIColor(hex: 0xFFD45A),
-            UIColor(hex: 0xB58BFF),
-            UIColor(hex: 0xFF8C68),
-            UIColor(hex: 0xFF70A8),
-            UIColor(hex: 0x74E0FF)
+        let totalDuration = StickerFullscreenEffect.balloons.duration
+        addVeil(strength: 0.035, duration: totalDuration)
+        let images = StickerBalloonArt.images
+        let widths: [CGFloat] = [60, 78, 68, 88, 56, 74, 82, 64]
+        let sway: [CGFloat] = [22, 30, 26, 34, 20, 28, 32, 24]
+        let slots: [CGFloat] = [
+            0.10, 0.27, 0.43, 0.59, 0.75, 0.90,
+            0.18, 0.35, 0.51, 0.67, 0.83, 0.05,
+            0.22, 0.38, 0.55, 0.71, 0.87, 0.14,
+            0.46, 0.79, 0.31, 0.63
         ]
-        let emitter = makeEmitter()
-        emitter.renderMode = .additive
-        emitter.seed = 27
-        emitter.emitterCells = colors.map { color in
-            particleCell(
-                content: StickerParticleArt.balloon,
-                color: color,
-                birthRate: 8,
-                lifetime: 2.25,
-                velocity: 205,
-                velocityRange: 62,
-                emissionLongitude: -.pi / 2,
-                emissionRange: 0.72,
-                scale: 1.18,
-                scaleRange: 0.42,
-                scaleSpeed: -0.012,
-                alphaSpeed: -0.18,
-                spin: 0.24,
-                spinRange: 0.72,
-                yAcceleration: -18
+        let flightEnd = totalDuration - 0.18
+
+        for index in 0..<slots.count {
+            let width = widths[index % widths.count]
+            let height = width * 184 / 112
+            let image = images[index % images.count]
+            let layer = CALayer()
+            layer.contents = image
+            layer.contentsGravity = .resizeAspect
+            layer.contentsScale = UIScreen.main.scale
+            layer.minificationFilter = .trilinear
+            layer.magnificationFilter = .linear
+            layer.anchorPoint = CGPoint(x: 0.5, y: 0.38)
+            layer.bounds = CGRect(
+                x: 0,
+                y: 0,
+                width: width,
+                height: height
             )
+
+            let x = min(
+                max(bounds.width * slots[index], width / 2 + 8),
+                bounds.width - width / 2 - 8
+            )
+            let startY = bounds.height + height * 0.62 + 18
+                + CGFloat(index % 4) * 12
+            let endY = -height * 0.62 - 24 - CGFloat(index % 3) * 8
+            let middleY = bounds.height * (
+                0.35 + CGFloat(index % 5) * 0.055
+            )
+            layer.position = CGPoint(x: x, y: startY)
+            layer.opacity = 0
+
+            let delay = Double(index) * 0.046
+                + Double(index % 3) * 0.025
+            let duration = max(2.45, flightEnd - delay)
+            let motion = sway[index % sway.count]
+
+            let rise = CAKeyframeAnimation(keyPath: "position.y")
+            rise.values = [
+                startY,
+                startY - height * 0.20,
+                middleY,
+                endY
+            ]
+            rise.keyTimes = [0, 0.10, 0.66, 1]
+            rise.timingFunctions = [
+                CAMediaTimingFunction(name: .easeOut),
+                CAMediaTimingFunction(name: .easeInEaseOut),
+                CAMediaTimingFunction(name: .easeIn)
+            ]
+
+            let drift = CAKeyframeAnimation(
+                keyPath: "transform.translation.x"
+            )
+            drift.values = [
+                0,
+                -motion * 0.34,
+                motion,
+                -motion * 0.72,
+                motion * 0.38,
+                0
+            ]
+            drift.keyTimes = [0, 0.17, 0.38, 0.60, 0.82, 1]
+            drift.calculationMode = .linear
+
+            let tilt = CAKeyframeAnimation(
+                keyPath: "transform.rotation.z"
+            )
+            tilt.values = [
+                -0.045,
+                0.036,
+                -0.030,
+                0.024,
+                -0.016,
+                0.018
+            ]
+            tilt.keyTimes = [0, 0.18, 0.40, 0.61, 0.81, 1]
+            tilt.calculationMode = .linear
+
+            let scale = CAKeyframeAnimation(
+                keyPath: "transform.scale"
+            )
+            scale.values = [
+                0.80,
+                1.02,
+                1.045,
+                1.02
+            ]
+            scale.keyTimes = [0, 0.14, 0.62, 1]
+            scale.timingFunctions = [
+                CAMediaTimingFunction(name: .easeOut),
+                CAMediaTimingFunction(name: .easeInEaseOut),
+                CAMediaTimingFunction(name: .easeInEaseOut)
+            ]
+
+            let fade = CAKeyframeAnimation(keyPath: "opacity")
+            fade.values = [0, 1, 1, 0.94, 0]
+            fade.keyTimes = [0, 0.11, 0.76, 0.92, 1]
+
+            let group = CAAnimationGroup()
+            group.animations = [rise, drift, tilt, scale, fade]
+            group.beginTime = CACurrentMediaTime() + delay
+            group.duration = duration
+            group.fillMode = .both
+            group.isRemovedOnCompletion = false
+            layer.add(group, forKey: "balloon.flight.\(index)")
+            addLayer(layer)
         }
-        addEmitter(
-            emitter,
-            x: 0.5,
-            y: 1.03,
-            width: 0.94,
-            height: 0
-        )
-        schedule(after: 1.02, token: token) {
-            emitter.birthRate = 0
+
+        schedule(after: 0.18, token: token) {
+            UISelectionFeedbackGenerator().selectionChanged()
         }
-        SystemHaptics.selection()
+        SystemHaptics.soft()
     }
 
     private func playStars(token: UUID) {

@@ -539,11 +539,12 @@ final class AppState: ObservableObject {
         for message in incoming {
             byId[message.id] = message
         }
-        prefetched[chatId] = byId.values.sorted {
-            let left = ($0.seq ?? 0, $0.createdAt ?? "")
-            let right = ($1.seq ?? 0, $1.createdAt ?? "")
+        let ordered = byId.values.sorted {
+            let left = ($0.createdAt ?? "", $0.seq ?? 0, $0.id)
+            let right = ($1.createdAt ?? "", $1.seq ?? 0, $1.id)
             return left < right
         }
+        prefetched[chatId] = Array(ordered.suffix(240))
     }
 
     func returnToChatsList() {

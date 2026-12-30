@@ -27,6 +27,7 @@ struct NativeNavMenuButton: UIViewRepresentable {
     let tint: UIColor
     let items: [NativeNavMenuAction]
     var showsGlassBackground = true
+    var pressHighlight: UIColor? = nil
 
     func makeCoordinator() -> Coordinator {
         Coordinator()
@@ -45,10 +46,14 @@ struct NativeNavMenuButton: UIViewRepresentable {
     }
 
     func updateUIView(_ button: NativeNavMenuControl, context: Context) {
+        button.normalTint = tint
+        button.setPressHighlight(pressHighlight)
         var configuration = UIButton.Configuration.plain()
         configuration.contentInsets = .zero
         configuration.image = NativeNavMenuGlyph.image(for: symbol)
-        configuration.baseForegroundColor = tint
+        configuration.baseForegroundColor = button.isHighlighted
+            ? (pressHighlight ?? tint)
+            : tint
         configuration.preferredSymbolConfigurationForImage =
             UIImage.SymbolConfiguration(pointSize: 20, weight: .medium)
         button.configuration = configuration
@@ -152,12 +157,38 @@ private enum NativeNavMenuGlyph {
 
 final class NativeNavMenuControl: UIButton {
     private let glassView = UIVisualEffectView(effect: nil)
+    private let pressHighlightView = UIView()
     private var wantsGlass = false
+    private var pressHighlightColor: UIColor?
+    var normalTint: UIColor = .label
     var menuItems: [NativeNavMenuAction] = []
     var onOpen: (() -> Void)?
 
     override var isHighlighted: Bool {
         didSet {
+            if pressHighlightColor != nil {
+                let highlighted = isHighlighted
+                updateTint(highlighted)
+                pressHighlightView.isHidden = false
+                UIView.animate(
+                    withDuration: highlighted ? 0.12 : 0.30,
+                    delay: 0,
+                    usingSpringWithDamping: highlighted ? 0.82 : 0.68,
+                    initialSpringVelocity: 0.38,
+                    options: [
+                        .allowUserInteraction,
+                        .beginFromCurrentState
+                    ]
+                ) {
+                    self.alpha = 1
+                    self.transform = highlighted
+                        ? CGAffineTransform(scaleX: 0.93, y: 0.93)
+                        : .identity
+                    self.pressHighlightView.alpha = highlighted ? 1 : 0
+                    self.layer.shadowOpacity = highlighted ? 0.38 : 0
+                }
+                return
+            }
             UIView.animate(
                 withDuration: 0.12,
                 delay: 0,
@@ -179,6 +210,13 @@ final class NativeNavMenuControl: UIButton {
         glassView.clipsToBounds = true
         glassView.layer.cornerCurve = .continuous
         insertSubview(glassView, at: 0)
+        pressHighlightView.isUserInteractionEnabled = false
+        pressHighlightView.isHidden = true
+        pressHighlightView.alpha = 0
+        pressHighlightView.layer.cornerCurve = .continuous
+        addSubview(pressHighlightView)
+        layer.shadowRadius = 8
+        layer.shadowOffset = .zero
         addTarget(self, action: #selector(openMenu), for: .touchUpInside)
         updateGlassEffect()
     }
@@ -190,6 +228,7 @@ final class NativeNavMenuControl: UIButton {
     @objc private func openMenu() {
         guard isEnabled, !menuItems.isEmpty else { return }
         SystemHaptics.light()
+        pulsePressHighlight()
         onOpen?()
     }
 
@@ -200,11 +239,28 @@ final class NativeNavMenuControl: UIButton {
         setNeedsLayout()
     }
 
+    func setPressHighlight(_ color: UIColor?) {
+        pressHighlightColor = color
+        pressHighlightView.isHidden = color == nil
+        pressHighlightView.backgroundColor = color?.withAlphaComponent(0.20)
+        layer.shadowColor = color?.cgColor
+        if color == nil {
+            pressHighlightView.alpha = 0
+            layer.shadowOpacity = 0
+        }
+        updateTint(isHighlighted)
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         glassView.frame = bounds.insetBy(dx: 4, dy: 4)
         glassView.layer.cornerRadius = min(glassView.bounds.width,
                                            glassView.bounds.height) / 2
+        pressHighlightView.frame = bounds.insetBy(dx: 1, dy: 1)
+        pressHighlightView.layer.cornerRadius = min(
+            pressHighlightView.bounds.width,
+            pressHighlightView.bounds.height
+        ) / 2
         sendSubviewToBack(glassView)
     }
 
@@ -227,6 +283,38 @@ final class NativeNavMenuControl: UIButton {
             interactive: true,
             dark: traitCollection.userInterfaceStyle == .dark
         )
+    }
+
+    private func updateTint(_ highlighted: Bool) {
+        guard var configuration else { return }
+        configuration.baseForegroundColor = highlighted
+            ? (pressHighlightColor ?? normalTint)
+            : normalTint
+        self.configuration = configuration
+    }
+
+    private func pulsePressHighlight() {
+        guard pressHighlightColor != nil,
+              !UIAccessibility.isReduceMotionEnabled else {
+            return
+        }
+        updateTint(false)
+        pressHighlightView.isHidden = false
+        pressHighlightView.alpha = 1
+        layer.shadowOpacity = 0.38
+        UIView.animate(
+            withDuration: 0.30,
+            delay: 0.015,
+            options: [
+                .allowUserInteraction,
+                .curveEaseOut,
+                .beginFromCurrentState
+            ]
+        ) {
+            self.transform = .identity
+            self.pressHighlightView.alpha = 0
+            self.layer.shadowOpacity = 0
+        }
     }
 }
 

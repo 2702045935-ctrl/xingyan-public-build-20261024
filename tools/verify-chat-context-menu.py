@@ -40,14 +40,19 @@ require(
     and "NativeChatMenuPreviewController(" in LIST
     and "final class NativeChatMenuPreviewController: UIViewController" in PREVIEW
     and "preferredContentSize = cardSize" in PREVIEW
-    and "root.layer.cornerRadius = 22" in PREVIEW
-    and "snapshot.center = CGPoint(" in PREVIEW
+    and "UIBlurEffect(style: .systemThickMaterial)" in PREVIEW
+    and "frost.layer.cornerRadius = 27" in PREVIEW
+    and "NativeChatAvatarView()" in PREVIEW
+    and "private let bubbleTail = UIView()" in PREVIEW
+    and "unreadDot.backgroundColor = ChatNotificationVisual.ui" in PREVIEW
+    and "previewLabel.numberOfLines = 2" in PREVIEW
     and "private func chatContextMenu(" in LIST
     and "return UIMenu(" in LIST
     and "options: .displayInline" in LIST
     and "attributes: .destructive" in LIST,
-    "long press must use the native UIKit context-menu lift with a rounded "
-    "row preview and grouped UIMenu hierarchy used by Apple apps",
+    "long press must use the native UIKit context-menu lift with a rounded, "
+    "frosted Messages-style mini conversation window and grouped UIMenu "
+    "hierarchy used by Apple apps",
 )
 require(
     'configuration.isPinned ? "取消置顶" : "置顶"' in LIST

@@ -103,9 +103,10 @@ require(
     "NativeFrostedHeaderMaterial(chrome: false)" in SIDEBAR
     and "if scheme == .dark {\n                    Color.black" not in SIDEBAR
     and "sidebarWallpaperGhost" in SIDEBAR
-    and ".saturation(scheme == .dark ? 0.48 : 0.62)" in SIDEBAR
+    and ".saturation(scheme == .dark ? 0.34 : 0.54)" in SIDEBAR
     and "Color.dyn(0xF7F5F2, 0x151517)" in SIDEBAR
-    and "Color.dyn(0xFFFEFC, 0x1C1C1F)" in SIDEBAR,
+    and "Color.dyn(0xFFFFFC, 0x1E1F22)" in SIDEBAR
+    and "private var cardStroke: Color" in SIDEBAR,
     "semantic colour unification must use one native translucent material "
     "base while preserving lunar/soft-white surfaces, elevated cards and "
     "the wallpaper as only a restrained depth layer",

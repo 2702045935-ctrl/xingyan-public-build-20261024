@@ -236,6 +236,7 @@ struct NativeChatRowConfiguration {
     var onDelete: () -> Void
     var onPin: (Bool) -> Void
     var isPinned: Bool
+    var lastMessageIsMine: Bool = false
 }
 
 private final class NativeChatAvatarPrefetchLoader {
@@ -604,8 +605,10 @@ final class NativeChatRowCell: UITableViewCell {
         let reduceMotion = UIAccessibility.isReduceMotionEnabled
         if hasUnreadDot {
             unreadDot.isHidden = false
-            unreadDot.backgroundColor = UIColor(hex: 0x0A84FF)
+            unreadDot.backgroundColor = ChatNotificationVisual.ui
             unreadDot.layer.cornerRadius = 4.5
+            unreadDot.layer.borderWidth = ChatBadgeMetrics.ring
+            unreadDot.layer.borderColor = configuration.rowBackground.cgColor
             if !reduceMotion && becameVisible {
                 unreadDot.transform = CGAffineTransform(scaleX: 0.58, y: 0.58)
                 unreadDot.alpha = 0
@@ -996,8 +999,9 @@ final class NativeChatRowCell: UITableViewCell {
         unreadGradient.masksToBounds = true
         unreadDot.isHidden = true
         unreadDot.isUserInteractionEnabled = false
-        unreadDot.backgroundColor = UIColor(hex: 0x0A84FF)
+        unreadDot.backgroundColor = ChatNotificationVisual.ui
         unreadDot.layer.cornerRadius = 4.5
+        unreadDot.layer.borderWidth = ChatBadgeMetrics.ring
         unreadDot.layer.masksToBounds = true
         let previewTrailing = previewLabel.trailingAnchor.constraint(
             equalTo: foreground.trailingAnchor,
@@ -1180,6 +1184,24 @@ final class NativeChatRowCell: UITableViewCell {
         return true
     }
 
+    /// Native lift preview for table drag-reordering. Keep the whole row,
+    /// including avatar, text and badge, inside one continuous Messages-style
+    /// rounded card while UIKit supplies the lift shadow and motion.
+    func dragPreviewParameters() -> UIDragPreviewParameters {
+        let parameters = UIDragPreviewParameters()
+        parameters.backgroundColor = .clear
+        let visible = bounds.insetBy(dx: 5, dy: 1)
+        guard visible.width > 1, visible.height > 1 else {
+            return parameters
+        }
+        parameters.visiblePath = UIBezierPath(
+            roundedRect: visible,
+            cornerRadius: 18
+        )
+        parameters.shadowPath = parameters.visiblePath
+        return parameters
+    }
+
     private func localized(_ zh: String, _ en: String, _ ru: String) -> String {
         if Lang.isRussian { return ru }
         if Lang.isEnglish { return en }
@@ -1340,6 +1362,7 @@ private final class NativeGroupSphereOverlayView: UIView {
 
 final class NativeChatAvatarView: UIView {
     private let tileContainer = UIView()
+    private let placeholderSurface = CAGradientLayer()
     private let sphereOverlay = NativeGroupSphereOverlayView()
     private let tileViews = (0..<GroupMosaicGeometry.previewMemberLimit).map {
         _ in UIImageView()
@@ -1377,9 +1400,16 @@ final class NativeChatAvatarView: UIView {
         tileContainer.clipsToBounds = true
         tileContainer.layer.cornerRadius = 25
         tileContainer.layer.cornerCurve = .continuous
-        tileContainer.backgroundColor = UIColor.secondarySystemFill
+        tileContainer.backgroundColor = .clear
         tileContainer.layer.borderWidth = 0
         tileContainer.layer.allowsEdgeAntialiasing = true
+        placeholderSurface.type = .axial
+        placeholderSurface.startPoint = CGPoint(x: 0.5, y: 0)
+        placeholderSurface.endPoint = CGPoint(x: 0.5, y: 1)
+        placeholderSurface.locations = [0, 0.56, 1]
+        placeholderSurface.cornerCurve = .continuous
+        placeholderSurface.masksToBounds = true
+        tileContainer.layer.insertSublayer(placeholderSurface, at: 0)
         layer.allowsEdgeAntialiasing = true
         layer.shadowColor = UIColor.black.cgColor
         layer.shadowOpacity = 0
@@ -1397,7 +1427,8 @@ final class NativeChatAvatarView: UIView {
         tileViews.forEach {
             $0.contentMode = .scaleAspectFill
             $0.clipsToBounds = true
-            $0.backgroundColor = UIColor.tertiarySystemFill
+            $0.backgroundColor = .clear
+            $0.isHidden = true
             $0.layer.cornerCurve = .continuous
             $0.layer.allowsEdgeAntialiasing = true
             $0.layer.minificationFilter = .trilinear
@@ -1455,6 +1486,8 @@ final class NativeChatAvatarView: UIView {
         super.layoutSubviews()
         tileContainer.frame = bounds
         tileContainer.layer.cornerRadius = min(bounds.width, bounds.height) / 2
+        placeholderSurface.frame = tileContainer.bounds
+        placeholderSurface.cornerRadius = tileContainer.layer.cornerRadius
         let avatarSide = min(bounds.width, bounds.height)
         sphereOverlay.frame = bounds
         sphereOverlay.isHidden = true
@@ -1462,27 +1495,45 @@ final class NativeChatAvatarView: UIView {
                                             dy: bounds.height * 0.27)
         monogramLabel.frame = bounds
         let gap = GroupMosaicGeometry.tileGap(for: avatarSide)
-        let count = GroupMosaicGeometry.previewCount(memberCount)
+        let count = isGroupAvatar
+            ? GroupMosaicGeometry.previewCount(memberCount)
+            : 1
         let frames = GroupMosaicGeometry.frames(
             in: bounds,
             count: count,
             gap: gap
         )
+        let showsMosaic = hasPlannedPhoto
+        placeholderSurface.isHidden = showsMosaic
+        let circularTiles = count == 1
+            || GroupMosaicGeometry.usesDiagonalOverlap(count)
         for (index, imageView) in tileViews.enumerated() {
             guard index < frames.count else {
                 imageView.frame = .zero
+                imageView.isHidden = true
                 continue
             }
             let frame = frames[index]
             imageView.frame = frame
+            imageView.isHidden = !showsMosaic
             imageView.layer.cornerRadius = tileCornerRadius(
                 for: frame,
                 count: count,
                 avatarSide: avatarSide
             )
-            imageView.layer.borderWidth = 0
+            imageView.layer.cornerCurve = circularTiles
+                ? .circular
+                : .continuous
         }
-        layoutOverflow(count: count, frames: frames, avatarSide: avatarSide)
+        if showsMosaic {
+            layoutOverflow(
+                count: count,
+                frames: frames,
+                avatarSide: avatarSide
+            )
+        } else {
+            overflowLabel.isHidden = true
+        }
         moodLabel.frame = CGRect(x: bounds.width - 16, y: bounds.height - 16, width: 17, height: 17)
         onlineDot.frame = CGRect(x: bounds.width - 11, y: bounds.height - 11, width: 11, height: 11)
         onlineDot.layer.cornerRadius = 5.5
@@ -1502,6 +1553,16 @@ final class NativeChatAvatarView: UIView {
         )
         updateFallback()
         applyAvatarTheme()
+    }
+
+    private var plannedTileCount: Int {
+        isGroupAvatar
+            ? GroupMosaicGeometry.previewCount(memberCount)
+            : 1
+    }
+
+    private var hasPlannedPhoto: Bool {
+        tilePaths.prefix(plannedTileCount).contains { !$0.isEmpty }
     }
 
     func invalidate() {
@@ -1524,7 +1585,11 @@ final class NativeChatAvatarView: UIView {
                    mood: String,
                    name: String = "") {
         fallbackIcon.image = UIImage(
-            systemName: group ? "person.3.fill" : "person.fill"
+            systemName: group ? "person.3.fill" : "person.fill",
+            withConfiguration: UIImage.SymbolConfiguration(
+                pointSize: 22,
+                weight: .medium
+            )
         )
         isGroupAvatar = group
         monogramLabel.text = group ? "" : monogramText(name)
@@ -1607,13 +1672,26 @@ final class NativeChatAvatarView: UIView {
         layer.shadowRadius = 0
         layer.shadowOffset = .zero
         layer.shadowPath = nil
-        let placeholder = UIColor.systemGray
-        let placeholderInk = UIColor.white
-        tileContainer.backgroundColor = placeholder
+        let placeholder = placeholderColor(dark)
+        let placeholderInk = dark
+            ? UIColor(hex: 0xD6DEE6)
+            : UIColor.white
+        tileContainer.backgroundColor = .clear
+        placeholderSurface.colors = dark
+            ? [
+                UIColor(hex: 0x3C4149).cgColor,
+                UIColor(hex: 0x33373E).cgColor,
+                UIColor(hex: 0x2A2D33).cgColor
+            ]
+            : [
+                UIColor(hex: 0x98A2AE).cgColor,
+                UIColor(hex: 0x8F99A5).cgColor,
+                UIColor(hex: 0x838D99).cgColor
+            ]
         fallbackIcon.tintColor = placeholderInk
         monogramLabel.textColor = placeholderInk
         let avatarSide = min(bounds.width, bounds.height)
-        let monogramSize = max(9, min(22, avatarSide * 0.40))
+        let monogramSize = max(9, min(23, avatarSide * 0.42))
         let baseFont = UIFont.systemFont(
             ofSize: monogramSize,
             weight: .semibold
@@ -1627,15 +1705,17 @@ final class NativeChatAvatarView: UIView {
             monogramLabel.font = baseFont
         }
         onlineDot.layer.borderColor = (dark ? UIColor.black : UIColor.white).cgColor
-        overflowLabel.backgroundColor = dark
-            ? UIColor.systemGray2
-            : UIColor.systemGray
-        tileViews.forEach {
-            $0.backgroundColor = placeholder
-            $0.layer.borderWidth = 0
-            $0.layer.borderColor = UIColor.clear.cgColor
+        overflowLabel.backgroundColor = placeholder
+        for imageView in tileViews {
+            imageView.backgroundColor = imageView.image == nil
+                ? placeholder
+                : .clear
+            applyPhotoFinish(
+                to: imageView,
+                dark: dark
+            )
         }
-        overflowLabel.textColor = .white
+        overflowLabel.textColor = placeholderInk
         overflowLabel.font = .systemFont(
             ofSize: GroupMosaicGeometry.overflowFontSize(
                 for: min(bounds.width, bounds.height)
@@ -1644,13 +1724,57 @@ final class NativeChatAvatarView: UIView {
         )
     }
 
+    private func placeholderColor(_ dark: Bool) -> UIColor {
+        dark
+            ? UIColor(hex: 0x33373E)
+            : UIColor(hex: 0x8F99A5)
+    }
+
+    private func applyPhotoFinish(
+        to imageView: UIImageView,
+        dark: Bool
+    ) {
+        guard imageView.image != nil else {
+            imageView.layer.borderWidth = 0
+            imageView.layer.borderColor = UIColor.clear.cgColor
+            return
+        }
+        let count = plannedTileCount
+        if isGroupAvatar,
+           count > 1,
+           GroupMosaicGeometry.usesDiagonalOverlap(count) {
+            imageView.layer.borderWidth = 0.8
+            imageView.layer.borderColor = (
+                dark
+                    ? UIColor.white.withAlphaComponent(0.20)
+                    : UIColor.black.withAlphaComponent(0.12)
+            ).cgColor
+        } else if isGroupAvatar, count > 1 {
+            imageView.layer.borderWidth = 0.32
+            imageView.layer.borderColor = (
+                dark
+                    ? UIColor.white.withAlphaComponent(0.10)
+                    : UIColor.black.withAlphaComponent(0.06)
+            ).cgColor
+        } else {
+            imageView.layer.borderWidth = 0.4
+            imageView.layer.borderColor = (
+                dark
+                    ? UIColor.white.withAlphaComponent(0.11)
+                    : UIColor.black.withAlphaComponent(0.075)
+            ).cgColor
+        }
+    }
+
     private func updateFallback() {
         let hasImage = tileViews.contains {
             !$0.isHidden && $0.image != nil
         }
         let hasMonogram = !isGroupAvatar
             && !(monogramLabel.text ?? "").isEmpty
-        fallbackIcon.isHidden = hasImage || hasMonogram
+        fallbackIcon.isHidden = hasImage
+            || hasMonogram
+            || (isGroupAvatar && hasPlannedPhoto)
         monogramLabel.isHidden = hasImage || !hasMonogram
     }
 
@@ -1734,10 +1858,20 @@ final class NativeChatAvatarView: UIView {
             if pathChanged || path.isEmpty {
                 tilePaths[index] = cacheKey
                 requestedPaths[index] = ""
-                if clearChangedImages {
+                if path.isEmpty {
                     imageView.image = nil
-                    imageView.backgroundColor = UIColor.tertiarySystemFill
+                    imageView.backgroundColor = placeholderColor(
+                        traitCollection.userInterfaceStyle == .dark
+                    )
+                } else if clearChangedImages {
+                    imageView.image = nil
+                    imageView.backgroundColor = placeholderColor(
+                        traitCollection.userInterfaceStyle == .dark
+                    )
                 }
+            }
+            if !hasPlannedPhoto {
+                imageView.isHidden = true
             }
             guard visible, !path.isEmpty else { continue }
             if tilePaths[index] == cacheKey,
@@ -1753,6 +1887,7 @@ final class NativeChatAvatarView: UIView {
                 if let image {
                     ImageStore.shared.putAvatar(cacheKey + "#150", image)
                     ImageStore.shared.putAvatar(cacheKey, image)
+                    imageView.backgroundColor = .clear
                     if imageView.image == nil {
                         imageView.image = image
                     } else {
@@ -1764,6 +1899,10 @@ final class NativeChatAvatarView: UIView {
                             imageView.image = image
                         }
                     }
+                    self.applyPhotoFinish(
+                        to: imageView,
+                        dark: self.traitCollection.userInterfaceStyle == .dark
+                    )
                     self.updateFallback()
                 }
             }

@@ -81,7 +81,7 @@ require(
     and "private func playSpotlight(token: UUID)" in EFFECT
     and "private func playLasers(token: UUID)" in EFFECT
     and "if bounds.width < 2 || bounds.height < 2" in EFFECT
-    and "case .balloons: return 2.80" in EFFECT
+    and "case .balloons: return 4.60" in EFFECT
     and "width: 0.94," in EFFECT
     and ".frame(maxWidth: .infinity, maxHeight: .infinity)" in EFFECT,
     "screen effects must render the actual message text and native "
@@ -98,6 +98,27 @@ require(
     and "origin: bubbleAnchor(for: itemID)" in CHAT,
     "full-screen text must launch from the real message and avoid the old "
     "decorative star-dot animation",
+)
+require(
+    "private struct SendEffectThumbnailArtwork: View" in SEND
+    and "SendEffectThumbnailArtwork(" in SEND
+    and "private func drawSpotlight(" in SEND
+    and "private func drawConfetti(" in SEND
+    and "private struct DanmakuMarqueeField: UIViewRepresentable" in SEND
+    and "private final class DanmakuMarqueeView: UIView" in SEND
+    and 'forKey: "danmaku.marquee"' in SEND
+    and "move.repeatCount = .infinity" in SEND
+    and "private func presentConfettiSendEffect(" in CHAT
+    and "bubbleFrame: frame" in CHAT
+    and "private func launchConfettiBubble(" in EFFECT
+    and "private func burstConfetti(" in EFFECT
+    and "StickerParticleArt.confettiRibbon" in EFFECT
+    and "private func addSpotlightCone(" in EFFECT
+    and "private func addSpotlightLamp(" in EFFECT
+    and "private func spotlightFlickerValues(" in EFFECT,
+    "the effect picker, full-screen text, confetti and stage spotlight "
+    "must use rich miniature scenes, true danmaku marquee rows, a real "
+    "bubble flight-to-burst sequence and layered native stage flicker",
 )
 require(
     "final class HandwritingCanvasView: UIView" in HANDWRITING

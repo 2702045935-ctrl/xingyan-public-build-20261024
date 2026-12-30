@@ -76,7 +76,7 @@ require(
 require(
     "private enum NativeTabBarVisual" in TAB
     and "static var normalInk: Color { Color.dyn(0x74787F, 0x8E8E93) }" in TAB
-    and "static var selectedInk: Color { Color.dyn(0x000000, 0xFFFFFF) }" in TAB
+    and "static var selectedInk: Color { Color.dyn(0x000000, 0x0A84FF) }" in TAB
     and "bar.tintColor = UIColor(NativeTabBarVisual.selectedInk)" in TAB
     and "let selectedIcon = UIColor(NativeTabBarVisual.selectedInk)" in TAB
     and "itemAppearance.normal.iconColor" not in TAB
@@ -124,15 +124,15 @@ require(
     in CONTACTS
     and "NativeScrollEdgeElementBridge(" in CONTACTS
     and "AppCanvas.color(appearance: app.appearance, scheme: scheme)" in CHATS
-    and "chatsIsDark ? Color(hex: 0x151517) : chatsTopFill" in CHATS
+    and "chatsIsDark ? Color(hex: 0x101012) : C.chatsRowBg" in CHATS
     and "NativeTopGlassMask" not in CHATS
     and "NativeScrollEdgeElementBridge(" not in CHATS
     and "showsNativeTopEdgeEffect" not in CHATS
     and "NativeTopBlurMask(" in CHATS
-    and "private var chatsSearchFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x151517)\n"
+    and "private var chatsSearchFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x101012)\n"
         "            : Color(uiColor: .secondarySystemBackground)"
     in CHATS,
-    "root tab pages must share the same app canvas without changing the native tab bar",
+    "root tab pages keep the native tab bar while the conversation canvas uses its deeper dark surface",
 )
 def relative_luminance(rgb: int) -> float:
     channels = [((rgb >> shift) & 0xFF) / 255 for shift in (16, 8, 0)]

@@ -2850,60 +2850,268 @@ struct GroupCreateView: View {
 
     private var groupDetails: some View {
         ScrollView {
-            VStack(spacing: 24) {
-                GroupCreationAvatar(users: selectedContacts, size: 112)
-                    .padding(.top, 30)
+            VStack(spacing: 18) {
+                ZStack {
+                    Circle()
+                        .fill(
+                            RadialGradient(
+                                colors: [
+                                    GroupInviteVisual.accent.opacity(0.18),
+                                    GroupInviteVisual.accent.opacity(0.05),
+                                    Color.clear
+                                ],
+                                center: .center,
+                                startRadius: 18,
+                                endRadius: 82
+                            )
+                        )
+                        .frame(width: 164, height: 164)
 
-                VStack(alignment: .leading, spacing: 9) {
+                    Circle()
+                        .fill(C.cardBg)
+                        .frame(width: 126, height: 126)
+                        .overlay {
+                            Circle()
+                                .strokeBorder(
+                                    Color.primary.opacity(0.06),
+                                    lineWidth: 0.8
+                                )
+                        }
+                        .shadow(
+                            color: Color.black.opacity(0.10),
+                            radius: 16,
+                            y: 8
+                        )
+
+                    GroupCreationAvatar(
+                        users: selectedContacts,
+                        size: 104
+                    )
+                    .overlay {
+                        Circle()
+                            .strokeBorder(
+                                Color.white.opacity(0.34),
+                                lineWidth: 0.8
+                            )
+                    }
+                    .shadow(
+                        color: GroupInviteVisual.accent.opacity(0.18),
+                        radius: 12,
+                        y: 5
+                    )
+                }
+                .padding(.top, 18)
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(Tr("群名称"))
+                        .font(pf(12.5, .semibold))
+                        .foregroundColor(C.subLabel)
+                        .padding(.horizontal, 4)
+
                     HStack(spacing: 10) {
-                        Text(Tr("群名称"))
-                            .font(pf(16))
-                            .foregroundColor(C.label)
+                        ZStack {
+                            RoundedRectangle(
+                                cornerRadius: 10,
+                                style: .continuous
+                            )
+                            .fill(GroupInviteVisual.accent.opacity(0.10))
+                            Image(systemName: "person.2.wave.2.fill")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundColor(GroupInviteVisual.accent)
+                        }
+                        .frame(width: 32, height: 32)
+
                         TextField(Tr("输入群名称"), text: $name)
-                            .font(pf(16))
+                            .font(pf(17, .semibold))
                             .foregroundColor(C.label)
                             .focused($nameFocused)
                             .submitLabel(.done)
                             .onSubmit { nameFocused = false }
+
+                        if !name.isEmpty {
+                            Button {
+                                name = ""
+                            } label: {
+                                Image(systemName: "xmark.circle.fill")
+                                    .font(.system(size: 16))
+                                    .foregroundColor(C.subLabel.opacity(0.72))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Tr("清除"))
+                        }
                     }
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, 13)
                     .frame(height: 54)
                     .background(
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .fill(C.cardBg)
+                        RoundedRectangle(
+                            cornerRadius: 15,
+                            style: .continuous
+                        )
+                        .fill(C.cardBg)
+                    )
+                    .overlay {
+                        RoundedRectangle(
+                            cornerRadius: 15,
+                            style: .continuous
+                        )
+                        .strokeBorder(
+                            Color.primary.opacity(0.055),
+                            lineWidth: 0.8
+                        )
+                    }
+                    .shadow(
+                        color: Color.black.opacity(0.06),
+                        radius: 8,
+                        y: 3
                     )
 
                     Text(Tr("群名称创建后仍可修改"))
-                        .font(pf(12.5))
+                        .font(pf(12))
                         .foregroundColor(C.subLabel)
                         .padding(.horizontal, 4)
                 }
                 .padding(.horizontal, 18)
 
-                Button {
-                    withAnimation(.easeOut(duration: 0.2)) { step = .participants }
-                } label: {
-                    HStack(spacing: 13) {
+                VStack(alignment: .leading, spacing: 13) {
+                    HStack(spacing: 8) {
                         Text(Tr("群成员"))
-                            .font(pf(16))
+                            .font(pf(16, .semibold))
                             .foregroundColor(C.label)
-                        AvatarStack(users: selectedContacts)
-                        Spacer(minLength: 0)
+
                         Text("\(selectedContacts.count)")
-                            .font(pf(14))
-                            .foregroundColor(C.subLabel)
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundColor(C.subLabel)
+                            .font(pf(11.5, .semibold))
+                            .monospacedDigit()
+                            .foregroundColor(GroupInviteVisual.accent)
+                            .padding(.horizontal, 8)
+                            .frame(height: 22)
+                            .background(
+                                GroupInviteVisual.accent.opacity(0.10),
+                                in: Capsule()
+                            )
+
+                        Spacer(minLength: 0)
+
+                        Button {
+                            withAnimation(.easeOut(duration: 0.2)) {
+                                step = .participants
+                            }
+                        } label: {
+                            Label(
+                                Tr("添加"),
+                                systemImage: "plus"
+                            )
+                            .font(pf(12.5, .semibold))
+                            .foregroundColor(GroupInviteVisual.accent)
+                            .padding(.horizontal, 10)
+                            .frame(height: 28)
+                            .background(
+                                GroupInviteVisual.accent.opacity(0.10),
+                                in: Capsule()
+                            )
+                        }
+                        .buttonStyle(MenuPressStyle())
                     }
-                    .padding(.horizontal, 16)
-                    .frame(height: 64)
-                    .background(
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .fill(C.cardBg)
+
+                    LazyVGrid(
+                        columns: Array(
+                            repeating: GridItem(
+                                .flexible(),
+                                spacing: 8
+                            ),
+                            count: 4
+                        ),
+                        spacing: 12
+                    ) {
+                        ForEach(
+                            Array(selectedContacts.prefix(7))
+                        ) { user in
+                            VStack(spacing: 5) {
+                                Avatar(
+                                    path: user.avatarPath,
+                                    size: 42,
+                                    circle: true
+                                )
+                                .overlay {
+                                    Circle().strokeBorder(
+                                        Color.white.opacity(0.28),
+                                        lineWidth: 0.7
+                                    )
+                                }
+
+                                Text(user.name)
+                                    .font(pf(10.5, .regular))
+                                    .foregroundColor(C.subLabel)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.72)
+                            }
+                        }
+
+                        Button {
+                            withAnimation(.easeOut(duration: 0.2)) {
+                                step = .participants
+                            }
+                        } label: {
+                            VStack(spacing: 5) {
+                                ZStack {
+                                    Circle()
+                                        .fill(
+                                            GroupInviteVisual.accent.opacity(0.09)
+                                        )
+                                    Circle()
+                                        .strokeBorder(
+                                            GroupInviteVisual.accent.opacity(0.28),
+                                            style: StrokeStyle(
+                                                lineWidth: 1,
+                                                dash: [3.2, 2.8]
+                                            )
+                                        )
+                                    Image(systemName: "plus")
+                                        .font(.system(
+                                            size: 15,
+                                            weight: .semibold
+                                        ))
+                                        .foregroundColor(
+                                            GroupInviteVisual.accent
+                                        )
+                                }
+                                .frame(width: 42, height: 42)
+
+                                Text(
+                                    selectedContacts.count > 7
+                                        ? "+\(selectedContacts.count - 7)"
+                                        : Tr("添加")
+                                )
+                                .font(pf(10.5, .medium))
+                                .foregroundColor(GroupInviteVisual.accent)
+                                .lineLimit(1)
+                            }
+                        }
+                        .buttonStyle(MenuPressStyle())
+                    }
+                }
+                .padding(16)
+                .background(
+                    RoundedRectangle(
+                        cornerRadius: 22,
+                        style: .continuous
+                    )
+                    .fill(C.cardBg)
+                )
+                .overlay {
+                    RoundedRectangle(
+                        cornerRadius: 22,
+                        style: .continuous
+                    )
+                    .strokeBorder(
+                        Color.primary.opacity(0.055),
+                        lineWidth: 0.8
                     )
                 }
-                .buttonStyle(.plain)
+                .shadow(
+                    color: Color.black.opacity(0.07),
+                    radius: 10,
+                    y: 4
+                )
                 .padding(.horizontal, 18)
 
                 groupCreatePrimaryButton(
@@ -2995,6 +3203,27 @@ struct GroupCreateView: View {
                     )
                     .stroke(Color.white.opacity(enabled ? 0.22 : 0.10),
                             lineWidth: 0.8)
+                }
+                .overlay(alignment: .top) {
+                    Capsule()
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    Color.white.opacity(
+                                        enabled ? 0.24 : 0.05
+                                    ),
+                                    Color.white.opacity(0.02),
+                                    Color.clear
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
+                        .frame(height: max(7, height * 0.24))
+                        .padding(.horizontal, height * 0.34)
+                        .blur(radius: 1.2)
+                        .offset(y: 1.2)
+                        .allowsHitTesting(false)
                 }
                 .shadow(
                     color: enabled

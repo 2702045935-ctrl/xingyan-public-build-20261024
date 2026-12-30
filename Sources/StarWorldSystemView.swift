@@ -291,15 +291,19 @@ private struct StarWorldRowPreview: View {
         } else if showsBottleBadge, item == .bottle, bottleTotal > 0 {
             Text(UnreadBadgeText.value(bottleTotal))
                 .font(.system(
-                    size: max(8.5, min(width, height) * 0.20),
-                    weight: .bold,
-                    design: .rounded
+                    size: max(9.5, min(width, height) * 0.19),
+                    weight: .semibold
                 ))
                 .foregroundStyle(.white)
                 .monospacedDigit()
-                .padding(.horizontal, 4)
-                .frame(minHeight: 17)
-                .background(Color.black.opacity(0.44), in: Capsule())
+                .padding(.horizontal, bottleTotal > 9 ? 4 : 0)
+                .frame(
+                    minWidth: 18,
+                    minHeight: 18
+                )
+                .background(
+                    Capsule().fill(ChatNotificationVisual.color)
+                )
                 .padding(4)
         }
     }
@@ -674,14 +678,18 @@ struct StarWorldSystemView: View {
                                 Text(UnreadBadgeText.value(app.moments.count))
                                     .font(systemTextFont(
                                         10.5,
-                                        .bold,
+                                        .semibold,
                                         relativeTo: .caption2
                                     ))
                                     .foregroundStyle(.white)
-                                    .padding(.horizontal, 7)
-                                    .frame(minHeight: 22)
+                                    .monospacedDigit()
+                                    .padding(.horizontal, app.moments.count > 9 ? 5.5 : 0)
+                                    .frame(
+                                        minWidth: ChatBadgeMetrics.minSide,
+                                        minHeight: ChatBadgeMetrics.minSide
+                                    )
                                     .background(
-                                        Capsule().fill(ChatNotificationVisual.color)
+                                        Capsule().fill(ChatNotificationVisual.gradient)
                                     )
                             }
                         }
@@ -861,8 +869,8 @@ struct StarWorldSystemView: View {
                 if app.moments.count > 0 {
                     Text(UnreadBadgeText.value(app.moments.count))
                         .font(systemTextFont(
-                            10,
-                            .bold,
+                            10.5,
+                            .semibold,
                             relativeTo: .caption2
                         ))
                         .foregroundStyle(.white)
@@ -871,9 +879,12 @@ struct StarWorldSystemView: View {
                             .horizontal,
                             app.moments.count > 9 ? 5 : 0
                         )
-                        .frame(minWidth: 20, minHeight: 20)
+                        .frame(
+                            minWidth: ChatBadgeMetrics.minSide,
+                            minHeight: ChatBadgeMetrics.minSide
+                        )
                         .background(
-                            Capsule().fill(ChatNotificationVisual.color)
+                            Capsule().fill(ChatNotificationVisual.gradient)
                         )
                 }
             }

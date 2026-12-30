@@ -326,14 +326,14 @@ struct MessageSendEffectPicker: View {
                 Spacer(minLength: 16)
 
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 10) {
+                    HStack(spacing: 11) {
                         ForEach(Array(options.enumerated()), id: \.offset) {
                             _, option in
                             effectChip(option)
                         }
                     }
-                    .padding(.horizontal, 4)
-                    .padding(.vertical, 2)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 4)
                 }
 
                 Button(action: onSend) {
@@ -412,15 +412,43 @@ struct MessageSendEffectPicker: View {
 
     private var previewCard: some View {
         ZStack {
+            RoundedRectangle(cornerRadius: 30, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(hex: 0x202838),
+                            Color(hex: 0x111724),
+                            Color(hex: 0x070A10)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
             RadialGradient(
                 colors: [
-                    Color.white.opacity(0.20),
-                    Color(uiColor: .systemBlue).opacity(0.07),
+                    Color.white.opacity(0.13),
+                    Color(hex: 0x65B8FF).opacity(0.12),
+                    Color(hex: 0x7D70FF).opacity(0.06),
                     Color.clear
                 ],
-                center: .center,
-                startRadius: 12,
-                endRadius: 190
+                center: .top,
+                startRadius: 8,
+                endRadius: 230
+            )
+            .clipShape(
+                RoundedRectangle(cornerRadius: 30, style: .continuous)
+            )
+            LinearGradient(
+                colors: [
+                    Color.white.opacity(0.09),
+                    Color.clear,
+                    Color.black.opacity(0.24)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .clipShape(
+                RoundedRectangle(cornerRadius: 30, style: .continuous)
             )
             SendEffectLivePreview(
                 selection: selection,
@@ -435,6 +463,29 @@ struct MessageSendEffectPicker: View {
             )
         }
         .frame(height: 220)
+        .clipShape(
+            RoundedRectangle(cornerRadius: 30, style: .continuous)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 30, style: .continuous)
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(0.24),
+                            Color.white.opacity(0.07),
+                            Color.black.opacity(0.24)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 0.8
+                )
+        }
+        .shadow(
+            color: Color.black.opacity(0.24),
+            radius: 22,
+            y: 12
+        )
         .task(id: selection) {
             previewPhase = 0
             try? await Task.sleep(nanoseconds: 24_000_000)
@@ -458,30 +509,45 @@ struct MessageSendEffectPicker: View {
         } label: {
             VStack(spacing: 7) {
                 optionThumbnail(option)
-                    .frame(width: 72, height: 54)
+                    .frame(width: 78, height: 58)
                     .background(
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
                             .fill(
                                 selected
-                                    ? Color(uiColor: .systemBlue).opacity(0.12)
-                                    : Color.primary.opacity(0.045)
+                                    ? Color(uiColor: .systemBlue).opacity(0.14)
+                                    : Color.primary.opacity(0.05)
                             )
                     )
                     .clipShape(
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
                     )
                     .overlay {
                         RoundedRectangle(
-                            cornerRadius: 14,
+                            cornerRadius: 16,
                             style: .continuous
                         )
                         .stroke(
                             selected
-                                ? Color(uiColor: .systemBlue).opacity(0.80)
-                                : Color.primary.opacity(0.07),
-                            lineWidth: selected ? 1.6 : 0.6
+                                ? Color(uiColor: .systemBlue).opacity(0.88)
+                                : Color.white.opacity(0.18),
+                            lineWidth: selected ? 1.8 : 0.65
                         )
                     }
+                    .shadow(
+                        color: selected
+                            ? Color(uiColor: .systemBlue).opacity(0.28)
+                            : Color.black.opacity(0.12),
+                        radius: selected ? 10 : 5,
+                        y: selected ? 5 : 3
+                    )
+                    .scaleEffect(selected ? 1.025 : 1)
+                    .animation(
+                        .interactiveSpring(
+                            response: 0.28,
+                            dampingFraction: 0.76
+                        ),
+                        value: selected
+                    )
 
                 Text(option.title)
                     .font(systemTextFont(
@@ -492,10 +558,10 @@ struct MessageSendEffectPicker: View {
                     .foregroundStyle(selected ? C.label : C.subLabel)
                     .lineLimit(1)
                     .minimumScaleFactor(0.78)
-                    .frame(width: 82)
+                    .frame(width: 88)
             }
-            .frame(width: 82)
-            .padding(.vertical, 3)
+            .frame(width: 88)
+            .padding(.vertical, 4)
             .contentShape(Rectangle())
         }
         .buttonStyle(XDesignPressStyle())
@@ -508,24 +574,54 @@ struct MessageSendEffectPicker: View {
         _ option: MessageSendEffectSelection
     ) -> some View {
         if option == .fullscreenText {
-            Text(sendEffectCopy("文字", "Text", "Текст"))
-                .font(systemTextFont(
-                    14,
-                    .black,
-                    relativeTo: .subheadline
-                ))
-                .tracking(-0.04)
-                .foregroundStyle(C.label)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            ZStack {
+                LinearGradient(
+                    colors: [
+                        Color(hex: 0x293149),
+                        Color(hex: 0x101422),
+                        Color(hex: 0x07090F)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+                VStack(spacing: -4) {
+                    Text("Aa")
+                        .font(.system(
+                            size: 24,
+                            weight: .black,
+                            design: .rounded
+                        ))
+                        .foregroundStyle(
+                            LinearGradient(
+                                colors: [
+                                    .white,
+                                    Color(hex: 0x9FD7FF),
+                                    Color(hex: 0x9C8CFF)
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
+                        .shadow(
+                            color: Color(hex: 0x6DC5FF).opacity(0.6),
+                            radius: 8
+                        )
+                    Text(sendEffectCopy("满屏弹幕", "Wall", "Поток"))
+                        .font(.system(size: 7.5, weight: .bold))
+                        .tracking(0.6)
+                        .foregroundStyle(Color.white.opacity(0.66))
+                }
+            }
         } else if option.isNone {
             Image(systemName: "xmark")
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(C.subLabel)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
-            SendEffectPreviewArtwork(selection: option, phase: 0.58)
-                .frame(maxWidth: 68, maxHeight: 48)
-                .clipped()
+            SendEffectThumbnailArtwork(
+                selection: option,
+                phase: option == selection ? previewPhase : 0.68
+            )
         }
     }
 }
@@ -586,6 +682,1226 @@ private struct EffectMessageBubble: View {
     }
 }
 
+private struct SendEffectThumbnailArtwork: View {
+    let selection: MessageSendEffectSelection
+    let phase: CGFloat
+
+    var body: some View {
+        Canvas { context, size in
+            drawBackdrop(&context, in: size)
+            switch selection {
+            case .screen(.echo):
+                drawEcho(&context, in: size)
+            case .screen(.spotlight):
+                drawSpotlight(&context, in: size)
+            case .screen(.balloons):
+                drawBalloons(&context, in: size)
+            case .screen(.confetti):
+                drawConfetti(&context, in: size)
+            case .screen(.hearts):
+                drawHearts(&context, in: size)
+            case .screen(.lasers):
+                drawLasers(&context, in: size)
+            case .screen(.firework):
+                drawFirework(&context, in: size)
+            case .bubble(.loud):
+                drawLoud(&context, in: size)
+            case .bubble(.slam):
+                drawSlam(&context, in: size)
+            case .bubble(.gentle):
+                drawGentle(&context, in: size)
+            case .bubble(.invisibleInk):
+                drawInvisibleInk(&context, in: size)
+            default:
+                break
+            }
+        }
+        .overlay {
+            LinearGradient(
+                colors: [
+                    Color.white.opacity(0.12),
+                    Color.clear,
+                    Color.black.opacity(0.18)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        }
+    }
+
+    private var accent: Color {
+        switch selection {
+        case .screen(.echo): return Color(hex: 0x63C8FF)
+        case .screen(.spotlight): return Color(hex: 0xBFE3FF)
+        case .screen(.balloons): return Color(hex: 0xFF70A6)
+        case .screen(.confetti): return Color(hex: 0xFFC94D)
+        case .screen(.hearts): return Color(hex: 0xFF5E86)
+        case .screen(.lasers): return Color(hex: 0x68E9FF)
+        case .screen(.firework): return Color(hex: 0xFFD56B)
+        case .bubble(.loud): return Color(hex: 0x5EABFF)
+        case .bubble(.slam): return Color(hex: 0x8FC9FF)
+        case .bubble(.gentle): return Color(hex: 0x9ED8FF)
+        case .bubble(.invisibleInk): return Color(hex: 0xB7C7D9)
+        default: return Color(hex: 0x7E8DFF)
+        }
+    }
+
+    private func drawBackdrop(
+        _ context: inout GraphicsContext,
+        in size: CGSize
+    ) {
+        context.fill(
+            Path(CGRect(origin: .zero, size: size)),
+            with: .linearGradient(
+                Gradient(colors: [
+                    Color(hex: 0x263046),
+                    Color(hex: 0x111724),
+                    Color(hex: 0x07090F)
+                ]),
+                startPoint: .zero,
+                endPoint: CGPoint(
+                    x: size.width,
+                    y: size.height
+                )
+            )
+        )
+        let glowCenter = CGPoint(
+            x: size.width * 0.5,
+            y: size.height * 0.38
+        )
+        context.fill(
+            Path(ellipseIn: CGRect(
+                x: -size.width * 0.16,
+                y: -size.height * 0.36,
+                width: size.width * 1.32,
+                height: size.height * 1.54
+            )),
+            with: .radialGradient(
+                Gradient(colors: [
+                    accent.opacity(0.46),
+                    accent.opacity(0.13),
+                    Color.clear
+                ]),
+                center: glowCenter,
+                startRadius: 1,
+                endRadius: size.width * 0.68
+            )
+        )
+        context.fill(
+            Path(CGRect(
+                x: 0,
+                y: 0.5,
+                width: size.width,
+                height: 1
+            )),
+            with: .color(Color.white.opacity(0.22))
+        )
+    }
+
+    private func drawEcho(
+        _ context: inout GraphicsContext,
+        in size: CGSize
+    ) {
+        let main = CGRect(
+            x: size.width * 0.16,
+            y: size.height * 0.35,
+            width: size.width * 0.52,
+            height: size.height * 0.34
+        )
+        for index in (1...3).reversed() {
+            let shift = CGFloat(index) * (3.5 + phase * 2.1)
+            let rect = main.offsetBy(dx: shift, dy: -index * 1.2)
+            let path = Path(
+                roundedRect: rect.insetBy(dx: -index * 1.2, dy: -index * 1.1),
+                cornerRadius: rect.height * 0.5
+            )
+            context.stroke(
+                path,
+                with: .linearGradient(
+                    Gradient(colors: [
+                        accent.opacity(
+                            Double(0.48 - CGFloat(index) * 0.09)
+                        ),
+                        Color.white.opacity(0.15)
+                    ]),
+                    startPoint: CGPoint(x: rect.minX, y: rect.minY),
+                    endPoint: CGPoint(x: rect.maxX, y: rect.maxY)
+                ),
+                lineWidth: 1.15
+            )
+        }
+        drawBubble(
+            &context,
+            rect: main,
+            tint: accent,
+            alpha: 0.96
+        )
+        for index in 0..<4 {
+            let x = size.width * (0.65 + CGFloat(index) * 0.068)
+            let alpha = 0.48 - CGFloat(index) * 0.10
+            let rect = CGRect(
+                x: x,
+                y: size.height * 0.40,
+                width: 1.7,
+                height: size.height * 0.24
+            )
+            context.fill(
+                Path(
+                    roundedRect: rect,
+                    cornerRadius: 0.85
+                ),
+                with: .color(accent.opacity(Double(alpha)))
+            )
+        }
+        drawSparkle(
+            &context,
+            center: CGPoint(x: size.width * 0.84, y: size.height * 0.34),
+            side: 6,
+            color: .white.opacity(0.80)
+        )
+    }
+
+    private func drawSpotlight(
+        _ context: inout GraphicsContext,
+        in size: CGSize
+    ) {
+        let rigY = size.height * 0.16
+        let pulse = 0.62 + 0.38 * abs(sin(phase * .pi * 4.2))
+        let pools = [
+            (CGFloat(0.18), CGFloat(0.28), Color(hex: 0x79C7FF)),
+            (CGFloat(0.82), CGFloat(0.72), Color(hex: 0xC2A8FF)),
+            (CGFloat(0.50), CGFloat(0.50), Color(hex: 0xE3F4FF))
+        ]
+        for (sourceX, targetX, tint) in pools {
+            var cone = Path()
+            cone.move(to: CGPoint(x: size.width * sourceX, y: rigY))
+            cone.addLine(to: CGPoint(
+                x: size.width * targetX - size.width * 0.24,
+                y: size.height * 1.04
+            ))
+            cone.addLine(to: CGPoint(
+                x: size.width * targetX + size.width * 0.24,
+                y: size.height * 1.04
+            ))
+            cone.closeSubpath()
+            context.fill(
+                cone,
+                with: .linearGradient(
+                    Gradient(colors: [
+                        tint.opacity(Double(0.42 * pulse)),
+                        tint.opacity(0.16),
+                        Color.clear
+                    ]),
+                    startPoint: CGPoint(x: size.width * sourceX, y: rigY),
+                    endPoint: CGPoint(
+                        x: size.width * targetX,
+                        y: size.height
+                    )
+                )
+            )
+            context.fill(
+                Path(ellipseIn: CGRect(
+                    x: size.width * targetX - size.width * 0.18,
+                    y: size.height * 0.84,
+                    width: size.width * 0.36,
+                    height: size.height * 0.20
+                )),
+                with: .radialGradient(
+                    Gradient(colors: [
+                        tint.opacity(Double(0.38 * pulse)),
+                        tint.opacity(0.08),
+                        Color.clear
+                    ]),
+                    center: CGPoint(
+                        x: size.width * targetX,
+                        y: size.height * 0.94
+                    ),
+                    startRadius: 1,
+                    endRadius: size.width * 0.22
+                )
+            )
+        }
+        context.fill(
+            Path(CGRect(
+                x: size.width * 0.08,
+                y: rigY,
+                width: size.width * 0.84,
+                height: 1.4
+            )),
+            with: .linearGradient(
+                Gradient(colors: [
+                    Color.clear,
+                    Color.white.opacity(0.38),
+                    Color.white.opacity(0.18),
+                    Color.white.opacity(0.38),
+                    Color.clear
+                ]),
+                startPoint: CGPoint(x: size.width * 0.08, y: rigY),
+                endPoint: CGPoint(x: size.width * 0.92, y: rigY)
+            )
+        )
+        let lampPositions: [CGFloat] = [0.18, 0.50, 0.82]
+        for index in 0..<3 {
+            let x = size.width * lampPositions[index]
+            let flick = index == 1
+                ? pulse
+                : 0.54 + 0.46 * abs(sin(phase * .pi * (4.8 + CGFloat(index))))
+            let halo = CGRect(
+                x: x - 7.5,
+                y: rigY - 7.5,
+                width: 15,
+                height: 15
+            )
+            context.fill(
+                Path(ellipseIn: halo),
+                with: .radialGradient(
+                    Gradient(colors: [
+                        Color.white.opacity(Double(0.95 * flick)),
+                        accent.opacity(Double(0.50 * flick)),
+                        Color.clear
+                    ]),
+                    center: CGPoint(x: x, y: rigY),
+                    startRadius: 0.5,
+                    endRadius: 8
+                )
+            )
+            context.fill(
+                Path(ellipseIn: CGRect(
+                    x: x - 2.1,
+                    y: rigY - 2.1,
+                    width: 4.2,
+                    height: 4.2
+                )),
+                with: .color(Color.white.opacity(Double(0.96 * flick)))
+            )
+        }
+        let message = CGRect(
+            x: size.width * 0.26,
+            y: size.height * 0.61,
+            width: size.width * 0.48,
+            height: size.height * 0.22
+        )
+        context.drawLayer { layer in
+            layer.addFilter(.blur(radius: 5))
+            layer.fill(
+                Path(
+                    roundedRect: message.insetBy(dx: -3, dy: -3),
+                    cornerRadius: message.height * 0.5
+                ),
+                with: .color(accent.opacity(Double(0.30 * pulse)))
+            )
+        }
+        drawBubble(
+            &context,
+            rect: message,
+            tint: Color(hex: 0x8AC8FF),
+            alpha: 1
+        )
+        for index in 0..<7 {
+            let seed = CGFloat(index)
+            let x = size.width
+                * (0.28 + CGFloat((index * 29) % 47) / 100)
+            let y = size.height
+                * (0.24 + CGFloat((index * 37) % 62) / 100)
+            context.fill(
+                Path(ellipseIn: CGRect(
+                    x: x,
+                    y: y,
+                    width: 1.6,
+                    height: 1.6
+                )),
+                with: .color(
+                    Color.white.opacity(
+                        Double(0.38 + 0.28 * sin(seed + phase * 9))
+                    )
+                )
+            )
+        }
+    }
+
+    private func drawBalloons(
+        _ context: inout GraphicsContext,
+        in size: CGSize
+    ) {
+        let palette: [(CGFloat, CGFloat, UInt32)] = [
+            (0.26, 0.48, 0x49B8FF),
+            (0.52, 0.36, 0xFF668C),
+            (0.74, 0.53, 0xFFB34B),
+            (0.63, 0.68, 0x9D7BFF)
+        ]
+        for (index, item) in palette.enumerated() {
+            let float = sin(phase * .pi * 2 + CGFloat(index) * 1.3) * 2.2
+            let center = CGPoint(
+                x: size.width * item.0,
+                y: size.height * item.1 + float
+            )
+            let bodySize = CGSize(
+                width: size.width * (index == 1 ? 0.23 : 0.19),
+                height: size.height * (index == 1 ? 0.40 : 0.34)
+            )
+            let body = CGRect(
+                x: center.x - bodySize.width / 2,
+                y: center.y - bodySize.height / 2,
+                width: bodySize.width,
+                height: bodySize.height
+            )
+            let color = Color(hex: item.2)
+            context.drawLayer { layer in
+                layer.addFilter(.blur(radius: 5))
+                layer.fill(
+                    Path(ellipseIn: body.insetBy(dx: -3, dy: -3)),
+                    with: .color(color.opacity(0.42))
+                )
+            }
+            context.fill(
+                Path(ellipseIn: body),
+                with: .linearGradient(
+                    Gradient(colors: [
+                        color.opacity(0.96),
+                        color.opacity(0.78),
+                        Color(hex: 0x281A52).opacity(0.78)
+                    ]),
+                    startPoint: CGPoint(x: body.minX, y: body.minY),
+                    endPoint: CGPoint(x: body.maxX, y: body.maxY)
+                )
+            )
+            context.fill(
+                Path(ellipseIn: CGRect(
+                    x: body.minX + body.width * 0.20,
+                    y: body.minY + body.height * 0.16,
+                    width: body.width * 0.22,
+                    height: body.height * 0.30
+                )),
+                with: .color(Color.white.opacity(0.42))
+            )
+            var knot = Path()
+            knot.move(to: CGPoint(
+                x: body.midX - 2.2,
+                y: body.maxY - 1
+            ))
+            knot.addLine(to: CGPoint(
+                x: body.midX + 2.2,
+                y: body.maxY - 1
+            ))
+            knot.addLine(to: CGPoint(
+                x: body.midX,
+                y: body.maxY + 3.5
+            ))
+            knot.closeSubpath()
+            context.fill(knot, with: .color(color.opacity(0.88)))
+            var string = Path()
+            string.move(to: CGPoint(x: body.midX, y: body.maxY + 3))
+            string.addCurve(
+                to: CGPoint(
+                    x: body.midX + (index.isMultiple(of: 2) ? -4 : 4),
+                    y: min(size.height, body.maxY + 13)
+                ),
+                control1: CGPoint(
+                    x: body.midX + 4,
+                    y: body.maxY + 7
+                ),
+                control2: CGPoint(
+                    x: body.midX - 3,
+                    y: body.maxY + 10
+                )
+            )
+            context.stroke(
+                string,
+                with: .color(Color.white.opacity(0.40)),
+                lineWidth: 0.75
+            )
+        }
+        drawSparkle(
+            &context,
+            center: CGPoint(x: size.width * 0.88, y: size.height * 0.26),
+            side: 5.5,
+            color: Color.white.opacity(0.82)
+        )
+    }
+
+    private func drawConfetti(
+        _ context: inout GraphicsContext,
+        in size: CGSize
+    ) {
+        let burstCenter = CGPoint(
+            x: size.width * 0.50,
+            y: size.height * 0.40
+        )
+        let burstProgress = max(0, min(1, (phase - 0.44) / 0.56))
+        let riseProgress = max(0, min(1, phase / 0.56))
+        let easedRise = 1 - pow(1 - riseProgress, 3)
+        let bubbleRect = CGRect(
+            x: size.width * 0.27,
+            y: size.height * (0.76 - 0.28 * easedRise),
+            width: size.width * 0.46,
+            height: size.height * 0.20
+        )
+        if burstProgress > 0 {
+            let glowSize = size.width * (0.24 + burstProgress * 0.36)
+            context.fill(
+                Path(ellipseIn: CGRect(
+                    x: burstCenter.x - glowSize,
+                    y: burstCenter.y - glowSize * 0.62,
+                    width: glowSize * 2,
+                    height: glowSize * 1.24
+                )),
+                with: .radialGradient(
+                    Gradient(colors: [
+                        Color.white.opacity(Double(0.82 * (1 - burstProgress * 0.7))),
+                        Color(hex: 0xFFD36A).opacity(Double(0.45 * (1 - burstProgress * 0.55))),
+                        Color.clear
+                    ]),
+                    center: burstCenter,
+                    startRadius: 1,
+                    endRadius: max(8, glowSize)
+                )
+            )
+            let colors: [Color] = [
+                Color(hex: 0xFF668B),
+                Color(hex: 0xFFD34F),
+                Color(hex: 0x5ED2FF),
+                Color(hex: 0x64E59E),
+                Color(hex: 0xB38AFF),
+                Color(hex: 0xFFA55E)
+            ]
+            for index in 0..<24 {
+                let seed = CGFloat(index)
+                let angle = seed * 2.399 + 0.24
+                let speed = 0.58 + CGFloat((index * 17) % 43) / 100
+                let radius = (5 + burstProgress * size.width * 0.56) * speed
+                let gravity = burstProgress * burstProgress * size.height * 0.20
+                let x = burstCenter.x + cos(angle) * radius
+                let y = burstCenter.y + sin(angle) * radius * 0.76 + gravity
+                let side = 3.2 + CGFloat(index % 4) * 1.05
+                let color = colors[index % colors.count]
+                context.drawLayer { layer in
+                    layer.translateBy(x: x, y: y)
+                    layer.rotate(
+                        by: .radians(
+                            Double(angle + burstProgress * (5.2 + seed * 0.07))
+                        )
+                    )
+                    if index.isMultiple(of: 3) {
+                        var ribbon = Path()
+                        ribbon.move(to: CGPoint(x: -side * 1.25, y: 0))
+                        ribbon.addCurve(
+                            to: CGPoint(x: side * 1.25, y: 0),
+                            control1: CGPoint(x: -side * 0.35, y: -side * 0.58),
+                            control2: CGPoint(x: side * 0.35, y: side * 0.58)
+                        )
+                        layer.stroke(
+                            ribbon,
+                            with: .color(color.opacity(0.94)),
+                            lineWidth: 2.0
+                        )
+                    } else {
+                        layer.fill(
+                            Path(
+                                roundedRect: CGRect(
+                                    x: -side * 0.9,
+                                    y: -side * 0.48,
+                                    width: side * 1.8,
+                                    height: side * 0.96
+                                ),
+                                cornerRadius: 0.9
+                            ),
+                            with: .color(color.opacity(0.96))
+                        )
+                        layer.fill(
+                            Path(CGRect(
+                                x: -side * 0.7,
+                                y: -side * 0.38,
+                                width: side * 1.35,
+                                height: side * 0.18
+                            )),
+                            with: .color(Color.white.opacity(0.32))
+                        )
+                    }
+                }
+            }
+        }
+        if phase < 0.62 {
+            var trail = Path()
+            trail.move(to: CGPoint(
+                x: bubbleRect.midX,
+                y: min(size.height - 1, bubbleRect.maxY + 2)
+            ))
+            trail.addLine(to: CGPoint(
+                x: bubbleRect.midX - 3,
+                y: min(size.height - 1, bubbleRect.maxY + 14)
+            ))
+            trail.addLine(to: CGPoint(
+                x: bubbleRect.midX + 4,
+                y: min(size.height - 1, bubbleRect.maxY + 10)
+            ))
+            context.stroke(
+                trail,
+                with: .color(Color(hex: 0xFFD36A).opacity(0.52)),
+                lineWidth: 1.2
+            )
+        }
+        drawBubble(
+            &context,
+            rect: bubbleRect,
+            tint: Color(hex: 0x80BFFF),
+            alpha: Double(max(0.14, 1 - burstProgress * 0.86))
+        )
+        for index in 0..<3 {
+            drawSparkle(
+                &context,
+                center: CGPoint(
+                    x: size.width * (0.22 + CGFloat(index) * 0.28),
+                    y: size.height * (0.20 + CGFloat(index % 2) * 0.12)
+                ),
+                side: 3.2 + CGFloat(index),
+                color: Color.white.opacity(0.68)
+            )
+        }
+    }
+
+    private func drawHearts(
+        _ context: inout GraphicsContext,
+        in size: CGSize
+    ) {
+        let mainCenter = CGPoint(
+            x: size.width * 0.50,
+            y: size.height * 0.53
+        )
+        let pulse = 1 + 0.05 * sin(phase * .pi * 2)
+        let main = heartPath(
+            center: mainCenter,
+            side: size.height * 0.42 * pulse
+        )
+        context.drawLayer { layer in
+            layer.addFilter(.blur(radius: 7))
+            layer.fill(
+                main,
+                with: .color(Color(hex: 0xFF477A).opacity(0.46))
+            )
+        }
+        context.fill(
+            main,
+            with: .linearGradient(
+                Gradient(colors: [
+                    Color(hex: 0xFF9CB9),
+                    Color(hex: 0xFF4D7B),
+                    Color(hex: 0xB52B78)
+                ]),
+                startPoint: CGPoint(
+                    x: mainCenter.x - size.width * 0.16,
+                    y: mainCenter.y - size.height * 0.18
+                ),
+                endPoint: CGPoint(
+                    x: mainCenter.x + size.width * 0.16,
+                    y: mainCenter.y + size.height * 0.20
+                )
+            )
+        )
+        let small: [(CGFloat, CGFloat, CGFloat)] = [
+            (0.20, 0.34, 0.15),
+            (0.80, 0.34, 0.13),
+            (0.24, 0.70, 0.10),
+            (0.78, 0.72, 0.12)
+        ]
+        for (index, item) in small.enumerated() {
+            let drift = sin(phase * .pi * 2 + CGFloat(index)) * 1.8
+            let path = heartPath(
+                center: CGPoint(
+                    x: size.width * item.0 + drift,
+                    y: size.height * item.1
+                ),
+                side: size.height * item.2
+            )
+            context.fill(
+                path,
+                with: .color(
+                    index.isMultiple(of: 2)
+                        ? Color(hex: 0xFF85AA).opacity(0.78)
+                        : Color(hex: 0xFFB2CB).opacity(0.60)
+                )
+            )
+        }
+        drawSparkle(
+            &context,
+            center: CGPoint(x: size.width * 0.82, y: size.height * 0.22),
+            side: 5.5,
+            color: Color.white.opacity(0.78)
+        )
+    }
+
+    private func drawLasers(
+        _ context: inout GraphicsContext,
+        in size: CGSize
+    ) {
+        let beams: [
+            (CGPoint, CGPoint, Color)
+        ] = [
+            (
+                CGPoint(x: 0, y: size.height * 0.22),
+                CGPoint(x: size.width * 0.74, y: size.height * 0.74),
+                Color(hex: 0xFF4FAE)
+            ),
+            (
+                CGPoint(x: size.width, y: size.height * 0.22),
+                CGPoint(x: size.width * 0.26, y: size.height * 0.76),
+                Color(hex: 0x54E6FF)
+            ),
+            (
+                CGPoint(x: 0, y: size.height * 0.78),
+                CGPoint(x: size.width * 0.82, y: size.height * 0.22),
+                Color(hex: 0x8A7BFF)
+            ),
+            (
+                CGPoint(x: size.width, y: size.height * 0.80),
+                CGPoint(x: size.width * 0.22, y: size.height * 0.24),
+                Color(hex: 0x5FFFC2)
+            )
+        ]
+        for (index, beam) in beams.enumerated() {
+            let flutter = 0.78 + 0.22 * sin(phase * .pi * 5 + CGFloat(index))
+            var path = Path()
+            path.move(to: beam.0)
+            path.addLine(to: beam.1)
+            context.stroke(
+                path,
+                with: .color(beam.2.opacity(Double(0.18 * flutter))),
+                lineWidth: 10
+            )
+            context.stroke(
+                path,
+                with: .color(beam.2.opacity(Double(0.82 * flutter))),
+                lineWidth: 3.0
+            )
+            context.stroke(
+                path,
+                with: .color(Color.white.opacity(Double(0.90 * flutter))),
+                lineWidth: 1.15
+            )
+            drawSparkle(
+                &context,
+                center: beam.0,
+                side: 7.5,
+                color: beam.2.opacity(0.82)
+            )
+            drawSparkle(
+                &context,
+                center: beam.1,
+                side: 4.4,
+                color: Color.white.opacity(0.72)
+            )
+        }
+    }
+
+    private func drawFirework(
+        _ context: inout GraphicsContext,
+        in size: CGSize
+    ) {
+        let bursts: [(CGPoint, CGFloat, Color)] = [
+            (CGPoint(x: size.width * 0.34, y: size.height * 0.42), 0.001, Color(hex: 0xFFD56D)),
+            (CGPoint(x: size.width * 0.70, y: size.height * 0.34), 0.17, Color(hex: 0x6ED6FF))
+        ]
+        for (burstIndex, item) in bursts.enumerated() {
+            let p = (phase + item.1).truncatingRemainder(dividingBy: 1)
+            let radius = size.width * (0.08 + p * 0.30)
+            let fade = Double(max(0.12, 1 - p * 0.72))
+            context.drawLayer { layer in
+                layer.addFilter(.blur(radius: 5))
+                layer.fill(
+                    Path(ellipseIn: CGRect(
+                        x: item.0.x - radius * 0.34,
+                        y: item.0.y - radius * 0.34,
+                        width: radius * 0.68,
+                        height: radius * 0.68
+                    )),
+                    with: .color(item.2.opacity(0.38 * fade))
+                )
+            }
+            for ray in 0..<18 {
+                let angle = CGFloat(ray) * .pi * 2 / 18
+                    + CGFloat(burstIndex) * 0.18
+                let inner = radius * 0.26
+                let outer = radius * (0.78 + CGFloat((ray * 7) % 5) * 0.07)
+                var line = Path()
+                line.move(to: CGPoint(
+                    x: item.0.x + cos(angle) * inner,
+                    y: item.0.y + sin(angle) * inner
+                ))
+                line.addLine(to: CGPoint(
+                    x: item.0.x + cos(angle) * outer,
+                    y: item.0.y + sin(angle) * outer
+                ))
+                context.stroke(
+                    line,
+                    with: .color(
+                        (ray.isMultiple(of: 2)
+                            ? item.2
+                            : Color.white)
+                            .opacity(fade)
+                    ),
+                    lineWidth: ray.isMultiple(of: 4) ? 1.8 : 1.1
+                )
+            }
+            context.fill(
+                Path(ellipseIn: CGRect(
+                    x: item.0.x - 2,
+                    y: item.0.y - 2,
+                    width: 4,
+                    height: 4
+                )),
+                with: .color(Color.white.opacity(fade))
+            )
+        }
+    }
+
+    private func drawLoud(
+        _ context: inout GraphicsContext,
+        in size: CGSize
+    ) {
+        let bubble = CGRect(
+            x: size.width * 0.14,
+            y: size.height * 0.36,
+            width: size.width * 0.48,
+            height: size.height * 0.29
+        )
+        drawBubble(
+            &context,
+            rect: bubble,
+            tint: Color(hex: 0x5FAEFF),
+            alpha: 0.96
+        )
+        for index in 0..<4 {
+            let rect = CGRect(
+                x: size.width * (0.66 + CGFloat(index) * 0.05),
+                y: size.height * (0.32 + CGFloat(index) * 0.055),
+                width: size.width * 0.22,
+                height: size.height * (0.36 - CGFloat(index) * 0.11)
+            )
+            let path = Path { p in
+                p.addArc(
+                    center: CGPoint(x: rect.minX, y: rect.midY),
+                    radius: rect.height / 2,
+                    startAngle: .degrees(-53),
+                    endAngle: .degrees(53),
+                    clockwise: false
+                )
+            }
+            context.stroke(
+                path,
+                with: .linearGradient(
+                    Gradient(colors: [
+                        Color(hex: 0x9ED8FF).opacity(
+                            Double(0.85 - CGFloat(index) * 0.14)
+                        ),
+                        Color(hex: 0x6B8FFF).opacity(
+                            Double(0.32 - CGFloat(index) * 0.05)
+                        )
+                    ]),
+                    startPoint: CGPoint(x: rect.minX, y: rect.minY),
+                    endPoint: CGPoint(x: rect.maxX, y: rect.maxY)
+                ),
+                lineWidth: 2.1
+            )
+        }
+        for index in 0..<5 {
+            let angle = CGFloat(index) * .pi * 2 / 5
+            context.fill(
+                Path(ellipseIn: CGRect(
+                    x: bubble.midX + cos(angle) * 26,
+                    y: bubble.midY + sin(angle) * 18,
+                    width: 2,
+                    height: 2
+                )),
+                with: .color(Color.white.opacity(0.46))
+            )
+        }
+    }
+
+    private func drawSlam(
+        _ context: inout GraphicsContext,
+        in size: CGSize
+    ) {
+        let center = CGPoint(x: size.width * 0.50, y: size.height * 0.47)
+        for index in 0..<5 {
+            let x = size.width * (0.26 + CGFloat(index) * 0.12)
+            var line = Path()
+            line.move(to: CGPoint(x: x, y: size.height * 0.08))
+            line.addLine(to: CGPoint(
+                x: x + (x - center.x) * 0.10,
+                y: size.height * 0.29
+            ))
+            context.stroke(
+                line,
+                with: .linearGradient(
+                    Gradient(colors: [
+                        Color.white.opacity(0),
+                        Color(hex: 0x9ED4FF).opacity(0.72)
+                    ]),
+                    startPoint: CGPoint(x: x, y: size.height * 0.08),
+                    endPoint: CGPoint(x: x, y: size.height * 0.29)
+                ),
+                lineWidth: 1.4
+            )
+        }
+        let bubble = CGRect(
+            x: size.width * 0.25,
+            y: size.height * 0.34,
+            width: size.width * 0.50,
+            height: size.height * 0.26
+        )
+        context.drawLayer { layer in
+            layer.addFilter(.blur(radius: 5))
+            layer.fill(
+                Path(
+                    roundedRect: bubble.insetBy(dx: -4, dy: -4),
+                    cornerRadius: bubble.height * 0.5
+                ),
+                with: .color(Color(hex: 0x89C8FF).opacity(0.36))
+            )
+        }
+        drawBubble(
+            &context,
+            rect: bubble,
+            tint: Color(hex: 0x8CCBFF),
+            alpha: 1
+        )
+        for index in 0..<3 {
+            let rect = CGRect(
+                x: size.width * (0.24 - CGFloat(index) * 0.055),
+                y: size.height * (0.76 - CGFloat(index) * 0.016),
+                width: size.width * (0.52 + CGFloat(index) * 0.11),
+                height: size.height * 0.11
+            )
+            context.stroke(
+                Path(ellipseIn: rect),
+                with: .color(
+                    Color(hex: 0xA8DAFF)
+                        .opacity(Double(0.54 - CGFloat(index) * 0.13))
+                ),
+                lineWidth: 1.35 - CGFloat(index) * 0.22
+            )
+        }
+        for index in 0..<10 {
+            let angle = CGFloat(index) * .pi * 2 / 10
+            var ray = Path()
+            ray.move(to: CGPoint(
+                x: center.x + cos(angle) * size.width * 0.26,
+                y: size.height * 0.82 + sin(angle) * size.height * 0.07
+            ))
+            ray.addLine(to: CGPoint(
+                x: center.x + cos(angle) * size.width * 0.33,
+                y: size.height * 0.82 + sin(angle) * size.height * 0.11
+            ))
+            context.stroke(
+                ray,
+                with: .color(Color.white.opacity(0.40)),
+                lineWidth: 1
+            )
+        }
+    }
+
+    private func drawGentle(
+        _ context: inout GraphicsContext,
+        in size: CGSize
+    ) {
+        let bubble = CGRect(
+            x: size.width * 0.29,
+            y: size.height * 0.32,
+            width: size.width * 0.42,
+            height: size.height * 0.28
+        )
+        let glow = bubble.insetBy(dx: -5, dy: -5)
+        context.drawLayer { layer in
+            layer.addFilter(.blur(radius: 7))
+            layer.fill(
+                Path(
+                    roundedRect: glow,
+                    cornerRadius: glow.height * 0.5
+                ),
+                with: .color(Color(hex: 0x9DD8FF).opacity(0.30))
+            )
+        }
+        drawBubble(
+            &context,
+            rect: bubble,
+            tint: Color(hex: 0xA6DCFF),
+            alpha: 0.82
+        )
+        for index in 0..<3 {
+            var breeze = Path()
+            let y = size.height * (0.66 + CGFloat(index) * 0.075)
+            breeze.move(to: CGPoint(
+                x: size.width * (0.12 + CGFloat(index) * 0.04),
+                y: y
+            ))
+            breeze.addCurve(
+                to: CGPoint(x: size.width * 0.88, y: y - 2),
+                control1: CGPoint(x: size.width * 0.34, y: y - 7),
+                control2: CGPoint(x: size.width * 0.66, y: y + 7)
+            )
+            context.stroke(
+                breeze,
+                with: .linearGradient(
+                    Gradient(colors: [
+                        Color.clear,
+                        Color(hex: 0xA9DDFF).opacity(0.62),
+                        Color.clear
+                    ]),
+                    startPoint: CGPoint(x: size.width * 0.12, y: y),
+                    endPoint: CGPoint(x: size.width * 0.88, y: y)
+                ),
+                lineWidth: 1.2
+            )
+        }
+        for index in 0..<7 {
+            let seed = CGFloat(index)
+            let x = size.width * (0.16 + CGFloat((index * 23) % 70) / 100)
+            let y = size.height * (0.22 + CGFloat((index * 31) % 60) / 100)
+            context.fill(
+                Path(ellipseIn: CGRect(x: x, y: y, width: 2.1, height: 2.1)),
+                with: .color(
+                    Color.white.opacity(
+                        Double(0.34 + 0.32 * sin(seed + phase * 7))
+                    )
+                )
+            )
+        }
+    }
+
+    private func drawInvisibleInk(
+        _ context: inout GraphicsContext,
+        in size: CGSize
+    ) {
+        let bubble = CGRect(
+            x: size.width * 0.20,
+            y: size.height * 0.37,
+            width: size.width * 0.60,
+            height: size.height * 0.28
+        )
+        drawBubble(
+            &context,
+            rect: bubble,
+            tint: Color(hex: 0x8998AA),
+            alpha: 0.42
+        )
+        context.drawLayer { layer in
+            layer.addFilter(.blur(radius: 2.4))
+            for index in 0..<24 {
+                let seed = CGFloat(index)
+                let x = bubble.minX
+                    + bubble.width * (0.02 + CGFloat((index * 37) % 97) / 100)
+                let y = bubble.minY
+                    + bubble.height * (0.02 + CGFloat((index * 53) % 94) / 100)
+                let w = 6 + CGFloat(index % 5) * 3.2
+                let h = 3.5 + CGFloat(index % 4) * 2.1
+                layer.fill(
+                    Path(
+                        roundedRect: CGRect(
+                            x: x - w / 2,
+                            y: y - h / 2,
+                            width: w,
+                            height: h
+                        ),
+                        cornerRadius: h / 2
+                    ),
+                    with: .color(
+                        Color.dyn(0x15202D, 0xCBD6E3)
+                            .opacity(Double(0.18 + CGFloat(index % 3) * 0.06))
+                    )
+                )
+            }
+        }
+        for index in 0..<14 {
+            let seed = CGFloat(index)
+            let x = bubble.minX
+                + bubble.width * (0.04 + CGFloat((index * 43) % 91) / 100)
+            let y = bubble.minY
+                + bubble.height * (0.05 + CGFloat((index * 61) % 88) / 100)
+            let side = 1.0 + CGFloat(index % 3) * 0.55
+            context.fill(
+                Path(ellipseIn: CGRect(
+                    x: x,
+                    y: y,
+                    width: side,
+                    height: side
+                )),
+                with: .color(
+                    Color.white.opacity(
+                        Double(0.36 + 0.34 * abs(sin(seed + phase * 4)))
+                    )
+                )
+            )
+        }
+        drawSparkle(
+            &context,
+            center: CGPoint(x: size.width * 0.79, y: size.height * 0.30),
+            side: 4.6,
+            color: Color.white.opacity(0.66)
+        )
+    }
+
+    private func drawBubble(
+        _ context: inout GraphicsContext,
+        rect: CGRect,
+        tint: Color,
+        alpha: Double
+    ) {
+        let radius = min(rect.height * 0.48, 18)
+        let pill = Path(
+            roundedRect: rect,
+            cornerRadius: radius
+        )
+        context.drawLayer { layer in
+            layer.opacity = alpha
+            layer.fill(
+                pill,
+                with: .linearGradient(
+                    Gradient(colors: [
+                        Color(hex: 0x6CC3FF),
+                        Color(hex: 0x2E7DE8),
+                        Color(hex: 0x1A52B5)
+                    ]),
+                    startPoint: CGPoint(x: rect.minX, y: rect.minY),
+                    endPoint: CGPoint(x: rect.maxX, y: rect.maxY)
+                )
+            )
+            layer.stroke(
+                pill,
+                with: .linearGradient(
+                    Gradient(colors: [
+                        Color.white.opacity(0.72),
+                        tint.opacity(0.28),
+                        Color.white.opacity(0.12)
+                    ]),
+                    startPoint: CGPoint(x: rect.minX, y: rect.minY),
+                    endPoint: CGPoint(x: rect.maxX, y: rect.maxY)
+                ),
+                lineWidth: 0.9
+            )
+            let lineHeight = max(1.3, rect.height * 0.11)
+            let first = CGRect(
+                x: rect.minX + rect.width * 0.18,
+                y: rect.minY + rect.height * 0.31,
+                width: rect.width * 0.46,
+                height: lineHeight
+            )
+            let second = CGRect(
+                x: rect.minX + rect.width * 0.18,
+                y: rect.minY + rect.height * 0.57,
+                width: rect.width * 0.30,
+                height: lineHeight
+            )
+            layer.fill(
+                Path(
+                    roundedRect: first,
+                    cornerRadius: lineHeight / 2
+                ),
+                with: .color(Color.white.opacity(0.83))
+            )
+            layer.fill(
+                Path(
+                    roundedRect: second,
+                    cornerRadius: lineHeight / 2
+                ),
+                with: .color(Color.white.opacity(0.54))
+            )
+        }
+    }
+
+    private func drawSparkle(
+        _ context: inout GraphicsContext,
+        center: CGPoint,
+        side: CGFloat,
+        color: Color
+    ) {
+        var path = Path()
+        path.move(to: CGPoint(x: center.x, y: center.y - side))
+        path.addQuadCurve(
+            to: CGPoint(x: center.x + side, y: center.y),
+            control: center
+        )
+        path.addQuadCurve(
+            to: CGPoint(x: center.x, y: center.y + side),
+            control: center
+        )
+        path.addQuadCurve(
+            to: CGPoint(x: center.x - side, y: center.y),
+            control: center
+        )
+        path.addQuadCurve(
+            to: CGPoint(x: center.x, y: center.y - side),
+            control: center
+        )
+        path.closeSubpath()
+        context.fill(path, with: .color(color))
+    }
+
+    private func heartPath(center: CGPoint, side: CGFloat) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(
+            x: center.x,
+            y: center.y + side * 0.46
+        ))
+        path.addCurve(
+            to: CGPoint(
+                x: center.x - side * 0.48,
+                y: center.y - side * 0.08
+            ),
+            control1: CGPoint(
+                x: center.x - side * 0.20,
+                y: center.y + side * 0.30
+            ),
+            control2: CGPoint(
+                x: center.x - side * 0.58,
+                y: center.y + side * 0.18
+            )
+        )
+        path.addCurve(
+            to: CGPoint(
+                x: center.x,
+                y: center.y - side * 0.18
+            ),
+            control1: CGPoint(
+                x: center.x - side * 0.46,
+                y: center.y - side * 0.34
+            ),
+            control2: CGPoint(
+                x: center.x - side * 0.12,
+                y: center.y - side * 0.40
+            )
+        )
+        path.addCurve(
+            to: CGPoint(
+                x: center.x + side * 0.48,
+                y: center.y - side * 0.08
+            ),
+            control1: CGPoint(
+                x: center.x + side * 0.12,
+                y: center.y - side * 0.40
+            ),
+            control2: CGPoint(
+                x: center.x + side * 0.46,
+                y: center.y - side * 0.34
+            )
+        )
+        path.addCurve(
+            to: CGPoint(
+                x: center.x,
+                y: center.y + side * 0.46
+            ),
+            control1: CGPoint(
+                x: center.x + side * 0.58,
+                y: center.y + side * 0.18
+            ),
+            control2: CGPoint(
+                x: center.x + side * 0.20,
+                y: center.y + side * 0.30
+            )
+        )
+        path.closeSubpath()
+        return path
+    }
+}
+
 private struct SendEffectLivePreview: View {
     let selection: MessageSendEffectSelection
     let text: String
@@ -602,7 +1918,21 @@ private struct SendEffectLivePreview: View {
                             relativeTo: .title1
                         ))
                         .tracking(-0.03)
-                        .foregroundStyle(C.label)
+                        .foregroundStyle(
+                            LinearGradient(
+                                colors: [
+                                    .white,
+                                    Color(hex: 0xE5F4FF),
+                                    .white
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                        .shadow(
+                            color: Color(hex: 0x66BDFF).opacity(0.46),
+                            radius: 14
+                        )
                         .multilineTextAlignment(.center)
                         .lineLimit(3)
                         .minimumScaleFactor(0.46)
@@ -660,6 +1990,30 @@ private struct SendEffectLivePreview: View {
         glowRadius: CGFloat
     ) {
         switch selection {
+        case .screen(.confetti):
+            let rise = max(0, min(1, phase / 0.56))
+            let easedRise = 1 - pow(1 - rise, 3)
+            let burst = max(0, min(1, (phase - 0.56) / 0.44))
+            return (
+                rise < 1 ? 0.90 + easedRise * 0.16 : max(0.12, 1.06 * (1 - burst * 1.35)),
+                42 - easedRise * 104 - burst * 8,
+                sin(phase * .pi * 3.2) * 2.8,
+                0,
+                rise < 1 ? 1 : max(0, 1 - burst * 2.6),
+                0.34 * (1 - burst * 0.65),
+                22
+            )
+        case .screen(.spotlight):
+            let pulse = 0.72 + 0.28 * abs(sin(phase * .pi * 4.2))
+            return (
+                0.97 + 0.035 * sin(phase * .pi * 2),
+                -4 + 5 * phase,
+                sin(phase * .pi * 1.2) * 0.55,
+                0,
+                1,
+                Double(0.44 * pulse),
+                26
+            )
         case .screen:
             return (
                 0.98 + 0.03 * phase,
@@ -751,21 +2105,60 @@ private struct SendEffectPreviewArtwork: View {
                 }
             case .screen(.spotlight):
                 var beam = Path()
-                beam.move(to: CGPoint(x: size.width * 0.46, y: -20))
-                beam.addLine(to: CGPoint(x: center.x - 130, y: center.y + 96))
-                beam.addLine(to: CGPoint(x: center.x + 130, y: center.y + 96))
-                beam.addLine(to: CGPoint(x: size.width * 0.54, y: -20))
+                beam.move(to: CGPoint(x: size.width * 0.46, y: 18))
+                beam.addLine(to: CGPoint(x: center.x - 176, y: center.y + 118))
+                beam.addLine(to: CGPoint(x: center.x + 176, y: center.y + 118))
+                beam.addLine(to: CGPoint(x: size.width * 0.54, y: 18))
                 beam.closeSubpath()
                 context.fill(
                     beam,
                     with: .linearGradient(
                         Gradient(colors: [
-                            Color.white.opacity(0.28),
-                            Color(uiColor: .systemBlue).opacity(0.10),
+                            Color.white.opacity(0.38),
+                            Color(hex: 0x9FD9FF).opacity(0.20),
                             Color.clear
                         ]),
-                        startPoint: .zero,
-                        endPoint: CGPoint(x: center.x, y: center.y + 100)
+                        startPoint: CGPoint(x: center.x, y: 18),
+                        endPoint: CGPoint(x: center.x, y: center.y + 120)
+                    )
+                )
+                let flicker = 0.52 + 0.48 * abs(sin(phase * .pi * 4.2))
+                let targetX = center.x + sin(phase * .pi * 1.4) * 78
+                var core = Path()
+                core.move(to: CGPoint(x: size.width * 0.49, y: 18))
+                core.addLine(to: CGPoint(x: targetX - 34, y: center.y + 96))
+                core.addLine(to: CGPoint(x: targetX + 34, y: center.y + 96))
+                core.addLine(to: CGPoint(x: size.width * 0.51, y: 18))
+                core.closeSubpath()
+                context.fill(
+                    core,
+                    with: .linearGradient(
+                        Gradient(colors: [
+                            Color.white.opacity(Double(0.52 * flicker)),
+                            Color(hex: 0x74C2FF).opacity(Double(0.22 * flicker)),
+                            Color.clear
+                        ]),
+                        startPoint: CGPoint(x: center.x, y: 18),
+                        endPoint: CGPoint(x: targetX, y: center.y + 100)
+                    )
+                )
+                let lampCenter = CGPoint(x: size.width * 0.5, y: 16)
+                context.fill(
+                    Path(ellipseIn: CGRect(
+                        x: lampCenter.x - 5,
+                        y: lampCenter.y - 5,
+                        width: 10,
+                        height: 10
+                    )),
+                    with: .radialGradient(
+                        Gradient(colors: [
+                            Color.white.opacity(Double(flicker)),
+                            Color(hex: 0x82CEFF).opacity(0.38),
+                            Color.clear
+                        ]),
+                        center: lampCenter,
+                        startRadius: 0,
+                        endRadius: 10
                     )
                 )
             case .screen(.balloons):
@@ -801,29 +2194,89 @@ private struct SendEffectPreviewArtwork: View {
                     Color(hex: 0x5E5CE6), Color(hex: 0x32D583),
                     Color(hex: 0xFF9F0A), Color(hex: 0x64D2FF)
                 ]
-                for index in 0..<26 {
+                let burstCenter = CGPoint(
+                    x: center.x,
+                    y: size.height * 0.35
+                )
+                let burstProgress = max(0, min(1, (phase - 0.38) / 0.62))
+                let pulseSize = size.width * (0.10 + burstProgress * 0.26)
+                if phase >= 0.38 {
+                    context.fill(
+                        Path(ellipseIn: CGRect(
+                            x: burstCenter.x - pulseSize,
+                            y: burstCenter.y - pulseSize * 0.72,
+                            width: pulseSize * 2,
+                            height: pulseSize * 1.44
+                        )),
+                        with: .radialGradient(
+                            Gradient(colors: [
+                                Color.white.opacity(Double(0.70 * (1 - burstProgress * 0.76))),
+                                Color(hex: 0xFFD45F).opacity(Double(0.32 * (1 - burstProgress * 0.64))),
+                                Color.clear
+                            ]),
+                            center: burstCenter,
+                            startRadius: 1,
+                            endRadius: max(12, pulseSize)
+                        )
+                    )
+                }
+                for index in 0..<46 {
                     let f = CGFloat(index)
-                    let drift = (phase * 1.35 + f * 0.083)
-                        .truncatingRemainder(dividingBy: 1)
-                    let x = 24 + CGFloat((index * 61) % 330)
-                    let y = -18 + drift * (size.height + 42)
-                    let angle = drift * .pi * 3 + f * 0.7
+                    let angle = f * 2.399 + 0.31
+                    let speed = 0.56 + CGFloat((index * 29) % 51) / 100
+                    let radius = 18 + burstProgress * size.width * 0.44 * speed
+                    let gravity = burstProgress * burstProgress * 112
+                    let x = burstCenter.x + cos(angle) * radius
+                    let y = burstCenter.y
+                        + sin(angle) * radius * 0.72
+                        + gravity
+                    let angle2 = angle + burstProgress * (5.4 + f * 0.07)
                     context.drawLayer { layer in
                         layer.translateBy(x: x, y: y)
-                        layer.rotate(by: .radians(angle))
-                        let w: CGFloat = index % 3 == 0 ? 7 : 4.5
-                        layer.fill(
-                            Path(
-                                roundedRect: CGRect(
-                                    x: -w / 2,
-                                    y: -5,
-                                    width: w,
-                                    height: 10
+                        layer.rotate(by: .radians(Double(angle2)))
+                        let w: CGFloat = index.isMultiple(of: 3) ? 8 : 5
+                        if index.isMultiple(of: 4) {
+                            var ribbon = Path()
+                            ribbon.move(to: CGPoint(x: -w, y: 0))
+                            ribbon.addCurve(
+                                to: CGPoint(x: w, y: 0),
+                                control1: CGPoint(x: -w * 0.25, y: -w * 0.72),
+                                control2: CGPoint(x: w * 0.25, y: w * 0.72)
+                            )
+                            layer.stroke(
+                                ribbon,
+                                with: .color(
+                                    colors[index % colors.count]
+                                        .opacity(0.90)
                                 ),
-                                cornerRadius: 1.2
-                            ),
-                            with: .color(colors[index % colors.count].opacity(0.82))
-                        )
+                                lineWidth: 2.7
+                            )
+                        } else {
+                            layer.fill(
+                                Path(
+                                    roundedRect: CGRect(
+                                        x: -w / 2,
+                                        y: -5,
+                                        width: w,
+                                        height: 10
+                                    ),
+                                    cornerRadius: 1.2
+                                ),
+                                with: .color(
+                                    colors[index % colors.count]
+                                        .opacity(0.92)
+                                )
+                            )
+                            layer.fill(
+                                Path(CGRect(
+                                    x: -w * 0.38,
+                                    y: -4,
+                                    width: w * 0.80,
+                                    height: 1.5
+                                )),
+                                with: .color(Color.white.opacity(0.32))
+                            )
+                        }
                     }
                 }
             case .screen(.hearts):
@@ -1007,17 +2460,12 @@ struct FullscreenTextEffectOverlay: View {
     let playback: FullscreenTextEffectPlayback
     let onFinished: (UUID) -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var entered = false
-    @State private var expanded = false
     @State private var exited = false
 
     var body: some View {
         GeometryReader { proxy in
-            let fontSize = min(84, max(46, proxy.size.width * 0.158))
-            let center = CGPoint(
-                x: proxy.size.width / 2,
-                y: proxy.size.height * 0.48
-            )
             let globalOrigin = proxy.frame(in: .global).origin
             let start = playback.origin.map {
                 CGPoint(
@@ -1029,121 +2477,121 @@ struct FullscreenTextEffectOverlay: View {
                 y: proxy.size.height - 148
             )
             let startOffset = CGSize(
-                width: start.x - center.x,
-                height: start.y - center.y
+                width: start.x - proxy.size.width / 2,
+                height: start.y - proxy.size.height / 2
             )
             ZStack {
                 Color.black.opacity(
-                    entered && !exited ? 0.68 : 0
+                    entered && !exited ? 0.74 : 0
                 )
                     .ignoresSafeArea()
 
                 RadialGradient(
                     colors: [
-                        Color.white.opacity(0.20),
-                        Color(hex: 0x74B8FF).opacity(0.18),
-                        Color(hex: 0x7B6CFF).opacity(0.08),
+                        Color.white.opacity(0.12),
+                        Color(hex: 0x63B9FF).opacity(0.14),
+                        Color(hex: 0x7B6CFF).opacity(0.07),
                         Color.clear
                     ],
-                    center: .center,
+                    center: .top,
                     startRadius: 8,
                     endRadius: max(
                         proxy.size.width,
                         proxy.size.height
-                    ) * 0.62
+                    ) * 0.72
                 )
                 .opacity(entered && !exited ? 1 : 0)
-                .scaleEffect(expanded ? 1.08 : 0.86)
 
-                Text(playback.text.isEmpty
-                     ? sendEffectCopy(
-                        "短信",
-                        "Messages",
-                        "Сообщения"
-                     )
-                     : playback.text)
-                    .font(.system(
-                        size: fontSize,
-                        weight: .black,
-                        design: .rounded
-                    ))
-                    .tracking(-0.055)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(4)
-                    .minimumScaleFactor(0.34)
-                    .foregroundStyle(
-                        LinearGradient(
-                            colors: [
-                                .white,
-                                Color(hex: 0xF2F8FF),
-                                .white
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
+                DanmakuMarqueeField(
+                    text: playback.text.isEmpty
+                        ? sendEffectCopy(
+                            "短信",
+                            "Messages",
+                            "Сообщения"
                         )
+                        : playback.text,
+                    animated: !reduceMotion
+                )
+                .frame(
+                    width: proxy.size.width,
+                    height: proxy.size.height
+                )
+                .opacity(entered && !exited ? 1 : 0)
+                .mask {
+                    LinearGradient(
+                        stops: [
+                            .init(
+                                color: Color.white.opacity(0.32),
+                                location: 0
+                            ),
+                            .init(color: .white, location: 0.12),
+                            .init(color: .white, location: 0.88),
+                            .init(
+                                color: Color.white.opacity(0.36),
+                                location: 1
+                            )
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
                     )
-                    .shadow(
-                        color: Color(hex: 0x7BC2FF).opacity(0.42),
-                        radius: 30
-                    )
-                    .shadow(
-                        color: Color.black.opacity(0.56),
-                        radius: 4,
-                        y: 3
-                    )
-                    .padding(.horizontal, 24)
-                    .scaleEffect(
-                        exited
-                            ? 0.84
-                            : (entered ? (expanded ? 1.0 : 1.085) : 0.18)
-                    )
-                    .offset(
-                        x: entered ? 0 : startOffset.width,
-                        y: (entered ? 0 : startOffset.height)
-                            + (exited ? -20 : 0)
-                    )
-                    .rotation3DEffect(
-                        .degrees(exited ? -3 : (entered ? 0 : 12)),
-                        axis: (x: 0, y: 1, z: 0),
-                        perspective: 0.42
-                    )
-                    .opacity(
-                        exited ? 0 : (entered ? 1 : 0)
-                    )
-                    .blur(
-                        radius: exited ? 9 : (entered ? 0 : 13)
-                    )
+                }
+                .scaleEffect(exited ? 1.10 : (entered ? 1 : 0.16))
+                .offset(
+                    x: entered ? 0 : startOffset.width,
+                    y: entered ? 0 : startOffset.height
+                )
+                .blur(radius: exited ? 8 : (entered ? 0 : 12))
+
+                LinearGradient(
+                    colors: [
+                        Color.black.opacity(0.26),
+                        Color.clear,
+                        Color(hex: 0x266BFF).opacity(0.05),
+                        Color.black.opacity(0.30)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .opacity(entered && !exited ? 1 : 0)
+
+                HStack(spacing: 7) {
+                    Capsule()
+                        .fill(Color.white.opacity(0.76))
+                        .frame(width: 26, height: 2)
+                    Circle()
+                        .fill(Color(hex: 0x8BD8FF))
+                        .frame(width: 4, height: 4)
+                    Capsule()
+                        .fill(Color.white.opacity(0.34))
+                        .frame(width: 16, height: 2)
+                }
+                .shadow(
+                    color: Color(hex: 0x69BFFF).opacity(0.78),
+                    radius: 12
+                )
+                .opacity(entered && !exited ? 0.72 : 0)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .offset(
-                y: expanded && !exited
-                    ? -sin((expanded ? 1 : 0) * .pi) * 1.5
-                    : 0
-            )
+            .clipped()
         }
         .ignoresSafeArea()
         .allowsHitTesting(false)
+        .accessibilityHidden(true)
         .task(id: playback.id) {
             entered = false
-            expanded = false
             exited = false
-            try? await Task.sleep(nanoseconds: 24_000_000)
+            try? await Task.sleep(nanoseconds: 18_000_000)
             guard !Task.isCancelled else { return }
             withAnimation(
                 .interactiveSpring(
-                    response: 0.44,
-                    dampingFraction: 0.72,
+                    response: 0.46,
+                    dampingFraction: 0.76,
                     blendDuration: 0.04
                 )
             ) {
                 entered = true
             }
-            try? await Task.sleep(nanoseconds: 480_000_000)
-            guard !Task.isCancelled else { return }
-            withAnimation(.easeInOut(duration: 0.58)) {
-                expanded = true
-            }
-            try? await Task.sleep(nanoseconds: 900_000_000)
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
             guard !Task.isCancelled else { return }
             withAnimation(.easeIn(duration: 0.34)) {
                 exited = true
@@ -1152,6 +2600,235 @@ struct FullscreenTextEffectOverlay: View {
             guard !Task.isCancelled else { return }
             onFinished(playback.id)
         }
+    }
+}
+
+private struct DanmakuMarqueeField: UIViewRepresentable {
+    let text: String
+    let animated: Bool
+
+    func makeUIView(context: Context) -> DanmakuMarqueeView {
+        let view = DanmakuMarqueeView()
+        view.configure(text: text, animated: animated)
+        return view
+    }
+
+    func updateUIView(
+        _ uiView: DanmakuMarqueeView,
+        context: Context
+    ) {
+        uiView.configure(text: text, animated: animated)
+    }
+}
+
+private final class DanmakuMarqueeView: UIView {
+    private var displayText = ""
+    private var animated = true
+    private var renderedSize = CGSize.zero
+    private var configuredSignature = ""
+    private var rowLayers: [CALayer] = []
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .clear
+        isOpaque = false
+        isUserInteractionEnabled = false
+        layer.masksToBounds = true
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    func configure(text: String, animated: Bool) {
+        let compact = text
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let value = compact.isEmpty
+            ? sendEffectCopy(
+                "短信",
+                "Messages",
+                "Сообщения"
+            )
+            : compact
+        let signature = value + "|" + (animated ? "1" : "0")
+        guard signature != configuredSignature else { return }
+        configuredSignature = signature
+        displayText = value
+        self.animated = animated
+        renderedSize = .zero
+        if bounds.width > 1, bounds.height > 1 {
+            rebuildRows()
+        } else {
+            setNeedsLayout()
+        }
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard bounds.width > 1, bounds.height > 1 else { return }
+        guard abs(renderedSize.width - bounds.width) > 0.5
+            || abs(renderedSize.height - bounds.height) > 0.5 else {
+            return
+        }
+        rebuildRows()
+    }
+
+    private func rebuildRows() {
+        rowLayers.forEach {
+            $0.removeAllAnimations()
+            $0.removeFromSuperlayer()
+        }
+        rowLayers.removeAll()
+        guard bounds.width > 1, bounds.height > 1, !displayText.isEmpty else {
+            return
+        }
+        renderedSize = bounds.size
+
+        let rowCount = max(
+            11,
+            min(22, Int(ceil(bounds.height / 46)))
+        )
+        let rowHeight = bounds.height / CGFloat(rowCount)
+        let baseText = String(displayText.prefix(20))
+        let weights: [UIFont.Weight] = [
+            .medium,
+            .semibold,
+            .regular,
+            .bold,
+            .heavy
+        ]
+        let tints: [UIColor] = [
+            UIColor.white,
+            UIColor(hex: 0xC7E9FF),
+            UIColor.white,
+            UIColor(hex: 0xD7CEFF),
+            UIColor(hex: 0xFFE5BE)
+        ]
+        let centerRow = CGFloat(rowCount - 1) / 2
+
+        for index in 0..<rowCount {
+            let seed = CGFloat((index * 37 + 11) % 100) / 100
+            let centerDistance = abs(CGFloat(index) - centerRow)
+                / max(1, centerRow)
+            let fontSize = min(
+                31,
+                max(
+                    15,
+                    rowHeight
+                        * (focusedRow(index) ? 0.62 : 0.49)
+                )
+            )
+            let weight = weights[(index * 3 + rowCount) % weights.count]
+            let font = UIFont.systemFont(ofSize: fontSize, weight: weight)
+            let alpha = 0.34
+                + (1 - centerDistance) * 0.34
+                + (index.isMultiple(of: 5) ? 0.16 : 0)
+            let color = tints[(index * 2 + rowCount) % tints.count]
+                .withAlphaComponent(min(0.90, alpha))
+            let glowColor = index.isMultiple(of: 3)
+                ? UIColor(hex: 0x69C9FF)
+                : UIColor(hex: 0x907DFF)
+            let shadow = NSShadow()
+            shadow.shadowColor = glowColor.withAlphaComponent(0.52)
+            shadow.shadowBlurRadius = 5
+            shadow.shadowOffset = CGSize(width: 0, height: 1)
+            let paragraph = NSMutableParagraphStyle()
+            paragraph.alignment = .left
+            paragraph.lineBreakMode = .byClipping
+            let attributes: [NSAttributedString.Key: Any] = [
+                .font: font,
+                .foregroundColor: color,
+                .paragraphStyle: paragraph,
+                .shadow: shadow
+            ]
+            let attributed = NSAttributedString(
+                string: baseText,
+                attributes: attributes
+            )
+            let measured = attributed.size()
+            let imageSize = CGSize(
+                width: ceil(measured.width) + 4,
+                height: ceil(rowHeight)
+            )
+            let format = UIGraphicsImageRendererFormat.default()
+            format.opaque = false
+            format.scale = min(UIScreen.main.scale, 2)
+            let image = UIGraphicsImageRenderer(
+                size: imageSize,
+                format: format
+            ).image { _ in
+                attributed.draw(
+                    at: CGPoint(
+                        x: 1,
+                        y: max(0, (rowHeight - measured.height) / 2)
+                    )
+                )
+            }
+            guard let cgImage = image.cgImage else { continue }
+
+            let gap = max(24, fontSize * 1.35)
+            let unitWidth = imageSize.width + gap
+            let copiesPerStrip = max(
+                2,
+                Int(ceil(bounds.width * 1.58 / unitWidth)) + 1
+            )
+            let stripWidth = unitWidth * CGFloat(copiesPerStrip)
+            let track = CALayer()
+            let y = CGFloat(index) * rowHeight - 1
+            track.backgroundColor = UIColor.clear.cgColor
+            track.masksToBounds = false
+            track.zPosition = focusedRow(index) ? 4 : 1
+            let leftward = index.isMultiple(of: 2)
+            track.frame = CGRect(
+                x: 0,
+                y: y,
+                width: stripWidth * 2,
+                height: rowHeight + 2
+            )
+            for copyIndex in 0..<(copiesPerStrip * 2) {
+                let copy = CALayer()
+                copy.contents = cgImage
+                copy.contentsGravity = .resizeAspect
+                copy.contentsScale = format.scale
+                copy.frame = CGRect(
+                    x: CGFloat(copyIndex) * unitWidth,
+                    y: 0,
+                    width: imageSize.width,
+                    height: imageSize.height
+                )
+                track.addSublayer(copy)
+            }
+
+            if animated {
+                let speed = 96 + seed * 64
+                let duration = CFTimeInterval(stripWidth / speed)
+                let move = CABasicAnimation(
+                    keyPath: "transform.translation.x"
+                )
+                if leftward {
+                    move.fromValue = 0
+                    move.toValue = -stripWidth
+                    track.frame.origin.x = -stripWidth
+                } else {
+                    move.fromValue = -stripWidth
+                    move.toValue = 0
+                    track.frame.origin.x = 0
+                }
+                move.duration = max(5.4, duration)
+                move.timingFunction = CAMediaTimingFunction(name: .linear)
+                move.repeatCount = .infinity
+                move.isRemovedOnCompletion = false
+                track.add(move, forKey: "danmaku.marquee")
+            } else {
+                track.frame.origin.x = leftward ? 0 : -stripWidth
+            }
+            layer.addSublayer(track)
+            rowLayers.append(track)
+        }
+    }
+
+    private func focusedRow(_ index: Int) -> Bool {
+        index.isMultiple(of: 4) || index == 2
     }
 }
 

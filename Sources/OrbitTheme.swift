@@ -80,14 +80,23 @@ struct OrbitUnreadBadge: View {
 
     var body: some View {
         Text(UnreadBadgeText.value(count))
-            .font(XDesign.font(.caption))
-            .foregroundStyle(muted ? OrbitTheme.tertiary : .white)
+            .font(pfExact(11.5, .semibold))
+            .foregroundStyle(.white.opacity(muted ? 0.78 : 1))
+            .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.7)
-            .padding(.horizontal, count > 9 ? 4 : 0)
-            .frame(minWidth: 18, minHeight: 18)
-            .background(Capsule().fill(muted ? OrbitTheme.fieldRaised
-                                             : ChatNotificationVisual.color))
-            .overlay(Capsule().stroke(OrbitTheme.raised, lineWidth: 1.4))
+            .padding(.horizontal, count > 9 ? 5.5 : 0)
+            .frame(
+                minWidth: ChatBadgeMetrics.minSide,
+                minHeight: ChatBadgeMetrics.minSide
+            )
+            .background(Capsule().fill(ChatNotificationVisual.gradient))
+            .overlay(
+                Capsule().stroke(
+                    OrbitTheme.raised,
+                    lineWidth: ChatBadgeMetrics.ring
+                )
+            )
+            .opacity(muted ? 0.68 : 1)
     }
 }

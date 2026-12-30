@@ -138,12 +138,15 @@ require(
     and "usesWallpaperCache: true" in SIDEBAR
     and "private var sidebarBase: Color" in SIDEBAR
     and "Color.dyn(0xF7F5F2, 0x151517)" in SIDEBAR
-    and "Color.dyn(0xFFFEFC, 0x1C1C1F)" in SIDEBAR
-    and "Color(hex: 0x151517).opacity(0.86)" in SIDEBAR
-    and "Color(hex: 0xF7F5F2).opacity(0.88)" in SIDEBAR
-    and "(scheme == .dark ? 0.07 : 0.10)" in SIDEBAR
-    and "(scheme == .dark ? 0.48 : 0.62)" in SIDEBAR
-    and "(scheme == .dark ? 0.92 : 0.96)" in SIDEBAR
+    and "Color.dyn(0xFFFFFC, 0x1E1F22)" in SIDEBAR
+    and "Color(hex: 0x151517).opacity(0.94)" in SIDEBAR
+    and "Color(hex: 0xF7F5F2).opacity(0.94)" in SIDEBAR
+    and "private var cardStroke: Color" in SIDEBAR
+    and SIDEBAR.count(".stroke(cardStroke, lineWidth: 0.5)") >= 3
+    and "(scheme == .dark ? 0.035 : 0.055)" in SIDEBAR
+    and "(scheme == .dark ? 0.34 : 0.54)" in SIDEBAR
+    and "(scheme == .dark ? 0.90 : 0.94)" in SIDEBAR
+    and "(scheme == .dark ? 0.06 : 0.12)" in SIDEBAR
     and "sidebarWallpaperGhost\n                    .opacity"
     in SIDEBAR
     and "private var recentActivityGroup: some View" in SIDEBAR
@@ -157,8 +160,8 @@ require(
     and "active: isOpen" in SIDEBAR
     and "level: 0" in SIDEBAR,
     "the sidebar must keep lunar #151517 and soft-white #F7F5F2 as its "
-    "resolved base, with stable grouped cards, restrained system frost, "
-    "clean separators and only a faint wallpaper depth layer",
+    "resolved base, with cool graphite grouped cards, restrained system "
+    "frost, subtle card rims, clean separators and only a faint wallpaper layer",
 )
 require(
     ".frame(width: 28, height: 28)" in SIDEBAR

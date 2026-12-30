@@ -15,6 +15,9 @@ SHARE = (ROOT / "Sources" / "CardShareView.swift").read_text(
 PROFILE = (ROOT / "Sources" / "CardWechat.swift").read_text(
     encoding="utf-8"
 )
+CONTACTS = (ROOT / "Sources" / "ContactsView.swift").read_text(
+    encoding="utf-8"
+)
 NATIVE = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(
     encoding="utf-8"
 )
@@ -97,17 +100,23 @@ require(
     and "tileContainer.layer.allowsEdgeAntialiasing = true" in ROW
     and "$0.layer.minificationFilter = .trilinear" in ROW
     and "$0.layer.magnificationFilter = .trilinear" in ROW
+    and "private let placeholderSurface = CAGradientLayer()" in ROW
+    and "placeholderSurface.colors = dark" in ROW
+    and "private func applyPhotoFinish(" in ROW
+    and "imageView.layer.borderWidth = 0.4" in ROW
+    and "imageView.layer.borderWidth = 0.32" in ROW
     and "private let monogramLabel = UILabel()" in ROW
     and "monogramLabel.adjustsFontSizeToFitWidth = true" in ROW
     and "baseFont.fontDescriptor.withDesign(.rounded)" in ROW
-    and "let placeholder = UIColor.systemGray" in ROW
-    and "let placeholderInk = UIColor.white" in ROW
+    and "private func placeholderColor(_ dark: Bool)" in ROW
+    and "let placeholder = placeholderColor(dark)" in ROW
+    and "let placeholderInk = dark" in ROW
     and "private func monogramText(" in ROW
     and "GroupMosaicGeometry.frames(" in ROW
     and "GroupMosaicGeometry.tileCornerRadius(" in ROW,
     "conversation avatars and group mosaics must use the iMessage circular "
-    "photo surface with antialiased trilinear edges, no visible border or "
-    "shadow, rounded gray monograms for missing photos, and unchanged mosaic geometry",
+    "photo surface with antialiased trilinear edges, a sub-pixel optical rim, "
+    "tonal monogram surfaces and no sphere gloss or contact shadow",
 )
 require(
     "XingyanIdentityCompactCard(" in CHAT
@@ -163,6 +172,18 @@ require(
     "identity cards must expose real persisted like and follow actions",
 )
 require(
+    ".frame(width: 154, height: 154)" in PROFILE
+    and 'Image(systemName: "at")' in PROFILE
+    and "active ? activeTint : C.searchBg" in PROFILE
+    and "in: Capsule()" in PROFILE
+    and ".frame(height: 78)" in PROFILE
+    and ".frame(width: 128, height: 128)" in PROFILE
+    and ".frame(width: 52, height: 52)" in PROFILE,
+    "the Xingyan identity detail page must use a Messages-style avatar halo, "
+    "handle capsule, solid action circles, capsule controls and editorial "
+    "photo strip",
+)
+require(
     "private var pageBg: Color { C.pageBg }" in PROFILE
     and "private var cardBg: Color { C.cardBg }" in PROFILE
     and "private var contactBackdrop: some View {\n        pageBg.ignoresSafeArea()\n    }"
@@ -210,6 +231,20 @@ require(
         encoding="utf-8"
     ),
     "identity card actions must be backed by social state from the server",
+)
+require(
+    "private var morePanel: some View" in CONTACTS
+    and "private func contactMoreSection<Content: View>(" in CONTACTS
+    and "private func contactMoreRow(" in CONTACTS
+    and 'contactMoreSection(Tr("联系"))' in CONTACTS
+    and 'contactMoreSection(Tr("朋友设置"))' in CONTACTS
+    and 'contactMoreSection(Tr("安全与支持"))' in CONTACTS
+    and 'contactMoreSection(Tr("危险操作"))' in CONTACTS
+    and "sheetHeight" in CONTACTS
+    and "private var contactMoreDangerInk: Color" in CONTACTS,
+    "the Xingyan identity three-dot menu must open a grouped, scrollable "
+    "system action sheet with identity header, clear sections and a distinct "
+    "destructive treatment",
 )
 require(
     "python3 tools/verify-identity-card-system.py" in WORKFLOW,

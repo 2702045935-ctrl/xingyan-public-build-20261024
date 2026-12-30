@@ -473,7 +473,7 @@ private var funcs: [(String, String, Color, String)] {
         NativeNavMenuButton(
             title: Tr("添加"),
             symbol: "plus",
-            tint: UIColor(contactsLabel),
+            tint: UIColor(hex: 0x0A84FF),
             items: [
                 NativeNavMenuAction(
                     id: "new-group",
@@ -511,7 +511,8 @@ private var funcs: [(String, String, Color, String)] {
                     showScan = true
                 }
             ],
-            showsGlassBackground: false
+            showsGlassBackground: false,
+            pressHighlight: UIColor(hex: 0x5AC8FF)
         )
         .frame(width: 44, height: 44)
         .background {
@@ -925,10 +926,14 @@ private var funcs: [(String, String, Color, String)] {
 
                 if item.3 == "newFriends" && app.showDot("newFriends", auto: app.friendRequests > 0) {
                     Text(UnreadBadgeText.value(app.friendRequests))
-                        .font(pf(12, .medium))
+                        .font(pf(11.5, .semibold))
                         .foregroundColor(.white)
-                        .padding(.horizontal, app.friendRequests > 9 ? 6 : 0)
-                        .frame(minWidth: 20, minHeight: 20)
+                        .monospacedDigit()
+                        .padding(.horizontal, app.friendRequests > 9 ? 5.5 : 0)
+                        .frame(
+                            minWidth: ChatBadgeMetrics.minSide,
+                            minHeight: ChatBadgeMetrics.minSide
+                        )
                         .background(Capsule().fill(ChatNotificationVisual.color))
                 }
             }
@@ -1013,10 +1018,11 @@ private var funcs: [(String, String, Color, String)] {
 
                     if item.3 == "newFriends" && app.showDot("newFriends", auto: app.friendRequests > 0) {
                         Text(UnreadBadgeText.value(app.friendRequests))
-                            .font(pf(11, .medium))
+                            .font(pf(10.5, .semibold))
                             .foregroundColor(.white)
+                            .monospacedDigit()
                             .padding(.horizontal, app.friendRequests > 9 ? 4 : 0)
-                            .frame(minWidth: 16, minHeight: 16)
+                            .frame(minWidth: 18, minHeight: 18)
                             .background(Capsule().fill(ChatNotificationVisual.color))
                             .offset(x: 6, y: -5)
                     }
@@ -1084,10 +1090,14 @@ private var funcs: [(String, String, Color, String)] {
 
                 if item.3 == "newFriends" && app.showDot("newFriends", auto: app.friendRequests > 0) {
                     Text(UnreadBadgeText.value(app.friendRequests))
-                        .font(pf(12.5, .medium))
+                        .font(pf(11.5, .semibold))
                         .foregroundColor(.white)
-                        .padding(.horizontal, app.friendRequests > 9 ? 6 : 0)
-                        .frame(minWidth: 18, minHeight: 18)
+                        .monospacedDigit()
+                        .padding(.horizontal, app.friendRequests > 9 ? 5.5 : 0)
+                        .frame(
+                            minWidth: ChatBadgeMetrics.minSide,
+                            minHeight: ChatBadgeMetrics.minSide
+                        )
                         .background(Capsule().fill(ChatNotificationVisual.color))
                         .padding(.trailing, 16)
                 }
@@ -1525,102 +1535,376 @@ struct ContactCardView: View {
     }
 
     private var morePanel: some View {
+        let preferredHeight: CGFloat = isBot ? 390 : 690
+        let sheetHeight = min(
+            preferredHeight,
+            max(
+                360,
+                L.height - max(84, L.safeTop + 24) - L.safeBottom
+            )
+        )
         ZStack(alignment: .bottom) {
-            Color.black.opacity(0.36)
+            Color.black.opacity(0.42)
                 .ignoresSafeArea()
                 .onTapGesture { showMore = false }
                 .transition(.opacity)
 
-            VStack(spacing: 8) {
+            VStack(spacing: 0) {
+                Capsule()
+                    .fill(C.subLabel.opacity(0.24))
+                    .frame(width: 38, height: 5)
+                    .padding(.top, 8)
 
-                Text(displayName)
-                    .font(pf(12.5, .medium))
-                    .foregroundColor(C.subLabel)
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 2)
-                    .padding(.bottom, -2)
+                HStack(spacing: 12) {
+                    Avatar(
+                        path: avatarPath,
+                        size: 52,
+                        radius: 26,
+                        circle: true,
+                        fallbackName: displayName
+                    )
+                    .messageContactPortraitFrame(52)
 
-                PanelCard(solid: true) {
-                    if isBot {
-                        PanelRow(symbol: "message.fill", colors: PanelTint.green,
-                                 title: Tr("发消息")) { closeMore { openChat() } }
-                        PanelDivider()
-                        PanelRow(symbol: "phone.fill", colors: PanelTint.blue,
-                                 title: Tr("语音通话")) { closeMore { startAICall() } }
-                    } else {
-                        PanelRow(symbol: "tag.fill", colors: PanelTint.green,
-                                 title: Tr("设置备注和标签")) { closeMore { showRemark = true } }
-                        PanelDivider()
-                        PanelRow(symbol: "square.and.arrow.up", colors: PanelTint.blue,
-                                 title: Tr("推荐给朋友")) { closeMore { showShare = true } }
-                        PanelDivider()
-                        PanelRow(symbol: "lock.shield.fill", colors: PanelTint.blue,
-                                 title: Tr("朋友权限")) { closeMore { showPerm = true } }
-                        PanelDivider()
-                        PanelRow(symbol: meta?.star == true ? "star.slash.fill" : "star.fill",
-                                 colors: PanelTint.orange,
-                                 title: meta?.star == true ? Tr("取消星标朋友") : Tr("设为星标朋友")) {
-                            closeMore { toggleStar() }
-                        }
-                        PanelDivider()
-                        PanelRow(symbol: "exclamationmark.bubble.fill", colors: PanelTint.gray,
-                                 title: Tr("投诉")) {
-                            closeMore { app.show(Tr("已收到你的投诉，我们会尽快处理")) }
-                        }
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(displayName)
+                            .font(systemTextFont(
+                                17.5,
+                                .semibold,
+                                relativeTo: .headline
+                            ))
+                            .foregroundStyle(C.label)
+                            .lineLimit(1)
+
+                        Text(relationLabel)
+                            .font(systemTextFont(
+                                12.5,
+                                .medium,
+                                relativeTo: .footnote
+                            ))
+                            .foregroundStyle(C.subLabel)
+                            .lineLimit(1)
                     }
-                }
 
-                if !isBot {
-                    PanelCard(solid: true) {
-                        if isBlocked {
-                            PanelRow(
-                                symbol: "hand.raised.slash.fill",
-                                colors: PanelTint.blue,
-                                title: Tr("移出黑名单"),
-                                subtitle: Tr("恢复接收消息和查看朋友圈")
-                            ) {
-                                closeMore { confirmUnblock = true }
+                    Spacer(minLength: 8)
+
+                    Button {
+                        showMore = false
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(C.subLabel)
+                            .frame(width: 34, height: 34)
+                            .background(
+                                Circle().fill(C.fieldBg)
+                            )
+                            .overlay {
+                                Circle().stroke(
+                                    C.hairline.opacity(0.72),
+                                    lineWidth: 0.6
+                                )
+                            }
+                    }
+                    .buttonStyle(XDesignPressStyle(scale: 0.90))
+                    .accessibilityLabel(Tr("取消"))
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 12)
+                .padding(.bottom, 14)
+
+                Rectangle()
+                    .fill(C.hairline.opacity(0.72))
+                    .frame(height: 0.5)
+
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 16) {
+                        if isBot {
+                            contactMoreSection(Tr("联系")) {
+                                contactMoreRow(
+                                    symbol: "message.fill",
+                                    tint: Color(uiColor: .systemBlue),
+                                    title: Tr("发消息")
+                                ) {
+                                    closeMore { openChat() }
+                                }
+                                contactMoreDivider
+                                contactMoreRow(
+                                    symbol: "phone.fill",
+                                    tint: Color(uiColor: .systemGreen),
+                                    title: Tr("语音通话")
+                                ) {
+                                    closeMore { startAICall() }
+                                }
                             }
                         } else {
-                            PanelRow(
-                                symbol: "hand.raised.fill",
-                                colors: PanelTint.gray,
-                                title: Tr("加入黑名单"),
-                                subtitle: Tr("阻止对方发消息并隐藏你的朋友圈")
-                            ) {
-                                closeMore { confirmBlock = true }
+                            contactMoreSection(Tr("联系")) {
+                                contactMoreRow(
+                                    symbol: "tag.fill",
+                                    tint: Color(uiColor: .systemGreen),
+                                    title: Tr("设置备注和标签")
+                                ) {
+                                    closeMore { showRemark = true }
+                                }
+                                contactMoreDivider
+                                contactMoreRow(
+                                    symbol: "square.and.arrow.up",
+                                    tint: Color(uiColor: .systemBlue),
+                                    title: Tr("推荐给朋友")
+                                ) {
+                                    closeMore { showShare = true }
+                                }
+                                contactMoreDivider
+                                contactMoreRow(
+                                    symbol: "lock.shield.fill",
+                                    tint: Color(uiColor: .systemIndigo),
+                                    title: Tr("朋友权限")
+                                ) {
+                                    closeMore { showPerm = true }
+                                }
+                            }
+
+                            contactMoreSection(Tr("朋友设置")) {
+                                contactMoreRow(
+                                    symbol: meta?.star == true
+                                        ? "star.slash.fill"
+                                        : "star.fill",
+                                    tint: Color(hex: 0xF5A623),
+                                    title: meta?.star == true
+                                        ? Tr("取消星标朋友")
+                                        : Tr("设为星标朋友")
+                                ) {
+                                    closeMore { toggleStar() }
+                                }
+                            }
+
+                            contactMoreSection(Tr("安全与支持")) {
+                                contactMoreRow(
+                                    symbol: "exclamationmark.bubble.fill",
+                                    tint: Color(uiColor: .systemGray),
+                                    title: Tr("投诉")
+                                ) {
+                                    closeMore {
+                                        app.show(Tr("已收到你的投诉，我们会尽快处理"))
+                                    }
+                                }
+                                contactMoreDivider
+                                if isBlocked {
+                                    contactMoreRow(
+                                        symbol: "hand.raised.slash.fill",
+                                        tint: Color(uiColor: .systemBlue),
+                                        title: Tr("移出黑名单"),
+                                        subtitle: Tr("恢复接收消息和查看朋友圈")
+                                    ) {
+                                        closeMore { confirmUnblock = true }
+                                    }
+                                } else {
+                                    contactMoreRow(
+                                        symbol: "hand.raised.fill",
+                                        tint: Color(uiColor: .systemGray),
+                                        title: Tr("加入黑名单"),
+                                        subtitle: Tr("阻止对方发消息并隐藏你的朋友圈")
+                                    ) {
+                                        closeMore { confirmBlock = true }
+                                    }
+                                }
+                            }
+
+                            contactMoreSection(Tr("危险操作")) {
+                                contactMoreRow(
+                                    symbol: "person.badge.minus",
+                                    tint: contactMoreDangerInk,
+                                    title: Tr("删除好友"),
+                                    subtitle: Tr("解除好友关系并从通讯录移除"),
+                                    destructive: true
+                                ) {
+                                    closeMore { confirmRemove = true }
+                                }
                             }
                         }
                     }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 14)
+                    .padding(.bottom, 16)
+                }
 
-                    PanelCard(solid: true) {
-                        PanelDangerRow(
-                            symbol: "person.badge.minus",
-                            title: Tr("删除好友"),
-                            subtitle: Tr("解除好友关系并从通讯录移除")
-                        ) {
-                            closeMore { confirmRemove = true }
+                Rectangle()
+                    .fill(C.hairline.opacity(0.72))
+                    .frame(height: 0.5)
+
+                Button {
+                    showMore = false
+                } label: {
+                    Text(Tr("取消"))
+                        .font(systemTextFont(
+                            16,
+                            .semibold,
+                            relativeTo: .body
+                        ))
+                        .foregroundStyle(C.label)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 50)
+                        .background(
+                            RoundedRectangle(
+                                cornerRadius: 16,
+                                style: .continuous
+                            )
+                            .fill(C.cardBg)
+                        )
+                        .overlay {
+                            RoundedRectangle(
+                                cornerRadius: 16,
+                                style: .continuous
+                            )
+                            .stroke(C.hairline.opacity(0.76), lineWidth: 0.6)
                         }
+                }
+                .buttonStyle(XDesignPressStyle(scale: 0.985))
+                .padding(.horizontal, 16)
+                .padding(.top, 10)
+                .padding(.bottom, 12)
+            }
+            .frame(height: sheetHeight)
+            .background {
+                ZStack {
+                    C.pageBg
+                    NativeUltraThinFrostedSurface(
+                        shape: AnyShape(Rectangle()),
+                        showsEdge: false
+                    )
+                    .opacity(0.16)
+                }
+            }
+            .clipShape(
+                RoundedRectangle(cornerRadius: 28, style: .continuous)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: 28, style: .continuous)
+                    .stroke(
+                        Color.primary.opacity(scheme == .dark ? 0.12 : 0.06),
+                        lineWidth: 0.7
+                    )
+            }
+            .shadow(
+                color: Color.black.opacity(scheme == .dark ? 0.42 : 0.22),
+                radius: 30,
+                y: -4
+            )
+            .padding(.horizontal, 10)
+            .padding(.bottom, max(10, L.safeBottom + 4))
+            .transition(
+                .move(edge: .bottom)
+                .combined(with: .opacity)
+            )
+        }
+    }
+
+    private var contactMoreDangerInk: Color {
+        Color.dyn(0xEA0038, 0xF15C6D)
+    }
+
+    private var contactMoreDivider: some View {
+        Rectangle()
+            .fill(C.hairline.opacity(0.62))
+            .frame(height: 0.5)
+            .padding(.leading, 62)
+    }
+
+    private func contactMoreSection<Content: View>(
+        _ title: String,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Text(title)
+                .font(systemTextFont(
+                    12.5,
+                    .semibold,
+                    relativeTo: .footnote
+                ))
+                .foregroundStyle(C.subLabel)
+                .padding(.horizontal, 6)
+
+            VStack(spacing: 0) {
+                content()
+            }
+            .frame(maxWidth: .infinity)
+            .background {
+                RoundedRectangle(
+                    cornerRadius: 18,
+                    style: .continuous
+                )
+                .fill(C.cardBg)
+            }
+            .overlay {
+                RoundedRectangle(
+                    cornerRadius: 18,
+                    style: .continuous
+                )
+                .stroke(C.hairline.opacity(0.68), lineWidth: 0.6)
+            }
+        }
+    }
+
+    private func contactMoreRow(
+        symbol: String,
+        tint: Color,
+        title: String,
+        subtitle: String? = nil,
+        destructive: Bool = false,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                ZStack {
+                    RoundedRectangle(
+                        cornerRadius: 10,
+                        style: .continuous
+                    )
+                    .fill(tint.opacity(destructive ? 0.14 : 0.12))
+
+                    Image(systemName: symbol)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(tint)
+                }
+                .frame(width: 36, height: 36)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(systemTextFont(
+                            16,
+                            destructive ? .semibold : .medium,
+                            relativeTo: .body
+                        ))
+                        .foregroundStyle(
+                            destructive ? tint : C.label
+                        )
+                        .lineLimit(1)
+
+                    if let subtitle, !subtitle.isEmpty {
+                        Text(subtitle)
+                            .font(systemTextFont(
+                                12.5,
+                                .regular,
+                                relativeTo: .footnote
+                            ))
+                            .foregroundStyle(C.subLabel)
+                            .lineLimit(2)
                     }
                 }
 
-                Button { showMore = false } label: {
-                    Text(Tr("取消"))
-                        .font(pf(16))
-                        .foregroundColor(C.label)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 52)
-                        .background { CardGlassBox(radius: 14) }
-                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .stroke(C.hairline, lineWidth: 0.6))
-                }
-                .buttonStyle(XDesignPressStyle(scale: 0.99))
+                Spacer(minLength: 8)
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundStyle(
+                        C.subLabel.opacity(destructive ? 0.46 : 0.58)
+                    )
             }
-            .padding(.horizontal, 12)
-            .padding(.bottom, 14)
-            .transition(.move(edge: .bottom).combined(with: .opacity))
+            .padding(.horizontal, 14)
+            .padding(.vertical, subtitle == nil ? 11 : 10)
+            .frame(minHeight: subtitle == nil ? 58 : 64)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(MenuPressStyle())
+        .accessibilityLabel(title)
     }
 
     private func closeMore(_ then: @escaping () -> Void) {

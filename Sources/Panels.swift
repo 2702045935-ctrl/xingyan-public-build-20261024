@@ -810,7 +810,7 @@ private struct EmojiPanelGlyphTile: View {
             .frame(height: dimension + 8)
             .contentShape(Rectangle())
         }
-        .buttonStyle(XDesignPressStyle())
+        .buttonStyle(EmojiPanelTilePressStyle())
         .scaleEffect(x: pose.scaleX, y: pose.scaleY)
         .rotationEffect(.radians(pose.rotation))
         .rotation3DEffect(
@@ -1101,6 +1101,35 @@ private struct EmojiPanelGlyphTile: View {
     }
 }
 
+private struct EmojiPanelTilePressStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(
+                        Color.primary.opacity(
+                            configuration.isPressed ? 0.075 : 0
+                        )
+                    )
+            }
+            .scaleEffect(
+                configuration.isPressed && !reduceMotion ? 0.90 : 1
+            )
+            .animation(
+                configuration.isPressed
+                    ? .easeOut(duration: 0.06)
+                    : .interactiveSpring(
+                        response: 0.28,
+                        dampingFraction: 0.72,
+                        blendDuration: 0.03
+                    ),
+                value: configuration.isPressed
+            )
+    }
+}
+
 struct EmojiPanel: View {
     @Binding var draft: String
     var onSend: () -> Void
@@ -1127,6 +1156,7 @@ struct EmojiPanel: View {
 
     @ObservedObject private var catalog = StickerCatalog.shared
     @State private var panelHeight: CGFloat = 0
+    @Environment(\.colorScheme) private var scheme
 
     private var packTabs: [PanelPack] {
         var seen = Set<String>()
@@ -1203,7 +1233,10 @@ struct EmojiPanel: View {
         resolvedHeight > standardHeight + 18
     }
 
-    private let cols = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
+    private let cols = Array(
+        repeating: GridItem(.flexible(), spacing: 2),
+        count: 7
+    )
     private let stickerCols = Array(
         repeating: GridItem(.flexible(), spacing: 4),
         count: 5
@@ -1214,8 +1247,8 @@ struct EmojiPanel: View {
     private var stickerCellHeight: CGFloat {
         stickerCellSide
     }
-    private let panelTabWidth: CGFloat = 54
-    private let panelTabHeight: CGFloat = 46
+    private let panelTabWidth: CGFloat = 52
+    private let panelTabHeight: CGFloat = 42
     private static let recentKey = "emoji.recent"
 
     private static func loadRecent() -> [String] {
@@ -1238,7 +1271,7 @@ struct EmojiPanel: View {
     private func tile(_ glyph: String) -> some View {
         EmojiPanelGlyphTile(
             glyph: glyph,
-            dimension: min(34, emojiRowH - 8),
+            dimension: min(36, emojiRowH - 6),
             onTap: { use(glyph) }
         )
         .frame(height: emojiRowH)
@@ -1249,8 +1282,8 @@ struct EmojiPanel: View {
             LazyVGrid(columns: cols, spacing: 0) {
                 ForEach(list.indices, id: \.self) { i in tile(list[i]) }
             }
-            .padding(.horizontal, L.v(6, 2, 10))
-            .padding(.top, L.v(6, 2, 10))
+            .padding(.horizontal, L.v(4, 1, 8))
+            .padding(.top, L.v(5, 2, 9))
             .padding(.bottom, 4)
         }
     }
@@ -1275,7 +1308,7 @@ struct EmojiPanel: View {
                     LazyVGrid(columns: cols, spacing: 0) {
                         ForEach(theme.list.indices, id: \.self) { i in tile(theme.list[i]) }
                     }
-                    .padding(.horizontal, L.v(6, 2, 10))
+                    .padding(.horizontal, L.v(4, 1, 8))
                 }
             }
             .padding(.bottom, 6)
@@ -1340,7 +1373,16 @@ struct EmojiPanel: View {
             }
             .padding(.horizontal, 10)
             .frame(height: 34)
-            .background(Capsule().fill(Color.dyn(0xF2F2F3, 0x2B2B2E)))
+            .background {
+                Capsule(style: .continuous)
+                    .fill(
+                        Color.primary.opacity(scheme == .dark ? 0.075 : 0.055)
+                    )
+                    .overlay {
+                        Capsule(style: .continuous)
+                            .stroke(C.hairline.opacity(0.40), lineWidth: 0.5)
+                    }
+            }
             .padding(.horizontal, 10)
             .padding(.top, 6)
 
@@ -1445,12 +1487,17 @@ struct EmojiPanel: View {
                 Image(systemName: symbol)
                     .font(.system(size: 12.5, weight: .semibold))
                 Text(title)
-                    .font(pf(12.5, .medium))
+            .font(pf(12.5, .medium))
             }
             .foregroundStyle(C.label)
             .padding(.horizontal, 10)
             .frame(height: 32)
-            .background(Capsule().fill(Color.dyn(0xF2F2F3, 0x2A2A2D)))
+            .background {
+                Capsule(style: .continuous)
+                    .fill(
+                        Color.primary.opacity(scheme == .dark ? 0.075 : 0.05)
+                    )
+            }
             .overlay(Capsule().stroke(C.hairline.opacity(0.55), lineWidth: 0.5))
         }
         .buttonStyle(XDesignPressStyle())
@@ -1471,22 +1518,43 @@ struct EmojiPanel: View {
         selected: Bool,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        VStack(spacing: 2) {
-            content()
-                .frame(width: 34, height: 30)
-            Capsule()
-                .fill(selected ? C.label : Color.clear)
-                .frame(width: 12, height: 2)
+        ZStack {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(
+                    selected
+                        ? Color.primary.opacity(
+                            scheme == .dark ? 0.11 : 0.07
+                        )
+                        : Color.clear
+                )
+
+            VStack(spacing: 1) {
+                content()
+                    .frame(width: 34, height: 30)
+                Capsule()
+                    .fill(selected ? C.label : Color.clear)
+                    .frame(width: selected ? 17 : 8, height: 2)
+            }
         }
         .frame(width: panelTabWidth, height: panelTabHeight)
-        .contentShape(Rectangle())
+        .contentShape(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+        )
+        .animation(
+            .interactiveSpring(
+                response: 0.28,
+                dampingFraction: 0.86,
+                blendDuration: 0.03
+            ),
+            value: selected
+        )
     }
 
     private func emojiRow(_ list: [String]) -> some View {
         LazyVGrid(columns: cols, spacing: 0) {
             ForEach(list.indices, id: \.self) { i in tile(list[i]) }
         }
-        .padding(.horizontal, L.v(6, 2, 10))
+        .padding(.horizontal, L.v(4, 1, 8))
     }
 
     private func stickerRow(_ list: [String]) -> some View {
@@ -1548,7 +1616,7 @@ struct EmojiPanel: View {
 
     private func tabButton(_ i: Int, _ title: String, _ symbol: String) -> some View {
         Button {
-            withAnimation(.easeOut(duration: 0.16)) { tab = i }
+            withAnimation(tabSelectionAnimation) { tab = i }
         } label: {
             tabChrome(selected: tab == i) {
                 Image(systemName: symbol)
@@ -1562,7 +1630,7 @@ struct EmojiPanel: View {
 
     private func glyphTabButton(_ i: Int, _ title: String, _ glyph: String) -> some View {
         Button {
-            withAnimation(.easeOut(duration: 0.16)) { tab = i }
+            withAnimation(tabSelectionAnimation) { tab = i }
         } label: {
             tabChrome(selected: tab == i) {
                 Text(glyph)
@@ -1577,7 +1645,7 @@ struct EmojiPanel: View {
 
     private func packTabButton(_ i: Int, _ pack: PanelPack) -> some View {
         Button {
-            withAnimation(.easeOut(duration: 0.16)) { tab = i }
+            withAnimation(tabSelectionAnimation) { tab = i }
         } label: {
             tabChrome(selected: tab == i) {
                 Group {
@@ -1595,7 +1663,7 @@ struct EmojiPanel: View {
 
     private func singleTabButton(_ i: Int, _ title: String, _ sticker: String) -> some View {
         Button {
-            withAnimation(.easeOut(duration: 0.16)) { tab = i }
+            withAnimation(tabSelectionAnimation) { tab = i }
         } label: {
             tabChrome(selected: tab == i) {
                 Group {
@@ -1609,6 +1677,14 @@ struct EmojiPanel: View {
         }
         .buttonStyle(XDesignPressStyle())
         .accessibilityLabel(title)
+    }
+
+    private var tabSelectionAnimation: Animation {
+        .interactiveSpring(
+            response: 0.28,
+            dampingFraction: 0.86,
+            blendDuration: 0.03
+        )
     }
 
     private func packPage(_ pack: PanelPack) -> some View {
@@ -1711,7 +1787,7 @@ struct EmojiPanel: View {
                 onExpandedChange?(value)
             }
 
-            HStack(spacing: 0) {
+            HStack(spacing: 4) {
                 ScrollViewReader { tabProxy in
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 2) {
@@ -1774,6 +1850,24 @@ struct EmojiPanel: View {
                 .buttonStyle(XDesignPressStyle())
                 .accessibilityLabel(isExpanded ? Tr("收起") : Tr("展开"))
             }
+            .padding(.horizontal, 6)
+            .padding(.vertical, 1)
+            .background {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(
+                        Color.primary.opacity(
+                            scheme == .dark ? 0.045 : 0.035
+                        )
+                    )
+                    .overlay {
+                        RoundedRectangle(
+                            cornerRadius: 16,
+                            style: .continuous
+                        )
+                        .stroke(C.hairline.opacity(0.38), lineWidth: 0.5)
+                    }
+            }
+            .padding(.horizontal, 10)
             .frame(height: 48)
             .overlay(alignment: .top) {
                 Rectangle()
@@ -1792,6 +1886,15 @@ struct EmojiPanel: View {
                             size: L.v(21, 6.2, 24),
                             color: C.iconGray
                         )
+                        .frame(width: 32, height: 32)
+                        .background {
+                            Circle()
+                                .fill(
+                                    Color.primary.opacity(
+                                        scheme == .dark ? 0.065 : 0.045
+                                    )
+                                )
+                        }
                         .frame(width: 44, height: 34)
                         .contentShape(Rectangle())
                     }
@@ -1821,6 +1924,15 @@ struct EmojiPanel: View {
                                             : Color.primary.opacity(0.06)
                                     )
                             )
+                            .overlay {
+                                Capsule(style: .continuous)
+                                    .stroke(
+                                        Color.white.opacity(
+                                            canSend ? 0.15 : 0
+                                        ),
+                                        lineWidth: 0.5
+                                    )
+                            }
                     }
                     .buttonStyle(XDesignPressStyle())
                     .disabled(!canSend)

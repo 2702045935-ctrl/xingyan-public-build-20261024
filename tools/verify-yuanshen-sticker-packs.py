@@ -213,11 +213,15 @@ require(
 )
 require(
     "private func tabChrome<Content: View>" in PANELS
-    and "private let panelTabWidth: CGFloat = 54" in PANELS
+    and "private let panelTabWidth: CGFloat = 52" in PANELS
+    and "private let panelTabHeight: CGFloat = 42" in PANELS
     and "HStack(spacing: 2)" in PANELS
+    and "HStack(spacing: 4)" in PANELS
+    and "RoundedRectangle(cornerRadius: 16, style: .continuous)" in PANELS
     and ".frame(height: 48)" in PANELS
     and ".fill(C.hairline.opacity(0.32))" in PANELS,
-    "the whole emoji panel must share one tab, grid, bottom bar and half-sheet rhythm",
+    "the whole emoji panel must share one compact segmented tab rail, grid, "
+    "bottom bar and half-sheet rhythm",
 )
 require(
     'Bundle.main.url(forResource: "packs-v2"' in CATALOG_SWIFT

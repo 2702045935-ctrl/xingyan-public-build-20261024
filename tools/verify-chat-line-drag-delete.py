@@ -160,9 +160,17 @@ require(
     and "gesture.numberOfTapsRequired = 2" in CELL
     and "private func handleDoubleTap()" in CELL
     and "func updateReaction(_ reaction: String)" in CELL
+    and "private let reactionBack = UIView()" in CELL
     and "reactionPill" in CELL
+    and "reactionBack.frame = CGRect(" in CELL
+    and "CGAffineTransform(scaleX: 0.70, y: 0.70)" in CELL
     and "@State private var messageReactions: [String: String] = [:]" in CHAT
     and "private func toggleReaction(_ message: Message)" in CHAT
+    and "private func setReaction(" in CHAT
+    and "private static let imessageReactionChoices" in CHAT
+    and "private func iMessageReactionBar(" in CHAT
+    and '"👍",' in CHAT
+    and '"‼️",' in CHAT
     and '"chris.reactions." + chat.id' in CHAT
     and 'case "react":\n            toggleReaction(m)' in CHAT
     and "onSwipeReply: { [self] id in" in CHAT
@@ -170,8 +178,8 @@ require(
     and "func updateReaction(id: String, reaction: String)" in TIMELINE
     and "reflectReaction(id: id, reaction: reaction)" in TIMELINE,
     "LINE parity interactions must include native right-swipe quote reply, "
-    "double-tap heart reaction and persisted reaction state without touching "
-    "the message history kernel",
+    "double-tap heart reaction, a six-choice iMessage tapback bar and "
+    "persisted reaction state without touching the message history kernel",
 )
 
 print("chat-line-drag-delete: passed")

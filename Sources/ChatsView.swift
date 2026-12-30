@@ -373,20 +373,25 @@ private struct ChatListUnreadBadge: View {
     var body: some View {
         let value = String(max(0, count))
         let digits = value.count
+        let overflow = UnreadBadgeText.isOverflow(count)
         Text(value)
-            .font(NativeChatRowMetrics.swiftFont(
-                digits >= 4 ? 9 : (digits == 3 ? 10 : 12),
-                weight: .semibold,
-                textStyle: .caption1
+            .font(pfExact(
+                overflow ? 9.5 : 11.5,
+                .semibold
             ))
             .foregroundStyle(.white)
+            .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.82)
             .padding(.horizontal, digits > 1 ? 5 : 0)
-            .frame(minWidth: 20, minHeight: 20)
-            .background(
-                Capsule().fill(Color(uiColor: ChatNotificationVisual.ui))
+            .frame(
+                minWidth: ChatBadgeMetrics.minSide,
+                minHeight: ChatBadgeMetrics.minSide
             )
+            .background(
+                Capsule().fill(ChatNotificationVisual.gradient)
+            )
+            .clipShape(Capsule())
             .accessibilityLabel("\(count) \(Tr("条未读"))")
     }
 }
@@ -1073,16 +1078,25 @@ struct ChatRow: View, Equatable {
             let unreadText = String(max(0, chat.unreadCount))
             Text(unreadText)
                 .font(pfStyled(
-                    size: unreadText.count >= 4 ? 8.5 : 9.5,
-                    weight: .bold
+                    size: unreadText.count >= 4 ? 8.5 : 10.5,
+                    weight: .semibold
                 ))
                 .foregroundStyle(.white)
+                .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.72)
                 .padding(.horizontal, chat.unreadCount > 9 ? 5 : 0)
-                .frame(minWidth: 18, minHeight: 18)
+                .frame(
+                    minWidth: ChatBadgeMetrics.minSide,
+                    minHeight: ChatBadgeMetrics.minSide
+                )
                 .background(Capsule().fill(ChatNotificationVisual.gradient))
-                .overlay(Capsule().stroke(ChatListVisual.badgeRing, lineWidth: 1.25))
+                .overlay(
+                    Capsule().stroke(
+                        ChatListVisual.badgeRing,
+                        lineWidth: ChatBadgeMetrics.ring
+                    )
+                )
         }
     }
 
@@ -1371,26 +1385,26 @@ struct ChatsView: View {
     }
     private var chatsPageFill: Color {
         chatsIsDark
-            ? Color(hex: 0x151517)
+            ? Color(hex: 0x101012)
             : AppCanvas.color(appearance: app.appearance, scheme: scheme)
     }
     private var chatsTopFill: Color {
-        chatsIsDark ? Color(hex: 0x151517) : C.chatsRowBg
+        chatsIsDark ? Color(hex: 0x101012) : C.chatsRowBg
     }
     private var chatsChromeFill: Color {
-        chatsIsDark ? Color(hex: 0x151517) : chatsTopFill
+        chatsIsDark ? Color(hex: 0x101012) : chatsTopFill
     }
     private var chatsRowFill: Color {
         chatsIsDark
-            ? Color(hex: 0x151517)
+            ? Color(hex: 0x101012)
             : C.chatsRowBg
     }
     private var chatsHeaderBackdropFill: LinearGradient {
         LinearGradient(
             colors: chatsIsDark
                 ? [
-                    Color(hex: 0x151517),
-                    Color(hex: 0x151517),
+                    Color(hex: 0x101012),
+                    Color(hex: 0x101012),
                     chatsRowFill
                 ]
                 : [
@@ -1407,7 +1421,7 @@ struct ChatsView: View {
     }
     private var chatsSearchFill: Color {
         chatsIsDark
-            ? Color(hex: 0x151517)
+            ? Color(hex: 0x101012)
             : Color(uiColor: .secondarySystemBackground)
     }
     private var chatsSearchBorder: Color {
@@ -1674,11 +1688,14 @@ struct ChatsView: View {
         if count > 0 {
             Group {
                 if item == .all {
-                    Circle().fill(ChatNotificationVisual.color)
-                        .frame(width: 7, height: 7)
+                    UnreadDot(
+                        size: 8,
+                        border: OrbitTheme.canvas
+                    )
                 } else {
                     Text(UnreadBadgeText.value(count))
-                        .font(pfExact(9, .semibold))
+                        .font(pfExact(9.5, .semibold))
+                        .monospacedDigit()
                         .tracking(
                             UnreadBadgeText.isOverflow(count) ? -0.8 : 0
                         )
@@ -1686,9 +1703,11 @@ struct ChatsView: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                         .padding(.horizontal, count > 9 ? 4 : 3)
-                        .frame(minWidth: 15)
-                        .frame(height: 15)
-                        .background(Capsule().fill(ChatNotificationVisual.color))
+                        .frame(minWidth: 16)
+                        .frame(height: 16)
+                        .background(
+                            Capsule().fill(ChatNotificationVisual.gradient)
+                        )
                 }
             }
             .overlay {
@@ -1773,19 +1792,17 @@ struct ChatsView: View {
                                 let count = unreadCounts[item, default: 0]
                                 if count > 0 {
                                     Text(UnreadBadgeText.value(count))
-                                        .font(pfStyled(size: 8.5, weight: .bold))
+                                        .font(pfStyled(size: 9.5, weight: .semibold))
+                                        .monospacedDigit()
                                         .tracking(
                                             UnreadBadgeText.isOverflow(count)
                                                 ? -0.7 : 0
                                         )
-                                        .padding(.horizontal, count > 9 ? 4 : 3)
-                                        .frame(height: 15)
+                                        .padding(.horizontal, count > 9 ? 5 : 3.5)
+                                        .frame(height: 16)
                                         .background(
-                                            Capsule().fill(
-                                                chatFilter == item
-                                                    ? Color.white.opacity(0.24)
-                                                    : ChatNotificationVisual.color
-                                            )
+                                            Capsule()
+                                                .fill(ChatNotificationVisual.gradient)
                                         )
                                         .foregroundStyle(.white)
                                 }
@@ -1917,16 +1934,25 @@ struct ChatsView: View {
         let overflow = UnreadBadgeText.isOverflow(count)
         let badgeWidth: CGFloat = count > 99 ? 28 : (count > 9 ? 23 : 18)
         Text(UnreadBadgeText.value(count))
-            .font(systemTextFont(overflow ? 9 : 10,
+            .font(systemTextFont(overflow ? 9.5 : 10.5,
                                  .semibold,
                                  relativeTo: .caption2))
             .tracking(overflow ? -0.75 : 0)
             .foregroundStyle(.white)
+            .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.9)
-            .frame(minWidth: badgeWidth, minHeight: 18)
+            .frame(
+                minWidth: badgeWidth,
+                minHeight: ChatBadgeMetrics.minSide
+            )
             .background(Capsule().fill(ChatNotificationVisual.gradient))
-            .overlay(Capsule().stroke(ChatListVisual.badgeRing, lineWidth: 1.25))
+            .overlay(
+                Capsule().stroke(
+                    ChatListVisual.badgeRing,
+                    lineWidth: ChatBadgeMetrics.ring
+                )
+            )
     }
 
     private var navTitle: String {
@@ -2193,28 +2219,24 @@ struct ChatsView: View {
 
     private var nativeUnreadTotalBadge: some View {
         Text(UnreadBadgeText.value(unreadTotal))
-            .font(pfStyled(size: 9.5, weight: .bold))
+            .font(pfStyled(size: 11.5, weight: .semibold))
             .foregroundStyle(.white)
             .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.72)
             .padding(.horizontal, unreadTotal > 9 ? 5 : 0)
-            .frame(minWidth: 18, minHeight: 18)
+            .frame(
+                minWidth: ChatBadgeMetrics.minSide,
+                minHeight: ChatBadgeMetrics.minSide
+            )
             .background(Capsule().fill(ChatNotificationVisual.gradient))
-            .overlay(alignment: .topLeading) {
-                Capsule()
-                    .fill(Color.white.opacity(0.30))
-                    .padding(1.1)
-                    .mask {
-                        LinearGradient(
-                            colors: [.white, .clear],
-                            startPoint: .topLeading,
-                            endPoint: .center
-                        )
-                    }
-                    .allowsHitTesting(false)
-            }
-            .overlay(Capsule().stroke(ChatListVisual.badgeRing, lineWidth: 1.5))
+            .clipShape(Capsule())
+            .overlay(
+                Capsule().stroke(
+                    ChatListVisual.badgeRing,
+                    lineWidth: ChatBadgeMetrics.ring
+                )
+            )
             .accessibilityHidden(true)
     }
 
@@ -3241,6 +3263,7 @@ struct ChatsView: View {
     }
 
     private func nativeChatEntries(_ snapshot: ChatFilterSnapshot) -> [NativeChatEntry] {
+        ConversationRowOrderStore.shared.bind(userId: app.me?.id ?? "")
         let appearance = nativeChatAppearance
         var entries: [NativeChatEntry] = [
             NativeChatEntry(
@@ -3272,12 +3295,24 @@ struct ChatsView: View {
                     entry.chat?.listActivityDate ?? .distantPast
                 )
             }
-            regularEntries = indexed.sorted { lhs, rhs in
+            let baseline = indexed.sorted { lhs, rhs in
                 if lhs.date != rhs.date {
                     return lhs.date > rhs.date
                 }
                 return lhs.offset < rhs.offset
             }.map(\.entry)
+            let byChatId = Dictionary(
+                baseline.compactMap { entry -> (String, NativeChatEntry)? in
+                    guard let chatId = entry.chat?.id else { return nil }
+                    return (chatId, entry)
+                },
+                uniquingKeysWith: { first, _ in first }
+            )
+            let orderedChatIds = ConversationRowOrderStore.shared
+                .resolvedOrder(
+                    for: baseline.compactMap { $0.chat?.id }
+                )
+            regularEntries = orderedChatIds.compactMap { byChatId[$0] }
         }
         let pinnedChats = pinnedEntries.compactMap(\.chat)
         if !pinnedChats.isEmpty {
@@ -3356,6 +3391,32 @@ struct ChatsView: View {
             signature: "\(L.tabH)-\(L.safeBottom)"
         ))
         return entries
+    }
+
+    private func commitConversationRowReorder(_ orderedEntryIDs: [String]) {
+        guard !StressChatWindow.isActive else { return }
+        let orderedChatIds = orderedEntryIDs.compactMap { entryID in
+            entryID.hasPrefix("chat:")
+                ? String(entryID.dropFirst("chat:".count))
+                : nil
+        }
+        guard !orderedChatIds.isEmpty else { return }
+        let baselineChatIds = cachedChatEntries.compactMap { entry in
+            guard entry.kind == .chat,
+                  entry.chat?.pinned != true else { return nil }
+            return entry.chat?.id
+        }
+        ConversationRowOrderStore.shared.commit(
+            reorderedVisibleChatIds: orderedChatIds,
+            baselineVisibleChatIds: baselineChatIds,
+            replacesFullRegularOrder: chatFilter == .all && keyword.isEmpty
+        )
+        let snapshot = chatSnapshot()
+        let next = nativeChatEntries(snapshot)
+        guard next != cachedChatEntries else { return }
+        cachedSnapshot = snapshot
+        cachedChatEntries = next
+        cachedChatEntriesRevision &+= 1
     }
 
     private var nativeChatAppearance: String {
@@ -3724,7 +3785,7 @@ struct ChatsView: View {
         _ chat: Chat,
         title: String
     ) -> some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 4) {
             pinnedConversationAvatarBadge(chat, title: title)
             Text(title)
                 .font(systemTextFont(
@@ -3746,24 +3807,107 @@ struct ChatsView: View {
         _ chat: Chat,
         title: String
     ) -> some View {
+        let dark = chatsIsDark
         ZStack(alignment: .topTrailing) {
-            pinnedConversationAvatar(chat, title: title)
-                .frame(width: 60, height: 60)
+            ZStack {
+                Circle()
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(dark ? 0.19 : 0.96),
+                                Color.white.opacity(dark ? 0.085 : 0.68),
+                                Color.black.opacity(dark ? 0.30 : 0.10)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .frame(width: 68, height: 68)
+                    .shadow(
+                        color: Color.black.opacity(dark ? 0.34 : 0.14),
+                        radius: 9,
+                        y: 4
+                    )
+
+                Circle()
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(dark ? 0.30 : 0.98),
+                                Color.white.opacity(dark ? 0.08 : 0.42),
+                                Color.black.opacity(dark ? 0.24 : 0.08)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 0.85
+                    )
+                    .frame(width: 67, height: 67)
+
+                pinnedConversationAvatar(chat, title: title)
+                    .frame(width: 60, height: 60)
+                    .clipShape(Circle())
+                    .overlay {
+                        Circle()
+                            .strokeBorder(
+                                LinearGradient(
+                                    colors: [
+                                        Color.white.opacity(
+                                            dark ? 0.38 : 0.92
+                                        ),
+                                        Color.white.opacity(0.12),
+                                        Color.black.opacity(
+                                            dark ? 0.22 : 0.08
+                                        )
+                                    ],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                ),
+                                lineWidth: 0.9
+                            )
+                    }
+                    .shadow(
+                        color: Color.black.opacity(dark ? 0.26 : 0.09),
+                        radius: 4,
+                        y: 2
+                    )
+
+                Circle()
+                    .trim(from: 0.06, to: 0.34)
+                    .stroke(
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(dark ? 0.50 : 0.98),
+                                Color.white.opacity(0.02)
+                            ],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        ),
+                        style: StrokeStyle(
+                            lineWidth: 1.35,
+                            lineCap: .round
+                        )
+                    )
+                    .frame(width: 58, height: 58)
+                    .rotationEffect(.degrees(-16))
+                    .offset(y: -1.4)
+                    .allowsHitTesting(false)
+            }
+            .frame(width: 68, height: 68)
+
             pinnedConversationUnreadDot(chat)
+                .offset(x: 1, y: 1)
         }
-        .frame(width: 60, height: 60)
+        .frame(width: 68, height: 68)
     }
 
     @ViewBuilder
     private func pinnedConversationUnreadDot(_ chat: Chat) -> some View {
         if chat.unreadCount > 0 || chat.flagged == true {
-            Circle()
-                .fill(Color(hex: 0x0A84FF))
-                .frame(width: 9, height: 9)
-                .overlay {
-                    Circle()
-                        .stroke(chatsRowFill, lineWidth: 2)
-                }
+            UnreadDot(
+                size: ChatBadgeMetrics.dot,
+                border: chatsRowFill
+            )
                 .offset(x: 1, y: -1)
         }
     }
@@ -3899,7 +4043,7 @@ struct ChatsView: View {
             ? UIColor(hex: isDark ? 0x42D98B : 0x1F8F5F)
             : (isDark ? UIColor(hex: 0x9C9CA1) : UIColor(hex: 0x455C75))
         let rowBg = isDark
-            ? UIColor(hex: 0x151517)
+            ? UIColor(hex: 0x101012)
             : UIColor(C.chatsRowBg)
         let timeColor = isDark
             ? UIColor(hex: 0x4D4D50)
@@ -3955,7 +4099,8 @@ struct ChatsView: View {
             onHide: { hide(chat, clear: false) },
             onDelete: { remove(chat) },
             onPin: { pinned in togglePin(chat, pinned: pinned) },
-            isPinned: chat.pinned == true
+            isPinned: chat.pinned == true,
+            lastMessageIsMine: chat.lastMessage?.senderId == app.me?.id
         )
     }
 
@@ -4172,7 +4317,16 @@ struct ChatsView: View {
                     onRefresh: {
                         Task { await refreshChats() }
                     },
-                    allowInsertionDuringScroll: false
+                    allowInsertionDuringScroll: false,
+                    allowsReorder: !StressChatWindow.isActive,
+                    canReorderItem: { entry in
+                        entry.kind == .chat
+                            && entry.chat?.pinned != true
+                    },
+                    onReorder: { orderedEntryIDs in
+                        commitConversationRowReorder(orderedEntryIDs)
+                    },
+                    darkSurface: UIColor(hex: 0x101012)
                 ) { entry in
                     nativeChatEntry(entry)
                 }

@@ -32,6 +32,21 @@ require("ScrollViewReader { tabProxy in" in PANELS
         and "tabProxy.scrollTo(value, anchor: .center)" in PANELS
         and ".id(singleTabIndex)" in PANELS,
         "the category strip must follow the selected page and scroll horizontally")
+require(
+    "private struct EmojiPanelTilePressStyle: ButtonStyle" in PANELS
+    and "configuration.isPressed ? 0.075 : 0" in PANELS
+    and "configuration.isPressed && !reduceMotion ? 0.90 : 1" in PANELS
+    and "GridItem(.flexible(), spacing: 2)" in PANELS
+    and "private let panelTabHeight: CGFloat = 42" in PANELS
+    and "private var tabSelectionAnimation: Animation" in PANELS
+    and "? Color.primary.opacity(" in PANELS
+    and "RoundedRectangle(cornerRadius: 16, style: .continuous)" in PANELS
+    and "scheme == .dark ? 0.045 : 0.035" in PANELS
+    and "Color.primary.opacity(scheme == .dark ? 0.075 : 0.055)"
+    in PANELS,
+    "the emoji drawer must keep native glass while adding balanced grid "
+    "spacing, tactile tile compression and a compact selected-tab rail",
+)
 require("StickerThumb(url: pack.icon, fillsFrame: true)" in PANELS
         and "StickerThumb(url: sticker, fillsFrame: true)" in PANELS
         and "contentMode: fillsFrame ? .scaleAspectFill : .scaleAspectFit" in PANELS,

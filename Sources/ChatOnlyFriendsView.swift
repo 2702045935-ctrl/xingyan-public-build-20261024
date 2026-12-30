@@ -282,8 +282,12 @@ struct ChatOnlyFriendsView: View {
                     Text(UnreadBadgeText.value(row.unread))
                         .font(pf(10.5, .semibold))
                         .foregroundStyle(.white)
+                        .monospacedDigit()
                         .padding(.horizontal, row.unread > 9 ? 6 : 0)
-                        .frame(minWidth: 20, minHeight: 20)
+                        .frame(
+                            minWidth: ChatBadgeMetrics.minSide,
+                            minHeight: ChatBadgeMetrics.minSide
+                        )
                         .background(Capsule().fill(ChatNotificationVisual.color))
                 } else {
                     Image(systemName: "chevron.right")

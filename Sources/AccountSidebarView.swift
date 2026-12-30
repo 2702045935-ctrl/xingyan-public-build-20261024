@@ -25,9 +25,9 @@ enum AccountSidebarMetrics {
 }
 
 private enum AccountSidebarAtmosphere {
-    static let game = Color.dyn(0x3B8073, 0x2F9E8C)
-    static let music = Color.dyn(0x98713A, 0xBD8233)
-    static let miniApp = Color.dyn(0x4C70B3, 0x3F86FF)
+    static let game = Color.dyn(0x367D72, 0x318B7B)
+    static let music = Color.dyn(0x9B743B, 0xB97D36)
+    static let miniApp = Color.dyn(0x4D6EA8, 0x477EDB)
 }
 
 private struct AccountSidebarShape: Shape {
@@ -380,8 +380,8 @@ private struct AccountSidebarPanel: View {
     }
     private var panelTint: Color {
         scheme == .dark
-            ? Color(hex: 0x151517).opacity(0.86)
-            : Color(hex: 0xF7F5F2).opacity(0.88)
+            ? Color(hex: 0x151517).opacity(0.94)
+            : Color(hex: 0xF7F5F2).opacity(0.94)
     }
     private var sidebarWallpaperPath: String {
         let value = effectiveGlobalChatBackground(app.me?.chatBackground)
@@ -391,7 +391,12 @@ private struct AccountSidebarPanel: View {
         return normalizedChatBackground(value)
     }
     private var cardFill: Color {
-        Color.dyn(0xFFFEFC, 0x1C1C1F)
+        Color.dyn(0xFFFFFC, 0x1E1F22)
+    }
+    private var cardStroke: Color {
+        scheme == .dark
+            ? Color.white.opacity(0.055)
+            : Color.black.opacity(0.045)
     }
 
     @ViewBuilder
@@ -455,11 +460,11 @@ private struct AccountSidebarPanel: View {
             ZStack {
                 sidebarBase
                 NativeFrostedHeaderMaterial(chrome: false)
-                    .opacity(scheme == .dark ? 0.12 : 0.16)
+                    .opacity(scheme == .dark ? 0.06 : 0.12)
                 sidebarWallpaperGhost
-                    .opacity(scheme == .dark ? 0.07 : 0.10)
-                    .saturation(scheme == .dark ? 0.48 : 0.62)
-                    .contrast(scheme == .dark ? 0.92 : 0.96)
+                    .opacity(scheme == .dark ? 0.035 : 0.055)
+                    .saturation(scheme == .dark ? 0.34 : 0.54)
+                    .contrast(scheme == .dark ? 0.90 : 0.94)
                     .allowsHitTesting(false)
                 panelTint
             }
@@ -704,6 +709,14 @@ private struct AccountSidebarPanel: View {
             )
             .fill(cardFill)
         )
+        .overlay {
+            RoundedRectangle(
+                cornerRadius: AccountSidebarMetrics.cardRadius,
+                style: .continuous
+            )
+            .stroke(cardStroke, lineWidth: 0.5)
+            .allowsHitTesting(false)
+        }
         .clipShape(
             RoundedRectangle(
                 cornerRadius: AccountSidebarMetrics.cardRadius,
@@ -1112,6 +1125,14 @@ private struct AccountSidebarPanel: View {
                 )
                     .fill(cardFill)
             }
+            .overlay {
+                RoundedRectangle(
+                    cornerRadius: AccountSidebarMetrics.cardRadius,
+                    style: .continuous
+                )
+                .stroke(cardStroke, lineWidth: 0.5)
+                .allowsHitTesting(false)
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(AccountSidebarCardPressStyle())
@@ -1512,6 +1533,14 @@ private struct AccountSidebarPanel: View {
                 style: .continuous
             )
                 .fill(cardFill)
+        }
+        .overlay {
+            RoundedRectangle(
+                cornerRadius: AccountSidebarMetrics.cardRadius,
+                style: .continuous
+            )
+            .stroke(cardStroke, lineWidth: 0.5)
+            .allowsHitTesting(false)
         }
         .clipShape(
             RoundedRectangle(

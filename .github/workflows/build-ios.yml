@@ -167,6 +167,8 @@ jobs:
           python3 tools/verify-notification-settings.py
           python3 tools/verify-home-shortcuts.py
           python3 tools/verify-chat-context-menu.py
+          python3 tools/verify-conversation-row-drag.py
+          python3 tools/verify-chat-scroll-motion.py
           python3 tools/verify-chat-row-stability.py
           python3 tools/verify-pinned-chat-order.py
           python3 tools/verify-chat-layout-chaos.py
@@ -370,6 +372,7 @@ jobs:
           python3 tools/verify-design-system.py
           python3 tools/verify-q-eyes.py
           python3 tools/verify-avatar-brightness.py
+          python3 tools/verify-avatar-95.py
           python3 tools/verify-system-handfeel.py
           python3 tools/verify-scale-foundation.py
           python3 tools/verify-moment-editorial.py

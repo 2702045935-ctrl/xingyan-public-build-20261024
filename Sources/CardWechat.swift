@@ -199,42 +199,93 @@ struct ContactCardWechat: View {
                 SystemHaptics.light()
                 onAvatar()
             } label: {
-                Group {
-                    if isEyesBot {
-                        JarvisEyesAvatar(size: avatarSize)
-                            .frame(width: avatarSize, height: avatarSize)
-                    } else {
-                        Avatar(
-                            path: avatarPath,
-                            size: avatarSize,
-                            radius: avatarSize / 2,
-                            circle: true,
-                            fallbackName: name
+                ZStack {
+                    Circle()
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    Color(uiColor: .systemBlue).opacity(
+                                        scheme == .dark ? 0.13 : 0.072
+                                    ),
+                                    Color(uiColor: .systemTeal).opacity(
+                                        scheme == .dark ? 0.085 : 0.045
+                                    ),
+                                    Color.clear
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
                         )
+                        .frame(width: 154, height: 154)
+
+                    Circle()
+                        .strokeBorder(
+                            LinearGradient(
+                                colors: [
+                                    Color.white.opacity(
+                                        scheme == .dark ? 0.18 : 0.86
+                                    ),
+                                    Color(uiColor: .systemBlue).opacity(0.10),
+                                    Color.clear
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 0.8
+                        )
+                        .frame(width: 128, height: 128)
+
+                    Group {
+                        if isEyesBot {
+                            JarvisEyesAvatar(size: avatarSize)
+                                .frame(
+                                    width: avatarSize,
+                                    height: avatarSize
+                                )
+                        } else {
+                            Avatar(
+                                path: avatarPath,
+                                size: avatarSize,
+                                radius: avatarSize / 2,
+                                circle: true,
+                                fallbackName: name
+                            )
+                        }
                     }
+                    .messageContactPortraitFrame(avatarSize)
+                    .contentShape(Circle())
                 }
-                .messageContactPortraitFrame(avatarSize)
-                .contentShape(Circle())
             }
             .buttonStyle(XDesignPressStyle(scale: 0.96))
             .accessibilityLabel(Tr("查看头像"))
             .padding(.bottom, 13)
 
-            Text(isBot ? Tr("星言助手") : relationLabel)
-                .font(systemTextFont(
-                    12.5,
-                    .semibold,
-                    relativeTo: .caption1
-                ))
-                .foregroundStyle(Color(uiColor: .systemBlue))
-                .padding(.horizontal, 10)
-                .frame(height: 26)
-                .background(
-                    Color(uiColor: .systemBlue).opacity(
-                        scheme == .dark ? 0.16 : 0.10
-                    ),
-                    in: Capsule()
-                )
+            HStack(spacing: 4) {
+                Image(systemName: isBot ? "sparkles" : "person.fill")
+                    .font(.system(size: 10, weight: .semibold))
+                Text(isBot ? Tr("星言助手") : relationLabel)
+                    .font(systemTextFont(
+                        12.5,
+                        .semibold,
+                        relativeTo: .caption1
+                    ))
+            }
+            .foregroundStyle(Color(uiColor: .systemBlue))
+            .padding(.horizontal, 10)
+            .frame(height: 26)
+            .background(
+                Color(uiColor: .systemBlue).opacity(
+                    scheme == .dark ? 0.16 : 0.10
+                ),
+                in: Capsule()
+            )
+            .overlay {
+                Capsule()
+                    .strokeBorder(
+                        Color(uiColor: .systemBlue).opacity(0.13),
+                        lineWidth: 0.5
+                    )
+            }
                 .padding(.bottom, 8)
 
             Text(name.isEmpty ? Tr("星言用户") : name)
@@ -250,10 +301,13 @@ struct ContactCardWechat: View {
                 .minimumScaleFactor(0.72)
 
             HStack(spacing: 5) {
+                Image(systemName: "at")
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundStyle(Color(uiColor: .systemBlue))
                 Text(Tr("星言号"))
                     .foregroundStyle(gray)
                 Text(cleanUsername)
-                    .foregroundStyle(ink.opacity(0.74))
+                    .foregroundStyle(ink.opacity(0.82))
                     .copyOnLongPress(cleanUsername) { app.show($0) }
             }
             .font(systemTextFont(
@@ -263,7 +317,21 @@ struct ContactCardWechat: View {
             ))
             .lineLimit(1)
             .minimumScaleFactor(0.72)
-            .padding(.top, 7)
+            .padding(.horizontal, 11)
+            .frame(height: 30)
+            .background(
+                Capsule().fill(
+                    C.cardBg.opacity(scheme == .dark ? 0.76 : 0.92)
+                )
+            )
+            .overlay {
+                Capsule()
+                    .strokeBorder(
+                        hair.opacity(0.72),
+                        lineWidth: 0.6
+                    )
+            }
+            .padding(.top, 8)
 
             if !signatureText.isEmpty {
                 Text(signatureText)
@@ -391,27 +459,68 @@ struct ContactCardWechat: View {
                     Circle()
                         .fill(
                             enabled
-                                ? tint.opacity(scheme == .dark ? 0.18 : 0.10)
-                                : C.searchBg
+                                ? LinearGradient(
+                                    colors: [
+                                        tint.opacity(0.98),
+                                        tint.opacity(0.80)
+                                    ],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                                : LinearGradient(
+                                    colors: [
+                                        C.searchBg,
+                                        C.searchBg
+                                    ],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
                         )
                     Image(systemName: symbol)
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(enabled ? tint : gray.opacity(0.66))
+                        .font(.system(size: 17.5, weight: .semibold))
+                        .foregroundStyle(
+                            enabled ? Color.white : gray.opacity(0.66)
+                        )
+                        .symbolRenderingMode(.hierarchical)
                 }
                 .frame(width: 52, height: 52)
                 .overlay {
                     Circle()
                         .stroke(
-                            enabled
-                                ? tint.opacity(0.12)
-                                : Color.clear,
-                            lineWidth: XDesign.Stroke.hairline
+                            Color.white.opacity(enabled ? 0.24 : 0.06),
+                            lineWidth: 0.8
                         )
                 }
+                .overlay(alignment: .top) {
+                    if enabled {
+                        Capsule()
+                            .fill(
+                                LinearGradient(
+                                    colors: [
+                                        Color.white.opacity(0.28),
+                                        Color.clear
+                                    ],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                            )
+                            .frame(width: 30, height: 14)
+                            .offset(y: 5)
+                            .blur(radius: 1.8)
+                            .allowsHitTesting(false)
+                    }
+                }
+                .shadow(
+                    color: enabled
+                        ? tint.opacity(scheme == .dark ? 0.30 : 0.20)
+                        : Color.clear,
+                    radius: 8,
+                    y: 4
+                )
 
                 Text(title)
                     .font(systemTextFont(
-                        12,
+                        11.5,
                         .medium,
                         relativeTo: .caption1
                     ))
@@ -610,25 +719,29 @@ struct ContactCardWechat: View {
                 }
 
                 if !thumbs.isEmpty {
-                    HStack(spacing: 6) {
+                    HStack(spacing: 3) {
                         ForEach(thumbs.prefix(3).indices, id: \.self) { index in
                             RemoteImage(path: thumbs[index])
-                                .frame(width: 64, height: 64)
-                                .clipShape(RoundedRectangle(
-                                    cornerRadius: XDesign.Radius.card,
-                                    style: .continuous
-                                ))
-                                .overlay {
-                                    RoundedRectangle(
-                                        cornerRadius: XDesign.Radius.card,
-                                        style: .continuous
-                                    )
-                                    .stroke(
-                                        hair.opacity(0.72),
-                                        lineWidth: XDesign.Stroke.hairline
-                                    )
-                                }
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 78)
+                                .clipped()
                         }
+                    }
+                    .clipShape(
+                        RoundedRectangle(
+                            cornerRadius: 14,
+                            style: .continuous
+                        )
+                    )
+                    .overlay {
+                        RoundedRectangle(
+                            cornerRadius: 14,
+                            style: .continuous
+                        )
+                        .stroke(
+                            hair.opacity(0.72),
+                            lineWidth: 0.6
+                        )
                     }
                 }
             }
@@ -661,11 +774,45 @@ struct ContactCardWechat: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: 50)
                     .background(
-                        Color(uiColor: .systemBlue),
-                        in: RoundedRectangle(
-                            cornerRadius: XDesign.Radius.card,
-                            style: .continuous
-                        )
+                        LinearGradient(
+                            colors: [
+                                Color(uiColor: .systemBlue),
+                                Color(hex: 0x0066E8)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        in: Capsule()
+                    )
+                    .overlay {
+                        Capsule()
+                            .strokeBorder(
+                                Color.white.opacity(0.24),
+                                lineWidth: 0.8
+                            )
+                    }
+                    .overlay(alignment: .top) {
+                        Capsule()
+                            .fill(
+                                LinearGradient(
+                                    colors: [
+                                        Color.white.opacity(0.24),
+                                        Color.clear
+                                    ],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                            )
+                            .frame(height: 12)
+                            .padding(.horizontal, 34)
+                            .offset(y: 3)
+                            .blur(radius: 1.5)
+                            .allowsHitTesting(false)
+                    }
+                    .shadow(
+                        color: Color(uiColor: .systemBlue).opacity(0.26),
+                        radius: 10,
+                        y: 4
                     )
                 }
                 .buttonStyle(XDesignPressStyle(scale: 0.98))
@@ -691,19 +838,13 @@ struct ContactCardWechat: View {
                     .frame(height: 50)
                     .background(
                         C.searchBg,
-                        in: RoundedRectangle(
-                            cornerRadius: XDesign.Radius.card,
-                            style: .continuous
-                        )
+                        in: Capsule()
                     )
                     .overlay {
-                        RoundedRectangle(
-                            cornerRadius: XDesign.Radius.card,
-                            style: .continuous
-                        )
+                        Capsule()
                         .stroke(
                             hair.opacity(0.8),
-                            lineWidth: XDesign.Stroke.hairline
+                            lineWidth: 0.7
                         )
                     }
                 }
@@ -717,12 +858,13 @@ struct ContactCardWechat: View {
     private func sectionTitle(_ title: String) -> some View {
         Text(title)
             .font(systemTextFont(
-                13,
+                12.5,
                 .semibold,
                 relativeTo: .footnote
             ))
-            .foregroundStyle(gray)
-            .padding(.leading, 4)
+            .tracking(0.18)
+            .foregroundStyle(gray.opacity(0.94))
+            .padding(.leading, 6)
     }
 
     private func sectionCard<Content: View>(
@@ -742,17 +884,35 @@ struct ContactCardWechat: View {
                 lineWidth: XDesign.Stroke.hairline
             )
         }
+        .shadow(
+            color: Color.black.opacity(scheme == .dark ? 0.14 : 0.045),
+            radius: 9,
+            y: 3
+        )
     }
 
     private func iconTile(symbol: String, tint: Color) -> some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(tint.opacity(scheme == .dark ? 0.20 : 0.12))
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            tint.opacity(scheme == .dark ? 0.24 : 0.16),
+                            tint.opacity(scheme == .dark ? 0.14 : 0.09)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
             Image(systemName: symbol)
-                .font(.system(size: 14, weight: .semibold))
+                .font(.system(size: 14.5, weight: .semibold))
                 .foregroundStyle(tint)
         }
-        .frame(width: 30, height: 30)
+        .frame(width: 32, height: 32)
+        .overlay {
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .stroke(tint.opacity(0.12), lineWidth: 0.5)
+        }
     }
 
     private func infoRow(
@@ -766,7 +926,7 @@ struct ContactCardWechat: View {
             Text(title)
                 .font(systemTextFont(
                     16,
-                    .regular,
+                    .medium,
                     relativeTo: .body
                 ))
                 .foregroundStyle(ink)
@@ -774,7 +934,7 @@ struct ContactCardWechat: View {
             Spacer(minLength: 10)
             Text(value)
                 .font(systemTextFont(
-                    15,
+                    15.5,
                     .regular,
                     relativeTo: .body
                 ))
@@ -784,7 +944,7 @@ struct ContactCardWechat: View {
                 .multilineTextAlignment(.trailing)
         }
         .padding(.horizontal, 16)
-        .frame(minHeight: 54)
+        .frame(minHeight: 56)
         .contentShape(Rectangle())
     }
 
@@ -804,7 +964,7 @@ struct ContactCardWechat: View {
                 Text(title)
                     .font(systemTextFont(
                         16,
-                        .regular,
+                        .medium,
                         relativeTo: .body
                     ))
                     .foregroundStyle(ink)
@@ -826,7 +986,7 @@ struct ContactCardWechat: View {
                 Chevron(size: 8, line: 1.7)
             }
             .padding(.horizontal, 16)
-            .frame(minHeight: 54)
+            .frame(minHeight: 56)
             .contentShape(Rectangle())
         }
         .buttonStyle(XDesignPressStyle(scale: 0.985))
@@ -836,13 +996,13 @@ struct ContactCardWechat: View {
         Rectangle()
             .fill(hair.opacity(0.72))
             .frame(height: XDesign.Stroke.hairline)
-            .padding(.leading, 58)
+            .padding(.leading, 60)
     }
 
     private var metricDivider: some View {
         Rectangle()
             .fill(hair.opacity(0.72))
-            .frame(width: XDesign.Stroke.hairline, height: 28)
+            .frame(width: XDesign.Stroke.hairline, height: 32)
     }
 
     private func socialMetric(
@@ -852,7 +1012,7 @@ struct ContactCardWechat: View {
         VStack(spacing: 3) {
             Text(shortMetric(value))
                 .font(systemTextFont(
-                    19,
+                    20,
                     .semibold,
                     relativeTo: .headline
                 ))
@@ -861,8 +1021,8 @@ struct ContactCardWechat: View {
                 .lineLimit(1)
             Text(title)
                 .font(systemTextFont(
-                    12,
-                    .regular,
+                    11.5,
+                    .medium,
                     relativeTo: .caption1
                 ))
                 .foregroundStyle(gray)
@@ -896,7 +1056,8 @@ struct ContactCardWechat: View {
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: symbol)
-                    .font(.system(size: 13.5, weight: .semibold))
+                    .font(.system(size: 14, weight: .semibold))
+                    .symbolRenderingMode(.hierarchical)
                 Text(title)
                     .font(systemTextFont(
                         14,
@@ -906,30 +1067,29 @@ struct ContactCardWechat: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.74)
             }
-            .foregroundStyle(active ? activeTint : ink)
+            .foregroundStyle(active ? Color.white : ink)
             .frame(maxWidth: .infinity)
-            .frame(height: 42)
+            .frame(height: 44)
             .background(
-                active
-                    ? activeTint.opacity(scheme == .dark ? 0.16 : 0.10)
-                    : C.searchBg,
-                in: RoundedRectangle(
-                    cornerRadius: XDesign.Radius.card,
-                    style: .continuous
-                )
+                active ? activeTint : C.searchBg,
+                in: Capsule()
             )
             .overlay {
-                RoundedRectangle(
-                    cornerRadius: XDesign.Radius.card,
-                    style: .continuous
-                )
+                Capsule()
                 .stroke(
                     active
-                        ? activeTint.opacity(0.20)
+                        ? Color.white.opacity(0.20)
                         : hair.opacity(0.72),
-                    lineWidth: XDesign.Stroke.hairline
+                    lineWidth: 0.7
                 )
             }
+            .shadow(
+                color: active
+                    ? activeTint.opacity(scheme == .dark ? 0.30 : 0.20)
+                    : Color.clear,
+                radius: 7,
+                y: 3
+            )
             .contentShape(Rectangle())
         }
         .buttonStyle(XDesignPressStyle(scale: 0.97))

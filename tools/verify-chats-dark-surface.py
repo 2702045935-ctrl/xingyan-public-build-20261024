@@ -17,9 +17,9 @@ def require(condition: bool, message: str) -> None:
 require(
     "AppCanvas.isDark(appearance: app.appearance, scheme: scheme)" in CHATS
     and "private var chatsPageFill: Color {\n        chatsIsDark\n"
-        "            ? Color(hex: 0x151517)" in CHATS
+        "            ? Color(hex: 0x101012)" in CHATS
     and "private var chatsTopFill: Color" in CHATS
-    and "chatsIsDark ? Color(hex: 0x151517) : C.chatsRowBg" in CHATS
+    and "chatsIsDark ? Color(hex: 0x101012) : C.chatsRowBg" in CHATS
     and "private var chatsHeaderBackdrop: some View" in CHATS
     and "chatsHeaderBackdropFill\n"
         "                .frame(height: L.safeTop + chatsHeaderH + chatsSearchH + 16)" in CHATS
@@ -42,12 +42,12 @@ require(
     and ".background(chatsPageBackground)" in CHATS
     and "private var chatsRowFill: Color" in CHATS
     and "Color(uiColor: .secondarySystemBackground)" in CHATS
-    and "chatsIsDark\n            ? Color(hex: 0x151517)" in CHATS
-    and "private var chatsRowFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x151517)\n            : C.chatsRowBg" in CHATS
-    and "let rowBg = isDark\n            ? UIColor(hex: 0x151517)\n            : UIColor(C.chatsRowBg)" in CHATS
+    and "chatsIsDark\n            ? Color(hex: 0x101012)" in CHATS
+    and "private var chatsRowFill: Color {\n        chatsIsDark\n            ? Color(hex: 0x101012)\n            : C.chatsRowBg" in CHATS
+    and "let rowBg = isDark\n            ? UIColor(hex: 0x101012)\n            : UIColor(C.chatsRowBg)" in CHATS
     and 'UIConfig.fixedDark("chatsRowBg", 0xFFFFFF, 0x191919)' in CORE
     and "AppInfo.isIPhoneAir" not in CHATS,
-    "iOS 27 dark conversation surfaces must unify on #151517 while light "
+    "iOS 27 dark conversation surfaces must unify on #101012 while light "
     "rows use the unified white surface",
 )
 require(
@@ -80,7 +80,7 @@ require(
     "reused native rows must clear old text and render on an opaque surface",
 )
 require(
-    "chatsIsDark\n            ? Color(hex: 0x151517)" in CHATS
+    "chatsIsDark\n            ? Color(hex: 0x101012)" in CHATS
     and "Color(uiColor: .secondarySystemBackground)" in CHATS
     and "chatsIsDark ? Color(hex: 0x8E8E96) : Color(hex: 0x8B8B91)" in CHATS
     and "chatsIsDark\n            ? Color.white.opacity(0.12)\n            : Color.black.opacity(0.055)" in CHATS
@@ -169,9 +169,9 @@ require(
     "readable system-gray hierarchy on pure white",
 )
 require(
-    contrast(0xF2F2F4, 0x151517) > contrast(0x9C9CA1, 0x151517) * 2
-    and contrast(0x9C9CA1, 0x151517) > contrast(0x4D4D50, 0x151517) * 1.25,
-    "dark conversation text must keep a measured three-level hierarchy on #151517",
+    contrast(0xF2F2F4, 0x101012) > contrast(0x9C9CA1, 0x101012) * 2
+    and contrast(0x9C9CA1, 0x101012) > contrast(0x4D4D50, 0x101012) * 1.25,
+    "dark conversation text must keep a measured three-level hierarchy on #101012",
 )
 require(
     "private var chatTopControlInk: Color" in CHATS

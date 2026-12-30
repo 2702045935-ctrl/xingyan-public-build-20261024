@@ -744,7 +744,7 @@ struct MultiSelectBar: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     private var barWidth: CGFloat {
-        min(330, max(280, L.width * 0.78))
+        min(344, max(288, L.width - 34))
     }
 
     var body: some View {
@@ -832,6 +832,10 @@ private final class NativeMultiSelectBarView: UIView {
     var onReport: (() -> Void)?
 
     private let glassView = UIVisualEffectView(effect: nil)
+    private let countBadge = UIView()
+    private let countGradient = CAGradientLayer()
+    private let countLabel = UILabel()
+    private let divider = UIView()
     private let stack = UIStackView()
     private let forwardButton = NativeMultiSelectButton(
         title: Tr("转发"),
@@ -850,6 +854,7 @@ private final class NativeMultiSelectBarView: UIView {
         symbol: "ellipsis"
     )
     private var selectedCount = 0
+    private var lastDisplayedCount = -1
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -864,10 +869,45 @@ private final class NativeMultiSelectBarView: UIView {
         glassView.layer.borderWidth = 0
         addSubview(glassView)
 
+        countBadge.isUserInteractionEnabled = false
+        countBadge.clipsToBounds = false
+        countBadge.layer.cornerCurve = .continuous
+        countBadge.layer.borderWidth = 0.8
+        countBadge.layer.borderColor = UIColor.white
+            .withAlphaComponent(0.42).cgColor
+        countBadge.layer.shadowColor = UIColor(hex: 0x0A84FF).cgColor
+        countBadge.layer.shadowOpacity = 0.30
+        countBadge.layer.shadowRadius = 7
+        countBadge.layer.shadowOffset = CGSize(width: 0, height: 3)
+        countGradient.masksToBounds = true
+        countGradient.colors = [
+            UIColor(hex: 0x70DDFF).cgColor,
+            UIColor(hex: 0x0A84FF).cgColor,
+            UIColor(hex: 0x0059D8).cgColor
+        ]
+        countGradient.locations = [0, 0.48, 1]
+        countGradient.startPoint = CGPoint(x: 0.15, y: 0)
+        countGradient.endPoint = CGPoint(x: 0.85, y: 1)
+        countBadge.layer.addSublayer(countGradient)
+        countLabel.font = .monospacedDigitSystemFont(
+            ofSize: 13.5,
+            weight: .bold
+        )
+        countLabel.textColor = .white
+        countLabel.textAlignment = .center
+        countLabel.adjustsFontSizeToFitWidth = true
+        countLabel.minimumScaleFactor = 0.68
+        countBadge.addSubview(countLabel)
+        addSubview(countBadge)
+
+        divider.backgroundColor = UIColor.separator.withAlphaComponent(0.28)
+        divider.layer.cornerRadius = 0.35
+        addSubview(divider)
+
         stack.axis = .horizontal
         stack.alignment = .fill
         stack.distribution = .fillEqually
-        stack.spacing = 2
+        stack.spacing = 0
         [forwardButton, favoriteButton, deleteButton, moreButton].forEach {
             stack.addArrangedSubview($0)
         }
@@ -893,7 +933,31 @@ private final class NativeMultiSelectBarView: UIView {
         super.layoutSubviews()
         glassView.frame = bounds
         glassView.layer.cornerRadius = bounds.height / 2
-        stack.frame = bounds.insetBy(dx: 6, dy: 4)
+        countBadge.frame = CGRect(
+            x: 10,
+            y: (bounds.height - 36) / 2,
+            width: 36,
+            height: 36
+        )
+        countBadge.layer.cornerRadius = 18
+        countGradient.frame = countBadge.bounds
+        countGradient.cornerRadius = 18
+        countBadge.layer.shadowPath = UIBezierPath(
+            ovalIn: countBadge.bounds
+        ).cgPath
+        countLabel.frame = countBadge.bounds
+        divider.frame = CGRect(
+            x: 55,
+            y: (bounds.height - 22) / 2,
+            width: 0.7,
+            height: 22
+        )
+        stack.frame = CGRect(
+            x: 60,
+            y: 4,
+            width: max(1, bounds.width - 66),
+            height: bounds.height - 8
+        )
         layer.shadowPath = UIBezierPath(
             roundedRect: bounds,
             cornerRadius: bounds.height / 2
@@ -908,11 +972,39 @@ private final class NativeMultiSelectBarView: UIView {
                 dark: Bool,
                 reduceTransparency: Bool) {
         selectedCount = count
+        countLabel.text = count > 99 ? "99+" : "\(max(0, count))"
+        countBadge.alpha = count > 0 ? 1 : 0.52
         let enabled = count > 0 && !busy
         let ink = dark
             ? UIColor(hex: 0xEDEDED)
             : UIColor(hex: 0x1A1A1A)
         let danger = UIColor(hex: 0xFF453A)
+        divider.backgroundColor = (dark
+            ? UIColor.white.withAlphaComponent(0.14)
+            : UIColor.black.withAlphaComponent(0.10))
+        if lastDisplayedCount >= 0,
+           lastDisplayedCount != count,
+           !UIAccessibility.isReduceMotionEnabled {
+            countBadge.transform = CGAffineTransform(
+                scaleX: 0.82,
+                y: 0.82
+            )
+            UIView.animate(
+                withDuration: 0.30,
+                delay: 0,
+                usingSpringWithDamping: 0.60,
+                initialSpringVelocity: 0.55,
+                options: [
+                    .allowUserInteraction,
+                    .beginFromCurrentState
+                ]
+            ) {
+                self.countBadge.transform = .identity
+            }
+        } else {
+            countBadge.transform = .identity
+        }
+        lastDisplayedCount = count
         forwardButton.isEnabled = enabled && canForward
         favoriteButton.isEnabled = enabled
         deleteButton.isEnabled = enabled
@@ -1011,17 +1103,17 @@ private final class NativeMultiSelectButton: UIButton {
         config.image = UIImage(
             systemName: symbol,
             withConfiguration: UIImage.SymbolConfiguration(
-                pointSize: 17.5,
+                pointSize: 18,
                 weight: .semibold
             )
         )
         config.imagePlacement = .top
-        config.imagePadding = 3
+        config.imagePadding = 3.5
         config.titleAlignment = .center
         config.contentInsets = NSDirectionalEdgeInsets(
-            top: 6,
+            top: 5,
             leading: 0,
-            bottom: 5,
+            bottom: 4,
             trailing: 0
         )
         config.titleTextAttributesTransformer =
@@ -1029,7 +1121,7 @@ private final class NativeMultiSelectButton: UIButton {
                 var outgoing = incoming
                 outgoing.font = UIFont.systemFont(
                     ofSize: 10.5,
-                    weight: .medium
+                    weight: .semibold
                 )
                 return outgoing
             }
@@ -1062,9 +1154,9 @@ private final class NativeMultiSelectButton: UIButton {
             isEnabled ? (isHighlighted ? 0.58 : 1) : 0.42
         )
         config.background.backgroundColor = isHighlighted && isEnabled
-            ? UIColor.label.withAlphaComponent(0.06)
+            ? baseColor.withAlphaComponent(0.10)
             : .clear
-        config.background.cornerRadius = 22
+        config.background.cornerRadius = 20
         configuration = config
 
         let changes = {
@@ -1075,12 +1167,13 @@ private final class NativeMultiSelectButton: UIButton {
         }
         if animated {
             UIView.animate(
-                withDuration: 0.12,
+                withDuration: 0.24,
                 delay: 0,
+                usingSpringWithDamping: 0.70,
+                initialSpringVelocity: 0.38,
                 options: [
                     .allowUserInteraction,
-                    .beginFromCurrentState,
-                    .curveEaseOut
+                    .beginFromCurrentState
                 ],
                 animations: changes
             )

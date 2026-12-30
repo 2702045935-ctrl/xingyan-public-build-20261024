@@ -410,16 +410,23 @@ struct FloatingChatPiP: View {
 
                 if unread > 0 {
                     Text(UnreadBadgeText.value(unread))
-                        .font(.system(size: 9.5, weight: .bold))
+                        .font(.system(size: 10.5, weight: .semibold))
                         .foregroundStyle(.white)
+                        .monospacedDigit()
                         .padding(.horizontal, unread > 9 ? 5 : 0)
-                        .frame(minWidth: 18, minHeight: 18)
+                        .frame(
+                            minWidth: ChatBadgeMetrics.minSide,
+                            minHeight: ChatBadgeMetrics.minSide
+                        )
                         .background(
-                            Color(uiColor: ChatNotificationVisual.ui),
+                            ChatNotificationVisual.gradient,
                             in: Capsule()
                         )
                         .overlay {
-                            Capsule().stroke(.white.opacity(0.22), lineWidth: 0.6)
+                            Capsule().stroke(
+                                .white.opacity(0.80),
+                                lineWidth: ChatBadgeMetrics.ring
+                            )
                         }
                         .offset(x: -6, y: 6)
                 }

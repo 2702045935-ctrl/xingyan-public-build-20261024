@@ -2157,7 +2157,7 @@ enum GroupMosaicGeometry {
     static func tileGap(for avatarSide: CGFloat) -> CGFloat {
         if avatarSide >= 76 { return 3 }
         if avatarSide >= 60 { return 2.2 }
-        return 1.35
+        return 1.6
     }
 
     static func tileCornerRadius(
@@ -2165,12 +2165,15 @@ enum GroupMosaicGeometry {
         avatarSide: CGFloat,
         count: Int
     ) -> CGFloat {
-        guard count > 1 else { return 0 }
         let shortSide = min(frame.width, frame.height)
+        guard count > 1 else { return shortSide * 0.5 }
+        if usesDiagonalOverlap(count) {
+            return shortSide * 0.5
+        }
         let preferred: CGFloat = avatarSide >= 76
-            ? 5.2
-            : (avatarSide >= 60 ? 4.2 : 2.6)
-        return min(preferred, max(1.4, shortSide * 0.16))
+            ? 5.4
+            : (avatarSide >= 60 ? 4.4 : 3.0)
+        return min(preferred, max(1.8, shortSide * 0.22))
     }
 
     static func overflowFontSize(for avatarSide: CGFloat) -> CGFloat {
@@ -2356,7 +2359,7 @@ struct GroupAvatarMosaic: View {
             }
         }
         .frame(width: size, height: size)
-        .background(Color.dyn(0xE8E8EC, 0x222528))
+        .background(Color.clear)
         .clipShape(shape)
         .overlay {
             AvatarSphereFinish(
@@ -3570,44 +3573,49 @@ struct UnreadBadge: View {
     var border: Color = C.cardBg
     var body: some View {
         if count > 0 {
+            let overflow = UnreadBadgeText.isOverflow(count)
             Text(UnreadBadgeText.value(count))
-                .font(pf(12, .semibold))
+                .font(pfExact(
+                    overflow ? 9.5 : 11.5,
+                    .semibold
+                ))
                 .foregroundColor(.white)
-                .tracking(UnreadBadgeText.isOverflow(count) ? -1.2 : 0)
-                .padding(.horizontal, count > 9 ? 5 : 0)
-                .frame(minWidth: 18, minHeight: 18)
-
+                .monospacedDigit()
+                .tracking(overflow ? -0.7 : 0)
+                .lineLimit(1)
+                .padding(.horizontal, count > 9 ? 5.5 : 0)
+                .frame(
+                    minWidth: ChatBadgeMetrics.minSide,
+                    minHeight: ChatBadgeMetrics.minSide
+                )
                 .background(Capsule().fill(ChatNotificationVisual.gradient))
-                .overlay(Capsule().stroke(border, lineWidth: 1.2))
-                .overlay {
-                    Capsule()
-                        .strokeBorder(
-                            Color.white.opacity(0.20),
-                            lineWidth: 0.5
-                        )
-                        .padding(0.75)
-                }
-                .overlay(alignment: .top) {
-                    Capsule()
-                        .fill(ChatNotificationVisual.specular)
-                        .frame(height: 8)
-                        .padding(.horizontal, 1.5)
-                        .padding(.top, 1)
-                        .allowsHitTesting(false)
-                }
+                .overlay(
+                    Capsule().stroke(
+                        border,
+                        lineWidth: ChatBadgeMetrics.ring
+                    )
+                )
+                .clipShape(Capsule())
                 .shadow(
-                    color: Color.black.opacity(0.16),
-                    radius: 2,
-                    y: 1
+                    color: Color.black.opacity(0.10),
+                    radius: 1.4,
+                    y: 0.8
                 )
         }
     }
 }
 
+enum ChatBadgeMetrics {
+    static let minSide: CGFloat = 18
+    static let dot: CGFloat = 9
+    static let ring: CGFloat = 1.25
+    static let fontSize: CGFloat = 11.5
+}
+
 enum ChatNotificationVisual {
-    static let ui = UIColor(hex: 0xFA5151)
-    static let uiTop = UIColor(hex: 0xFF716A)
-    static let uiDepth = UIColor(hex: 0xDB353C)
+    static let ui = UIColor(hex: 0xFF3B30)
+    static let uiTop = UIColor(hex: 0xFF463C)
+    static let uiDepth = UIColor(hex: 0xFF2E26)
     static var color: Color { Color(uiColor: ui) }
     static var gradient: LinearGradient {
         LinearGradient(
@@ -3623,8 +3631,8 @@ enum ChatNotificationVisual {
     static var specular: LinearGradient {
         LinearGradient(
             colors: [
-                Color.white.opacity(0.44),
-                Color.white.opacity(0.10),
+                Color.white.opacity(0.12),
+                Color.white.opacity(0.02),
                 Color.clear
             ],
             startPoint: .top,
@@ -3634,41 +3642,24 @@ enum ChatNotificationVisual {
 }
 
 struct UnreadDot: View {
-    var size: CGFloat = 10
+    var size: CGFloat = ChatBadgeMetrics.dot
 
     var border: Color = C.cardBg
     var body: some View {
         Circle()
             .fill(ChatNotificationVisual.gradient)
             .frame(width: size, height: size)
-            .overlay(alignment: .top) {
-                Circle()
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                Color.white.opacity(0.42),
-                                Color.white.opacity(0.08),
-                                Color.clear
-                            ],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
-                    .frame(width: size * 0.64,
-                           height: size * 0.32)
-                    .offset(y: size * 0.12)
-                    .allowsHitTesting(false)
-            }
-            .overlay(Circle().stroke(border, lineWidth: 1.4))
-            .overlay {
-                Circle()
-                    .strokeBorder(
-                        Color.white.opacity(0.20),
-                        lineWidth: 0.5
-                    )
-                    .padding(0.75)
-            }
-            .shadow(color: .black.opacity(0.18), radius: 1.8, y: 0.9)
+            .overlay(
+                Circle().stroke(
+                    border,
+                    lineWidth: ChatBadgeMetrics.ring
+                )
+            )
+            .shadow(
+                color: .black.opacity(0.12),
+                radius: 1.4,
+                y: 0.8
+            )
     }
 }
 

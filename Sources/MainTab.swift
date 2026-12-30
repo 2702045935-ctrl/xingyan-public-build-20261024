@@ -199,22 +199,62 @@ struct MainTabView: View {
 
     @ViewBuilder
     private var rootTabBar: some View {
-        SolidNativeTabBar(selection: Binding(
-                          get: { tab },
-                          set: { selectTab($0) }),
-                          badge: app.showDot("chats", auto: unreadTotal > 0) ? unreadTotal : 0,
-                          contactsDot: app.showDot("contacts", auto: app.friendRequests > 0),
-                          momentsDot: app.showDot("discover", auto: app.momentsUnread > 0),
-                          meDot: app.showDot("me", auto: false),
-                          avatarPath: tabAvatarPath,
-                          surface: C.tabBg,
-                          onVideoPreview: handleVideoDockPreview,
-                          onUnreadLongPress: {
-                              showUnreadAggregate = true
-                          })
-        .frame(height: SolidNativeTabBar.standardHeight)
-        .padding(.bottom, rootTabBarBottomGap)
-        .transition(.move(edge: .bottom))
+        if #available(iOS 26.0, *) {
+            NativeTabBar(selection: Binding(
+                get: { tab },
+                set: { selectTab($0) })
+            ),
+                badge: app.showDot(
+                    "chats",
+                    auto: unreadTotal > 0
+                ) ? unreadTotal : 0,
+                contactsDot: app.showDot(
+                    "contacts",
+                    auto: app.friendRequests > 0
+                ),
+                momentsDot: app.showDot(
+                    "discover",
+                    auto: app.momentsUnread > 0
+                ),
+                meDot: app.showDot("me", auto: false),
+                avatarPath: tabAvatarPath,
+                onVideoPreview: handleVideoDockPreview,
+                onUnreadLongPress: {
+                    showUnreadAggregate = true
+                }
+            )
+            .frame(height: NativeTabBar.standardHeight)
+            .padding(.bottom, rootTabBarBottomGap)
+            .transition(.move(edge: .bottom))
+        } else {
+            SolidNativeTabBar(selection: Binding(
+                get: { tab },
+                set: { selectTab($0) })
+            ),
+                badge: app.showDot(
+                    "chats",
+                    auto: unreadTotal > 0
+                ) ? unreadTotal : 0,
+                contactsDot: app.showDot(
+                    "contacts",
+                    auto: app.friendRequests > 0
+                ),
+                momentsDot: app.showDot(
+                    "discover",
+                    auto: app.momentsUnread > 0
+                ),
+                meDot: app.showDot("me", auto: false),
+                avatarPath: tabAvatarPath,
+                surface: C.tabBg,
+                onVideoPreview: handleVideoDockPreview,
+                onUnreadLongPress: {
+                    showUnreadAggregate = true
+                }
+            )
+            .frame(height: SolidNativeTabBar.standardHeight)
+            .padding(.bottom, rootTabBarBottomGap)
+            .transition(.move(edge: .bottom))
+        }
     }
 
     private var baseShell: some View {
@@ -1194,11 +1234,11 @@ private struct SystemTabDotBadge: View {
     var body: some View {
         Circle()
             .fill(ChatNotificationVisual.color)
-            .frame(width: 9, height: 9)
+            .frame(width: 8, height: 8)
             .overlay {
                 Circle()
-                    .stroke(C.tabBg, lineWidth: 1.5)
-                    .padding(-1.5)
+                    .stroke(C.tabBg, lineWidth: ChatBadgeMetrics.ring)
+                    .padding(-ChatBadgeMetrics.ring)
             }
             .offset(x: 5, y: -3)
             .accessibilityHidden(true)
@@ -1239,13 +1279,15 @@ struct TabBar: View {
         UIConfig.num("tabIcon\(i)", L.tabIconBox)
     }
 
-    private var selColor: Color { UIConfig.color("tabOrbitSelColor", 0x17201C, 0xDDF7ED) }
+    private var selColor: Color { UIConfig.color("tabOrbitSelColor", 0x17201C, 0x0A84FF) }
     private var unselColor: Color {
         UIConfig.color("tabOrbitUnselColor", 0x667781, 0x8696A0)
     }
 
     private func activeColor(_ index: Int) -> Color {
-        index < 4 ? (scheme == .dark ? .white : .black) : selColor
+        index < 4
+            ? (scheme == .dark ? Color(hex: 0x0A84FF) : .black)
+            : selColor
     }
 
     private func tabIconFont(_ i: Int, on: Bool) -> Font {

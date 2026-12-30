@@ -129,6 +129,7 @@ final class NativeChatScrollIndicatorView: UIView, UIGestureRecognizerDelegate {
     private var wantsVisible = false
     private var visible = false
     private var dark = false
+    private var darkSurface: UIColor?
     private var expanded = false
 
     override init(frame: CGRect) {
@@ -239,9 +240,10 @@ final class NativeChatScrollIndicatorView: UIView, UIGestureRecognizerDelegate {
         gradientLayer.cornerRadius = gradientLayer.bounds.width / 2
     }
 
-    func setDark(_ dark: Bool) {
-        guard self.dark != dark else { return }
+    func setDark(_ dark: Bool, surface: UIColor? = nil) {
+        guard self.dark != dark || darkSurface != surface else { return }
         self.dark = dark
+        darkSurface = surface
         applyAppearance()
     }
 
@@ -249,7 +251,7 @@ final class NativeChatScrollIndicatorView: UIView, UIGestureRecognizerDelegate {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         let ink = dark
-            ? UIColor(hex: 0x151517)
+            ? (darkSurface ?? UIColor(hex: 0x151517))
             : UIColor.black.withAlphaComponent(0.28)
         gradientLayer.colors = [ink.cgColor, ink.cgColor]
         gradientLayer.borderWidth = 0
@@ -458,6 +460,10 @@ where Item.ID: Hashable {
     let allowInsertionDuringScroll: Bool
     var allowsContextMenu = true
     var registersScroll = true
+    var allowsReorder = false
+    var canReorderItem: ((Item) -> Bool)? = nil
+    var onReorder: (([Item.ID]) -> Void)? = nil
+    var darkSurface: UIColor? = nil
     @ViewBuilder let row: (Item) -> Row
 
     func makeCoordinator() -> Coordinator {
@@ -472,6 +478,10 @@ where Item.ID: Hashable {
                     nativeRow: nativeRow,
                     allowsContextMenu: allowsContextMenu,
                     registersScroll: registersScroll,
+                    allowsReorder: allowsReorder,
+                    canReorderItem: canReorderItem,
+                    onReorder: onReorder,
+                    darkSurface: darkSurface,
                     row: row)
     }
 
@@ -503,6 +513,7 @@ where Item.ID: Hashable {
         }
         table.delegate = context.coordinator
         table.prefetchDataSource = context.coordinator
+        configureDragAndDrop(for: table, coordinator: context.coordinator)
         table.register(NativeChatRowCell.self,
                        forCellReuseIdentifier: NativeChatCellIdentifier.nativeRow)
         table.register(UITableViewCell.self,
@@ -543,7 +554,10 @@ where Item.ID: Hashable {
         context.coordinator.dataSource = dataSource
         context.coordinator.table = table
         let scrollIndicator = NativeChatScrollIndicatorView()
-        scrollIndicator.setDark(dark)
+        scrollIndicator.setDark(
+            dark,
+            surface: context.coordinator.darkSurface
+        )
         table.addSubview(scrollIndicator)
         context.coordinator.scrollIndicator = scrollIndicator
         context.coordinator.itemsRevision = revision
@@ -558,10 +572,21 @@ where Item.ID: Hashable {
         context.coordinator.nativeRow = nativeRow
         context.coordinator.allowsContextMenu = allowsContextMenu
         context.coordinator.registersScroll = registersScroll
+        context.coordinator.allowsReorder = allowsReorder
+        context.coordinator.canReorderItem = canReorderItem
+        context.coordinator.onReorder = onReorder
+        context.coordinator.darkSurface = darkSurface
         controller.tableView.overrideUserInterfaceStyle = dark ? .dark : .light
         controller.tableView.showsVerticalScrollIndicator = false
         controller.tableView.indicatorStyle = dark ? .white : .black
-        context.coordinator.scrollIndicator?.setDark(dark)
+        configureDragAndDrop(
+            for: controller.tableView,
+            coordinator: context.coordinator
+        )
+        context.coordinator.scrollIndicator?.setDark(
+            dark,
+            surface: darkSurface
+        )
         if context.coordinator.dark != dark {
             context.coordinator.dark = dark
             UIView.performWithoutAnimation {
@@ -586,6 +611,15 @@ where Item.ID: Hashable {
         )
     }
 
+    private func configureDragAndDrop(
+        for table: UITableView,
+        coordinator: Coordinator
+    ) {
+        table.dragInteractionEnabled = coordinator.allowsReorder
+        table.dragDelegate = coordinator.allowsReorder ? coordinator : nil
+        table.dropDelegate = coordinator.allowsReorder ? coordinator : nil
+    }
+
     private func configureScrollEdgeEffects(for table: UITableView) {
         guard #available(iOS 26.0, *) else { return }
         table.topEdgeEffect.style = .hard
@@ -596,7 +630,9 @@ where Item.ID: Hashable {
 
     final class Coordinator: NSObject,
                              UITableViewDelegate,
-                             UITableViewDataSourcePrefetching {
+                             UITableViewDataSourcePrefetching,
+                             UITableViewDragDelegate,
+                             UITableViewDropDelegate {
         var dark: Bool
         var lookup: [Item.ID: Item] = [:]
         var row: (Item) -> Row
@@ -611,6 +647,10 @@ where Item.ID: Hashable {
         var allowInsertionDuringScroll: Bool
         var allowsContextMenu: Bool
         var registersScroll: Bool
+        var allowsReorder: Bool
+        var canReorderItem: ((Item) -> Bool)?
+        var onReorder: (([Item.ID]) -> Void)?
+        var darkSurface: UIColor?
         weak var table: UITableView?
         fileprivate var scrollIndicator: NativeChatScrollIndicatorView?
         var dataSource: UITableViewDiffableDataSource<Int, Item.ID>?
@@ -629,6 +669,7 @@ where Item.ID: Hashable {
         private var heightCache: [Item.ID: CGFloat] = [:]
         private var heightCacheWidth: CGFloat = 0
         private var layoutObservers: [NSObjectProtocol] = []
+        private var activeDragItemID: Item.ID?
         init(dark: Bool,
              onOffsetChange: @escaping (CGFloat) -> Void,
              onZoneChange: @escaping (Int) -> Void,
@@ -640,6 +681,10 @@ where Item.ID: Hashable {
              nativeRow: ((Item) -> NativeChatRowConfiguration?)?,
              allowsContextMenu: Bool,
              registersScroll: Bool,
+             allowsReorder: Bool,
+             canReorderItem: ((Item) -> Bool)?,
+             onReorder: (([Item.ID]) -> Void)?,
+             darkSurface: UIColor?,
              row: @escaping (Item) -> Row) {
             self.dark = dark
             self.onOffsetChange = onOffsetChange
@@ -650,6 +695,10 @@ where Item.ID: Hashable {
             self.allowInsertionDuringScroll = allowInsertionDuringScroll
             self.allowsContextMenu = allowsContextMenu
             self.registersScroll = registersScroll
+            self.allowsReorder = allowsReorder
+            self.canReorderItem = canReorderItem
+            self.onReorder = onReorder
+            self.darkSurface = darkSurface
             self.height = height
             self.nativeRow = nativeRow
             self.row = row
@@ -696,6 +745,10 @@ where Item.ID: Hashable {
             if Set(nextIDs).count != nextIDs.count {
                 var seen = Set<Item.ID>()
                 next = next.filter { seen.insert($0.id).inserted }
+            }
+            if activeDragItemID != nil {
+                pendingItems = next
+                return
             }
             let isScrolling = table.isDragging || table.isTracking || table.isDecelerating
             if !order.isEmpty, isScrolling {
@@ -1404,6 +1457,206 @@ where Item.ID: Hashable {
             cell.contentView.layer.removeAllAnimations()
         }
 
+        private func isReorderable(_ id: Item.ID) -> Bool {
+            guard allowsReorder,
+                  let item = lookup[id],
+                  canReorderItem?(item) == true else {
+                return false
+            }
+            return true
+        }
+
+        private func reorderableRowIndices() -> [Int] {
+            order.indices.filter { isReorderable(order[$0]) }
+        }
+
+        /// Converts UIKit's table destination into an insertion slot in the
+        /// contiguous reorderable chat run.
+        private func reorderInsertionIndex(
+            for destination: IndexPath,
+            rows: [Int]
+        ) -> Int? {
+            guard let firstRow = rows.first,
+                  let lastRow = rows.last else {
+                return nil
+            }
+            guard destination.row >= firstRow,
+                  destination.row <= lastRow + 1 else {
+                return nil
+            }
+            return rows.filter { $0 < destination.row }.count
+        }
+
+        func tableView(
+            _ tableView: UITableView,
+            itemsForBeginning session: UIDragSession,
+            at indexPath: IndexPath
+        ) -> [UIDragItem] {
+            guard allowsReorder,
+                  let id = dataSource?.itemIdentifier(for: indexPath),
+                  isReorderable(id) else {
+                return []
+            }
+            let provider = NSItemProvider(
+                object: String(describing: id) as NSString
+            )
+            let dragItem = UIDragItem(itemProvider: provider)
+            dragItem.localObject = id
+            return [dragItem]
+        }
+
+        func tableView(
+            _ tableView: UITableView,
+            dragPreviewParametersForRowAt indexPath: IndexPath
+        ) -> UIDragPreviewParameters? {
+            guard let cell = tableView.cellForRow(
+                at: indexPath
+            ) as? NativeChatRowCell else {
+                return nil
+            }
+            return cell.dragPreviewParameters()
+        }
+
+        func tableView(
+            _ tableView: UITableView,
+            dragSessionWillBegin session: UIDragSession
+        ) {
+            activeDragItemID = session.items.first.flatMap {
+                $0.localObject as? Item.ID
+            }
+            scrollIndicator?.hideImmediately()
+        }
+
+        func tableView(
+            _ tableView: UITableView,
+            dragSessionDidEnd session: UIDragSession
+        ) {
+            activeDragItemID = nil
+            DispatchQueue.main.async { [weak self] in
+                self?.flushPendingItems()
+            }
+        }
+
+        func tableView(
+            _ tableView: UITableView,
+            dragSessionIsRestrictedToDraggingApplication session: UIDragSession
+        ) -> Bool {
+            true
+        }
+
+        func tableView(
+            _ tableView: UITableView,
+            dragSessionAllowsMoveOperation session: UIDragSession
+        ) -> Bool {
+            true
+        }
+
+        func tableView(
+            _ tableView: UITableView,
+            canHandle session: UIDropSession
+        ) -> Bool {
+            guard allowsReorder,
+                  session.localDragSession != nil,
+                  session.items.count == 1,
+                  let item = session.items.first,
+                  let id = item.localObject as? Item.ID else {
+                return false
+            }
+            return isReorderable(id)
+        }
+
+        func tableView(
+            _ tableView: UITableView,
+            dropSessionDidUpdate session: UIDropSession,
+            withDestinationIndexPath destinationIndexPath: IndexPath?
+        ) -> UITableViewDropProposal {
+            guard allowsReorder,
+                  session.localDragSession != nil,
+                  session.items.count == 1,
+                  let destinationIndexPath,
+                  let item = session.items.first,
+                  let sourceID = item.localObject as? Item.ID,
+                  isReorderable(sourceID),
+                  reorderInsertionIndex(
+                    for: destinationIndexPath,
+                    rows: reorderableRowIndices()
+                  ) != nil else {
+                return UITableViewDropProposal(operation: .forbidden)
+            }
+            return UITableViewDropProposal(
+                operation: .move,
+                intent: .insertAtDestinationIndexPath
+            )
+        }
+
+        func tableView(
+            _ tableView: UITableView,
+            performDropWith coordinator: UITableViewDropCoordinator
+        ) {
+            guard let destination = coordinator.items.first else { return }
+            let dragItem = destination.dragItem
+            let fullRows = reorderableRowIndices()
+            guard let sourceID = dragItem.localObject as? Item.ID,
+                  isReorderable(sourceID),
+                  let destinationIndexPath = coordinator.destinationIndexPath,
+                  let insertion = reorderInsertionIndex(
+                    for: destinationIndexPath,
+                    rows: fullRows
+                  ) else {
+                return
+            }
+            let reorderedBeforeMove = fullRows.map { order[$0] }
+            guard let sourceReorderIndex = reorderedBeforeMove.firstIndex(
+                of: sourceID
+            ) else { return }
+
+            var nextReorderable = reorderedBeforeMove
+            var destinationIndex = insertion
+            if destinationIndex > sourceReorderIndex {
+                destinationIndex -= 1
+            }
+            destinationIndex = max(
+                0,
+                min(nextReorderable.count - 1, destinationIndex)
+            )
+            let moved = nextReorderable.remove(at: sourceReorderIndex)
+            nextReorderable.insert(moved, at: destinationIndex)
+
+            guard nextReorderable != reorderedBeforeMove,
+                  let dataSource else {
+                if let sourcePath = destination.sourceIndexPath {
+                    coordinator.drop(dragItem, toRowAt: sourcePath)
+                }
+                return
+            }
+
+            var iterator = nextReorderable.makeIterator()
+            var nextOrder = order
+            for offset in fullRows {
+                guard let replacement = iterator.next() else { break }
+                nextOrder[offset] = replacement
+            }
+            guard let finalRow = nextOrder.firstIndex(of: sourceID) else {
+                return
+            }
+
+            applyGeneration += 1
+            order = nextOrder
+            appliedItemCount = nextOrder.count
+            endRequestInFlight = false
+            pendingItems = nil
+            var snapshot = NSDiffableDataSourceSnapshot<Int, Item.ID>()
+            snapshot.appendSections([0])
+            snapshot.appendItems(nextOrder, toSection: 0)
+            dataSource.apply(snapshot, animatingDifferences: true)
+            coordinator.drop(
+                dragItem,
+                toRowAt: IndexPath(row: finalRow, section: 0)
+            )
+            SystemHaptics.selection()
+            onReorder?(nextReorderable)
+        }
+
     func tableView(
         _ tableView: UITableView,
         contextMenuConfigurationForRowAt indexPath: IndexPath,
@@ -1441,34 +1694,22 @@ where Item.ID: Hashable {
             guard let id = dataSource?.itemIdentifier(for: indexPath),
                   let entry = lookup[id],
                   let current = nativeRow?(entry),
-                  current.chatId == chatId,
-                  let cell = tableView.cellForRow(at: indexPath) else {
-                return nil
-            }
-            let sourceSize = cell.contentView.bounds.size
-            guard sourceSize.width > 4, sourceSize.height > 4,
-                  let snapshot = cell.contentView.snapshotView(
-                    afterScreenUpdates: false
-                  ) else {
+                  current.chatId == chatId else {
                 return nil
             }
             let cardWidth = min(
-                max(240, tableView.bounds.width - 24),
-                400
-            )
-            let cardHeight = max(
-                58,
-                min(86, sourceSize.height - 6)
+                max(310, tableView.bounds.width - 28),
+                382
             )
             return NativeChatMenuPreviewController(
-                snapshot: snapshot,
-                sourceSize: sourceSize,
+                model: NativeChatMenuPreviewModel(
+                    configuration: current
+                ),
                 cardSize: CGSize(
                     width: cardWidth,
-                    height: cardHeight
+                    height: 150
                 ),
-                dark: dark,
-                rowBackground: current.rowBackground
+                dark: dark
             )
         }
 

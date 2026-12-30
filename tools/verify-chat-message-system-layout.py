@@ -193,19 +193,28 @@ require(
     and "scroll.contentSize.height - scroll.bounds.height" in CHAT
     and "private var chatJumpWallShape: UnevenRoundedRectangle" in CHAT
     and "private var chatJumpSegmentHeight: CGFloat { 38 }" in CHAT
-    and "? 54\n            : 38" in CHAT
-    and "topLeadingRadius: 19" in CHAT
+    and "private var chatJumpWidth: CGFloat {\n        44\n    }" in CHAT
+    and "topLeadingRadius: 22" in CHAT
+    and "bottomLeadingRadius: 22" in CHAT
     and "bottomTrailingRadius: 0" in CHAT
     and 'Image(systemName: "chevron.up")' in CHAT
     and 'Image(systemName: "chevron.down")' in CHAT
     and "height: chatJumpSegmentHeight" in CHAT
     and "ChatChromeMetrics.hitTarget" in CHAT
     and 'Image(systemName: "chevron.up")\n'
-        "                                    .font(.system(size: 15.5, weight: .medium))"
+        "                                    .font(.system(\n"
+        "                                        size: 15,\n"
+        "                                        weight: .semibold\n"
+        "                                    ))"
     in CHAT
     and 'Image(systemName: "chevron.down")\n'
-        "                                        .font(.system(size: 15.5, weight: .medium))"
+        "                                        .font(.system(\n"
+        "                                            size: 15,\n"
+        "                                            weight: .semibold\n"
+        "                                        ))"
     in CHAT
+    and ".overlay(alignment: .topLeading)" in CHAT
+    and "ChatNotificationVisual.gradient" in CHAT
     and "NativeMediaGlassSurface(\n"
         "                                shape: AnyShape(chatJumpWallShape),\n"
         "                                interactive: true,\n"
@@ -219,9 +228,9 @@ require(
         "                                    : nil" not in CHAT
     and ".padding(.trailing, L.safeRight)" in CHAT
     and "chatJumpWallShape" in CHAT,
-    "chat up/down controls must use the compact 38pt wall-hugging native "
-    "Liquid Glass half capsule, expand to 54pt for unread counts and keep "
-    "15.5pt medium chevrons without custom dark tint or heavy shadow",
+    "chat up/down controls must use one compact wall-hugging native Liquid "
+    "Glass half capsule with a 22pt rounded edge, centered 15pt semibold "
+    "chevrons and an attached Messages-style unread badge",
 )
 require(
     "struct ComposerQSmileGlyph: View" in GLYPH
@@ -252,6 +261,23 @@ require(
     and "if !openFullScreenText(message)" in CHAT,
     "QQ-style full-screen text reading must open from the text bubble and "
     "long-press menu with centered typography, copying and native dismissal",
+)
+require(
+    "private var isFriendAcceptedPrompt: Bool" in CHAT
+    and "private var friendPromptAccent: Color" in CHAT
+    and "private var friendPromptSurface: LinearGradient" in CHAT
+    and "private var friendPromptDetailInk: Color" in CHAT
+    and "Color(hex: 0x72DFC0)" in CHAT
+    and "Color(hex: 0x177A64)" in CHAT
+    and 'if let comma = raw.range(of: "，")' in CHAT
+    and "return friendPromptAccent" in CHAT
+    and "let friendAccepted = !pat" in BUBBLE
+    and "UIColor(hex: 0x72DFC0)" in BUBBLE
+    and "UIColor(hex: 0x177A64)" in BUBBLE
+    and "let highlightAlpha: CGFloat = friendWord" in BUBBLE,
+    "the newly accepted friend system prompt must remove duplicated copy "
+    "and use a restrained jade/mint semantic palette with independent "
+    "light and dark hierarchy",
 )
 require(
     "python3 tools/verify-chat-message-system-layout.py" in WORKFLOW,
