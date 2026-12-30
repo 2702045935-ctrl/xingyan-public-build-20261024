@@ -2103,7 +2103,7 @@ private final class StickerEffectStageView: UIView {
             messageGroup.fillMode = .both
             messageGroup.isRemovedOnCompletion = false
             messageGroup.timingFunction = CAMediaTimingFunction(
-                name: .easeInOut
+                name: .easeInEaseOut
             )
             message.add(messageGroup, forKey: "spotlight.message")
             addLayer(message)

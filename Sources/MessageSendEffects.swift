@@ -874,7 +874,9 @@ private struct SendEffectPreviewArtwork: View {
                                 (ray.isMultiple(of: 2)
                                     ? Color(hex: 0xFFD66B)
                                     : Color(hex: 0x76C9FF))
-                                    .opacity(0.76 * (1 - p * 0.72))
+                                    .opacity(
+                                        Double(0.76 * (1 - p * 0.72))
+                                    )
                             ),
                             lineWidth: 2
                         )
@@ -1435,144 +1437,185 @@ struct BubbleSendEffectOverlay: View {
         reveal: CGFloat
     ) -> some View {
         Canvas { context, _ in
-            let center = CGPoint(x: frame.midX, y: frame.midY)
             switch playback.effect {
             case .slam:
-                guard progress >= 0.29 else { return }
-                let p = clamp((progress - 0.29) / 0.48)
-                let fade = 1 - p
-                let inset = -18 - p * 96
-                let ring = frame.insetBy(dx: inset, dy: inset)
-                context.stroke(
-                    Path(ellipseIn: ring),
-                    with: .color(Color.white.opacity(0.62 * fade)),
-                    lineWidth: 3.2 - p * 1.7
+                drawSlamParticles(
+                    &context,
+                    frame: frame,
+                    progress: progress
                 )
-                context.stroke(
-                    Path(ellipseIn: ring.insetBy(dx: 9, dy: 9)),
-                    with: .color(
-                        Color(uiColor: .systemBlue).opacity(0.58 * fade)
-                    ),
-                    lineWidth: 2.0
-                )
-                for index in 0..<16 {
-                    let angle = CGFloat(index) * .pi * 2 / 16 + 0.12
-                    let inner = 1 + p * 0.26
-                    let outer = inner + 0.16 + p * 0.34
-                    var line = Path()
-                    line.move(to: CGPoint(
-                        x: center.x + cos(angle) * frame.width * 0.42 * inner,
-                        y: center.y + sin(angle) * frame.height * 0.70 * inner
-                    ))
-                    line.addLine(to: CGPoint(
-                        x: center.x + cos(angle) * frame.width * 0.42 * outer,
-                        y: center.y + sin(angle) * frame.height * 0.70 * outer
-                    ))
-                    context.stroke(
-                        line,
-                        with: .color(
-                            Color(hex: 0xB7E4FF).opacity(0.68 * fade)
-                        ),
-                        lineWidth: 1.8
-                    )
-                }
-
             case .loud:
-                for index in 0..<4 {
-                    let p = (
-                        progress * 1.65 + CGFloat(index) * 0.23
-                    ).truncatingRemainder(dividingBy: 1)
-                    let fade = pow(1 - p, 1.35)
-                    let spread = 14 + p * 82
-                    let ring = frame.insetBy(dx: -spread, dy: -spread)
-                    context.stroke(
-                        Path(ellipseIn: ring),
-                        with: .color(
-                            Color(uiColor: .systemBlue)
-                                .opacity(0.52 * fade)
-                        ),
-                        lineWidth: 3.0 - p * 1.5
-                    )
-                    context.stroke(
-                        Path(ellipseIn: ring.insetBy(dx: 5, dy: 5)),
-                        with: .color(Color.white.opacity(0.28 * fade)),
-                        lineWidth: 1.2
-                    )
-                }
-
+                drawLoudParticles(
+                    &context,
+                    frame: frame,
+                    progress: progress
+                )
             case .gentle:
-                context.drawLayer { layer in
-                    layer.addFilter(.blur(radius: 14))
-                    layer.fill(
-                        Path(
-                            ellipseIn: frame.insetBy(
-                                dx: -22,
-                                dy: -18
-                            )
-                        ),
-                        with: .color(
-                            Color(hex: 0x9BD4FF)
-                                .opacity(0.22 * sin(progress * .pi))
-                        )
-                    )
-                }
-                for index in 0..<14 {
-                    let seed = CGFloat(index)
-                    let p = (
-                        progress * 0.94 + seed * 0.083
-                    ).truncatingRemainder(dividingBy: 1)
-                    let x = center.x
-                        + sin(seed * 2.37 + p * 3.1) * frame.width * 0.62
-                    let y = frame.maxY
-                        + 16
-                        - p * (frame.height + 126)
-                    let side = 2.4 + CGFloat(index % 3) * 1.1
-                    let alpha = sin(p * .pi) * 0.64
-                    context.fill(
-                        Path(
-                            ellipseIn: CGRect(
-                                x: x - side / 2,
-                                y: y - side / 2,
-                                width: side,
-                                height: side
-                            )
-                        ),
-                        with: .color(
-                            (index.isMultiple(of: 3)
-                                ? Color.white
-                                : Color(hex: 0xA9DBFF))
-                                .opacity(alpha)
-                        )
-                    )
-                }
-
+                drawGentleParticles(
+                    &context,
+                    frame: frame,
+                    progress: progress
+                )
             case .invisibleInk:
-                for index in 0..<18 {
-                    let seed = CGFloat(index)
-                    let angle = seed * 1.83
-                    let radius = frame.width * (0.12 + CGFloat(index % 5) * 0.085)
-                    let drift = 1 - reveal
-                    let x = center.x
-                        + cos(angle) * radius * (0.72 + drift * 0.52)
-                    let y = center.y
-                        + sin(angle) * radius * 0.48 * (0.72 + drift * 0.36)
-                    let size = 5 + CGFloat(index % 4) * 2.4
-                    context.fill(
-                        Path(
-                            ellipseIn: CGRect(
-                                x: x - size / 2,
-                                y: y - size / 2,
-                                width: size,
-                                height: size
-                            )
-                        ),
-                        with: .color(
-                            Color(hex: 0xD5E4F5)
-                                .opacity(0.70 * drift)
-                        )
-                    )
-                }
+                drawInvisibleInkParticles(
+                    &context,
+                    frame: frame,
+                    reveal: reveal
+                )
             }
+        }
+    }
+
+    private func drawSlamParticles(
+        _ context: inout GraphicsContext,
+        frame: CGRect,
+        progress: CGFloat
+    ) {
+        guard progress >= 0.29 else { return }
+        let center = CGPoint(x: frame.midX, y: frame.midY)
+        let p = clamp((progress - 0.29) / 0.48)
+        let fade = 1 - p
+        let inset = -18 - p * 96
+        let ring = frame.insetBy(dx: inset, dy: inset)
+        let whiteOpacity = Double(0.62 * fade)
+        let blueOpacity = Double(0.58 * fade)
+        context.stroke(
+            Path(ellipseIn: ring),
+            with: .color(Color.white.opacity(whiteOpacity)),
+            lineWidth: 3.2 - p * 1.7
+        )
+        context.stroke(
+            Path(ellipseIn: ring.insetBy(dx: 9, dy: 9)),
+            with: .color(
+                Color(uiColor: .systemBlue).opacity(blueOpacity)
+            ),
+            lineWidth: 2.0
+        )
+        for index in 0..<16 {
+            let angle = CGFloat(index) * .pi * 2 / 16 + 0.12
+            let inner = 1 + p * 0.26
+            let outer = inner + 0.16 + p * 0.34
+            let startX = center.x + cos(angle) * frame.width * 0.42 * inner
+            let startY = center.y + sin(angle) * frame.height * 0.70 * inner
+            let endX = center.x + cos(angle) * frame.width * 0.42 * outer
+            let endY = center.y + sin(angle) * frame.height * 0.70 * outer
+            var line = Path()
+            line.move(to: CGPoint(x: startX, y: startY))
+            line.addLine(to: CGPoint(x: endX, y: endY))
+            context.stroke(
+                line,
+                with: .color(
+                    Color(hex: 0xB7E4FF)
+                        .opacity(Double(0.68 * fade))
+                ),
+                lineWidth: 1.8
+            )
+        }
+    }
+
+    private func drawLoudParticles(
+        _ context: inout GraphicsContext,
+        frame: CGRect,
+        progress: CGFloat
+    ) {
+        for index in 0..<4 {
+            let phase = CGFloat(index) * 0.23
+            let p = (progress * 1.65 + phase)
+                .truncatingRemainder(dividingBy: 1)
+            let fade = pow(1 - p, 1.35)
+            let spread = 14 + p * 82
+            let ring = frame.insetBy(dx: -spread, dy: -spread)
+            let blueOpacity = Double(0.52 * fade)
+            let whiteOpacity = Double(0.28 * fade)
+            context.stroke(
+                Path(ellipseIn: ring),
+                with: .color(
+                    Color(uiColor: .systemBlue).opacity(blueOpacity)
+                ),
+                lineWidth: 3.0 - p * 1.5
+            )
+            context.stroke(
+                Path(ellipseIn: ring.insetBy(dx: 5, dy: 5)),
+                with: .color(Color.white.opacity(whiteOpacity)),
+                lineWidth: 1.2
+            )
+        }
+    }
+
+    private func drawGentleParticles(
+        _ context: inout GraphicsContext,
+        frame: CGRect,
+        progress: CGFloat
+    ) {
+        let center = CGPoint(x: frame.midX, y: frame.midY)
+        let glowOpacity = Double(0.22 * sin(progress * .pi))
+        context.drawLayer { layer in
+            layer.addFilter(.blur(radius: 14))
+            layer.fill(
+                Path(
+                    ellipseIn: frame.insetBy(dx: -22, dy: -18)
+                ),
+                with: .color(
+                    Color(hex: 0x9BD4FF).opacity(glowOpacity)
+                )
+            )
+        }
+        for index in 0..<14 {
+            let seed = CGFloat(index)
+            let phase = seed * 0.083
+            let p = (progress * 0.94 + phase)
+                .truncatingRemainder(dividingBy: 1)
+            let drift = sin(seed * 2.37 + p * 3.1)
+            let x = center.x + drift * frame.width * 0.62
+            let y = frame.maxY + 16 - p * (frame.height + 126)
+            let side = 2.4 + CGFloat(index % 3) * 1.1
+            let alpha = Double(sin(p * .pi) * 0.64)
+            let dot = CGRect(
+                x: x - side / 2,
+                y: y - side / 2,
+                width: side,
+                height: side
+            )
+            let dotColor = index.isMultiple(of: 3)
+                ? Color.white
+                : Color(hex: 0xA9DBFF)
+            context.fill(
+                Path(ellipseIn: dot),
+                with: .color(dotColor.opacity(alpha))
+            )
+        }
+    }
+
+    private func drawInvisibleInkParticles(
+        _ context: inout GraphicsContext,
+        frame: CGRect,
+        reveal: CGFloat
+    ) {
+        let center = CGPoint(x: frame.midX, y: frame.midY)
+        let drift = 1 - reveal
+        for index in 0..<18 {
+            let seed = CGFloat(index)
+            let angle = seed * 1.83
+            let radius = frame.width
+                * (0.12 + CGFloat(index % 5) * 0.085)
+            let x = center.x
+                + cos(angle) * radius * (0.72 + drift * 0.52)
+            let y = center.y
+                + sin(angle) * radius * 0.48 * (0.72 + drift * 0.36)
+            let size = 5 + CGFloat(index % 4) * 2.4
+            let rect = CGRect(
+                x: x - size / 2,
+                y: y - size / 2,
+                width: size,
+                height: size
+            )
+            context.fill(
+                Path(ellipseIn: rect),
+                with: .color(
+                    Color(hex: 0xD5E4F5)
+                        .opacity(Double(0.70 * drift))
+                )
+            )
         }
     }
 
