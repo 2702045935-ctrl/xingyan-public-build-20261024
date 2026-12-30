@@ -588,16 +588,6 @@ struct GroupInfoView: View {
         if let index = members.firstIndex(where: { $0.id == userId }) {
             members[index].alias = value
         }
-        if let index = mentionMembers.firstIndex(where: {
-            $0.id == userId
-        }) {
-            mentionMembers[index].alias = value
-        }
-        if let index = mentionHomeMembers.firstIndex(where: {
-            $0.id == userId
-        }) {
-            mentionHomeMembers[index].alias = value
-        }
         if userId == app.me?.id, inlineField != .alias {
             aliasDraft = value
         }

@@ -101,12 +101,16 @@ require(
     and "aliasDraft = text" in SAVE_ALIAS
     and "ev.type == \"group-alias\"" in CHAT
     and "await load(initial: false)" in CHAT
+    and "mentionMembers.removeAll(keepingCapacity: true)" in CHAT
+    and "mentionHomeMembers.removeAll(keepingCapacity: true)" in CHAT
+    and "mentionMembersLoaded = false" in CHAT
     and "applyVisibleGroupAlias(" not in CHAT
     and "API.shared.setGroupAlias(" in INFO
     and "chat.aliases[targetId] = alias" in SERVER
     and "type: 'group-alias'" in SERVER,
     "my in-group nickname must submit for the current user, update the member "
-    "and mention caches, and refresh chat names from the existing group-alias event",
+    "cache, invalidate stale mention caches, and refresh chat names from the "
+    "existing group-alias event",
 )
 require(
     "python3 tools/verify-group-name-sync.py" in WORKFLOW,

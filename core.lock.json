@@ -68,8 +68,8 @@
     },
     {
       "path": "Sources/GroupInfoView.swift",
-      "size": 146137,
-      "sha256": "9eb13f73d6b1b24cc0b77fec1f24363090f45b3ce10a3354502a1fc53626af03"
+      "size": 145815,
+      "sha256": "dd80b6d5c7b035ac23251221a027eaf3a248692b254254ad40bdb38e484b6faf"
     },
     {
       "path": "Sources/OtherLogin.swift",

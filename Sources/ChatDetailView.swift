@@ -7009,6 +7009,9 @@ struct ChatDetailView: View {
 
         if ev.type == "group-alias",
            ev.chatId == chat.id {
+            mentionMembers.removeAll(keepingCapacity: true)
+            mentionHomeMembers.removeAll(keepingCapacity: true)
+            mentionMembersLoaded = false
             pushTask?.cancel()
             pushTask = Task {
                 try? await Task.sleep(nanoseconds: 180_000_000)
