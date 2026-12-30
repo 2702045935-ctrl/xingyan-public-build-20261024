@@ -1647,6 +1647,7 @@ struct ChatDetailView: View {
     @State private var autoOpened: Set<String> = []
 
     @State private var actionMessage: Message?
+    @State private var actionPreviewImage: UIImage?
     @State private var forwardItems: [ForwardItem] = []
     @State private var showForward = false
     @State private var forwardBuilding = false
@@ -1672,7 +1673,6 @@ struct ChatDetailView: View {
     @State private var frameCaptureTick = 0
 
     @State private var msgIndex: [String: Int] = [:]
-    @State private var menuRect: CGRect = .zero
 
     @State private var showPhoto = false
     @State private var showCamera = false
@@ -1779,37 +1779,181 @@ struct ChatDetailView: View {
         )
     }
 
-    private func openActions(_ m: Message, anchor: CGRect? = nil) {
+    private func openActions(
+        _ m: Message,
+        previewImage: UIImage? = nil
+    ) {
         if selectMode { toggleSelect(m); return }
-        if let anchor, anchor.width > 1, anchor.height > 1 {
-            menuRect = anchor
+        withAnimation(
+            reduceMotion
+                ? nil
+                : .spring(
+                    response: 0.34,
+                    dampingFraction: 0.86,
+                    blendDuration: 0.04
+                )
+        ) {
+            actionPreviewImage = previewImage
             actionMessage = m
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
-            return
         }
-        let contentRect = frameBox.frames[m.id] ?? .zero
-        if isGroup, contentRect.width > 1 {
-            // Group rows include an avatar and a full-width spacer. Anchoring
-            // from the row center makes the card appear between the bubble and
-            // the opposite edge, then feel like it drifts after layout settles.
-            // Keep the shared long-press behavior, but anchor group actions to
-            // the bubble edge.
-            let bubbleEdge = m.senderId == myId
-                ? contentRect.maxX - ChatFeedMetrics.avatarSize
-                    - ChatFeedMetrics.avatarGap - 18
-                : contentRect.minX + ChatFeedMetrics.avatarSize
-                    + ChatFeedMetrics.avatarGap + 18
-            menuRect = CGRect(
-                x: bubbleEdge,
-                y: contentRect.minY,
-                width: 1,
-                height: contentRect.height
-            )
-        } else {
-            menuRect = contentRect
-        }
-        actionMessage = m
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    }
+
+    private func dismissActionMessage() {
+        withAnimation(
+            reduceMotion
+                ? nil
+                : .easeOut(duration: 0.18)
+        ) {
+            actionMessage = nil
+            actionPreviewImage = nil
+        }
+    }
+
+    @ViewBuilder
+    private func messageLargePreview(_ m: Message) -> some View {
+        let object = dict(m.body)
+        let kind = m.kindName.lowercased()
+        let summary = MessagePreviewCatalog.preview(
+            kind: m.kindName,
+            content: m.body,
+            limit: 260
+        )
+        let summarySize: CGFloat = kind == "text" ? 20 : 15.5
+        let summaryWeight: Font.Weight = kind == "text"
+            ? .regular
+            : .medium
+        let summaryStyle: UIFont.TextStyle = kind == "text"
+            ? .title3
+            : .body
+        if kind == "card", let info = UserCardInfo(json: m.body) {
+            XingyanIdentityCompactCard(
+                name: info.name,
+                username: info.username,
+                avatar: info.avatar,
+                footer: Tr("松开发送选项"),
+                showsFooter: false
+            )
+            .scaleEffect(1.10)
+            .padding(.vertical, 6)
+        } else {
+            let mediaPath = (
+                (object["paths"] as? [String])?.first
+                    ?? (object["cover"] as? String)
+                    ?? (object["url"] as? String)
+                    ?? ""
+            ).trimmingCharacters(in: .whitespacesAndNewlines)
+            let isMedia = ["image", "images", "video", "livephoto"]
+                .contains(kind)
+            let fileName = (object["name"] as? String) ?? ""
+            let symbol: String = {
+                if kind == "file" { return "doc.fill" }
+                if kind == "video" { return "play.rectangle.fill" }
+                if kind == "image" || kind == "images" {
+                    return "photo.fill"
+                }
+                if kind == "audio" { return "waveform" }
+                if kind == "location" { return "location.fill" }
+                if kind == "transfer" { return "arrow.left.arrow.right" }
+                return "text.quote"
+            }()
+
+            VStack(alignment: .leading, spacing: 12) {
+                if isMedia, !mediaPath.isEmpty {
+                    RemoteImage(
+                        path: mediaPath,
+                        icon: symbol,
+                        mode: .fill,
+                        maxSide: 1024
+                    )
+                    .frame(width: 282, height: 190)
+                    .clipShape(RoundedRectangle(
+                        cornerRadius: 19,
+                        style: .continuous
+                    ))
+                } else {
+                    HStack(spacing: 11) {
+                        ZStack {
+                            RoundedRectangle(
+                                cornerRadius: 10,
+                                style: .continuous
+                            )
+                            .fill(
+                                Color(uiColor: .systemBlue)
+                                    .opacity(0.12)
+                            )
+                            Image(systemName: symbol)
+                                .font(.system(
+                                    size: 17,
+                                    weight: .semibold
+                                ))
+                                .foregroundStyle(
+                                    Color(uiColor: .systemBlue)
+                                )
+                        }
+                        .frame(width: 38, height: 38)
+
+                        if !fileName.isEmpty {
+                            Text(fileName)
+                                .font(systemTextFont(
+                                    17,
+                                    .semibold,
+                                    relativeTo: .headline
+                                ))
+                                .foregroundStyle(C.label)
+                                .lineLimit(2)
+                                .truncationMode(.middle)
+                        }
+                    }
+                }
+
+                if !summary.isEmpty {
+                    Text(summary)
+                        .font(systemTextFont(
+                            summarySize,
+                            summaryWeight,
+                            relativeTo: summaryStyle
+                        ))
+                        .foregroundStyle(
+                            kind == "text"
+                                ? C.label
+                                : C.subLabel
+                        )
+                        .lineSpacing(4)
+                        .lineLimit(kind == "text" ? 12 : 5)
+                        .fixedSize(
+                            horizontal: false,
+                            vertical: true
+                        )
+                }
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                C.cardBg,
+                in: RoundedRectangle(
+                    cornerRadius: 24,
+                    style: .continuous
+                )
+            )
+            .overlay {
+                RoundedRectangle(
+                    cornerRadius: 24,
+                    style: .continuous
+                )
+                .stroke(
+                    Color.white.opacity(scheme == .dark ? 0.12 : 0.44),
+                    lineWidth: 0.7
+                )
+            }
+            .shadow(
+                color: Color.black.opacity(
+                    scheme == .dark ? 0.38 : 0.16
+                ),
+                radius: 22,
+                y: 12
+            )
+        }
     }
 
     private var deletedMessageKey: String { "chris.deleted." + chat.id }
@@ -2235,6 +2379,7 @@ struct ChatDetailView: View {
         multiBusy = false
         showMultiForwardChoice = false
         actionMessage = nil
+        actionPreviewImage = nil
         DispatchQueue.main.async {
             nativeMessageController.setSelectionMode(false)
         }
@@ -4439,28 +4584,102 @@ struct ChatDetailView: View {
         .overlay {
             GeometryReader { geo in
                 if let m = actionMessage {
-                    let g = geo.frame(in: .global)
-                    let box = MsgMenuBox.size(actions(for: m).count)
-                    let rect = menuRect == .zero
-                        ? CGRect(x: g.midX, y: g.midY, width: 0, height: 0)
-                        : menuRect
-                    let above = (rect.minY - g.minY) > (box.height + 16)
-                    let x = min(max(8, rect.midX - g.minX - box.width / 2),
-                                max(8, geo.size.width - box.width - 8))
+                    ZStack {
+                        NativeMediaGlassSurface(
+                            shape: AnyShape(Rectangle()),
+                            interactive: false,
+                            showsEdge: false,
+                            tint: scheme == .dark
+                                ? Color.black.opacity(0.34)
+                                : Color.black.opacity(0.10)
+                        )
+                        .ignoresSafeArea()
 
-                    let gap = UIConfig.num("msgMenuGap", 6)
-                    let y = above ? (rect.minY - g.minY - box.height - gap)
-                                  : min(geo.size.height - box.height - 8, rect.maxY - g.minY + gap)
-                    ZStack(alignment: .topLeading) {
-                        Color.black.opacity(0.03)
+                        Color.black.opacity(
+                            scheme == .dark ? 0.28 : 0.12
+                        )
+                        .ignoresSafeArea()
+                        .allowsHitTesting(false)
+
+                        Color.clear
+                            .contentShape(Rectangle())
                             .ignoresSafeArea()
-                            .onTapGesture { actionMessage = nil }
-                        MsgMenuBox(actions: actions(for: m)) { a in
-                            actionMessage = nil
-                            run(a, on: m)
+                            .onTapGesture {
+                                dismissActionMessage()
+                            }
+
+                        VStack(spacing: 14) {
+                            Spacer(minLength: 10)
+
+                            Group {
+                                if let actionPreviewImage {
+                                    Image(uiImage: actionPreviewImage)
+                                        .resizable()
+                                        .interpolation(.high)
+                                        .antialiased(true)
+                                        .scaledToFit()
+                                        .frame(
+                                            maxWidth: min(
+                                                geo.size.width - 36,
+                                                360
+                                            ),
+                                            maxHeight: min(
+                                                geo.size.height * 0.46,
+                                                430
+                                            )
+                                        )
+                                        .shadow(
+                                            color: Color.black.opacity(
+                                                scheme == .dark
+                                                    ? 0.36
+                                                    : 0.16
+                                            ),
+                                            radius: 18,
+                                            y: 12
+                                        )
+                                } else {
+                                    messageLargePreview(m)
+                                        .frame(
+                                            maxWidth: min(
+                                                geo.size.width - 40,
+                                                340
+                                            )
+                                        )
+                                }
+                            }
+                            .transition(
+                                .scale(scale: 0.86)
+                                    .combined(with: .opacity)
+                            )
+
+                            MsgMenuBox(
+                                actions: actions(for: m),
+                                maximumHeight: max(
+                                    176,
+                                    geo.size.height * 0.42
+                                )
+                            ) { a in
+                                dismissActionMessage()
+                                run(a, on: m)
+                            }
+                            .transition(
+                                .move(edge: .bottom)
+                                    .combined(with: .opacity)
+                            )
+
+                            Spacer(minLength: max(
+                                18,
+                                L.safeBottom
+                            ))
                         }
-                        .offset(x: x, y: max(8, y))
+                        .padding(.horizontal, 20)
+                        .padding(.top, L.safeTop + 8)
+                        .frame(
+                            width: geo.size.width,
+                            height: geo.size.height
+                        )
                     }
+                    .transition(.opacity)
                 }
             }
             .zIndex(30)
@@ -5241,7 +5460,10 @@ struct ChatDetailView: View {
             onScrollStateChange: { scrolling in
                 if scrolling {
                     userScrolledSinceEntry = true
-                    if actionMessage != nil { actionMessage = nil }
+                    if actionMessage != nil {
+                        actionMessage = nil
+                        actionPreviewImage = nil
+                    }
                     if atBottom { atBottom = false }
                     if wasAtBottom { wasAtBottom = false }
                     if initialOpenSettling { initialOpenSettling = false }
@@ -5662,9 +5884,12 @@ struct ChatDetailView: View {
                     }
                 }
             },
-            onLongPress: { [self] id, anchor in
+            onLongPress: { [self] id, _, preview in
                 if let message = messages.first(where: { $0.id == id }) {
-                    openActions(message, anchor: anchor)
+                    openActions(
+                        message,
+                        previewImage: preview
+                    )
                 } else if let pending = outbox.first(where: { $0.id == id }),
                           pending.failed {
                     discardFailedPending(pending)

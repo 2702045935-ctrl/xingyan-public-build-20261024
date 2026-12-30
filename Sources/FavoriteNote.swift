@@ -9,6 +9,7 @@ private enum NoteToolAction {
     case photo
     case bullet
     case format(Int)
+    case markup
     case link
     case separator
 }
@@ -117,6 +118,14 @@ private struct NativeNoteToolbar: UIViewRepresentable {
         )
         format.accessibilityLabel = Tr("文字格式")
 
+        let markup = UIBarButtonItem(
+            title: nil,
+            image: UIImage(systemName: "paintbrush.pointed.fill"),
+            primaryAction: action(Tr("标记"), "paintbrush.pointed.fill", .markup),
+            menu: nil
+        )
+        markup.accessibilityLabel = Tr("标记")
+
         let moreMenu = UIMenu(
             title: Tr("插入"),
             children: [
@@ -133,13 +142,14 @@ private struct NativeNoteToolbar: UIViewRepresentable {
         )
         more.accessibilityLabel = Tr("更多插入")
 
-        let spaces = (0..<4).map { _ in
+        let spaces = (0..<5).map { _ in
             UIBarButtonItem(barButtonSystemItem: .flexibleSpace,
                             target: nil, action: nil)
         }
         return [
             checklist, spaces[0], table, spaces[1],
-            attachment, spaces[2], format, spaces[3], more
+            attachment, spaces[2], markup, spaces[3],
+            format, spaces[4], more
         ]
     }
 }
@@ -469,6 +479,7 @@ struct FavoriteNoteComposeSheet: View {
 
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
 
     let editingId: String
     let initial: String
@@ -481,6 +492,7 @@ struct FavoriteNoteComposeSheet: View {
     @FocusState private var focused: Bool
     @State private var showPic = false
     @State private var showCamera = false
+    @State private var showMarkup = false
     @State private var picBusy = false
     @State private var pics: [String] = []
     @State private var stagedLocalImages: Set<String> = []
@@ -661,6 +673,9 @@ struct FavoriteNoteComposeSheet: View {
                             insertBullet()
                         case .format(let value):
                             bodyStyle = value
+                        case .markup:
+                            focused = false
+                            showMarkup = true
                         case .link:
                             linkTitle = ""
                             linkURL = ""
@@ -705,6 +720,21 @@ struct FavoriteNoteComposeSheet: View {
         }
         .sheet(isPresented: $showCamera) {
             CameraPicker { img in insertImage(img) }
+        }
+        .fullScreenCover(isPresented: $showMarkup) {
+            MessageHandwritingPadView(
+                dark: colorScheme == .dark,
+                title: Tr("备忘录标记"),
+                subtitle: Tr("画笔"),
+                sendTitle: Tr("完成"),
+                onCancel: {
+                    showMarkup = false
+                },
+                onSend: { image in
+                    showMarkup = false
+                    insertImage(image)
+                }
+            )
         }
         .onDisappear {
             discardUncommittedPhotos()

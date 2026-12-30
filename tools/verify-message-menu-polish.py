@@ -4,6 +4,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MENU = (ROOT / "Sources" / "MessageActions.swift").read_text(encoding="utf-8")
+DETAIL = (ROOT / "Sources" / "ChatDetailView.swift").read_text(
+    encoding="utf-8"
+)
+BUBBLE = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(
+    encoding="utf-8"
+)
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -46,6 +52,24 @@ require(
 require(
     "python3 tools/verify-message-menu-polish.py" in WORKFLOW,
     "message menu regression must run in the iOS gate",
+)
+require(
+    "private var onLongPress: ((String, CGRect, UIImage?) -> Void)?"
+    in BUBBLE
+    and "previewSnapshot(of: source)" in BUBBLE
+    and "private func previewSnapshot(of view: UIView) -> UIImage?" in BUBBLE
+    and "view.drawHierarchy(" in BUBBLE
+    and "@State private var actionPreviewImage: UIImage?" in DETAIL
+    and "private func openActions(" in DETAIL
+    and "actionPreviewImage = previewImage" in DETAIL
+    and "openActions(" in DETAIL
+    and "previewImage: preview" in DETAIL
+    and "Image(uiImage: actionPreviewImage)" in DETAIL
+    and "messageLargePreview(m)" in DETAIL
+    and "NativeMediaGlassSurface(" in DETAIL
+    and "dismissActionMessage()" in DETAIL,
+    "long-press message actions must lift a crisp large preview over native "
+    "glass and return cleanly to the conversation",
 )
 
 print("message-menu-polish: passed")

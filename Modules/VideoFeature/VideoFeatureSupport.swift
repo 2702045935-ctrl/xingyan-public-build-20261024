@@ -1228,6 +1228,8 @@ extension View {
 
 struct SharePreviewCard<Content: View>: View {
     let content: Content
+    @Environment(\.colorScheme) private var scheme
+
     init(@ViewBuilder content: () -> Content) {
         self.content = content()
     }
@@ -1239,8 +1241,16 @@ struct SharePreviewCard<Content: View>: View {
                                              style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .stroke(C.hairline, lineWidth: 0.6)
+                    .stroke(
+                        C.hairline.opacity(scheme == .dark ? 0.72 : 0.90),
+                        lineWidth: 0.6
+                    )
             }
+            .shadow(
+                color: Color.black.opacity(scheme == .dark ? 0.18 : 0.04),
+                radius: 10,
+                y: 3
+            )
     }
 }
 

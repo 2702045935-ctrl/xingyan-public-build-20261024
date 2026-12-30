@@ -70,25 +70,46 @@ private enum HandwritingStrokeRenderer {
 
 private final class HandwritingDraft: ObservableObject {
     @Published var canUndo = false
+    @Published var canRedo = false
     @Published var isEmpty = true
 
     var strokes: [HandwritingStroke] = []
-    var inkColor = UIColor(red: 0.08, green: 0.09, blue: 0.11, alpha: 1)
-    var inkWidth: CGFloat = 5.5
+    private var redoStack: [HandwritingStroke] = []
+    var strokeColor = UIColor(red: 0.08, green: 0.09, blue: 0.11, alpha: 1)
+    var strokeWidth: CGFloat = 5.5
     weak var canvas: HandwritingCanvasView?
 
+    func finishStroke(_ stroke: HandwritingStroke) {
+        strokes.append(stroke)
+        redoStack.removeAll(keepingCapacity: true)
+        refreshState()
+    }
+
     func undo() {
-        canvas?.removeLastStroke()
+        guard let last = strokes.popLast() else { return }
+        redoStack.append(last)
+        canvas?.reloadStrokes(strokes)
+        refreshState()
+    }
+
+    func redo() {
+        guard let restored = redoStack.popLast() else { return }
+        strokes.append(restored)
+        canvas?.reloadStrokes(strokes)
+        refreshState()
     }
 
     func clear() {
+        guard !strokes.isEmpty else { return }
         canvas?.clearCanvas()
+        redoStack = Array(strokes.reversed())
         strokes.removeAll(keepingCapacity: true)
         refreshState()
     }
 
     func refreshState() {
         canUndo = !strokes.isEmpty
+        canRedo = !redoStack.isEmpty
         isEmpty = strokes.isEmpty
     }
 
@@ -160,8 +181,8 @@ private final class HandwritingCanvasView: UIView {
         let layer = CAShapeLayer()
         layer.frame = bounds
         layer.fillColor = UIColor.clear.cgColor
-        layer.strokeColor = draft.inkColor.cgColor
-        layer.lineWidth = draft.inkWidth
+        layer.strokeColor = draft.strokeColor.cgColor
+        layer.lineWidth = draft.strokeWidth
         layer.lineCap = .round
         layer.lineJoin = .round
         self.layer.addSublayer(layer)
@@ -205,8 +226,8 @@ private final class HandwritingCanvasView: UIView {
         guard let layer = currentLayer, let draft else { return }
         let stroke = HandwritingStroke(
             points: currentPoints,
-            color: draft.inkColor,
-            width: draft.inkWidth
+            color: draft.strokeColor,
+            width: draft.strokeWidth
         )
         layer.path = HandwritingStrokeRenderer.path(for: stroke).cgPath
     }
@@ -219,24 +240,37 @@ private final class HandwritingCanvasView: UIView {
         }
         let stroke = HandwritingStroke(
             points: currentPoints,
-            color: draft.inkColor,
-            width: draft.inkWidth
+            color: draft.strokeColor,
+            width: draft.strokeWidth
         )
-        draft.strokes.append(stroke)
+        draft.finishStroke(stroke)
         currentPoints.removeAll(keepingCapacity: true)
         currentLayer = nil
-        draft.refreshState()
     }
 
-    func removeLastStroke() {
-        guard let layer = strokeLayers.popLast() else { return }
+    func reloadStrokes(_ strokes: [HandwritingStroke]) {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        layer.removeFromSuperlayer()
+        strokeLayers.forEach { $0.removeFromSuperlayer() }
+        currentLayer?.removeFromSuperlayer()
+        strokeLayers.removeAll(keepingCapacity: true)
+        currentLayer = nil
+        currentPoints.removeAll(keepingCapacity: true)
+        for stroke in strokes {
+            let layer = CAShapeLayer()
+            layer.frame = bounds
+            layer.fillColor = UIColor.clear.cgColor
+            layer.strokeColor = stroke.color.cgColor
+            layer.lineWidth = stroke.width
+            layer.lineCap = .round
+            layer.lineJoin = .round
+            layer.path = HandwritingStrokeRenderer.path(
+                for: stroke
+            ).cgPath
+            self.layer.addSublayer(layer)
+            strokeLayers.append(layer)
+        }
         CATransaction.commit()
-        draft?.strokes.removeLast()
-        draft?.refreshState()
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
     }
 
     func clearCanvas() {
@@ -282,16 +316,38 @@ private final class HandwritingCanvasView: UIView {
 
 private enum HandwritingInk: CaseIterable, Identifiable {
     case graphite
+    case slate
+    case red
     case blue
+    case mint
+    case teal
+    case indigo
+    case violet
     case rose
+    case coral
+    case orange
     case sunlight
+    case custom
+
+    static var presets: [HandwritingInk] {
+        allCases.filter { $0 != .custom }
+    }
 
     var id: String {
         switch self {
         case .graphite: return "graphite"
+        case .slate: return "slate"
+        case .red: return "red"
         case .blue: return "blue"
+        case .mint: return "mint"
+        case .teal: return "teal"
+        case .indigo: return "indigo"
+        case .violet: return "violet"
         case .rose: return "rose"
+        case .coral: return "coral"
+        case .orange: return "orange"
         case .sunlight: return "sunlight"
+        case .custom: return "custom"
         }
     }
 
@@ -299,12 +355,30 @@ private enum HandwritingInk: CaseIterable, Identifiable {
         switch self {
         case .graphite:
             return Tr("石墨")
+        case .slate:
+            return Tr("岩灰")
+        case .red:
+            return Tr("朱红")
         case .blue:
             return Tr("短信蓝")
+        case .mint:
+            return Tr("薄荷")
+        case .teal:
+            return Tr("青蓝")
+        case .indigo:
+            return Tr("靛蓝")
+        case .violet:
+            return Tr("紫罗兰")
         case .rose:
             return Tr("玫瑰")
+        case .coral:
+            return Tr("珊瑚")
+        case .orange:
+            return Tr("暖橙")
         case .sunlight:
             return Tr("暖阳")
+        case .custom:
+            return Tr("自选")
         }
     }
 
@@ -314,12 +388,56 @@ private enum HandwritingInk: CaseIterable, Identifiable {
             return dark
                 ? UIColor(red: 0.96, green: 0.97, blue: 0.99, alpha: 1)
                 : UIColor(red: 0.08, green: 0.09, blue: 0.11, alpha: 1)
+        case .slate:
+            return dark
+                ? UIColor(red: 0.72, green: 0.73, blue: 0.76, alpha: 1)
+                : UIColor(red: 0.38, green: 0.39, blue: 0.42, alpha: 1)
+        case .red:
+            return UIColor(red: 1.0, green: 0.23, blue: 0.19, alpha: 1)
         case .blue:
             return UIColor(red: 0.04, green: 0.48, blue: 1.0, alpha: 1)
+        case .mint:
+            return UIColor(red: 0.20, green: 0.78, blue: 0.35, alpha: 1)
+        case .teal:
+            return UIColor(red: 0.20, green: 0.68, blue: 0.90, alpha: 1)
+        case .indigo:
+            return UIColor(red: 0.35, green: 0.34, blue: 0.84, alpha: 1)
+        case .violet:
+            return UIColor(red: 0.69, green: 0.32, blue: 0.87, alpha: 1)
         case .rose:
-            return UIColor(red: 1.0, green: 0.23, blue: 0.42, alpha: 1)
+            return UIColor(red: 1.0, green: 0.18, blue: 0.33, alpha: 1)
+        case .coral:
+            return UIColor(red: 1.0, green: 0.36, blue: 0.26, alpha: 1)
+        case .orange:
+            return UIColor(red: 1.0, green: 0.52, blue: 0.10, alpha: 1)
         case .sunlight:
-            return UIColor(red: 1.0, green: 0.66, blue: 0.12, alpha: 1)
+            return UIColor(red: 0.96, green: 0.72, blue: 0.08, alpha: 1)
+        case .custom:
+            return .systemBlue
+        }
+    }
+}
+
+private enum HandwritingTool: CaseIterable, Identifiable {
+    case pen
+    case highlighter
+    case eraser
+
+    var id: String { title }
+
+    var title: String {
+        switch self {
+        case .pen: return Tr("画笔")
+        case .highlighter: return Tr("荧光笔")
+        case .eraser: return Tr("橡皮")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .pen: return "pencil.tip"
+        case .highlighter: return "highlighter"
+        case .eraser: return "eraser"
         }
     }
 }
@@ -339,12 +457,25 @@ private struct HandwritingPenSize: Identifiable {
 
 struct MessageHandwritingPadView: View {
     let dark: Bool
+    var title: String = Tr("手写")
+    var subtitle: String = Tr("涂鸦")
+    var sendTitle: String = Tr("发送")
     let onCancel: () -> Void
     let onSend: (UIImage) -> Void
 
     @StateObject private var draft = HandwritingDraft()
     @State private var ink: HandwritingInk = .graphite
+    @State private var tool: HandwritingTool = .pen
     @State private var penWidth: CGFloat = 5.5
+    @State private var customColor = Color(
+        red: 0.04,
+        green: 0.48,
+        blue: 1.0
+    )
+
+    private var selectedInkColor: UIColor {
+        ink == .custom ? UIColor(customColor) : ink.color(dark: dark)
+    }
 
     private var canvasBackground: UIColor {
         dark
@@ -391,6 +522,13 @@ struct MessageHandwritingPadView: View {
                                     relativeTo: .footnote
                                 ))
                                 .foregroundStyle(C.subLabel)
+                            Text(Tr("支持荧光笔、橡皮、重做与更多颜色"))
+                                .font(systemTextFont(
+                                    11.5,
+                                    .regular,
+                                    relativeTo: .caption1
+                                ))
+                                .foregroundStyle(C.subLabel.opacity(0.82))
                         }
                         .foregroundStyle(C.subLabel)
                         .allowsHitTesting(false)
@@ -423,8 +561,7 @@ struct MessageHandwritingPadView: View {
         .background(pageBackground.ignoresSafeArea())
         .preferredColorScheme(dark ? .dark : .light)
         .onAppear {
-            draft.inkColor = ink.color(dark: dark)
-            draft.inkWidth = penWidth
+            applyDrawingStyle()
         }
         .statusBarHidden(true)
     }
@@ -448,14 +585,14 @@ struct MessageHandwritingPadView: View {
             Spacer(minLength: 0)
 
             VStack(spacing: 1) {
-                Text(Tr("手写"))
+                Text(Tr(title))
                     .font(systemTextFont(
                         17,
                         .semibold,
                         relativeTo: .headline
                     ))
                     .foregroundStyle(C.label)
-                Text(Tr("涂鸦"))
+                Text(Tr(subtitle))
                     .font(systemTextFont(
                         10.5,
                         .medium,
@@ -468,7 +605,7 @@ struct MessageHandwritingPadView: View {
             Spacer(minLength: 0)
 
             Button(action: send) {
-                Text(Tr("发送"))
+                Text(Tr(sendTitle))
                     .font(systemTextFont(
                         15.5,
                         .semibold,
@@ -495,118 +632,253 @@ struct MessageHandwritingPadView: View {
     }
 
     private var toolBar: some View {
-        VStack(spacing: 12) {
-            HStack(spacing: 10) {
-                ForEach(HandwritingInk.allCases) { item in
-                    Button {
-                        UISelectionFeedbackGenerator().selectionChanged()
-                        ink = item
-                        draft.inkColor = item.color(dark: dark)
-                    } label: {
-                        Circle()
-                            .fill(Color(uiColor: item.color(dark: dark)))
-                            .frame(width: 26, height: 26)
-                            .overlay {
-                                Circle()
-                                    .stroke(
-                                        ink == item
-                                            ? Color(uiColor: .systemBlue)
-                                            : Color.primary.opacity(0.10),
-                                        lineWidth: ink == item ? 2.6 : 0.8
-                                    )
-                                    .padding(-3.5)
+        VStack(spacing: 10) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(HandwritingInk.presets) { item in
+                        inkButton(item)
+                    }
+
+                    ColorPicker(
+                        "",
+                        selection: Binding(
+                            get: { customColor },
+                            set: { value in
+                                customColor = value
+                                ink = .custom
+                                if tool == .eraser {
+                                    tool = .pen
+                                }
+                                UISelectionFeedbackGenerator()
+                                    .selectionChanged()
+                                applyDrawingStyle()
                             }
-                            .frame(width: 36, height: 36)
-                    }
-                    .buttonStyle(XDesignPressStyle())
-                    .accessibilityLabel(item.title)
-                    .accessibilityAddTraits(
-                        ink == item ? .isSelected : []
+                        ),
+                        supportsOpacity: true
                     )
+                    .labelsHidden()
+                    .frame(width: 36, height: 36)
+                    .overlay {
+                        if ink == .custom {
+                            Circle()
+                                .stroke(
+                                    Color(uiColor: .systemBlue),
+                                    lineWidth: 2.6
+                                )
+                                .frame(width: 32, height: 32)
+                        }
+                    }
+                    .accessibilityLabel(Tr("自选颜色"))
                 }
+                .padding(.horizontal, 18)
+            }
 
-                Spacer(minLength: 0)
-
-                ForEach(HandwritingPenSize.all) { item in
-                    Button {
-                        UISelectionFeedbackGenerator().selectionChanged()
-                        penWidth = item.width
-                        draft.inkWidth = item.width
-                    } label: {
-                        Circle()
-                            .fill(
-                                penWidth == item.width
+            HStack(spacing: 10) {
+                HStack(spacing: 6) {
+                    ForEach(HandwritingTool.allCases) { item in
+                        Button {
+                            UISelectionFeedbackGenerator()
+                                .selectionChanged()
+                            tool = item
+                            applyDrawingStyle()
+                        } label: {
+                            VStack(spacing: 2) {
+                                Image(systemName: item.symbol)
+                                    .font(.system(
+                                        size: 13,
+                                        weight: .semibold
+                                    ))
+                                Text(item.title)
+                                    .font(systemTextFont(
+                                        10.5,
+                                        .medium,
+                                        relativeTo: .caption2
+                                    ))
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.72)
+                            }
+                            .foregroundStyle(
+                                tool == item
                                     ? Color(uiColor: .systemBlue)
-                                    : C.subLabel
+                                    : C.label
                             )
-                            .frame(
-                                width: item.width + 8,
-                                height: item.width + 8
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 48)
+                            .background(
+                                tool == item
+                                    ? Color(uiColor: .systemBlue)
+                                        .opacity(0.12)
+                                    : Color.primary.opacity(0.045),
+                                in: RoundedRectangle(
+                                    cornerRadius: 13,
+                                    style: .continuous
+                                )
                             )
-                            .frame(width: 36, height: 36)
+                            .overlay {
+                                RoundedRectangle(
+                                    cornerRadius: 13,
+                                    style: .continuous
+                                )
+                                .stroke(
+                                    tool == item
+                                        ? Color(uiColor: .systemBlue)
+                                            .opacity(0.24)
+                                        : Color.primary.opacity(0.06),
+                                    lineWidth: 0.6
+                                )
+                            }
+                        }
+                        .buttonStyle(XDesignPressStyle())
+                        .accessibilityLabel(item.title)
+                        .accessibilityAddTraits(
+                            tool == item ? .isSelected : []
+                        )
                     }
-                    .buttonStyle(XDesignPressStyle())
-                    .accessibilityLabel(item.title)
-                    .accessibilityAddTraits(
-                        penWidth == item.width ? .isSelected : []
-                    )
+                }
+                .frame(maxWidth: .infinity)
+
+                HStack(spacing: 4) {
+                    ForEach(HandwritingPenSize.all) { item in
+                        Button {
+                            UISelectionFeedbackGenerator()
+                                .selectionChanged()
+                            penWidth = item.width
+                            applyDrawingStyle()
+                        } label: {
+                            Circle()
+                                .fill(
+                                    penWidth == item.width
+                                        ? Color(uiColor: .systemBlue)
+                                        : C.subLabel
+                                )
+                                .frame(
+                                    width: item.width + 8,
+                                    height: item.width + 8
+                                )
+                                .frame(width: 34, height: 42)
+                        }
+                        .buttonStyle(XDesignPressStyle())
+                        .accessibilityLabel(item.title)
+                        .accessibilityAddTraits(
+                            penWidth == item.width ? .isSelected : []
+                        )
+                    }
                 }
             }
+            .padding(.horizontal, 18)
 
-            HStack(spacing: 12) {
-                Button {
+            HStack(spacing: 8) {
+                toolActionButton(
+                    title: Tr("撤回"),
+                    symbol: "arrow.uturn.backward",
+                    enabled: draft.canUndo
+                ) {
                     draft.undo()
-                } label: {
-                    Label(Tr("撤回一笔"), systemImage: "arrow.uturn.backward")
-                        .font(systemTextFont(
-                            14,
-                            .medium,
-                            relativeTo: .subheadline
-                        ))
-                        .foregroundStyle(C.label)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 44)
-                        .background(
-                            RoundedRectangle(
-                                cornerRadius: 14,
-                                style: .continuous
-                            )
-                            .fill(Color.primary.opacity(0.055))
-                        )
+                    UIImpactFeedbackGenerator(style: .light)
+                        .impactOccurred()
                 }
-                .buttonStyle(XDesignPressStyle())
-                .disabled(!draft.canUndo)
-                .opacity(draft.canUndo ? 1 : 0.38)
 
-                Button {
-                    draft.clear()
-                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                } label: {
-                    Label(Tr("清空"), systemImage: "trash")
-                        .font(systemTextFont(
-                            14,
-                            .medium,
-                            relativeTo: .subheadline
-                        ))
-                        .foregroundStyle(Color(uiColor: .systemRed))
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 44)
-                        .background(
-                            RoundedRectangle(
-                                cornerRadius: 14,
-                                style: .continuous
-                            )
-                            .fill(Color(uiColor: .systemRed).opacity(0.09))
-                        )
+                toolActionButton(
+                    title: Tr("重做"),
+                    symbol: "arrow.uturn.forward",
+                    enabled: draft.canRedo
+                ) {
+                    draft.redo()
+                    UIImpactFeedbackGenerator(style: .light)
+                        .impactOccurred()
                 }
-                .buttonStyle(XDesignPressStyle())
-                .disabled(draft.isEmpty)
-                .opacity(draft.isEmpty ? 0.38 : 1)
+
+                toolActionButton(
+                    title: Tr("清空"),
+                    symbol: "trash",
+                    tint: Color(uiColor: .systemRed),
+                    enabled: !draft.isEmpty
+                ) {
+                    draft.clear()
+                    UIImpactFeedbackGenerator(style: .light)
+                        .impactOccurred()
+                }
             }
+            .padding(.horizontal, 18)
         }
-        .padding(.horizontal, 18)
         .padding(.top, 12)
         .padding(.bottom, max(12, L.safeBottom + 4))
+    }
+
+    private func inkButton(_ item: HandwritingInk) -> some View {
+        Button {
+            UISelectionFeedbackGenerator().selectionChanged()
+            ink = item
+            if tool == .eraser {
+                tool = .pen
+            }
+            applyDrawingStyle()
+        } label: {
+            Circle()
+                .fill(Color(uiColor: item.color(dark: dark)))
+                .frame(width: 26, height: 26)
+                .overlay {
+                    Circle()
+                        .stroke(
+                            ink == item
+                                ? Color(uiColor: .systemBlue)
+                                : Color.primary.opacity(0.10),
+                            lineWidth: ink == item ? 2.6 : 0.8
+                        )
+                        .padding(-3.5)
+                }
+                .frame(width: 36, height: 36)
+        }
+        .buttonStyle(XDesignPressStyle(scale: 0.92))
+        .accessibilityLabel(item.title)
+        .accessibilityAddTraits(
+            ink == item ? .isSelected : []
+        )
+    }
+
+    private func toolActionButton(
+        title: String,
+        symbol: String,
+        tint: Color = C.label,
+        enabled: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: symbol)
+                .font(systemTextFont(
+                    13.5,
+                    .medium,
+                    relativeTo: .subheadline
+                ))
+                .foregroundStyle(tint)
+                .frame(maxWidth: .infinity)
+                .frame(height: 44)
+                .background(
+                    Color.primary.opacity(0.055),
+                    in: RoundedRectangle(
+                        cornerRadius: 13,
+                        style: .continuous
+                    )
+                )
+        }
+        .buttonStyle(XDesignPressStyle())
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.36)
+    }
+
+    private func applyDrawingStyle() {
+        switch tool {
+        case .pen:
+            draft.strokeColor = selectedInkColor
+            draft.strokeWidth = penWidth
+        case .highlighter:
+            draft.strokeColor = selectedInkColor
+                .withAlphaComponent(0.38)
+            draft.strokeWidth = penWidth * 2.35
+        case .eraser:
+            draft.strokeColor = canvasBackground
+            draft.strokeWidth = penWidth * 2.25
+        }
     }
 
     private func send() {

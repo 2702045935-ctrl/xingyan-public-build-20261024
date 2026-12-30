@@ -27,10 +27,16 @@ require(
     and "case .photo:" in NOTE
     and "case .bullet:" in NOTE
     and "case .format(let value):" in NOTE
+    and "case .markup:" in NOTE
     and "case .link:" in NOTE
     and "case .separator:" in NOTE
+    and "paintbrush.pointed.fill" in NOTE
+    and "MessageHandwritingPadView(" in NOTE
+    and 'title: Tr("备忘录标记")' in NOTE
+    and 'sendTitle: Tr("完成")' in NOTE
     and 'Tr("扫描文稿")' not in NOTE,
-    "the note insertion row must be one real native UIToolbar",
+    "the note insertion row must stay one real native UIToolbar and expose "
+    "the Apple Notes-style markup brush entry",
 )
 require(
     "private func toggleChecklist(at index: Int)" in NOTE

@@ -97,13 +97,17 @@ require(
     and "tileContainer.layer.allowsEdgeAntialiasing = true" in ROW
     and "$0.layer.minificationFilter = .trilinear" in ROW
     and "$0.layer.magnificationFilter = .trilinear" in ROW
-    and "UIColor.tertiarySystemFill" in ROW
-    and "UIColor.secondaryLabel" in ROW
+    and "private let monogramLabel = UILabel()" in ROW
+    and "monogramLabel.adjustsFontSizeToFitWidth = true" in ROW
+    and "baseFont.fontDescriptor.withDesign(.rounded)" in ROW
+    and "let placeholder = UIColor.systemGray" in ROW
+    and "let placeholderInk = UIColor.white" in ROW
+    and "private func monogramText(" in ROW
     and "GroupMosaicGeometry.frames(" in ROW
     and "GroupMosaicGeometry.tileCornerRadius(" in ROW,
     "conversation avatars and group mosaics must use the iMessage circular "
     "photo surface with antialiased trilinear edges, no visible border or "
-    "shadow, and unchanged mosaic geometry",
+    "shadow, rounded gray monograms for missing photos, and unchanged mosaic geometry",
 )
 require(
     "XingyanIdentityCompactCard(" in CHAT

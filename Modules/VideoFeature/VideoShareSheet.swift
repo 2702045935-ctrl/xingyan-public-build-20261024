@@ -54,62 +54,68 @@ struct VideoShareSheet: View {
                     .padding(.bottom, 12)
 
                     VideoShareSectionHeader(title: "分享")
-                    VideoShareActionRow(
-                        title: "转发给朋友",
-                        symbol: "message.fill",
-                        tint: ShareSheetTheme.accent
-                    ) {
-                        dismiss()
-                        onForward?()
-                    }
-                    VideoShareActionRow(
-                        title: "分享到生活圈",
-                        symbol: "camera.fill",
-                        tint: ShareSheetTheme.accent
-                    ) {
-                        dismiss()
-                        onToMoments?()
-                    }
-                    VideoShareActionRow(
-                        title: "复制链接",
-                        symbol: "link"
-                    ) {
-                        UIPasteboard.general.string = link
-                        app.show(Tr("链接已复制，可以去聊天里粘贴"))
-                        dismiss()
+                    VideoShareActionGroup {
+                        VideoShareActionRow(
+                            title: "转发给朋友",
+                            symbol: "message.fill",
+                            tint: ShareSheetTheme.accent
+                        ) {
+                            dismiss()
+                            onForward?()
+                        }
+                        VideoShareActionRow(
+                            title: "分享到生活圈",
+                            symbol: "camera.fill",
+                            tint: ShareSheetTheme.accent
+                        ) {
+                            dismiss()
+                            onToMoments?()
+                        }
+                        VideoShareActionRow(
+                            title: "复制链接",
+                            symbol: "link",
+                            showsDivider: false
+                        ) {
+                            UIPasteboard.general.string = link
+                            app.show(Tr("链接已复制，可以去聊天里粘贴"))
+                            dismiss()
+                        }
                     }
 
                     VideoShareSectionHeader(title: "更多")
-                    VideoShareActionRow(
-                        title: item.favorited == true ? "已收藏" : "收藏",
-                        symbol: item.favorited == true
-                            ? "star.fill" : "star",
-                        completed: item.favorited == true,
-                        showsChevron: item.favorited != true
-                    ) {
-                        dismiss()
-                        onFavorite?()
-                    }
-                    VideoShareActionRow(
-                        title: "保存本地",
-                        symbol: "arrow.down.to.line.compact"
-                    ) {
-                        dismiss()
-                        onSaveLocal?()
-                    }
-                    VideoShareActionRow(
-                        title: "举报",
-                        symbol: "exclamationmark.bubble"
-                    ) {
-                        dismiss()
-                        app.show(Tr("已提交举报，我们会尽快核实"))
-                    }
-                    VideoShareActionRow(
-                        title: "不感兴趣",
-                        symbol: "hand.thumbsdown"
-                    ) {
-                        dismiss()
-                        onHide?()
+                    VideoShareActionGroup {
+                        VideoShareActionRow(
+                            title: item.favorited == true ? "已收藏" : "收藏",
+                            symbol: item.favorited == true
+                                ? "star.fill" : "star",
+                            completed: item.favorited == true,
+                            showsChevron: item.favorited != true
+                        ) {
+                            dismiss()
+                            onFavorite?()
+                        }
+                        VideoShareActionRow(
+                            title: "保存本地",
+                            symbol: "arrow.down.to.line.compact"
+                        ) {
+                            dismiss()
+                            onSaveLocal?()
+                        }
+                        VideoShareActionRow(
+                            title: "举报",
+                            symbol: "exclamationmark.bubble"
+                        ) {
+                            dismiss()
+                            app.show(Tr("已提交举报，我们会尽快核实"))
+                        }
+                        VideoShareActionRow(
+                            title: "不感兴趣",
+                            symbol: "hand.thumbsdown",
+                            showsDivider: false
+                        ) {
+                            dismiss()
+                            onHide?()
+                        }
                     }
                 }
                 .padding(.bottom, max(18, L.safeBottom))
@@ -118,6 +124,22 @@ struct VideoShareSheet: View {
         .background(ShareSheetTheme.pageBackdrop(scheme).ignoresSafeArea())
         .presentationDragIndicator(.hidden)
         .presentationDetents([.fraction(0.76), .large])
+    }
+}
+
+private struct VideoForwardGlassBar: View {
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        NativeMediaGlassSurface(
+            shape: AnyShape(Rectangle()),
+            interactive: false,
+            showsEdge: false,
+            tint: scheme == .dark
+                ? Color.black.opacity(0.24)
+                : nil
+        )
+        .ignoresSafeArea(edges: .top)
     }
 }
 
@@ -141,7 +163,7 @@ public struct VideoForwardPicker: View {
     private var pageChrome: Color { C.chrome }
     private var searchFill: Color { C.fieldBg }
     private var pageRule: Color { C.hairline }
-    private var accent: Color { Color.dyn(0x24C77F, 0x3AD48C) }
+    private var accent: Color { Color(uiColor: .systemBlue) }
 
     private var list: [VideoContact] {
         let key = q.trimmingCharacters(
@@ -183,10 +205,10 @@ public struct VideoForwardPicker: View {
             pickerTopBar
 
             pickerSearch
-                .padding(.horizontal, 8)
-                .padding(.top, 4)
+                .padding(.horizontal, 16)
+                .padding(.top, 6)
                 .padding(.bottom, 14)
-                .background(pageChrome.ignoresSafeArea(edges: .top))
+                .background(Color.clear)
 
             if !selectedContacts.isEmpty {
                 selectedStrip
@@ -203,19 +225,28 @@ public struct VideoForwardPicker: View {
                     if list.isEmpty {
                         forwardEmptyState
                     } else {
-                        ForEach(list) { contact in
-                            Button {
-                                toggle(contact.id)
-                            } label: {
-                                forwardContactRow(contact)
+                        LazyVStack(spacing: 0) {
+                            ForEach(Array(list.enumerated()),
+                                    id: \.element.id) { index, contact in
+                                Button {
+                                    toggle(contact.id)
+                                } label: {
+                                    forwardContactRow(
+                                        contact,
+                                        showsDivider: index < list.count - 1
+                                    )
+                                }
+                                .buttonStyle(VideoForwardPressStyle())
+                                .disabled(sending)
+                                .accessibilityAddTraits(
+                                    picked.contains(contact.id)
+                                        ? .isSelected : []
+                                )
                             }
-                            .buttonStyle(VideoForwardPressStyle())
-                            .disabled(sending)
-                            .accessibilityAddTraits(
-                                picked.contains(contact.id)
-                                    ? .isSelected : []
-                            )
                         }
+                        .videoForwardGroupedSurface()
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 12)
                     }
 
                     Spacer(minLength: max(24, L.safeBottom))
@@ -241,14 +272,14 @@ public struct VideoForwardPicker: View {
                 } label: {
                     Text(Tr("取消"))
                         .font(pf(16))
-                        .foregroundStyle(C.label)
+                        .foregroundStyle(accent)
                         .frame(
-                            minWidth: 62,
-                            minHeight: 44,
+                            minWidth: 54,
+                            minHeight: 36,
                             alignment: .leading
                         )
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(VideoForwardPressStyle())
                 .disabled(sending)
 
                 Spacer(minLength: 0)
@@ -274,17 +305,24 @@ public struct VideoForwardPicker: View {
                     }
                     .frame(
                         minWidth: 62,
-                        minHeight: 44,
+                        minHeight: 36,
                         alignment: .trailing
                     )
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(VideoForwardPressStyle())
                 .disabled(picked.isEmpty || sending)
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 14)
         }
-        .frame(height: 44)
-        .background(pageChrome)
+        .frame(height: 48)
+        .background {
+            VideoForwardGlassBar()
+        }
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(pageRule.opacity(0.55))
+                .frame(height: 0.5)
+        }
     }
 
     private var pickerSearch: some View {
@@ -303,11 +341,15 @@ public struct VideoForwardPicker: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 14)
-        .frame(height: 36)
+        .frame(height: 40)
         .background(
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .fill(searchFill)
         )
+        .overlay {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(pageRule.opacity(0.52), lineWidth: 0.5)
+        }
     }
 
     private var selectedStrip: some View {
@@ -325,10 +367,10 @@ public struct VideoForwardPicker: View {
                 } label: {
                     Text(Tr("清除"))
                         .font(pf(12.5, .semibold))
-                        .foregroundStyle(C.green)
+                        .foregroundStyle(accent)
                         .padding(.horizontal, 9)
                         .frame(height: 28)
-                        .background(Capsule().fill(C.green.opacity(0.09)))
+                        .background(Capsule().fill(accent.opacity(0.10)))
                 }
                 .buttonStyle(.plain)
                 .disabled(sending)
@@ -363,6 +405,12 @@ public struct VideoForwardPicker: View {
                                     C.fieldBg
                                 )
                             )
+                            .overlay {
+                                Capsule().stroke(
+                                    pageRule.opacity(0.55),
+                                    lineWidth: 0.5
+                                )
+                            }
                         }
                         .buttonStyle(.plain)
                         .disabled(sending)
@@ -371,30 +419,33 @@ public struct VideoForwardPicker: View {
                     if selectedContacts.count > visible.count {
                         Text("+\(selectedContacts.count - visible.count)")
                             .font(pf(12.5, .semibold))
-                            .foregroundStyle(C.green)
+                            .foregroundStyle(accent)
                             .padding(.horizontal, 12)
                             .frame(height: 38)
-                            .background(C.green.opacity(0.09), in: Capsule())
+                            .background(accent.opacity(0.10), in: Capsule())
                     }
                 }
             }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
-        .background(C.cardBg)
+        .background(Color.clear)
     }
 
     private func sectionTitle(_ title: String) -> some View {
         Text(title)
-            .font(pf(13))
+            .font(pf(13, .semibold))
             .foregroundStyle(C.subLabel)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.leading, 16)
-            .frame(height: 33)
-            .background(pageChrome)
+            .padding(.leading, 20)
+            .frame(height: 30)
+            .background(Color.clear)
     }
 
-    private func forwardContactRow(_ contact: VideoContact) -> some View {
+    private func forwardContactRow(
+        _ contact: VideoContact,
+        showsDivider: Bool = true
+    ) -> some View {
         let selected = picked.contains(contact.id)
         return HStack(spacing: 0) {
             VideoForwardSelectionMark(
@@ -422,13 +473,15 @@ public struct VideoForwardPicker: View {
             Spacer(minLength: 8)
         }
         .padding(.trailing, 18)
-        .frame(height: 64)
-        .background(C.chatRowBg)
+        .frame(height: 62)
+        .background(Color.clear)
         .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(pageRule)
-                .frame(height: 0.5)
-                .padding(.leading, 109)
+            if showsDivider {
+                Rectangle()
+                    .fill(pageRule.opacity(0.72))
+                    .frame(height: 0.5)
+                    .padding(.leading, 109)
+            }
         }
         .contentShape(Rectangle())
     }
@@ -518,6 +571,23 @@ public struct VideoForwardPicker: View {
     }
 }
 
+private extension View {
+    func videoForwardGroupedSurface() -> some View {
+        self
+            .background(
+                C.cardBg,
+                in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .stroke(C.hairline.opacity(0.76), lineWidth: 0.6)
+            }
+            .clipShape(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+            )
+    }
+}
+
 private struct VideoForwardSelectionMark: View {
     let selected: Bool
     let size: CGFloat
@@ -553,6 +623,33 @@ private struct VideoForwardPressStyle: ButtonStyle {
     }
 }
 
+private struct VideoShareActionGroup<Content: View>: View {
+    let content: Content
+
+    init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            content
+        }
+        .background(
+            C.cardBg,
+            in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(C.hairline.opacity(0.76), lineWidth: 0.6)
+        }
+        .clipShape(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+        )
+        .padding(.horizontal, 16)
+        .padding(.bottom, 12)
+    }
+}
+
 private struct VideoShareTopBar: View {
     let title: String
     let onCancel: () -> Void
@@ -569,23 +666,38 @@ private struct VideoShareTopBar: View {
                 Button(action: onCancel) {
                     Text(Tr("取消"))
                         .font(pf(16))
-                        .foregroundStyle(ShareSheetTheme.ink(scheme))
+                        .foregroundStyle(Color(uiColor: .systemBlue))
                         .frame(
-                            minWidth: 62,
-                            minHeight: 44,
+                            minWidth: 54,
+                            minHeight: 36,
                             alignment: .leading
                         )
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(VideoShareRowPressStyle())
                 .accessibilityLabel(Tr("取消"))
 
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 14)
         }
-        .frame(height: 44)
-        .background(ShareSheetTheme.chrome(scheme))
+        .frame(height: 48)
+        .background {
+            NativeMediaGlassSurface(
+                shape: AnyShape(Rectangle()),
+                interactive: false,
+                showsEdge: false,
+                tint: scheme == .dark
+                    ? Color.black.opacity(0.24)
+                    : nil
+            )
+            .ignoresSafeArea(edges: .top)
+        }
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(ShareSheetTheme.rule(scheme).opacity(0.55))
+                .frame(height: 0.5)
+        }
     }
 }
 
@@ -597,13 +709,13 @@ private struct VideoShareSectionHeader: View {
     var body: some View {
         HStack(spacing: 0) {
             Text(Tr(title))
-                .font(pf(13))
+                .font(pf(13, .semibold))
                 .foregroundStyle(ShareSheetTheme.secondaryInk(scheme))
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 16)
-        .frame(height: 33)
-        .background(ShareSheetTheme.chrome(scheme))
+        .padding(.horizontal, 20)
+        .frame(height: 30)
+        .background(Color.clear)
     }
 }
 
@@ -613,6 +725,7 @@ private struct VideoShareActionRow: View {
     var tint: Color? = nil
     var completed: Bool = false
     var showsChevron: Bool = true
+    var showsDivider: Bool = true
     let action: () -> Void
 
     @Environment(\.colorScheme) private var scheme
@@ -641,8 +754,8 @@ private struct VideoShareActionRow: View {
                 }
                 .frame(width: 32, height: 32)
 
-                Text(Tr(title))
-                    .font(pf(16))
+            Text(Tr(title))
+                .font(pf(16))
                     .foregroundStyle(ShareSheetTheme.ink(scheme))
                     .lineLimit(1)
 
@@ -660,13 +773,15 @@ private struct VideoShareActionRow: View {
                 }
             }
             .padding(.horizontal, 16)
-            .frame(minHeight: 58)
-            .background(C.chatRowBg)
+            .frame(minHeight: 56)
+            .background(Color.clear)
             .overlay(alignment: .bottom) {
-                Rectangle()
-                    .fill(ShareSheetTheme.rule(scheme))
-                    .frame(height: 0.5)
-                    .padding(.leading, 60)
+                if showsDivider {
+                    Rectangle()
+                        .fill(ShareSheetTheme.rule(scheme).opacity(0.72))
+                        .frame(height: 0.5)
+                        .padding(.leading, 60)
+                }
             }
             .contentShape(Rectangle())
         }

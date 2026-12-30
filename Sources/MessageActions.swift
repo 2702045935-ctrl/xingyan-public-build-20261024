@@ -11,6 +11,7 @@ struct MsgAction: Identifiable, Hashable {
 
 struct MsgMenuBox: View {
     let actions: [MsgAction]
+    var maximumHeight: CGFloat? = nil
     var onPick: (MsgAction) -> Void
 
     @Environment(\.colorScheme) private var scheme
@@ -44,6 +45,10 @@ struct MsgMenuBox: View {
 
     var body: some View {
         let menuSize = Self.size(actions.count)
+        let renderedHeight = max(
+            88,
+            min(menuSize.height, maximumHeight ?? menuSize.height)
+        )
         ScrollView(.vertical, showsIndicators: false) {
             LazyVStack(spacing: 0) {
                 ForEach(Array(actions.enumerated()), id: \.element.id) {
@@ -69,7 +74,7 @@ struct MsgMenuBox: View {
             }
             .padding(.vertical, Self.padV)
         }
-        .frame(width: menuSize.width, height: menuSize.height)
+        .frame(width: menuSize.width, height: renderedHeight)
         .background {
             NativeMediaGlassSurface(
                 shape: AnyShape(
@@ -182,6 +187,7 @@ private struct ForwardSendPlan: Sendable {
 struct ForwardPickerView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
 
     let items: [ForwardItem]
     var preserveDuplicates: Bool = false
@@ -253,10 +259,10 @@ struct ForwardPickerView: View {
             pickerTopBar
 
             pickerSearch
-                .padding(.horizontal, 8)
-                .padding(.top, 4)
+                .padding(.horizontal, 16)
+                .padding(.top, 6)
                 .padding(.bottom, 14)
-                .background(pageChrome.ignoresSafeArea(edges: .top))
+                .background(Color.clear)
 
             if !selectedChats.isEmpty {
                 selectedChatsStrip
@@ -271,22 +277,36 @@ struct ForwardPickerView: View {
                     )
                     if list.isEmpty {
                         Text(Tr("没有找到匹配的会话"))
-                            .font(pf(15))
+                            .font(systemTextFont(
+                                15,
+                                .regular,
+                                relativeTo: .body
+                            ))
                             .foregroundColor(C.subLabel)
                             .frame(maxWidth: .infinity)
                             .frame(height: 120)
                     } else {
-                        ForEach(list) { chat in
-                            Button {
-                                toggle(chat.id)
-                            } label: {
-                                chatRow(chat)
+                        LazyVStack(spacing: 0) {
+                            ForEach(Array(list.enumerated()),
+                                    id: \.element.id) { index, chat in
+                                Button {
+                                    toggle(chat.id)
+                                } label: {
+                                    chatRow(
+                                        chat,
+                                        showsDivider: index < list.count - 1
+                                    )
+                                }
+                                .buttonStyle(MenuPressStyle())
+                                .accessibilityAddTraits(
+                                    picked.contains(chat.id)
+                                        ? .isSelected : []
+                                )
                             }
-                            .buttonStyle(MenuPressStyle())
-                            .accessibilityAddTraits(
-                                picked.contains(chat.id) ? .isSelected : []
-                            )
                         }
+                        .shareGroupedSurface()
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 12)
                     }
 
                     Spacer(minLength: max(24, L.safeBottom))
@@ -301,17 +321,25 @@ struct ForwardPickerView: View {
     private var pickerTopBar: some View {
         ZStack {
             Text(Tr("转发给朋友"))
-                .font(pf(17, .semibold))
+                .font(systemTextFont(
+                    17,
+                    .semibold,
+                    relativeTo: .headline
+                ))
                 .foregroundStyle(C.label)
 
             HStack(spacing: 0) {
                 Button { dismiss() } label: {
                     Text(Tr("取消"))
-                        .font(pf(16))
-                        .foregroundStyle(C.label)
-                        .frame(minWidth: 62, minHeight: 44, alignment: .leading)
+                        .font(systemTextFont(
+                            16,
+                            .regular,
+                            relativeTo: .body
+                        ))
+                        .foregroundStyle(Color(uiColor: .systemBlue))
+                        .frame(minWidth: 54, minHeight: 36, alignment: .leading)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(XDesignPressStyle(scale: 0.96))
 
                 Spacer(minLength: 0)
 
@@ -326,23 +354,42 @@ struct ForwardPickerView: View {
                             Text(picked.isEmpty
                                  ? Tr("发送")
                                  : Tr("发送") + "(\(picked.count))")
-                                .font(pf(16, .semibold))
+                                .font(systemTextFont(
+                                    16,
+                                    .semibold,
+                                    relativeTo: .body
+                                ))
                                 .foregroundStyle(
                                     picked.isEmpty
                                         ? C.subLabel
-                                        : GroupInviteVisual.accent
+                                        : CheckmarkVisual.blue
                                 )
                         }
                     }
-                    .frame(minWidth: 62, minHeight: 44, alignment: .trailing)
+                    .frame(minWidth: 54, minHeight: 36, alignment: .trailing)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(XDesignPressStyle(scale: 0.96))
                 .disabled(picked.isEmpty || sending)
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 14)
         }
-        .frame(height: 44)
-        .background(pageChrome)
+        .frame(height: 48)
+        .background {
+            NativeMediaGlassSurface(
+                shape: AnyShape(Rectangle()),
+                interactive: false,
+                showsEdge: false,
+                tint: scheme == .dark
+                    ? Color.black.opacity(0.24)
+                    : nil
+            )
+            .ignoresSafeArea(edges: .top)
+        }
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(pageRule.opacity(0.55))
+                .frame(height: 0.5)
+        }
     }
 
     private var pickerSearch: some View {
@@ -352,7 +399,11 @@ struct ForwardPickerView: View {
                 .font(.system(size: 15, weight: .medium))
                 .foregroundColor(C.subLabel)
             TextField(Tr("搜索"), text: $keyword)
-                .font(pf(15))
+                .font(systemTextFont(
+                    15,
+                    .regular,
+                    relativeTo: .body
+                ))
                 .foregroundColor(C.label)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
@@ -361,11 +412,15 @@ struct ForwardPickerView: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 14)
-        .frame(height: 36)
+        .frame(height: 40)
         .background(
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .fill(searchFill)
         )
+        .overlay {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(pageRule.opacity(0.52), lineWidth: 0.5)
+        }
     }
 
     private var selectedChatsStrip: some View {
@@ -373,7 +428,11 @@ struct ForwardPickerView: View {
         return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 Text(String(format: Tr("已选择 %d 个聊天"), picked.count))
-                    .font(pf(12.5, .semibold))
+                    .font(systemTextFont(
+                        12.5,
+                        .semibold,
+                        relativeTo: .footnote
+                    ))
                     .foregroundColor(C.subLabel)
                 Spacer(minLength: 0)
                 Button {
@@ -382,11 +441,19 @@ struct ForwardPickerView: View {
                     }
                 } label: {
                     Text(Tr("清除"))
-                        .font(pf(12.5, .semibold))
-                        .foregroundColor(C.green)
+                        .font(systemTextFont(
+                            12.5,
+                            .semibold,
+                            relativeTo: .footnote
+                        ))
+                        .foregroundStyle(CheckmarkVisual.blue)
                         .padding(.horizontal, 9)
                         .frame(height: 28)
-                        .background(Capsule().fill(C.green.opacity(0.09)))
+                        .background(
+                            Capsule().fill(
+                                CheckmarkVisual.blue.opacity(0.10)
+                            )
+                        )
                 }
                 .buttonStyle(MenuPressStyle())
             }
@@ -400,7 +467,11 @@ struct ForwardPickerView: View {
                             HStack(spacing: 7) {
                                 pickerAvatar(chat, size: 30)
                                 Text(chat.name)
-                                    .font(pf(13, .medium))
+                                    .font(systemTextFont(
+                                        13,
+                                        .medium,
+                                        relativeTo: .subheadline
+                                    ))
                                     .foregroundColor(C.label)
                                     .lineLimit(1)
                                 Image(systemName: "xmark")
@@ -415,42 +486,62 @@ struct ForwardPickerView: View {
                                     C.fieldBg
                                 )
                             )
+                            .overlay {
+                                Capsule().stroke(
+                                    pageRule.opacity(0.55),
+                                    lineWidth: 0.5
+                                )
+                            }
                         }
                         .buttonStyle(.plain)
                     }
                     if selectedChats.count > visible.count {
                         Text("+\(selectedChats.count - visible.count)")
-                            .font(pf(12.5, .semibold))
-                            .foregroundColor(C.green)
+                            .font(systemTextFont(
+                                12.5,
+                                .semibold,
+                                relativeTo: .footnote
+                            ))
+                            .foregroundStyle(CheckmarkVisual.blue)
                             .padding(.horizontal, 12)
                             .frame(height: 38)
-                            .background(C.green.opacity(0.09), in: Capsule())
+                            .background(
+                                CheckmarkVisual.blue.opacity(0.10),
+                                in: Capsule()
+                            )
                     }
                 }
             }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
-        .background(C.cardBg)
+        .background(Color.clear)
     }
 
     private func pickerSectionTitle(_ title: String) -> some View {
         Text(title)
-            .font(pf(13))
+            .font(systemTextFont(
+                13,
+                .semibold,
+                relativeTo: .footnote
+            ))
             .foregroundColor(C.subLabel)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.leading, 16)
-            .frame(height: 33)
-            .background(pageChrome)
+            .padding(.leading, 20)
+            .frame(height: 30)
+            .background(Color.clear)
     }
 
-    private func chatRow(_ chat: Chat) -> some View {
+    private func chatRow(
+        _ chat: Chat,
+        showsDivider: Bool = true
+    ) -> some View {
         let selected = picked.contains(chat.id)
         return HStack(spacing: 0) {
             SelectionCheck(
                 selected: selected,
                 size: 24,
-                tint: GroupInviteVisual.accent,
+                tint: CheckmarkVisual.blue,
                 idleInk: C.subLabel
             )
             .padding(.leading, 16)
@@ -459,7 +550,11 @@ struct ForwardPickerView: View {
                 .padding(.leading, 16)
 
             Text(chat.name)
-                .font(pf(16))
+                .font(systemTextFont(
+                    16,
+                    .regular,
+                    relativeTo: .body
+                ))
                 .foregroundColor(C.label)
                 .lineLimit(1)
                 .layoutPriority(1)
@@ -468,13 +563,15 @@ struct ForwardPickerView: View {
             Spacer(minLength: 8)
         }
         .padding(.trailing, 18)
-        .frame(height: 64)
-        .background(C.chatRowBg)
+        .frame(height: 62)
+        .background(Color.clear)
         .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(pageRule)
-                .frame(height: 0.5)
-                .padding(.leading, 109)
+            if showsDivider {
+                Rectangle()
+                    .fill(pageRule.opacity(0.72))
+                    .frame(height: 0.5)
+                    .padding(.leading, 109)
+            }
         }
         .contentShape(Rectangle())
     }

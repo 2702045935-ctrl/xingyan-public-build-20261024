@@ -690,7 +690,8 @@ final class NativeChatRowCell: UITableViewCell {
             configuration.avatarIsGroup ? "1" : "0",
             configuration.showOnline ? "1" : "0",
             configuration.musicListening ? "1" : "0",
-            configuration.moodIcon
+            configuration.moodIcon,
+            configuration.title
         ].joined(separator: "\u{1E}")
         if avatarSignature != nextAvatarSignature {
             avatarSignature = nextAvatarSignature
@@ -701,7 +702,8 @@ final class NativeChatRowCell: UITableViewCell {
                                  group: configuration.avatarIsGroup,
                                  online: configuration.showOnline,
                                  listening: configuration.musicListening,
-                                 mood: configuration.moodIcon)
+                                 mood: configuration.moodIcon,
+                                 name: configuration.title)
         } else if !avatarView.hasVisibleImage,
                   configuration.avatarPaths.contains(where: {
                       !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -713,7 +715,8 @@ final class NativeChatRowCell: UITableViewCell {
                                  group: configuration.avatarIsGroup,
                                  online: configuration.showOnline,
                                  listening: configuration.musicListening,
-                                 mood: configuration.moodIcon)
+                                 mood: configuration.moodIcon,
+                                 name: configuration.title)
         }
         configureAccessibility(configuration)
         setNeedsLayout()
@@ -1342,6 +1345,7 @@ final class NativeChatAvatarView: UIView {
         _ in UIImageView()
     }
     private let fallbackIcon = UIImageView()
+    private let monogramLabel = UILabel()
     private let overflowLabel = UILabel()
     private var tilePaths = Array(
         repeating: "",
@@ -1404,6 +1408,14 @@ final class NativeChatAvatarView: UIView {
         fallbackIcon.tintColor = .secondaryLabel
         fallbackIcon.isUserInteractionEnabled = false
         tileContainer.addSubview(fallbackIcon)
+        monogramLabel.isHidden = true
+        monogramLabel.textAlignment = .center
+        monogramLabel.adjustsFontSizeToFitWidth = true
+        monogramLabel.minimumScaleFactor = 0.65
+        monogramLabel.numberOfLines = 1
+        monogramLabel.backgroundColor = .clear
+        monogramLabel.isUserInteractionEnabled = false
+        tileContainer.addSubview(monogramLabel)
         overflowLabel.isHidden = true
         overflowLabel.textAlignment = .center
         overflowLabel.adjustsFontSizeToFitWidth = true
@@ -1448,6 +1460,7 @@ final class NativeChatAvatarView: UIView {
         sphereOverlay.isHidden = true
         fallbackIcon.frame = bounds.insetBy(dx: bounds.width * 0.27,
                                             dy: bounds.height * 0.27)
+        monogramLabel.frame = bounds
         let gap = GroupMosaicGeometry.tileGap(for: avatarSide)
         let count = GroupMosaicGeometry.previewCount(memberCount)
         let frames = GroupMosaicGeometry.frames(
@@ -1508,11 +1521,13 @@ final class NativeChatAvatarView: UIView {
                    group: Bool,
                    online: Bool,
                    listening: Bool,
-                   mood: String) {
+                   mood: String,
+                   name: String = "") {
         fallbackIcon.image = UIImage(
             systemName: group ? "person.3.fill" : "person.fill"
         )
         isGroupAvatar = group
+        monogramLabel.text = group ? "" : monogramText(name)
         sphereOverlay.isHidden = true
         memberCount = group ? max(1, totalGroupMembers) : 1
         let shown = group
@@ -1592,22 +1607,35 @@ final class NativeChatAvatarView: UIView {
         layer.shadowRadius = 0
         layer.shadowOffset = .zero
         layer.shadowPath = nil
-        let placeholder = UIColor.tertiarySystemFill
-        let placeholderInk = UIColor.secondaryLabel
+        let placeholder = UIColor.systemGray
+        let placeholderInk = UIColor.white
         tileContainer.backgroundColor = placeholder
         fallbackIcon.tintColor = placeholderInk
+        monogramLabel.textColor = placeholderInk
+        let avatarSide = min(bounds.width, bounds.height)
+        let monogramSize = max(9, min(22, avatarSide * 0.40))
+        let baseFont = UIFont.systemFont(
+            ofSize: monogramSize,
+            weight: .semibold
+        )
+        if let rounded = baseFont.fontDescriptor.withDesign(.rounded) {
+            monogramLabel.font = UIFont(
+                descriptor: rounded,
+                size: monogramSize
+            )
+        } else {
+            monogramLabel.font = baseFont
+        }
         onlineDot.layer.borderColor = (dark ? UIColor.black : UIColor.white).cgColor
         overflowLabel.backgroundColor = dark
-            ? UIColor(hex: 0x2C2C2E)
-            : UIColor(hex: 0xE5E5EA)
+            ? UIColor.systemGray2
+            : UIColor.systemGray
         tileViews.forEach {
             $0.backgroundColor = placeholder
             $0.layer.borderWidth = 0
             $0.layer.borderColor = UIColor.clear.cgColor
         }
-        overflowLabel.textColor = dark
-            ? UIColor(hex: 0xAEAEB2)
-            : UIColor(hex: 0x6C6C70)
+        overflowLabel.textColor = .white
         overflowLabel.font = .systemFont(
             ofSize: GroupMosaicGeometry.overflowFontSize(
                 for: min(bounds.width, bounds.height)
@@ -1617,9 +1645,27 @@ final class NativeChatAvatarView: UIView {
     }
 
     private func updateFallback() {
-        fallbackIcon.isHidden = tileViews.contains {
+        let hasImage = tileViews.contains {
             !$0.isHidden && $0.image != nil
         }
+        let hasMonogram = !isGroupAvatar
+            && !(monogramLabel.text ?? "").isEmpty
+        fallbackIcon.isHidden = hasImage || hasMonogram
+        monogramLabel.isHidden = hasImage || !hasMonogram
+    }
+
+    private func monogramText(_ name: String) -> String {
+        let trimmed = name.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        let words = trimmed.split {
+            $0.isWhitespace
+        }
+        guard let first = words.first?.first else { return "" }
+        if words.count >= 2, let second = words[1].first {
+            return (String(first) + String(second)).uppercased()
+        }
+        return String(first).uppercased()
     }
 
     private func tileCornerRadius(

@@ -102,9 +102,36 @@ require(
 require(
     "final class HandwritingCanvasView: UIView" in HANDWRITING
     and "event?.coalescedTouches(for: touch)" in HANDWRITING
-    and "func removeLastStroke()" in HANDWRITING
+    and "func reloadStrokes(" in HANDWRITING
     and "func clearCanvas()" in HANDWRITING
     and "func renderImage(" in HANDWRITING
+    and "func undo()" in HANDWRITING
+    and "func redo()" in HANDWRITING
+    and "private enum HandwritingTool" in HANDWRITING
+    and "case highlighter" in HANDWRITING
+    and "case eraser" in HANDWRITING
+    and "withAlphaComponent(0.38)" in HANDWRITING
+    and "func applyDrawingStyle()" in HANDWRITING
+    and all(
+        token in HANDWRITING
+        for token in (
+            "case slate",
+            "case red",
+            "case mint",
+            "case teal",
+            "case indigo",
+            "case violet",
+            "case rose",
+            "case coral",
+            "case orange",
+            "case sunlight",
+            "case custom",
+        )
+    )
+    and "HandwritingInk.presets" in HANDWRITING
+    and "ColorPicker(" in HANDWRITING
+    and "supportsOpacity: true" in HANDWRITING
+    and "private var selectedInkColor: UIColor" in HANDWRITING
     and "struct MessageHandwritingPadView: View" in HANDWRITING
     and "showHandwriting = true" in CHAT
     and "case \"handwriting\":" in CHAT
@@ -113,7 +140,8 @@ require(
         ROOT / "Sources" / "NativePlusPanel.swift"
     ).read_text(encoding="utf-8"),
     "the plus drawer must open a native smooth-stroke handwriting/doodle "
-    "canvas with undo, clear and real render-to-send output",
+    "canvas with a full preset spectrum plus a system custom color picker, "
+    "pen/highlighter/eraser tools, undo/redo/clear and real render-to-send output",
 )
 require(
     "python3 tools/verify-message-send-effects-real.py" in WORKFLOW,

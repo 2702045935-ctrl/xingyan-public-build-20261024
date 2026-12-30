@@ -638,7 +638,7 @@ struct DDShareSheet: View {
                 VStack(spacing: 0) {
                     SharePreviewCard {
                         HStack(spacing: 12) {
-                            DDThumb(em: product.em, size: 54, radius: 10,
+                            DDThumb(em: product.em, size: 56, radius: 14,
                                     img: product.img)
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(product.title)
@@ -655,27 +655,33 @@ struct DDShareSheet: View {
                     .padding(.bottom, 12)
 
                     ShareSectionHeader(title: "分享")
-                    ShareActionRow(
-                        title: "转发给朋友",
-                        symbol: "message.fill",
-                        tint: GroupInviteVisual.accent
-                    ) {
-                        showForward = true
-                    }
-                    ShareActionRow(
-                        title: "复制链接",
-                        symbol: "link"
-                    ) {
-                        copyLink()
+                    ShareActionGroup {
+                        ShareActionRow(
+                            title: "转发给朋友",
+                            symbol: "message.fill",
+                            tint: GroupInviteVisual.accent
+                        ) {
+                            showForward = true
+                        }
+                        ShareActionRow(
+                            title: "复制链接",
+                            symbol: "link",
+                            showsDivider: false
+                        ) {
+                            copyLink()
+                        }
                     }
 
                     ShareSectionHeader(title: "更多")
-                    ShareActionRow(
-                        title: "更多",
-                        subtitle: "系统分享",
-                        symbol: "square.and.arrow.up"
-                    ) {
-                        showSystemShare = true
+                    ShareActionGroup {
+                        ShareActionRow(
+                            title: "更多",
+                            subtitle: "系统分享",
+                            symbol: "square.and.arrow.up",
+                            showsDivider: false
+                        ) {
+                            showSystemShare = true
+                        }
                     }
                 }
                 .padding(.bottom, max(18, L.safeBottom))

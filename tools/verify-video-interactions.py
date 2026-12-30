@@ -29,7 +29,13 @@ WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
 SHARE = (ROOT / "Modules" / "VideoFeature" / "VideoShareSheet.swift").read_text(
     encoding="utf-8"
 )
-FORWARD = SHARE.split("public struct VideoForwardPicker: View", 1)[1]
+FORWARD = SHARE.split(
+    "public struct VideoForwardPicker: View",
+    1,
+)[1].split(
+    "private struct VideoForwardSelectionMark",
+    1,
+)[0]
 
 
 def require(condition: bool, message: str) -> None:

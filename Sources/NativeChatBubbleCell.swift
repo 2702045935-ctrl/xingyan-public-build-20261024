@@ -245,7 +245,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private var imageLoadInFlight = false
     private var bubbleShowsGlass = false
     private var onTap: ((String) -> Void)?
-    private var onLongPress: ((String, CGRect) -> Void)?
+    private var onLongPress: ((String, CGRect, UIImage?) -> Void)?
     private var onAvatarTap: ((String) -> Void)?
     private var onAvatarDoubleTap: ((String) -> Void)?
     private var onOpenURL: ((URL) -> Void)?
@@ -1103,7 +1103,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         _ model: NativeChatBubbleModel,
         dark: Bool,
         onTap: @escaping (String) -> Void,
-        onLongPress: @escaping (String, CGRect) -> Void,
+        onLongPress: @escaping (String, CGRect, UIImage?) -> Void,
         onAvatarTap: @escaping (String) -> Void,
         onAvatarDoubleTap: @escaping (String) -> Void,
         onOpenURL: @escaping (URL) -> Void,
@@ -1189,7 +1189,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             group: false,
             online: false,
             listening: false,
-            mood: ""
+            mood: "",
+            name: model.senderName
         )
         avatarView.isAccessibilityElement = !model.senderName.isEmpty
         avatarView.accessibilityLabel = model.senderName
@@ -4307,7 +4308,25 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             source.bounds,
             to: window ?? source
         )
-        onLongPress?(id, rect)
+        onLongPress?(id, rect, previewSnapshot(of: source))
+    }
+
+    private func previewSnapshot(of view: UIView) -> UIImage? {
+        guard view.bounds.width > 1,
+              view.bounds.height > 1,
+              view.window != nil else { return nil }
+        let format = UIGraphicsImageRendererFormat.default()
+        format.opaque = false
+        format.scale = min(3, max(1, traitCollection.displayScale))
+        return UIGraphicsImageRenderer(
+            bounds: view.bounds,
+            format: format
+        ).image { _ in
+            view.drawHierarchy(
+                in: view.bounds,
+                afterScreenUpdates: false
+            )
+        }
     }
 
     @objc private func handleAvatarTap() {

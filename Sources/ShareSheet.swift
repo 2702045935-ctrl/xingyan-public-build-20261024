@@ -264,6 +264,7 @@ extension View {
 
 struct SharePreviewCard<Content: View>: View {
     let content: Content
+    @Environment(\.colorScheme) private var scheme
 
     init(@ViewBuilder content: () -> Content) {
         self.content = content()
@@ -278,8 +279,50 @@ struct SharePreviewCard<Content: View>: View {
             )
             .overlay {
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .stroke(C.hairline, lineWidth: 0.6)
+                    .stroke(
+                        C.hairline.opacity(scheme == .dark ? 0.72 : 0.90),
+                        lineWidth: 0.6
+                    )
             }
+            .shadow(
+                color: Color.black.opacity(scheme == .dark ? 0.18 : 0.04),
+                radius: 10,
+                y: 3
+            )
+    }
+}
+
+extension View {
+    func shareGroupedSurface() -> some View {
+        self
+            .background(
+                C.cardBg,
+                in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .stroke(C.hairline.opacity(0.76), lineWidth: 0.6)
+            }
+            .clipShape(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+            )
+    }
+}
+
+struct ShareActionGroup<Content: View>: View {
+    let content: Content
+
+    init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            content
+        }
+        .shareGroupedSurface()
+        .padding(.horizontal, 16)
+        .padding(.bottom, 12)
     }
 }
 
@@ -292,30 +335,53 @@ struct ShareTopBar: View {
     var body: some View {
         ZStack {
             Text(Tr(title))
-                .font(pf(17, .semibold))
+                .font(systemTextFont(
+                    17,
+                    .semibold,
+                    relativeTo: .headline
+                ))
                 .foregroundStyle(ShareSheetTheme.ink(scheme))
 
             HStack(spacing: 0) {
                 Button(action: onCancel) {
                     Text(Tr("取消"))
-                        .font(pf(16))
-                        .foregroundStyle(ShareSheetTheme.ink(scheme))
+                        .font(systemTextFont(
+                            16,
+                            .regular,
+                            relativeTo: .body
+                        ))
+                        .foregroundStyle(Color(uiColor: .systemBlue))
                         .frame(
-                            minWidth: 62,
-                            minHeight: 44,
+                            minWidth: 54,
+                            minHeight: 36,
                             alignment: .leading
                         )
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(XDesignPressStyle(scale: 0.96))
                 .accessibilityLabel(Tr("取消"))
 
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 14)
         }
-        .frame(height: 44)
-        .background(ShareSheetTheme.chrome(scheme))
+        .frame(height: 48)
+        .background {
+            NativeMediaGlassSurface(
+                shape: AnyShape(Rectangle()),
+                interactive: false,
+                showsEdge: false,
+                tint: scheme == .dark
+                    ? Color.black.opacity(0.24)
+                    : nil
+            )
+            .ignoresSafeArea(edges: .top)
+        }
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(ShareSheetTheme.rule(scheme).opacity(0.55))
+                .frame(height: 0.5)
+        }
     }
 }
 
@@ -327,13 +393,17 @@ struct ShareSectionHeader: View {
     var body: some View {
         HStack(spacing: 0) {
             Text(Tr(title))
-                .font(pf(13))
+                .font(systemTextFont(
+                    13,
+                    .semibold,
+                    relativeTo: .footnote
+                ))
                 .foregroundStyle(ShareSheetTheme.secondaryInk(scheme))
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 16)
-        .frame(height: 33)
-        .background(ShareSheetTheme.chrome(scheme))
+        .padding(.horizontal, 20)
+        .frame(height: 30)
+        .background(Color.clear)
     }
 }
 
@@ -345,6 +415,7 @@ struct ShareActionRow: View {
     var busy: Bool = false
     var completed: Bool = false
     var showsChevron: Bool = true
+    var showsDivider: Bool = true
     let action: () -> Void
 
     @Environment(\.colorScheme) private var scheme
@@ -382,12 +453,20 @@ struct ShareActionRow: View {
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(Tr(title))
-                        .font(pf(16))
+                        .font(systemTextFont(
+                            16,
+                            .regular,
+                            relativeTo: .body
+                        ))
                         .foregroundStyle(C.label)
                         .lineLimit(1)
                     if let subtitle, !subtitle.isEmpty {
                         Text(Tr(subtitle))
-                            .font(pf(12))
+                            .font(systemTextFont(
+                                12,
+                                .regular,
+                                relativeTo: .caption1
+                            ))
                             .foregroundStyle(C.subLabel)
                             .lineLimit(1)
                     }
@@ -407,13 +486,15 @@ struct ShareActionRow: View {
                 }
             }
             .padding(.horizontal, 16)
-            .frame(minHeight: 58)
-            .background(C.chatRowBg)
+            .frame(minHeight: 56)
+            .background(Color.clear)
             .overlay(alignment: .bottom) {
-                Rectangle()
-                    .fill(ShareSheetTheme.rule(scheme))
-                    .frame(height: 0.5)
-                    .padding(.leading, 60)
+                if showsDivider {
+                    Rectangle()
+                        .fill(ShareSheetTheme.rule(scheme).opacity(0.72))
+                        .frame(height: 0.5)
+                        .padding(.leading, 60)
+                }
             }
             .contentShape(Rectangle())
         }
@@ -605,12 +686,16 @@ struct ShareSheet: View {
                 VStack(spacing: 0) {
                     preview
                         .padding(.horizontal, 16)
-                        .padding(.top, 12)
-                        .padding(.bottom, 12)
+                        .padding(.top, 10)
+                        .padding(.bottom, 14)
                     ShareSectionHeader(title: "分享")
-                    shareRows
+                    ShareActionGroup {
+                        shareRows
+                    }
                     ShareSectionHeader(title: "其他")
-                    quickRows
+                    ShareActionGroup {
+                        quickRows
+                    }
                 }
                 .padding(.bottom, max(18, L.safeBottom))
             }
@@ -635,8 +720,11 @@ struct ShareSheet: View {
                     Image(uiImage: image)
                         .resizable()
                         .scaledToFill()
-                        .frame(width: 50, height: 50)
-                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .frame(width: 56, height: 56)
+                        .clipShape(RoundedRectangle(
+                            cornerRadius: 14,
+                            style: .continuous
+                        ))
                 } else if let remoteImageURL {
                     AsyncImage(url: remoteImageURL) { phase in
                         if let value = phase.image {
@@ -645,21 +733,32 @@ struct ShareSheet: View {
                             previewPlaceholder
                         }
                     }
-                    .frame(width: 50, height: 50)
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .frame(width: 56, height: 56)
+                    .clipShape(RoundedRectangle(
+                        cornerRadius: 14,
+                        style: .continuous
+                    ))
                 } else {
                     previewPlaceholder
-                        .frame(width: 50, height: 50)
+                        .frame(width: 56, height: 56)
                 }
 
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 5) {
                     Text(primaryText)
-                        .font(pf(15, .semibold))
+                        .font(systemTextFont(
+                            16,
+                            .semibold,
+                            relativeTo: .headline
+                        ))
                         .foregroundStyle(ShareSheetTheme.ink(scheme))
                         .lineLimit(2)
                     Text(previewTitle
                          + (shareURL.flatMap(readableHost).map { " · " + $0 } ?? ""))
-                        .font(pf(11.5))
+                        .font(systemTextFont(
+                            12.5,
+                            .regular,
+                            relativeTo: .footnote
+                        ))
                         .foregroundStyle(ShareSheetTheme.secondaryInk(scheme))
                         .lineLimit(1)
                 }
@@ -670,7 +769,7 @@ struct ShareSheet: View {
 
     private var previewPlaceholder: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .fill(C.controlSurface)
             Image(systemName: previewSymbol)
                 .font(.system(size: 22, weight: .medium))
@@ -692,7 +791,8 @@ struct ShareSheet: View {
         ShareActionRow(
             title: "更多",
             subtitle: "系统分享",
-            symbol: "square.and.arrow.up"
+            symbol: "square.and.arrow.up",
+            showsDivider: false
         ) {
             presentSystemShare()
         }
@@ -704,7 +804,8 @@ struct ShareSheet: View {
             title: favorited ? "已收藏" : "收藏",
             symbol: favorited ? "star.fill" : "star",
             completed: favorited,
-            showsChevron: !favorited
+            showsChevron: !favorited,
+            showsDivider: copyText != nil || image != nil
         ) {
             favoriteContent()
         }
@@ -714,7 +815,8 @@ struct ShareSheet: View {
                 title: copied ? "已复制" : "复制内容",
                 symbol: "doc.on.doc",
                 completed: copied,
-                showsChevron: !copied
+                showsChevron: !copied,
+                showsDivider: image != nil
             ) {
                 UIPasteboard.general.string = copyText
                 withAnimation(.easeOut(duration: 0.16)) { copied = true }
@@ -727,7 +829,8 @@ struct ShareSheet: View {
                 title: saved ? "已保存" : "保存图片",
                 symbol: "arrow.down.to.line.compact",
                 completed: saved,
-                showsChevron: !saved
+                showsChevron: !saved,
+                showsDivider: false
             ) {
                 guard let image else { return }
                 UIImageWriteToSavedPhotosAlbum(image, nil, nil, nil)

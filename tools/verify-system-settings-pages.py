@@ -130,7 +130,7 @@ require(
     and "ShareActionRow(" in SHARE
     and "LazyVGrid(" not in SHARE
     and "ShareSheetTheme" in SHARE
-    and "ShareSheetTheme.chrome" in SHARE
+    and "static func chrome(_ scheme: ColorScheme) -> Color" in SHARE
     and "struct SystemShareSheet" in SHARE
     and "UIActivityViewController(activityItems: items" in SHARE,
     "share must use the quiet create-group row hierarchy with the native "

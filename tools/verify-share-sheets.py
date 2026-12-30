@@ -43,7 +43,7 @@ require(
     and 'ShareTopBar(title: "分享到")' in SHARE
     and 'ShareSectionHeader(title: "分享")' in SHARE
     and 'ShareSectionHeader(title: "其他")' in SHARE
-    and "ShareSheetTheme.chrome" in SHARE
+    and "static func chrome(_ scheme: ColorScheme) -> Color" in SHARE
     and "ShareSheetTheme.rule" in SHARE
     and "LazyVGrid(" not in SHARE
     and 'title: "发送给朋友"' in SHARE
@@ -89,10 +89,12 @@ require(
     and "private var cardSearch" in CARD
     and "private var selectedStrip" in CARD
     and "SelectionCheck(" in CARD
+    and "ShareActionGroup {" in CARD
+    and "NativeMediaGlassSurface(" in CARD
+    and "CheckmarkVisual.blue" in CARD
     and 'Text(Tr("取消"))' in CARD
     and "Text(picked.isEmpty" in CARD
     and '? Tr("发送")' in CARD
-    and "GroupInviteVisual.accent" in CARD
     and "private var pageChrome: Color { C.chrome }" in CARD
     and "private var searchFill: Color { C.fieldBg }" in CARD
     and "private var pageRule: Color { C.hairline }" in CARD
@@ -105,7 +107,10 @@ require(
     and "private var pickerSearch" in ACTIONS
     and "private var selectedChatsStrip" in ACTIONS
     and "SelectionCheck(" in ACTIONS
-    and "private func chatRow(_ chat: Chat)" in ACTIONS
+    and "NativeMediaGlassSurface(" in ACTIONS
+    and "shareGroupedSurface()" in ACTIONS
+    and "CheckmarkVisual.blue" in ACTIONS
+    and "private func chatRow(" in ACTIONS
     and "private func sendSelected()" in ACTIONS
     and "withTaskGroup(of: (Int, Int).self)" in ACTIONS
     and 'Text(Tr("取消"))' in ACTIONS
@@ -114,7 +119,7 @@ require(
     and "private var pageChrome: Color { C.chrome }" in ACTIONS
     and "private var searchFill: Color { C.fieldBg }" in ACTIONS
     and "private var pageRule: Color { C.hairline }" in ACTIONS
-    and ".frame(height: 64)" in ACTIONS
+    and ".frame(height: 62)" in ACTIONS
     and "@State private var picked: Set<String> = []" in ACTIONS,
     "the shared forward picker must use a real multi-select group-invite hierarchy",
 )
@@ -130,7 +135,13 @@ require(
     and "struct ForwardPickerView: View" not in MUSIC_SUPPORT,
     "music sharing must route through the host's real multi-select conversation picker",
 )
-FORWARD = VIDEO.split("public struct VideoForwardPicker: View", 1)[1]
+FORWARD = VIDEO.split(
+    "public struct VideoForwardPicker: View",
+    1,
+)[1].split(
+    "private struct VideoForwardSelectionMark",
+    1,
+)[0]
 require(
     "@State private var picked: Set<String> = []" in FORWARD
     and "private var selectedStrip: some View" in FORWARD
@@ -143,11 +154,27 @@ require(
     and "private var pageChrome: Color { C.chrome }" in FORWARD
     and "private var searchFill: Color { C.fieldBg }" in FORWARD
     and "private var pageRule: Color { C.hairline }" in FORWARD
+    and "videoForwardGroupedSurface()" in VIDEO
+    and "VideoForwardGlassBar()" in FORWARD
+    and "Color(uiColor: .systemBlue)" in FORWARD
     and "VideoShareRecipientRail" not in VIDEO
     and "轻触好友即可发送" not in FORWARD
     and "StarForwardHero(" not in FORWARD
     and "NativeMediaGlassSurface" not in FORWARD,
     "video forwarding must use real multi-select contacts and the group-invite visual language",
+)
+require(
+    "struct ShareActionGroup<Content: View>: View" in SHARE
+    and "func shareGroupedSurface()" in SHARE
+    and "NativeMediaGlassSurface(" in SHARE
+    and "ShareActionGroup {" in SHARE
+    and "ShareActionGroup {" in VIDEO
+    and "ShareActionGroup {" in MALL
+    and "VideoShareActionGroup {" in VIDEO
+    and "showsDivider: Bool = true" in SHARE
+    and "showsDivider" in VIDEO,
+    "every share surface must use the Apple glass top bar, grouped inset "
+    "action cards, clean internal dividers and one shared press language",
 )
 require(
     "return readableShareText(text)" in SHARE

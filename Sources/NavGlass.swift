@@ -906,44 +906,32 @@ struct ScrollActiveGlassMask: View {
                 .opacity(active && !reduceTransparency ? 0 : 1)
 
             if !reduceTransparency {
-                ZStack(alignment: .bottom) {
-                    Group {
-                        if scheme == .dark {
-                            NativeComposerFrostedMaterial()
-                                .opacity(1)
-                        } else {
-                            NativeFrostedHeaderMaterial()
-                                .opacity(0.96)
-                        }
-                    }
+                NativeUltraThinFrostedSurface(
+                    shape: AnyShape(Rectangle()),
+                    showsEdge: false
+                )
+                .overlay {
+                    (
+                        scheme == .dark
+                            ? Color.black.opacity(0.16)
+                            : Color.white.opacity(0.07)
+                    )
+                    .opacity(
+                        activeBaseOpacity
+                            ?? (scheme == .dark ? 0.90 : 0.74)
+                    )
+                }
+                .mask(
                     LinearGradient(
                         stops: [
-                            .init(color: (
-                                scheme == .dark
-                                    ? Color(hex: 0x19191B)
-                                    : Color(hex: 0xFAF9F6)
-                            ).opacity(
-                                activeBaseOpacity
-                                    ?? (scheme == .dark ? 0.90 : 0.92)
-                            ),
-                                  location: 0),
-                            .init(color: (
-                                scheme == .dark
-                                    ? Color(hex: 0x171719)
-                                    : Color(hex: 0xF3F1EC)
-                            ).opacity(scheme == .dark ? 0.70 : 0.76),
-                                  location: 0.56),
-                            .init(color: (
-                                scheme == .dark
-                                    ? Color(hex: 0x151517)
-                                    : Color(hex: 0xF2F2F7)
-                            ).opacity(0),
-                                  location: 1)
+                            .init(color: .black, location: 0),
+                            .init(color: .black.opacity(0.92), location: 0.56),
+                            .init(color: .clear, location: 1)
                         ],
                         startPoint: .top,
-                        endPoint: .bottom)
-
-                }
+                        endPoint: .bottom
+                    )
+                )
                 .opacity(active ? 1 : 0)
             }
         }
