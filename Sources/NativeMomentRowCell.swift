@@ -17,6 +17,7 @@ struct NativeMomentActions {
     var allowsMore = true
     var nearbyLikeEffects = false
     var islandTheme = false
+    var currentCity: () -> String = { "" }
     var openAvatarImage: ((String) -> Void)? = nil
 }
 
@@ -1229,6 +1230,8 @@ final class NativeMomentRowCell: UITableViewCell {
     private let nameLabel = UILabel()
     private let pinnedIcon = UIImageView(image: UIImage(systemName: "pin.fill"))
     private let timeLabel = UILabel()
+    private let sameCityBadge = UIView()
+    private let sameCityLabel = UILabel()
     private let moreButton = UIButton(type: .system)
     private let metaRow = UIStackView()
 
@@ -1375,6 +1378,7 @@ final class NativeMomentRowCell: UITableViewCell {
         mediaControls.forEach { $0.setPlaybackActive(false) }
         mediaControls.removeAll(keepingCapacity: true)
         installedMediaSignature = ""
+        sameCityBadge.isHidden = true
     }
 
     static func prefetch(_ moment: Moment) {
@@ -1769,11 +1773,45 @@ final class NativeMomentRowCell: UITableViewCell {
         timeLabel.setContentCompressionResistancePriority(.defaultLow,
                                                           for: .horizontal)
 
+        sameCityBadge.translatesAutoresizingMaskIntoConstraints = false
+        sameCityBadge.isHidden = true
+        sameCityBadge.isAccessibilityElement = true
+        sameCityBadge.accessibilityLabel = Tr("同城")
+        sameCityBadge.layer.cornerRadius = 9
+        sameCityBadge.layer.cornerCurve = .continuous
+        sameCityBadge.layer.borderWidth = 0.5
+
+        sameCityLabel.translatesAutoresizingMaskIntoConstraints = false
+        sameCityLabel.text = Tr("同城")
+        sameCityLabel.font = UIFontMetrics(forTextStyle: .caption2).scaledFont(
+            for: .systemFont(ofSize: 10.5, weight: .semibold),
+            maximumPointSize: 11.5
+        )
+        sameCityLabel.adjustsFontForContentSizeCategory = true
+        sameCityLabel.setContentCompressionResistancePriority(.required,
+                                                              for: .horizontal)
+        sameCityBadge.addSubview(sameCityLabel)
+        NSLayoutConstraint.activate([
+            sameCityBadge.heightAnchor.constraint(equalToConstant: 18),
+            sameCityLabel.leadingAnchor.constraint(
+                equalTo: sameCityBadge.leadingAnchor,
+                constant: 6
+            ),
+            sameCityLabel.trailingAnchor.constraint(
+                equalTo: sameCityBadge.trailingAnchor,
+                constant: -6
+            ),
+            sameCityLabel.centerYAnchor.constraint(
+                equalTo: sameCityBadge.centerYAnchor
+            )
+        ])
+
         metaRow.axis = .horizontal
         metaRow.alignment = .center
         metaRow.spacing = 8
         metaRow.translatesAutoresizingMaskIntoConstraints = false
         metaRow.addArrangedSubview(timeLabel)
+        metaRow.addArrangedSubview(sameCityBadge)
         metaRow.addArrangedSubview(UIView())
         metaRow.addArrangedSubview(actionHost)
         NSLayoutConstraint.activate([
@@ -2112,6 +2150,21 @@ final class NativeMomentRowCell: UITableViewCell {
             time += "  ·  " + Tr("附近") + " " + distance
         }
         timeLabel.text = time
+        let sameCity = MomentCityIdentity.isSameCity(
+            moment,
+            currentCity: actions.currentCity()
+        )
+        sameCityBadge.isHidden = !sameCity
+        if sameCity {
+            let tint = themedLinkInk
+            sameCityLabel.textColor = tint
+            sameCityBadge.backgroundColor = tint.withAlphaComponent(
+                islandTheme ? 0.18 : (themedDark ? 0.17 : 0.10)
+            )
+            sameCityBadge.layer.borderColor = tint.withAlphaComponent(
+                islandTheme ? 0.34 : (themedDark ? 0.30 : 0.20)
+            ).cgColor
+        }
         nameLabel.textColor = isPromotion
             ? themedPrimaryInk
             : themedAuthorInk

@@ -3983,6 +3983,7 @@ struct MomentsView: View {
     }()
 
     @ObservedObject private var lang = LangStore.shared
+    @ObservedObject private var cityStore = DDCity.shared
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
@@ -4004,8 +4005,17 @@ struct MomentsView: View {
         isPublicMomentFeed && feedScope == .nearby
     }
 
+    private var momentCurrentCity: String {
+        MomentCityIdentity.resolvedCurrentCity(
+            selectedCity: cityStore.name,
+            nearbyCity: isNearbyIslandFeed ? nearbyCurrentCity : "",
+            user: app.me
+        )
+    }
+
     @StateObject private var nearbyLocator = NearbyLocator()
     @State private var feedScope: FeedScope = .friends
+    @State private var nearbyCurrentCity = ""
     @State private var nearbyFeedState: NearbyFeedState = .idle
     @State private var nearbyRadiusKm: Double = 8
     @State private var nearbyFlightActive = false
@@ -4832,7 +4842,7 @@ struct MomentsView: View {
             revision: momentFeedRevision,
             dark: scheme == .dark,
             mineOnly: mineOnly,
-            dayKey: "\(Lang.code)-\(scheme)-\(app.contacts.count)-\(isNearbyIslandFeed ? "island" : "standard")",
+            dayKey: "\(Lang.code)-\(scheme)-\(app.contacts.count)-\(isNearbyIslandFeed ? "island" : "standard")-\(momentCurrentCity)",
             headerHeight: feedHeaderHeight
                 + (landscape ? 0 : (coverLocked ? coverLockPull : 0)),
             collapseOffset: collapseOffset,
@@ -6181,6 +6191,7 @@ struct MomentsView: View {
             allowsMore: !isPublicMomentFeed || feedScope == .nearby,
             nearbyLikeEffects: feedScope == .nearby && isPublicMomentFeed,
             islandTheme: isNearbyIslandFeed,
+            currentCity: { momentCurrentCity },
             openAvatarImage: { path in
                 avatarViewerPath = path
             }
@@ -8191,6 +8202,7 @@ struct MomentsView: View {
         }
 
         nearbyFeedState = .loading
+        resolveNearbyCity(lat: lat, lng: lng)
         do {
             let feed = try await API.shared.momentsFeed(
                 limit: 70,
@@ -8220,6 +8232,17 @@ struct MomentsView: View {
             hasMoreMoments = false
             nearbyFeedState = nearbyLocator.denied ? .denied : .failed
             momentFeedRevision &+= 1
+        }
+    }
+
+    private func resolveNearbyCity(lat: Double, lng: Double) {
+        guard nearbyCurrentCity.isEmpty else { return }
+        Task { @MainActor in
+            guard let item = await API.shared.cityHere(lat: lat, lon: lng),
+                  !Task.isCancelled else { return }
+            if nearbyCurrentCity != item.name {
+                nearbyCurrentCity = item.name
+            }
         }
     }
 
@@ -9524,6 +9547,7 @@ struct MomentGroupPage: View {
     var onLikeChanged: ((String, Bool) -> Void)? = nil
     var readerEnabled = false
     @EnvironmentObject private var app: AppState
+    @ObservedObject private var cityStore = DDCity.shared
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dismiss) private var dismiss
     @State private var viewerPaths: [String] = []
@@ -9537,6 +9561,13 @@ struct MomentGroupPage: View {
     @State private var videoURL: URL?
     @State private var cardUser: User?
     @State private var actionMoment: Moment?
+
+    private var momentCurrentCity: String {
+        MomentCityIdentity.resolvedCurrentCity(
+            selectedCity: cityStore.name,
+            user: app.me
+        )
+    }
 
     init(title: String,
          moments: [Moment],
@@ -9559,7 +9590,7 @@ struct MomentGroupPage: View {
                     revision: moments.count,
                     dark: scheme == .dark,
                     mineOnly: false,
-                    dayKey: "\(Lang.code)-\(scheme)-group-\(title)",
+                    dayKey: "\(Lang.code)-\(scheme)-group-\(title)-\(momentCurrentCity)",
                     headerHeight: 0,
                     collapseOffset: 0,
                     onScrollActive: { _ in },
@@ -9724,6 +9755,7 @@ struct MomentGroupPage: View {
                 }
             },
             more: { actionMoment = $0 },
+            currentCity: { momentCurrentCity },
             openAvatarImage: { path in
                 avatarViewerPath = path
             }

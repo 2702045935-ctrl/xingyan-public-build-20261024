@@ -6,6 +6,9 @@ ROOT = Path(__file__).resolve().parents[1]
 CARD = (ROOT / "Sources" / "NativeMomentRowCell.swift").read_text(encoding="utf-8")
 FEED = (ROOT / "Sources" / "NativeMomentFeed.swift").read_text(encoding="utf-8")
 DISCOVER = (ROOT / "Sources" / "DiscoverView.swift").read_text(encoding="utf-8")
+CITY = (ROOT / "Sources" / "MomentCityIdentity.swift").read_text(encoding="utf-8")
+EN = (ROOT / "Sources" / "L10n.swift").read_text(encoding="utf-8")
+RU = (ROOT / "Sources" / "L10nRussian.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -88,6 +91,25 @@ require(
     and "showsDayHeader" not in FEED
     and "MomentTimeCompass(" in DISCOVER,
     "dated rows must be removed while the shared top Moments time compass remains",
+)
+require(
+    "enum MomentCityIdentity" in CITY
+    and "static func resolvedCurrentCity(" in CITY
+    and 'nearbyCity, selectedCity, user?.region ?? ""' in CITY
+    and "searchText(location).contains(normalizedTarget)" in CITY
+    and "explicitCityName(location)" in CITY
+    and "currentCity: () -> String = { \"\" }" in CARD
+    and "MomentCityIdentity.isSameCity(" in CARD
+    and "metaRow.addArrangedSubview(sameCityBadge)" in CARD
+    and "sameCityBadge.isHidden = !sameCity" in CARD
+    and "sameCityLabel.text = Tr(\"同城\")" in CARD
+    and "currentCity: { momentCurrentCity }" in DISCOVER
+    and "resolveNearbyCity(lat: lat, lng: lng)" in DISCOVER
+    and '"同城": "Local"' in EN
+    and '"同城": "В этом городе"' in RU,
+    "same-city Moments must derive city from real location or profile data, "
+    "fail closed without a trustworthy city, and render one restrained badge "
+    "without changing nearby distance semantics",
 )
 
 print("moment-quiet-layout: passed")

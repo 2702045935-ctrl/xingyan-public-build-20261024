@@ -1792,6 +1792,7 @@ enum L10n {
         "看一看": "Top stories",
         "搜一搜": "Search",
         "附近": "Nearby",
+        "同城": "Local",
         "星联世界": "Xinglian World",
         "休息": "Resting",
         "元气满满": "Energetic",
