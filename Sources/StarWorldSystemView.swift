@@ -565,7 +565,91 @@ struct StarWorldSystemView: View {
 
     private var momentsRow: some View {
         NavigationLink(value: StarWorldRoute.moments) {
-            worldListRow(.moments)
+            HStack(spacing: 12) {
+                StarWorldRouteIcon(
+                    symbol: StarWorldRoute.moments.symbol,
+                    tint: StarWorldRoute.moments.tint,
+                    preview: "",
+                    size: 32,
+                    glyphScale: 0.50
+                )
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(Tr("生活圈"))
+                        .font(systemTextFont(
+                            17,
+                            .semibold,
+                            relativeTo: .headline
+                        ))
+                        .foregroundStyle(C.label)
+                    Text(momentSummary)
+                        .font(systemTextFont(
+                            13,
+                            .regular,
+                            relativeTo: .footnote
+                        ))
+                        .foregroundStyle(C.subLabel)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Spacer(minLength: 8)
+
+                if !latestMomentPreviews.isEmpty {
+                    HStack(spacing: -8) {
+                        ForEach(
+                            Array(latestMomentPreviews.prefix(3).enumerated()),
+                            id: \.offset
+                        ) { _, path in
+                            RemoteImage(
+                                path: path,
+                                mode: .fill,
+                                maxSide: 120
+                            )
+                            .frame(width: 31, height: 40)
+                            .clipShape(
+                                RoundedRectangle(
+                                    cornerRadius: 8,
+                                    style: .continuous
+                                )
+                            )
+                            .overlay {
+                                RoundedRectangle(
+                                    cornerRadius: 8,
+                                    style: .continuous
+                                )
+                                .strokeBorder(
+                                    Color.white.opacity(0.34),
+                                    lineWidth: 0.7
+                                )
+                            }
+                        }
+                    }
+                    .padding(.trailing, 4)
+                }
+
+                if app.moments.count > 0 {
+                    Text(UnreadBadgeText.value(app.moments.count))
+                        .font(systemTextFont(
+                            10,
+                            .bold,
+                            relativeTo: .caption2
+                        ))
+                        .foregroundStyle(.white)
+                        .monospacedDigit()
+                        .padding(
+                            .horizontal,
+                            app.moments.count > 9 ? 5 : 0
+                        )
+                        .frame(minWidth: 20, minHeight: 20)
+                        .background(
+                            Capsule().fill(ChatNotificationVisual.color)
+                        )
+                }
+            }
+            .padding(.vertical, 6)
+            .frame(minHeight: 76)
+            .contentShape(Rectangle())
         }
     }
 
@@ -666,7 +750,9 @@ struct StarWorldSystemView: View {
     private func previewPath(_ item: StarWorldRoute) -> String {
         switch item {
         case .moments:
-            return latestMomentImage
+            return latestMomentImage.isEmpty
+                ? (remotePreview[.moments] ?? "")
+                : latestMomentImage
         case .channels:
             return latestVideoImage.isEmpty
                 ? (remotePreview[.channels] ?? "")
@@ -709,18 +795,24 @@ struct StarWorldSystemView: View {
         var result: [String] = []
         var seen = Set<String>()
         for moment in app.moments {
-            let path: String
-            if let image = moment.images?.first, !image.isEmpty {
-                path = image
-            } else if let cover = moment.videoCover, !cover.isEmpty {
-                path = cover
-            } else {
-                continue
+            for image in moment.images ?? [] where !image.isEmpty {
+                if seen.insert(image).inserted {
+                    result.append(image)
+                }
+                if result.count == 3 { return result }
             }
-            if seen.insert(path).inserted {
-                result.append(path)
+            if let cover = moment.videoCover,
+               !cover.isEmpty,
+               seen.insert(cover).inserted {
+                result.append(cover)
             }
             if result.count == 3 { break }
+        }
+        if result.count < 3,
+           let fallback = remotePreview[.moments],
+           !fallback.isEmpty,
+           seen.insert(fallback).inserted {
+            result.append(fallback)
         }
         return result
     }

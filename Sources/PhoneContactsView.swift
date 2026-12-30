@@ -13,6 +13,8 @@ private struct LocalPhoneContact: Identifiable {
     let name: String
     let phone: String
     let hash: String
+    var displayPhone: String = ""
+    var imageData: Data? = nil
     var matchedUser: User? = nil
     var friend = false
     var invited = false
@@ -286,6 +288,14 @@ struct PhoneContactsView: View {
             bubbleTask?.cancel()
             bubbleTask = nil
         }
+        .onReceive(
+            NotificationCenter.default.publisher(
+                for: .CNContactStoreDidChange
+            )
+        ) { _ in
+            guard state == .ready else { return }
+            Task { await reloadNativeContacts() }
+        }
         .sheet(item: $qrInvite) { invite in
             PhoneInviteSheet(name: invite.name,
                              phone: invite.phone,
@@ -360,8 +370,18 @@ struct PhoneContactsView: View {
     }
 
     private func phoneContactRow(_ contact: LocalPhoneContact) -> some View {
-        HStack(spacing: 12) {
-            if let user = contact.matchedUser {
+        let number = contact.displayPhone.isEmpty
+            ? contact.phone
+            : contact.displayPhone
+        return HStack(spacing: 12) {
+            if let data = contact.imageData,
+               let image = UIImage(data: data) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 44, height: 44)
+                    .clipShape(Circle())
+            } else if let user = contact.matchedUser {
                 Avatar(path: user.avatarPath, size: 44, radius: 22, circle: true)
             } else {
                 Text(String(contact.name.prefix(1)))
@@ -377,7 +397,7 @@ struct PhoneContactsView: View {
                     .foregroundStyle(C.label)
                     .lineLimit(1)
                 Text(contact.matchedUser == nil
-                     ? contact.phone
+                     ? number
                      : (contact.friend ? Tr("已经是好友") : Tr("已注册星言")))
                     .font(pfStyled(size: 13.5, weight: .regular))
                     .foregroundStyle(C.subLabel)
@@ -534,7 +554,8 @@ struct PhoneContactsView: View {
         state = .requesting
         errorText = ""
         let granted = await withCheckedContinuation { continuation in
-            CNContactStore().requestAccess(for: .contacts) { allowed, _ in
+            PhoneContactLoader.store.requestAccess(for: .contacts) {
+                allowed, _ in
                 continuation.resume(returning: allowed)
             }
         }
@@ -545,11 +566,42 @@ struct PhoneContactsView: View {
         }
 
         do {
-            contacts = try PhoneContactLoader.load()
+            contacts = try await Task.detached(
+                priority: .userInitiated
+            ) {
+                try PhoneContactLoader.load()
+            }.value
             state = .ready
             await matchContacts()
         } catch {
             state = .idle
+            errorText = Tr("读取手机联系人失败，请稍后再试")
+        }
+    }
+
+    private func reloadNativeContacts() async {
+        guard state == .ready else { return }
+        let previous = Dictionary(
+            contacts.map { ($0.hash, $0) },
+            uniquingKeysWith: { _, latest in latest }
+        )
+        do {
+            let loaded = try await Task.detached(
+                priority: .userInitiated
+            ) {
+                try PhoneContactLoader.load()
+            }.value
+            contacts = loaded.map { contact in
+                var next = contact
+                if let old = previous[next.hash] {
+                    next.matchedUser = old.matchedUser
+                    next.friend = old.friend
+                    next.invited = old.invited
+                }
+                return next
+            }
+            await matchContacts()
+        } catch {
             errorText = Tr("读取手机联系人失败，请稍后再试")
         }
     }
@@ -908,32 +960,42 @@ private struct SMSInviteComposer: UIViewControllerRepresentable {
 }
 
 private enum PhoneContactLoader {
+    static let store = CNContactStore()
+
     static func load() throws -> [LocalPhoneContact] {
-        let keys = [
-            CNContactGivenNameKey, CNContactFamilyNameKey,
-            CNContactOrganizationNameKey, CNContactPhoneNumbersKey
+        let keys: [CNKeyDescriptor] = [
+            CNContactFormatter.descriptorForRequiredKeys(for: .fullName),
+            CNContactOrganizationNameKey as CNKeyDescriptor,
+            CNContactPhoneNumbersKey as CNKeyDescriptor,
+            CNContactThumbnailImageDataKey as CNKeyDescriptor
         ] as [CNKeyDescriptor]
-        let contacts = try CNContactStore().unifiedContacts(
-            matching: NSPredicate(value: true),
-            keysToFetch: keys
-        )
+        let request = CNContactFetchRequest(keysToFetch: keys)
+        request.sortOrder = .userDefault
+        request.unifyResults = true
 
         var seen = Set<String>()
         var rows: [LocalPhoneContact] = []
-        for contact in contacts {
-            let baseName = [contact.familyName, contact.givenName]
-                .filter { !$0.isEmpty }
-                .joined()
-            let name = baseName.isEmpty ? contact.organizationName : baseName
+        try store.enumerateContacts(with: request) { contact, _ in
+            let formatted = CNContactFormatter.string(
+                from: contact,
+                style: .fullName
+            )?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let name = formatted.isEmpty
+                ? contact.organizationName
+                : formatted
+            let imageData = contact.thumbnailImageData
             for phone in contact.phoneNumbers {
-                let normalized = normalize(phone.value.stringValue)
+                let displayPhone = phone.value.stringValue
+                let normalized = normalize(displayPhone)
                 guard normalized.count >= 7, normalized.count <= 15,
                       seen.insert(normalized).inserted else { continue }
                 rows.append(LocalPhoneContact(
                     id: normalized,
                     name: name.isEmpty ? normalized : name,
                     phone: normalized,
-                    hash: phoneHash(normalized)
+                    hash: phoneHash(normalized),
+                    displayPhone: displayPhone,
+                    imageData: imageData
                 ))
             }
         }

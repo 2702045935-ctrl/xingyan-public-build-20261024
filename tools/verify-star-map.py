@@ -84,6 +84,16 @@ require(
     "the world tab must mount the new system page with visible system status bars",
 )
 require(
+    "private var latestMomentPreviews: [String]" in WORLD
+    and "Array(latestMomentPreviews.prefix(3).enumerated())" in WORLD
+    and "RemoteImage(" in WORLD
+    and ".frame(width: 31, height: 40)" in WORLD
+    and "for image in moment.images ?? [] where !image.isEmpty" in WORLD
+    and "remotePreview[.moments]" in WORLD,
+    "the world page Life Circle row must restore three real photo previews "
+    "from recent moments with a remote preview fallback",
+)
+require(
     "UIBackgroundModes" in INFO,
     "the app must retain the navigation-capable background contract",
 )

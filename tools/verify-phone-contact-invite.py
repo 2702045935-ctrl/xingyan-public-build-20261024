@@ -26,6 +26,19 @@ require(
     "hashes in bounded chunks",
 )
 require(
+    "CNContactFetchRequest(keysToFetch: keys)" in VIEW
+    and "request.sortOrder = .userDefault" in VIEW
+    and "CNContactFormatter.descriptorForRequiredKeys(for: .fullName)"
+    in VIEW
+    and "CNContactThumbnailImageDataKey" in VIEW
+    and "contact.thumbnailImageData" in VIEW
+    and "for: .CNContactStoreDidChange" in VIEW
+    and "PhoneContactLoader.store.requestAccess(for: .contacts)" in VIEW
+    and "private func reloadNativeContacts() async" in VIEW,
+    "the phone contacts page must read the native Contacts store directly, "
+    "including system sorting, thumbnails and insert/update notifications",
+)
+require(
     'parts[0] === \'contacts\' && parts[1] === \'match\'' in SERVER
     and "contactPhoneHash(openPii(user.phone))" in SERVER
     and "body.hashes.length > 10_000" in SERVER
