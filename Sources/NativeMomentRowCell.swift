@@ -1213,6 +1213,7 @@ final class NativeMomentRowCell: UITableViewCell {
     private let rowDivider = UIView()
 
     private let promotionView = UIView()
+    private let promotionIcon = UIImageView()
     private let promotionLabel = UILabel()
     private let sponsorLabel = UILabel()
     private let adLabel = UILabel()
@@ -1619,7 +1620,7 @@ final class NativeMomentRowCell: UITableViewCell {
         configureSocialView()
         cardStack.addArrangedSubview(promotionView)
         cardStack.addArrangedSubview(headerView)
-        cardStack.setCustomSpacing(12, after: promotionView)
+        cardStack.setCustomSpacing(10, after: promotionView)
     }
 
     private func configureDivider() {
@@ -1647,28 +1648,49 @@ final class NativeMomentRowCell: UITableViewCell {
     }
 
     private func configurePromotionView() {
-        promotionView.backgroundColor = UIColor(Color.dyn(0xF8F6F1, 0x1B1916))
-        promotionView.layer.cornerRadius = 11
+        promotionView.backgroundColor = UIColor(Color.dyn(0xF5F4F7, 0x1F1F21))
+        promotionView.layer.cornerRadius = 10
         promotionView.layer.cornerCurve = .continuous
         promotionView.layer.borderWidth = 0
-        promotionView.layer.borderColor = UIColor(hex: 0xA66B28).withAlphaComponent(0.12).cgColor
+        promotionView.layer.borderColor = UIColor(hex: 0xA66B28)
+            .withAlphaComponent(0.18).cgColor
+        promotionView.clipsToBounds = true
         let stack = UIStackView()
         stack.axis = .horizontal
         stack.alignment = .center
-        stack.spacing = 7
+        stack.spacing = 6
         stack.translatesAutoresizingMaskIntoConstraints = false
-        promotionLabel.font = pfUIFont(9.5, .bold)
+        promotionIcon.image = UIImage(
+            systemName: "megaphone.fill",
+            withConfiguration: UIImage.SymbolConfiguration(
+                pointSize: 11,
+                weight: .semibold
+            )
+        )
+        promotionIcon.contentMode = .scaleAspectFit
+        promotionIcon.setContentHuggingPriority(.required, for: .horizontal)
+        promotionLabel.font = pfUIFont(10.5, .semibold)
         promotionLabel.textColor = UIColor(hex: 0xA66B28)
-        promotionLabel.backgroundColor = UIColor(hex: 0xF4E7D5)
-        promotionLabel.textAlignment = .center
-        promotionLabel.layer.cornerRadius = 10
-        promotionLabel.clipsToBounds = true
-        sponsorLabel.font = pfUIFont(11.5, .medium)
-        sponsorLabel.textColor = UIColor(C.subLabel)
+        promotionLabel.backgroundColor = .clear
+        promotionLabel.textAlignment = .left
+        promotionLabel.setContentHuggingPriority(.required, for: .horizontal)
+        sponsorLabel.font = pfUIFont(12.5, .medium)
+        sponsorLabel.textColor = themedPrimaryInk.withAlphaComponent(0.92)
         sponsorLabel.lineBreakMode = .byTruncatingTail
-        adLabel.font = pfUIFont(9.5, .medium)
-        adLabel.textColor = UIColor(C.subLabel).withAlphaComponent(0.7)
+        sponsorLabel.setContentCompressionResistancePriority(
+            .defaultLow,
+            for: .horizontal
+        )
+        adLabel.font = pfUIFont(9.5, .semibold)
+        adLabel.textColor = themedSecondaryInk
+        adLabel.backgroundColor = UIColor(
+            Color.dyn(0xE8E8ED, 0x303034)
+        )
+        adLabel.textAlignment = .center
+        adLabel.layer.cornerRadius = 8
+        adLabel.clipsToBounds = true
         adLabel.text = Tr("广告")
+        stack.addArrangedSubview(promotionIcon)
         stack.addArrangedSubview(promotionLabel)
         stack.addArrangedSubview(sponsorLabel)
         stack.addArrangedSubview(UIView())
@@ -1679,10 +1701,13 @@ final class NativeMomentRowCell: UITableViewCell {
         )
         NSLayoutConstraint.activate([
             promotionHeightConstraint,
-            promotionLabel.widthAnchor.constraint(greaterThanOrEqualToConstant: 46),
-            promotionLabel.heightAnchor.constraint(equalToConstant: 22),
-            stack.leadingAnchor.constraint(equalTo: promotionView.leadingAnchor, constant: 10),
-            stack.trailingAnchor.constraint(equalTo: promotionView.trailingAnchor, constant: -10),
+            promotionIcon.widthAnchor.constraint(equalToConstant: 12),
+            promotionIcon.heightAnchor.constraint(equalToConstant: 12),
+            promotionLabel.heightAnchor.constraint(equalToConstant: 18),
+            adLabel.widthAnchor.constraint(greaterThanOrEqualToConstant: 36),
+            adLabel.heightAnchor.constraint(equalToConstant: 20),
+            stack.leadingAnchor.constraint(equalTo: promotionView.leadingAnchor, constant: 11),
+            stack.trailingAnchor.constraint(equalTo: promotionView.trailingAnchor, constant: -9),
             stack.centerYAnchor.constraint(equalTo: promotionView.centerYAnchor)
         ])
     }
@@ -2009,27 +2034,46 @@ final class NativeMomentRowCell: UITableViewCell {
 
     private func configurePromotion(_ promotion: MomentPromotion?) {
         let dark = themedDark
+        let gold = islandTheme
+            ? UIColor(NearbyIslandPalette.gold(dark))
+            : UIColor(hex: dark ? 0xD8A95F : 0xA66B28)
         promotionView.backgroundColor = islandTheme
-            ? UIColor(Color(hex: dark ? 0x0B3440 : 0xF7EDD7))
-            : UIColor(Color.dyn(0xF8F6F1, 0x1B1916))
+            ? UIColor(NearbyIslandPalette.socialSurface(dark))
+            : UIColor(Color.dyn(0xF5F4F7, 0x1F1F21))
+        promotionView.layer.borderWidth = promotion == nil ? 0 : 0.55
         promotionView.layer.borderColor = (
             islandTheme
-                ? UIColor(NearbyIslandPalette.gold(dark))
+                ? gold
                 : UIColor(hex: 0xA66B28)
-        ).withAlphaComponent(0.18).cgColor
-        promotionLabel.backgroundColor = islandTheme
-            ? UIColor(Color(hex: dark ? 0x134653 : 0xF1DDB5))
-            : UIColor(hex: 0xF4E7D5)
-        promotionLabel.textColor = islandTheme
-            ? UIColor(NearbyIslandPalette.gold(dark))
-            : UIColor(hex: 0xA66B28)
-        sponsorLabel.textColor = themedSecondaryInk
-        adLabel.textColor = themedSecondaryInk.withAlphaComponent(0.7)
-        promotionHeightConstraint.constant = promotion == nil ? 0 : 34
+        ).withAlphaComponent(islandTheme ? 0.24 : 0.18).cgColor
+        promotionIcon.tintColor = gold
+        promotionLabel.backgroundColor = .clear
+        promotionLabel.textColor = gold
+        sponsorLabel.textColor = themedPrimaryInk.withAlphaComponent(0.92)
+        adLabel.backgroundColor = islandTheme
+            ? UIColor.white.withAlphaComponent(0.12)
+            : UIColor(Color.dyn(0xE8E8ED, 0x303034))
+        adLabel.textColor = themedSecondaryInk
+        promotionHeightConstraint.constant = promotion == nil ? 0 : 32
         promotionView.isHidden = promotion == nil
         guard let promotion else { return }
-        promotionLabel.text = "  " + (promotion.label ?? Tr("推广")).uppercased() + "  "
-        sponsorLabel.text = promotion.sponsor ?? promotion.disclosure ?? Tr("品牌内容")
+        let label = (promotion.label ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let promotionText = (label.isEmpty ? Tr("推广") : label).uppercased()
+        promotionLabel.attributedText = NSAttributedString(
+            string: promotionText,
+            attributes: [
+                .font: pfUIFont(10.5, .semibold),
+                .foregroundColor: gold,
+                .kern: 0.55
+            ]
+        )
+        let disclosure = (promotion.disclosure ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        sponsorLabel.text = disclosure.isEmpty
+            ? Tr("品牌内容")
+            : disclosure
+        adLabel.text = Tr("广告")
     }
 
     private func configureHeader(_ moment: Moment, actions: NativeMomentActions) {
@@ -2042,7 +2086,12 @@ final class NativeMomentRowCell: UITableViewCell {
         } else {
             avatar.set(path: avatarPath, size: NativeMomentTimelineMetrics.avatar)
         }
-        nameLabel.text = moment.author?.name ?? ""
+        let isPromotion = moment.promotion != nil
+        let sponsor = (moment.promotion?.sponsor ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        nameLabel.text = sponsor.isEmpty
+            ? (moment.author?.name ?? "")
+            : sponsor
         let pinned = moment.pinned == true
         pinnedIcon.isHidden = !pinned
         pinnedWidthConstraint.constant = pinned ? 10 : 0
@@ -2062,7 +2111,9 @@ final class NativeMomentRowCell: UITableViewCell {
             time += "  ·  " + Tr("附近") + " " + distance
         }
         timeLabel.text = time
-        nameLabel.textColor = themedAuthorInk
+        nameLabel.textColor = isPromotion
+            ? themedPrimaryInk
+            : themedAuthorInk
         timeLabel.textColor = themedSecondaryInk.withAlphaComponent(0.90)
         pinnedIcon.tintColor = themedSecondaryInk
         if var more = moreButton.configuration {

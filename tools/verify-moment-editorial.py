@@ -28,6 +28,29 @@ require(
     "ads must share the native card skeleton instead of creating a second feed layout",
 )
 require(
+    "private let promotionIcon = UIImageView()" in CARD
+    and 'systemName: "megaphone.fill"' in CARD
+    and "promotionLabel.attributedText = NSAttributedString(" in CARD
+    and ".kern: 0.55" in CARD
+    and "sponsorLabel.font = pfUIFont(12.5, .medium)" in CARD
+    and "adLabel.widthAnchor.constraint(greaterThanOrEqualToConstant: 36)"
+    in CARD
+    and "adLabel.heightAnchor.constraint(equalToConstant: 20)" in CARD
+    and "promotionHeightConstraint.constant = promotion == nil ? 0 : 32"
+    in CARD
+    and "let isPromotion = moment.promotion != nil" in CARD
+    and "let sponsor = (moment.promotion?.sponsor ?? \"\")" in CARD
+    and "nameLabel.text = sponsor.isEmpty" in CARD
+    and "nameLabel.textColor = isPromotion\n"
+        "            ? themedPrimaryInk\n"
+        "            : themedAuthorInk" in CARD
+    and "UIColor(NearbyIslandPalette.socialSurface(dark))" in CARD
+    and "cardStack.setCustomSpacing(10, after: promotionView)" in CARD,
+    "sponsored rows need one clean brand typography hierarchy: compact "
+    "megaphone disclosure line, primary brand name, secondary ad capsule and "
+    "theme-matched surface without changing media size",
+)
+require(
     "card.layer.cornerRadius = 0" in CARD
     and "card.backgroundColor = UIColor(C.momentsBg)" in CARD
     and "static let horizontalInset: CGFloat = 16" in CARD
