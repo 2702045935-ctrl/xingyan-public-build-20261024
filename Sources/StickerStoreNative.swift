@@ -99,6 +99,7 @@ struct StickerStore: View {
     @State private var keyword = ""
     @State private var preview: StickerStorePack?
     @State private var addingPhoto = false
+    @State private var importingMemoji = false
     @State private var loading = true
     @State private var busyPackIds: Set<String> = []
     @State private var storeMode = 0
@@ -483,6 +484,53 @@ struct StickerStore: View {
                     )
             }
             .buttonStyle(.plain)
+
+            VStack(spacing: 7) {
+                Button {
+                    importSystemMemoji()
+                } label: {
+                    HStack(spacing: 7) {
+                        if importingMemoji {
+                            ProgressView()
+                                .controlSize(.small)
+                        } else {
+                            Image(systemName: "face.smiling.inverse")
+                        }
+                        Text(importingMemoji
+                             ? Tr("正在导入拟我表情…")
+                             : Tr("导入系统拟我表情"))
+                    }
+                    .font(systemTextFont(
+                        14.5,
+                        .medium,
+                        relativeTo: .body
+                    ))
+                    .foregroundStyle(C.green)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .frame(height: 42)
+                    .background(
+                        C.green.opacity(0.08),
+                        in: RoundedRectangle(
+                            cornerRadius: 12,
+                            style: .continuous
+                        )
+                    )
+                }
+                .buttonStyle(.plain)
+                .disabled(importingMemoji)
+                .accessibilityLabel(Tr("导入系统拟我表情"))
+
+                Text(Tr("在系统“信息”里长按拟我表情 → 复制，再回到这里点一次。"))
+                    .font(systemTextFont(
+                        11.5,
+                        .regular,
+                        relativeTo: .footnote
+                    ))
+                    .foregroundStyle(C.subLabel)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.vertical, 2)
         } header: {
             Text(Tr("单个表情"))
         }
@@ -895,13 +943,112 @@ struct StickerStore: View {
 
     private func addSingle(_ image: UIImage) {
         Task {
-            guard let url = try? await API.shared.upload(image: image) else {
-                app.show(Tr("上传失败，再试一次"))
-                return
-            }
-            _ = await API.shared.addSingleSticker(url)
-            await load()
+            _ = await saveSingleImage(image, preserveAlpha: false)
         }
+    }
+
+    private func importSystemMemoji() {
+        guard !importingMemoji else { return }
+        guard let image = UIPasteboard.general.image else {
+            app.show(Tr("请先在系统“信息”里复制拟我表情"))
+            return
+        }
+        importingMemoji = true
+        Task {
+            let ok = await saveSingleImage(image, preserveAlpha: true)
+            importingMemoji = false
+            if ok {
+                app.show(Tr("已导入系统拟我表情"))
+            }
+        }
+    }
+
+    private func saveSingleImage(
+        _ image: UIImage,
+        preserveAlpha: Bool
+    ) async -> Bool {
+        let url: String?
+        if preserveAlpha {
+            url = try? await uploadTransparentStickerPNG(image)
+        } else {
+            url = try? await API.shared.upload(image: image)
+        }
+        guard let url, !url.isEmpty else {
+            app.show(Tr("上传失败，再试一次"))
+            return false
+        }
+        _ = await API.shared.addSingleSticker(url)
+        await load()
+        return true
+    }
+
+    private func uploadTransparentStickerPNG(
+        _ image: UIImage
+    ) async throws -> String {
+        guard let data = stickerPNGData(image) else {
+            throw APIError.message(Tr("图片处理失败"))
+        }
+        let bases = [API.mediaUploadBase, API.publicIngressBase]
+        var lastError: Error = APIError.message(
+            Tr("上传失败，再试一次")
+        )
+        for base in bases {
+            guard let url = URL(string: base + "/api/upload/raw") else {
+                continue
+            }
+            var req = URLRequest(url: url)
+            req.httpMethod = "POST"
+            req.timeoutInterval = 60
+            req.setValue(
+                "Bearer \(API.shared.token)",
+                forHTTPHeaderField: "Authorization"
+            )
+            req.setValue("image/png", forHTTPHeaderField: "Content-Type")
+            req.setValue("1", forHTTPHeaderField: "x-chris-compressed")
+            do {
+                let (responseData, response) = try await API.shared.session.upload(
+                    for: req,
+                    from: data
+                )
+                guard let http = response as? HTTPURLResponse,
+                      (200...299).contains(http.statusCode) else {
+                    throw APIError.message(Tr("上传失败，再试一次"))
+                }
+                guard let root = try JSONSerialization.jsonObject(
+                    with: responseData
+                ) as? [String: Any] else {
+                    throw APIError.message(Tr("上传返回异常"))
+                }
+                let payload = (root["data"] as? [String: Any]) ?? root
+                guard let path = payload["url"] as? String,
+                      !path.isEmpty else {
+                    throw APIError.message(Tr("上传返回异常"))
+                }
+                return path
+            } catch {
+                lastError = error
+            }
+        }
+        throw lastError
+    }
+
+    private func stickerPNGData(_ image: UIImage) -> Data? {
+        let maximum = max(image.size.width, image.size.height)
+        guard maximum > 1024 else { return image.pngData() }
+        let scale = 1024 / maximum
+        let target = CGSize(
+            width: max(1, floor(image.size.width * scale)),
+            height: max(1, floor(image.size.height * scale))
+        )
+        let format = UIGraphicsImageRendererFormat.default()
+        format.opaque = false
+        format.scale = 1
+        return UIGraphicsImageRenderer(
+            size: target,
+            format: format
+        ).image { _ in
+            image.draw(in: CGRect(origin: .zero, size: target))
+        }.pngData()
     }
 
     private func removeSingle(_ sticker: String) {

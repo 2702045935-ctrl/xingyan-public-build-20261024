@@ -94,6 +94,25 @@ require(
     "store discovery must render the versioned catalog as its only source",
 )
 require(
+    "@State private var importingMemoji = false" in STORE
+    and 'Tr("导入系统拟我表情")' in STORE
+    and 'Tr("在系统“信息”里长按拟我表情 → 复制，再回到这里点一次。")'
+    in STORE
+    and "UIPasteboard.general.image" in STORE
+    and "private func importSystemMemoji()" in STORE
+    and "private func uploadTransparentStickerPNG(" in STORE
+    and 'req.setValue("image/png", forHTTPHeaderField: "Content-Type")'
+    in STORE
+    and 'req.setValue("1", forHTTPHeaderField: "x-chris-compressed")'
+    in STORE
+    and "private func stickerPNGData(_ image: UIImage) -> Data?" in STORE
+    and "format.opaque = false" in STORE
+    and "API.shared.addSingleSticker(url)" in STORE,
+    "system Memoji access must stay inside Apple's public clipboard boundary: "
+    "import the user's copied transparent sticker through the native PNG "
+    "upload path instead of reading private system Memoji assets",
+)
+require(
     ".navigationTitle(headerState.title)" in STORE
     and "case collecting" in STORE
     and "case connecting" in STORE
