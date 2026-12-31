@@ -50,9 +50,10 @@ require(
     and "CGAffineTransform(scaleX: 0.96, y: 0.96)" in NAV_PLUS
     and "var pressHighlight: UIColor? = nil" in NAV_PLUS
     and "private let pressHighlightView = UIView()" in NAV_PLUS
+    and "private let pressHighlightGradient = CAGradientLayer()" in NAV_PLUS
     and "func setPressHighlight(_ color: UIColor?)" in NAV_PLUS
     and "private func pulsePressHighlight()" in NAV_PLUS
-    and "CGAffineTransform(scaleX: 0.93, y: 0.93)" in NAV_PLUS
+    and "CGAffineTransform(scaleX: 0.90, y: 0.90)" in NAV_PLUS
     and "addSubview(iconView)" in NAV_PLUS
     and "addSubview(titleTextLabel)" in NAV_PLUS,
     "the conversation and contacts actions must use a compact vertical card "

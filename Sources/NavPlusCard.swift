@@ -194,6 +194,7 @@ private enum NativeNavMenuGlyph {
 final class NativeNavMenuControl: UIButton {
     private let glassView = UIVisualEffectView(effect: nil)
     private let pressHighlightView = UIView()
+    private let pressHighlightGradient = CAGradientLayer()
     private var wantsGlass = false
     private var pressHighlightColor: UIColor?
     var normalTint: UIColor = .label
@@ -217,12 +218,12 @@ final class NativeNavMenuControl: UIButton {
                         .beginFromCurrentState
                     ]
                 ) {
-                    self.alpha = 1
-                    self.transform = highlighted
-                        ? CGAffineTransform(scaleX: 0.93, y: 0.93)
+                self.alpha = 1
+                self.transform = highlighted
+                        ? CGAffineTransform(scaleX: 0.90, y: 0.90)
                         : .identity
-                    self.pressHighlightView.alpha = highlighted ? 1 : 0
-                    self.layer.shadowOpacity = highlighted ? 0.38 : 0
+                self.pressHighlightView.alpha = highlighted ? 1 : 0
+                    self.layer.shadowOpacity = highlighted ? 0.46 : 0
                 }
                 return
             }
@@ -250,7 +251,11 @@ final class NativeNavMenuControl: UIButton {
         pressHighlightView.isUserInteractionEnabled = false
         pressHighlightView.isHidden = true
         pressHighlightView.alpha = 0
+        pressHighlightView.backgroundColor = .clear
         pressHighlightView.layer.cornerCurve = .continuous
+        pressHighlightGradient.startPoint = CGPoint(x: 0.16, y: 0.08)
+        pressHighlightGradient.endPoint = CGPoint(x: 0.84, y: 0.94)
+        pressHighlightView.layer.addSublayer(pressHighlightGradient)
         addSubview(pressHighlightView)
         layer.shadowRadius = 8
         layer.shadowOffset = .zero
@@ -283,7 +288,16 @@ final class NativeNavMenuControl: UIButton {
     func setPressHighlight(_ color: UIColor?) {
         pressHighlightColor = color
         pressHighlightView.isHidden = color == nil
-        pressHighlightView.backgroundColor = color?.withAlphaComponent(0.20)
+        if let color {
+            pressHighlightGradient.colors = [
+                UIColor.white.withAlphaComponent(0.34).cgColor,
+                color.withAlphaComponent(0.26).cgColor,
+                color.withAlphaComponent(0.08).cgColor
+            ]
+            pressHighlightGradient.locations = [0, 0.46, 1]
+        } else {
+            pressHighlightGradient.colors = []
+        }
         layer.shadowColor = color?.cgColor
         if color == nil {
             pressHighlightView.alpha = 0
@@ -302,6 +316,14 @@ final class NativeNavMenuControl: UIButton {
             pressHighlightView.bounds.width,
             pressHighlightView.bounds.height
         ) / 2
+        pressHighlightGradient.frame = pressHighlightView.bounds
+        pressHighlightGradient.cornerRadius =
+            pressHighlightView.layer.cornerRadius
+        pressHighlightGradient.cornerCurve = .continuous
+        let shadowPath = UIBezierPath(
+            ovalIn: bounds.insetBy(dx: 5, dy: 5)
+        ).cgPath
+        layer.shadowPath = shadowPath
         sendSubviewToBack(glassView)
     }
 

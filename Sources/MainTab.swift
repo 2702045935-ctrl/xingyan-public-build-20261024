@@ -8,6 +8,7 @@ struct MainTabView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var tab = 0
     @State private var lastNonVideoTab = 0
@@ -62,7 +63,7 @@ struct MainTabView: View {
     }
 
     private var rootTabBarHeight: CGFloat {
-        return SolidNativeTabBar.standardHeight
+        return usesPadNavigation ? 0 : SolidNativeTabBar.standardHeight
     }
 
     private var rootTabBackdrop: Color {
@@ -90,22 +91,39 @@ struct MainTabView: View {
     }
 
     private var rootTabBarVisible: Bool {
-        !app.tabBarHidden
+        !usesPadNavigation
+            && !app.tabBarHidden
             && app.openChat == nil
             && app.openMiniApp == nil
             && !musicSheet.open
             && tab != 2
     }
 
-    private var rootLandscapeActive: Bool {
-        (tab == 0 || tab == 1 || tab == 3 || tab == 4)
+    private var usesPadNavigation: Bool {
+        (DeviceAdaptiveCapabilities.isPad
+            && horizontalSizeClass == .regular)
+            || (L.width > L.height && L.width >= 600)
+    }
+
+    private var rootPadNavigationVisible: Bool {
+        usesPadNavigation
             && app.openMiniApp == nil
             && app.scanWebURL == nil
             && app.nearbyDropInvite == nil
             && !musicSheet.open
             && !mallSheet.open
             && !shortcutScannerPresented
-            && !showAccountSidebar
+            && tab != 2
+    }
+
+    private var padNavigationContentInset: CGFloat {
+        rootPadNavigationVisible
+            ? DeviceAdaptiveMetrics.padRailWidth + max(0, L.safeLeft)
+            : 0
+    }
+
+    private var rootLandscapeActive: Bool {
+        true
     }
 
     private var rootLandscapeSignature: String {
@@ -168,6 +186,31 @@ struct MainTabView: View {
                 mountedTab(4) { MeView() }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(.leading, padNavigationContentInset)
+
+            if rootPadNavigationVisible {
+                DeviceNavigationRail(
+                    selection: tab,
+                    unreadChats: unreadTotal,
+                    contactsDot: app.showDot(
+                        "contacts",
+                        auto: app.friendRequests > 0
+                    ),
+                    worldDot: app.showDot(
+                        "discover",
+                        auto: app.momentsUnread > 0
+                    ),
+                    avatarPath: tabAvatarPath,
+                    onSelect: { selectTab($0) }
+                )
+                .padding(.leading, max(0, L.safeLeft))
+                .frame(
+                    maxWidth: .infinity,
+                    maxHeight: .infinity,
+                    alignment: .leading
+                )
+                .zIndex(25)
+            }
 
             // The native dock sits on top of full-height content so system
             // Liquid Glass samples rows scrolling underneath it, like App Store.

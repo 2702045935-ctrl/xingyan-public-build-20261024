@@ -587,24 +587,21 @@ enum FestivalCalendar {
         guard let year = parts.year,
               let month = parts.month,
               let day = parts.day else { return nil }
-        let lunarParts = chinese.dateComponents(
-            [.month, .day, .isLeapMonth],
-            from: raw
+        let lunarParts = lunarDate(
+            from: raw,
+            calendar: chinese
         )
-        let lunarMonth = lunarParts.month ?? 0
-        let lunarDay = lunarParts.day ?? 0
-        let leap = lunarParts.isLeapMonth == true
+        let lunarMonth = lunarParts.month
+        let lunarDay = lunarParts.day
+        let leap = lunarParts.isLeap
         let tomorrow = gregorian.date(
             byAdding: .day,
             value: 1,
             to: raw
         )
-        let nextLunar: DateComponents = tomorrow.map {
-            chinese.dateComponents(
-                [.month, .day, .isLeapMonth],
-                from: $0
-            )
-        } ?? DateComponents()
+        let nextLunar = tomorrow.map {
+            lunarDate(from: $0, calendar: chinese)
+        } ?? (month: 0, day: 0, isLeap: false)
         let dateText = String(
             format: "%04d.%02d.%02d",
             year,
@@ -640,7 +637,7 @@ enum FestivalCalendar {
         if !leap,
            nextLunar.month == 1,
            nextLunar.day == 1,
-           nextLunar.isLeapMonth != true {
+           !nextLunar.isLeap {
             return moment(.springFestival, isEve: true)
         }
         if !leap, lunarMonth == 1, (1...7).contains(lunarDay) {
@@ -690,6 +687,29 @@ enum FestivalCalendar {
             )
         }
         return nil
+    }
+
+    private static func lunarDate(
+        from date: Date,
+        calendar: Calendar
+    ) -> (month: Int, day: Int, isLeap: Bool) {
+        if #available(iOS 17.0, *) {
+            let parts = calendar.dateComponents(
+                [.month, .day, .isLeapMonth],
+                from: date
+            )
+            return (
+                month: parts.month ?? 0,
+                day: parts.day ?? 0,
+                isLeap: parts.isLeapMonth == true
+            )
+        }
+        let parts = calendar.dateComponents([.month, .day], from: date)
+        return (
+            month: parts.month ?? 0,
+            day: parts.day ?? 0,
+            isLeap: false
+        )
     }
 }
 
@@ -751,7 +771,9 @@ final class FestivalCenter: ObservableObject {
             forKey: previewKey(accountID: accountID)
         )
         let next = raw.flatMap(FestivalKind.init(rawValue:))
-            .flatMap { $0.theme.isSignatureHoliday ? $0 : nil }
+            .flatMap {
+                FestivalTheme.theme(for: $0).isSignatureHoliday ? $0 : nil
+            }
         guard next != previewKind else { return }
         previewKind = next
         current = next.map {
@@ -766,7 +788,8 @@ final class FestivalCenter: ObservableObject {
     ) {
         guard !accountID.isEmpty else { return }
         let key = previewKey(accountID: accountID)
-        if let kind, kind.theme.isSignatureHoliday {
+        if let kind,
+           FestivalTheme.theme(for: kind).isSignatureHoliday {
             UserDefaults.standard.set(kind.rawValue, forKey: key)
             previewKind = kind
             current = FestivalOccasion.managementPreview(for: kind)
@@ -1128,8 +1151,10 @@ struct FestivalAtmosphereBackdrop: View {
             let y = size.height * (-0.08 + fall * 1.16)
             let angle = fall * .pi * 2.4 + seed * 0.7
             let depth = 0.54 + CGFloat((index * 19) % 5) / 10
-            let width = (4.8 + (index % 4) * 1.35) * depth
-            let height = width * 0.68
+            let width: CGFloat = (
+                4.8 + CGFloat(index % 4) * 1.35
+            ) * depth
+            let height: CGFloat = width * 0.68
             let tone = colors[index % colors.count]
             let alpha = 0.34 + depth * 0.34
             var petal = Path()
@@ -1423,8 +1448,8 @@ struct FestivalAtmosphereBackdrop: View {
                 Path(ellipseIn: CGRect(
                     x: x,
                     y: y,
-                    width: 1.5 + (index % 3) * 0.7,
-                    height: 1.5 + (index % 3) * 0.7
+                    width: 1.5 + CGFloat(index % 3) * 0.7,
+                    height: 1.5 + CGFloat(index % 3) * 0.7
                 )),
                 with: .color(Color.white.opacity(Double(twinkle)))
             )
@@ -1714,7 +1739,7 @@ struct FestivalGreetingOverlay: View {
                         .font(systemTextFont(
                             27,
                             .bold,
-                            relativeTo: .title
+                            relativeTo: .title2
                         ))
                         .tracking(-0.4)
                         .foregroundStyle(C.label)
@@ -1927,52 +1952,8 @@ struct FestivalBlessingCard: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            FestivalAtmosphereBackdrop(
-                theme: occasion.theme,
-                mode: .card,
-                dark: dark
-            )
-            .frame(width: 78, height: 66)
-            .clipShape(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-            )
-            .overlay {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .stroke(
-                        occasion.theme.accent(dark: dark).opacity(0.20),
-                        lineWidth: 0.6
-                    )
-            }
-
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 5) {
-                    Text(occasion.badge)
-                        .font(.system(size: 10.5, weight: .semibold))
-                        .foregroundStyle(
-                            occasion.theme.accent(dark: dark)
-                        )
-                    Text(occasion.dateText)
-                        .font(.system(size: 10.5, weight: .medium))
-                        .foregroundStyle(C.time)
-                        .monospacedDigit()
-                }
-                Text(occasion.title)
-                    .font(systemTextFont(
-                        16,
-                        .semibold,
-                        relativeTo: .headline
-                    ))
-                    .foregroundStyle(C.label)
-                    .lineLimit(1)
-                Text(occasion.message)
-                    .font(systemTextFont(
-                        11.5,
-                        .regular,
-                        relativeTo: .caption
-                    ))
-                    .foregroundStyle(C.subLabel)
-                    .lineLimit(2)
-            }
+            artwork
+            details
             Spacer(minLength: 0)
         }
         .padding(10)
@@ -1992,5 +1973,56 @@ struct FestivalBlessingCard: View {
             radius: 10,
             y: 4
         )
+    }
+
+    private var artwork: some View {
+        FestivalAtmosphereBackdrop(
+            theme: occasion.theme,
+            mode: .card,
+            dark: dark
+        )
+        .frame(width: 78, height: 66)
+        .clipShape(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(
+                    occasion.theme.accent(dark: dark).opacity(0.20),
+                    lineWidth: 0.6
+                )
+        }
+    }
+
+    private var details: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 5) {
+                Text(occasion.badge)
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .foregroundStyle(
+                        occasion.theme.accent(dark: dark)
+                    )
+                Text(occasion.dateText)
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundStyle(C.time)
+                    .monospacedDigit()
+            }
+            Text(occasion.title)
+                .font(systemTextFont(
+                    16,
+                    .semibold,
+                    relativeTo: .headline
+                ))
+                .foregroundStyle(C.label)
+                .lineLimit(1)
+            Text(occasion.message)
+                .font(systemTextFont(
+                    11.5,
+                    .regular,
+                    relativeTo: .caption
+                ))
+                .foregroundStyle(C.subLabel)
+                .lineLimit(2)
+        }
     }
 }

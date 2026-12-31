@@ -5,8 +5,17 @@ struct PickContactView: View {
     @Environment(\.dismiss) private var dismiss
 
     var onPick: (User) -> Void
+    var onCancel: (() -> Void)?
 
     @State private var keyword = ""
+
+    init(
+        onPick: @escaping (User) -> Void,
+        onCancel: (() -> Void)? = nil
+    ) {
+        self.onPick = onPick
+        self.onCancel = onCancel
+    }
 
     private var list: [User] {
         let me = app.me?.id ?? ""
@@ -29,7 +38,7 @@ struct PickContactView: View {
                 List(list) { u in
                     Button {
                         onPick(u)
-                        dismiss()
+                        close()
                     } label: {
                         HStack(spacing: 10) {
                             Avatar(path: u.avatarPath, size: 40, radius: 4)
@@ -67,9 +76,17 @@ struct PickContactView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
-                    Button(Tr("取消")) { dismiss() }
+                    Button(Tr("取消")) { close() }
                 }
             }
+        }
+    }
+
+    private func close() {
+        if let onCancel {
+            onCancel()
+        } else {
+            dismiss()
         }
     }
 }

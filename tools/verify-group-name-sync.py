@@ -82,7 +82,7 @@ require(
     and "return liveChat.name" in CHAT
     and "DirectChatInfoView(chat: liveChat" in CHAT
     and "TransferView(chat: liveChat" in CHAT
-    and "AICallView(chat: liveChat)" in CHAT
+    and "AICallView(\n                chat: liveChat," in CHAT
     and "GroupInfoView(chat: liveChat" in CHAT
     and "ChatSearchView(chat: liveChat)" in CHAT
     and "BillDetailView(chat: liveChat" in CHAT,

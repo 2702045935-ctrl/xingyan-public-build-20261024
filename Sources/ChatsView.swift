@@ -1510,6 +1510,8 @@ struct ChatsView: View {
     @State private var chatRouteStack: [String] = []
     @State private var landscapeSplitActive = false
     @State private var landscapeSplitChat: Chat?
+    @StateObject private var landscapePresentationRouter =
+        ChatLandscapePresentationRouter()
     @State private var stressAutoOpened = false
     @State private var stressWindowStart = 0
     @State private var stressLoadedCount = StressChatWindow.initialWindow
@@ -1908,6 +1910,7 @@ struct ChatsView: View {
 
     private func pushChatRoute(_ chat: Chat) {
         if landscapeSplitActive {
+            landscapePresentationRouter.dismiss()
             app.prepareChatForImmediatePresentation(chat)
             landscapeSplitChat = chat
             chatRouteStack = [chat.id]
@@ -1927,6 +1930,7 @@ struct ChatsView: View {
     private func popChatRoute(_ id: String) {
         guard chatRouteStack.last == id else { return }
         if landscapeSplitActive {
+            landscapePresentationRouter.dismiss()
             landscapeSplitChat = nil
             chatRouteStack.removeAll()
             return
@@ -1937,11 +1941,14 @@ struct ChatsView: View {
     }
 
     private func shouldUseLandscapeSplit(_ size: CGSize) -> Bool {
-        size.width > size.height && size.width >= 600
+        size.width > size.height && size.width >= 500
     }
 
     private func syncLandscapeSplit(_ active: Bool) {
         guard landscapeSplitActive != active else { return }
+        if !active {
+            landscapePresentationRouter.dismiss()
+        }
         landscapeSplitActive = active
         if active {
             let activeID = landscapeSplitChat?.id ?? chatRouteStack.last
@@ -1968,6 +1975,7 @@ struct ChatsView: View {
 
     private func clearLandscapeSplitSelection() {
         guard landscapeSplitActive else { return }
+        landscapePresentationRouter.dismiss()
         landscapeSplitChat = nil
         chatRouteStack.removeAll()
     }
@@ -1984,47 +1992,86 @@ struct ChatsView: View {
     @ViewBuilder
     private func landscapeChatPane(width: CGFloat) -> some View {
         ZStack {
-            chatsPageBackground
             if let chat = landscapeSplitChat {
-                DeferredChatView(chat: chat) {
+                DeferredChatView(
+                    chat: chat,
+                    containedInLandscapePane: true,
+                    landscapePresentationRouter:
+                        landscapePresentationRouter
+                ) {
                     guard landscapeSplitChat?.id == chat.id else { return }
                     clearLandscapeSplitSelection()
                 }
                 .id(chat.id)
                 .environmentObject(app)
             } else {
-                VStack(spacing: 12) {
-                    Image(systemName: "message")
-                        .font(.system(size: 42, weight: .light))
-                        .symbolRenderingMode(.hierarchical)
-                        .foregroundStyle(C.time)
-                    Text(Tr("选择一个会话"))
-                        .font(systemTextFont(
-                            17,
-                            .semibold,
-                            relativeTo: .headline
-                        ))
-                        .foregroundStyle(C.label)
-                    Text(Tr("左侧选择会话，右侧继续聊天"))
-                        .font(systemTextFont(
-                            13,
-                            .regular,
-                            relativeTo: .footnote
-                        ))
-                        .foregroundStyle(C.subLabel)
+                ZStack {
+                    chatsPageBackground
+                    VStack(spacing: 12) {
+                        Image(systemName: "message")
+                            .font(.system(size: 42, weight: .light))
+                            .symbolRenderingMode(.hierarchical)
+                            .foregroundStyle(C.time)
+                        Text(Tr("选择一个会话"))
+                            .font(systemTextFont(
+                                17,
+                                .semibold,
+                                relativeTo: .headline
+                            ))
+                            .foregroundStyle(C.label)
+                        Text(Tr("左侧选择会话，右侧继续聊天"))
+                            .font(systemTextFont(
+                                13,
+                                .regular,
+                                relativeTo: .footnote
+                            ))
+                            .foregroundStyle(C.subLabel)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .frame(width: width)
-        .frame(maxHeight: .infinity)
+        .frame(
+            maxWidth: .infinity,
+            maxHeight: .infinity,
+            alignment: .trailing
+        )
         .overlay(alignment: .leading) {
+            if let presentation =
+                landscapePresentationRouter.presentation {
+                ChatLandscapeAuxiliaryPane(
+                    presentation: presentation
+                ) {
+                    landscapePresentationRouter.dismiss(
+                        id: presentation.id
+                    )
+                }
+                .frame(width: width)
+                .frame(maxHeight: .infinity)
+                .transition(
+                    .move(edge: .leading)
+                        .combined(with: .opacity)
+                )
+            }
+        }
+        .overlay(alignment: .center) {
             Rectangle()
                 .fill(Color(uiColor: .separator).opacity(0.55))
                 .frame(width: 0.5)
                 .ignoresSafeArea()
         }
         .ignoresSafeArea(edges: .bottom)
+        .animation(
+            reduceMotion
+                ? nil
+                : .interactiveSpring(
+                    response: 0.38,
+                    dampingFraction: 0.90,
+                    blendDuration: 0.04
+                ),
+            value: landscapePresentationRouter.presentation?.id
+        )
     }
 
     private func setFilterHidden(_ hidden: Bool) {

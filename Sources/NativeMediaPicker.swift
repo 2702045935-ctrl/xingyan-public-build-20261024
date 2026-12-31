@@ -11,6 +11,7 @@ struct NativeMediaPicker: UIViewControllerRepresentable {
     var videosOnly = false
     var onImages: (([UIImage]) -> Void)?
     var onNotice: ((String) -> Void)?
+    var onClose: (() -> Void)?
 
     func makeUIViewController(context: Context) -> UINavigationController {
         let grid = NativeMediaGridController()
@@ -21,6 +22,7 @@ struct NativeMediaPicker: UIViewControllerRepresentable {
         grid.onLive = onLive
         grid.onImages = onImages
         grid.onNotice = onNotice
+        grid.onClose = onClose
         let nav = UINavigationController(rootViewController: grid)
         nav.modalPresentationStyle = .fullScreen
         return nav
@@ -40,6 +42,7 @@ private final class NativeMediaGridController: UIViewController,
     var onLive: ((UIImage, URL) -> Void)!
     var onImages: (([UIImage]) -> Void)?
     var onNotice: ((String) -> Void)?
+    var onClose: (() -> Void)?
 
     private let manager = PHCachingImageManager()
     private var assets: [PHAsset] = []
@@ -224,7 +227,7 @@ private final class NativeMediaGridController: UIViewController,
     }
 
     @objc private func cancel() {
-        dismiss(animated: true)
+        closePicker()
     }
 
     @objc private func done() {
@@ -244,7 +247,7 @@ private final class NativeMediaGridController: UIViewController,
                 guard let self else { return }
                 self.loading = false
                 guard !images.isEmpty else { self.updateDone(); return }
-                self.dismiss(animated: true) {
+                self.closePicker {
                     if let multi = self.onImages {
                         multi(images)
                     } else if let first = images.first {
@@ -265,7 +268,7 @@ private final class NativeMediaGridController: UIViewController,
                     self.onNotice?(Tr("视频读取失败"))
                     return
                 }
-                self.dismiss(animated: true) { self.onVideo(url) }
+                self.closePicker { self.onVideo(url) }
             }
             return
         }
@@ -280,7 +283,7 @@ private final class NativeMediaGridController: UIViewController,
                 self.loadLiveMovie(asset) { [weak self] url in
                     guard let self else { return }
                     self.loading = false
-                    self.dismiss(animated: true) {
+                    self.closePicker {
                         if let url {
                             self.onLive(image, url)
                         } else {
@@ -300,7 +303,18 @@ private final class NativeMediaGridController: UIViewController,
                 self.onNotice?(Tr("照片读取失败"))
                 return
             }
-            self.dismiss(animated: true) { self.onImage(image) }
+            self.closePicker { self.onImage(image) }
+        }
+    }
+
+    private func closePicker(
+        completion: @escaping () -> Void = {}
+    ) {
+        if let onClose {
+            onClose()
+            DispatchQueue.main.async(execute: completion)
+        } else {
+            dismiss(animated: true, completion: completion)
         }
     }
 
@@ -398,7 +412,7 @@ private final class NativeMediaGridController: UIViewController,
             preferredStyle: .alert
         )
         alert.addAction(UIAlertAction(title: Tr("取消"), style: .cancel) { [weak self] _ in
-            self?.dismiss(animated: true)
+            self?.closePicker()
         })
         alert.addAction(UIAlertAction(title: Tr("打开设置"), style: .default) { _ in
             if let url = URL(string: UIApplication.openSettingsURLString) {

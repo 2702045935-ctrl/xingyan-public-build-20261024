@@ -1554,7 +1554,7 @@ private struct SendEffectThumbnailArtwork: View {
                     - rise * heartRect.height * 0.92
                 let side = heartRect.width
                     * (0.028 + 0.012 * (0.5 + 0.5 * sin(seed * 1.7)))
-                let mote = heartPath(
+                let mote = Self.heartPath(
                     center: CGPoint(x: x, y: y),
                     side: side
                 )
@@ -2104,7 +2104,10 @@ private struct SendEffectThumbnailArtwork: View {
         context.fill(path, with: .color(color))
     }
 
-    private func heartPath(center: CGPoint, side: CGFloat) -> Path {
+    fileprivate static func heartPath(
+        center: CGPoint,
+        side: CGFloat
+    ) -> Path {
         var path = Path()
         path.move(to: CGPoint(
             x: center.x,
@@ -2642,38 +2645,39 @@ private struct SendEffectPreviewArtwork: View {
                 )
                 context.draw(resolvedHeart, in: heartRect)
                 context.drawLayer { layer in
-                    layer.clip(to: AnatomicalHeartArt.path(in: heartRect))
+                    layer.clip(
+                        to: AnatomicalHeartArt.path(in: heartRect)
+                    )
                     for index in 0..<14 {
                         let seed = CGFloat(index)
                         let rise = (
                             phase * 1.55 + seed / 14
                         ).truncatingRemainder(dividingBy: 1)
-                        let x = heartRect.midX
-                            + sin(rise * .pi * 4.2 + seed * 0.73)
-                            * heartRect.width * 0.22
-                        let y = heartRect.maxY
+                        let wave = sin(
+                            rise * .pi * 4.2 + seed * 0.73
+                        )
+                        let x: CGFloat = heartRect.midX
+                            + wave * heartRect.width * 0.22
+                        let y: CGFloat = heartRect.maxY
                             - rise * heartRect.height * 0.92
-                        let side = heartRect.width
-                            * (0.028 + 0.012
-                               * (0.5 + 0.5 * sin(seed * 1.7)))
-                        let mote = heartPath(
+                        let sideWave: CGFloat = 0.5
+                            + 0.5 * sin(seed * 1.7)
+                        let side: CGFloat = heartRect.width
+                            * (0.028 + 0.012 * sideWave)
+                        let mote = SendEffectThumbnailArtwork.heartPath(
                             center: CGPoint(x: x, y: y),
                             side: side
                         )
+                        let baseColor = index.isMultiple(of: 3)
+                            ? Color(hex: 0xFFE4A8)
+                            : Color(hex: 0xFFB2CC)
+                        let pulse: CGFloat = 0.5
+                            + 0.5 * sin(seed + phase * 8)
+                        let alpha = Double(0.38 + 0.34 * pulse)
                         layer.fill(
                             mote,
                             with: .color(
-                                (index.isMultiple(of: 3)
-                                 ? Color(hex: 0xFFE4A8)
-                                 : Color(hex: 0xFFB2CC))
-                                    .opacity(
-                                        Double(
-                                            0.38
-                                                + 0.34
-                                                * (0.5 + 0.5
-                                                   * sin(seed + phase * 8))
-                                        )
-                                    )
+                                baseColor.opacity(alpha)
                             )
                         )
                     }

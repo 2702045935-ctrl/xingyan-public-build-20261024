@@ -662,6 +662,7 @@ struct NativeCameraView: View {
     let initialMode: NativeCameraMode
     let onPick: (UIImage, Data) -> Void
     let onVideo: (URL) -> Void
+    let onClose: (() -> Void)?
 
     @Environment(\.dismiss) private var dismiss
     @StateObject private var camera = NativeCameraController()
@@ -677,10 +678,12 @@ struct NativeCameraView: View {
 
     init(initialMode: NativeCameraMode = .photo,
          onPick: @escaping (UIImage, Data) -> Void,
-         onVideo: @escaping (URL) -> Void) {
+         onVideo: @escaping (URL) -> Void,
+         onClose: (() -> Void)? = nil) {
         self.initialMode = initialMode
         self.onPick = onPick
         self.onVideo = onVideo
+        self.onClose = onClose
         _mode = State(initialValue: initialMode)
     }
 
@@ -848,7 +851,7 @@ struct NativeCameraView: View {
                         }
                         camera.stop()
                         onPick(image, data)
-                        dismiss()
+                        complete()
                     }
                 } label: {
                     Image(systemName: "photo.on.rectangle")
@@ -1085,7 +1088,7 @@ struct NativeCameraView: View {
                     ?? image.jpegData(compressionQuality: 1) else { return }
                 camera.stop()
                 onPick(image, data)
-                dismiss()
+                complete()
             }
         }
         .background(Color.black.ignoresSafeArea())
@@ -1115,7 +1118,7 @@ struct NativeCameraView: View {
                     reviewPlayer = nil
                     camera.stop()
                     onVideo(url)
-                    dismiss()
+                    complete()
                 }
             }
         }
@@ -1195,6 +1198,18 @@ struct NativeCameraView: View {
 
     private func close() {
         camera.stop()
-        dismiss()
+        if let onClose {
+            onClose()
+        } else {
+            dismiss()
+        }
+    }
+
+    private func complete() {
+        if let onClose {
+            onClose()
+        } else {
+            dismiss()
+        }
     }
 }

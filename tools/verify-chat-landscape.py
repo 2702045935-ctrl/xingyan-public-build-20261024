@@ -91,10 +91,14 @@ require(
     and "PushCenter.setRootLandscape(rootLandscapeActive)" in MAIN
     and ".onChange(of: rootLandscapeSignature)" in MAIN
     and "PushCenter.setRootLandscape(false)" in MAIN
-    and "(tab == 0 || tab == 1 || tab == 3 || tab == 4)" in MAIN,
-    "conversation list, contacts, world and Me must allow landscape while "
-    "active at the root and keep that capability across their own navigation "
-    "stacks",
+    and "private var rootLandscapeActive: Bool {\n        true\n    }" in MAIN
+    and "private var usesPadNavigation: Bool" in MAIN
+    and "|| (L.width > L.height && L.width >= 600)" in MAIN
+    and "DeviceNavigationRail(" in MAIN
+    and "padNavigationContentInset" in MAIN,
+    "every primary page and nested NavigationStack page must allow landscape; "
+    "landscape phones must promote the root navigation to the compact iPad "
+    "rail while preserving the native content kernels",
 )
 require(
     "@State private var landscapeRequesterID = UUID().uuidString" in CHAT
@@ -216,10 +220,13 @@ require(
     "private var landscapeSplitActive = false" in CHATS
     and "private var landscapeSplitChat: Chat?" in CHATS
     and "private func shouldUseLandscapeSplit(_ size: CGSize) -> Bool" in CHATS
-    and "size.width > size.height && size.width >= 600" in CHATS
+    and "size.width > size.height && size.width >= 500" in CHATS
     and "splitVisible ? proxy.size.width / 2 : 0" in CHATS
     and "landscapeChatPane(width: proxy.size.width / 2)" in CHATS
-    and "DeferredChatView(chat: chat)" in CHATS
+    and "containedInLandscapePane: true" in CHATS
+    and "landscapePresentationRouter:" in CHATS
+    and "ChatLandscapeAuxiliaryPane(" in CHATS
+    and "landscapePresentationRouter.dismiss(" in CHATS
     and "左侧选择会话，右侧继续聊天" in CHATS,
     "landscape conversations must use the Messages-style equal split: "
     "conversation list on the left and the active native chat pane on the "

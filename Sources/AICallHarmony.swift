@@ -2,6 +2,7 @@ import SwiftUI
 
 struct AICallView: View {
     let chat: Chat
+    let onClose: (() -> Void)?
 
     @EnvironmentObject private var app: AppState
     @Environment(\.dismiss) private var dismiss
@@ -23,6 +24,11 @@ struct AICallView: View {
     private let ink = Color(hex: 0x1D2632)
     private let subInk = Color(hex: 0x657080)
     private let accent = Color(hex: 0x356FF4)
+
+    init(chat: Chat, onClose: (() -> Void)? = nil) {
+        self.chat = chat
+        self.onClose = onClose
+    }
 
     var body: some View {
         ZStack {
@@ -75,7 +81,7 @@ struct AICallView: View {
                             .font(pf(12.5))
                             .foregroundColor(subInk)
                             .multilineTextAlignment(.center)
-                        Button(Tr("返回")) { dismiss() }
+                        Button(Tr("返回")) { close() }
                             .font(pf(14, .medium))
                             .foregroundColor(.white)
                             .padding(.horizontal, 22)
@@ -546,6 +552,14 @@ struct AICallView: View {
     private func hangUp() {
         voice.stop()
         voice.stopSpeech()
-        dismiss()
+        close()
+    }
+
+    private func close() {
+        if let onClose {
+            onClose()
+        } else {
+            dismiss()
+        }
     }
 }

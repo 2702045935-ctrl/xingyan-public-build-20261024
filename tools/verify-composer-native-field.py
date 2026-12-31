@@ -150,11 +150,11 @@ require(
     and "if fontChanged || textReplaced" in FIELD
     and "bridge.restoreSelection(in: view)" not in FIELD
     and "pulseGeneration &+= 1" in FIELD
-    and "abs(location.x - bounds.midX) <= width / 2" in FIELD
+    and "bounds.contains(location)" in FIELD
     and "self.scale = 0.92" in FIELD,
     "focus updates must avoid rebinding closure graphs, fighting the caret "
     "selection, resetting typing attributes or re-laying out unchanged text "
-    "on every tap, and the centered single-generation q-bounce must not wedge "
+    "on every tap, and the full-field single-generation q-bounce must not wedge "
     "UIKit's focus transaction",
 )
 

@@ -1049,6 +1049,137 @@ private struct ChatComposerOverlayFrameKey: PreferenceKey {
     }
 }
 
+private enum ChatPanePresentationStyle {
+    case fullScreen
+    case sheet
+}
+
+private struct ChatLandscapeGiftPane: View {
+    let gifts: [Gift]
+    let onPick: (Gift) -> Void
+
+    var body: some View {
+        ZStack {
+            C.tabBg.ignoresSafeArea()
+            GiftPanel(
+                gifts: gifts,
+                onTap: onPick
+            )
+            .frame(maxWidth: .infinity)
+            .clipShape(
+                RoundedRectangle(
+                    cornerRadius: 22,
+                    style: .continuous
+                )
+            )
+            .padding(.horizontal, 12)
+        }
+    }
+}
+
+private struct ChatPanePresentationModifier<Presented: View>:
+    ViewModifier {
+    let contained: Bool
+    @Binding var isPresented: Bool
+    let style: ChatPanePresentationStyle
+    let showsBackButton: Bool
+    let router: ChatLandscapePresentationRouter?
+    let onDismiss: (() -> Void)?
+    let presented: () -> Presented
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var presentationID = UUID()
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if contained {
+            content
+                .onAppear {
+                    if isPresented { presentInLandscapePane() }
+                }
+                .onChange(of: isPresented) { visible in
+                    if visible {
+                        presentInLandscapePane()
+                    } else {
+                        router?.dismiss(id: presentationID)
+                    }
+                }
+        } else {
+            switch style {
+            case .fullScreen:
+                content.fullScreenCover(
+                    isPresented: $isPresented,
+                    onDismiss: onDismiss,
+                    content: presented
+                )
+            case .sheet:
+                content.sheet(
+                    isPresented: $isPresented,
+                    onDismiss: onDismiss,
+                    content: presented
+                )
+            }
+        }
+    }
+
+    private func presentInLandscapePane() {
+        guard let router else { return }
+        router.present(
+            id: presentationID,
+            content: AnyView(presented()),
+            showsBackButton: showsBackButton
+        ) {
+            if isPresented {
+                isPresented = false
+            }
+            onDismiss?()
+        }
+    }
+}
+
+private extension View {
+    func chatPaneFullScreenCover<Presented: View>(
+        contained: Bool,
+        router: ChatLandscapePresentationRouter? = nil,
+        isPresented: Binding<Bool>,
+        showsBackButton: Bool = true,
+        onDismiss: (() -> Void)? = nil,
+        @ViewBuilder content: @escaping () -> Presented
+    ) -> some View {
+        modifier(
+            ChatPanePresentationModifier(
+                contained: contained,
+                isPresented: isPresented,
+                style: .fullScreen,
+                showsBackButton: showsBackButton,
+                router: router,
+                onDismiss: onDismiss,
+                presented: content
+            )
+        )
+    }
+
+    func chatPaneSheet<Presented: View>(
+        contained: Bool,
+        router: ChatLandscapePresentationRouter? = nil,
+        isPresented: Binding<Bool>,
+        showsBackButton: Bool = true,
+        onDismiss: (() -> Void)? = nil,
+        @ViewBuilder content: @escaping () -> Presented
+    ) -> some View {
+        modifier(
+            ChatPanePresentationModifier(
+                contained: contained,
+                isPresented: isPresented,
+                style: .sheet,
+                showsBackButton: showsBackButton,
+                router: router,
+                onDismiss: onDismiss,
+                presented: content
+            )
+        )
+    }
+}
+
 func bubbleSeed(_ id: String) -> Double {
     var h = 5381
     for u in id.unicodeScalars { h = (h &* 33) &+ Int(u.value) }
@@ -1485,9 +1616,12 @@ private struct ComposerPlusDrawerLiftModifier: ViewModifier {
     @ObservedObject var motion: PlusDrawerMotionModel
     let safeBottom: CGFloat
     let bottomPadding: CGFloat
+    var enabled = true
 
     private var lift: CGFloat {
-        max(0, motion.height - safeBottom - bottomPadding)
+        enabled
+            ? max(0, motion.height - safeBottom - bottomPadding)
+            : 0
     }
 
     func body(content: Content) -> some View {
@@ -1661,12 +1795,18 @@ struct ChatDetailView: View {
     @ObservedObject private var drafts = ChatDraftStore.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let chat: Chat
+    let containedInLandscapePane: Bool
+    let landscapePresentationRouter: ChatLandscapePresentationRouter?
     let onFloatingBack: (() -> Void)?
 
     init(chat: Chat,
          initialMessages: [Message] = [],
+         containedInLandscapePane: Bool = false,
+         landscapePresentationRouter: ChatLandscapePresentationRouter? = nil,
          onFloatingBack: (() -> Void)? = nil) {
         self.chat = chat
+        self.containedInLandscapePane = containedInLandscapePane
+        self.landscapePresentationRouter = landscapePresentationRouter
         self.onFloatingBack = onFloatingBack
         let hidden = Set(
             UserDefaults.standard.stringArray(forKey: "chris.deleted." + chat.id) ?? []
@@ -1781,6 +1921,9 @@ struct ChatDetailView: View {
     @State private var showPlusDrawer = false
     @State private var pendingPlusDrawerAction: PendingPlusDrawerAction?
     @State private var plusDrawerMotion = PlusDrawerMotionModel()
+    @State private var plusDrawerPresentationID = UUID()
+    @State private var giftPresentationID = UUID()
+    @State private var callChoicePresentationID = UUID()
     @State private var plusButtonDragging = false
     @State private var plusControlPressed = false
     @State private var plusPullThresholdReached = false
@@ -4809,37 +4952,8 @@ struct ChatDetailView: View {
         }
         .overlay(alignment: .bottom) {
             ZStack(alignment: .bottom) {
-                if showPlusDrawer {
-                    PlusDrawerOverlay(
-                        motion: plusDrawerMotion,
-                        restingHeight: plusDrawerRestingHeight,
-                        expandedHeight: plusDrawerExpandedHeight,
-                        bottomInset: L.safeBottom,
-                        items: plusItems,
-                        store: recentPhotos,
-                        onTap: { item in
-                            pendingPlusDrawerAction = .item(item)
-                            closeComposerPlusDrawer(runPending: true)
-                        },
-                        onLongPress: { item in
-                            guard (item.action ?? "").lowercased()
-                                == "camera" else { return false }
-                            pendingPlusDrawerAction = .longPress(item)
-                            closeComposerPlusDrawer(runPending: true)
-                            return true
-                        },
-                        onPickPhoto: { image in
-                            pendingPlusDrawerAction = .pickPhoto(image)
-                            closeComposerPlusDrawer(runPending: true)
-                        },
-                        onOpenLibrary: {
-                            pendingPlusDrawerAction = .openLibrary
-                            closeComposerPlusDrawer(runPending: true)
-                        },
-                        onDismiss: {
-                            closeComposerPlusDrawer(runPending: false)
-                        }
-                    )
+                if showPlusDrawer, !containedInLandscapePane {
+                    plusDrawerOverlay
                     .zIndex(0)
                     .allowsHitTesting(!plusButtonDragging)
                 }
@@ -4933,7 +5047,8 @@ struct ChatDetailView: View {
                     ComposerPlusDrawerLiftModifier(
                         motion: plusDrawerMotion,
                         safeBottom: L.safeBottom,
-                        bottomPadding: ChatComposerMetrics.outerVerticalPadding
+                        bottomPadding: ChatComposerMetrics.outerVerticalPadding,
+                        enabled: !containedInLandscapePane
                     )
                 )
                 .background {
@@ -5210,23 +5325,42 @@ struct ChatDetailView: View {
         .hidesTabBar()
         .navigationBarBackButtonHidden(true)
         .toolbar(.hidden, for: .navigationBar)
-        .fullScreenCover(isPresented: $showPhoto) {
+        .chatPaneFullScreenCover(
+            contained: containedInLandscapePane,
+            router: landscapePresentationRouter,
+            isPresented: $showPhoto,
+            showsBackButton: false
+        ) {
 
             NativeMediaPicker(onImage: { image in
+                                  showPhoto = false
                                   pendingMedia = .image(image, nativeCamera: false)
                               },
                               onVideo: { url in
+                                  showPhoto = false
                                   Task {
                                       let cover = await MediaTool.firstFrame(url)
                                       pendingMedia = .video(url, cover)
                                   }
                               },
-                              onLive: { image, url in pendingMedia = .live(image, url) },
+                              onLive: { image, url in
+                                  showPhoto = false
+                                  pendingMedia = .live(image, url)
+                              },
                               maxImages: 9,
-                              onImages: { stageDraftImages($0) },
-                              onNotice: { msg in app.show(msg) })
+                              onImages: {
+                                  showPhoto = false
+                                  stageDraftImages($0)
+                              },
+                              onNotice: { msg in app.show(msg) },
+                              onClose: { showPhoto = false })
         }
-        .fullScreenCover(isPresented: $showCamera) {
+        .chatPaneFullScreenCover(
+            contained: containedInLandscapePane,
+            router: landscapePresentationRouter,
+            isPresented: $showCamera,
+            showsBackButton: false
+        ) {
             NativeCameraView(
                 initialMode: .photo,
                 onPick: { image, data in
@@ -5234,11 +5368,17 @@ struct ChatDetailView: View {
                 },
                 onVideo: { url in
                     sendRecordedVideo(url)
-                }
+                },
+                onClose: { showCamera = false }
             )
         }
 
-        .fullScreenCover(isPresented: $showCameraVideo) {
+        .chatPaneFullScreenCover(
+            contained: containedInLandscapePane,
+            router: landscapePresentationRouter,
+            isPresented: $showCameraVideo,
+            showsBackButton: false
+        ) {
             NativeCameraView(
                 initialMode: .video,
                 onPick: { image, data in
@@ -5246,21 +5386,44 @@ struct ChatDetailView: View {
                 },
                 onVideo: { url in
                     sendRecordedVideo(url)
-                }
+                },
+                onClose: { showCameraVideo = false }
             )
         }
 
-        .sheet(isPresented: $showPickCard) {
-            PickContactView { u in sendCard(u) }
+        .chatPaneSheet(
+            contained: containedInLandscapePane,
+            router: landscapePresentationRouter,
+            isPresented: $showPickCard,
+            showsBackButton: false
+        ) {
+            PickContactView(
+                onPick: { u in
+                    showPickCard = false
+                    sendCard(u)
+                },
+                onCancel: { showPickCard = false }
+            )
                 .environmentObject(app)
         }
-        .sheet(isPresented: $showLocation) {
-            LocationSheet { payload in send(kind: "location", content: payload) }
+        .chatPaneSheet(
+            contained: containedInLandscapePane,
+            router: landscapePresentationRouter,
+            isPresented: $showLocation
+        ) {
+            LocationSheet {
+                showLocation = false
+                send(kind: "location", content: $0)
+            }
                 .presentationDetents([.medium])
                 .presentationDragIndicator(.visible)
         }
 
-        .sheet(isPresented: $showLocationMenu) {
+        .chatPaneSheet(
+            contained: containedInLandscapePane,
+            router: landscapePresentationRouter,
+            isPresented: $showLocationMenu
+        ) {
             BottomChoiceSheet(
                 title: Tr("位置"),
                 headerSymbol: "location.fill",
@@ -5279,6 +5442,7 @@ struct ChatDetailView: View {
                     )
                 ]
             ) { selected in
+                showLocationMenu = false
                 if selected == "send" {
                     showSendLocation = true
                 } else {
@@ -5290,25 +5454,43 @@ struct ChatDetailView: View {
             ])
             .presentationDragIndicator(.hidden)
         }
-        .sheet(isPresented: $showSendLocation) {
-            SendLocationView { payload in send(kind: "location", content: payload) }
+        .chatPaneSheet(
+            contained: containedInLandscapePane,
+            router: landscapePresentationRouter,
+            isPresented: $showSendLocation
+        ) {
+            SendLocationView {
+                showSendLocation = false
+                send(kind: "location", content: $0)
+            }
                 .presentationDetents([.fraction(0.72), .large])
                 .presentationDragIndicator(.visible)
         }
-        .sheet(isPresented: $showLiveLocation) {
+        .chatPaneSheet(
+            contained: containedInLandscapePane,
+            router: landscapePresentationRouter,
+            isPresented: $showLiveLocation
+        ) {
             LiveLocationView(chat: liveChat) { sessionId, lat, lng in
+                showLiveLocation = false
                 sendLiveLocationCard(sessionId: sessionId, lat: lat, lng: lng)
             }
             .environmentObject(app)
             .presentationDetents([.fraction(0.78), .large])
             .presentationDragIndicator(.visible)
         }
-        .sheet(isPresented: $showTransfer, onDismiss: {
+        .chatPaneSheet(
+            contained: containedInLandscapePane,
+            router: landscapePresentationRouter,
+            isPresented: $showTransfer,
+            onDismiss: {
 
             Task { await load(initial: false); await app.loadChats() }
-        }) {
+            }
+        ) {
 
             TransferView(chat: liveChat, onPaid: { message, transfer in
+                showTransfer = false
                 let fallback = message ?? transfer.flatMap(makeTransferMessage)
                 if let fallback {
                     appendVisibleMessage(fallback)
@@ -5331,8 +5513,13 @@ struct ChatDetailView: View {
             })
         }
 
-        .sheet(isPresented: $showSendRedPacket) {
+        .chatPaneSheet(
+            contained: containedInLandscapePane,
+            router: landscapePresentationRouter,
+            isPresented: $showSendRedPacket
+        ) {
             RedPacketSendView(chat: liveChat) { _ in
+                showSendRedPacket = false
 
                 if UIConfig.num("redPacketRain", 1) > 0 { rainOn = true }
                 Task { await load(initial: false); await app.loadChats() }
@@ -5360,8 +5547,16 @@ struct ChatDetailView: View {
                 RedPacketDetailView(id: id, myId: myId).environmentObject(app)
             }
         }
-        .fullScreenCover(isPresented: $showCall) {
-            AICallView(chat: liveChat)
+        .chatPaneFullScreenCover(
+            contained: containedInLandscapePane,
+            router: landscapePresentationRouter,
+            isPresented: $showCall,
+            showsBackButton: false
+        ) {
+            AICallView(
+                chat: liveChat,
+                onClose: { showCall = false }
+            )
         }
         .fullScreenCover(item: $viewer) { item in
 
@@ -5375,7 +5570,12 @@ struct ChatDetailView: View {
                 viewer = nil
             }
         }
-        .fullScreenCover(isPresented: $showHandwriting) {
+        .chatPaneFullScreenCover(
+            contained: containedInLandscapePane,
+            router: landscapePresentationRouter,
+            isPresented: $showHandwriting,
+            showsBackButton: false
+        ) {
             MessageHandwritingPadView(
                 dark: scheme == .dark,
                 mode: handwritingMode,
@@ -5508,8 +5708,15 @@ struct ChatDetailView: View {
             StickerCamera { image in captureSticker(image) }
         }
 
-        .sheet(isPresented: $showPickMusic) {
-            ListenView(sendMode: true) { t in sendMusic(t) }
+        .chatPaneSheet(
+            contained: containedInLandscapePane,
+            router: landscapePresentationRouter,
+            isPresented: $showPickMusic
+        ) {
+            ListenView(sendMode: true) { t in
+                showPickMusic = false
+                sendMusic(t)
+            }
                 .environmentObject(app)
         }
 
@@ -5585,7 +5792,11 @@ struct ChatDetailView: View {
             NavigationStack { ArticleView(articleId: oaArticleId).environmentObject(app) }
         }
 
-        .sheet(isPresented: $showFile) {
+        .chatPaneSheet(
+            contained: containedInLandscapePane,
+            router: landscapePresentationRouter,
+            isPresented: $showFile
+        ) {
             AnyFilePicker(
                 onPick: { urls in
                     showFile = false
@@ -5595,11 +5806,20 @@ struct ChatDetailView: View {
             )
         }
 
-        .sheet(isPresented: $showMyFiles) {
-            MyFilesPickerView(onPick: { f in sendExistingFile(f) },
+        .chatPaneSheet(
+            contained: containedInLandscapePane,
+            router: landscapePresentationRouter,
+            isPresented: $showMyFiles
+        ) {
+            MyFilesPickerView(onPick: { f in
+                                  showMyFiles = false
+                                  sendExistingFile(f)
+                              },
                               onSystemPicker: {
-
-                                  DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { showFile = true }
+                                  showMyFiles = false
+                                  DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+                                      showFile = true
+                                  }
                               })
                 .environmentObject(app)
         }
@@ -9905,6 +10125,101 @@ struct ChatDetailView: View {
         composerTapBounce.pulseSend(reduceMotion: reduceMotion)
     }
 
+    private var plusDrawerOverlay: PlusDrawerOverlay {
+        PlusDrawerOverlay(
+            motion: plusDrawerMotion,
+            restingHeight: plusDrawerRestingHeight,
+            expandedHeight: plusDrawerExpandedHeight,
+            bottomInset: L.safeBottom,
+            items: plusItems,
+            store: recentPhotos,
+            onTap: { item in
+                pendingPlusDrawerAction = .item(item)
+                closeComposerPlusDrawer(runPending: true)
+            },
+            onLongPress: { item in
+                guard (item.action ?? "").lowercased()
+                    == "camera" else { return false }
+                pendingPlusDrawerAction = .longPress(item)
+                closeComposerPlusDrawer(runPending: true)
+                return true
+            },
+            onPickPhoto: { image in
+                pendingPlusDrawerAction = .pickPhoto(image)
+                closeComposerPlusDrawer(runPending: true)
+            },
+            onOpenLibrary: {
+                pendingPlusDrawerAction = .openLibrary
+                closeComposerPlusDrawer(runPending: true)
+            },
+            onDismiss: {
+                closeComposerPlusDrawer(runPending: false)
+            }
+        )
+    }
+
+    private func presentLandscapeGiftPane() {
+        guard containedInLandscapePane,
+              let landscapePresentationRouter
+        else {
+            panel = .gift
+            return
+        }
+        landscapePresentationRouter.present(
+            id: giftPresentationID,
+            content: AnyView(
+                ChatLandscapeGiftPane(
+                    gifts: gifts
+                ) { gift in
+                    let payload =
+                        "{\"id\":\"\(gift.id)\",\"name\":\"\(gift.name ?? "礼物")\",\"icon\":\"\(gift.icon ?? "🎁")\",\"price\":\(Int(gift.price ?? 0))}"
+                    send(kind: "gift", content: payload)
+                    landscapePresentationRouter.dismiss(
+                        id: giftPresentationID
+                    )
+                }
+            ),
+            showsBackButton: true
+        ) {
+            panel = .none
+        }
+    }
+
+    private func presentLandscapeCallChoice() {
+        guard let landscapePresentationRouter else {
+            showCallChoice = true
+            return
+        }
+        let choice = BottomChoiceSheet(
+            title: Tr("音视频通话"),
+            headerSymbol: "phone.and.video",
+            items: [
+                BottomChoiceItem(
+                    id: "voice",
+                    title: Tr("语音通话"),
+                    detail: Tr("只使用声音与小星通话"),
+                    symbol: "phone.fill"
+                ),
+                BottomChoiceItem(
+                    id: "video",
+                    title: Tr("视频通话"),
+                    detail: Tr("使用摄像头与小星通话"),
+                    symbol: "video.fill"
+                )
+            ]
+        ) { selected in
+            landscapePresentationRouter.dismiss(
+                id: callChoicePresentationID
+            )
+            startRealCall(video: selected == "video")
+        }
+        landscapePresentationRouter.present(
+            id: callChoicePresentationID,
+            content: AnyView(choice),
+            showsBackButton: true
+        ) {}
+    }
+
     private func toggleComposerPlus() {
         if showPlusDrawer {
             UISelectionFeedbackGenerator().selectionChanged()
@@ -9957,6 +10272,18 @@ struct ChatDetailView: View {
         plusPullThresholdReached = false
         showPlusDrawer = true
         plusDrawerMotion.prepareToPresent()
+        if containedInLandscapePane,
+           let landscapePresentationRouter {
+            landscapePresentationRouter.present(
+                id: plusDrawerPresentationID,
+                content: AnyView(plusDrawerOverlay),
+                showsBackButton: true
+            ) {
+                showPlusDrawer = false
+                plusButtonDragging = false
+                plusPullThresholdReached = false
+            }
+        }
     }
 
     private func closeComposerPlusDrawer(runPending: Bool) {
@@ -9964,6 +10291,11 @@ struct ChatDetailView: View {
         plusPullThresholdReached = false
         plusDrawerMotion.requestDismiss {
             showPlusDrawer = false
+            if containedInLandscapePane {
+                landscapePresentationRouter?.dismiss(
+                    id: plusDrawerPresentationID
+                )
+            }
             if runPending {
                 runPendingPlusDrawerAction()
             }
@@ -10791,8 +11123,24 @@ struct ChatDetailView: View {
             panel = .none
             showLiveLocation = true
         case "gift":
-            panel = .gift
-            if gifts.isEmpty { Task { gifts = (try? await API.shared.gifts()) ?? [] } }
+            if containedInLandscapePane {
+                panel = .none
+                if gifts.isEmpty {
+                    Task { @MainActor in
+                        gifts = (try? await API.shared.gifts()) ?? []
+                        presentLandscapeGiftPane()
+                    }
+                } else {
+                    presentLandscapeGiftPane()
+                }
+            } else {
+                panel = .gift
+                if gifts.isEmpty {
+                    Task {
+                        gifts = (try? await API.shared.gifts()) ?? []
+                    }
+                }
+            }
         case "starlight":
             startStarlight()
         case "transfer":
@@ -10805,8 +11153,9 @@ struct ChatDetailView: View {
             panel = .none
             if (chat.botRank ?? 9) < 9 {
                 showCall = true
+            } else if containedInLandscapePane {
+                presentLandscapeCallChoice()
             } else {
-
                 showCallChoice = true
             }
         case "voice":

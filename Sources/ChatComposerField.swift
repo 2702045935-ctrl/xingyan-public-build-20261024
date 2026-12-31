@@ -2,7 +2,6 @@ import SwiftUI
 import UIKit
 
 final class ComposerTextView: UITextView {
-    private static let centerBounceWidth: CGFloat = 112
     private var lastLayoutSize = CGSize.zero
 
     var onLayout: (() -> Void)?
@@ -16,7 +15,7 @@ final class ComposerTextView: UITextView {
         super.touchesBegan(touches, with: event)
         guard isUserInteractionEnabled,
               let location,
-              shouldTriggerCenterBounce(at: location) else { return }
+              bounds.contains(location) else { return }
         // Keep the visual rebound out of UIKit's touch-dispatch stack. The
         // text view must stay free to start editing, place the caret and
         // update marked text before SwiftUI publishes the scale animation.
@@ -24,21 +23,6 @@ final class ComposerTextView: UITextView {
             guard let self, self.isUserInteractionEnabled else { return }
             self.onTapBounce?()
         }
-    }
-
-    private func shouldTriggerCenterBounce(at location: CGPoint) -> Bool {
-        guard bounds.width > 1,
-              bounds.height > 1,
-              bounds.contains(location) else { return false }
-        // A 112pt island in the middle of the native text field gives the
-        // requested tactile rebound without stealing taps near either edge.
-        // Compact editors collapse the island while preserving both margins.
-        let width = min(
-            Self.centerBounceWidth,
-            max(0, bounds.width - 32)
-        )
-        guard width > 0 else { return false }
-        return abs(location.x - bounds.midX) <= width / 2
     }
 
     override func layoutSubviews() {

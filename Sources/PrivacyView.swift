@@ -617,9 +617,11 @@ struct AppearanceView: View {
         detail: String
     ) -> some View {
         let selected = festival.previewKind == kind
-        let tint = kind?.theme.accent(
-            dark: systemColorScheme == .dark
-        ) ?? Color(uiColor: .systemBlue)
+        let tint = kind.map {
+            FestivalTheme.theme(for: $0).accent(
+                dark: systemColorScheme == .dark
+            )
+        } ?? Color(uiColor: .systemBlue)
         let symbol: String = {
             switch kind {
             case .some(.valentine):

@@ -110,18 +110,18 @@ require(
     and "struct ComposerTapBounceModifier: ViewModifier" in FIELD
     and "override func touchesBegan(" in FIELD
     and "super.touchesBegan(touches, with: event)" in FIELD
-    and "centerBounceWidth: CGFloat = 112" in FIELD
-    and "shouldTriggerCenterBounce(at: location)" in FIELD
-    and "abs(location.x - bounds.midX) <= width / 2" in FIELD
+    and "bounds.contains(location)" in FIELD
+    and "centerBounceWidth" not in FIELD
+    and "shouldTriggerCenterBounce" not in FIELD
     and "pulseGeneration &+= 1" in FIELD
     and "self.pulseGeneration == generation" in FIELD
     and "transaction.disablesAnimations = true" in FIELD
     and "self.scale = 0.92" in FIELD
     and "UITapGestureRecognizer(" not in FIELD
     and "onTapBounce?()" in FIELD,
-    "the centered native text island must retrigger one bounded glass "
-    "compression and spring per press, with stale pulses cancelled instead of "
-    "stacking, without blocking cursor or selection",
+    "the entire native text field must retrigger one bounded glass compression "
+    "and spring per press, with stale pulses cancelled instead of stacking, "
+    "without blocking cursor or selection",
 )
 require(
     "func xHitExpansion(" in DESIGN
