@@ -7,7 +7,8 @@
 - 工作区：`C:\Users\Administrator\Documents\Codex\2026-10-22\kan\raised-video-dock-261211`
 - 分支：`codex/conversation-imessage-only`
 - 远端：`public-build` → `https://github.com/2702045935-ctrl/xingyan-public-build-20261024.git`
-- 最近已交付提交：`9ba53505`（`Update Me canvas verification`）
+- 最近已交付提交：`72d96a94`（`Break iOS 27 launch generic recursion`）
+- 交接文档提交：`bca33fd5`
 - 该提交之前的交付主提交：
   - `11f7b36e` — 全局横屏小型 iPad 导航、左右会话与加号功能面板
   - `e2948a40` — 小星真实 AI 服务、文件/图片文字识别、语音链路
@@ -15,16 +16,20 @@
 ## 2. 最新可用 IPA
 
 - 本地交付目录：
-  `deliveries\星言-AI-全局横屏-20261231-1709`
+  `deliveries\星言-启动闪退修复-20261231-1808`
 - IPA：
-  `deliveries\星言-AI-全局横屏-20261231-1709\Luchat.ipa`
+  `deliveries\星言-启动闪退修复-20261231-1808\Luchat.ipa`
 - Release：
-  `ipa-20261231-090858`
-- GitHub Actions run：`52929555403`
-- `CFBundleVersion`：`2612311621`
+  `ipa-20261231-1719`
+- GitHub Actions run：`52938418099`
+- `CFBundleVersion`：`2612311719`
 - SHA-256：
-  `98b205cab09634eec7cb6cb44c4d84a977d5e93de5f963b9b167b1ef5fa3739e`
+  `1848398e6c129c02cda3eedb4ae6854a41483c75aa112641c9c74c9c1228e63a`
 - 该包已经过完整 Release 编译、上传，ZIP 完整性与可执行文件检查通过。
+- `52938418099` 的 Release 步骤遇到 GitHub HTTP 500；同一份已校验
+  Actions 产物已手工补发为 Release `ipa-20261231-1719`，没有重新构建或
+  替换文件。
+- 交付时手机已从 USB 断开，真机安装/启动复核尚待手机重新连接。
 
 不要拿旧 IPA 代替新包。交付前必须确认 GitHub Actions 最新 run 的
 `conclusion == success`，并下载该 run 对应 Release 的 `Luchat.ipa`。
@@ -79,6 +84,19 @@
 - 用户非常反感反复取消构建。新 run 触发后不要取消；确认代码和本地门禁
   完整后再触发。
 - 用户要求“下一版”的项不要混入当前版本，尤其是加号点击时输入框缩短。
+
+### 已定位并修复的闪退
+
+- 旧包 `2612311621` 在 2026-12-31 17:11 连续产生 6 份 `CHRIS-*.ips`。
+- 崩溃是主线程 `EXC_BAD_ACCESS / KERN_PROTECTION_FAILURE`，栈顶为
+  `swift_getTypeByMangledName` 递归展开泛型元数据，触发点是启动时
+  `NavigationStack.init(path:root:)`。
+- 根因是横屏改造后 `ChatsView` 根修饰链的 SwiftUI 泛型嵌套过深，iOS 27
+  在启动时递归解码类型元数据并压穿保护栈；不是内存、网络、数据库或
+  小星服务问题。
+- 修复只在 `ChatsView` 的 `NavigationStack` 根内容边界加入 `AnyView`
+  类型擦除，没有更换消息滚动、虚拟列表、预取或分页内核。
+- 旧错误包不可继续使用；新包构建版本为 `2612311719`。
 
 ## 5. 下一版明确待办
 
