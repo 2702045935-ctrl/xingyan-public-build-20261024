@@ -156,6 +156,18 @@ require(
     "the text capsule and Apple-blue send control must keep the shared iOS 27 "
     "glass language while emoji and voice controls stand in their own glass frames",
 )
+require(
+    "private var composerPlusDrawerInset: CGFloat" in CHAT
+    and ".padding(.trailing, composerPlusDrawerInset)" in composer_body
+    and "value: showPlusDrawer" in composer_body
+    and ".id(panel == .emoji)" in composer_body
+    and "value: composerIsEmpty" in composer_body
+    and "response: 0.40" in composer_body
+    and "dampingFraction: 0.82" in composer_body,
+    "opening the plus drawer must collapse the input capsule with one "
+    "interruptible spring, while emoji/send/voice controls use the same "
+    "native transition language without rebuilding conversation rows",
+)
 emoji_control = CHAT[
     CHAT.index("private var composerEmojiControl: some View"):
     CHAT.index("private var composerVoiceControl: some View")

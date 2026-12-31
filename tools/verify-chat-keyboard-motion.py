@@ -48,8 +48,10 @@ require(
 )
 require(
     "private func toggleEmojiPanel()" in CHAT
-    and "if panel == .emoji {\n            panel = .none\n            focused = true"
+    and "if panel == .emoji {\n                panel = .none\n                focused = true"
     in CHAT
+    and "response: 0.34" in CHAT
+    and "dampingFraction: 0.78" in CHAT
     and "private var composerEmojiControl: some View" in CHAT
     and CHAT.count("toggleEmojiPanel()") >= 2
     and "let available = searchFocused" in PANELS

@@ -204,11 +204,13 @@ private struct XPressFeedbackModifier: ViewModifier {
 
     private var animation: Animation? {
         guard !reduceMotion else { return nil }
-        return .interactiveSpring(
-            response: 0.22,
-            dampingFraction: 0.86,
-            blendDuration: 0.05
-        )
+        return pressed
+            ? .easeOut(duration: 0.06)
+            : .interactiveSpring(
+                response: 0.34,
+                dampingFraction: 0.64,
+                blendDuration: 0.03
+            )
     }
 
     func body(content: Content) -> some View {
@@ -221,6 +223,7 @@ private struct XPressFeedbackModifier: ViewModifier {
             )
             .saturation(pressed ? 1.08 : 1)
             .scaleEffect(pressed && !reduceMotion ? scale : 1)
+            .offset(y: pressed && !reduceMotion ? 0.45 : 0)
             .animation(animation, value: pressed)
     }
 }

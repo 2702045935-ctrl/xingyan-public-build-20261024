@@ -54,8 +54,10 @@ require(
     and "@Environment(\\.accessibilityReduceMotion) private var reduceMotion" in design
     and ".scaleEffect(pressed && !reduceMotion ? scale : 1)" in design
     and ".interactiveSpring(" in design
-    and "response: 0.22" in design
-    and "dampingFraction: 0.86" in design,
+    and ".easeOut(duration: 0.06)" in design
+    and "response: 0.34" in design
+    and "dampingFraction: 0.64" in design
+    and ".offset(y: pressed && !reduceMotion ? 0.45 : 0)" in design,
     "all shared press feedback must use the same accessible press/release curve",
 )
 require(

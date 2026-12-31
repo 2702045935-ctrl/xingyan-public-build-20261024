@@ -23,8 +23,11 @@ require(
     ".opacity(pressed ? 0.72 : 1)" in DESIGN
     and ".scaleEffect(pressed && !reduceMotion ? scale : 1)" in DESIGN
     and ".interactiveSpring(" in DESIGN
-    and "dampingFraction: 0.86" in DESIGN,
-    "shared press feedback must use a restrained Messages-style spring",
+    and ".easeOut(duration: 0.06)" in DESIGN
+    and "dampingFraction: 0.64" in DESIGN
+    and ".offset(y: pressed && !reduceMotion ? 0.45 : 0)" in DESIGN,
+    "shared press feedback must compress immediately and release with one "
+    "interruptible Messages-style spring",
 )
 require(
     ".buttonStyle(.plain)" not in CHAT

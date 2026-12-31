@@ -10321,12 +10321,22 @@ struct ChatDetailView: View {
 
     private func toggleEmojiPanel() {
         UISelectionFeedbackGenerator().selectionChanged()
-        if panel == .emoji {
-            panel = .none
-            focused = true
-        } else {
-            focused = false
-            panel = .emoji
+        withAnimation(
+            reduceMotion
+                ? nil
+                : .interactiveSpring(
+                    response: 0.34,
+                    dampingFraction: 0.78,
+                    blendDuration: 0.04
+                )
+        ) {
+            if panel == .emoji {
+                panel = .none
+                focused = true
+            } else {
+                focused = false
+                panel = .emoji
+            }
         }
     }
 
@@ -10862,10 +10872,21 @@ struct ChatDetailView: View {
                 .clipShape(composerDockShape)
             }
             .padding(.horizontal, ChatComposerMetrics.outerHorizontalPadding)
+            .padding(.trailing, composerPlusDrawerInset)
             .padding(.top, ChatComposerMetrics.outerVerticalPadding)
             .padding(.bottom, ChatComposerMetrics.outerVerticalPadding)
             .animation(.easeOut(duration: 0.16),
                        value: composerIsEmpty)
+            .animation(
+                reduceMotion
+                    ? nil
+                    : .interactiveSpring(
+                        response: 0.40,
+                        dampingFraction: 0.82,
+                        blendDuration: 0.04
+                    ),
+                value: showPlusDrawer
+            )
 
             composerPanelSurface
         }
@@ -10891,6 +10912,11 @@ struct ChatDetailView: View {
                     ComposerQSmileGlyph(color: ink)
                 }
             }
+            .id(panel == .emoji)
+            .transition(
+                .scale(scale: 0.76, anchor: .center)
+                    .combined(with: .opacity)
+            )
                 .frame(
                     width: ChatComposerMetrics.controlSide,
                     height: ChatComposerMetrics.controlSide
@@ -10997,6 +11023,11 @@ struct ChatDetailView: View {
         .transition(.scale(scale: 0.72).combined(with: .opacity))
     }
 
+    private var composerPlusDrawerInset: CGFloat {
+        guard showPlusDrawer else { return 0 }
+        return min(112, max(48, L.width * 0.14))
+    }
+
     @ViewBuilder
     private var composerTrailingControls: some View {
         HStack(spacing: ChatComposerMetrics.controlSpacing) {
@@ -11015,6 +11046,26 @@ struct ChatDetailView: View {
             }
         }
         .frame(height: ChatComposerMetrics.textFieldMinHeight)
+        .animation(
+            reduceMotion
+                ? nil
+                : .interactiveSpring(
+                    response: 0.34,
+                    dampingFraction: 0.76,
+                    blendDuration: 0.04
+                ),
+            value: voiceMode
+        )
+        .animation(
+            reduceMotion
+                ? nil
+                : .interactiveSpring(
+                    response: 0.30,
+                    dampingFraction: 0.72,
+                    blendDuration: 0.03
+                ),
+            value: composerIsEmpty
+        )
     }
 
     @ViewBuilder
