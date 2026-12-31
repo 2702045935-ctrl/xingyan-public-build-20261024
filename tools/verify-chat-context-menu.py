@@ -38,20 +38,36 @@ require(
     and "identifier: configuration.chatId as NSString" in LIST
     and "previewProvider: { [weak self, weak tableView] in" in LIST
     and "NativeChatMenuPreviewController(" in LIST
+    and "compactLandscape" in LIST
+    and "max(268, tableView.bounds.width - 20)" in LIST
+    and "max(296, tableView.bounds.width - 24)" in LIST
+    and "cardWidth = min(\n                    390," in LIST
+    and "cardWidth * 1.22" in LIST
+    and "min(min(470, availableHeight), idealHeight)" in LIST
     and "final class NativeChatMenuPreviewController: UIViewController" in PREVIEW
     and "preferredContentSize = cardSize" in PREVIEW
     and "UIBlurEffect(style: .systemThickMaterial)" in PREVIEW
-    and "frost.layer.cornerRadius = 27" in PREVIEW
+    and "static let cardCornerRadius: CGFloat = 30" in PREVIEW
+    and "frost.layer.cornerRadius = NativeChatMenuPreviewMetrics" in PREVIEW
     and "NativeChatAvatarView()" in PREVIEW
+    and "private let conversationCanvas = UIView()" in PREVIEW
+    and "private let composer = UIView()" in PREVIEW
+    and 'symbol: "chevron.left"' in PREVIEW
+    and 'symbol: "video"' in PREVIEW
+    and 'systemName: "plus"' in PREVIEW
+    and 'systemName: "waveform"' in PREVIEW
     and "private let bubbleTail = UIView()" in PREVIEW
     and "unreadDot.backgroundColor = ChatNotificationVisual.ui" in PREVIEW
-    and "previewLabel.numberOfLines = 2" in PREVIEW
+    and "model.lastMessageIsMine" in PREVIEW
+    and "let bubbleX = model.lastMessageIsMine" in PREVIEW
+    and "previewLabel.numberOfLines = NativeChatMenuPreviewMetrics" in PREVIEW
     and "private func chatContextMenu(" in LIST
     and "return UIMenu(" in LIST
     and "options: .displayInline" in LIST
     and "attributes: .destructive" in LIST,
-    "long press must use the native UIKit context-menu lift with a rounded, "
-    "frosted Messages-style mini conversation window and grouped UIMenu "
+    "long press must use the native UIKit context-menu lift with a large, "
+    "rounded Messages-style conversation window that includes the contact "
+    "header, aligned message bubble, canvas, composer and grouped UIMenu "
     "hierarchy used by Apple apps",
 )
 require(

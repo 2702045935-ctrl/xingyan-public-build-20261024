@@ -36,9 +36,18 @@ struct NativeChatMenuPreviewModel {
     }
 }
 
-/// A compact Messages-style window used as the UIKit context-menu preview.
-/// The system owns the lift/blur/spring; this controller supplies the
-/// floating conversation card and its miniature message thread.
+private enum NativeChatMenuPreviewMetrics {
+    static let cardCornerRadius: CGFloat = 30
+    static let regularHeaderHeight: CGFloat = 84
+    static let compactHeaderHeight: CGFloat = 72
+    static let regularComposerHeight: CGFloat = 62
+    static let compactComposerHeight: CGFloat = 54
+    static let bubbleMaxLines = 2
+}
+
+/// A full Messages-style conversation window used as the UIKit context-menu
+/// preview. UIKit still owns the lift, drag, dismissal, blur and spring; this
+/// controller only supplies the lifted conversation surface.
 final class NativeChatMenuPreviewController: UIViewController {
     private let model: NativeChatMenuPreviewModel
     private let cardSize: CGSize
@@ -90,14 +99,29 @@ private final class NativeChatMenuWindowView: UIView {
     )
     private let tint = UIView()
     private let sheen = CAGradientLayer()
-    private let grabber = UIView()
+    private let headerSurface = UIView()
+    private let headerHairline = UIView()
+    private let backControl = UIView()
+    private let backGlyph = UIImageView()
+    private let videoControl = UIView()
+    private let videoGlyph = UIImageView()
     private let avatarView = NativeChatAvatarView()
     private let titleLabel = UILabel()
-    private let timeLabel = UILabel()
     private let unreadDot = UIView()
+    private let conversationCanvas = UIView()
+    private let canvasGradient = CAGradientLayer()
+    private let timeCapsule = UIView()
+    private let timeLabel = UILabel()
     private let bubbleTail = UIView()
     private let bubble = UIView()
     private let previewLabel = UILabel()
+    private let composer = UIView()
+    private let composerHairline = UIView()
+    private let plusControl = UIView()
+    private let plusGlyph = UIImageView()
+    private let entryField = UIView()
+    private let placeholderLabel = UILabel()
+    private let micGlyph = UIImageView()
 
     init(
         frame: CGRect,
@@ -120,14 +144,20 @@ private final class NativeChatMenuWindowView: UIView {
         backCard.backgroundColor = dark
             ? UIColor(hex: 0x24252A).withAlphaComponent(0.70)
             : UIColor(hex: 0xD8DAE0).withAlphaComponent(0.58)
-        backCard.layer.cornerRadius = 29
+        backCard.layer.cornerRadius = NativeChatMenuPreviewMetrics
+            .cardCornerRadius
         backCard.layer.cornerCurve = .continuous
+        backCard.layer.shadowColor = UIColor.black.cgColor
+        backCard.layer.shadowOpacity = dark ? 0.46 : 0.22
+        backCard.layer.shadowRadius = 18
+        backCard.layer.shadowOffset = CGSize(width: 0, height: 10)
         backCard.isUserInteractionEnabled = false
         addSubview(backCard)
 
         frost.isUserInteractionEnabled = false
         frost.clipsToBounds = true
-        frost.layer.cornerRadius = 28
+        frost.layer.cornerRadius = NativeChatMenuPreviewMetrics
+            .cardCornerRadius
         frost.layer.cornerCurve = .continuous
         frost.layer.borderWidth = 0.8
         frost.layer.borderColor = (
@@ -135,11 +165,16 @@ private final class NativeChatMenuWindowView: UIView {
                 ? UIColor.white.withAlphaComponent(0.16)
                 : UIColor.white.withAlphaComponent(0.88)
         ).cgColor
+        frost.layer.allowsEdgeAntialiasing = true
         addSubview(frost)
 
         tint.backgroundColor = dark
             ? UIColor(hex: 0x17191E).withAlphaComponent(0.68)
             : UIColor(hex: 0xFFFFFF).withAlphaComponent(0.64)
+        tint.clipsToBounds = true
+        tint.layer.cornerRadius = NativeChatMenuPreviewMetrics
+            .cardCornerRadius
+        tint.layer.cornerCurve = .continuous
         tint.isUserInteractionEnabled = false
         frost.contentView.addSubview(tint)
 
@@ -153,14 +188,28 @@ private final class NativeChatMenuWindowView: UIView {
         sheen.endPoint = CGPoint(x: 0.5, y: 1)
         tint.layer.addSublayer(sheen)
 
-        grabber.backgroundColor = dark
-            ? UIColor.white.withAlphaComponent(0.24)
-            : UIColor.black.withAlphaComponent(0.17)
-        grabber.layer.cornerRadius = 2
-        grabber.layer.cornerCurve = .continuous
-        tint.addSubview(grabber)
+        buildHeader()
+        buildCanvas()
+        buildComposer()
+        configureAccessibility()
+    }
 
-        avatarView.isUserInteractionEnabled = false
+    private func buildHeader() {
+        headerSurface.backgroundColor = dark
+            ? UIColor(hex: 0x1B1C21).withAlphaComponent(0.72)
+            : UIColor.white.withAlphaComponent(0.62)
+        tint.addSubview(headerSurface)
+
+        headerHairline.backgroundColor = dark
+            ? UIColor.white.withAlphaComponent(0.075)
+            : UIColor.black.withAlphaComponent(0.075)
+        headerSurface.addSubview(headerHairline)
+
+        configureHeaderControl(backControl, glyph: backGlyph, symbol: "chevron.left")
+        configureHeaderControl(videoControl, glyph: videoGlyph, symbol: "video")
+        headerSurface.addSubview(backControl)
+        headerSurface.addSubview(videoControl)
+
         avatarView.configure(
             paths: model.avatarPaths,
             chatId: model.chatId,
@@ -172,26 +221,18 @@ private final class NativeChatMenuWindowView: UIView {
             mood: "",
             name: model.title
         )
-        tint.addSubview(avatarView)
+        headerSurface.addSubview(avatarView)
 
         titleLabel.text = model.title
         titleLabel.textColor = model.titleColor
-        titleLabel.font = .systemFont(ofSize: 16.5, weight: .semibold)
+        titleLabel.font = .systemFont(ofSize: 13, weight: .semibold)
+        titleLabel.textAlignment = .center
         titleLabel.lineBreakMode = .byTruncatingTail
         titleLabel.numberOfLines = 1
+        titleLabel.adjustsFontSizeToFitWidth = true
+        titleLabel.minimumScaleFactor = 0.78
         titleLabel.adjustsFontForContentSizeCategory = true
-        tint.addSubview(titleLabel)
-
-        timeLabel.text = model.time
-        timeLabel.textColor = dark
-            ? UIColor(hex: 0x8B8B91)
-            : UIColor.secondaryLabel
-        timeLabel.font = .monospacedDigitSystemFont(
-            ofSize: 12.5,
-            weight: .regular
-        )
-        timeLabel.textAlignment = .right
-        tint.addSubview(timeLabel)
+        headerSurface.addSubview(titleLabel)
 
         unreadDot.backgroundColor = ChatNotificationVisual.ui
         unreadDot.layer.cornerRadius = ChatBadgeMetrics.dot / 2
@@ -207,7 +248,83 @@ private final class NativeChatMenuWindowView: UIView {
         unreadDot.layer.shadowOffset = CGSize(width: 0, height: 1)
         unreadDot.isHidden = model.unread <= 0 && !model.isManuallyUnread
         unreadDot.alpha = model.unreadMuted ? 0.78 : 1
-        tint.addSubview(unreadDot)
+        headerSurface.addSubview(unreadDot)
+    }
+
+    private func configureHeaderControl(
+        _ control: UIView,
+        glyph: UIImageView,
+        symbol: String
+    ) {
+        control.backgroundColor = dark
+            ? UIColor.white.withAlphaComponent(0.095)
+            : UIColor.white.withAlphaComponent(0.76)
+        control.layer.cornerRadius = 17
+        control.layer.cornerCurve = .continuous
+        control.layer.borderWidth = 0.55
+        control.layer.borderColor = (
+            dark
+                ? UIColor.white.withAlphaComponent(0.10).cgColor
+                : UIColor.black.withAlphaComponent(0.055).cgColor
+        )
+        control.layer.shadowColor = UIColor.black.cgColor
+        control.layer.shadowOpacity = dark ? 0.18 : 0.09
+        control.layer.shadowRadius = 4
+        control.layer.shadowOffset = CGSize(width: 0, height: 2)
+        control.isUserInteractionEnabled = false
+
+        glyph.image = UIImage(
+            systemName: symbol,
+            withConfiguration: UIImage.SymbolConfiguration(
+                pointSize: symbol == "video" ? 15 : 16,
+                weight: .semibold
+            )
+        )
+        glyph.tintColor = .systemBlue
+        glyph.contentMode = .scaleAspectFit
+        glyph.isUserInteractionEnabled = false
+        control.addSubview(glyph)
+    }
+
+    private func buildCanvas() {
+        conversationCanvas.backgroundColor = dark
+            ? UIColor(hex: 0x070708)
+            : UIColor.white
+        conversationCanvas.clipsToBounds = true
+        conversationCanvas.isUserInteractionEnabled = false
+        canvasGradient.startPoint = CGPoint(x: 0.5, y: 0)
+        canvasGradient.endPoint = CGPoint(x: 0.5, y: 1)
+        canvasGradient.colors = dark
+            ? [
+                UIColor(hex: 0x0C0C0E).cgColor,
+                UIColor(hex: 0x050506).cgColor
+            ]
+            : [
+                UIColor(hex: 0xFAFAFC).cgColor,
+                UIColor.white.cgColor
+            ]
+        conversationCanvas.layer.addSublayer(canvasGradient)
+        tint.addSubview(conversationCanvas)
+
+        timeCapsule.backgroundColor = dark
+            ? UIColor.white.withAlphaComponent(0.075)
+            : UIColor.black.withAlphaComponent(0.055)
+        timeCapsule.layer.cornerRadius = 10
+        timeCapsule.layer.cornerCurve = .continuous
+        timeCapsule.isUserInteractionEnabled = false
+        conversationCanvas.addSubview(timeCapsule)
+
+        timeLabel.text = model.time
+        timeLabel.textColor = dark
+            ? UIColor.white.withAlphaComponent(0.56)
+            : UIColor.black.withAlphaComponent(0.48)
+        timeLabel.font = .monospacedDigitSystemFont(
+            ofSize: 11.5,
+            weight: .semibold
+        )
+        timeLabel.textAlignment = .center
+        timeLabel.isUserInteractionEnabled = false
+        timeCapsule.addSubview(timeLabel)
 
         let bubbleColor: UIColor
         let textColor: UIColor
@@ -218,20 +335,24 @@ private final class NativeChatMenuWindowView: UIView {
             textColor = .white
         } else {
             bubbleColor = dark
-                ? UIColor.white.withAlphaComponent(0.12)
-                : UIColor.black.withAlphaComponent(0.065)
-            textColor = model.previewColor
+                ? UIColor(hex: 0x2C2C2E)
+                : UIColor(hex: 0xE5E5EA)
+            textColor = dark
+                ? UIColor.white.withAlphaComponent(0.94)
+                : UIColor.black.withAlphaComponent(0.90)
         }
+
         bubbleTail.backgroundColor = bubbleColor
-        bubbleTail.layer.cornerRadius = 5
+        bubbleTail.layer.cornerRadius = 4.5
         bubbleTail.layer.cornerCurve = .continuous
         bubbleTail.transform = CGAffineTransform(
             rotationAngle: model.lastMessageIsMine ? 0.55 : -0.55
         )
-        tint.addSubview(bubbleTail)
+        bubbleTail.isUserInteractionEnabled = false
+        conversationCanvas.addSubview(bubbleTail)
 
         bubble.backgroundColor = bubbleColor
-        bubble.layer.cornerRadius = 18
+        bubble.layer.cornerRadius = 19
         bubble.layer.cornerCurve = .continuous
         bubble.layer.borderWidth = 0.5
         bubble.layer.borderColor = (
@@ -239,90 +360,328 @@ private final class NativeChatMenuWindowView: UIView {
                 ? UIColor.white.withAlphaComponent(0.18).cgColor
                 : (
                     dark
-                        ? UIColor.white.withAlphaComponent(0.07).cgColor
-                        : UIColor.black.withAlphaComponent(0.04).cgColor
+                        ? UIColor.white.withAlphaComponent(0.075).cgColor
+                        : UIColor.black.withAlphaComponent(0.035).cgColor
                 )
         )
-        tint.addSubview(bubble)
+        bubble.layer.shadowColor = UIColor.black.cgColor
+        bubble.layer.shadowOpacity = dark ? 0.18 : 0.06
+        bubble.layer.shadowRadius = 5
+        bubble.layer.shadowOffset = CGSize(width: 0, height: 2)
+        bubble.isUserInteractionEnabled = false
+        conversationCanvas.addSubview(bubble)
 
-        let value = (model.mentionPrefix + model.preview)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        previewLabel.text = value.isEmpty ? "…" : value
+        let value = displayText
+        previewLabel.text = value
         previewLabel.textColor = textColor
-        previewLabel.font = .systemFont(ofSize: 14.5, weight: .regular)
-        previewLabel.numberOfLines = 2
+        previewLabel.font = .systemFont(ofSize: 15.5, weight: .regular)
+        previewLabel.numberOfLines = NativeChatMenuPreviewMetrics
+            .bubbleMaxLines
         previewLabel.lineBreakMode = .byTruncatingTail
         previewLabel.adjustsFontForContentSizeCategory = true
+        previewLabel.isUserInteractionEnabled = false
         bubble.addSubview(previewLabel)
+    }
+
+    private func buildComposer() {
+        composer.backgroundColor = dark
+            ? UIColor(hex: 0x111216).withAlphaComponent(0.90)
+            : UIColor(hex: 0xFAFAFC).withAlphaComponent(0.92)
+        composer.isUserInteractionEnabled = false
+        tint.addSubview(composer)
+
+        composerHairline.backgroundColor = dark
+            ? UIColor.white.withAlphaComponent(0.075)
+            : UIColor.black.withAlphaComponent(0.065)
+        composer.addSubview(composerHairline)
+
+        plusControl.backgroundColor = dark
+            ? UIColor.white.withAlphaComponent(0.10)
+            : UIColor.black.withAlphaComponent(0.055)
+        plusControl.layer.cornerRadius = 17
+        plusControl.layer.cornerCurve = .continuous
+        plusControl.layer.borderWidth = 0.5
+        plusControl.layer.borderColor = (
+            dark
+                ? UIColor.white.withAlphaComponent(0.09).cgColor
+                : UIColor.black.withAlphaComponent(0.045).cgColor
+        )
+        composer.addSubview(plusControl)
+
+        plusGlyph.image = UIImage(
+            systemName: "plus",
+            withConfiguration: UIImage.SymbolConfiguration(
+                pointSize: 17,
+                weight: .semibold
+            )
+        )
+        plusGlyph.tintColor = dark
+            ? UIColor.white.withAlphaComponent(0.88)
+            : UIColor.black.withAlphaComponent(0.72)
+        plusGlyph.contentMode = .scaleAspectFit
+        plusControl.addSubview(plusGlyph)
+
+        entryField.backgroundColor = dark
+            ? UIColor.white.withAlphaComponent(0.10)
+            : UIColor.black.withAlphaComponent(0.052)
+        entryField.layer.cornerRadius = 18
+        entryField.layer.cornerCurve = .continuous
+        entryField.layer.borderWidth = 0.75
+        entryField.layer.borderColor = (
+            dark
+                ? UIColor.white.withAlphaComponent(0.10).cgColor
+                : UIColor.black.withAlphaComponent(0.055).cgColor
+        )
+        composer.addSubview(entryField)
+
+        placeholderLabel.text = "iMessage"
+        placeholderLabel.textColor = dark
+            ? UIColor.white.withAlphaComponent(0.42)
+            : UIColor.black.withAlphaComponent(0.34)
+        placeholderLabel.font = .systemFont(ofSize: 15.5, weight: .regular)
+        placeholderLabel.lineBreakMode = .byTruncatingTail
+        placeholderLabel.adjustsFontForContentSizeCategory = true
+        entryField.addSubview(placeholderLabel)
+
+        micGlyph.image = UIImage(
+            systemName: "waveform",
+            withConfiguration: UIImage.SymbolConfiguration(
+                pointSize: 17,
+                weight: .medium
+            )
+        )
+        micGlyph.tintColor = dark
+            ? UIColor.white.withAlphaComponent(0.48)
+            : UIColor.black.withAlphaComponent(0.40)
+        micGlyph.contentMode = .scaleAspectFit
+        entryField.addSubview(micGlyph)
+    }
+
+    private var displayText: String {
+        let value = (model.mentionPrefix + model.preview)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return value.isEmpty ? "…" : value
+    }
+
+    private func configureAccessibility() {
+        isAccessibilityElement = true
+        accessibilityLabel = "\(model.title)，\(model.time)，\(displayText)"
+        accessibilityTraits = .none
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        let inset: CGFloat = 2
-        backCard.frame = bounds
-            .insetBy(dx: inset + 3, dy: inset + 4)
-            .offsetBy(dx: 0, dy: 4)
-        backCard.layer.cornerRadius = 27
 
-        frost.frame = bounds.insetBy(dx: inset, dy: inset)
-        frost.layer.cornerRadius = 27
+        let cornerRadius = NativeChatMenuPreviewMetrics.cardCornerRadius
+        backCard.frame = bounds
+            .insetBy(dx: 6, dy: 6)
+            .offsetBy(dx: 0, dy: 4)
+        backCard.layer.cornerRadius = cornerRadius
+        backCard.layer.shadowPath = UIBezierPath(
+            roundedRect: backCard.bounds,
+            cornerRadius: cornerRadius
+        ).cgPath
+
+        frost.frame = bounds.insetBy(dx: 2, dy: 2)
+        frost.layer.cornerRadius = cornerRadius
         tint.frame = frost.bounds
+        tint.layer.cornerRadius = cornerRadius
         sheen.frame = CGRect(
             x: 0,
             y: 0,
             width: tint.bounds.width,
-            height: 64
+            height: min(104, tint.bounds.height * 0.34)
         )
 
-        grabber.frame = CGRect(
-            x: (bounds.width - 28) / 2,
-            y: 8,
-            width: 28,
-            height: 4
+        let compact = bounds.height < 320
+        let headerHeight = compact
+            ? NativeChatMenuPreviewMetrics.compactHeaderHeight
+            : NativeChatMenuPreviewMetrics.regularHeaderHeight
+        let composerHeight = compact
+            ? NativeChatMenuPreviewMetrics.compactComposerHeight
+            : NativeChatMenuPreviewMetrics.regularComposerHeight
+        let fullWidth = bounds.width
+
+        headerSurface.frame = CGRect(
+            x: 0,
+            y: 0,
+            width: fullWidth,
+            height: headerHeight
         )
-        avatarView.frame = CGRect(x: 18, y: 31, width: 44, height: 44)
-        let timeWidth: CGFloat = 82
-        timeLabel.frame = CGRect(
-            x: bounds.width - 18 - timeWidth,
-            y: 32,
-            width: timeWidth,
-            height: 18
+        headerHairline.frame = CGRect(
+            x: 0,
+            y: headerHeight - 0.5,
+            width: fullWidth,
+            height: 0.5
         )
-        titleLabel.frame = CGRect(
-            x: 74,
-            y: 29,
-            width: max(40, bounds.width - 74 - 18 - timeWidth - 8),
-            height: 23
+
+        let controlSide: CGFloat = compact ? 30 : 34
+        let controlY: CGFloat = compact ? 21 : 30
+        backControl.frame = CGRect(x: 14, y: controlY, width: controlSide, height: controlSide)
+        backControl.layer.cornerRadius = controlSide / 2
+        backGlyph.frame = backControl.bounds.insetBy(dx: 8, dy: 8)
+        videoControl.frame = CGRect(
+            x: fullWidth - 14 - controlSide,
+            y: controlY,
+            width: controlSide,
+            height: controlSide
+        )
+        videoControl.layer.cornerRadius = controlSide / 2
+        videoGlyph.frame = videoControl.bounds.insetBy(dx: 8, dy: 8)
+
+        let avatarSide: CGFloat = compact ? 30 : 34
+        let avatarY: CGFloat = compact ? 14 : 20
+        avatarView.frame = CGRect(
+            x: (fullWidth - avatarSide) / 2,
+            y: avatarY,
+            width: avatarSide,
+            height: avatarSide
         )
         unreadDot.frame = CGRect(
-            x: bounds.width - 18 - ChatBadgeMetrics.dot,
-            y: 53,
+            x: avatarView.frame.maxX - ChatBadgeMetrics.dot + 1,
+            y: avatarView.frame.minY - 2,
             width: ChatBadgeMetrics.dot,
             height: ChatBadgeMetrics.dot
         )
-        let bubbleY: CGFloat = 85
-        let bubbleHeight = max(
-            48,
-            min(56, bounds.height - bubbleY - 16)
+        titleLabel.frame = CGRect(
+            x: 54,
+            y: avatarView.frame.maxY + 1,
+            width: max(80, fullWidth - 108),
+            height: compact ? 17 : 18
         )
+
+        conversationCanvas.frame = CGRect(
+            x: 0,
+            y: headerHeight,
+            width: fullWidth,
+            height: max(1, bounds.height - headerHeight - composerHeight)
+        )
+        canvasGradient.frame = conversationCanvas.bounds
+        layoutConversation()
+
+        composer.frame = CGRect(
+            x: 0,
+            y: bounds.height - composerHeight,
+            width: fullWidth,
+            height: composerHeight
+        )
+        composerHairline.frame = CGRect(
+            x: 0,
+            y: 0,
+            width: fullWidth,
+            height: 0.5
+        )
+        let controlSideComposer: CGFloat = 34
+        let composerControlY = (composerHeight - controlSideComposer) / 2
+        plusControl.frame = CGRect(
+            x: 14,
+            y: composerControlY,
+            width: controlSideComposer,
+            height: controlSideComposer
+        )
+        plusControl.layer.cornerRadius = controlSideComposer / 2
+        plusGlyph.frame = plusControl.bounds.insetBy(dx: 8, dy: 8)
+        let fieldHeight: CGFloat = 36
+        entryField.frame = CGRect(
+            x: 58,
+            y: (composerHeight - fieldHeight) / 2,
+            width: max(80, fullWidth - 72),
+            height: fieldHeight
+        )
+        entryField.layer.cornerRadius = fieldHeight / 2
+        placeholderLabel.frame = CGRect(
+            x: 15,
+            y: 0,
+            width: max(20, entryField.bounds.width - 50),
+            height: entryField.bounds.height
+        )
+        micGlyph.frame = CGRect(
+            x: entryField.bounds.width - 31,
+            y: (entryField.bounds.height - 18) / 2,
+            width: 18,
+            height: 18
+        )
+        CATransaction.commit()
+    }
+
+    private func layoutConversation() {
+        let canvasSize = conversationCanvas.bounds.size
+        let compactCanvas = canvasSize.height < 150
+        let timeHeight: CGFloat = 20
+        let timeY: CGFloat = compactCanvas ? 9 : 13
+        let trimmedTime = model.time.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        timeCapsule.isHidden = trimmedTime.isEmpty
+        if trimmedTime.isEmpty {
+            timeCapsule.frame = .zero
+        } else {
+            let measured = (trimmedTime as NSString).size(
+                withAttributes: [.font: timeLabel.font as Any]
+            )
+            let capsuleWidth = min(
+                max(42, ceil(measured.width) + 18),
+                max(42, canvasSize.width - 28)
+            )
+            timeCapsule.frame = CGRect(
+                x: (canvasSize.width - capsuleWidth) / 2,
+                y: timeY,
+                width: capsuleWidth,
+                height: timeHeight
+            )
+            timeLabel.frame = timeCapsule.bounds.insetBy(dx: 7, dy: 0)
+        }
+
+        let font = previewLabel.font
+            ?? UIFont.systemFont(ofSize: 15.5)
+        let maxBubbleWidth = max(76, canvasSize.width * 0.78)
+        let maxTextWidth = max(48, maxBubbleWidth - 28)
+        let measured = (displayText as NSString).boundingRect(
+            with: CGSize(width: maxTextWidth, height: 96),
+            options: [.usesLineFragmentOrigin, .usesFontLeading],
+            attributes: [.font: font],
+            context: nil
+        )
+        let bubbleWidth = min(
+            maxBubbleWidth,
+            max(58, ceil(measured.width) + 28)
+        )
+        let maximumBubbleHeight: CGFloat = compactCanvas ? 54 : 68
+        let bubbleHeight = min(
+            maximumBubbleHeight,
+            max(42, ceil(measured.height) + 20)
+        )
+        let bottomInset: CGFloat = compactCanvas ? 10 : 16
+        let bubbleY = min(
+            max(
+                timeCapsule.isHidden
+                    ? 10
+                    : timeCapsule.frame.maxY + 8,
+                canvasSize.height - bottomInset - bubbleHeight
+            ),
+            max(8, canvasSize.height - bubbleHeight - 8)
+        )
+        let bubbleX = model.lastMessageIsMine
+            ? canvasSize.width - 14 - bubbleWidth
+            : 14
         bubble.frame = CGRect(
-            x: 18,
+            x: bubbleX,
             y: bubbleY,
-            width: max(80, bounds.width - 36),
+            width: bubbleWidth,
             height: bubbleHeight
         )
+        previewLabel.frame = bubble.bounds.insetBy(dx: 14, dy: 10)
+
         let tailX = model.lastMessageIsMine
-            ? bubble.frame.maxX - 15
-            : bubble.frame.minX + 3
+            ? bubble.frame.maxX - 10
+            : bubble.frame.minX - 1
         bubbleTail.frame = CGRect(
             x: tailX,
-            y: bubble.frame.maxY - 12,
-            width: 12,
-            height: 12
+            y: bubble.frame.maxY - 11,
+            width: 11,
+            height: 11
         )
-        previewLabel.frame = bubble.bounds.insetBy(dx: 14, dy: 11)
-        CATransaction.commit()
     }
 }

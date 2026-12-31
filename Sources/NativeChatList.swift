@@ -1708,17 +1708,36 @@ where Item.ID: Hashable {
                   current.chatId == chatId else {
                 return nil
             }
-            let cardWidth = min(
-                max(310, tableView.bounds.width - 28),
-                382
-            )
+            let windowBounds = tableView.window?.bounds
+                ?? UIScreen.main.bounds
+            let compactLandscape = windowBounds.width > windowBounds.height
+                && windowBounds.height < 600
+            let cardWidth: CGFloat
+            let cardHeight: CGFloat
+            if compactLandscape {
+                cardWidth = min(
+                    350,
+                    max(268, tableView.bounds.width - 20)
+                )
+                let idealHeight = min(290, max(250, cardWidth * 0.82))
+                let availableHeight = max(248, windowBounds.height - 118)
+                cardHeight = min(idealHeight, availableHeight)
+            } else {
+                cardWidth = min(
+                    390,
+                    max(296, tableView.bounds.width - 24)
+                )
+                let idealHeight = max(280, cardWidth * 1.22)
+                let availableHeight = max(300, windowBounds.height - 176)
+                cardHeight = min(min(470, availableHeight), idealHeight)
+            }
             return NativeChatMenuPreviewController(
                 model: NativeChatMenuPreviewModel(
                     configuration: current
                 ),
                 cardSize: CGSize(
-                    width: cardWidth,
-                    height: 150
+                    width: floor(cardWidth),
+                    height: floor(cardHeight)
                 ),
                 dark: dark
             )
