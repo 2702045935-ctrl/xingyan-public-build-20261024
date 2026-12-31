@@ -180,8 +180,8 @@ struct DeviceNavigationRail: View {
                             .minimumScaleFactor(0.82)
                             .padding(.horizontal, unreadChats > 9 ? 4 : 0)
                             .frame(
-                                minWidth: 17,
-                                minHeight: 17
+                                minWidth: ChatBadgeMetrics.minSide,
+                                minHeight: ChatBadgeMetrics.minSide
                             )
                             .background(
                                 Capsule(style: .continuous)
@@ -191,20 +191,39 @@ struct DeviceNavigationRail: View {
                                 Capsule(style: .continuous)
                                     .stroke(
                                         railFill,
-                                        lineWidth: 1.6
+                                        lineWidth: ChatBadgeMetrics.ring
                                     )
                             }
-                            .offset(x: 8, y: -5)
+                            .offset(
+                                x: ChatBadgeMetrics.iconBadgeOffsetX,
+                                y: ChatBadgeMetrics.iconBadgeOffsetY
+                            )
                     } else if (index == 1 && contactsDot)
                                 || (index == 3 && worldDot) {
-                        Circle()
-                            .fill(Color(hex: 0xFF3B30))
-                            .frame(width: 8, height: 8)
-                            .overlay {
-                                Circle()
-                                    .stroke(railFill, lineWidth: 1.4)
-                            }
-                            .offset(x: 5, y: -3)
+                        ZStack {
+                            Circle()
+                                .fill(ChatNotificationVisual.color)
+                                .frame(
+                                    width: ChatBadgeMetrics.dot,
+                                    height: ChatBadgeMetrics.dot
+                                )
+                                .overlay {
+                                    Circle()
+                                        .stroke(
+                                            railFill,
+                                            lineWidth: ChatBadgeMetrics.ring
+                                        )
+                                        .padding(-ChatBadgeMetrics.ring)
+                                }
+                        }
+                        .frame(
+                            width: ChatBadgeMetrics.minSide,
+                            height: ChatBadgeMetrics.minSide
+                        )
+                        .offset(
+                            x: ChatBadgeMetrics.iconBadgeOffsetX,
+                            y: ChatBadgeMetrics.iconBadgeOffsetY
+                        )
                     }
                 }
 

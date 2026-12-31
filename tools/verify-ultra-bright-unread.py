@@ -8,6 +8,12 @@ CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
 ROW = (ROOT / "Sources" / "NativeChatRowCell.swift").read_text(encoding="utf-8")
 TAB = (ROOT / "Sources" / "MainTab.swift").read_text(encoding="utf-8")
 GROUP = (ROOT / "Sources" / "GroupInfoView.swift").read_text(encoding="utf-8")
+RAIL = (ROOT / "Sources" / "DeviceAdaptiveNavigation.swift").read_text(
+    encoding="utf-8"
+)
+NATIVE_TAB = (ROOT / "Sources" / "NativeTabBar.swift").read_text(
+    encoding="utf-8"
+)
 
 
 def require(condition: bool, message: str) -> None:
@@ -16,16 +22,19 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "static let ui = UIColor.dyn(0x007AFF, 0x0A84FF)" in CORE
-    and "static let uiTop = UIColor.dyn(0x36A5FF, 0x5AC8FF)" in CORE
-    and "static let uiDepth = UIColor.dyn(0x0062C8, 0x0071E3)" in CORE,
-    "unread badges must use the layered iOS blue family",
+    "static let ui = UIColor.systemBlue" in CORE
+    and "static let uiTop = ui" in CORE
+    and "static let uiDepth = ui" in CORE,
+    "unread badges must use one adaptive system notification blue like iMessage",
 )
 require(
     "static var gradient: LinearGradient" in CORE
     and "Capsule().fill(ChatNotificationVisual.gradient)" in CORE
-    and "RadialGradient(" in CORE,
-    "SwiftUI unread badges and dots must carry the same glossy highlight",
+    and "colors: [color]" in CORE
+    and ".fill(ChatNotificationVisual.color)" in CORE
+    and ".shadow(\n                color: .black.opacity(0.12)" not in CORE,
+    "SwiftUI unread badges and dots must stay flat, rimmed system blue "
+    "without gradient, gloss or shadow",
 )
 require(
     "ChatNotificationVisual.uiTop.cgColor" in ROW
@@ -40,11 +49,31 @@ require(
 require(
     "ChatNotificationVisual.gradient" in TAB
     and "ChatNotificationVisual.color" in TAB,
-    "the tab bar must share the same iOS blue unread treatment",
+    "the tab bar must share the same flat iMessage blue unread treatment",
 )
 require(
     "ChatNotificationVisual.gradient" in GROUP,
     "group notification badges must use the global unread treatment",
+)
+require(
+    "static let iconBadgeOffsetX: CGFloat = 6" in CORE
+    and "static let iconBadgeOffsetY: CGFloat = -4" in CORE
+    and NATIVE_TAB.count("ChatBadgeMetrics.iconBadgeOffsetX") >= 2
+    and NATIVE_TAB.count("ChatBadgeMetrics.iconBadgeOffsetY") >= 2
+    and RAIL.count("ChatBadgeMetrics.iconBadgeOffsetX") >= 2
+    and RAIL.count("ChatBadgeMetrics.iconBadgeOffsetY") >= 2
+    and TAB.count("ChatBadgeMetrics.iconBadgeOffsetX") >= 3
+    and TAB.count("ChatBadgeMetrics.iconBadgeOffsetY") >= 3
+    and "XingyanTabCountBadge(count: badge)" in TAB
+    and "Text(UnreadBadgeText.value(badge))" in NATIVE_TAB
+    and "Text(unreadChats > 99 ? \"99+\" : \"\\(unreadChats)\")" in RAIL
+    and 'Image(systemName: "sparkle")' not in TAB[
+        TAB.index("private struct XingyanWorldBadge"):
+        TAB.index("private struct SystemTabDotBadge")
+    ],
+    "every tab and rail badge must share one anchored top-right position; "
+    "only the conversations slot keeps the numeric unread total while every "
+    "other notification remains one identical system-blue dot",
 )
 
 print("ultra-bright-unread: passed")

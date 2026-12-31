@@ -52,17 +52,19 @@ require(
     and "if i == 3 && meDot {\n                                SystemTabDotBadge()" in MAIN
     and "static let badge = ChatNotificationVisual.ui" in NATIVE
     and "frame(minWidth: 18, minHeight: 18)" in NATIVE
-    and "let dotSize = ChatBadgeMetrics.dot - 1" in NATIVE
+    and "let dotSize = ChatBadgeMetrics.dot" in NATIVE
     and ".frame(width: dotSize, height: dotSize)" in NATIVE
+    and "ChatBadgeMetrics.iconBadgeOffsetX" in NATIVE
+    and "ChatBadgeMetrics.iconBadgeOffsetY" in NATIVE
     and "items[3].badgeValue = nil" in NATIVE
     and "func updateWorldDot(in bar: UITabBar, visible: Bool)" in NATIVE
-    and "width: 8,\n                height: 8" in NATIVE
+    and "width: ChatBadgeMetrics.dot,\n                height: ChatBadgeMetrics.dot" in NATIVE
     and "items[4].badgeValue = meDot ? \"\" : nil" in NATIVE
     and "items.forEach { $0.badgeColor = NativeTabBarVisual.badge }" in NATIVE
     and "BrandTabBadgeView" not in NATIVE
     and "dotIndexes" not in NATIVE,
-    "avatar, primary tab and World badges must share the same Messages-style "
-    "system-red capsule and dot geometry",
+    "avatar, primary tab and World badges must share the same flat iMessage "
+    "system-blue capsule, dot geometry and top-right icon anchor",
 )
 
 print("tab-first-frame: passed")

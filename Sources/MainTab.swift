@@ -1234,81 +1234,93 @@ private struct XingyanTabCountBadge: View {
             .lineLimit(1)
             .minimumScaleFactor(0.72)
             .padding(.horizontal, count > 9 ? 5.5 : 0)
-            .frame(minWidth: 20, minHeight: 20)
+            .frame(
+                minWidth: ChatBadgeMetrics.minSide,
+                minHeight: ChatBadgeMetrics.minSide
+            )
             .background {
                 Capsule(style: .continuous)
                     .fill(ChatNotificationVisual.gradient)
             }
             .overlay {
                 Capsule(style: .continuous)
-                    .stroke(Color.dyn(0xFFFFFF, 0x0B141A).opacity(0.92),
-                            lineWidth: 1.8)
-                    .padding(-1.8)
+                    .stroke(
+                        C.tabBg,
+                        lineWidth: ChatBadgeMetrics.ring
+                    )
+                    .padding(-ChatBadgeMetrics.ring)
             }
-            .offset(x: 7, y: -4)
+            .offset(
+                x: ChatBadgeMetrics.iconBadgeOffsetX,
+                y: ChatBadgeMetrics.iconBadgeOffsetY
+            )
             .accessibilityHidden(true)
     }
 }
 
 private struct XingyanTabDotBadge: View {
-    @Environment(\.colorScheme) private var scheme
-
     var body: some View {
         ZStack {
             Circle()
-                .fill(ChatNotificationVisual.gradient)
-                .frame(width: 12, height: 12)
+                .fill(ChatNotificationVisual.color)
+                .frame(
+                    width: ChatBadgeMetrics.dot,
+                    height: ChatBadgeMetrics.dot
+                )
                 .overlay {
                     Circle()
-                        .stroke(Color.dyn(0xFFFFFF, 0x0B141A).opacity(0.92),
-                                lineWidth: 1.5)
-                        .padding(-1.5)
+                        .stroke(
+                            C.tabBg,
+                            lineWidth: ChatBadgeMetrics.ring
+                        )
+                        .padding(-ChatBadgeMetrics.ring)
                 }
         }
-        .frame(width: 18, height: 18)
-        .offset(x: 5, y: -3)
+        .frame(
+            width: ChatBadgeMetrics.minSide,
+            height: ChatBadgeMetrics.minSide
+        )
+        .offset(
+            x: ChatBadgeMetrics.iconBadgeOffsetX,
+            y: ChatBadgeMetrics.iconBadgeOffsetY
+        )
         .accessibilityHidden(true)
     }
 }
 
 private struct XingyanWorldBadge: View {
-    @Environment(\.colorScheme) private var scheme
-
     var body: some View {
-        ZStack {
-            Circle()
-                .fill(ChatNotificationVisual.gradient)
-                .frame(width: 13, height: 13)
-                .overlay {
-                    Circle()
-                        .stroke(Color.dyn(0xFFFFFF, 0x0B141A).opacity(0.92),
-                                lineWidth: 1.5)
-                        .padding(-1.5)
-                }
-
-            Image(systemName: "sparkle")
-                .font(.system(size: 5.6, weight: .bold))
-                .foregroundStyle(.white.opacity(0.96))
-                .offset(x: -0.3, y: -0.2)
-        }
-        .frame(width: 20, height: 20)
-        .offset(x: 6, y: -4)
-        .accessibilityHidden(true)
+        XingyanTabDotBadge()
     }
 }
 
 private struct SystemTabDotBadge: View {
     var body: some View {
-        Circle()
-            .fill(ChatNotificationVisual.color)
-            .frame(width: 8, height: 8)
-            .overlay {
-                Circle()
-                    .stroke(C.tabBg, lineWidth: ChatBadgeMetrics.ring)
-                    .padding(-ChatBadgeMetrics.ring)
-            }
-            .offset(x: 5, y: -3)
-            .accessibilityHidden(true)
+        ZStack {
+            Circle()
+                .fill(ChatNotificationVisual.color)
+                .frame(
+                    width: ChatBadgeMetrics.dot,
+                    height: ChatBadgeMetrics.dot
+                )
+                .overlay {
+                    Circle()
+                        .stroke(
+                            C.tabBg,
+                            lineWidth: ChatBadgeMetrics.ring
+                        )
+                        .padding(-ChatBadgeMetrics.ring)
+                }
+        }
+        .frame(
+            width: ChatBadgeMetrics.minSide,
+            height: ChatBadgeMetrics.minSide
+        )
+        .offset(
+            x: ChatBadgeMetrics.iconBadgeOffsetX,
+            y: ChatBadgeMetrics.iconBadgeOffsetY
+        )
+        .accessibilityHidden(true)
     }
 }
 

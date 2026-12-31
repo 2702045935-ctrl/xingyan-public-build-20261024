@@ -3610,20 +3610,18 @@ enum ChatBadgeMetrics {
     static let dot: CGFloat = 9
     static let ring: CGFloat = 1.25
     static let fontSize: CGFloat = 11.5
+    static let iconBadgeOffsetX: CGFloat = 6
+    static let iconBadgeOffsetY: CGFloat = -4
 }
 
 enum ChatNotificationVisual {
-    static let ui = UIColor.dyn(0x007AFF, 0x0A84FF)
-    static let uiTop = UIColor.dyn(0x36A5FF, 0x5AC8FF)
-    static let uiDepth = UIColor.dyn(0x0062C8, 0x0071E3)
+    static let ui = UIColor.systemBlue
+    static let uiTop = ui
+    static let uiDepth = ui
     static var color: Color { Color(uiColor: ui) }
     static var gradient: LinearGradient {
         LinearGradient(
-            colors: [
-                Color(uiColor: uiTop),
-                Color(uiColor: ui),
-                Color(uiColor: uiDepth)
-            ],
+            colors: [color],
             startPoint: .top,
             endPoint: .bottom
         )
@@ -3631,8 +3629,7 @@ enum ChatNotificationVisual {
     static var specular: LinearGradient {
         LinearGradient(
             colors: [
-                Color.white.opacity(0.12),
-                Color.white.opacity(0.02),
+                Color.clear,
                 Color.clear
             ],
             startPoint: .top,
@@ -3647,18 +3644,13 @@ struct UnreadDot: View {
     var border: Color = C.cardBg
     var body: some View {
         Circle()
-            .fill(ChatNotificationVisual.gradient)
+            .fill(ChatNotificationVisual.color)
             .frame(width: size, height: size)
             .overlay(
                 Circle().stroke(
                     border,
                     lineWidth: ChatBadgeMetrics.ring
                 )
-            )
-            .shadow(
-                color: .black.opacity(0.12),
-                radius: 1.4,
-                y: 0.8
             )
     }
 }

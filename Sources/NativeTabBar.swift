@@ -1042,17 +1042,27 @@ struct SolidNativeTabBar: View {
                 .padding(.horizontal, badge > 9 ? 5 : 0)
                 .frame(minWidth: 18, minHeight: 18)
                 .background(Capsule().fill(Color(uiColor: NativeTabBarVisual.badge)))
-                .offset(x: 7, y: -5)
+                .offset(
+                    x: ChatBadgeMetrics.iconBadgeOffsetX,
+                    y: ChatBadgeMetrics.iconBadgeOffsetY
+                )
         } else if (index == 1 && contactsDot)
                     || (index == 3 && momentsDot)
                     || (index == 4 && meDot) {
-            let dotSize = ChatBadgeMetrics.dot - 1
-            let dotX: CGFloat = 4
-            let dotY: CGFloat = -1
-            Circle()
-                .fill(Color(uiColor: NativeTabBarVisual.badge))
-                .frame(width: dotSize, height: dotSize)
-                .offset(x: dotX, y: dotY)
+            let dotSize = ChatBadgeMetrics.dot
+            ZStack {
+                Circle()
+                    .fill(Color(uiColor: NativeTabBarVisual.badge))
+                    .frame(width: dotSize, height: dotSize)
+            }
+            .frame(
+                width: ChatBadgeMetrics.minSide,
+                height: ChatBadgeMetrics.minSide
+            )
+            .offset(
+                x: ChatBadgeMetrics.iconBadgeOffsetX,
+                y: ChatBadgeMetrics.iconBadgeOffsetY
+            )
         }
     }
 
@@ -1358,10 +1368,14 @@ struct NativeTabBar: UIViewRepresentable {
                   worldDot.superview === host else { return }
             let bounds = host.bounds
             worldDot.frame = CGRect(
-                x: bounds.midX + 9,
-                y: 4,
-                width: 8,
-                height: 8
+                x: bounds.midX
+                    + L.tabIcon / 2
+                    + ChatBadgeMetrics.iconBadgeOffsetX
+                    - ChatBadgeMetrics.minSide / 2
+                    - ChatBadgeMetrics.dot / 2,
+                y: 0.5,
+                width: ChatBadgeMetrics.dot,
+                height: ChatBadgeMetrics.dot
             )
         }
 
