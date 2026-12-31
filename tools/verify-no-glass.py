@@ -18,6 +18,9 @@ NATIVE_BUBBLE = SOURCE_FILES["Sources/NativeChatBubbleCell.swift"]
 COMPOSER = SOURCE_FILES["Sources/ChatComposerField.swift"]
 MUSIC_SUPPORT = SOURCE_FILES["Modules/MusicFeature/MusicFeatureSupport.swift"]
 VIDEO_SUPPORT = SOURCE_FILES["Modules/VideoFeature/VideoFeatureSupport.swift"]
+ASSISTANT_SUPPORT = SOURCE_FILES[
+    "Modules/XingyanAssistantFeature/AssistantSupport.swift"
+]
 TAB = SOURCE_FILES["Sources/NativeTabBar.swift"]
 ICONS = SOURCE_FILES["Sources/Icons.swift"]
 MALL = SOURCE_FILES["Sources/MallNative.swift"]
@@ -37,13 +40,16 @@ require(
     "SwiftUI convenience glass must not bypass the native glass kernel",
 )
 require(
-    SOURCES.count("UIGlassEffect(") == 3
+    SOURCES.count("UIGlassEffect(") == 4
     and "if liquid, #available(iOS 26.0, *)" in NAV
     and "let glass = UIGlassEffect(style: clear ? .clear : .regular)" in NAV
     and "glass.isInteractive = interactive" in NAV
     and "glass.tintColor = tint" in NAV
     and "UIGlassEffect(" in MUSIC_SUPPORT
     and "UIGlassEffect(" in VIDEO_SUPPORT
+    and "UIGlassEffect(" in ASSISTANT_SUPPORT
+    and "struct XiaoxingGlassMaterial" in ASSISTANT_SUPPORT
+    and "struct XiaoxingGlassSurface" in ASSISTANT_SUPPORT
     and "struct NativeMediaGlassMaterial" in NAV
     and "UIBlurEffect(style: dark" in NAV
     and "var clear = false" in NAV
@@ -51,8 +57,9 @@ require(
     and "struct NativeMediaGlassSurface" in NAV
     and "NativeMediaGlassSurface(" in CHAT
     and "NativeMediaGlassSurface(" in MUSIC,
-    "system Liquid Glass must stay centralized inside the native effect "
-    "kernel, defaulting to UIGlassEffect on iOS 26 with UIBlurEffect fallback",
+    "system Liquid Glass must stay centralized inside the host, music, "
+    "video or assistant native effect kernel, defaulting to UIGlassEffect "
+    "on iOS 26 with UIBlurEffect fallback",
 )
 require(
     "liquid: true" in MALL
