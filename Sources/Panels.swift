@@ -1145,6 +1145,7 @@ struct EmojiPanel: View {
 
     var mine: StickerMine? = nil
     var onExpandedChange: ((Bool) -> Void)? = nil
+    var availableHeight: CGFloat? = nil
 
     @State private var tab = 1
 
@@ -1216,7 +1217,10 @@ struct EmojiPanel: View {
         return handleH + tabsH + deleteH + emojiRowH * 3 + 10
     }
     private var maximumHeight: CGFloat {
-        max(
+        if let availableHeight {
+            return max(minimumHeight, availableHeight)
+        }
+        return max(
             standardHeight,
             min(L.height * 0.72, L.height - L.safeTop - 84)
         )

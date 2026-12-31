@@ -7,6 +7,7 @@ CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
 APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
 MAIN = (ROOT / "Sources" / "MainTab.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+PANELS = (ROOT / "Sources" / "Panels.swift").read_text(encoding="utf-8")
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
 DEVICE_NAV = (
     ROOT / "Sources" / "DeviceAdaptiveNavigation.swift"
@@ -285,6 +286,20 @@ require(
     in CHAT,
     "landscape media height and composer expansion must adapt to the short "
     "viewport like WhatsApp instead of keeping portrait limits",
+)
+require(
+    "private func presentLandscapeEmojiPane()" in CHAT
+    and "ChatLandscapeEmojiPane(" in CHAT
+    and "private struct ChatLandscapeEmojiPane: View" in CHAT
+    and "availableHeight: max(1, proxy.size.height - 44)" in CHAT
+    and "if !containedInLandscapePane {\n"
+        "                let shape = RoundedRectangle(" in CHAT
+    and "var availableHeight: CGFloat? = nil" in PANELS
+    and "if let availableHeight {\n"
+        "            return max(minimumHeight, availableHeight)" in PANELS,
+    "landscape chat must host the emoji panel in the left auxiliary pane, "
+    "clamp it to the live pane height, and avoid rendering a duplicate "
+    "composer panel on the right",
 )
 require(
     "python3 tools/verify-chat-landscape.py" in WORKFLOW,

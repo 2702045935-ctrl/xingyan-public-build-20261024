@@ -1077,6 +1077,81 @@ private struct ChatLandscapeGiftPane: View {
     }
 }
 
+private struct ChatLandscapeEmojiPane: View {
+    @Binding var draft: String
+    let mine: StickerMine?
+    let onSend: () -> Void
+    let onDelete: () -> Void
+    let onInsert: (String) -> Void
+    let onSendSticker: (String) -> Void
+    let onOpenStore: () -> Void
+    let onCaptureSticker: () -> Void
+    let onClose: () -> Void
+
+    var body: some View {
+        GeometryReader { proxy in
+            VStack(spacing: 0) {
+                HStack(spacing: 8) {
+                    Text(Tr("表情"))
+                        .font(systemTextFont(
+                            15.5,
+                            .semibold,
+                            relativeTo: .headline
+                        ))
+                        .foregroundStyle(C.label)
+
+                    Spacer(minLength: 0)
+
+                    Button {
+                        UISelectionFeedbackGenerator()
+                            .selectionChanged()
+                        onClose()
+                    } label: {
+                        Image(systemName: "keyboard")
+                            .font(.system(
+                                size: 15.5,
+                                weight: .semibold
+                            ))
+                            .foregroundStyle(C.label)
+                            .frame(width: 36, height: 36)
+                            .background(
+                                Color.primary.opacity(0.055),
+                                in: Circle()
+                            )
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(XDesignPressStyle(scale: 0.92))
+                    .accessibilityLabel(Tr("收起表情"))
+                }
+                .padding(.horizontal, 14)
+                .frame(height: 44)
+
+                EmojiPanel(
+                    draft: $draft,
+                    onSend: onSend,
+                    onDelete: onDelete,
+                    onInsert: onInsert,
+                    onSendSticker: onSendSticker,
+                    onOpenStore: onOpenStore,
+                    onCaptureSticker: onCaptureSticker,
+                    mine: mine,
+                    availableHeight: max(1, proxy.size.height - 44)
+                )
+            }
+            .frame(
+                width: proxy.size.width,
+                height: proxy.size.height
+            )
+            .background {
+                ChatEmojiPanelMaterial(
+                    shape: AnyShape(Rectangle())
+                )
+                .ignoresSafeArea()
+            }
+        }
+    }
+}
+
 private struct ChatPanePresentationModifier<Presented: View>:
     ViewModifier {
     let contained: Bool
@@ -1923,6 +1998,7 @@ struct ChatDetailView: View {
     @State private var plusDrawerMotion = PlusDrawerMotionModel()
     @State private var plusDrawerPresentationID = UUID()
     @State private var giftPresentationID = UUID()
+    @State private var emojiPresentationID = UUID()
     @State private var callChoicePresentationID = UUID()
     @State private var plusButtonDragging = false
     @State private var plusControlPressed = false
@@ -5088,6 +5164,14 @@ struct ChatDetailView: View {
         }
         .onChange(of: panel) { next in
             if next != .emoji { emojiPanelExpanded = false }
+            if containedInLandscapePane,
+               next != .emoji,
+               landscapePresentationRouter?.presentation?.id
+                    == emojiPresentationID {
+                landscapePresentationRouter?.dismiss(
+                    id: emojiPresentationID
+                )
+            }
         }
 
         .overlay {
@@ -10205,6 +10289,63 @@ struct ChatDetailView: View {
         }
     }
 
+    private func presentLandscapeEmojiPane() {
+        guard containedInLandscapePane,
+              let landscapePresentationRouter
+        else {
+            panel = .emoji
+            return
+        }
+        focused = false
+        panel = .emoji
+        landscapePresentationRouter.present(
+            id: emojiPresentationID,
+            content: AnyView(
+                ChatLandscapeEmojiPane(
+                    draft: $input,
+                    mine: myStickers,
+                    onSend: {
+                        sendText()
+                        closeLandscapeEmojiPane()
+                    },
+                    onDelete: {
+                        composerBridge.deleteBackward()
+                    },
+                    onInsert: {
+                        composerBridge.insert($0)
+                    },
+                    onSendSticker: { path in
+                        sendSticker(path)
+                        closeLandscapeEmojiPane()
+                    },
+                    onOpenStore: {
+                        closeLandscapeEmojiPane()
+                        showStickerStore = true
+                    },
+                    onCaptureSticker: {
+                        closeLandscapeEmojiPane()
+                        showCaptureSticker = true
+                    },
+                    onClose: {
+                        closeLandscapeEmojiPane()
+                    }
+                )
+            ),
+            showsBackButton: false
+        ) {
+            panel = .none
+            emojiPanelExpanded = false
+        }
+    }
+
+    private func closeLandscapeEmojiPane() {
+        panel = .none
+        emojiPanelExpanded = false
+        landscapePresentationRouter?.dismiss(
+            id: emojiPresentationID
+        )
+    }
+
     private func presentLandscapeCallChoice() {
         guard let landscapePresentationRouter else {
             showCallChoice = true
@@ -10341,6 +10482,15 @@ struct ChatDetailView: View {
 
     private func toggleEmojiPanel() {
         UISelectionFeedbackGenerator().selectionChanged()
+        if containedInLandscapePane {
+            if panel == .emoji {
+                focused = true
+                closeLandscapeEmojiPane()
+            } else {
+                presentLandscapeEmojiPane()
+            }
+            return
+        }
         withAnimation(
             reduceMotion
                 ? nil
@@ -11091,25 +11241,27 @@ struct ChatDetailView: View {
     @ViewBuilder
     private var composerPanelSurface: some View {
         if panel == .emoji {
-            let shape = RoundedRectangle(
-                cornerRadius: XDesign.Radius.sheet + 2,
-                style: .continuous
-            )
-            panelView
-                .background {
-                    ChatEmojiPanelMaterial(shape: AnyShape(shape))
-                }
-                .clipShape(shape)
-                .shadow(
-                    color: Color.black.opacity(
-                        composerUsesLightInk ? 0.20 : 0.10
-                    ),
-                    radius: 18,
-                    x: 0,
-                    y: 7
+            if !containedInLandscapePane {
+                let shape = RoundedRectangle(
+                    cornerRadius: XDesign.Radius.sheet + 2,
+                    style: .continuous
                 )
-                .padding(.horizontal, XDesign.Space.sm)
-                .padding(.bottom, XDesign.Space.xs)
+                panelView
+                    .background {
+                        ChatEmojiPanelMaterial(shape: AnyShape(shape))
+                    }
+                    .clipShape(shape)
+                    .shadow(
+                        color: Color.black.opacity(
+                            composerUsesLightInk ? 0.20 : 0.10
+                        ),
+                        radius: 18,
+                        x: 0,
+                        y: 7
+                    )
+                    .padding(.horizontal, XDesign.Space.sm)
+                    .padding(.bottom, XDesign.Space.xs)
+            }
         } else {
             panelView
                 .background {
@@ -11130,20 +11282,22 @@ struct ChatDetailView: View {
         ZStack(alignment: .top) {
             switch panel {
         case .emoji:
-            EmojiPanel(draft: $input,
-                       onSend: { sendText(); panel = .none },
-                       onDelete: { composerBridge.deleteBackward() },
-                       onInsert: { composerBridge.insert($0) },
-                       onSendSticker: { url in
-                           sendSticker(url)
-                           panel = .none
-                       },
+            if !containedInLandscapePane {
+                EmojiPanel(draft: $input,
+                           onSend: { sendText(); panel = .none },
+                           onDelete: { composerBridge.deleteBackward() },
+                           onInsert: { composerBridge.insert($0) },
+                           onSendSticker: { url in
+                               sendSticker(url)
+                               panel = .none
+                           },
 
-                       onOpenStore: { panel = .none; showStickerStore = true },
+                           onOpenStore: { panel = .none; showStickerStore = true },
 
-                       onCaptureSticker: { panel = .none; showCaptureSticker = true },
-                       mine: myStickers,
-                       onExpandedChange: { emojiPanelExpanded = $0 })
+                           onCaptureSticker: { panel = .none; showCaptureSticker = true },
+                           mine: myStickers,
+                           onExpandedChange: { emojiPanelExpanded = $0 })
+            }
         case .gift:
             GiftPanel(gifts: gifts) { gift in
                 let payload = "{\"id\":\"\(gift.id)\",\"name\":\"\(gift.name ?? "礼物")\",\"icon\":\"\(gift.icon ?? "🎁")\",\"price\":\(Int(gift.price ?? 0))}"
