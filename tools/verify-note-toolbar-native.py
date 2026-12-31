@@ -32,6 +32,7 @@ require(
     and "case .separator:" in NOTE
     and "paintbrush.pointed.fill" in NOTE
     and "MessageHandwritingPadView(" in NOTE
+    and "mode: .doodle" in NOTE
     and 'title: Tr("备忘录标记")' in NOTE
     and 'sendTitle: Tr("完成")' in NOTE
     and 'Tr("扫描文稿")' not in NOTE,

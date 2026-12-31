@@ -724,6 +724,7 @@ struct FavoriteNoteComposeSheet: View {
         .fullScreenCover(isPresented: $showMarkup) {
             MessageHandwritingPadView(
                 dark: colorScheme == .dark,
+                mode: .doodle,
                 title: Tr("备忘录标记"),
                 subtitle: Tr("画笔"),
                 sendTitle: Tr("完成"),

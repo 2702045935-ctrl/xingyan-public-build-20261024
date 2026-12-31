@@ -2220,6 +2220,15 @@ enum L10n {
         "花瓣微光 · 会话页与我的页": "Petal glow · Chats and Me",
         "夜雪与香槟金 · 会话页与我的页": "Night snow and champagne gold · Chats and Me",
         "仅管理员可见，用于提前检查节日皮肤；预览不会消耗真实节日祝福。": "Visible to administrators only. Preview a holiday skin early without consuming the real holiday greeting.",
+        "手写": "Handwriting",
+        "涂鸦": "Doodle",
+        "手写消息": "Handwritten message",
+        "用手指写字": "Write with your finger",
+        "笔迹会按原样发送": "Your handwriting is sent exactly as drawn",
+        "用手指涂鸦": "Doodle with your finger",
+        "松手后可继续画，也可以撤回": "Lift to continue drawing, or undo a stroke",
+        "支持荧光笔、橡皮、重做与更多颜色": "Includes highlighter, eraser, redo and more colors",
+        "手写模式 · 笔迹原样发送": "Handwriting · sent exactly as drawn",
 
     ]
 

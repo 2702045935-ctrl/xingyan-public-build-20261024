@@ -1814,6 +1814,7 @@ struct ChatDetailView: View {
     @State private var showPhoto = false
     @State private var showCamera = false
     @State private var showHandwriting = false
+    @State private var handwritingMode: MessageHandwritingMode = .handwriting
 
     @State private var showCameraVideo = false
     @State private var showLocation = false
@@ -5330,6 +5331,7 @@ struct ChatDetailView: View {
         .fullScreenCover(isPresented: $showHandwriting) {
             MessageHandwritingPadView(
                 dark: scheme == .dark,
+                mode: handwritingMode,
                 onCancel: {
                     showHandwriting = false
                 },
@@ -9049,6 +9051,8 @@ struct ChatDetailView: View {
             return "camera.fill"
         case "handwriting":
             return "scribble.variable"
+        case "doodle":
+            return "paintbrush.pointed.fill"
         case "location":
             return "location.fill"
         case "file":
@@ -10651,6 +10655,12 @@ struct ChatDetailView: View {
         case "handwriting":
             panel = .none
             focused = false
+            handwritingMode = .handwriting
+            showHandwriting = true
+        case "doodle":
+            panel = .none
+            focused = false
+            handwritingMode = .doodle
             showHandwriting = true
         case "screenshare":
             panel = .none
@@ -12836,17 +12846,32 @@ struct ChatDetailView: View {
             )
             items.insert(starlight, at: min(2, items.count))
         }
-        if !items.contains(where: {
+        if let index = items.firstIndex(where: {
             ($0.action ?? "").lowercased() == "handwriting"
         }) {
+            items[index].label = Tr("手写")
+            items[index].icon = "handwriting"
+        } else {
             let handwriting = PlusItem(
                 id: "handwriting-fallback",
-                label: Tr("涂鸦"),
+                label: Tr("手写"),
                 icon: "handwriting",
                 action: "handwriting",
                 enabled: true
             )
             items.insert(handwriting, at: min(2, items.count))
+        }
+        if !items.contains(where: {
+            ($0.action ?? "").lowercased() == "doodle"
+        }) {
+            let doodle = PlusItem(
+                id: "doodle-fallback",
+                label: Tr("涂鸦"),
+                icon: "paintbrush.pointed.fill",
+                action: "doodle",
+                enabled: true
+            )
+            items.insert(doodle, at: min(3, items.count))
         }
         if let i = items.firstIndex(where: { $0.action == "file" }) {
             if i >= 8 {
@@ -12865,8 +12890,10 @@ struct ChatDetailView: View {
         [
             PlusItem(id: "p01", label: "照片", icon: "photo", action: "photo", enabled: true),
             PlusItem(id: "p02", label: "拍摄", icon: "camera", action: "camera", enabled: true),
-            PlusItem(id: "p-hand", label: "涂鸦", icon: "handwriting",
+            PlusItem(id: "p-hand", label: "手写", icon: "handwriting",
                      action: "handwriting", enabled: true),
+            PlusItem(id: "p-doodle", label: "涂鸦", icon: "paintbrush.pointed.fill",
+                     action: "doodle", enabled: true),
             PlusItem(id: "p-star", label: "星光", icon: "star.fill",
                      action: "starlight", enabled: true),
             PlusItem(id: "p03", label: "视频通话", icon: "video", action: "videocall", enabled: true),

@@ -125,6 +125,9 @@ require(
 )
 require(
     "final class HandwritingCanvasView: UIView" in HANDWRITING
+    and "enum MessageHandwritingMode" in HANDWRITING
+    and "case handwriting" in HANDWRITING
+    and "case doodle" in HANDWRITING
     and "event?.coalescedTouches(for: touch)" in HANDWRITING
     and "func reloadStrokes(" in HANDWRITING
     and "func clearCanvas()" in HANDWRITING
@@ -160,12 +163,21 @@ require(
     and "showHandwriting = true" in CHAT
     and "case \"handwriting\":" in CHAT
     and "MessageHandwritingPadView(" in CHAT
+    and "mode: handwritingMode" in CHAT
+    and "handwritingMode = .handwriting" in CHAT
+    and "handwritingMode = .doodle" in CHAT
+    and 'case "doodle":' in CHAT
+    and 'id: "doodle-fallback"' in CHAT
+    and "private var handwritingToolBar: some View" in HANDWRITING
+    and "private var doodleToolBar: some View" in HANDWRITING
+    and "if mode == .handwriting {" in HANDWRITING
+    and "draft.strokeColor = HandwritingInk.graphite.color(dark: dark)" in HANDWRITING
     and "case \"handwriting\": return \"scribble.variable\"" in (
         ROOT / "Sources" / "NativePlusPanel.swift"
     ).read_text(encoding="utf-8"),
-    "the plus drawer must open a native smooth-stroke handwriting/doodle "
-    "canvas with a full preset spectrum plus a system custom color picker, "
-    "pen/highlighter/eraser tools, undo/redo/clear and real render-to-send output",
+    "the plus drawer must expose separate Handwriting and Doodle entries: "
+    "handwriting uses a minimal plain-paper pen surface with undo/redo/clear, "
+    "while doodle keeps the full color spectrum, highlighter and eraser",
 )
 require(
     "enum AnatomicalHeartArt" in HEART

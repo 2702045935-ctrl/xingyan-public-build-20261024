@@ -851,6 +851,7 @@ private final class NativePlusTileView: UIControl {
         case "photo": return "photo.fill"
         case "camera": return "camera.fill"
         case "handwriting": return "scribble.variable"
+        case "doodle": return "paintbrush.pointed.fill"
         case "video", "videocall": return "video.fill"
         case "voice", "voicecall": return "phone.fill"
         case "location": return "location.fill"
@@ -878,7 +879,7 @@ private final class NativePlusTileView: UIControl {
             return UIColor(red: 0.14, green: 0.52, blue: 0.91, alpha: 1)
         case "camera":
             return UIColor(red: 0.93, green: 0.25, blue: 0.48, alpha: 1)
-        case "handwriting":
+        case "handwriting", "doodle":
             return UIColor(red: 0.18, green: 0.36, blue: 0.92, alpha: 1)
         case "location", "liveshare", "voice", "voicecall":
             return UIColor(red: 0.13, green: 0.79, blue: 0.63, alpha: 1)

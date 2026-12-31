@@ -455,10 +455,30 @@ private struct HandwritingPenSize: Identifiable {
     ]
 }
 
+enum MessageHandwritingMode: Equatable {
+    case handwriting
+    case doodle
+
+    var defaultTitle: String {
+        switch self {
+        case .handwriting: return Tr("手写")
+        case .doodle: return Tr("涂鸦")
+        }
+    }
+
+    var defaultSubtitle: String {
+        switch self {
+        case .handwriting: return Tr("手写消息")
+        case .doodle: return Tr("画笔")
+        }
+    }
+}
+
 struct MessageHandwritingPadView: View {
     let dark: Bool
-    var title: String = Tr("手写")
-    var subtitle: String = Tr("涂鸦")
+    var mode: MessageHandwritingMode = .handwriting
+    var title: String? = nil
+    var subtitle: String? = nil
     var sendTitle: String = Tr("发送")
     let onCancel: () -> Void
     let onSend: (UIImage) -> Void
@@ -487,6 +507,14 @@ struct MessageHandwritingPadView: View {
         dark ? Color(hex: 0x070709) : Color(hex: 0xF4F4F7)
     }
 
+    private var displayTitle: String {
+        title ?? mode.defaultTitle
+    }
+
+    private var displaySubtitle: String {
+        subtitle ?? mode.defaultSubtitle
+    }
+
     var body: some View {
         GeometryReader { proxy in
             VStack(spacing: 0) {
@@ -495,6 +523,25 @@ struct MessageHandwritingPadView: View {
                 ZStack {
                     RoundedRectangle(cornerRadius: 30, style: .continuous)
                         .fill(Color(uiColor: canvasBackground))
+
+                    if mode == .handwriting {
+                        VStack(spacing: 0) {
+                            ForEach(0..<4, id: \.self) { _ in
+                                Spacer(minLength: 0)
+                                Rectangle()
+                                    .fill(
+                                        (dark
+                                         ? Color.white
+                                         : Color.black)
+                                            .opacity(0.055)
+                                    )
+                                    .frame(height: 0.6)
+                            }
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.horizontal, 28)
+                        .allowsHitTesting(false)
+                    }
 
                     HandwritingCanvasRepresentable(draft: draft)
                         .clipShape(
@@ -509,26 +556,38 @@ struct MessageHandwritingPadView: View {
                             Image(systemName: "scribble.variable")
                                 .font(.system(size: 31, weight: .light))
                                 .symbolRenderingMode(.hierarchical)
-                            Text(Tr("用手指写字或涂鸦"))
+                            Text(
+                                mode == .handwriting
+                                    ? Tr("用手指写字")
+                                    : Tr("用手指涂鸦")
+                            )
                                 .font(systemTextFont(
                                     16,
                                     .medium,
                                     relativeTo: .body
                                 ))
-                            Text(Tr("松手后可继续写，也可以撤回"))
+                            Text(
+                                mode == .handwriting
+                                    ? Tr("笔迹会按原样发送")
+                                    : Tr("松手后可继续画，也可以撤回")
+                            )
                                 .font(systemTextFont(
                                     12.5,
                                     .regular,
                                     relativeTo: .footnote
                                 ))
                                 .foregroundStyle(C.subLabel)
-                            Text(Tr("支持荧光笔、橡皮、重做与更多颜色"))
-                                .font(systemTextFont(
-                                    11.5,
-                                    .regular,
-                                    relativeTo: .caption1
-                                ))
-                                .foregroundStyle(C.subLabel.opacity(0.82))
+                            if mode == .doodle {
+                                Text(Tr("支持荧光笔、橡皮、重做与更多颜色"))
+                                    .font(systemTextFont(
+                                        11.5,
+                                        .regular,
+                                        relativeTo: .caption1
+                                    ))
+                                    .foregroundStyle(
+                                        C.subLabel.opacity(0.82)
+                                    )
+                            }
                         }
                         .foregroundStyle(C.subLabel)
                         .allowsHitTesting(false)
@@ -561,6 +620,11 @@ struct MessageHandwritingPadView: View {
         .background(pageBackground.ignoresSafeArea())
         .preferredColorScheme(dark ? .dark : .light)
         .onAppear {
+            if mode == .handwriting {
+                ink = .graphite
+                tool = .pen
+                penWidth = 5.5
+            }
             applyDrawingStyle()
         }
         .statusBarHidden(true)
@@ -585,14 +649,14 @@ struct MessageHandwritingPadView: View {
             Spacer(minLength: 0)
 
             VStack(spacing: 1) {
-                Text(Tr(title))
+                Text(Tr(displayTitle))
                     .font(systemTextFont(
                         17,
                         .semibold,
                         relativeTo: .headline
                     ))
                     .foregroundStyle(C.label)
-                Text(Tr(subtitle))
+                Text(Tr(displaySubtitle))
                     .font(systemTextFont(
                         10.5,
                         .medium,
@@ -631,7 +695,62 @@ struct MessageHandwritingPadView: View {
         .padding(.bottom, 2)
     }
 
+    @ViewBuilder
     private var toolBar: some View {
+        if mode == .handwriting {
+            handwritingToolBar
+        } else {
+            doodleToolBar
+        }
+    }
+
+    private var handwritingToolBar: some View {
+        VStack(spacing: 9) {
+            Text(Tr("手写模式 · 笔迹原样发送"))
+                .font(systemTextFont(
+                    12,
+                    .medium,
+                    relativeTo: .footnote
+                ))
+                .foregroundStyle(C.subLabel)
+
+            HStack(spacing: 8) {
+                toolActionButton(
+                    title: Tr("撤回"),
+                    symbol: "arrow.uturn.backward",
+                    enabled: draft.canUndo
+                ) {
+                    draft.undo()
+                    UIImpactFeedbackGenerator(style: .light)
+                        .impactOccurred()
+                }
+                toolActionButton(
+                    title: Tr("重做"),
+                    symbol: "arrow.uturn.forward",
+                    enabled: draft.canRedo
+                ) {
+                    draft.redo()
+                    UIImpactFeedbackGenerator(style: .light)
+                        .impactOccurred()
+                }
+                toolActionButton(
+                    title: Tr("清空"),
+                    symbol: "trash",
+                    tint: Color(uiColor: .systemRed),
+                    enabled: !draft.isEmpty
+                ) {
+                    draft.clear()
+                    UIImpactFeedbackGenerator(style: .light)
+                        .impactOccurred()
+                }
+            }
+            .padding(.horizontal, 18)
+        }
+        .padding(.top, 12)
+        .padding(.bottom, max(12, L.safeBottom + 4))
+    }
+
+    private var doodleToolBar: some View {
         VStack(spacing: 10) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
@@ -867,6 +986,11 @@ struct MessageHandwritingPadView: View {
     }
 
     private func applyDrawingStyle() {
+        if mode == .handwriting {
+            draft.strokeColor = HandwritingInk.graphite.color(dark: dark)
+            draft.strokeWidth = 5.5
+            return
+        }
         switch tool {
         case .pen:
             draft.strokeColor = selectedInkColor
