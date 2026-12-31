@@ -7,27 +7,27 @@
 - 工作区：`C:\Users\Administrator\Documents\Codex\2026-10-22\kan\raised-video-dock-261211`
 - 分支：`codex/conversation-imessage-only`
 - 远端：`public-build` → `https://github.com/2702045935-ctrl/xingyan-public-build-20261024.git`
-- 最近已交付提交：`6814953b`（`Tone down winter snow for everyday use`）
-- 该提交之前的交付主提交：
-  - `838e7204` — 性能受控的整季冬季飘雪主题
-  - `82ed6f32` — 正式节日礼物卡与管理员全节日预览
-  - `f0bc6e24` — 分层节日光场、会话页节日背景
-  - `5386813d` — 14 类节日全量启用、主页面覆盖、底部露黑修复
-  - `11f7b36e` — 全局横屏小型 iPad 导航、左右会话与加号功能面板
-  - `e2948a40` — 小星真实 AI 服务、文件/图片文字识别、语音链路
+- 最近已交付提交：`f13e2ab5`（`Fix landscape Moments rail frame constraints`）
+- 本次交付包含：
+  - `f13e2ab5` — 修复生活圈横屏栏的 SwiftUI frame 重载错误
+  - `8ac6b392` — 回应气泡在窄聊天行与横屏内不越界，去掉重复触感
+  - `9e581ec9` — iMessage 风格回应尾巴、光环、气泡压缩回弹与收回动效
+  - `50f23b1a` — 桌面 App 图标 Light / Dark / Tinted 液态玻璃材质升级
+  - `6b25e54f` — 会话页长按预览放大为完整 Messages 风格聊天小窗
+  - `bb906ccb` — 小星助手顶栏、头像、气泡和输入区玻璃质感升级
 
 ## 2. 最新可用 IPA
 
 - 本地交付目录：
-  `deliveries\星言-冬季节日-正式礼卡-20261231-2311`
+  `deliveries\星言-iMessage小窗-回应-液态图标-20261231-1730`
 - IPA：
-  `deliveries\星言-冬季节日-正式礼卡-20261231-2311\Luchat.ipa`
+  `deliveries\星言-iMessage小窗-回应-液态图标-20261231-1730\Luchat.ipa`
 - Release：
-  `ipa-20261231-151114`
-- GitHub Actions run：`52977005644`
-- `CFBundleVersion`：`2612312224`
+  `ipa-20261231-173002`
+- GitHub Actions run：`53000814370`
+- `CFBundleVersion`：`2701010043`
 - SHA-256：
-  `b509c717f9fddb6f8917267fff7c8b81d4440e5fa5bb97b54ddcabfaf18f46d4`
+  `b122f8706ca9155347b4a05998485b5d5cd04d297a16b27f8e0e16ed2d8d8f80`
 - 该包已经过完整 Release 编译、上传，ZIP 完整性与可执行文件检查通过。
 - 交付时手机已从 USB 断开，真机安装/启动复核尚待手机重新连接。
 
@@ -68,6 +68,23 @@
 - 动画通过异步路径与状态控制器隔离，不参与 UIKit 焦点事务；
 - 会话页菜单和通讯录加号共用 `NativeNavMenuControl`，有缩放、渐变高光、
   阴影和触觉反馈。
+- 聊天回应采用两段式 iMessage tapback 尾巴；加入时带扩散光环、弹性
+  附着和原消息气泡轻压回弹，取消时收回气泡，并以代际编号隔离 cell 复用。
+
+### 会话页长按小窗
+
+- `NativeChatMenuPreviewController` 使用 UIKit 原生长按、拖动和 UIMenu。
+- 小窗宽度约 296–390pt、高度最高 470pt，横屏自动收紧为约 268–350pt 宽。
+- 小窗包含居中头像与标题、返回/视频控件、聊天气泡画布、时间胶囊、左右
+  对齐的最近消息以及加号、输入条和波形按钮；没有改写消息列表内核。
+
+### 桌面 App 图标
+
+- `tools/generate-star-orbit-icon.py` 生成星轨、星体阴影、液态星体和细节
+  四个透明层，包含轨道内阴影与高光轨、钴蓝透射、内缘暗折射和光谱回弹。
+- `tools/build-liquid-icon-assets.py` 生成 Light / Dark / Tinted、120px、
+  180px 和三态预览；Icon Composer 材质为独立光照、开启镜面高光、
+  blur-material 0.38、translucency 0.88。
 
 ### 节日、冬季与礼物卡
 
@@ -114,7 +131,8 @@
 
 ## 5. 当前边界与后续待办
 
-1. 本包按用户要求冻结，未提交的会话行长按小窗增强草稿不包含在包内。
+1. 会话页长按小窗、回应动效、桌面液态图标和小星助手玻璃升级均已包含
+   在本包内；后续视觉调参仍不得改写消息滚动、预取或虚拟列表内核。
 2. 苹果原版拟我表情捏脸器和渲染器没有公开 SDK；当前能力是导入用户从
    系统信息复制的拟我表情，不应宣称 App 内自带苹果原版捏脸器。
 3. 数码点触、火球等只能做星言自研效果；没有公开原版渲染器，现代
