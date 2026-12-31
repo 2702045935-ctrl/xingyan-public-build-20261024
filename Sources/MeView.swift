@@ -222,7 +222,7 @@ struct MeView: View {
         if let occasion = festivalOccasion {
             return occasion.theme.canvas(dark: scheme == .dark)
         }
-        scheme == .dark ? Color(hex: 0x101012) : C.luminousCanvas
+        return scheme == .dark ? Color(hex: 0x101012) : C.luminousCanvas
     }
 
     @ViewBuilder
