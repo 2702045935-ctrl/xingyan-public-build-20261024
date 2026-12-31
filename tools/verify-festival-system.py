@@ -285,12 +285,21 @@ require(
     and "FestivalAtmosphereBackdrop(" in ME
     and "FestivalGreetingOverlay(" in ME
     and "FestivalBlessingCard(occasion: occasion)" in ME
+    and ME.count(
+        "if let occasion = festivalOccasion,\n"
+        "           occasion.kind != .winter {"
+    ) == 1
+    and ME.count(
+        "if let occasion = festivalOccasion,\n"
+        "               occasion.kind != .winter {"
+    ) == 1
     and "occasion.theme.canvas(dark: scheme == .dark)" in ME
     and "private var meCardBackground: some View" in ME
     and "meCardStroke" in ME
     and "festival.claimGreeting(" in ME,
     "the Me page must change its canvas, cards, ambient layer and greeting "
-    "while preserving the existing native hierarchy",
+    "while preserving the native hierarchy, and winter must omit the formal "
+    "gift card in both portrait and wide layouts",
 )
 require(
     "StressChatWindow.isActive" in CHATS[

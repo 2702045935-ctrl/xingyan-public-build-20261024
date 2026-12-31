@@ -112,6 +112,10 @@ require(
     and "let body = CGGradient(" in BUBBLE
     and "let gloss = CGGradient(" in BUBBLE
     and "context.drawRadialGradient(" in BUBBLE
+    and "bubble.move(to: CGPoint(x: 12.2, y: 2.8))" in BUBBLE
+    and "to: CGPoint(x: 22.4, y: 9.0)" in BUBBLE
+    and "controlPoint1: CGPoint(x: 17.7, y: 2.8)" in BUBBLE
+    and "bubble.addLine(to: CGPoint(x: 17.5, y: 3.2))" not in BUBBLE
     and "UIColor(hex: 0x86E1FF)" in BUBBLE
     and "UIColor(hex: 0x289DFF)" in BUBBLE
     and "UIColor(hex: 0x0068E8)" in BUBBLE
@@ -134,7 +138,7 @@ require(
     and ".offset(y: -7)" not in SOLID
     and "ring.lineWidth" not in SOLID,
     "the first Messages dock glyph must use a native scale dimensional glass "
-    "bubble with bright-blue selected body, depth shade, specular gloss and "
+    "bubble with a genuinely round dome head, bright-blue selected body, depth shade, specular gloss and "
     "original rendering; tabs two through five keep native SF Symbol "
     "outline/fill pairs with template tinting, while only the real profile "
     "avatar may replace the profile glyph",

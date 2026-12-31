@@ -331,7 +331,8 @@ struct MeView: View {
     @ViewBuilder
     private var currentMeRows: some View {
         mePageHeader
-        if let occasion = festivalOccasion {
+        if let occasion = festivalOccasion,
+           occasion.kind != .winter {
             FestivalBlessingCard(occasion: occasion)
         }
         meProfileCard
@@ -951,7 +952,8 @@ struct MeView: View {
 
     private var landscapeProfileColumn: some View {
         VStack(spacing: 12) {
-            if let occasion = festivalOccasion {
+            if let occasion = festivalOccasion,
+               occasion.kind != .winter {
                 FestivalBlessingCard(occasion: occasion)
             }
             legacyGlassProfileCard

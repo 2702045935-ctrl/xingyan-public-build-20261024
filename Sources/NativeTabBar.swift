@@ -560,10 +560,10 @@ private enum NativeTabBubbleArtwork {
             }
 
             let glossRect = CGRect(
-                x: 5.2,
-                y: 3.45,
-                width: 13.8,
-                height: 6.5
+                x: 4.8,
+                y: 3.15,
+                width: 15.2,
+                height: 7.3
             )
             let gloss = CGGradient(
                 colorsSpace: space,
@@ -624,14 +624,15 @@ private enum NativeTabBubbleArtwork {
 
     private static func bubblePath() -> UIBezierPath {
         let bubble = UIBezierPath()
-        bubble.move(to: CGPoint(x: 7.4, y: 3.2))
-        bubble.addLine(to: CGPoint(x: 17.5, y: 3.2))
+        // Keep the first dock glyph a true round-headed speech bubble. A
+        // straight top edge makes it read as a rounded rectangle at 24pt.
+        bubble.move(to: CGPoint(x: 12.2, y: 2.8))
         bubble.addCurve(
-            to: CGPoint(x: 22.4, y: 8.1),
-            controlPoint1: CGPoint(x: 20.2, y: 3.2),
+            to: CGPoint(x: 22.4, y: 9.0),
+            controlPoint1: CGPoint(x: 17.7, y: 2.8),
             controlPoint2: CGPoint(x: 22.4, y: 5.4)
         )
-        bubble.addLine(to: CGPoint(x: 22.4, y: 13.4))
+        bubble.addLine(to: CGPoint(x: 22.4, y: 13.5))
         bubble.addCurve(
             to: CGPoint(x: 17.5, y: 18.2),
             controlPoint1: CGPoint(x: 22.4, y: 16.0),
@@ -645,11 +646,11 @@ private enum NativeTabBubbleArtwork {
             controlPoint1: CGPoint(x: 3.8, y: 18.2),
             controlPoint2: CGPoint(x: 2.5, y: 16.2)
         )
-        bubble.addLine(to: CGPoint(x: 2.5, y: 8.1))
+        bubble.addLine(to: CGPoint(x: 2.5, y: 9.0))
         bubble.addCurve(
-            to: CGPoint(x: 7.4, y: 3.2),
-            controlPoint1: CGPoint(x: 2.5, y: 5.4),
-            controlPoint2: CGPoint(x: 4.9, y: 3.2)
+            to: CGPoint(x: 12.2, y: 2.8),
+            controlPoint1: CGPoint(x: 2.5, y: 4.8),
+            controlPoint2: CGPoint(x: 6.8, y: 2.8)
         )
         bubble.close()
         return bubble
