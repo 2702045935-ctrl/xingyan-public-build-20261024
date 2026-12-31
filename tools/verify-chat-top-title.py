@@ -28,6 +28,12 @@ require(
     "scrolled compact title",
 )
 require(
+    ".frame(maxWidth: .infinity, alignment: .leading)\n"
+    "                .padding(.trailing, 104)" in CHATS,
+    "the conversation large title must own the full leading column so it "
+    "cannot collapse to zero width behind the native controls",
+)
+require(
     "Text(chatTopTitle)\n                    .font(pf(22, .bold))" not in CHATS,
     "the oversized chat top title must not return",
 )
