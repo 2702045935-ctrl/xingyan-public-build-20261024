@@ -7961,7 +7961,7 @@ struct ChatDetailView: View {
             priority: .userInitiated
         ) {
             ChatDetailView.outboxPersistenceQueue.sync {}
-            ChatDetailView.sanitizedOutbox(
+            return ChatDetailView.sanitizedOutbox(
                 LocalPersistence.loadOutbox(chatId)
             )
         }.value
