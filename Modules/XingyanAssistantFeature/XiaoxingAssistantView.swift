@@ -1726,26 +1726,124 @@ public struct XiaoxingAssistantView: View {
         style: Int
     ) -> String {
         var lines: [String] = []
+        let normalized = text.lowercased()
+        let selected = capability ?? ""
         if deepThinking {
-            lines.append(Tr("已开启深度思考：我会先拆解问题，再给出步骤。"))
+            lines.append(
+                Tr("已开启深度思考：我先按“目标、关键点、执行顺序”拆开回答。")
+            )
         }
         if webSearch {
-            lines.append(Tr("已选择联网搜索：联网检索能力会在接入后开启。"))
+            lines.append(
+                Tr("已选择联网搜索：正式联网后会补充来源、时间和交叉验证结果。")
+            )
         }
         if let attachmentTitle, !attachmentTitle.isEmpty {
-            lines.append(Tr("已收到附件") + "：\(attachmentTitle)")
+            lines.append(
+                Tr("已收到附件")
+                    + "：\(attachmentTitle)。"
+                    + Tr("我会优先提取概览、关键信息、风险点和下一步。")
+            )
         }
         if let capability, !capability.isEmpty {
-            lines.append(Tr("当前能力") + "：\(capability)")
+            lines.append(
+                Tr("当前方向") + "：\(capability)。"
+            )
         }
-        switch style {
-        case 0:
-            lines.append(Tr("我会优先给出简洁结论。"))
-        case 2:
-            lines.append(Tr("我会尽量把答案展开得更完整。"))
-        default:
-            lines.append(Tr("我会尽量给出清楚、直接的表达。"))
+
+        var body: [String]
+        if selected.contains("写作")
+            || normalized.contains("写")
+            || normalized.contains("文案")
+            || normalized.contains("介绍") {
+            body = [
+                Tr("先说结论：好的文本不是堆信息，而是让对方更快记住你。"),
+                "",
+                Tr("建议按这个结构展开："),
+                Tr("1. 开场：用一句话说明你是谁、正在做什么。"),
+                Tr("2. 核心：保留两到三个最有辨识度的特点或经历。"),
+                Tr("3. 收束：说明你希望对方记住什么，或下一步可以聊什么。"),
+                "",
+                Tr("表达上尽量少用形容词，多放具体场景和结果，读起来会更自然。")
+            ]
+        } else if selected.contains("学习")
+            || normalized.contains("概念")
+            || normalized.contains("学习") {
+            body = [
+                Tr("先用一句话定义：它是在什么场景下，用什么办法，解决什么问题。"),
+                "",
+                Tr("可以分三步理解："),
+                Tr("1. 它解决的真实问题是什么。"),
+                Tr("2. 它的核心结构或运行方式是什么。"),
+                Tr("3. 放到一个生活例子里，它会发生什么。"),
+                "",
+                Tr("最后再记一个边界：它在什么情况下不适用。这样比只背定义更牢。")
+            ]
+        } else if selected.contains("翻译")
+            || normalized.contains("翻译") {
+            body = [
+                Tr("翻译前最好先确认三件事：使用场景、对象身份、希望的语气。"),
+                "",
+                Tr("我会按三层处理："),
+                Tr("1. 先保证原意、数字和专有名词准确。"),
+                Tr("2. 再调整语序，让目标语言像自然表达而不是逐字替换。"),
+                Tr("3. 最后按正式、日常或简洁风格给出可选版本。"),
+                "",
+                Tr("把原文贴过来，并告诉我用于聊天、邮件还是公开表达即可。")
+            ]
+        } else if normalized.contains("计划")
+            || normalized.contains("安排")
+            || normalized.contains("怎么开始") {
+            body = [
+                Tr("先把目标写成一句可检查的话，再把大目标拆成三个阶段："),
+                "",
+                Tr("1. 准备：确认时间、资源、限制和最重要的结果。"),
+                Tr("2. 执行：每次只推进一个最小步骤，完成后再进入下一步。"),
+                Tr("3. 复盘：检查哪里卡住，下一轮只改最关键的一个问题。"),
+                "",
+                Tr("这样安排会比一次性列很多任务更容易执行，也不容易中途放弃。")
+            ]
+        } else if attachmentTitle != nil {
+            body = [
+                Tr("针对这份内容，我建议按四层来读："),
+                "",
+                Tr("1. 概览：它主要讨论什么，结论倾向哪一边。"),
+                Tr("2. 关键信息：数字、时间、人物、条件和限制。"),
+                Tr("3. 风险点：缺失信息、前后矛盾或需要核实的地方。"),
+                Tr("4. 下一步：可以直接执行的动作，以及还需要谁确认。"),
+                "",
+                Tr("正式解析能力接入后，我会把原文依据和结论分开标注，避免误读。")
+            ]
+        } else {
+            body = [
+                Tr("我先给你一个完整但不过度展开的回答："),
+                "",
+                Tr("1. 核心判断：先抓住问题里最关键的限制，不要同时优化所有目标。"),
+                Tr("2. 推荐做法：从一个能立刻验证的小步骤开始，再根据结果调整。"),
+                Tr("3. 常见误区：只追求表面热闹，忽略稳定性、层级或真实体验。"),
+                "",
+                Tr("你如果补充目标、对象和限制条件，我还能把方案继续收紧。")
+            ]
         }
+
+        if style == 2 {
+            body.append("")
+            body.append(
+                Tr("再补充一个更完整的视角：把“现在要做什么”和“以后怎么维护”分开考虑。前者决定能不能完成，后者决定能不能长期保持质量。")
+            )
+            body.append(
+                Tr("如果你给我一个具体例子，我可以按同样的结构继续展开，并给出更细的步骤。")
+            )
+        } else if style == 0 {
+            body = Array(body.prefix(4))
+            body.append(Tr("需要的话，我可以继续展开成更细的步骤。"))
+        } else {
+            body.append("")
+            body.append(
+                Tr("如果你愿意，可以继续告诉我使用场景或你最在意的一点，我会沿着这个方向细化。")
+            )
+        }
+        lines.append(contentsOf: body)
         lines.append(
             Tr("小星助手目前是本地界面预览，智能体尚未接入；你的问题已经保留在当前对话里。")
         )
