@@ -2456,10 +2456,19 @@ private struct MomentNoticeEyes: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.surfaceMotionActive) private var surfaceMotionActive
 
-    private var active: Bool { state.isUnread }
-
     private var animates: Bool {
-        active && !reduceMotion && surfaceMotionActive
+        !reduceMotion && surfaceMotionActive
+    }
+
+    private var eyeOpacity: Double {
+        switch state {
+        case .unread:
+            return 1
+        case .seen:
+            return 0.76
+        case .empty:
+            return 0.58
+        }
     }
 
     var body: some View {
@@ -2485,7 +2494,7 @@ private struct MomentNoticeEyes: View {
                 }
             }
             .frame(width: 28, height: 20)
-            .opacity(active ? 1 : 0.72)
+            .opacity(eyeOpacity)
 
             if showsBadge, state.isUnread {
                 let count = state.unreadCount
@@ -2514,50 +2523,42 @@ private struct MomentNoticeEyes: View {
         .accessibilityHidden(true)
     }
 
-    @ViewBuilder
     private func eye(blink: CGFloat, lookX: CGFloat) -> some View {
-        if active {
-            ZStack {
-                RoundedRectangle(cornerRadius: 4.6, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                tint.opacity(0.99),
-                                tint.opacity(0.78)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
+        ZStack {
+            RoundedRectangle(cornerRadius: 4.6, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            tint.opacity(0.99),
+                            tint.opacity(0.78)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
                     )
+                )
 
-                Ellipse()
-                    .fill(Color.black.opacity(0.34))
-                    .frame(width: 2.8, height: 3.4)
-                    .offset(x: lookX * 1.4, y: 1.1)
+            Ellipse()
+                .fill(Color.black.opacity(0.34))
+                .frame(width: 2.8, height: 3.4)
+                .offset(x: lookX * 1.4, y: 1.1)
 
-                Circle()
-                    .fill(Color.white.opacity(0.96))
-                    .frame(width: 1.8, height: 1.8)
-                    .offset(
-                        x: lookX * 1.4 - (lookX >= 0 ? 0.68 : -0.68),
-                        y: 0.08
-                    )
-            }
-            .frame(width: 9.2, height: 12.2)
-            .overlay {
-                RoundedRectangle(cornerRadius: 4.6, style: .continuous)
-                    .strokeBorder(
-                        Color.white.opacity(0.20),
-                        lineWidth: 0.55
-                    )
-            }
-            .scaleEffect(y: max(0.16, 1 - blink * 0.90))
-        } else {
-            Capsule(style: .continuous)
-                .fill(tint.opacity(0.78))
-                .frame(width: 8.6, height: 2.2)
-                .frame(width: 9.2, height: 12.2)
+            Circle()
+                .fill(Color.white.opacity(0.96))
+                .frame(width: 1.8, height: 1.8)
+                .offset(
+                    x: lookX * 1.4 - (lookX >= 0 ? 0.68 : -0.68),
+                    y: 0.08
+                )
         }
+        .frame(width: 9.2, height: 12.2)
+        .overlay {
+            RoundedRectangle(cornerRadius: 4.6, style: .continuous)
+                .strokeBorder(
+                    Color.white.opacity(0.20),
+                    lineWidth: 0.55
+                )
+        }
+        .scaleEffect(y: max(0.16, 1 - blink * 0.90))
     }
 
     private func eyeMotion(
@@ -2565,9 +2566,9 @@ private struct MomentNoticeEyes: View {
     ) -> (blink: CGFloat, lookX: CGFloat) {
         guard let date else { return (0, 0) }
         let time = date.timeIntervalSinceReferenceDate
-        let blinkCycle = time.truncatingRemainder(dividingBy: 4.6)
-        let blink = blinkCycle < 0.18
-            ? CGFloat(sin(Double.pi * blinkCycle / 0.18))
+        let blinkCycle = time.truncatingRemainder(dividingBy: 4.2)
+        let blink = blinkCycle < 0.22
+            ? CGFloat(sin(Double.pi * blinkCycle / 0.22))
             : 0
         let lookX = CGFloat(
             sin(time * 2 * Double.pi / 3.2) * 0.82

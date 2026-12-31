@@ -44,6 +44,10 @@ require(
     and "storedMissing" in LOAD,
     "moment peak tests must verify event counts, unread and persisted IDs",
 )
+eyes = VIEW[
+    VIEW.index("private struct MomentNoticeEyes: View"):
+    VIEW.index("private struct MomentNoticePeekCard: View")
+]
 require(
     "private var momentsNoticeAccent: Color" in VIEW
     and "Color.dyn(0x7050C7, 0xB99CFF)" in VIEW
@@ -53,21 +57,23 @@ require(
     and "private var momentNoticeState: MomentNoticePresentationState" in VIEW
     and "MomentNoticeEyes(\n                        state: momentNoticeState"
     in VIEW
-    and "TimelineView(" in VIEW[
-        VIEW.index("private struct MomentNoticeEyes: View"):
-        VIEW.index("private struct MomentNoticePeekCard: View")
-    ]
-    and "paused: !animates" in VIEW
-    and "private var active: Bool { state.isUnread }" in VIEW
-    and "if active {" in VIEW
-    and "let time = date.timeIntervalSinceReferenceDate" in VIEW
-    and "let count = state.unreadCount" in VIEW
-    and "Capsule().fill(tint)" in VIEW
+    and "TimelineView(" in eyes
+    and "paused: !animates" in eyes
+    and "private var active: Bool { state.isUnread }" not in eyes
+    and "if active {" not in eyes
+    and "private var eyeOpacity: Double" in eyes
+    and ".scaleEffect(y: max(0.16, 1 - blink * 0.90))" in eyes
+    and "Capsule(style: .continuous)\n"
+        "                .fill(tint.opacity(0.78))" not in eyes
+    and "let time = date.timeIntervalSinceReferenceDate" in eyes
+    and "let count = state.unreadCount" in eyes
+    and "Capsule().fill(tint)" in eyes
     and "blinkLoop" not in VIEW
     and "glanceLoop" not in VIEW,
     "likes, comments and replies must share one rebuilt real-state eye "
-    "notification: unread opens the eyes and shows the real badge, read closes "
-    "them, and every instance uses the same absolute time phase",
+    "notification: the eyes always stay open and blink, unread raises their "
+    "intensity and shows the real badge, and every instance uses the same "
+    "absolute time phase",
 )
 
 print("moment-red-peak: passed")

@@ -65,7 +65,10 @@ require(
     and "items.isEmpty, serverUnread > 0" in NOTICES
     and "let motion = eyeMotion(" in DISCOVER
     and "let time = date.timeIntervalSinceReferenceDate" in DISCOVER
-    and "if active {" in DISCOVER
+    and "!reduceMotion && surfaceMotionActive" in DISCOVER
+    and "private var eyeOpacity: Double" in DISCOVER
+    and "case .unread:\n            return 1" in DISCOVER
+    and ".scaleEffect(y: max(0.16, 1 - blink * 0.90))" in DISCOVER
     and "private var momentNoticeAlertActive: Bool" in DISCOVER
     and "momentNoticeState.isUnread" in DISCOVER
     and "MomentNoticeEyes(\n                    state: state" in DISCOVER
@@ -80,8 +83,9 @@ require(
     and "func acknowledgeMomentNotices(_ app: AppState)" in NOTICES
     and NOTICES.count("app.clearMomentNoticeUnread()") >= 2
     and NOTICES.count("await API.shared.markMomentNoticesSeen()") >= 2,
-    "the rebuilt Life Circle eyes must derive active, closed/open and badge "
-    "state from one visible notice state with one shared time phase, and "
+    "the rebuilt Life Circle eyes must stay open and blink with one shared "
+    "time phase while unread intensity and badge state derive from the "
+    "visible notice state, and "
     "clearing or opening notices must synchronize list and server seen state",
 )
 require(
