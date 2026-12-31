@@ -3786,25 +3786,31 @@ struct ChatDetailView: View {
     }
 
     private var messagesChatAvatar: some View {
+        messagesChatAvatar(
+            size: ChatChromeMetrics.headerAvatar
+        )
+    }
+
+    private func messagesChatAvatar(size: CGFloat) -> some View {
         Group {
             if isGroup,
                navAvatarPath.isEmpty || navAvatarPath.contains("/uploads/group-") {
                 GroupAvatarMosaic(chatId: liveChat.id,
                                   memberIds: liveChat.memberIds ?? [],
-                                  size: ChatChromeMetrics.headerAvatar,
-                                  radius: ChatChromeMetrics.headerAvatar / 2,
+                                  size: size,
+                                  radius: size / 2,
                                   sphereIntensity: 0)
             } else {
                 Avatar(path: navAvatarPath,
-                       size: ChatChromeMetrics.headerAvatar,
-                       radius: ChatChromeMetrics.headerAvatar / 2,
+                       size: size,
+                       radius: size / 2,
                        circle: true, group: isGroup,
                        fallbackName: liveChat.title ?? "")
             }
         }
         .frame(
-            width: ChatChromeMetrics.headerAvatar,
-            height: ChatChromeMetrics.headerAvatar
+            width: size,
+            height: size
         )
     }
 
@@ -4137,15 +4143,31 @@ struct ChatDetailView: View {
                     showChatInfo = true
                 }
             } label: {
-                HStack(spacing: 7) {
-                    messagesChatAvatar
+                VStack(spacing: 4) {
+                    messagesChatAvatar(size: 42)
+                        .overlay {
+                            Circle()
+                                .stroke(
+                                    Color.white.opacity(
+                                        scheme == .dark ? 0.18 : 0.62
+                                    ),
+                                    lineWidth: 0.7
+                                )
+                        }
+                        .shadow(
+                            color: Color.black.opacity(
+                                scheme == .dark ? 0.26 : 0.12
+                            ),
+                            radius: 8,
+                            y: 3
+                        )
 
-                    VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 5) {
                         Text(title)
                             .font(systemTextFont(
-                                16.5,
+                                15,
                                 .semibold,
-                                relativeTo: .headline
+                                relativeTo: .subheadline
                             ))
                             .foregroundStyle(adaptiveTopInk)
                             .lineLimit(1)
@@ -4153,32 +4175,34 @@ struct ChatDetailView: View {
                             .minimumScaleFactor(0.86)
 
                         if isPeerTyping {
-                            chatTypingIndicator
-                                .transition(
-                                    .opacity.combined(
-                                        with: .move(edge: .top)
-                                    )
+                            Circle()
+                                .fill(
+                                    adaptiveTopAccent.opacity(0.88)
                                 )
+                                .frame(width: 6, height: 6)
                         }
                     }
+                    .padding(.horizontal, 12)
+                    .frame(height: 27)
+                    .background {
+                        messagesIdentityGlass(
+                            shape: AnyShape(
+                                Capsule(style: .continuous)
+                            )
+                        )
+                    }
+                    .contentShape(
+                        Capsule(style: .continuous)
+                    )
                 }
-                .padding(.leading, 8)
-                .padding(.trailing, 14)
-                .frame(height: 42)
+                .padding(.top, 2)
+                .padding(.bottom, 3)
                 .frame(
                     maxWidth: min(
                         ChatChromeMetrics.headerCenterMaxWidth,
                         max(132, L.width * 0.28)
                     )
                 )
-                .background {
-                    messagesIdentityGlass(
-                        shape: AnyShape(
-                            Capsule(style: .continuous)
-                        )
-                    )
-                }
-                .contentShape(Capsule(style: .continuous))
             }
             .buttonStyle(XDesignPressStyle(scale: 0.94))
             .accessibilityLabel(displayTitle)

@@ -398,11 +398,24 @@ require(
         CHAT.index("private var landscapeMessagesChatHeader"):
         CHAT.index("private var chatNavigationTitle")
     ]
+    and "messagesChatAvatar(size: 42)" in CHAT[
+        CHAT.index("private var landscapeMessagesChatHeader"):
+        CHAT.index("private var chatNavigationTitle")
+    ]
+    and "messagesIdentityGlass(" in CHAT[
+        CHAT.index("private var landscapeMessagesChatHeader"):
+        CHAT.index("private var chatNavigationTitle")
+    ]
+    and ".frame(height: 27)" in CHAT[
+        CHAT.index("private var landscapeMessagesChatHeader"):
+        CHAT.index("private var chatNavigationTitle")
+    ]
     and "if L.width <= L.height {\n"
         "                    NativeUltraThinFrostedSurface(showsEdge: false)" in CHAT,
     "landscape chat detail must use compact iMessage glass toolbar controls "
-    "with interactive native glass back/video/identity controls and no "
-    "full-width portrait header material",
+    "with a large centered avatar, a separate glass name capsule below it, "
+    "interactive native glass back/video controls and no full-width "
+    "portrait header material",
 )
 require(
     "python3 tools/verify-chat-landscape.py" in WORKFLOW,
