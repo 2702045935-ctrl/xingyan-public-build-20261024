@@ -571,6 +571,7 @@ struct NativeTopGlassMask: View {
 #if canImport(UIKit)
 final class NativeTopBlurMaskView: UIView {
     private let blurView = UIVisualEffectView(effect: nil)
+    private let tintView = UIView()
     private let fadeMask = CAGradientLayer()
     private var appliedDark: Bool?
     private var appliedReducedTransparency: Bool?
@@ -583,6 +584,9 @@ final class NativeTopBlurMaskView: UIView {
         blurView.isUserInteractionEnabled = false
         blurView.backgroundColor = .clear
         addSubview(blurView)
+        tintView.isUserInteractionEnabled = false
+        tintView.backgroundColor = .clear
+        blurView.contentView.addSubview(tintView)
 
         fadeMask.startPoint = CGPoint(x: 0.5, y: 0)
         fadeMask.endPoint = CGPoint(x: 0.5, y: 1)
@@ -620,6 +624,10 @@ final class NativeTopBlurMaskView: UIView {
         }
         isHidden = false
         blurView.overrideUserInterfaceStyle = dark ? .dark : .light
+        tintView.backgroundColor = dark
+            ? UIColor(hex: 0x101012).withAlphaComponent(0.36)
+            : .clear
+        tintView.alpha = 1
         if active {
             // Use the thinnest dark system material so rolling content still
             // blurs while the lunar 151517 header does not gain a grey veil.
@@ -662,6 +670,7 @@ final class NativeTopBlurMaskView: UIView {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         blurView.frame = bounds
+        tintView.frame = blurView.contentView.bounds
         fadeMask.frame = bounds
         CATransaction.commit()
     }

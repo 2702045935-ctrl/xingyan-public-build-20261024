@@ -72,6 +72,9 @@ require(
 require(
     "struct NativeTopBlurMask: UIViewRepresentable" in NAV
     and "private let blurView = UIVisualEffectView(effect: nil)" in NAV
+    and "private let tintView = UIView()" in NAV
+    and "blurView.contentView.addSubview(tintView)" in NAV
+    and "UIColor(hex: 0x101012).withAlphaComponent(0.36)" in NAV
     and "UIBlurEffect(" in NAV
     and ".systemUltraThinMaterialDark" in NAV
     and ".systemUltraThinMaterialLight" in NAV
@@ -90,7 +93,8 @@ require(
     and "layer.mask = fadeMask" in NAV
     and "NativeTopBlurMask().ignoresSafeArea" not in CHATS,
     "the conversation scroll mask must stay invisible at rest, use the "
-    "thinnest dark material on the lunar canvas so no grey veil appears, "
+    "thinnest dark material, tint its frosted layer with the exact #101012 "
+    "conversation surface so no grey veil appears, "
     "and keep rolling content blurred in both appearances",
 )
 require(
