@@ -615,4 +615,19 @@ assert simulates_split(768, 1024)
 assert simulates_rail(1024, 768)
 assert simulates_split(1024, 768)
 
+require(
+    "@State private var momentsScrollActive = false" in DISCOVER
+    and "onScrollActive: handleMomentScrollActive" in DISCOVER
+    and "landscape && momentsScrollActive" in DISCOVER
+    and ".opacity(\n"
+        "            landscape && momentsScrollActive\n"
+        "                ? 0\n"
+        "                : 1\n"
+        "        )" in DISCOVER
+    and "value: momentsScrollActive" in DISCOVER,
+    "landscape Moments navigation, compass and filters must fade and stop "
+    "hit-testing as one top-chrome group while the native feed scrolls, then "
+    "return when scrolling settles; portrait remains unchanged",
+)
+
 print("chat-landscape: passed")

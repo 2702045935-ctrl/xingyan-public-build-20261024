@@ -7149,8 +7149,21 @@ struct MomentsView: View {
             }
         }
         .animation(.easeOut(duration: 0.18), value: solid)
+        .opacity(
+            landscape && momentsScrollActive
+                ? 0
+                : 1
+        )
         .zIndex(25)
-        .allowsHitTesting(true)
+        .allowsHitTesting(
+            !(landscape && momentsScrollActive)
+        )
+        .animation(
+            reduceMotion
+                ? nil
+                : .easeOut(duration: 0.18),
+            value: momentsScrollActive
+        )
     }
 
     private func openPhoto(_ path: String, in moment: Moment) {
