@@ -171,6 +171,16 @@ require(
     and "private func iMessageReactionBar(" in CHAT
     and '"👍",' in CHAT
     and '"‼️",' in CHAT
+    and '"🔥",' in CHAT
+    and '"🎉",' in CHAT
+    and '"👏",' in CHAT
+    and '"🙏",' in CHAT
+    and '"💯",' in CHAT
+    and "ScrollView(.horizontal, showsIndicators: false)" in CHAT[
+        CHAT.index("private func iMessageReactionBar("):
+        CHAT.index("private var deletedMessageKey")
+    ]
+    and "width: min(360, max(270, L.width - 36))" in CHAT
     and '"chris.reactions." + chat.id' in CHAT
     and 'case "react":\n            toggleReaction(m)' in CHAT
     and "onSwipeReply: { [self] id in" in CHAT
@@ -178,7 +188,8 @@ require(
     and "func updateReaction(id: String, reaction: String)" in TIMELINE
     and "reflectReaction(id: id, reaction: reaction)" in TIMELINE,
     "LINE parity interactions must include native right-swipe quote reply, "
-    "double-tap heart reaction, a six-choice iMessage tapback bar and "
+    "double-tap heart reaction, an expandable eighteen-choice iMessage "
+    "tapback bar and "
     "persisted reaction state without touching the message history kernel",
 )
 

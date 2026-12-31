@@ -2118,31 +2118,47 @@ struct ChatDetailView: View {
         _ message: Message
     ) -> some View {
         let current = messageReactions[message.id] ?? ""
-        return HStack(spacing: 2) {
-            ForEach(Self.imessageReactionChoices, id: \.self) { emoji in
-                Button {
-                    let feedback = UIImpactFeedbackGenerator(
-                        style: .light
-                    )
-                    feedback.prepare()
-                    feedback.impactOccurred(intensity: 0.82)
-                    setReaction(emoji, on: message)
-                    dismissActionMessage()
-                } label: {
-                    Text(emoji)
-                        .font(.system(size: 21.5))
-                        .frame(width: 40, height: 44)
-                        .background {
-                            ZStack {
+        return ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 2) {
+                ForEach(Self.imessageReactionChoices, id: \.self) { emoji in
+                    Button {
+                        let feedback = UIImpactFeedbackGenerator(
+                            style: .light
+                        )
+                        feedback.prepare()
+                        feedback.impactOccurred(intensity: 0.82)
+                        setReaction(emoji, on: message)
+                        dismissActionMessage()
+                    } label: {
+                        Text(emoji)
+                            .font(.system(size: 21.5))
+                            .frame(width: 40, height: 44)
+                            .background {
+                                ZStack {
+                                    if current == emoji {
+                                        Circle()
+                                            .fill(
+                                                Color(uiColor: .systemBlue)
+                                                    .opacity(
+                                                        scheme == .dark
+                                                            ? 0.24
+                                                            : 0.14
+                                                    )
+                                            )
+                                            .frame(
+                                                width: 35,
+                                                height: 35
+                                            )
+                                    }
+                                }
+                            }
+                            .overlay {
                                 if current == emoji {
                                     Circle()
-                                        .fill(
+                                        .strokeBorder(
                                             Color(uiColor: .systemBlue)
-                                                .opacity(
-                                                    scheme == .dark
-                                                        ? 0.24
-                                                        : 0.14
-                                                )
+                                                .opacity(0.32),
+                                            lineWidth: 1
                                         )
                                         .frame(
                                             width: 35,
@@ -2150,27 +2166,19 @@ struct ChatDetailView: View {
                                         )
                                 }
                             }
-                        }
-                        .overlay {
-                            if current == emoji {
-                                Circle()
-                                    .strokeBorder(
-                                        Color(uiColor: .systemBlue)
-                                            .opacity(0.32),
-                                        lineWidth: 1
-                                    )
-                                    .frame(width: 35, height: 35)
-                            }
-                        }
-                        .scaleEffect(current == emoji ? 1.08 : 1)
-                        .contentShape(Rectangle())
+                            .scaleEffect(current == emoji ? 1.08 : 1)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(iMessageReactionTapStyle())
+                    .accessibilityLabel(Tr("回应") + " " + emoji)
                 }
-                .buttonStyle(iMessageReactionTapStyle())
-                .accessibilityLabel(Tr("回应") + " " + emoji)
             }
+            .padding(.horizontal, 7)
         }
-        .padding(.horizontal, 7)
-        .frame(height: 54)
+        .frame(
+            width: min(360, max(270, L.width - 36)),
+            height: 54
+        )
         .background {
             NativeMediaGlassSurface(
                 shape: AnyShape(Capsule()),
@@ -3313,7 +3321,19 @@ struct ChatDetailView: View {
         "👎",
         "😂",
         "‼️",
-        "❓"
+        "❓",
+        "🔥",
+        "🎉",
+        "👏",
+        "🙏",
+        "🥰",
+        "😮",
+        "😢",
+        "😡",
+        "🤔",
+        "🌹",
+        "💯",
+        "👀"
     ]
     /* 上翻和下翻每次只消费一页；普通会话保留五页，压力会话保留十页，
        避免一次插页就把当前位置裁出窗口。 */
