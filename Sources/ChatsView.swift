@@ -4560,6 +4560,11 @@ struct ChatsView: View {
                 && !hasLandscapeAuxiliaryDestination
             ZStack(alignment: .trailing) {
                 NavigationStack(path: $path) {
+                    // Type-erase the root before NavigationStack captures it.
+                    // Letting SwiftUI infer the full modifier-stack type here
+                    // makes Swift recursively decode an extremely deep
+                    // generic metadata graph at launch on iOS 27.
+                    AnyView(
 
             ZStack(alignment: .top) {
                 chatsHeaderBackdrop
@@ -4902,6 +4907,7 @@ struct ChatsView: View {
                     ComingSoonView(title: key)
                 }
             }
+                    )
         }
 
         .fullScreenCover(item: $botChat) { c in

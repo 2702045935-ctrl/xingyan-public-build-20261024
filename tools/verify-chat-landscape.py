@@ -233,6 +233,17 @@ require(
     "right without replacing the chat timeline kernel",
 )
 require(
+    "NavigationStack(path: $path) {\n"
+    "                    // Type-erase the root before NavigationStack captures it.\n"
+    "                    // Letting SwiftUI infer the full modifier-stack type here\n"
+    "                    // makes Swift recursively decode an extremely deep\n"
+    "                    // generic metadata graph at launch on iOS 27.\n"
+    "                    AnyView(" in CHATS,
+    "the conversation NavigationStack root must be type-erased before "
+    "SwiftUI captures its modifier stack; otherwise launch can overflow "
+    "Swift generic metadata decoding on iOS 27",
+)
+require(
     "guard L.width > L.height else { return 240 }" in MEDIA
     and "return min(200, max(132, L.height - 166))" in MEDIA
     and "if L.width > L.height {\n            return min(92, max(64, L.height * 0.22))"
