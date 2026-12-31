@@ -104,6 +104,17 @@ require(
     and "func conversationTime(dark: Bool) -> Color" in FESTIVAL
     and "case .valentine:" in FESTIVAL
     and "case .christmas:" in FESTIVAL
+    and "case .newYear:\n"
+        "            return FestivalTheme(\n"
+        "                kind: kind,\n"
+        "                canvasLight: 0xFFF1EF, canvasDark: 0x170C0D" in FESTIVAL
+    and "washLightB: 0xE44A3F" in FESTIVAL
+    and "accentLight: 0xB3262B, accentDark: 0xFF7D72" in FESTIVAL
+    and "let count = mode == .card ? 3 : 5" in FESTIVAL
+    and "Color(hex: 0xFF5548)" in FESTIVAL
+    and "Color(hex: 0xE32932)" in FESTIVAL
+    and "Color(hex: 0xFFF2D0)" in FESTIVAL
+    and "Color(hex: 0xF4D7A5)" in FESTIVAL
     and "minimumInterval: 1 / 15" in FESTIVAL
     and "paused: animationsPaused" in FESTIVAL
     and "reduceMotion || !surfaceMotionActive" in FESTIVAL
@@ -276,7 +287,11 @@ require(
     and contrast(0x5D7067, 0xF9FCF9) >= 5.0
     and contrast(0x66786F, 0xF9FCF9) >= 4.5
     and contrast(0xD4B0BC, 0x1B1417) >= 7.0
-    and contrast(0xAEC8BC, 0x121B17) >= 7.0,
+    and contrast(0xAEC8BC, 0x121B17) >= 7.0
+    and contrast(0x82443F, 0xFFF8F6) >= 5.0
+    and contrast(0x93635C, 0xFFF8F6) >= 4.5
+    and contrast(0xF1B6AE, 0x1D1011) >= 7.0
+    and contrast(0xCD9992, 0x1D1011) >= 6.0,
     "festival conversation preview and timestamp colors must stay readable "
     "in both appearances without becoming loud",
 )

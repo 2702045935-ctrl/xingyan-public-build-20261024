@@ -68,7 +68,7 @@ extension FestivalKind {
     var previewDetail: String {
         switch self {
         case .newYear:
-            return festivalCopy("跨年烟火与暖金 · 会话页与我的页", "Warm gold and fireworks · Chats and Me", "Тёплое золото и фейерверки · Чаты и профиль")
+            return festivalCopy("红金烟火与灯火 · 主页和聊天页", "Vermilion, gold and fireworks · Main pages and Chats", "Красное золото и фейерверки · Главные экраны и чаты")
         case .springFestival:
             return festivalCopy("新岁灯火与朱红 · 会话页与我的页", "New-year lanterns and vermilion · Chats and Me", "Фонари и красный · Чаты и профиль")
         case .lanternFestival:
@@ -229,9 +229,9 @@ struct FestivalOccasion: Identifiable, Equatable {
         switch kind {
         case .newYear:
             return festivalCopy(
-                "愿新岁有光，所行皆坦途",
-                "May the new year bring light to every road ahead.",
-                "Пусть новый год осветит каждый путь впереди."
+                "愿新岁红火，所行皆坦途",
+                "May the new year glow red and gold on every road ahead.",
+                "Пусть новый год сияет красным и золотом на каждом пути."
             )
         case .springFestival:
             return festivalCopy(
@@ -384,6 +384,8 @@ struct FestivalTheme {
 
     func conversationTitle(dark: Bool) -> Color {
         switch kind {
+        case .newYear:
+            return Color(hex: dark ? 0xFFF6F2 : 0x271314)
         case .valentine:
             return Color(hex: dark ? 0xFCF7F9 : 0x21171B)
         case .christmas:
@@ -395,6 +397,8 @@ struct FestivalTheme {
 
     func conversationPreview(dark: Bool) -> Color {
         switch kind {
+        case .newYear:
+            return Color(hex: dark ? 0xF1B6AE : 0x82443F)
         case .valentine:
             return Color(hex: dark ? 0xD4B0BC : 0x86596A)
         case .christmas:
@@ -406,6 +410,8 @@ struct FestivalTheme {
 
     func conversationTime(dark: Bool) -> Color {
         switch kind {
+        case .newYear:
+            return Color(hex: dark ? 0xCD9992 : 0x93635C)
         case .valentine:
             return Color(hex: dark ? 0xA47C89 : 0x875E6D)
         case .christmas:
@@ -417,6 +423,8 @@ struct FestivalTheme {
 
     func conversationDivider(dark: Bool) -> Color {
         switch kind {
+        case .newYear:
+            return Color(hex: dark ? 0x412426 : 0xF0D4CE)
         case .valentine:
             return Color(hex: dark ? 0x34262C : 0xF0DDE4)
         case .christmas:
@@ -457,17 +465,17 @@ struct FestivalTheme {
         case .newYear:
             return FestivalTheme(
                 kind: kind,
-                canvasLight: 0xFFF7EC, canvasDark: 0x15120F,
-                rowLight: 0xFFFBF5, rowDark: 0x191512,
-                cardLight: 0xFFFFFF, cardDark: 0x1E1915,
-                headerLightA: 0xFFE7BF, headerLightB: 0xFFF8EC,
-                headerDarkA: 0x241811, headerDarkB: 0x15120F,
-                washLightA: 0xFFE2AE, washLightB: 0xF0C367,
-                washLightC: 0xC65343,
-                washDarkA: 0x3A2412, washDarkB: 0x241A12,
-                washDarkC: 0x15120F,
-                accentLight: 0xB5412E, accentDark: 0xF2C66D,
-                secondaryLight: 0xAE7623, secondaryDark: 0xE7B75D,
+                canvasLight: 0xFFF1EF, canvasDark: 0x170C0D,
+                rowLight: 0xFFF8F6, rowDark: 0x1D1011,
+                cardLight: 0xFFFFFF, cardDark: 0x241416,
+                headerLightA: 0xF7C8BF, headerLightB: 0xFFF1EC,
+                headerDarkA: 0x3A1718, headerDarkB: 0x170C0D,
+                washLightA: 0xFFB3A5, washLightB: 0xE44A3F,
+                washLightC: 0xB6232C,
+                washDarkA: 0x5A1F21, washDarkB: 0x321519,
+                washDarkC: 0x170C0D,
+                accentLight: 0xB3262B, accentDark: 0xFF7D72,
+                secondaryLight: 0xD39A3D, secondaryDark: 0xF1C56B,
                 mood: .fireworks
             )
         case .springFestival:
@@ -1519,34 +1527,67 @@ struct FestivalAtmosphereBackdrop: View {
         phase: CGFloat
     ) {
         let colors: [Color] = [
-            Color(hex: 0xFFD88A),
-            Color(hex: 0xFF7B6E),
-            Color(hex: 0xFFF4D2)
+            Color(hex: 0xFFD36A),
+            Color(hex: 0xFF5548),
+            Color(hex: 0xE32932),
+            Color(hex: 0xFFF2D0)
         ]
-        for burst in 0..<3 {
+        let count = mode == .card ? 3 : 5
+        for burst in 0..<count {
             let progress = (
-                phase + CGFloat(burst) * 0.34
+                phase + CGFloat(burst) * 0.21
             ).truncatingRemainder(dividingBy: 1)
-            guard progress < 0.82 else { continue }
+            guard progress < 0.80 else { continue }
+            let xFactor: CGFloat
+            switch burst {
+            case 0: xFactor = 0.17
+            case 1: xFactor = 0.42
+            case 2: xFactor = 0.67
+            case 3: xFactor = 0.84
+            default: xFactor = 0.31
+            }
+            let yFactor: CGFloat
+            switch burst {
+            case 0: yFactor = 0.19
+            case 1: yFactor = 0.27
+            case 2: yFactor = 0.17
+            case 3: yFactor = 0.28
+            default: yFactor = 0.35
+            }
             let center = CGPoint(
-                x: size.width * (0.22 + CGFloat(burst) * 0.28),
-                y: size.height * (0.20 + CGFloat(burst % 2) * 0.10)
+                x: size.width * xFactor,
+                y: size.height * yFactor
             )
             let radius = min(size.width, size.height)
-                * (0.04 + progress * 0.15)
+                * (0.035 + progress * 0.15)
             let alpha = 1 - progress
             drawGlow(
                 &context,
                 center: center,
-                radius: radius * 0.52,
+                radius: radius * 0.56,
                 color: colors[burst % colors.count].opacity(
-                    Double(alpha * 0.34)
+                    Double(alpha * 0.42)
                 )
             )
-            for ray in 0..<14 {
-                let angle = CGFloat(ray) / 14 * .pi * 2
-                    + CGFloat(burst) * 0.37
-                let inner = radius * 0.26
+            context.stroke(
+                Path(
+                    ellipseIn: CGRect(
+                        x: center.x - radius * 0.62,
+                        y: center.y - radius * 0.62,
+                        width: radius * 1.24,
+                        height: radius * 1.24
+                    )
+                ),
+                with: .color(
+                    colors[(burst + 1) % colors.count]
+                        .opacity(Double(alpha * 0.24))
+                ),
+                lineWidth: 0.75
+            )
+            for ray in 0..<16 {
+                let angle = CGFloat(ray) / 16 * .pi * 2
+                    + CGFloat(burst) * 0.29
+                let inner = radius * (0.20 + CGFloat(ray % 3) * 0.025)
                 let outer = radius
                 var path = Path()
                 path.move(to: CGPoint(
@@ -1561,12 +1602,26 @@ struct FestivalAtmosphereBackdrop: View {
                     path,
                     with: .color(
                         colors[ray % colors.count].opacity(
-                            Double(alpha * 0.72)
+                            Double(alpha * 0.82)
                         )
                     ),
-                    lineWidth: 1.2
+                    lineWidth: ray.isMultiple(of: 4) ? 1.35 : 0.95
                 )
             }
+            context.fill(
+                Path(
+                    ellipseIn: CGRect(
+                        x: center.x - 2.2,
+                        y: center.y - 2.2,
+                        width: 4.4,
+                        height: 4.4
+                    )
+                ),
+                with: .color(
+                    Color(hex: 0xFFF5D4)
+                        .opacity(Double(alpha * 0.82))
+                )
+            )
         }
     }
 
