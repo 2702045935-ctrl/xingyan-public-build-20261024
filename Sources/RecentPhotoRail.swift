@@ -344,11 +344,12 @@ struct ChatPhotoAlbumGrid: View {
                         if showsLibraryTile {
                             libraryTile(
                                 title: Tr("相册"),
-                                symbol: "photo.stack"
+                                symbol: "photo.stack",
+                                side: metrics.side
                             )
                         }
                         ForEach(0..<12, id: \.self) { _ in
-                            gridPlaceholder
+                            gridPlaceholder(side: metrics.side)
                         }
                     }
                     .padding(.horizontal, horizontalPadding)
@@ -374,7 +375,8 @@ struct ChatPhotoAlbumGrid: View {
                         if showsLibraryTile {
                             libraryTile(
                                 title: Tr("相册"),
-                                symbol: "photo.stack"
+                                symbol: "photo.stack",
+                                side: metrics.side
                             )
                         }
                         ForEach(store.assets, id: \.localIdentifier) { asset in
@@ -424,6 +426,11 @@ struct ChatPhotoAlbumGrid: View {
                     store: store,
                     side: metrics.side
                 )
+                .frame(
+                    width: metrics.side,
+                    height: metrics.side
+                )
+                .clipped()
                 if loadingId == asset.localIdentifier {
                     RoundedRectangle(
                         cornerRadius: cornerRadius,
@@ -433,7 +440,10 @@ struct ChatPhotoAlbumGrid: View {
                     ProgressView().tint(.white)
                 }
             }
-            .aspectRatio(1, contentMode: .fit)
+            .frame(
+                width: metrics.side,
+                height: metrics.side
+            )
             .clipShape(
                 RoundedRectangle(
                     cornerRadius: cornerRadius,
@@ -487,24 +497,25 @@ struct ChatPhotoAlbumGrid: View {
     ) -> (columns: [GridItem], side: CGFloat) {
         let usable = max(1, width - horizontalPadding * 2)
         let count = min(6, max(4, Int(floor(usable / 96))))
+        let side = max(
+            1,
+            (usable - spacing * CGFloat(count - 1)) / CGFloat(count)
+        )
         let columns = Array(
             repeating: GridItem(
-                .flexible(minimum: 64),
+                .fixed(side),
                 spacing: spacing,
                 alignment: .top
             ),
             count: count
-        )
-        let side = max(
-            1,
-            (usable - spacing * CGFloat(count - 1)) / CGFloat(count)
         )
         return (columns, side)
     }
 
     private func libraryTile(
         title: String,
-        symbol: String
+        symbol: String,
+        side: CGFloat
     ) -> some View {
         Button(action: onOpenLibrary) {
             ZStack {
@@ -521,7 +532,7 @@ struct ChatPhotoAlbumGrid: View {
                 }
                 .foregroundStyle(Color.primary.opacity(0.72))
             }
-            .aspectRatio(1, contentMode: .fit)
+            .frame(width: side, height: side)
             .contentShape(
                 RoundedRectangle(
                     cornerRadius: cornerRadius,
@@ -533,10 +544,10 @@ struct ChatPhotoAlbumGrid: View {
         .accessibilityLabel(Tr("打开相册"))
     }
 
-    private var gridPlaceholder: some View {
+    private func gridPlaceholder(side: CGFloat) -> some View {
         RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
             .fill(Color.primary.opacity(0.08))
-            .aspectRatio(1, contentMode: .fit)
+            .frame(width: side, height: side)
             .accessibilityHidden(true)
     }
 }

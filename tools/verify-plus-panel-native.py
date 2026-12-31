@@ -135,6 +135,11 @@ require(
     "struct ChatPhotoAlbumGrid: View" in RECENT
     and "var showsLibraryTile = true" in RECENT
     and "let count = min(6, max(4, Int(floor(usable / 96))))" in RECENT
+    and "GridItem(\n"
+        "                .fixed(side)," in RECENT
+    and "width: metrics.side,\n"
+        "                    height: metrics.side" in RECENT
+    and "gridPlaceholder(side: metrics.side)" in RECENT
     and "LazyVGrid(" in RECENT
     and "columns: metrics.columns," in RECENT
     and "spacing: spacing" in RECENT
@@ -145,7 +150,8 @@ require(
     and "guard !isLoading, force || !loaded || assets.isEmpty else { return }"
     in RECENT,
     "the drawer must force-refresh the real, cached PhotoKit album grid on "
-    "every opening and after returning from Settings",
+    "every opening and after returning from Settings, with every thumbnail "
+    "locked to the same square native Photos-grid side and fixed column track",
 )
 require(
     "private var fetchResult: PHFetchResult<PHAsset>?" in RECENT
