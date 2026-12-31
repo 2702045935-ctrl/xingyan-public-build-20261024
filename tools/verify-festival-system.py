@@ -76,6 +76,12 @@ require(
     "struct FestivalEmblem: View" in FESTIVAL
     and "struct FestivalGreetingOverlay: View" in FESTIVAL
     and "struct FestivalBlessingCard: View" in FESTIVAL
+    and "private struct FestivalGiftPaperGrain: View" in FESTIVAL
+    and "@State private var cardPresented = false" in FESTIVAL
+    and "@State private var foilSweep: CGFloat" in FESTIVAL
+    and "private var foilBorder: LinearGradient" in FESTIVAL
+    and "正式节日礼卡" in FESTIVAL
+    and "星言 · 敬赠" in FESTIVAL
     and "private struct FestivalAtmosphereBase: View" in FESTIVAL
     and "RadialGradient(" in FESTIVAL
     and "center: .topLeading" in FESTIVAL

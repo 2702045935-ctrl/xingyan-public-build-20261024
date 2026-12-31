@@ -1816,169 +1816,160 @@ struct FestivalAtmosphereBackdrop: View {
     }
 }
 
+private struct FestivalGiftPaperGrain: View {
+    let dark: Bool
+
+    var body: some View {
+        Canvas { context, size in
+            for index in 0..<64 {
+                let x = size.width
+                    * CGFloat((index * 37 + 13) % 97) / 100
+                let y = size.height
+                    * CGFloat((index * 61 + 7) % 101) / 100
+                let side = 0.45 + CGFloat(index % 4) * 0.17
+                context.fill(
+                    Path(
+                        ellipseIn: CGRect(
+                            x: x,
+                            y: y,
+                            width: side,
+                            height: side
+                        )
+                    ),
+                    with: .color(
+                        Color.white.opacity(dark ? 0.042 : 0.065)
+                    )
+                )
+            }
+            for index in 1..<8 {
+                let x = size.width * CGFloat(index) / 8
+                var line = Path()
+                line.move(to: CGPoint(x: x, y: 0))
+                line.addLine(
+                    to: CGPoint(
+                        x: x - size.width * 0.14,
+                        y: size.height
+                    )
+                )
+                context.stroke(
+                    line,
+                    with: .color(
+                        Color.white.opacity(dark ? 0.018 : 0.042)
+                    ),
+                    lineWidth: 0.45
+                )
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 struct FestivalGreetingOverlay: View {
     let occasion: FestivalOccasion
     let onClose: () -> Void
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var cardPresented = false
+    @State private var foilSweep: CGFloat = -1.05
 
     private var dark: Bool { scheme == .dark }
 
+    private var foilBorder: LinearGradient {
+        LinearGradient(
+            colors: [
+                Color.white.opacity(dark ? 0.22 : 0.82),
+                occasion.theme.accent(dark: dark).opacity(0.78),
+                occasion.theme.secondary(dark: dark).opacity(0.56),
+                Color.white.opacity(dark ? 0.16 : 0.72)
+            ],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
+
     var body: some View {
-        ZStack {
-            Color.black
-                .opacity(dark ? 0.48 : 0.30)
+        GeometryReader { proxy in
+            let compact = proxy.size.height < 560
+            ZStack {
+                ZStack {
+                    Color.black.opacity(dark ? 0.50 : 0.34)
+                    Rectangle()
+                        .fill(.ultraThinMaterial)
+                        .opacity(dark ? 0.30 : 0.20)
+                }
                 .ignoresSafeArea()
                 .onTapGesture(perform: dismiss)
 
-            VStack(spacing: 0) {
-                ZStack {
-                    FestivalAtmosphereBackdrop(
-                        theme: occasion.theme,
-                        mode: .card,
-                        dark: dark
+                card(compact: compact)
+                    .frame(maxWidth: compact ? 310 : 342)
+                    .rotation3DEffect(
+                        .degrees(cardPresented ? 0 : -3.2),
+                        axis: (x: 0, y: 1, z: 0),
+                        anchor: .bottom
                     )
-                    LinearGradient(
-                        colors: [
-                            Color.clear,
-                            occasion.theme.cardSurface(dark: dark)
-                                .opacity(dark ? 0.50 : 0.36),
-                            occasion.theme.cardSurface(dark: dark)
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                    VStack(spacing: 7) {
-                        FestivalEmblem(occasion: occasion, dark: dark)
-                            .frame(width: 48, height: 48)
-                        Text("XINGYAN · " + festivalCopy(
-                            "节日来信",
-                            "FESTIVAL NOTE",
-                            "ПРАЗДНИЧНОЕ ПИСЬМО"
-                        ))
-                        .font(.system(size: 9.5, weight: .semibold))
-                        .tracking(1.55)
-                        .foregroundStyle(
-                            occasion.theme.accent(dark: dark)
-                                .opacity(dark ? 0.88 : 0.82)
-                        )
-                    }
-                    .padding(.top, 8)
-                }
-                .frame(height: 154)
-                .clipped()
-
-                VStack(spacing: 10) {
-                    Text(occasion.badge)
-                        .font(.system(size: 11, weight: .semibold))
-                        .tracking(0.8)
-                        .foregroundStyle(
-                            occasion.theme.secondary(dark: dark)
-                        )
-                        .padding(.horizontal, 9)
-                        .frame(height: 24)
-                        .background(
-                            Capsule(style: .continuous)
-                                .fill(
-                                    occasion.theme.accent(dark: dark)
-                                        .opacity(dark ? 0.15 : 0.09)
+                    .scaleEffect(cardPresented ? 1 : 0.92)
+                    .offset(y: cardPresented ? 0 : 24)
+                    .opacity(cardPresented ? 1 : 0)
+                    .overlay {
+                        if !reduceMotion {
+                            GeometryReader { cardProxy in
+                                LinearGradient(
+                                    colors: [
+                                        .clear,
+                                        Color.white.opacity(
+                                            dark ? 0.16 : 0.28
+                                        ),
+                                        .clear
+                                    ],
+                                    startPoint: .top,
+                                    endPoint: .bottom
                                 )
-                        )
-
-                    Text(occasion.title)
-                        .font(systemTextFont(
-                            27,
-                            .bold,
-                            relativeTo: .title2
-                        ))
-                        .tracking(-0.4)
-                        .foregroundStyle(C.label)
-                        .multilineTextAlignment(.center)
-
-                    Text(occasion.message)
-                        .font(systemTextFont(
-                            14.5,
-                            .regular,
-                            relativeTo: .body
-                        ))
-                        .foregroundStyle(C.subLabel)
-                        .multilineTextAlignment(.center)
-                        .lineSpacing(3)
-
-                    Button(action: dismiss) {
-                        Text(festivalCopy(
-                            "收下祝福",
-                            "Receive",
-                            "Принять"
-                        ))
-                        .font(systemTextFont(
-                            15.5,
-                            .semibold,
-                            relativeTo: .body
-                        ))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 46)
-                        .background(
-                            Capsule(style: .continuous)
-                                .fill(
-                                    LinearGradient(
-                                        colors: [
-                                            occasion.theme.accent(dark: dark),
-                                            occasion.theme.secondary(dark: dark)
-                                        ],
-                                        startPoint: .leading,
-                                        endPoint: .trailing
-                                    )
+                                .frame(
+                                    width: cardProxy.size.width * 0.30,
+                                    height: cardProxy.size.height * 1.45
                                 )
-                        )
-                        .overlay {
-                            Capsule(style: .continuous)
-                                .stroke(
-                                    Color.white.opacity(dark ? 0.12 : 0.30),
-                                    lineWidth: 0.65
+                                .rotationEffect(.degrees(16))
+                                .offset(
+                                    x: cardProxy.size.width * foilSweep,
+                                    y: -cardProxy.size.height * 0.22
                                 )
+                                .blendMode(.screen)
+                            }
+                            .clipShape(
+                                RoundedRectangle(
+                                    cornerRadius: compact ? 25 : 32,
+                                    style: .continuous
+                                )
+                            )
+                            .allowsHitTesting(false)
                         }
                     }
-                    .buttonStyle(XDesignPressStyle(scale: 0.97))
-                    .padding(.top, 4)
-                }
-                .padding(.horizontal, 24)
-                .padding(.top, 18)
-                .padding(.bottom, 22)
-                .background {
-                    ZStack {
-                        occasion.theme.cardSurface(dark: dark)
-                        LinearGradient(
-                            colors: [
-                                occasion.theme.accent(dark: dark)
-                                    .opacity(dark ? 0.10 : 0.045),
-                                Color.clear
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
+                    .padding(.horizontal, 18)
+            }
+            .onAppear {
+                guard !cardPresented else { return }
+                if reduceMotion {
+                    cardPresented = true
+                    foilSweep = 1.25
+                } else {
+                    withAnimation(
+                        .interactiveSpring(
+                            response: 0.58,
+                            dampingFraction: 0.82,
+                            blendDuration: 0.05
                         )
+                    ) {
+                        cardPresented = true
+                    }
+                    withAnimation(
+                        .easeInOut(duration: 0.92).delay(0.16)
+                    ) {
+                        foilSweep = 1.24
                     }
                 }
             }
-            .frame(maxWidth: 336)
-            .clipShape(
-                RoundedRectangle(cornerRadius: 30, style: .continuous)
-            )
-            .overlay {
-                RoundedRectangle(cornerRadius: 30, style: .continuous)
-                    .stroke(
-                        Color.white.opacity(dark ? 0.14 : 0.54),
-                        lineWidth: 0.7
-                    )
-            }
-            .shadow(
-                color: Color.black.opacity(dark ? 0.46 : 0.22),
-                radius: 30,
-                y: 14
-            )
-            .padding(.horizontal, 22)
         }
         .task(id: occasion.id) {
             try? await Task.sleep(nanoseconds: 5_200_000_000)
@@ -1993,6 +1984,301 @@ struct FestivalGreetingOverlay: View {
                 )
         )
         .zIndex(10_000)
+    }
+
+    private func card(compact: Bool) -> some View {
+        let shape = RoundedRectangle(
+            cornerRadius: compact ? 25 : 32,
+            style: .continuous
+        )
+        return VStack(spacing: 0) {
+            header(compact: compact)
+            VStack(spacing: compact ? 8 : 12) {
+                HStack(spacing: 9) {
+                    Rectangle()
+                        .fill(
+                            occasion.theme.accent(dark: dark)
+                                .opacity(0.34)
+                        )
+                        .frame(height: 0.5)
+                    Text(occasion.badge)
+                        .font(.system(
+                            size: compact ? 9.5 : 10.5,
+                            weight: .semibold
+                        ))
+                        .tracking(1.05)
+                        .foregroundStyle(
+                            occasion.theme.secondary(dark: dark)
+                        )
+                        .fixedSize()
+                    Rectangle()
+                        .fill(
+                            occasion.theme.accent(dark: dark)
+                                .opacity(0.34)
+                        )
+                        .frame(height: 0.5)
+                }
+
+                Text(occasion.title)
+                    .font(.system(
+                        size: compact ? 23 : 28,
+                        weight: .semibold,
+                        design: .serif
+                    ))
+                    .tracking(-0.35)
+                    .foregroundStyle(C.label)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.82)
+
+                Text(occasion.message)
+                    .font(systemTextFont(
+                        compact ? 13 : 14.5,
+                        .regular,
+                        relativeTo: .body
+                    ))
+                    .foregroundStyle(C.subLabel)
+                    .multilineTextAlignment(.center)
+                    .lineSpacing(compact ? 2.5 : 4)
+                    .lineLimit(compact ? 3 : 5)
+
+                HStack(spacing: 7) {
+                    Capsule()
+                        .fill(
+                            occasion.theme.accent(dark: dark)
+                                .opacity(0.42)
+                        )
+                        .frame(width: 28, height: 0.5)
+                    Circle()
+                        .fill(
+                            occasion.theme.secondary(dark: dark)
+                                .opacity(0.76)
+                        )
+                        .frame(width: 4.5, height: 4.5)
+                    Capsule()
+                        .fill(
+                            occasion.theme.accent(dark: dark)
+                                .opacity(0.42)
+                        )
+                        .frame(width: 28, height: 0.5)
+                }
+
+                Text(festivalCopy(
+                    "星言 · 敬赠",
+                    "XINGYAN · WITH CARE",
+                    "XINGYAN · С ЗАБОТОЙ"
+                ))
+                .font(.system(
+                    size: compact ? 10.5 : 11.5,
+                    weight: .medium,
+                    design: .serif
+                ))
+                .tracking(0.7)
+                .foregroundStyle(
+                    occasion.theme.secondary(dark: dark)
+                        .opacity(0.92)
+                )
+
+                Button(action: dismiss) {
+                    Text(festivalCopy(
+                        "收下祝福",
+                        "Receive",
+                        "Принять"
+                    ))
+                    .font(systemTextFont(
+                        compact ? 14.5 : 15.5,
+                        .semibold,
+                        relativeTo: .body
+                    ))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: compact ? 42 : 46)
+                    .background(
+                        Capsule(style: .continuous)
+                            .fill(
+                                dark
+                                    ? Color.white.opacity(0.11)
+                                    : Color(hex: 0x19191B)
+                            )
+                    )
+                    .overlay {
+                        Capsule(style: .continuous)
+                            .stroke(foilBorder, lineWidth: 0.85)
+                    }
+                }
+                .buttonStyle(XDesignPressStyle(scale: 0.97))
+                .padding(.top, compact ? 2 : 4)
+            }
+            .padding(.horizontal, compact ? 19 : 24)
+            .padding(.top, compact ? 12 : 17)
+            .padding(.bottom, compact ? 14 : 22)
+            .background {
+                ZStack {
+                    occasion.theme.cardSurface(dark: dark)
+                    LinearGradient(
+                        colors: [
+                            occasion.theme.accent(dark: dark)
+                                .opacity(dark ? 0.11 : 0.055),
+                            Color.clear,
+                            Color.black.opacity(dark ? 0.08 : 0.015)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                    FestivalGiftPaperGrain(dark: dark)
+                }
+            }
+        }
+        .clipShape(shape)
+        .overlay {
+            shape.stroke(foilBorder, lineWidth: 1.05)
+        }
+        .overlay {
+            shape
+                .stroke(
+                    Color.white.opacity(dark ? 0.10 : 0.42),
+                    lineWidth: 0.55
+                )
+                .padding(4)
+        }
+        .shadow(
+            color: Color.black.opacity(dark ? 0.52 : 0.24),
+            radius: compact ? 24 : 34,
+            y: compact ? 10 : 16
+        )
+        .shadow(
+            color: occasion.theme.accent(dark: dark)
+                .opacity(dark ? 0.12 : 0.07),
+            radius: 24,
+            y: 8
+        )
+    }
+
+    private func header(compact: Bool) -> some View {
+        ZStack {
+            FestivalAtmosphereBackdrop(
+                theme: occasion.theme,
+                mode: .card,
+                dark: dark
+            )
+            GeometryReader { proxy in
+                ZStack {
+                    Circle()
+                        .stroke(
+                            Color.white.opacity(dark ? 0.10 : 0.28),
+                            lineWidth: 0.6
+                        )
+                        .frame(width: 176, height: 176)
+                        .offset(
+                            x: proxy.size.width * 0.22,
+                            y: 36
+                        )
+                    Circle()
+                        .stroke(
+                            occasion.theme.secondary(dark: dark)
+                                .opacity(dark ? 0.16 : 0.22),
+                            lineWidth: 0.55
+                        )
+                        .frame(width: 228, height: 228)
+                        .offset(
+                            x: -proxy.size.width * 0.25,
+                            y: 70
+                        )
+                    Rectangle()
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    .clear,
+                                    Color.white.opacity(
+                                        dark ? 0.10 : 0.24
+                                    ),
+                                    .clear
+                                ],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                        .frame(height: 24)
+                        .rotationEffect(.degrees(-17))
+                        .offset(y: 35)
+                        .blendMode(.screen)
+                }
+            }
+            LinearGradient(
+                colors: [
+                    Color.clear,
+                    occasion.theme.cardSurface(dark: dark)
+                        .opacity(dark ? 0.30 : 0.20),
+                    occasion.theme.cardSurface(dark: dark)
+                        .opacity(dark ? 0.72 : 0.58)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            VStack(spacing: compact ? 5 : 7) {
+                ZStack {
+                    Circle()
+                        .fill(
+                            RadialGradient(
+                                colors: [
+                                    Color.white.opacity(
+                                        dark ? 0.15 : 0.52
+                                    ),
+                                    occasion.theme.accent(dark: dark)
+                                        .opacity(dark ? 0.12 : 0.06),
+                                    Color.clear
+                                ],
+                                center: .center,
+                                startRadius: 1,
+                                endRadius: compact ? 33 : 39
+                            )
+                        )
+                    Circle()
+                        .stroke(foilBorder, lineWidth: 1.05)
+                    Circle()
+                        .stroke(
+                            Color.white.opacity(dark ? 0.10 : 0.48),
+                            lineWidth: 0.45
+                        )
+                        .padding(4.5)
+                    FestivalEmblem(
+                        occasion: occasion,
+                        dark: dark
+                    )
+                    .frame(
+                        width: compact ? 43 : 52,
+                        height: compact ? 43 : 52
+                    )
+                }
+                .frame(
+                    width: compact ? 62 : 72,
+                    height: compact ? 62 : 72
+                )
+                .shadow(
+                    color: Color.black.opacity(dark ? 0.28 : 0.12),
+                    radius: 10,
+                    y: 5
+                )
+
+                Text("XINGYAN · " + festivalCopy(
+                    "正式节日礼卡",
+                    "FESTIVAL GIFT CARD",
+                    "ПРАЗДНИЧНАЯ ОТКРЫТКА"
+                ))
+                .font(.system(
+                    size: compact ? 8.5 : 9.5,
+                    weight: .semibold
+                ))
+                .tracking(1.45)
+                .foregroundStyle(
+                    dark
+                        ? Color.white.opacity(0.86)
+                        : C.label.opacity(0.86)
+                )
+            }
+        }
+        .frame(height: compact ? 108 : 162)
+        .clipped()
     }
 
     private func dismiss() {
@@ -2101,6 +2387,19 @@ struct FestivalBlessingCard: View {
 
     private var dark: Bool { scheme == .dark }
 
+    private var foilBorder: LinearGradient {
+        LinearGradient(
+            colors: [
+                Color.white.opacity(dark ? 0.18 : 0.72),
+                occasion.theme.accent(dark: dark).opacity(0.62),
+                occasion.theme.secondary(dark: dark).opacity(0.42),
+                Color.white.opacity(dark ? 0.12 : 0.58)
+            ],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
+
     var body: some View {
         HStack(spacing: 12) {
             artwork
@@ -2109,63 +2408,143 @@ struct FestivalBlessingCard: View {
         }
         .padding(10)
         .background {
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .fill(occasion.theme.cardSurface(dark: dark))
+            ZStack {
+                RoundedRectangle(cornerRadius: 23, style: .continuous)
+                    .fill(occasion.theme.cardSurface(dark: dark))
+                LinearGradient(
+                    colors: [
+                        occasion.theme.accent(dark: dark)
+                            .opacity(dark ? 0.10 : 0.05),
+                        Color.clear,
+                        Color.black.opacity(dark ? 0.07 : 0.015)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+                .clipShape(
+                    RoundedRectangle(
+                        cornerRadius: 23,
+                        style: .continuous
+                    )
+                )
+                FestivalGiftPaperGrain(dark: dark)
+                    .clipShape(
+                        RoundedRectangle(
+                            cornerRadius: 23,
+                            style: .continuous
+                        )
+                    )
+            }
         }
         .overlay {
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
+            RoundedRectangle(cornerRadius: 23, style: .continuous)
+                .stroke(foilBorder, lineWidth: 0.8)
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 19, style: .continuous)
                 .stroke(
-                    occasion.theme.accent(dark: dark).opacity(0.14),
-                    lineWidth: 0.6
+                    Color.white.opacity(dark ? 0.07 : 0.36),
+                    lineWidth: 0.45
                 )
+                .padding(4)
         }
         .shadow(
             color: Color.black.opacity(dark ? 0.20 : 0.06),
-            radius: 10,
-            y: 4
+            radius: 13,
+            y: 5
+        )
+        .shadow(
+            color: occasion.theme.accent(dark: dark)
+                .opacity(dark ? 0.07 : 0.04),
+            radius: 12,
+            y: 3
         )
     }
 
     private var artwork: some View {
-        FestivalAtmosphereBackdrop(
-            theme: occasion.theme,
-            mode: .card,
-            dark: dark
-        )
-        .frame(width: 78, height: 66)
+        ZStack {
+            FestivalAtmosphereBackdrop(
+                theme: occasion.theme,
+                mode: .card,
+                dark: dark
+            )
+            LinearGradient(
+                colors: [
+                    Color.clear,
+                    Color.white.opacity(dark ? 0.04 : 0.14),
+                    occasion.theme.cardSurface(dark: dark)
+                        .opacity(dark ? 0.36 : 0.26)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            VStack(spacing: 3) {
+                ZStack {
+                    Circle()
+                        .stroke(foilBorder, lineWidth: 0.75)
+                    FestivalEmblem(
+                        occasion: occasion,
+                        dark: dark
+                    )
+                    .frame(width: 36, height: 36)
+                }
+                .frame(width: 44, height: 44)
+                Text("XINGYAN")
+                    .font(.system(size: 6.3, weight: .bold))
+                    .tracking(1.25)
+                    .foregroundStyle(
+                        dark
+                            ? Color.white.opacity(0.84)
+                            : C.label.opacity(0.82)
+                    )
+            }
+        }
+        .frame(width: 86, height: 72)
         .clipShape(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            RoundedRectangle(cornerRadius: 17, style: .continuous)
         )
         .overlay {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(
-                    occasion.theme.accent(dark: dark).opacity(0.20),
-                    lineWidth: 0.6
-                )
+            RoundedRectangle(cornerRadius: 17, style: .continuous)
+                .stroke(foilBorder, lineWidth: 0.72)
         }
+        .overlay {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(
+                    Color.white.opacity(dark ? 0.08 : 0.34),
+                    lineWidth: 0.4
+                )
+                .padding(3)
+        }
+        .shadow(
+            color: Color.black.opacity(dark ? 0.18 : 0.07),
+            radius: 6,
+            y: 3
+        )
     }
 
     private var details: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 5) {
+            HStack(spacing: 6) {
                 Text(occasion.badge)
-                    .font(.system(size: 10.5, weight: .semibold))
+                    .font(.system(size: 9.5, weight: .semibold))
+                    .tracking(0.45)
                     .foregroundStyle(
                         occasion.theme.accent(dark: dark)
                     )
                 Text(occasion.dateText)
-                    .font(.system(size: 10.5, weight: .medium))
+                    .font(.system(size: 9.5, weight: .medium))
                     .foregroundStyle(C.time)
                     .monospacedDigit()
             }
             Text(occasion.title)
-                .font(systemTextFont(
-                    16,
-                    .semibold,
-                    relativeTo: .headline
+                .font(.system(
+                    size: 16.5,
+                    weight: .semibold,
+                    design: .serif
                 ))
                 .foregroundStyle(C.label)
                 .lineLimit(1)
+                .minimumScaleFactor(0.84)
             Text(occasion.message)
                 .font(systemTextFont(
                     11.5,
@@ -2174,6 +2553,17 @@ struct FestivalBlessingCard: View {
                 ))
                 .foregroundStyle(C.subLabel)
                 .lineLimit(2)
+            Text(festivalCopy(
+                "星言节日礼卡",
+                "XINGYAN GIFT CARD",
+                "ОТКРЫТКА XINGYAN"
+            ))
+            .font(.system(size: 7.5, weight: .semibold))
+            .tracking(0.85)
+            .foregroundStyle(
+                occasion.theme.secondary(dark: dark)
+                    .opacity(0.82)
+            )
         }
     }
 }
