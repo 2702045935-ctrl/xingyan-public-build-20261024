@@ -4447,6 +4447,23 @@ struct ChatDetailView: View {
         /* 默认基础背景永远跟随 App 当前深浅；自定义照片按自身亮度决定
            系统前景层级，纯色仍跟随 App。 */
         guard !path.isEmpty else { return nil }
+        if path.hasPrefix("solid:#"),
+           let solid = chatBackgroundSolidColor(path) {
+            let color = UIColor(solid)
+            var red: CGFloat = 1
+            var green: CGFloat = 1
+            var blue: CGFloat = 1
+            var alpha: CGFloat = 1
+            color.getRed(
+                &red,
+                green: &green,
+                blue: &blue,
+                alpha: &alpha
+            )
+            let luminance =
+                red * 0.2126 + green * 0.7152 + blue * 0.0722
+            return luminance < 0.46 ? .dark : .light
+        }
         switch path {
         case "solid:black", "solid:white":
             return nil

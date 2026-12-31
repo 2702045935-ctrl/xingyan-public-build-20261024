@@ -121,7 +121,13 @@ func chatBackgroundSolidColor(_ path: String) -> Color? {
     switch normalizedChatBackground(path) {
     case "solid:white": return .white
     case "solid:black": return Color(hex: 0x151517)
-    default: return nil
+    default:
+        let clean = normalizedChatBackground(path)
+        guard clean.hasPrefix("solid:#") else { return nil }
+        let hex = String(clean.dropFirst("solid:#".count))
+        guard hex.count == 6,
+              let value = UInt32(hex, radix: 16) else { return nil }
+        return Color(hex: value)
     }
 }
 
@@ -130,7 +136,7 @@ func renderedChatBackgroundSolidColor(_ path: String, dark: Bool) -> Color? {
     case "solid:white", "solid:black":
         return dark ? Color(hex: 0x151517) : Color(hex: 0xFFFFFF)
     default:
-        return nil
+        return chatBackgroundSolidColor(path)
     }
 }
 
@@ -256,10 +262,35 @@ struct ChatBackgroundSheet: View {
     @State private var composingImage: UIImage?
     @State private var composingSource: UIImage?
     @State private var showingComposer = false
+    @State private var customHue = 0.58
+    @State private var customSaturation = 0.86
+    @State private var customBrightness = 0.94
 
-    static let presets: [String] = ["solid:white", "solid:black"]
+    static let presets: [String] = [
+        "solid:white",
+        "solid:black",
+        "solid:#0A84FF",
+        "solid:#5E5CE6",
+        "solid:#BF5AF2",
+        "solid:#FF375F",
+        "solid:#FF9F0A",
+        "solid:#FFD60A",
+        "solid:#30D158",
+        "solid:#32ADE6"
+    ]
 
-    static let names: [String] = ["白色", "黑色"]
+    static let names: [String] = [
+        "白色",
+        "黑色",
+        "短信蓝",
+        "靛紫",
+        "紫罗兰",
+        "玫瑰红",
+        "暖橙",
+        "明黄",
+        "薄荷绿",
+        "湖蓝"
+    ]
 
     private var shownPresets: [(path: String, name: String)] {
         Self.presets.enumerated().map { idx, path in
@@ -352,16 +383,11 @@ struct ChatBackgroundSheet: View {
             }
 
             Section {
-                HStack(spacing: 18) {
-                    ForEach(shownPresets, id: \.path) { item in
-                        wallpaperSwatch(item)
-                    }
-                }
-                .padding(.vertical, 4)
+                wallpaperColorPanel
             } header: {
-                Text(Tr("纯色"))
+                Text(Tr("颜色与自选"))
             } footer: {
-                Text(Tr("纯白和深空黑都会跟随应用深浅自动切换。"))
+                Text(Tr("预设色板与自定义色均会实时保存。"))
             }
 
             Section {
@@ -472,12 +498,8 @@ struct ChatBackgroundSheet: View {
                 premiumSectionTitle(Tr("壁纸来源"))
                 premiumSourceCard
 
-                premiumSectionTitle(Tr("纯色"))
-                HStack(spacing: 12) {
-                    ForEach(shownPresets, id: \.path) { item in
-                        wallpaperSwatch(item)
-                    }
-                }
+                premiumSectionTitle(Tr("颜色与自选"))
+                wallpaperColorPanel
 
                 premiumSectionTitle(Tr("显示效果"))
                 premiumEffectGrid
@@ -681,6 +703,9 @@ struct ChatBackgroundSheet: View {
         case "solid:white": return Tr("纯白")
         case "solid:black": return Tr("深空黑")
         default:
+            if value.hasPrefix("solid:#") {
+                return Tr("自选颜色")
+            }
             if value.hasPrefix("local-") || value.hasPrefix("/uploads/") {
                 return Tr("我的壁纸")
             }
@@ -988,6 +1013,208 @@ struct ChatBackgroundSheet: View {
         }
         .buttonStyle(.plain)
         .disabled(busy)
+    }
+
+    private var customWallpaperColor: Color {
+        Color(
+            hue: customHue,
+            saturation: customSaturation,
+            brightness: customBrightness
+        )
+    }
+
+    private var customWallpaperPath: String {
+        let color = UIColor(customWallpaperColor)
+        var red: CGFloat = 0
+        var green: CGFloat = 0
+        var blue: CGFloat = 0
+        var alpha: CGFloat = 1
+        if !color.getRed(
+            &red,
+            green: &green,
+            blue: &blue,
+            alpha: &alpha
+        ) {
+            color.getWhite(&red, alpha: &alpha)
+            green = red
+            blue = red
+        }
+        return String(
+            format: "solid:#%02X%02X%02X",
+            Int((red * 255).rounded()),
+            Int((green * 255).rounded()),
+            Int((blue * 255).rounded())
+        )
+    }
+
+    private var customColorBinding: Binding<Color> {
+        Binding(
+            get: { customWallpaperColor },
+            set: { next in
+                let color = UIColor(next)
+                var hue: CGFloat = 0
+                var saturation: CGFloat = 0
+                var brightness: CGFloat = 0
+                var alpha: CGFloat = 1
+                if color.getHue(
+                    &hue,
+                    saturation: &saturation,
+                    brightness: &brightness,
+                    alpha: &alpha
+                ) {
+                    customHue = Double(hue)
+                    customSaturation = Double(saturation)
+                    customBrightness = Double(brightness)
+                }
+            }
+        )
+    }
+
+    private var wallpaperColorPanel: some View {
+        let selectedCustom =
+            normalizedChatBackground(current) == customWallpaperPath
+        return VStack(spacing: 14) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 12) {
+                    ForEach(shownPresets, id: \.path) { item in
+                        wallpaperSwatch(item)
+                    }
+                }
+                .padding(.vertical, 2)
+                .padding(.horizontal, 2)
+            }
+
+            VStack(spacing: 13) {
+                HStack(spacing: 12) {
+                    RoundedRectangle(
+                        cornerRadius: 18,
+                        style: .continuous
+                    )
+                    .fill(customWallpaperColor)
+                    .frame(width: 64, height: 64)
+                    .overlay {
+                        RoundedRectangle(
+                            cornerRadius: 18,
+                            style: .continuous
+                        )
+                        .stroke(
+                            Color.white.opacity(0.26),
+                            lineWidth: 0.8
+                        )
+                    }
+                    .shadow(
+                        color: Color.black.opacity(0.14),
+                        radius: 8,
+                        y: 3
+                    )
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(Tr("自选颜色"))
+                            .font(pfStyled(size: 15, weight: .semibold))
+                            .foregroundStyle(C.label)
+                        Text(customWallpaperPath)
+                            .font(.system(
+                                size: 11.5,
+                                weight: .medium,
+                                design: .monospaced
+                            ))
+                            .foregroundStyle(.secondary)
+                        ColorPicker(
+                            Tr("打开颜色选择器"),
+                            selection: customColorBinding,
+                            supportsOpacity: false
+                        )
+                        .font(pfStyled(size: 12.5, weight: .medium))
+                    }
+
+                    Spacer(minLength: 4)
+
+                    Button {
+                        UISelectionFeedbackGenerator().selectionChanged()
+                        pick(customWallpaperPath)
+                    } label: {
+                        Image(systemName: selectedCustom
+                              ? "checkmark"
+                              : "arrow.up")
+                            .font(.system(
+                                size: 13,
+                                weight: .bold
+                            ))
+                            .foregroundStyle(.white)
+                            .frame(width: 38, height: 38)
+                            .background(
+                                selectedCustom
+                                    ? C.green
+                                    : Color(uiColor: .systemBlue),
+                                in: Circle()
+                            )
+                    }
+                    .buttonStyle(XDesignPressStyle(scale: 0.90))
+                    .disabled(busy || selectedCustom)
+                    .accessibilityLabel(Tr("应用自选颜色"))
+                }
+
+                Rectangle()
+                    .fill(Color.primary.opacity(0.065))
+                    .frame(height: 0.6)
+
+                VStack(spacing: 9) {
+                    colorSliderRow(
+                        title: Tr("色相"),
+                        value: $customHue,
+                        tint: Color(hue: customHue, saturation: 1, brightness: 1)
+                    )
+                    colorSliderRow(
+                        title: Tr("饱和度"),
+                        value: $customSaturation,
+                        tint: customWallpaperColor
+                    )
+                    colorSliderRow(
+                        title: Tr("亮度"),
+                        value: $customBrightness,
+                        tint: customWallpaperColor
+                    )
+                }
+            }
+            .padding(14)
+            .background(C.cardBg)
+            .clipShape(
+                RoundedRectangle(
+                    cornerRadius: 22,
+                    style: .continuous
+                )
+            )
+            .overlay {
+                RoundedRectangle(
+                    cornerRadius: 22,
+                    style: .continuous
+                )
+                .stroke(Color.primary.opacity(0.075), lineWidth: 0.7)
+            }
+        }
+    }
+
+    private func colorSliderRow(
+        title: String,
+        value: Binding<Double>,
+        tint: Color
+    ) -> some View {
+        HStack(spacing: 10) {
+            Text(title)
+                .font(pfStyled(size: 12, weight: .medium))
+                .foregroundStyle(.secondary)
+                .frame(width: 44, alignment: .leading)
+            Slider(value: value, in: 0...1)
+                .tint(tint)
+            Text("\(Int((value.wrappedValue * 100).rounded()))")
+                .font(.system(
+                    size: 10.5,
+                    weight: .medium,
+                    design: .monospaced
+                ))
+                .foregroundStyle(.tertiary)
+                .frame(width: 28, alignment: .trailing)
+        }
     }
 
     private func wallpaperSwatch(_ item: (path: String, name: String)) -> some View {

@@ -1445,6 +1445,9 @@ function safeChatBackgroundRef(v) {
   const s = String(v == null ? '' : v).trim();
   if (!s) return '';
   if (s === 'solid:white' || s === 'solid:black') return s;
+  if (/^solid:#[0-9A-Fa-f]{6}$/.test(s)) {
+    return 'solid:#' + s.slice(-6).toUpperCase();
+  }
   if (s === '/bg/bw1.jpg') return 'solid:white';
   if (s === '/bg/bw2.jpg') return 'solid:black';
   const cfg = db.chatBg || normalizeChatBg(null);

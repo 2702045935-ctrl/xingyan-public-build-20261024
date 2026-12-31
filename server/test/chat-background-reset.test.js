@@ -117,6 +117,12 @@ async function main() {
     }
 
     response = await call(base, 'PATCH', '/api/me',
+      { chatBackground: 'solid:#ff375f' }, cookie);
+    assert.equal(response.status, 200, JSON.stringify(response.data));
+    assert.equal(response.data.user.chatBackground, 'solid:#FF375F',
+      '自定义壁纸颜色没有规范化保存');
+
+    response = await call(base, 'PATCH', '/api/me',
       { chatBackground: 'auto' }, cookie);
     assert.equal(response.status, 200, JSON.stringify(response.data));
     assert.equal(response.data.user.chatBackground, 'auto',

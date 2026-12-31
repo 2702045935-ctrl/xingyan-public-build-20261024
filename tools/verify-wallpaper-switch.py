@@ -13,6 +13,7 @@ SCENE = (ROOT / "Sources" / "ChatWallpaperEffect.swift").read_text(encoding="utf
 BACKGROUND = (ROOT / "Sources" / "ChatBackgroundSheet.swift").read_text(
     encoding="utf-8"
 )
+SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
 SIDEBAR = (ROOT / "Sources" / "AccountSidebarView.swift").read_text(
     encoding="utf-8"
 )
@@ -83,6 +84,24 @@ require(
     in BACKGROUND,
     "solid black and solid white wallpapers must resolve to the active theme "
     "in chat and in the picker preview instead of locking one room dark",
+)
+require(
+    "solid:#0A84FF" in BACKGROUND
+    and "solid:#5E5CE6" in BACKGROUND
+    and "solid:#BF5AF2" in BACKGROUND
+    and "solid:#FF375F" in BACKGROUND
+    and '"solid:#"' in BACKGROUND
+    and "private var customWallpaperColor: Color" in BACKGROUND
+    and "private var customWallpaperPath: String" in BACKGROUND
+    and "private var customColorBinding: Binding<Color>" in BACKGROUND
+    and "ColorPicker(" in BACKGROUND
+    and "Slider(value: value, in: 0...1)" in BACKGROUND
+    and "private var wallpaperColorPanel: some View" in BACKGROUND
+    and "luminance < 0.46 ? .dark : .light" in CHAT
+    and "/^solid:#[0-9A-Fa-f]{6}$/" in SERVER,
+    "the wallpaper color panel must provide a full system palette, native "
+    "ColorPicker, hue/saturation/brightness controls, custom contrast "
+    "sampling and server-side #RRGGBB persistence",
 )
 require(
     "enum ChatWallpaperTone" in SCENE
