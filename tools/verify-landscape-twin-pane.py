@@ -15,6 +15,7 @@ MUSIC = (ROOT / "Modules" / "MusicFeature" / "MusicShare.swift").read_text(
 MOMENTS = (ROOT / "Sources" / "DiscoverView.swift").read_text(
     encoding="utf-8"
 )
+ME = (ROOT / "Sources" / "MeView.swift").read_text(encoding="utf-8")
 VIDEO = (ROOT / "Modules" / "VideoFeature" / "FeedView.swift").read_text(
     encoding="utf-8"
 )
@@ -105,6 +106,23 @@ require(
     and moments_landscape.count(".frame(\n                    maxWidth: .infinity") == 2,
     "Moments must combine a half-width profile rail with the native feed "
     "in the other half on landscape",
+)
+
+me_landscape = ME[
+    ME.index("private func landscapeMeList"):
+    ME.index("private var landscapeProfileColumn")
+]
+require(
+    "HStack(alignment: .top, spacing: 18)" in me_landscape
+    and "landscapeProfileColumn\n"
+        "                    .frame(maxWidth: .infinity, alignment: .top)"
+    in me_landscape
+    and "landscapeGroupsArea\n"
+        "                    .frame(maxWidth: .infinity, alignment: .top)"
+    in me_landscape
+    and "proxy.size.width * 0.34" not in ME,
+    "Me landscape must use the same equal 50/50 pane distribution as the "
+    "other Messages-style landscape screens",
 )
 
 require(

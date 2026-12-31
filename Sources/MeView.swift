@@ -856,14 +856,10 @@ struct MeView: View {
     private func landscapeMeList(
         in proxy: GeometryProxy
     ) -> some View {
-        let railWidth = min(
-            340,
-            max(268, proxy.size.width * 0.34)
-        )
         return ScrollView(.vertical, showsIndicators: false) {
             HStack(alignment: .top, spacing: 18) {
                 landscapeProfileColumn
-                    .frame(width: railWidth)
+                    .frame(maxWidth: .infinity, alignment: .top)
 
                 landscapeGroupsArea
                     .frame(maxWidth: .infinity, alignment: .top)
