@@ -96,13 +96,20 @@ require(
     and ".onChange(of: rootLandscapeSignature)" in MAIN
     and "PushCenter.setRootLandscape(false)" in MAIN
     and "private var rootLandscapeActive: Bool {\n        true\n    }" in MAIN
+    and "@State private var rootViewportSize = CGSize(" in MAIN
     and "private var usesPadNavigation: Bool" in MAIN
-    and "|| (L.width > L.height && L.width >= 600)" in MAIN
+    and "rootViewportSize.width > rootViewportSize.height" in MAIN
+    and "rootViewportSize.width >= 600" in MAIN
+    and "GeometryReader { proxy in\n            eventShell" in MAIN
+    and ".onChange(of: proxy.size)" in MAIN
+    and "rootViewportSize = size" in MAIN
     and "DeviceNavigationRail(" in MAIN
     and "padNavigationContentInset" in MAIN,
     "every primary page and nested NavigationStack page must allow landscape; "
     "wide landscape phones and regular-width iPads use the compact floating "
-    "glass navigation rail while preserving the native content kernels",
+    "glass navigation rail while preserving the native content kernels; "
+    "the root must track its live viewport so rotating back to portrait "
+    "immediately restores the bottom URBar",
 )
 require(
     "static let padRailWidth: CGFloat = 76" in DEVICE_NAV

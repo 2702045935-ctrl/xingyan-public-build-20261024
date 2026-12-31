@@ -30,6 +30,10 @@ struct MainTabView: View {
     @ObservedObject private var musicDock = MusicDockState.shared
 
     @ObservedObject private var mallSheet = MallSheet.shared
+    @State private var rootViewportSize = CGSize(
+        width: L.width,
+        height: L.height
+    )
 
     /// Mount the destination in the same SwiftUI transaction as the selection
     /// change. Updating `tab` first leaves an empty Color.clear frame until the
@@ -102,7 +106,21 @@ struct MainTabView: View {
     private var usesPadNavigation: Bool {
         (DeviceAdaptiveCapabilities.isPad
             && horizontalSizeClass == .regular)
-            || (L.width > L.height && L.width >= 600)
+            || (rootViewportSize.width > rootViewportSize.height
+                && rootViewportSize.width >= 600)
+    }
+
+    private func synchronizeRootViewport(_ size: CGSize) {
+        guard size.width > 1, size.height > 1 else { return }
+        let changed =
+            abs(rootViewportSize.width - size.width) > 0.5
+            || abs(rootViewportSize.height - size.height) > 0.5
+        guard changed else { return }
+        var transaction = Transaction(animation: nil)
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            rootViewportSize = size
+        }
     }
 
     private var rootPadNavigationVisible: Bool {
@@ -716,7 +734,15 @@ struct MainTabView: View {
     }
 
     var body: some View {
-        eventShell
+        GeometryReader { proxy in
+            eventShell
+                .onAppear {
+                    synchronizeRootViewport(proxy.size)
+                }
+                .onChange(of: proxy.size) { size in
+                    synchronizeRootViewport(size)
+                }
+        }
     }
 }
 
