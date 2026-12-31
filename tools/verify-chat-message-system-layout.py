@@ -151,9 +151,10 @@ header_block = CHAT[
 ]
 require(
     "static let messagesHeaderMinHeight: CGFloat = 44" in CHAT
-    and 'Image(systemName: "chevron.left")\n'
-        "                                .font(.system(size: 18, weight: .semibold))"
-    in header_block
+    and "NativeGlassActionButton(" in header_block
+    and 'symbol: "chevron.left"' in header_block
+    and "tint: UIColor(adaptiveTopAccent)" in header_block
+    and "pressHighlight: UIColor(hex: 0x5AC8FF)" in header_block
     and 'Image(systemName: "video")\n'
         "                        .font(.system(size: 17, weight: .semibold))"
     in header_block
@@ -162,8 +163,8 @@ require(
     and "HStack(spacing: 7)" in header_block
     and "messagesChatAvatar" in header_block
     and "NativeUltraThinFrostedSurface(" in header_block,
-    "the Messages header must be one native 44pt navigation row with "
-    "symmetric glass back/video controls, 26pt identity avatar, 17pt title "
+    "the Messages header must be one native 44pt navigation row with a "
+    "UIKit interactive glass back control, symmetric video control, 26pt identity avatar, 17pt title "
     "and a vertically centered typing subtitle",
 )
 require(

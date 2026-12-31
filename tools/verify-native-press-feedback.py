@@ -30,7 +30,8 @@ require(
     ".buttonStyle(.plain)" not in CHAT
     and ".buttonStyle(.plain)" not in CHATS
     and ".buttonStyle(.plain)" not in PANELS
-    and CHAT.count(".buttonStyle(XDesignPressStyle())") >= 30
+    and CHAT.count(".buttonStyle(XDesignPressStyle())")
+        + CHAT.count("NativeGlassActionButton(") >= 30
     and CHATS.count(".buttonStyle(XDesignPressStyle())") >= 15
     and PANELS.count(".buttonStyle(XDesignPressStyle())") >= 15,
     "chat controls must share the same visible press response",

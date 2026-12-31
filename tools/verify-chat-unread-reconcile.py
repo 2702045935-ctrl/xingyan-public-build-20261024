@@ -111,14 +111,15 @@ require(
 require(
     "private var messagesChatHeader: some View" in CHAT
     and "if let badge = leftUnreadBadge" in CHAT
-    and "Image(systemName: \"chevron.left\")" in CHAT
+    and "NativeGlassActionButton(" in CHAT
+    and 'symbol: "chevron.left"' in CHAT
     and "foregroundStyle(adaptiveTopAccent)" in CHAT
     and "badge" in CHAT[
         CHAT.index("private var messagesChatHeader: some View"):
         CHAT.index("private var chatTopNavigation: AnyView")
     ],
-    "the Messages back lane must place a blue chevron and compact unread "
-    "count side by side without the retired floating red badge or glass capsule",
+    "the Messages back lane must place the native interactive glass chevron "
+    "and compact unread count side by side without the retired floating red badge",
 )
 require(
     "let onVisibleRange: ((Item.ID, Item.ID) -> Void)?" in LIST

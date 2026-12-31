@@ -129,6 +129,42 @@ struct NativeNavMenuButton: UIViewRepresentable {
     }
 }
 
+struct NativeGlassActionButton: UIViewRepresentable {
+    let title: String
+    let symbol: String
+    let tint: UIColor
+    let pressHighlight: UIColor
+    let action: () -> Void
+
+    func makeUIView(context: Context) -> NativeNavMenuControl {
+        let button = NativeNavMenuControl()
+        button.accessibilityLabel = title
+        button.onTap = action
+        return button
+    }
+
+    func updateUIView(_ button: NativeNavMenuControl,
+                      context: Context) {
+        button.onTap = action
+        button.menuItems = []
+        button.normalTint = tint
+        button.setPressHighlight(pressHighlight)
+        var configuration = UIButton.Configuration.plain()
+        configuration.contentInsets = .zero
+        configuration.image = NativeNavMenuGlyph.image(for: symbol)
+        configuration.baseForegroundColor = button.isHighlighted
+            ? pressHighlight
+            : tint
+        configuration.preferredSymbolConfigurationForImage =
+            UIImage.SymbolConfiguration(pointSize: 20, weight: .medium)
+        button.configuration = configuration
+        button.accessibilityLabel = title
+        button.accessibilityHint = nil
+        button.setGlassBackground(true)
+    }
+
+}
+
 private enum NativeNavMenuGlyph {
     static func image(for symbol: String) -> UIImage? {
         guard symbol == "line.3.horizontal" else {
@@ -163,6 +199,7 @@ final class NativeNavMenuControl: UIButton {
     var normalTint: UIColor = .label
     var menuItems: [NativeNavMenuAction] = []
     var onOpen: (() -> Void)?
+    var onTap: (() -> Void)?
 
     override var isHighlighted: Bool {
         didSet {
@@ -226,10 +263,14 @@ final class NativeNavMenuControl: UIButton {
     }
 
     @objc private func openMenu() {
-        guard isEnabled, !menuItems.isEmpty else { return }
+        guard isEnabled else { return }
         SystemHaptics.light()
         pulsePressHighlight()
-        onOpen?()
+        if menuItems.isEmpty {
+            onTap?()
+        } else {
+            onOpen?()
+        }
     }
 
     func setGlassBackground(_ enabled: Bool) {

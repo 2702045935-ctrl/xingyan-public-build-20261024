@@ -3469,27 +3469,17 @@ struct ChatDetailView: View {
             HStack(spacing: 0) {
                 if let back = navBackAction {
                     HStack(spacing: 0) {
-                        Button(action: back) {
-                            Image(systemName: "chevron.left")
-                                .font(.system(size: 18, weight: .semibold))
-                                .foregroundStyle(adaptiveTopAccent)
-                                .frame(
-                                    width: ChatChromeMetrics.headerControl,
-                                    height: ChatChromeMetrics.headerControl
-                                )
-                                .background {
-                                    NativeUltraThinFrostedSurface(
-                                        shape: AnyShape(Circle()),
-                                        showsEdge: true
-                                    )
-                                }
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(
-                            ChatHeaderButtonStyle(ink: adaptiveTopAccent)
+                        NativeGlassActionButton(
+                            title: Tr("返回"),
+                            symbol: "chevron.left",
+                            tint: UIColor(adaptiveTopAccent),
+                            pressHighlight: UIColor(hex: 0x5AC8FF),
+                            action: back
                         )
-                        .clipShape(Circle())
-                        .accessibilityLabel(Tr("返回"))
+                        .frame(
+                            width: ChatChromeMetrics.headerControl,
+                            height: ChatChromeMetrics.headerControl
+                        )
 
                         if let badge = leftUnreadBadge {
                             badge
