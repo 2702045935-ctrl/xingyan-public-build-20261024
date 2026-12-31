@@ -237,6 +237,7 @@ struct NativeChatRowConfiguration {
     var onPin: (Bool) -> Void
     var isPinned: Bool
     var lastMessageIsMine: Bool = false
+    var isSelected: Bool = false
 }
 
 private final class NativeChatAvatarPrefetchLoader {
@@ -329,6 +330,8 @@ final class NativeChatRowCell: UITableViewCell {
     private static let utilityInk = UIColor.secondaryLabel
 
     private let foreground = UIView()
+    private let selectionBackdrop = UIView()
+    private let selectionGradient = CAGradientLayer()
     private let avatarView = NativeChatAvatarView()
     private let titleLabel = UILabel()
     private let groupCountLabel = UILabel()
@@ -387,6 +390,9 @@ final class NativeChatRowCell: UITableViewCell {
         dividerLeadingConstraint?.constant = dividerLeading
         CATransaction.begin()
         CATransaction.setDisableActions(true)
+        selectionGradient.frame = selectionBackdrop.bounds
+        selectionGradient.cornerRadius =
+            selectionBackdrop.layer.cornerRadius
         unreadGradient.frame = unreadFill.bounds
         unreadGradient.cornerRadius = unreadFill.layer.cornerRadius
         unreadFill.layer.shadowPath = UIBezierPath(
@@ -428,6 +434,9 @@ final class NativeChatRowCell: UITableViewCell {
         layer.removeAllAnimations()
         contentView.layer.removeAllAnimations()
         foreground.layer.removeAllAnimations()
+        selectionBackdrop.layer.removeAllAnimations()
+        selectionBackdrop.isHidden = true
+        selectionBackdrop.alpha = 0
         configuration = nil
         titleLabel.text = nil
         titleLabel.attributedText = nil
@@ -477,6 +486,24 @@ final class NativeChatRowCell: UITableViewCell {
         foreground.isOpaque = opaque
         foreground.layer.isOpaque = opaque
         contentView.isOpaque = true
+        selectionBackdrop.isHidden = !configuration.isSelected
+        selectionBackdrop.alpha = configuration.isSelected ? 1 : 0
+        if configuration.isSelected {
+            let selected = UIColor.systemBlue
+            selectionGradient.colors = configuration.isLight
+                ? [
+                    selected.withAlphaComponent(0.145).cgColor,
+                    selected.withAlphaComponent(0.065).cgColor
+                ]
+                : [
+                    selected.withAlphaComponent(0.255).cgColor,
+                    selected.withAlphaComponent(0.145).cgColor
+                ]
+            selectionBackdrop.layer.borderColor = selected
+                .withAlphaComponent(
+                    configuration.isLight ? 0.19 : 0.30
+                ).cgColor
+        }
         titleLabel.text = configuration.title
         titleLabel.textColor = configuration.titleColor
         groupCountLabel.text = nil
@@ -918,6 +945,21 @@ final class NativeChatRowCell: UITableViewCell {
         foreground.isOpaque = true
         contentView.isUserInteractionEnabled = false
         contentView.addSubview(foreground)
+        selectionBackdrop.isHidden = true
+        selectionBackdrop.alpha = 0
+        selectionBackdrop.isUserInteractionEnabled = false
+        selectionBackdrop.backgroundColor = .clear
+        selectionBackdrop.layer.cornerRadius = 18
+        selectionBackdrop.layer.cornerCurve = .continuous
+        selectionBackdrop.layer.masksToBounds = true
+        selectionBackdrop.layer.borderWidth = 0.65
+        selectionBackdrop.layer.insertSublayer(
+            selectionGradient,
+            at: 0
+        )
+        selectionGradient.startPoint = CGPoint(x: 0.12, y: 0)
+        selectionGradient.endPoint = CGPoint(x: 0.88, y: 1)
+        foreground.addSubview(selectionBackdrop)
         titleRow.axis = .horizontal
         titleRow.alignment = .center
         titleRow.spacing = 5
@@ -940,6 +982,7 @@ final class NativeChatRowCell: UITableViewCell {
 
         [
             foreground,
+            selectionBackdrop,
             avatarView,
             titleRow,
             titleLabel,
@@ -1051,6 +1094,23 @@ final class NativeChatRowCell: UITableViewCell {
             foreground.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
             foreground.topAnchor.constraint(equalTo: contentView.topAnchor),
             foreground.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
+
+            selectionBackdrop.leadingAnchor.constraint(
+                equalTo: foreground.leadingAnchor,
+                constant: 6
+            ),
+            selectionBackdrop.trailingAnchor.constraint(
+                equalTo: foreground.trailingAnchor,
+                constant: -6
+            ),
+            selectionBackdrop.topAnchor.constraint(
+                equalTo: foreground.topAnchor,
+                constant: 4
+            ),
+            selectionBackdrop.bottomAnchor.constraint(
+                equalTo: foreground.bottomAnchor,
+                constant: -4
+            ),
 
             avatarLeading,
             avatarView.centerYAnchor.constraint(equalTo: foreground.centerYAnchor),

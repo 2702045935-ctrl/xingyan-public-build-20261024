@@ -464,6 +464,7 @@ where Item.ID: Hashable {
     var canReorderItem: ((Item) -> Bool)? = nil
     var onReorder: (([Item.ID]) -> Void)? = nil
     var darkSurface: UIColor? = nil
+    var selectedItemID: Item.ID? = nil
     @ViewBuilder let row: (Item) -> Row
 
     func makeCoordinator() -> Coordinator {
@@ -482,6 +483,7 @@ where Item.ID: Hashable {
                     canReorderItem: canReorderItem,
                     onReorder: onReorder,
                     darkSurface: darkSurface,
+                    selectedItemID: selectedItemID,
                     row: row)
     }
 
@@ -576,6 +578,9 @@ where Item.ID: Hashable {
         context.coordinator.canReorderItem = canReorderItem
         context.coordinator.onReorder = onReorder
         context.coordinator.darkSurface = darkSurface
+        let selectionChanged =
+            context.coordinator.selectedItemID != selectedItemID
+        context.coordinator.selectedItemID = selectedItemID
         controller.tableView.overrideUserInterfaceStyle = dark ? .dark : .light
         controller.tableView.showsVerticalScrollIndicator = false
         controller.tableView.indicatorStyle = dark ? .white : .black
@@ -598,6 +603,9 @@ where Item.ID: Hashable {
         if context.coordinator.itemsRevision != revision {
             context.coordinator.itemsRevision = revision
             context.coordinator.apply(items, animated: false)
+        }
+        if selectionChanged {
+            context.coordinator.reconfigureNativeRowsForSelection()
         }
         context.coordinator.onOffsetChange = onOffsetChange
         context.coordinator.onZoneChange = onZoneChange
@@ -651,6 +659,7 @@ where Item.ID: Hashable {
         var canReorderItem: ((Item) -> Bool)?
         var onReorder: (([Item.ID]) -> Void)?
         var darkSurface: UIColor?
+        var selectedItemID: Item.ID?
         weak var table: UITableView?
         fileprivate var scrollIndicator: NativeChatScrollIndicatorView?
         var dataSource: UITableViewDiffableDataSource<Int, Item.ID>?
@@ -685,6 +694,7 @@ where Item.ID: Hashable {
              canReorderItem: ((Item) -> Bool)?,
              onReorder: (([Item.ID]) -> Void)?,
              darkSurface: UIColor?,
+             selectedItemID: Item.ID?,
              row: @escaping (Item) -> Row) {
             self.dark = dark
             self.onOffsetChange = onOffsetChange
@@ -699,6 +709,7 @@ where Item.ID: Hashable {
             self.canReorderItem = canReorderItem
             self.onReorder = onReorder
             self.darkSurface = darkSurface
+            self.selectedItemID = selectedItemID
             self.height = height
             self.nativeRow = nativeRow
             self.row = row
@@ -2157,6 +2168,24 @@ where Item.ID: Hashable {
 
         fileprivate func refreshVisibleRowsAfterThemeChange() {
             reconfigureVisibleRowsInPlace()
+        }
+
+        fileprivate func reconfigureNativeRowsForSelection() {
+            guard let table, let dataSource else { return }
+            UIView.performWithoutAnimation {
+                for indexPath in table.indexPathsForVisibleRows ?? [] {
+                    guard let id = dataSource.itemIdentifier(
+                        for: indexPath
+                    ),
+                    let entry = lookup[id],
+                    let cell = table.cellForRow(
+                        at: indexPath
+                    ) as? NativeChatRowCell,
+                    let configuration = nativeRow?(entry)
+                    else { continue }
+                    cell.configure(configuration)
+                }
+            }
         }
 
         private func reconfigureVisibleRowsInPlace() {

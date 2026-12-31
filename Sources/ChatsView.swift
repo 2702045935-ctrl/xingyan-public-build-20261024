@@ -1227,6 +1227,19 @@ private enum StressChatWindow {
     }
 }
 
+private final class ChatLandscapeSelectionModel: ObservableObject {
+    @Published var chatID: String?
+}
+
+private struct LandscapePinnedSelectionObserver<Content: View>: View {
+    @ObservedObject var selection: ChatLandscapeSelectionModel
+    let content: (String?) -> Content
+
+    var body: some View {
+        content(selection.chatID)
+    }
+}
+
 private struct NativeChatEntry: Identifiable, Equatable {
     enum Kind: Equatable {
         case top
@@ -1514,6 +1527,8 @@ struct ChatsView: View {
         ChatsView.storedLandscapeSplitRatio()
     @StateObject private var landscapePresentationRouter =
         ChatLandscapePresentationRouter()
+    @StateObject private var landscapeSelection =
+        ChatLandscapeSelectionModel()
     @State private var stressAutoOpened = false
     @State private var stressWindowStart = 0
     @State private var stressLoadedCount = StressChatWindow.initialWindow
@@ -1915,6 +1930,7 @@ struct ChatsView: View {
             landscapePresentationRouter.dismiss()
             app.prepareChatForImmediatePresentation(chat)
             landscapeSplitChat = chat
+            updateLandscapeSelection(chat.id)
             chatRouteStack = [chat.id]
             if !path.isEmpty {
                 path = NavigationPath()
@@ -1934,6 +1950,7 @@ struct ChatsView: View {
         if landscapeSplitActive {
             landscapePresentationRouter.dismiss()
             landscapeSplitChat = nil
+            updateLandscapeSelection(nil)
             chatRouteStack.removeAll()
             return
         }
@@ -1987,6 +2004,7 @@ struct ChatsView: View {
         guard landscapeSplitActive != active else { return }
         if !active {
             landscapePresentationRouter.dismiss()
+            updateLandscapeSelection(nil)
         }
         landscapeSplitActive = active
         if active {
@@ -1994,9 +2012,11 @@ struct ChatsView: View {
             if let activeID,
                let chat = activeChatSource.first(where: { $0.id == activeID }) {
                 landscapeSplitChat = chat
+                updateLandscapeSelection(chat.id)
                 chatRouteStack = [chat.id]
             } else {
                 landscapeSplitChat = nil
+                updateLandscapeSelection(nil)
                 chatRouteStack.removeAll()
             }
             if !path.isEmpty {
@@ -2016,7 +2036,14 @@ struct ChatsView: View {
         guard landscapeSplitActive else { return }
         landscapePresentationRouter.dismiss()
         landscapeSplitChat = nil
+        updateLandscapeSelection(nil)
         chatRouteStack.removeAll()
+    }
+
+    private func updateLandscapeSelection(_ chatID: String?) {
+        if landscapeSelection.chatID != chatID {
+            landscapeSelection.chatID = chatID
+        }
     }
 
     private var hasLandscapeAuxiliaryDestination: Bool {
@@ -4011,14 +4038,24 @@ struct ChatsView: View {
 
     private func pinnedConversationStrip(_ chats: [Chat]) -> some View {
         let liveChats = livePinnedConversationChats(chats)
-        return ScrollViewReader { proxy in
-            pinnedConversationScroll(liveChats)
-                .onAppear {
-                    recordPinnedStripAnchorIfNeeded(liveChats)
-                }
-                .onChange(of: liveChats.map(\.id)) { _ in
-                    restoreRemovedPinnedStripAnchor(proxy, chats: liveChats)
-                }
+        return LandscapePinnedSelectionObserver(
+            selection: landscapeSelection
+        ) { selectedChatID in
+            ScrollViewReader { proxy in
+                pinnedConversationScroll(
+                    liveChats,
+                    selectedChatID: selectedChatID
+                )
+                    .onAppear {
+                        recordPinnedStripAnchorIfNeeded(liveChats)
+                    }
+                    .onChange(of: liveChats.map(\.id)) { _ in
+                        restoreRemovedPinnedStripAnchor(
+                            proxy,
+                            chats: liveChats
+                        )
+                    }
+            }
         }
         .frame(maxWidth: chatsContentMaxWidth)
         .frame(maxWidth: .infinity)
@@ -4034,11 +4071,17 @@ struct ChatsView: View {
         return fallback.map { byID[$0.id] ?? $0 }
     }
 
-    private func pinnedConversationScroll(_ chats: [Chat]) -> some View {
+    private func pinnedConversationScroll(
+        _ chats: [Chat],
+        selectedChatID: String?
+    ) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 4) {
                 ForEach(chats) { chat in
-                    pinnedConversationButton(chat)
+                    pinnedConversationButton(
+                        chat,
+                        selected: selectedChatID == chat.id
+                    )
                         .id(chat.id)
                 }
             }
@@ -4074,7 +4117,10 @@ struct ChatsView: View {
         }
     }
 
-    private func pinnedConversationButton(_ chat: Chat) -> some View {
+    private func pinnedConversationButton(
+        _ chat: Chat,
+        selected: Bool
+    ) -> some View {
         let title = pinnedConversationTitle(chat)
         let unreadCopy = chat.unreadCount > 0
             ? Tr("未读消息")
@@ -4083,11 +4129,16 @@ struct ChatsView: View {
             UISelectionFeedbackGenerator().selectionChanged()
             openRow(chat)
         } label: {
-            pinnedConversationLabel(chat, title: title)
+            pinnedConversationLabel(
+                chat,
+                title: title,
+                selected: selected
+            )
         }
         .buttonStyle(XDesignPressStyle())
         .accessibilityLabel(title)
         .accessibilityValue(unreadCopy)
+        .accessibilityAddTraits(selected ? .isSelected : [])
         .contextMenu {
             Button {
                 UISelectionFeedbackGenerator().selectionChanged()
@@ -4130,24 +4181,76 @@ struct ChatsView: View {
 
     private func pinnedConversationLabel(
         _ chat: Chat,
-        title: String
+        title: String,
+        selected: Bool
     ) -> some View {
         VStack(spacing: 4) {
             pinnedConversationAvatarBadge(chat, title: title)
+                .overlay {
+                    if selected {
+                        Circle()
+                            .stroke(
+                                Color(uiColor: .systemBlue),
+                                lineWidth: 2.15
+                            )
+                            .frame(width: 74, height: 74)
+                            .shadow(
+                                color: Color(uiColor: .systemBlue)
+                                    .opacity(0.24),
+                                radius: 5,
+                                y: 2
+                            )
+                    }
+                }
             Text(title)
                 .font(systemTextFont(
-                    11.5,
-                    .medium,
+                    selected ? 12 : 11.5,
+                    selected ? .semibold : .medium,
                     relativeTo: .caption1
                 ))
                 .tracking(-0.012)
-                .foregroundStyle(ChatListVisual.previewInk)
+                .foregroundStyle(
+                    selected
+                        ? Color(uiColor: .systemBlue)
+                        : ChatListVisual.previewInk
+                )
                 .lineLimit(1)
                 .minimumScaleFactor(0.76)
                 .frame(width: 86, height: 16)
         }
         .frame(width: 86, height: 88, alignment: .top)
+        .background {
+            RoundedRectangle(
+                cornerRadius: 18,
+                style: .continuous
+            )
+            .fill(
+                Color(uiColor: .systemBlue).opacity(
+                    selected ? (chatsIsDark ? 0.20 : 0.085) : 0
+                )
+            )
+            .overlay {
+                RoundedRectangle(
+                    cornerRadius: 18,
+                    style: .continuous
+                )
+                .stroke(
+                    Color(uiColor: .systemBlue).opacity(
+                        selected ? 0.20 : 0
+                    ),
+                    lineWidth: 0.65
+                )
+            }
+        }
         .contentShape(Rectangle())
+        .animation(
+            .interactiveSpring(
+                response: 0.32,
+                dampingFraction: 0.82,
+                blendDuration: 0.04
+            ),
+            value: selected
+        )
     }
 
     private func pinnedConversationAvatarBadge(
@@ -4448,7 +4551,8 @@ struct ChatsView: View {
             onDelete: { remove(chat) },
             onPin: { pinned in togglePin(chat, pinned: pinned) },
             isPinned: chat.pinned == true,
-            lastMessageIsMine: chat.lastMessage?.senderId == app.me?.id
+            lastMessageIsMine: chat.lastMessage?.senderId == app.me?.id,
+            isSelected: landscapeSelection.chatID == chat.id
         )
         if let theme = festivalTheme {
             configuration.titleColor = UIColor(
@@ -4715,7 +4819,10 @@ struct ChatsView: View {
                     onReorder: { orderedEntryIDs in
                         commitConversationRowReorder(orderedEntryIDs)
                     },
-                    darkSurface: UIColor(festivalChatsRowFill)
+                    darkSurface: UIColor(festivalChatsRowFill),
+                    selectedItemID: landscapeSelection.chatID.map {
+                        "chat:\($0)"
+                    }
                 ) { entry in
                     nativeChatEntry(entry)
                 }

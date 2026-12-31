@@ -128,7 +128,9 @@ require(
         and "return lhs.chats.map(\\.id) == rhs.chats.map(\\.id)" in CHATS
         and "private func livePinnedConversationChats" in CHATS
         and "let liveChats = livePinnedConversationChats(chats)" in CHATS
-        and "pinnedConversationScroll(liveChats)" in CHATS
+        and "pinnedConversationScroll(" in CHATS
+        and "selectedChatID: selectedChatID" in CHATS
+        and "LandscapePinnedSelectionObserver" in CHATS
         and "pinnedStripAnchor" in CHATS
         and "ScrollViewReader { proxy in" in CHATS
         and "recordPinnedStripAnchorIfNeeded" in CHATS
@@ -146,7 +148,8 @@ require(
         ],
     "the horizontal strip must show pinned conversations and reuse its "
     "hosting cell across content refreshes; only pinned membership/order "
-    "changes may rebuild it, matching WeChat-level stability",
+    "changes may rebuild it, while landscape selection updates through one "
+    "shared observer without replacing the horizontal scroll view",
 )
 require(
     'let priority = [' in CHATS

@@ -15,6 +15,9 @@ DEVICE_NAV = (
 CHAT_ROW = (ROOT / "Sources" / "NativeChatRowCell.swift").read_text(
     encoding="utf-8"
 )
+NATIVE_CHAT_LIST = (
+    ROOT / "Sources" / "NativeChatList.swift"
+).read_text(encoding="utf-8")
 CONTACTS = (ROOT / "Sources" / "ContactsView.swift").read_text(
     encoding="utf-8"
 )
@@ -314,6 +317,24 @@ require(
     "landscape chat must host the emoji panel in the left auxiliary pane, "
     "clamp it to the live pane height, and avoid rendering a duplicate "
     "composer panel on the right",
+)
+require(
+    "private final class ChatLandscapeSelectionModel: ObservableObject" in CHATS
+    and "private struct LandscapePinnedSelectionObserver" in CHATS
+    and "selected: selectedChatID == chat.id" in CHATS
+    and "selected ? .isSelected : []" in CHATS
+    and "isSelected: landscapeSelection.chatID == chat.id" in CHATS
+    and "selectedItemID: landscapeSelection.chatID.map" in CHATS
+    and "var selectedItemID: Item.ID? = nil" in NATIVE_CHAT_LIST
+    and "reconfigureNativeRowsForSelection()" in NATIVE_CHAT_LIST
+    and "cell.configure(configuration)" in NATIVE_CHAT_LIST
+    and "var isSelected: Bool = false" in CHAT_ROW
+    and "selected.withAlphaComponent(0.145)" in CHAT_ROW
+    and "selectionBackdrop.layer.cornerRadius = 18" in CHAT_ROW
+    and "selectionGradient.cornerRadius" in CHAT_ROW,
+    "landscape split selection must style both pinned avatars and native "
+    "conversation rows with the same Messages tinted rounded selection, "
+    "while updating only native row cells and preserving pinned scroll state",
 )
 require(
     "if L.width > L.height {\n"
