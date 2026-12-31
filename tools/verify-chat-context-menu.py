@@ -51,11 +51,14 @@ require(
     and "frost.layer.cornerRadius = NativeChatMenuPreviewMetrics" in PREVIEW
     and "NativeChatAvatarView()" in PREVIEW
     and "private let conversationCanvas = UIView()" in PREVIEW
-    and "private let composer = UIView()" in PREVIEW
-    and 'symbol: "chevron.left"' in PREVIEW
-    and 'symbol: "video"' in PREVIEW
-    and 'systemName: "plus"' in PREVIEW
-    and 'systemName: "waveform"' in PREVIEW
+    and "window.isUserInteractionEnabled = false" in PREVIEW
+    and "private let composer = UIView()" not in PREVIEW
+    and "buildComposer()" not in PREVIEW
+    and "configureHeaderControl" not in PREVIEW
+    and 'symbol: "chevron.left"' not in PREVIEW
+    and 'symbol: "video"' not in PREVIEW
+    and 'systemName: "plus"' not in PREVIEW
+    and 'systemName: "waveform"' not in PREVIEW
     and "private let bubbleTail = UIView()" in PREVIEW
     and "unreadDot.backgroundColor = ChatNotificationVisual.ui" in PREVIEW
     and "model.lastMessageIsMine" in PREVIEW
@@ -66,9 +69,10 @@ require(
     and "options: .displayInline" in LIST
     and "attributes: .destructive" in LIST,
     "long press must use the native UIKit context-menu lift with a large, "
-    "rounded Messages-style conversation window that includes the contact "
-    "header, aligned message bubble, canvas, composer and grouped UIMenu "
-    "hierarchy used by Apple apps",
+    "rounded Messages-style conversation preview containing only the avatar, "
+    "name, time and message snapshot; every back, video, composer, plus and "
+    "microphone control stays outside the non-interactive preview while "
+    "UIKit owns the grouped context menu",
 )
 require(
     'configuration.isPinned ? "取消置顶" : "置顶"' in LIST

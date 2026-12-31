@@ -40,8 +40,6 @@ private enum NativeChatMenuPreviewMetrics {
     static let cardCornerRadius: CGFloat = 30
     static let regularHeaderHeight: CGFloat = 84
     static let compactHeaderHeight: CGFloat = 72
-    static let regularComposerHeight: CGFloat = 62
-    static let compactComposerHeight: CGFloat = 54
     static let bubbleMaxLines = 2
 }
 
@@ -81,6 +79,9 @@ final class NativeChatMenuPreviewController: UIViewController {
             model: model,
             dark: dark
         )
+        // UIKit owns the context-menu lift and actions. The preview itself is
+        // a non-interactive snapshot with no embedded chat controls.
+        window.isUserInteractionEnabled = false
         window.autoresizingMask = [
             .flexibleWidth,
             .flexibleHeight
@@ -101,10 +102,6 @@ private final class NativeChatMenuWindowView: UIView {
     private let sheen = CAGradientLayer()
     private let headerSurface = UIView()
     private let headerHairline = UIView()
-    private let backControl = UIView()
-    private let backGlyph = UIImageView()
-    private let videoControl = UIView()
-    private let videoGlyph = UIImageView()
     private let avatarView = NativeChatAvatarView()
     private let titleLabel = UILabel()
     private let unreadDot = UIView()
@@ -115,13 +112,6 @@ private final class NativeChatMenuWindowView: UIView {
     private let bubbleTail = UIView()
     private let bubble = UIView()
     private let previewLabel = UILabel()
-    private let composer = UIView()
-    private let composerHairline = UIView()
-    private let plusControl = UIView()
-    private let plusGlyph = UIImageView()
-    private let entryField = UIView()
-    private let placeholderLabel = UILabel()
-    private let micGlyph = UIImageView()
 
     init(
         frame: CGRect,
@@ -190,7 +180,6 @@ private final class NativeChatMenuWindowView: UIView {
 
         buildHeader()
         buildCanvas()
-        buildComposer()
         configureAccessibility()
     }
 
@@ -204,11 +193,6 @@ private final class NativeChatMenuWindowView: UIView {
             ? UIColor.white.withAlphaComponent(0.075)
             : UIColor.black.withAlphaComponent(0.075)
         headerSurface.addSubview(headerHairline)
-
-        configureHeaderControl(backControl, glyph: backGlyph, symbol: "chevron.left")
-        configureHeaderControl(videoControl, glyph: videoGlyph, symbol: "video")
-        headerSurface.addSubview(backControl)
-        headerSurface.addSubview(videoControl)
 
         avatarView.configure(
             paths: model.avatarPaths,
@@ -249,41 +233,6 @@ private final class NativeChatMenuWindowView: UIView {
         unreadDot.isHidden = model.unread <= 0 && !model.isManuallyUnread
         unreadDot.alpha = model.unreadMuted ? 0.78 : 1
         headerSurface.addSubview(unreadDot)
-    }
-
-    private func configureHeaderControl(
-        _ control: UIView,
-        glyph: UIImageView,
-        symbol: String
-    ) {
-        control.backgroundColor = dark
-            ? UIColor.white.withAlphaComponent(0.095)
-            : UIColor.white.withAlphaComponent(0.76)
-        control.layer.cornerRadius = 17
-        control.layer.cornerCurve = .continuous
-        control.layer.borderWidth = 0.55
-        control.layer.borderColor = (
-            dark
-                ? UIColor.white.withAlphaComponent(0.10).cgColor
-                : UIColor.black.withAlphaComponent(0.055).cgColor
-        )
-        control.layer.shadowColor = UIColor.black.cgColor
-        control.layer.shadowOpacity = dark ? 0.18 : 0.09
-        control.layer.shadowRadius = 4
-        control.layer.shadowOffset = CGSize(width: 0, height: 2)
-        control.isUserInteractionEnabled = false
-
-        glyph.image = UIImage(
-            systemName: symbol,
-            withConfiguration: UIImage.SymbolConfiguration(
-                pointSize: symbol == "video" ? 15 : 16,
-                weight: .semibold
-            )
-        )
-        glyph.tintColor = .systemBlue
-        glyph.contentMode = .scaleAspectFit
-        glyph.isUserInteractionEnabled = false
-        control.addSubview(glyph)
     }
 
     private func buildCanvas() {
@@ -383,80 +332,6 @@ private final class NativeChatMenuWindowView: UIView {
         bubble.addSubview(previewLabel)
     }
 
-    private func buildComposer() {
-        composer.backgroundColor = dark
-            ? UIColor(hex: 0x111216).withAlphaComponent(0.90)
-            : UIColor(hex: 0xFAFAFC).withAlphaComponent(0.92)
-        composer.isUserInteractionEnabled = false
-        tint.addSubview(composer)
-
-        composerHairline.backgroundColor = dark
-            ? UIColor.white.withAlphaComponent(0.075)
-            : UIColor.black.withAlphaComponent(0.065)
-        composer.addSubview(composerHairline)
-
-        plusControl.backgroundColor = dark
-            ? UIColor.white.withAlphaComponent(0.10)
-            : UIColor.black.withAlphaComponent(0.055)
-        plusControl.layer.cornerRadius = 17
-        plusControl.layer.cornerCurve = .continuous
-        plusControl.layer.borderWidth = 0.5
-        plusControl.layer.borderColor = (
-            dark
-                ? UIColor.white.withAlphaComponent(0.09).cgColor
-                : UIColor.black.withAlphaComponent(0.045).cgColor
-        )
-        composer.addSubview(plusControl)
-
-        plusGlyph.image = UIImage(
-            systemName: "plus",
-            withConfiguration: UIImage.SymbolConfiguration(
-                pointSize: 17,
-                weight: .semibold
-            )
-        )
-        plusGlyph.tintColor = dark
-            ? UIColor.white.withAlphaComponent(0.88)
-            : UIColor.black.withAlphaComponent(0.72)
-        plusGlyph.contentMode = .scaleAspectFit
-        plusControl.addSubview(plusGlyph)
-
-        entryField.backgroundColor = dark
-            ? UIColor.white.withAlphaComponent(0.10)
-            : UIColor.black.withAlphaComponent(0.052)
-        entryField.layer.cornerRadius = 18
-        entryField.layer.cornerCurve = .continuous
-        entryField.layer.borderWidth = 0.75
-        entryField.layer.borderColor = (
-            dark
-                ? UIColor.white.withAlphaComponent(0.10).cgColor
-                : UIColor.black.withAlphaComponent(0.055).cgColor
-        )
-        composer.addSubview(entryField)
-
-        placeholderLabel.text = "iMessage"
-        placeholderLabel.textColor = dark
-            ? UIColor.white.withAlphaComponent(0.42)
-            : UIColor.black.withAlphaComponent(0.34)
-        placeholderLabel.font = .systemFont(ofSize: 15.5, weight: .regular)
-        placeholderLabel.lineBreakMode = .byTruncatingTail
-        placeholderLabel.adjustsFontForContentSizeCategory = true
-        entryField.addSubview(placeholderLabel)
-
-        micGlyph.image = UIImage(
-            systemName: "waveform",
-            withConfiguration: UIImage.SymbolConfiguration(
-                pointSize: 17,
-                weight: .medium
-            )
-        )
-        micGlyph.tintColor = dark
-            ? UIColor.white.withAlphaComponent(0.48)
-            : UIColor.black.withAlphaComponent(0.40)
-        micGlyph.contentMode = .scaleAspectFit
-        entryField.addSubview(micGlyph)
-    }
-
     private var displayText: String {
         let value = (model.mentionPrefix + model.preview)
             .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -499,9 +374,6 @@ private final class NativeChatMenuWindowView: UIView {
         let headerHeight = compact
             ? NativeChatMenuPreviewMetrics.compactHeaderHeight
             : NativeChatMenuPreviewMetrics.regularHeaderHeight
-        let composerHeight = compact
-            ? NativeChatMenuPreviewMetrics.compactComposerHeight
-            : NativeChatMenuPreviewMetrics.regularComposerHeight
         let fullWidth = bounds.width
 
         headerSurface.frame = CGRect(
@@ -516,20 +388,6 @@ private final class NativeChatMenuWindowView: UIView {
             width: fullWidth,
             height: 0.5
         )
-
-        let controlSide: CGFloat = compact ? 30 : 34
-        let controlY: CGFloat = compact ? 21 : 30
-        backControl.frame = CGRect(x: 14, y: controlY, width: controlSide, height: controlSide)
-        backControl.layer.cornerRadius = controlSide / 2
-        backGlyph.frame = backControl.bounds.insetBy(dx: 8, dy: 8)
-        videoControl.frame = CGRect(
-            x: fullWidth - 14 - controlSide,
-            y: controlY,
-            width: controlSide,
-            height: controlSide
-        )
-        videoControl.layer.cornerRadius = controlSide / 2
-        videoGlyph.frame = videoControl.bounds.insetBy(dx: 8, dy: 8)
 
         let avatarSide: CGFloat = compact ? 30 : 34
         let avatarY: CGFloat = compact ? 14 : 20
@@ -556,53 +414,10 @@ private final class NativeChatMenuWindowView: UIView {
             x: 0,
             y: headerHeight,
             width: fullWidth,
-            height: max(1, bounds.height - headerHeight - composerHeight)
+            height: max(1, bounds.height - headerHeight)
         )
         canvasGradient.frame = conversationCanvas.bounds
         layoutConversation()
-
-        composer.frame = CGRect(
-            x: 0,
-            y: bounds.height - composerHeight,
-            width: fullWidth,
-            height: composerHeight
-        )
-        composerHairline.frame = CGRect(
-            x: 0,
-            y: 0,
-            width: fullWidth,
-            height: 0.5
-        )
-        let controlSideComposer: CGFloat = 34
-        let composerControlY = (composerHeight - controlSideComposer) / 2
-        plusControl.frame = CGRect(
-            x: 14,
-            y: composerControlY,
-            width: controlSideComposer,
-            height: controlSideComposer
-        )
-        plusControl.layer.cornerRadius = controlSideComposer / 2
-        plusGlyph.frame = plusControl.bounds.insetBy(dx: 8, dy: 8)
-        let fieldHeight: CGFloat = 36
-        entryField.frame = CGRect(
-            x: 58,
-            y: (composerHeight - fieldHeight) / 2,
-            width: max(80, fullWidth - 72),
-            height: fieldHeight
-        )
-        entryField.layer.cornerRadius = fieldHeight / 2
-        placeholderLabel.frame = CGRect(
-            x: 15,
-            y: 0,
-            width: max(20, entryField.bounds.width - 50),
-            height: entryField.bounds.height
-        )
-        micGlyph.frame = CGRect(
-            x: entryField.bounds.width - 31,
-            y: (entryField.bounds.height - 18) / 2,
-            width: 18,
-            height: 18
-        )
         CATransaction.commit()
     }
 
