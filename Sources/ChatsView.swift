@@ -1473,6 +1473,8 @@ struct ChatsView: View {
     }
     @State private var path = NavigationPath()
     @State private var chatRouteStack: [String] = []
+    @State private var landscapeSplitActive = false
+    @State private var landscapeSplitChat: Chat?
     @State private var stressAutoOpened = false
     @State private var stressWindowStart = 0
     @State private var stressLoadedCount = StressChatWindow.initialWindow
@@ -1870,6 +1872,15 @@ struct ChatsView: View {
     }
 
     private func pushChatRoute(_ chat: Chat) {
+        if landscapeSplitActive {
+            app.prepareChatForImmediatePresentation(chat)
+            landscapeSplitChat = chat
+            chatRouteStack = [chat.id]
+            if !path.isEmpty {
+                path = NavigationPath()
+            }
+            return
+        }
         guard chatRouteStack.last != chat.id else { return }
         app.prepareChatForImmediatePresentation(chat)
         chatRouteStack = [chat.id]
@@ -1880,9 +1891,105 @@ struct ChatsView: View {
 
     private func popChatRoute(_ id: String) {
         guard chatRouteStack.last == id else { return }
+        if landscapeSplitActive {
+            landscapeSplitChat = nil
+            chatRouteStack.removeAll()
+            return
+        }
         chatRouteStack.removeLast()
         guard !path.isEmpty else { return }
         path.removeLast()
+    }
+
+    private func shouldUseLandscapeSplit(_ size: CGSize) -> Bool {
+        size.width > size.height && size.width >= 600
+    }
+
+    private func syncLandscapeSplit(_ active: Bool) {
+        guard landscapeSplitActive != active else { return }
+        landscapeSplitActive = active
+        if active {
+            let activeID = landscapeSplitChat?.id ?? chatRouteStack.last
+            if let activeID,
+               let chat = activeChatSource.first(where: { $0.id == activeID }) {
+                landscapeSplitChat = chat
+                chatRouteStack = [chat.id]
+            } else {
+                landscapeSplitChat = nil
+                chatRouteStack.removeAll()
+            }
+            if !path.isEmpty {
+                path = NavigationPath()
+            }
+        } else if let chat = landscapeSplitChat {
+            landscapeSplitChat = nil
+            app.prepareChatForImmediatePresentation(chat)
+            chatRouteStack = [chat.id]
+            var restored = NavigationPath()
+            restored.append(chat)
+            path = restored
+        }
+    }
+
+    private func clearLandscapeSplitSelection() {
+        guard landscapeSplitActive else { return }
+        landscapeSplitChat = nil
+        chatRouteStack.removeAll()
+    }
+
+    private var hasLandscapeAuxiliaryDestination: Bool {
+        if !path.isEmpty { return true }
+        return showOA
+            || showOAList
+            || showOfficialConversation
+            || showPayOfficial
+            || showWeatherConversation
+    }
+
+    @ViewBuilder
+    private func landscapeChatPane(width: CGFloat) -> some View {
+        ZStack {
+            chatsPageBackground
+            if let chat = landscapeSplitChat {
+                DeferredChatView(chat: chat) {
+                    guard landscapeSplitChat?.id == chat.id else { return }
+                    clearLandscapeSplitSelection()
+                }
+                .id(chat.id)
+                .environmentObject(app)
+            } else {
+                VStack(spacing: 12) {
+                    Image(systemName: "message")
+                        .font(.system(size: 42, weight: .light))
+                        .symbolRenderingMode(.hierarchical)
+                        .foregroundStyle(C.time)
+                    Text(Tr("选择一个会话"))
+                        .font(systemTextFont(
+                            17,
+                            .semibold,
+                            relativeTo: .headline
+                        ))
+                        .foregroundStyle(C.label)
+                    Text(Tr("左侧选择会话，右侧继续聊天"))
+                        .font(systemTextFont(
+                            13,
+                            .regular,
+                            relativeTo: .footnote
+                        ))
+                        .foregroundStyle(C.subLabel)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .frame(width: width)
+        .frame(maxHeight: .infinity)
+        .overlay(alignment: .leading) {
+            Rectangle()
+                .fill(Color(uiColor: .separator).opacity(0.55))
+                .frame(width: 0.5)
+                .ignoresSafeArea()
+        }
+        .ignoresSafeArea(edges: .bottom)
     }
 
     private func setFilterHidden(_ hidden: Bool) {
@@ -2173,16 +2280,10 @@ struct ChatsView: View {
                     symbol: "square.and.pencil",
                     tint: UIColor(chatTopControlInk),
                     items: chatComposeMenuItems,
-                    showsGlassBackground: false
+                    showsGlassBackground: true,
+                    pressHighlight: UIColor(hex: 0x5AC8FF)
                 )
                 .frame(width: 44, height: 44)
-                .background {
-                    NativeUltraThinFrostedSurface(
-                        shape: AnyShape(Circle()),
-                        showsEdge: true
-                    )
-                }
-                .clipShape(Circle())
 
                 Button {
                     UISelectionFeedbackGenerator().selectionChanged()
@@ -4285,7 +4386,13 @@ struct ChatsView: View {
         let entriesRevision = hasInitializedChatCache
             ? cachedChatEntriesRevision
             : 0
-        return NavigationStack(path: $path) {
+        return GeometryReader { proxy in
+            let landscape = shouldUseLandscapeSplit(proxy.size)
+            let splitVisible = landscape
+                && landscapeSplitActive
+                && !hasLandscapeAuxiliaryDestination
+            ZStack(alignment: .trailing) {
+                NavigationStack(path: $path) {
 
             ZStack(alignment: .top) {
                 chatsHeaderBackdrop
@@ -4480,8 +4587,10 @@ struct ChatsView: View {
 
             .onChange(of: path.count) { n in
                 if n == 0 {
-                    app.tabBarDepth = 0
-                    chatRouteStack.removeAll()
+                    if !landscapeSplitActive {
+                        app.tabBarDepth = 0
+                        chatRouteStack.removeAll()
+                    }
                 }
             }
 
@@ -4554,6 +4663,7 @@ struct ChatsView: View {
 
             .navigationDestination(for: Chat.self) { chat in
                 chatDest(chat) {
+                    guard !landscapeSplitActive else { return }
                     popChatRoute(chat.id)
                 }
             }
@@ -4740,6 +4850,34 @@ struct ChatsView: View {
             }
 
             MallWeather.shared.refresh()
+        }
+                .padding(
+                    .trailing,
+                    splitVisible ? proxy.size.width / 2 : 0
+                )
+                .animation(
+                    reduceMotion
+                        ? nil
+                        : .easeInOut(duration: 0.24),
+                    value: splitVisible
+                )
+
+                if splitVisible {
+                    landscapeChatPane(width: proxy.size.width / 2)
+                }
+            }
+            .onAppear {
+                syncLandscapeSplit(landscape)
+            }
+            .onChange(of: landscape) { active in
+                withAnimation(
+                    reduceMotion
+                        ? nil
+                        : .easeInOut(duration: 0.24)
+                ) {
+                    syncLandscapeSplit(active)
+                }
+            }
         }
 
     }

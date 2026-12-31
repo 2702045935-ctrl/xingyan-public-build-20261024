@@ -511,17 +511,10 @@ private var funcs: [(String, String, Color, String)] {
                     showScan = true
                 }
             ],
-            showsGlassBackground: false,
+            showsGlassBackground: true,
             pressHighlight: UIColor(hex: 0x5AC8FF)
         )
         .frame(width: 44, height: 44)
-        .background {
-            NativeUltraThinFrostedSurface(
-                shape: AnyShape(Circle()),
-                showsEdge: true
-            )
-        }
-        .clipShape(Circle())
         .zIndex(20)
     }
 

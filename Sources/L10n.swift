@@ -531,6 +531,7 @@ enum L10n {
         "账号只保存在这台设备": "Accounts stay on this device",
         "登录凭证放入本机钥匙串，切换时会先结束旧账号通话": "Credentials stay in the local keychain; calls end before switching",
         "选择一个会话": "Choose a chat",
+        "左侧选择会话，右侧继续聊天": "Choose a chat on the left to keep talking on the right",
         "准备发送": "Ready to send",
         "已选": "Selected",
         "个会话": "chats",

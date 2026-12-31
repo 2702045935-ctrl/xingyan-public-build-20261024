@@ -202,6 +202,19 @@ require(
     "invalidate the timeline after rotation",
 )
 require(
+    "private var landscapeSplitActive = false" in CHATS
+    and "private var landscapeSplitChat: Chat?" in CHATS
+    and "private func shouldUseLandscapeSplit(_ size: CGSize) -> Bool" in CHATS
+    and "size.width > size.height && size.width >= 600" in CHATS
+    and "splitVisible ? proxy.size.width / 2 : 0" in CHATS
+    and "landscapeChatPane(width: proxy.size.width / 2)" in CHATS
+    and "DeferredChatView(chat: chat)" in CHATS
+    and "左侧选择会话，右侧继续聊天" in CHATS,
+    "landscape conversations must use the Messages-style equal split: "
+    "conversation list on the left and the active native chat pane on the "
+    "right without replacing the chat timeline kernel",
+)
+require(
     "guard L.width > L.height else { return 240 }" in MEDIA
     and "return min(200, max(132, L.height - 166))" in MEDIA
     and "if L.width > L.height {\n            return min(92, max(64, L.height * 0.22))"

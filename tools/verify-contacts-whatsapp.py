@@ -67,9 +67,9 @@ require(
 require(
     "tint: UIColor(hex: 0x0A84FF)" in VIEW
     and "pressHighlight: UIColor(hex: 0x5AC8FF)" in VIEW
-    and "showsGlassBackground: false" in VIEW,
-    "the contacts add button must keep its existing glass material while "
-    "using an Apple bright-blue tint and a lighter-blue press flash",
+    and "showsGlassBackground: true" in VIEW,
+    "the contacts add button must use the native interactive glass button "
+    "itself so the material scales with the Apple blue press flash",
 )
 require(
     "ZStack(alignment: .top)" in VIEW
