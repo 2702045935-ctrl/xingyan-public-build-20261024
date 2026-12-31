@@ -67,13 +67,13 @@ require(
     "if month == 12 || month == 1 || month == 2" in FESTIVAL
     and "festivalYear: month <= 2 ? year - 1 : year" in FESTIVAL
     and "kind: kind,\n"
-        "                canvasLight: 0x081321, canvasDark: 0x050A12" in FESTIVAL
-    and "深蓝夜雪与月光银辉 · 主页和聊天页" in FESTIVAL
+        "                canvasLight: 0x111214, canvasDark: 0x0B0C0E" in FESTIVAL
+    and "石墨夜雪与月光银辉 · 主页和聊天页" in FESTIVAL
     and "mood: .winter" in FESTIVAL
     and "private struct FestivalWinterKingdomArtwork: View" in FESTIVAL
     and "private struct FestivalWinterFrostTexture: View" in FESTIVAL
     and "FestivalWinterFrostTexture(dark: dark)" in FESTIVAL
-    and "includeWinterScene: mode != .card" in FESTIVAL
+    and "includeWinterScene: mode == .card" in FESTIVAL
     and "farRidge.closeSubpath()" in FESTIVAL
     and "snowDrift.addCurve(" in FESTIVAL
     and "Color(hex: 0xF4D7A5)" in FESTIVAL
@@ -82,30 +82,30 @@ require(
     and "let moonRadius = min(28, max(19, width * 0.056))" in FESTIVAL
     and "layer.clip(to: Path(ellipseIn: moonRect))" in FESTIVAL
     and "private func drawWinterSnow(" in FESTIVAL
-    and "let count = mode == .conversation ? 14 : 20" in FESTIVAL
+    and "let count = mode == .conversation ? 7 : 10" in FESTIVAL
     and "struct FestivalSnowOverlay: View" in FESTIVAL
     and "var count: Int = 16" in FESTIVAL
     and "minimumInterval: 1 / 12" in FESTIVAL
     and "paused: animationsPaused" in FESTIVAL
-    and "Color(hex: 0x6D8A9E)" in FESTIVAL
-    and "Color(hex: dark ? 0xA8D4F6 : 0xE7F2FA)" in FESTIVAL
-    and "index.isMultiple(of: 4)" in FESTIVAL
+    and "Color(hex: 0x6C6E74)" in FESTIVAL
+    and "Color(hex: dark ? 0xD5D7DB : 0xE0E1E4)" in FESTIVAL
+    and "index.isMultiple(of: 6)" in FESTIVAL
     and "occasion.kind == .winter" in CHATS
     and "festivalOccasion?.kind == .winter" in CHATS
     and "FestivalSnowOverlay(" in CHATS
-    and "count: 18" in CHATS
+    and "count: 10" in CHATS
     and "festivalOccasion?.kind == .winter" in CHAT_DETAIL
     and "FestivalSnowOverlay(" in CHAT_DETAIL
-    and "count: 14" in CHAT_DETAIL
+    and "count: 8" in CHAT_DETAIL
     and "festivalOccasion?.kind == .winter" in CONTACTS
     and "FestivalSnowOverlay(" in CONTACTS
     and "festivalOccasion?.kind == .winter" in WORLD
     and "FestivalSnowOverlay(" in WORLD
     and "festivalOccasion?.kind == .winter" in ME
     and "FestivalSnowOverlay(" in ME,
-    "winter must run as one full-season deep-blue moonlit snow theme with "
-    "layered stars, moon, brighter snowfall, and retained GPU-light depth "
-    "layers on every main surface and active chat page",
+    "winter must run as one restrained graphite moonlit snow theme with no "
+    "blue cast, sparse low-cost snowfall, subtle depth and the detailed "
+    "kingdom illustration reserved for the formal festival card",
 )
 require(
     "FestivalCenter.shared.current?.kind == .winter" in CHATS[
@@ -156,7 +156,7 @@ require(
     ]
     and "FestivalAtmosphereBackdrop(" in MOMENTS_VIEW
     and "FestivalSnowOverlay(" in MOMENTS_VIEW
-    and "count: 18" in MOMENTS_VIEW
+    and "count: 10" in MOMENTS_VIEW
     and "dark: momentsIsDark," in MOMENTS_VIEW
     and "feedSurface: festivalMomentFeedSurface" in MOMENTS_VIEW
     and "socialSurface: festivalMomentSocialSurface" in MOMENTS_VIEW
@@ -201,11 +201,11 @@ require(
     and "Color(hex: 0xE32932)" in FESTIVAL
     and "Color(hex: 0xFFF2D0)" in FESTIVAL
     and "Color(hex: 0xF4D7A5)" in FESTIVAL
-    and "case .winter:\n            return Color(hex: 0xF3F8FF)"
+    and "case .winter:\n            return Color(hex: 0xF4F4F5)"
     in FESTIVAL
-    and "case .winter:\n            return Color(hex: 0xA5BDD6)"
+    and "case .winter:\n            return Color(hex: 0xB8BABF)"
     in FESTIVAL
-    and "case .winter:\n            return Color(hex: 0x7891AB)"
+    and "case .winter:\n            return Color(hex: 0x8D8F95)"
     in FESTIVAL
     and FESTIVAL.count(
         "scheme == .dark || occasion.kind == .winter"
@@ -214,7 +214,11 @@ require(
     and "paused: animationsPaused" in FESTIVAL
     and "reduceMotion || !surfaceMotionActive" in FESTIVAL
     and "mode == .conversation ? 11 : 17" in FESTIVAL
-    and "mode == .conversation ? 16 : 24" in FESTIVAL,
+    and "mode == .conversation ? 8 : 12" in FESTIVAL
+    and "canvasLight: 0x111214, canvasDark: 0x0B0C0E" in FESTIVAL
+    and "accentLight: 0xD6D8DC, accentDark: 0xE2E4E7" in FESTIVAL
+    and "let count = mode == .conversation ? 7 : 10" in FESTIVAL
+    and "for index in 0..<8" in FESTIVAL,
     "every festival theme needs dedicated restrained palettes, text "
     "hierarchy, preview metadata and low-cost motion",
 )

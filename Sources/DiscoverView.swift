@@ -4322,7 +4322,7 @@ struct MomentsView: View {
             if festivalOccasion?.kind == .winter {
                 FestivalSnowOverlay(
                     dark: momentsIsDark,
-                    count: 18
+                    count: 10
                 )
                 .ignoresSafeArea()
                 .allowsHitTesting(false)

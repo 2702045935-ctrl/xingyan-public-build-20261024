@@ -95,9 +95,9 @@ extension FestivalKind {
             return festivalCopy("秋山晚照与暖褐 · 会话页与我的页", "Autumn light and warm brown · Chats and Me", "Осенний свет · Чаты и профиль")
         case .winter:
             return festivalCopy(
-                "深蓝夜雪与月光银辉 · 主页和聊天页",
-                "Moonlit snowfall and deep blue night · Main pages and Chats",
-                "Лунный снег и глубокая синяя ночь · Главные экраны и чаты"
+                "石墨夜雪与月光银辉 · 主页和聊天页",
+                "Moonlit snowfall on a graphite night · Main pages and Chats",
+                "Лунный снег на графитовой ночи · Главные экраны и чаты"
             )
         case .christmas:
             return festivalCopy("夜雪与香槟金 · 会话页与我的页", "Night snow and champagne gold · Chats and Me", "Ночной снег и шампань · Чаты и профиль")
@@ -395,7 +395,7 @@ struct FestivalTheme {
         case .christmas:
             return Color(hex: dark ? 0xF5FAF7 : 0x17201B)
         case .winter:
-            return Color(hex: 0xF3F8FF)
+            return Color(hex: 0xF4F4F5)
         default:
             return C.label
         }
@@ -410,7 +410,7 @@ struct FestivalTheme {
         case .christmas:
             return Color(hex: dark ? 0xAEC8BC : 0x5D7067)
         case .winter:
-            return Color(hex: 0xA5BDD6)
+            return Color(hex: 0xB8BABF)
         default:
             return C.subLabel
         }
@@ -425,7 +425,7 @@ struct FestivalTheme {
         case .christmas:
             return Color(hex: dark ? 0x789287 : 0x66786F)
         case .winter:
-            return Color(hex: 0x7891AB)
+            return Color(hex: 0x8D8F95)
         default:
             return C.time
         }
@@ -440,7 +440,7 @@ struct FestivalTheme {
         case .christmas:
             return Color(hex: dark ? 0x26372F : 0xE0EBE4)
         case .winter:
-            return Color(hex: 0x21344B)
+            return Color(hex: 0x303136)
         default:
             return C.hairline
         }
@@ -685,17 +685,17 @@ struct FestivalTheme {
         case .winter:
             return FestivalTheme(
                 kind: kind,
-                canvasLight: 0x081321, canvasDark: 0x050A12,
-                rowLight: 0x101C2B, rowDark: 0x0C131E,
-                cardLight: 0x172637, cardDark: 0x111C2A,
-                headerLightA: 0x1D3654, headerLightB: 0x081321,
-                headerDarkA: 0x172E49, headerDarkB: 0x050A12,
-                washLightA: 0x294F7E, washLightB: 0x172D49,
-                washLightC: 0x07101C,
-                washDarkA: 0x24456E, washDarkB: 0x13243B,
-                washDarkC: 0x050A12,
-                accentLight: 0x88C4EF, accentDark: 0xA8D4F6,
-                secondaryLight: 0xA0BBD5, secondaryDark: 0x7F9FC0,
+                canvasLight: 0x111214, canvasDark: 0x0B0C0E,
+                rowLight: 0x18191C, rowDark: 0x131416,
+                cardLight: 0x202125, cardDark: 0x17181B,
+                headerLightA: 0x282A2F, headerLightB: 0x111214,
+                headerDarkA: 0x23252A, headerDarkB: 0x0B0C0E,
+                washLightA: 0x34373D, washLightB: 0x202227,
+                washLightC: 0x101113,
+                washDarkA: 0x2C2E34, washDarkB: 0x1A1B1F,
+                washDarkC: 0x0B0C0E,
+                accentLight: 0xD6D8DC, accentDark: 0xE2E4E7,
+                secondaryLight: 0xA8ABB1, secondaryDark: 0x92959C,
                 mood: .winter
             )
         case .christmas:
@@ -1173,7 +1173,7 @@ private struct FestivalWinterKingdomArtwork: View {
                         )
                     ),
                     with: .color(
-                        Color(hex: 0xEAF6FF).opacity(
+                        Color(hex: 0xF0F0F2).opacity(
                             dark
                                 ? Double(0.40 * twinkle)
                                 : Double(0.18 * twinkle)
@@ -1198,7 +1198,7 @@ private struct FestivalWinterKingdomArtwork: View {
                     context.stroke(
                         glint,
                         with: .color(
-                            Color(hex: 0xEAF6FF).opacity(
+                        Color(hex: 0xF0F0F2).opacity(
                                 dark ? 0.30 : 0.12
                             )
                         ),
@@ -1227,9 +1227,9 @@ private struct FestivalWinterKingdomArtwork: View {
                 ),
                 with: .radialGradient(
                     Gradient(colors: [
-                        Color(hex: 0xD9F0FF)
+                        Color(hex: 0xDDDEE2)
                             .opacity(dark ? 0.22 : 0.12),
-                        Color(hex: 0x6FA8DB)
+                        Color(hex: 0x6D6F76)
                             .opacity(dark ? 0.09 : 0.05),
                         .clear
                     ]),
@@ -1244,9 +1244,9 @@ private struct FestivalWinterKingdomArtwork: View {
                     Path(ellipseIn: moonRect),
                     with: .linearGradient(
                         Gradient(colors: [
-                            Color(hex: 0xF5FBFF)
+                            Color(hex: 0xF7F7F8)
                                 .opacity(dark ? 0.76 : 0.46),
-                            Color(hex: 0xA7C8E7)
+                            Color(hex: 0xA4A7AE)
                                 .opacity(dark ? 0.58 : 0.34)
                         ]),
                         startPoint: CGPoint(
@@ -1274,7 +1274,7 @@ private struct FestivalWinterKingdomArtwork: View {
                     ),
                     with: .radialGradient(
                         Gradient(colors: [
-                            Color(hex: 0x07111E)
+                            Color(hex: 0x0A0B0D)
                                 .opacity(dark ? 0.50 : 0.22),
                             .clear
                         ]),
@@ -1322,7 +1322,7 @@ private struct FestivalWinterKingdomArtwork: View {
                 context.stroke(
                     aurora,
                     with: .color(
-                        Color(hex: dark ? 0x8BC4DD : 0xFFFFFF)
+                        Color(hex: dark ? 0xA9ABB1 : 0xFFFFFF)
                             .opacity(
                                 dark
                                     ? 0.035
@@ -1373,9 +1373,9 @@ private struct FestivalWinterKingdomArtwork: View {
                 farRidge,
                 with: .linearGradient(
                     Gradient(colors: [
-                        Color(hex: dark ? 0x7CA7BF : 0xFFFFFF)
+                        Color(hex: dark ? 0x858892 : 0xFFFFFF)
                             .opacity(dark ? 0.13 : 0.54),
-                        Color(hex: dark ? 0x456B82 : 0xBDD5E4)
+                        Color(hex: dark ? 0x494C54 : 0xC8C9CE)
                             .opacity(dark ? 0.09 : 0.24)
                     ]),
                     startPoint: CGPoint(x: 0, y: height * 0.14),
@@ -1385,7 +1385,7 @@ private struct FestivalWinterKingdomArtwork: View {
 
             let baseY = height * 0.255
             let castleColor = Color(
-                hex: dark ? 0xA6C9DC : 0x6F97AF
+                hex: dark ? 0xC8CACE : 0x6D7078
             )
             let castleOpacity = dark ? 0.16 : 0.17
             let centerX = width * 0.77
@@ -1530,9 +1530,9 @@ private struct FestivalWinterKingdomArtwork: View {
                 snowDrift,
                 with: .linearGradient(
                     Gradient(colors: [
-                        Color(hex: dark ? 0xBCD8E8 : 0xFFFFFF)
+                        Color(hex: dark ? 0xD2D3D7 : 0xFFFFFF)
                             .opacity(dark ? 0.12 : 0.54),
-                        Color(hex: dark ? 0x7CA5BD : 0xD2E4EF)
+                        Color(hex: dark ? 0x858892 : 0xDADBE0)
                             .opacity(dark ? 0.055 : 0.24)
                     ]),
                     startPoint: CGPoint(x: 0, y: height * 0.86),
@@ -1553,10 +1553,10 @@ private struct FestivalWinterFrostTexture: View {
             ZStack {
                 RadialGradient(
                     colors: [
-                        Color(hex: dark ? 0x9ED3FF : 0xFFFFFF)
-                            .opacity(dark ? 0.19 : 0.38),
-                        Color(hex: dark ? 0x315C8A : 0x8FB5CF)
-                            .opacity(dark ? 0.11 : 0.10),
+                        Color(hex: dark ? 0xE4E5E8 : 0xFFFFFF)
+                            .opacity(dark ? 0.11 : 0.24),
+                        Color(hex: dark ? 0x666970 : 0xA5A7AD)
+                            .opacity(dark ? 0.06 : 0.07),
                         .clear
                     ],
                     center: .topTrailing,
@@ -1584,8 +1584,8 @@ private struct FestivalWinterFrostTexture: View {
                 LinearGradient(
                     colors: [
                         .clear,
-                        Color(hex: dark ? 0x1A3658 : 0xB8D0E0)
-                            .opacity(dark ? 0.24 : 0.16)
+                        Color(hex: dark ? 0x34363C : 0xB9BABF)
+                            .opacity(dark ? 0.14 : 0.12)
                     ],
                     startPoint: .top,
                     endPoint: .bottom
@@ -1597,7 +1597,7 @@ private struct FestivalWinterFrostTexture: View {
                 )
 
                 Canvas { context, size in
-                    for index in 0..<18 {
+                    for index in 0..<8 {
                         let fromLeft = index.isMultiple(of: 2)
                         let progress = CGFloat(
                             (index * 29 + 7) % 97
@@ -1638,8 +1638,8 @@ private struct FestivalWinterFrostTexture: View {
                             with: .color(
                                 Color.white.opacity(
                                     dark
-                                        ? 0.07
-                                        : 0.14
+                                        ? 0.045
+                                        : 0.085
                                 )
                             ),
                             lineWidth: index.isMultiple(of: 3)
@@ -1672,7 +1672,7 @@ struct FestivalAtmosphereBackdrop: View {
             FestivalAtmosphereBase(
                 theme: theme,
                 dark: dark,
-                includeWinterScene: mode != .card
+                includeWinterScene: mode == .card
             )
             TimelineView(
                 .animation(
@@ -2447,9 +2447,9 @@ struct FestivalAtmosphereBackdrop: View {
         size: CGSize,
         phase: CGFloat
     ) {
-        // 14 soft mid-ground flakes in chat and 20 on the larger canvas keep
-        // the night snowfall rich without turning the 15fps pass into noise.
-        let count = mode == .conversation ? 14 : 20
+        // Quiet daily snowfall: sparse flakes, soft contrast and no busy
+        // foreground movement.
+        let count = mode == .conversation ? 7 : 10
         for index in 0..<count {
             let seed = CGFloat(index)
             let fall = (
@@ -2478,11 +2478,11 @@ struct FestivalAtmosphereBackdrop: View {
                 ),
                 with: .radialGradient(
                     Gradient(colors: [
-                        Color(hex: 0xF8FCFF).opacity(
-                            Double(0.48 * depth)
+                        Color(hex: 0xF5F5F6).opacity(
+                            Double(0.32 * depth)
                         ),
-                        Color(hex: 0xBFD8E8).opacity(
-                            Double(0.22 * depth)
+                        Color(hex: 0xD0D2D6).opacity(
+                            Double(0.14 * depth)
                         ),
                         Color.clear
                     ]),
@@ -2499,7 +2499,7 @@ struct FestivalAtmosphereBackdrop: View {
         size: CGSize,
         phase: CGFloat
     ) {
-        let count = mode == .conversation ? 16 : 24
+        let count = mode == .conversation ? 8 : 12
         for index in 0..<count {
             let seed = CGFloat(index)
             let fall = (
@@ -2642,7 +2642,7 @@ struct FestivalSnowOverlay: View {
                                 )
                             ),
                             with: .color(
-                                Color(hex: 0x6D8A9E)
+                                Color(hex: 0x6C6E74)
                                     .opacity(Double(0.08 * depth))
                             )
                         )
@@ -2661,13 +2661,13 @@ struct FestivalSnowOverlay: View {
                             Gradient(colors: [
                                 Color.white.opacity(
                                     Double(
-                                        (dark ? 0.58 : 0.64) * depth
+                                        (dark ? 0.42 : 0.46) * depth
                                     )
                                 ),
-                                Color(hex: dark ? 0xA8D4F6 : 0xE7F2FA)
+                                Color(hex: dark ? 0xD5D7DB : 0xE0E1E4)
                                     .opacity(
                                         Double(
-                                            (dark ? 0.26 : 0.32) * depth
+                                            (dark ? 0.16 : 0.20) * depth
                                         )
                                     ),
                                 Color.clear
@@ -2678,7 +2678,7 @@ struct FestivalSnowOverlay: View {
                         )
                     )
 
-                    if index.isMultiple(of: 4) {
+                    if index.isMultiple(of: 6) {
                         let arm = side * 2.6
                         for ray in 0..<3 {
                             let angle = CGFloat(ray) * .pi / 3
@@ -2703,9 +2703,9 @@ struct FestivalSnowOverlay: View {
                             context.stroke(
                                 crystal,
                                 with: .color(
-                                    Color.white.opacity(
-                                        dark ? 0.26 : 0.30
-                                    )
+                                Color.white.opacity(
+                                    dark ? 0.16 : 0.20
+                                )
                                 ),
                                 lineWidth: 0.42
                             )

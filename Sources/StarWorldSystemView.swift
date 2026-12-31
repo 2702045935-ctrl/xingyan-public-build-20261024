@@ -525,7 +525,7 @@ struct StarWorldSystemView: View {
                 if festivalOccasion?.kind == .winter {
                     FestivalSnowOverlay(
                         dark: worldIsDark,
-                        count: 18
+                        count: 10
                     )
                     .ignoresSafeArea()
                 }

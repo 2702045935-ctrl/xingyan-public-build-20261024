@@ -766,7 +766,7 @@ private var funcs: [(String, String, Color, String)] {
                         )
                         FestivalSnowOverlay(
                             dark: usesDarkContacts,
-                            count: 18
+                            count: 10
                         )
                     }
                 }

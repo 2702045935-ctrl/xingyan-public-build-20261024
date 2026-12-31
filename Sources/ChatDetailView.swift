@@ -4956,7 +4956,7 @@ struct ChatDetailView: View {
             if festivalOccasion?.kind == .winter {
                 FestivalSnowOverlay(
                     dark: scheme == .dark,
-                    count: 14
+                    count: 8
                 )
                 .ignoresSafeArea()
                 .zIndex(54)

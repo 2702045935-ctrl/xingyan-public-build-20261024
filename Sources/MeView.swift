@@ -804,7 +804,7 @@ struct MeView: View {
                     )
                     FestivalSnowOverlay(
                         dark: scheme == .dark,
-                        count: 18
+                        count: 10
                     )
                 }
             }
