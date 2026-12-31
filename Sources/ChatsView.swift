@@ -2153,6 +2153,9 @@ struct ChatsView: View {
             updateLandscapeSelection(nil)
         }
         landscapeSplitActive = active
+        if hasInitializedChatCache {
+            refreshChatListCache(chatSnapshot())
+        }
         if active {
             let activeID = landscapeSplitChat?.id ?? chatRouteStack.last
             if let activeID,
@@ -2778,6 +2781,62 @@ struct ChatsView: View {
                 )
             )
             .accessibilityHidden(true)
+    }
+
+    private var usesFloatingLandscapeSearch: Bool {
+        landscapeSplitActive
+            && L.width > L.height
+            && !StressChatWindow.isActive
+    }
+
+    private var landscapeSearchBottomInset: CGFloat {
+        let usesPadRail = L.width >= 600
+        if usesPadRail {
+            return max(12, L.safeBottom + 8)
+        }
+        let floatingDockBottom = min(
+            17,
+            max(8, L.safeBottom * 0.5)
+        )
+        return L.tabH + floatingDockBottom + 10
+    }
+
+    private var landscapeFloatingChatSearch: some View {
+        NativeGlassHostingButton(
+            title: Tr("搜索"),
+            tint: UIColor(festivalChatsSearchInk),
+            pressHighlight: UIColor(hex: 0x5AC8FF),
+            maxWidth: max(
+                160,
+                L.width * landscapeSplitRatio - 48
+            ),
+            showsGlassBackground: true,
+            glassInset: 0,
+            action: {
+                showSearch = true
+            }
+        ) {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 16.5, weight: .semibold))
+                    .foregroundStyle(festivalChatsSearchInk)
+                Text(Tr("搜索"))
+                    .font(pfStyled(size: 15, weight: .regular))
+                    .foregroundStyle(festivalChatsSearchInk)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 15)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(height: 40)
+        }
+        .frame(height: 40)
+        .shadow(
+            color: Color.black.opacity(chatsIsDark ? 0.30 : 0.13),
+            radius: 16,
+            y: 8
+        )
+        .padding(.horizontal, 12)
+        .padding(.bottom, landscapeSearchBottomInset)
     }
 
     private var chatsSearchBar: some View {
@@ -3843,13 +3902,15 @@ struct ChatsView: View {
                 id: "top",
                 kind: .top,
                 signature: "\(appearance)-\(chatFilterOffset)-\(L.safeTop)-\(chatsHeaderH)"
-            ),
-            NativeChatEntry(
+            )
+        ]
+        if !usesFloatingLandscapeSearch {
+            entries.append(NativeChatEntry(
                 id: "search",
                 kind: .search,
                 signature: "\(appearance)-\(Tr("搜索"))"
-            )
-        ]
+            ))
+        }
         let chatEntries = StressChatWindow.isActive
             ? stressChatEntries
             : snapshot.list.map(nativeChatEntry(for:))
@@ -4174,7 +4235,10 @@ struct ChatsView: View {
             return chatFilter == .unread && keyword.isEmpty &&
                 !app.loadingChats && app.loadError == nil ? 248 : 96
         case .bottom:
-            return L.tabH + L.safeBottom + 10
+            return L.tabH
+                + L.safeBottom
+                + 10
+                + (usesFloatingLandscapeSearch ? 58 : 0)
         }
     }
 
@@ -5075,6 +5139,26 @@ struct ChatsView: View {
                 )
                 .ignoresSafeArea(edges: .top)
                 .background(Color.clear)
+
+                if splitVisible {
+                    landscapeFloatingChatSearch
+                        .frame(
+                            maxWidth: .infinity,
+                            maxHeight: .infinity,
+                            alignment: .bottom
+                        )
+                        .opacity(floorUp ? 0 : 1)
+                        .allowsHitTesting(!floorUp)
+                        .transition(
+                            .scale(
+                                scale: 0.96,
+                                anchor: .bottom
+                            )
+                            .combined(with: .opacity)
+                            .combined(with: .offset(y: 8))
+                        )
+                        .zIndex(6)
+                }
 
                 if pullDown > 0.5 || floorUp {
                     ZStack(alignment: .top) {

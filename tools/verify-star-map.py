@@ -49,7 +49,7 @@ require(
     "                    }" in WORLD
     and "HStack(spacing: 0)" in WORLD[
         WORLD.index("private var landscapeWorldContent"):
-        WORLD.index("private var landscapeMomentsCard")
+        WORLD.index("private func landscapeMomentsCard(")
     ]
     and ".navigationDestination(for: StarWorldRoute.self)" in WORLD
     and ".navigationDestination(item: $route)" not in WORLD

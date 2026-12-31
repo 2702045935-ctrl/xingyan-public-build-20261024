@@ -613,7 +613,7 @@ struct StarWorldSystemView: View {
     }
 
     private var landscapeWorldColumns: [GridItem] {
-        [GridItem(.adaptive(minimum: 70, maximum: 108), spacing: 8)]
+        [GridItem(.adaptive(minimum: 78), spacing: 10)]
     }
 
     /// 全屏统一使用原生 inset-grouped 列表，不额外覆盖系统分组间距。
@@ -757,68 +757,100 @@ struct StarWorldSystemView: View {
 
     /// 横屏采用严格 50/50 分栏：左侧动态入口，右侧探索目录。
     private var landscapeWorldContent: some View {
-        HStack(spacing: 0) {
-            ScrollView(.vertical, showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 10) {
-                    worldSectionTitle(
-                        Tr("动态"),
-                        horizontalPadding: 0
-                    )
-                    landscapeMomentsCard
-                }
-                .padding(.leading, max(18, L.safeLeft + 18))
-                .padding(.trailing, 10)
-                .padding(.top, 8)
-                .padding(.bottom, max(22, L.safeBottom + 16))
-                .frame(maxWidth: .infinity, alignment: .topLeading)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-            ScrollView(.vertical, showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 10) {
-                    worldSectionTitle(
-                        Tr("探索"),
-                        horizontalPadding: 0
-                    )
-                    StarWorldGroupSurface {
-                        VStack(spacing: 0) {
-                            landscapeWorldGridSection(
-                                title: Tr("内容与现场"),
-                                routes: contentRoutes
-                            )
-                            worldGroupRule
-                            landscapeWorldGridSection(
-                                title: Tr("发现"),
-                                routes: discoveryRoutes
-                            )
-                            worldGroupRule
-                            landscapeWorldGridSection(
-                                title: Tr("服务与工具"),
-                                routes: serviceRoutes
-                            )
-                        }
+        GeometryReader { proxy in
+            let paneWidth = max(1, proxy.size.width / 2)
+            let paneHeight = max(1, proxy.size.height)
+            let cardHeight = min(
+                420,
+                max(210, paneHeight - 124)
+            )
+            let groupMinHeight = max(
+                260,
+                paneHeight - 118
+            )
+            HStack(spacing: 0) {
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        worldSectionTitle(
+                            Tr("动态"),
+                            horizontalPadding: 0
+                        )
+                        landscapeMomentsCard(height: cardHeight)
                     }
+                    .padding(.leading, max(18, L.safeLeft + 18))
+                    .padding(.trailing, 10)
+                    .padding(.top, 8)
+                    .padding(.bottom, max(22, L.safeBottom + 16))
+                    .frame(
+                        maxWidth: .infinity,
+                        minHeight: paneHeight,
+                        alignment: .topLeading
+                    )
                 }
-                .padding(.leading, 10)
-                .padding(.trailing, max(18, L.safeRight + 18))
-                .padding(.top, 8)
-                .padding(.bottom, max(22, L.safeBottom + 16))
-                .frame(maxWidth: .infinity, alignment: .topLeading)
+                .frame(width: paneWidth, height: paneHeight)
+
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        worldSectionTitle(
+                            Tr("探索"),
+                            horizontalPadding: 0
+                        )
+                        StarWorldGroupSurface {
+                            VStack(spacing: 0) {
+                                landscapeWorldGridSection(
+                                    title: Tr("内容与现场"),
+                                    routes: contentRoutes
+                                )
+                                worldGroupRule
+                                landscapeWorldGridSection(
+                                    title: Tr("发现"),
+                                    routes: discoveryRoutes
+                                )
+                                worldGroupRule
+                                landscapeWorldGridSection(
+                                    title: Tr("服务与工具"),
+                                    routes: serviceRoutes
+                                )
+                            }
+                            .frame(maxWidth: .infinity)
+                        }
+                        .frame(
+                            maxWidth: .infinity,
+                            minHeight: groupMinHeight,
+                            alignment: .top
+                        )
+                    }
+                    .padding(.leading, 10)
+                    .padding(.trailing, max(18, L.safeRight + 18))
+                    .padding(.top, 8)
+                    .padding(.bottom, max(22, L.safeBottom + 16))
+                    .frame(
+                        maxWidth: .infinity,
+                        minHeight: paneHeight,
+                        alignment: .topLeading
+                    )
+                }
+                .frame(width: paneWidth, height: paneHeight)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(
+                width: proxy.size.width,
+                height: proxy.size.height
+            )
+            .overlay {
+                Rectangle()
+                    .fill(C.hairline.opacity(0.72))
+                    .frame(width: 0.5)
+                    .allowsHitTesting(false)
+            }
+            .background(worldBackdrop.ignoresSafeArea())
         }
-        .overlay {
-            Rectangle()
-                .fill(C.hairline.opacity(0.72))
-                .frame(width: 0.5)
-                .allowsHitTesting(false)
-        }
-        .background(worldBackdrop.ignoresSafeArea())
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private var landscapeMomentsCard: some View {
-        let cardHeight = min(220, max(148, L.height * 0.44))
-        return StarWorldGroupSurface {
+    private func landscapeMomentsCard(
+        height cardHeight: CGFloat
+    ) -> some View {
+        StarWorldGroupSurface {
             NavigationLink(value: StarWorldRoute.moments) {
                 ZStack(alignment: .bottomLeading) {
                     if currentMomentPreviewImage.isEmpty {

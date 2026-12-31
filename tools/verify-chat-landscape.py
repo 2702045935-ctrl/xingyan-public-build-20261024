@@ -158,7 +158,7 @@ require(
     "                    }" in WORLD
     and "ScrollView(.vertical, showsIndicators: false)" in WORLD[
         WORLD.index("private var landscapeWorldContent"):
-        WORLD.index("private var landscapeMomentsCard")
+        WORLD.index("private func landscapeMomentsCard(")
     ]
     and ".navigationBarTitleDisplayMode(.large)" in WORLD
     and "worldBackdrop.ignoresSafeArea()" in WORLD,
@@ -433,6 +433,29 @@ require(
     "with a large centered avatar, a separate glass name capsule below it, "
     "interactive native glass back/video controls and no full-width "
     "portrait header material",
+)
+require(
+    "private var usesFloatingLandscapeSearch: Bool" in CHATS
+    and "landscapeSplitActive\n"
+        "            && L.width > L.height\n"
+        "            && !StressChatWindow.isActive" in CHATS
+    and "if !usesFloatingLandscapeSearch" in CHATS
+    and "private var landscapeFloatingChatSearch: some View" in CHATS
+    and "NativeGlassHostingButton(" in CHATS[
+        CHATS.index("private var landscapeFloatingChatSearch"):
+        CHATS.index("private var chatsSearchBar")
+    ]
+    and "showsGlassBackground: true" in CHATS[
+        CHATS.index("private var landscapeFloatingChatSearch"):
+        CHATS.index("private var chatsSearchBar")
+    ]
+    and "if splitVisible {\n"
+        "                    landscapeFloatingChatSearch" in CHATS
+    and ".padding(.bottom, landscapeSearchBottomInset)" in CHATS
+    and "usesFloatingLandscapeSearch ? 58 : 0" in CHATS,
+    "landscape conversation search must leave the top list rail and become "
+    "one bottom-floating native system-glass search capsule over the left "
+    "pane, clear of the dock and with matching bottom scroll clearance",
 )
 require(
     "python3 tools/verify-chat-landscape.py" in WORKFLOW,

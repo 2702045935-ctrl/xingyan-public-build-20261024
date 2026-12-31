@@ -40,7 +40,7 @@ def require(condition: bool, message: str) -> None:
 
 world_landscape = WORLD[
     WORLD.index("private var landscapeWorldContent"):
-    WORLD.index("private var landscapeMomentsCard")
+    WORLD.index("private func landscapeMomentsCard(")
 ]
 require(
     "GeometryReader { proxy in" in WORLD
@@ -48,11 +48,19 @@ require(
     and "landscapeWorldContent" in WORLD
     and "portraitWorldContent" in WORLD
     and "HStack(spacing: 0)" in world_landscape
+    and "let paneWidth = max(1, proxy.size.width / 2)" in world_landscape
+    and "let paneHeight = max(1, proxy.size.height)" in world_landscape
     and world_landscape.count("ScrollView(.vertical, showsIndicators: false)") == 2
-    and world_landscape.count(".frame(maxWidth: .infinity, maxHeight: .infinity)") == 2
+    and world_landscape.count(".frame(width: paneWidth, height: paneHeight)") == 2
+    and world_landscape.count("minHeight: paneHeight") == 2
+    and "minHeight: groupMinHeight" in world_landscape
+    and ".frame(\n                width: proxy.size.width,\n"
+        "                height: proxy.size.height\n"
+        "            )" in world_landscape
     and ".frame(width: 0.5)" in world_landscape,
     "World must switch from its native portrait list to two independent "
-    "equal-width landscape scroll panes",
+    "full-height equal-width landscape scroll panes that fill the exact "
+    "viewport and expand their grouped surfaces without side gaps",
 )
 
 require(
