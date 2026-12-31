@@ -81,7 +81,8 @@ struct DeviceNavigationRail: View {
         .padding(.horizontal, 8)
         .padding(.top, max(18, L.safeTop + 10))
         .padding(.bottom, max(16, L.safeBottom + 10))
-        .frame(width: DeviceAdaptiveMetrics.padRailWidth, maxHeight: .infinity)
+        .frame(width: DeviceAdaptiveMetrics.padRailWidth)
+        .frame(maxHeight: .infinity)
         .background(railFill.ignoresSafeArea())
         .overlay(alignment: .trailing) {
             Rectangle()

@@ -2019,7 +2019,7 @@ struct FestivalBlessingCard: View {
                 .font(systemTextFont(
                     11.5,
                     .regular,
-                    relativeTo: .caption
+                    relativeTo: .caption1
                 ))
                 .foregroundStyle(C.subLabel)
                 .lineLimit(2)
