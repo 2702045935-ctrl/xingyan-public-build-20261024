@@ -21,22 +21,27 @@ require(
         "private var nativeUnreadTotalBadge", 1
     )[0]
     and "relativeTo: .largeTitle" in CHATS
-    and "17," not in CHATS.split(
+    and "else if chatTopScrolled > 0" in CHATS.split(
         "private var chatTopHeader: some View", 1
     )[1].split(
         "private var nativeUnreadTotalBadge", 1
     )[0]
-    and "if chatTopScrolled > 0" not in CHATS.split(
+    and "17," in CHATS.split(
         "private var chatTopHeader: some View", 1
     )[1].split(
         "private var nativeUnreadTotalBadge", 1
-    )[0],
-    "conversation page must render one large title directly in its original "
-    "top-left header slot without a second compact or external title",
+    )[0]
+    and "matchedGeometryEffect(" in CHATS.split(
+        "private var chatTopHeader: some View", 1
+    )[1].split(
+        "private var nativeUnreadTotalBadge", 1
+    )[0]
+    and "value: chatTopScrolled" in CHATS,
+    "conversation page must keep the large leading title at rest and "
+    "scroll-morph it into one centered 17pt title with a spring interaction",
 )
 require(
-    ".frame(maxWidth: .infinity, alignment: .leading)\n"
-    "            .padding(.trailing, 104)" in CHATS
+    CHATS.count(".padding(.trailing, 104)") >= 2
     and "if chatHeaderShowsStatusTitle" in CHATS
     and "chatHeaderStatus" in CHATS
     and "Text(chatHeaderState.title)" in CHATS

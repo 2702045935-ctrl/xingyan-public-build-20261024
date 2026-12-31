@@ -1383,6 +1383,7 @@ struct ChatsView: View {
     @State private var chatFilter: ChatFilter = .all
     @State private var cachedSnapshot = ChatFilterSnapshot(list: [], unreadCounts: [:])
     @Namespace private var filterSelectionNS
+    @Namespace private var chatHeaderTitleNS
     private var chatsContentMaxWidth: CGFloat { L.width }
     private var chatsContentSideInset: CGFloat { 0 }
     private var chatFilterH: CGFloat { 42 }
@@ -2474,9 +2475,46 @@ struct ChatsView: View {
             Group {
                 if chatHeaderShowsStatusTitle {
                     chatHeaderStatus
+                        .frame(
+                            maxWidth: .infinity,
+                            alignment: .leading
+                        )
+                        .padding(.trailing, 104)
                         .transition(
                             .opacity.combined(with: .offset(y: 3))
                         )
+                } else if chatTopScrolled > 0 {
+                    Button {
+                        chatHeaderAction()
+                    } label: {
+                        Text(displayedChatHeaderTitle)
+                            .font(systemTextFont(
+                                17,
+                                .semibold,
+                                relativeTo: .headline
+                            ))
+                            .tracking(-0.18)
+                            .foregroundStyle(C.label)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.78)
+                            .matchedGeometryEffect(
+                                id: "chat-header-brand-title",
+                                in: chatHeaderTitleNS
+                            )
+                            .frame(
+                                maxWidth: .infinity,
+                                alignment: .center
+                            )
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(XDesignPressStyle())
+                    .accessibilityLabel(displayedChatHeaderTitle)
+                    .accessibilityValue(
+                        headerFlashState?.detail
+                            ?? chatHeaderState.detail
+                    )
+                    .accessibilityHint(Tr("轻点刷新"))
+                    .transition(.opacity)
                 } else {
                     Button {
                         chatHeaderAction()
@@ -2491,10 +2529,15 @@ struct ChatsView: View {
                             .foregroundStyle(C.label)
                             .lineLimit(1)
                             .minimumScaleFactor(0.72)
+                            .matchedGeometryEffect(
+                                id: "chat-header-brand-title",
+                                in: chatHeaderTitleNS
+                            )
                             .frame(
                                 maxWidth: .infinity,
                                 alignment: .leading
                             )
+                            .padding(.trailing, 104)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(XDesignPressStyle())
@@ -2504,13 +2547,10 @@ struct ChatsView: View {
                             ?? chatHeaderState.detail
                     )
                     .accessibilityHint(Tr("轻点刷新"))
-                    .transition(
-                        .opacity.combined(with: .offset(y: -4))
-                    )
+                    .transition(.opacity)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.trailing, 104)
 
             HStack(spacing: 8) {
                 Spacer(minLength: 0)
@@ -2560,6 +2600,16 @@ struct ChatsView: View {
             value: chatHeaderShowsStatusTitle
         )
         .animation(.easeOut(duration: 0.16), value: chatHeaderState)
+        .animation(
+            reduceMotion
+                ? nil
+                : .interactiveSpring(
+                    response: 0.38,
+                    dampingFraction: 0.82,
+                    blendDuration: 0.04
+                ),
+            value: chatTopScrolled
+        )
     }
 
     private var nativeUnreadTotalBadge: some View {
