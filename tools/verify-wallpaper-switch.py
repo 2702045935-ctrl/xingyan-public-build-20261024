@@ -57,7 +57,7 @@ require(
     "        if festivalOccasion?.kind == .winter {\n"
     "            return .dark\n"
     "        }\n"
-    "        wallpaperAppearanceScheme ?? resolvedSystemScheme\n"
+    "        return wallpaperAppearanceScheme ?? resolvedSystemScheme\n"
     "    }" in CHAT
     and "private var resolvedSystemScheme: ColorScheme" in CHAT
     and "AppCanvas.isDark(appearance: app.appearance, scheme: systemScheme)" in CHAT

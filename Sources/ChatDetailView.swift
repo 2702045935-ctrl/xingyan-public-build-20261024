@@ -1996,7 +1996,7 @@ struct ChatDetailView: View {
         if festivalOccasion?.kind == .winter {
             return .dark
         }
-        wallpaperAppearanceScheme ?? resolvedSystemScheme
+        return wallpaperAppearanceScheme ?? resolvedSystemScheme
     }
     @State private var chatTypographyRevision = 0
 
