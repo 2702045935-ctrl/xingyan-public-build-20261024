@@ -33,6 +33,7 @@ struct AppleSettingsView: View {
                                     symbol: "circle.lefthalf.filled",
                                     color: .gray)
                 }
+                FestivalWinterThemeToggle()
                 NavigationLink {
                     FontSettingsView()
                 } label: {

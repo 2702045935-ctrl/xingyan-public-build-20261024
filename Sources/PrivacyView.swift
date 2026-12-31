@@ -576,6 +576,8 @@ struct AppearanceView: View {
                 )) {
                     Text(Tr("自动"))
                 }
+
+                FestivalWinterThemeToggle()
             }
 
             if app.me?.ops == true {

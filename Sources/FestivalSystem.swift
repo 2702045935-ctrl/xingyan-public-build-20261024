@@ -880,6 +880,7 @@ final class FestivalCenter: ObservableObject {
 
     @Published private(set) var current: FestivalOccasion?
     @Published private(set) var previewKind: FestivalKind?
+    @Published private(set) var winterThemeEnabled = true
 
     private let seenKey = "chris.festival.seen.v1"
     private var timeObservers: [NSObjectProtocol] = []
@@ -914,6 +915,11 @@ final class FestivalCenter: ObservableObject {
             return
         }
         let next = FestivalCalendar.occasion(on: now)
+            .flatMap { occasion in
+                occasion.kind == .winter && !winterThemeEnabled
+                    ? nil
+                    : occasion
+            }
         guard next != current else { return }
         current = next
     }
@@ -922,23 +928,42 @@ final class FestivalCenter: ObservableObject {
         accountID: String,
         allowed: Bool
     ) {
+        let account = accountID.isEmpty ? "guest" : accountID
+        let winterKey = winterThemeKey(accountID: account)
+        let storedWinterEnabled = UserDefaults.standard.object(
+            forKey: winterKey
+        ) == nil
+            ? true
+            : UserDefaults.standard.bool(forKey: winterKey)
+        if winterThemeEnabled != storedWinterEnabled {
+            winterThemeEnabled = storedWinterEnabled
+        }
         guard allowed, !accountID.isEmpty else {
             if previewKind != nil {
                 previewKind = nil
-                current = FestivalCalendar.occasion(on: Date())
             }
+            current = nil
+            refresh()
             return
         }
         let raw = UserDefaults.standard.string(
             forKey: previewKey(accountID: accountID)
         )
         let next = raw.flatMap(FestivalKind.init(rawValue:))
+        if next == nil, previewKind == nil {
+            current = nil
+            refresh()
+            return
+        }
         guard next != previewKind else { return }
         previewKind = next
         current = next.map {
             FestivalOccasion.managementPreview(for: $0)
         }
-            ?? FestivalCalendar.occasion(on: Date())
+        if previewKind == nil {
+            current = nil
+            refresh()
+        }
     }
 
     func activatePreview(
@@ -954,8 +979,22 @@ final class FestivalCenter: ObservableObject {
         } else {
             UserDefaults.standard.removeObject(forKey: key)
             previewKind = nil
-            current = FestivalCalendar.occasion(on: Date())
+            refresh()
         }
+    }
+
+    func setWinterThemeEnabled(
+        _ enabled: Bool,
+        accountID: String
+    ) {
+        let account = accountID.isEmpty ? "guest" : accountID
+        UserDefaults.standard.set(
+            enabled,
+            forKey: winterThemeKey(accountID: account)
+        )
+        guard winterThemeEnabled != enabled else { return }
+        winterThemeEnabled = enabled
+        refresh()
     }
 
     func claimGreeting(accountID: String) -> FestivalOccasion? {
@@ -977,6 +1016,44 @@ final class FestivalCenter: ObservableObject {
 
     private func previewKey(accountID: String) -> String {
         "chris.festival.preview." + accountID
+    }
+
+    private func winterThemeKey(accountID: String) -> String {
+        "chris.festival.winter.enabled." + accountID
+    }
+}
+
+struct FestivalWinterThemeToggle: View {
+    @EnvironmentObject private var app: AppState
+    @StateObject private var festival = FestivalCenter.shared
+
+    var body: some View {
+        Toggle(isOn: Binding(
+            get: { festival.winterThemeEnabled },
+            set: { enabled in
+                guard enabled != festival.winterThemeEnabled else {
+                    return
+                }
+                SystemHaptics.selection()
+                festival.setWinterThemeEnabled(
+                    enabled,
+                    accountID: app.me?.id ?? "guest"
+                )
+                app.show(
+                    enabled
+                        ? Tr("冬日主题已开启")
+                        : Tr("冬日主题已关闭")
+                )
+            }
+        )) {
+            Label(
+                Tr("冬日飘雪主题"),
+                systemImage: "snowflake"
+            )
+        }
+        .accessibilityHint(
+            Tr("关闭后恢复系统外观，不再显示冬季背景和飘雪")
+        )
     }
 }
 

@@ -14,6 +14,9 @@ ME = (ROOT / "Sources" / "MeView.swift").read_text(encoding="utf-8")
 PRIVACY = (ROOT / "Sources" / "PrivacyView.swift").read_text(
     encoding="utf-8"
 )
+APPLE_SETTINGS = (
+    ROOT / "Sources" / "AppleSettingsView.swift"
+).read_text(encoding="utf-8")
 CONTACTS = (ROOT / "Sources" / "ContactsView.swift").read_text(
     encoding="utf-8"
 )
@@ -388,6 +391,20 @@ require(
     and contrast(0xCD9992, 0x1D1011) >= 6.0,
     "festival conversation preview and timestamp colors must stay readable "
     "in both appearances without becoming loud",
+)
+require(
+    "@Published private(set) var winterThemeEnabled = true" in FESTIVAL
+    and "chris.festival.winter.enabled." in FESTIVAL
+    and "occasion.kind == .winter && !winterThemeEnabled" in FESTIVAL
+    and "func setWinterThemeEnabled(" in FESTIVAL
+    and "struct FestivalWinterThemeToggle: View" in FESTIVAL
+    and "festival.setWinterThemeEnabled(" in FESTIVAL
+    and "FestivalWinterThemeToggle()" in APPLE_SETTINGS
+    and "FestivalWinterThemeToggle()" in PRIVACY
+    and "冬日 冬季 飘雪 下雪 节日主题 雪" in ME,
+    "winter must be a per-account user-controlled theme: disabling it must "
+    "remove the active winter occasion across every surface and restore the "
+    "system appearance, while administrator previews remain independent",
 )
 
 print("festival-system: passed")
