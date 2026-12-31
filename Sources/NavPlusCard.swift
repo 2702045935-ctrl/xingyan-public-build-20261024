@@ -333,8 +333,7 @@ private enum NativeNavMenuGlyph {
     }
 }
 
-final class NativeNavMenuControl: UIButton,
-                                  UIContextMenuInteractionDelegate {
+final class NativeNavMenuControl: UIButton {
     private let glassView = UIVisualEffectView(effect: nil)
     private let pressHighlightView = UIView()
     private let pressHighlightGradient = CAGradientLayer()
@@ -617,7 +616,7 @@ final class NativeNavMenuControl: UIButton,
         self.configuration = configuration
     }
 
-    func contextMenuInteraction(
+    override func contextMenuInteraction(
         _ interaction: UIContextMenuInteraction,
         configurationForMenuAtLocation location: CGPoint
     ) -> UIContextMenuConfiguration? {

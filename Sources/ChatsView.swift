@@ -425,7 +425,7 @@ struct ChatRow: View, Equatable {
 
     private var chatsIsDark: Bool {
         AppCanvas.isDark(appearance: app.appearance, scheme: scheme)
-            || festivalOccasion?.kind == .winter
+            || FestivalCenter.shared.current?.kind == .winter
     }
 
     static func == (lhs: ChatRow, rhs: ChatRow) -> Bool {

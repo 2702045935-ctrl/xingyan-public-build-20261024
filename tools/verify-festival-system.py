@@ -105,7 +105,7 @@ require(
     "layers on every main surface and active chat page",
 )
 require(
-    "festivalOccasion?.kind == .winter" in CHATS[
+    "FestivalCenter.shared.current?.kind == .winter" in CHATS[
         CHATS.index("private var chatsIsDark"):
         CHATS.index("private var festivalOccasion")
     ]

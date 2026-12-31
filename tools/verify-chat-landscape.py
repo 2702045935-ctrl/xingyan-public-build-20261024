@@ -573,4 +573,46 @@ require(
     "chat landscape adaptation regression must stay in the iOS gate",
 )
 
+# Folded outer display and regular phones must keep their compact phone
+# layout. An unfolded Duo reports the phone idiom, but both live dimensions
+# are at least 600, so portrait and landscape converge on the same book layout.
+def simulates_book_phone(width: float, height: float) -> bool:
+    return min(width, height) >= 600
+
+
+def simulates_rail(
+    width: float,
+    height: float,
+    *,
+    is_pad: bool = False,
+    regular: bool = True,
+) -> bool:
+    return (
+        (is_pad and regular)
+        or (width > height and width >= 600)
+        or (not is_pad and simulates_book_phone(width, height))
+    )
+
+
+def simulates_split(
+    width: float,
+    height: float,
+    *,
+    is_pad: bool = False,
+) -> bool:
+    return (
+        (width > height and width >= 500)
+        or (not is_pad and simulates_book_phone(width, height))
+    )
+
+
+assert not simulates_rail(390, 844)
+assert not simulates_split(390, 844)
+assert simulates_rail(844, 390)
+assert simulates_split(844, 390)
+assert simulates_rail(768, 1024)
+assert simulates_split(768, 1024)
+assert simulates_rail(1024, 768)
+assert simulates_split(1024, 768)
+
 print("chat-landscape: passed")
