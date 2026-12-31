@@ -2,6 +2,7 @@ import AVFoundation
 import Photos
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 struct NativeMediaPicker: UIViewControllerRepresentable {
     var onImage: (UIImage) -> Void
@@ -33,7 +34,8 @@ struct NativeMediaPicker: UIViewControllerRepresentable {
 }
 
 private final class NativeMediaGridController: UIViewController,
-    UICollectionViewDataSource, UICollectionViewDelegate, PHPhotoLibraryChangeObserver {
+    UICollectionViewDataSource, UICollectionViewDelegate,
+    UICollectionViewDragDelegate, PHPhotoLibraryChangeObserver {
 
     var maxImages = 1
     var videosOnly = false
@@ -78,6 +80,8 @@ private final class NativeMediaGridController: UIViewController,
         collection.backgroundColor = .systemBackground
         collection.dataSource = self
         collection.delegate = self
+        collection.dragDelegate = self
+        collection.dragInteractionEnabled = maxImages > 1
         collection.allowsMultipleSelection = maxImages > 1
         collection.register(NativeMediaCell.self,
                             forCellWithReuseIdentifier: NativeMediaCell.reuseID)
@@ -219,6 +223,58 @@ private final class NativeMediaGridController: UIViewController,
         let id = assets[indexPath.item].localIdentifier
         selected.removeAll { $0.localIdentifier == id }
         updateDone()
+    }
+
+    func collectionView(
+        _ collectionView: UICollectionView,
+        itemsForBeginning session: UIDragSession,
+        at indexPath: IndexPath
+    ) -> [UIDragItem] {
+        guard assets.indices.contains(indexPath.item) else { return [] }
+        let dragged = assets[indexPath.item]
+        guard dragged.mediaType == .image else { return [] }
+        let chosen: [PHAsset]
+        if selected.contains(where: {
+            $0.localIdentifier == dragged.localIdentifier
+        }) {
+            chosen = selected.filter { $0.mediaType == .image }
+        } else {
+            chosen = [dragged]
+        }
+        SystemHaptics.light()
+        return chosen.map { asset in
+            let payload = NativePhotoDragPayload(
+                asset: asset,
+                manager: manager
+            )
+            let provider = NSItemProvider(object: payload)
+            let item = UIDragItem(itemProvider: provider)
+            item.localObject = asset.localIdentifier
+            return item
+        }
+    }
+
+    func collectionView(
+        _ collectionView: UICollectionView,
+        dragPreviewParametersForItemAt indexPath: IndexPath
+    ) -> UIDragPreviewParameters? {
+        guard let cell = collectionView.cellForItem(
+            at: indexPath
+        ) else { return nil }
+        let side = min(cell.bounds.width, cell.bounds.height)
+        let rect = CGRect(
+            x: (cell.bounds.width - side) / 2,
+            y: (cell.bounds.height - side) / 2,
+            width: side,
+            height: side
+        ).insetBy(dx: 5, dy: 5)
+        let parameters = UIDragPreviewParameters()
+        parameters.backgroundColor = .clear
+        parameters.visiblePath = UIBezierPath(
+            roundedRect: rect,
+            cornerRadius: 16
+        )
+        return parameters
     }
 
     private func updateDone() {
@@ -420,6 +476,52 @@ private final class NativeMediaGridController: UIViewController,
             }
         })
         present(alert, animated: true)
+    }
+}
+
+private final class NativePhotoDragPayload: NSObject,
+    NSItemProviderWriting {
+    static var writableTypeIdentifiersForItemProvider: [String] {
+        [UTType.image.identifier]
+    }
+
+    private let asset: PHAsset
+    private let manager: PHCachingImageManager
+
+    init(asset: PHAsset, manager: PHCachingImageManager) {
+        self.asset = asset
+        self.manager = manager
+    }
+
+    func loadData(
+        withTypeIdentifier typeIdentifier: String,
+        forItemProviderCompletionHandler completionHandler:
+            @escaping (Data?, Error?) -> Void
+    ) -> Progress? {
+        let options = PHImageRequestOptions()
+        options.deliveryMode = .highQualityFormat
+        options.resizeMode = .none
+        options.isNetworkAccessAllowed = true
+        manager.requestImageDataAndOrientation(
+            for: asset,
+            options: options
+        ) { data, _, _, info in
+            if let data {
+                completionHandler(data, nil)
+                return
+            }
+            let error = info?[PHImageErrorKey] as? Error
+                ?? NSError(
+                    domain: "com.xingyan.photo-drag",
+                    code: 1,
+                    userInfo: [
+                        NSLocalizedDescriptionKey:
+                            Tr("照片读取失败")
+                    ]
+                )
+            completionHandler(nil, error)
+        }
+        return nil
     }
 }
 

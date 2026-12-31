@@ -18,6 +18,9 @@ CHAT_ROW = (ROOT / "Sources" / "NativeChatRowCell.swift").read_text(
 NATIVE_CHAT_LIST = (
     ROOT / "Sources" / "NativeChatList.swift"
 ).read_text(encoding="utf-8")
+NATIVE_MEDIA_PICKER = (
+    ROOT / "Sources" / "NativeMediaPicker.swift"
+).read_text(encoding="utf-8")
 CONTACTS = (ROOT / "Sources" / "ContactsView.swift").read_text(
     encoding="utf-8"
 )
@@ -317,6 +320,25 @@ require(
     "landscape chat must host the emoji panel in the left auxiliary pane, "
     "clamp it to the live pane height, and avoid rendering a duplicate "
     "composer panel on the right",
+)
+require(
+    "UICollectionViewDragDelegate" in NATIVE_MEDIA_PICKER
+    and "collection.dragDelegate = self" in NATIVE_MEDIA_PICKER
+    and "collection.dragInteractionEnabled = maxImages > 1" in NATIVE_MEDIA_PICKER
+    and "itemsForBeginning session: UIDragSession" in NATIVE_MEDIA_PICKER
+    and "chosen = selected.filter" in NATIVE_MEDIA_PICKER
+    and "NSItemProvider(object: payload)" in NATIVE_MEDIA_PICKER
+    and "NSItemProviderWriting" in NATIVE_MEDIA_PICKER
+    and ".onDrop(\n"
+        "            of: [UTType.image],\n"
+        "            isTargeted: $photoDropTargeted" in CHAT
+    and "private func acceptDroppedPhotos(" in CHAT
+    and "stageDraftImages(ordered)" in CHAT
+    and "photoDropTargetPreview" in CHAT
+    and "可一次拖入多张，最多 9 张" in CHAT,
+    "landscape plus photos must support a genuine system photo drag session: "
+    "selected images become stacked NSItemProvider drag items, and the chat "
+    "pane accepts them as a real image drop target before staging up to nine",
 )
 require(
     "private final class ChatLandscapeSelectionModel: ObservableObject" in CHATS

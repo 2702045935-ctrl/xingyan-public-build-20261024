@@ -2027,6 +2027,7 @@ struct ChatDetailView: View {
     @State private var selected: Set<String> = []
     @State private var messageDragActive = false
     @State private var messageDropTargeted = false
+    @State private var photoDropTargeted = false
     @State private var multiSummary = MultiSelectionSummary()
     @State private var multiBusy = false
     @State private var showMultiForwardChoice = false
@@ -6563,6 +6564,143 @@ struct ChatDetailView: View {
                 settleInitialNativeScroll()
                 allowSettledBottom = true
             }
+        }
+        .onDrop(
+            of: [UTType.image],
+            isTargeted: $photoDropTargeted
+        ) { providers in
+            guard containedInLandscapePane else { return false }
+            acceptDroppedPhotos(providers)
+            return true
+        }
+        .overlay {
+            if photoDropTargeted {
+                photoDropTargetPreview
+                    .transition(
+                        .scale(scale: 0.94)
+                            .combined(with: .opacity)
+                    )
+            }
+        }
+        .animation(
+            reduceMotion
+                ? nil
+                : .interactiveSpring(
+                    response: 0.30,
+                    dampingFraction: 0.84,
+                    blendDuration: 0.04
+                ),
+            value: photoDropTargeted
+        )
+    }
+
+    private var photoDropTargetPreview: some View {
+        VStack(spacing: 10) {
+            Image(systemName: "photo.stack.fill")
+                .font(.system(size: 29, weight: .semibold))
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(Color(uiColor: .systemBlue))
+
+            Text(Tr("松开照片，加入输入框"))
+                .font(systemTextFont(
+                    15.5,
+                    .semibold,
+                    relativeTo: .headline
+                ))
+                .foregroundStyle(C.label)
+
+            Text(Tr("可一次拖入多张，最多 9 张"))
+                .font(systemTextFont(
+                    12.5,
+                    .regular,
+                    relativeTo: .footnote
+                ))
+                .foregroundStyle(C.subLabel)
+        }
+        .padding(.horizontal, 28)
+        .padding(.vertical, 22)
+        .background {
+            NativeUltraThinFrostedSurface(
+                shape: AnyShape(
+                    RoundedRectangle(
+                        cornerRadius: 26,
+                        style: .continuous
+                    )
+                ),
+                showsEdge: true
+            )
+        }
+        .overlay {
+            RoundedRectangle(
+                cornerRadius: 26,
+                style: .continuous
+            )
+            .stroke(
+                Color(uiColor: .systemBlue).opacity(0.34),
+                lineWidth: 1
+            )
+        }
+        .shadow(
+            color: Color.black.opacity(0.14),
+            radius: 22,
+            y: 10
+        )
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func acceptDroppedPhotos(
+        _ providers: [NSItemProvider]
+    ) {
+        let imageProviders = providers.filter {
+            $0.canLoadObject(ofClass: UIImage.self)
+                || $0.hasItemConformingToTypeIdentifier(
+                    UTType.image.identifier
+                )
+        }
+        guard !imageProviders.isEmpty else {
+            app.show(Tr("没有读到可拖入的照片"))
+            return
+        }
+        let group = DispatchGroup()
+        let lock = NSLock()
+        var loaded: [(Int, UIImage)] = []
+        for (index, provider) in imageProviders.enumerated() {
+            group.enter()
+            let finish: (UIImage?) -> Void = { image in
+                if let image {
+                    lock.lock()
+                    loaded.append((index, image))
+                    lock.unlock()
+                }
+                group.leave()
+            }
+            if provider.canLoadObject(ofClass: UIImage.self) {
+                provider.loadObject(ofClass: UIImage.self) {
+                    object, _ in
+                    finish(object as? UIImage)
+                }
+            } else {
+                provider.loadDataRepresentation(
+                    forTypeIdentifier: UTType.image.identifier
+                ) { data, _ in
+                    finish(data.flatMap(UIImage.init(data:)))
+                }
+            }
+        }
+        group.notify(queue: .main) {
+            lock.lock()
+            let ordered = loaded
+                .sorted { $0.0 < $1.0 }
+                .map { $0.1 }
+            lock.unlock()
+            guard !ordered.isEmpty else {
+                SystemHaptics.error()
+                app.show(Tr("这些照片没有读取成功，请再试一次"))
+                return
+            }
+            SystemHaptics.medium()
+            stageDraftImages(ordered)
         }
     }
 
