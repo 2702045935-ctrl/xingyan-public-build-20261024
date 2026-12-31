@@ -8,6 +8,9 @@ FESTIVAL = (ROOT / "Sources" / "FestivalSystem.swift").read_text(
 )
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
 ME = (ROOT / "Sources" / "MeView.swift").read_text(encoding="utf-8")
+PRIVACY = (ROOT / "Sources" / "PrivacyView.swift").read_text(
+    encoding="utf-8"
+)
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -109,6 +112,26 @@ require(
 require(
     "python3 tools/verify-festival-system.py" in WORKFLOW,
     "festival system regression must stay in the iOS static gate",
+)
+require(
+    "@Published private(set) var previewKind: FestivalKind?" in FESTIVAL
+    and "static func managementPreview(" in FESTIVAL
+    and "func restorePreview(" in FESTIVAL
+    and "func activatePreview(" in FESTIVAL
+    and "guard previewKind == nil, let current else { return nil }" in FESTIVAL
+    and "festival.restorePreview(" in CHATS
+    and "festival.restorePreview(" in ME
+    and "if app.me?.ops == true {\n                Section {\n"
+        "                    festivalPreviewRow(" in PRIVACY
+    and "kind: .valentine" in PRIVACY
+    and "kind: .christmas" in PRIVACY
+    and "预览不会消耗真实节日祝福" in PRIVACY
+    and '"节日主题管理"' in (
+        ROOT / "Sources" / "L10n.swift"
+    ).read_text(encoding="utf-8"),
+    "administrators must be able to preview Valentine's Day and Christmas "
+    "from appearance settings without consuming or persisting a real "
+    "festival greeting for normal accounts",
 )
 
 

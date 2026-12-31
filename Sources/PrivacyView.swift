@@ -532,6 +532,7 @@ struct GeneralView: View {
 
 struct AppearanceView: View {
     @ObservedObject private var lang = LangStore.shared
+    @StateObject private var festival = FestivalCenter.shared
     @EnvironmentObject var app: AppState
     @Environment(\.colorScheme) private var systemColorScheme
 
@@ -577,6 +578,30 @@ struct AppearanceView: View {
                 }
             }
 
+            if app.me?.ops == true {
+                Section {
+                    festivalPreviewRow(
+                        kind: nil,
+                        title: Tr("自动（按日期）"),
+                        detail: Tr("按真实日期切换，不提前触发祝福")
+                    )
+                    festivalPreviewRow(
+                        kind: .valentine,
+                        title: Tr("情人节"),
+                        detail: Tr("花瓣微光 · 会话页与我的页")
+                    )
+                    festivalPreviewRow(
+                        kind: .christmas,
+                        title: Tr("圣诞节"),
+                        detail: Tr("夜雪与香槟金 · 会话页与我的页")
+                    )
+                } header: {
+                    Text(Tr("节日主题管理"))
+                } footer: {
+                    Text(Tr("仅管理员可见，用于提前检查节日皮肤；预览不会消耗真实节日祝福。"))
+                }
+            }
+
         }
         .listStyle(.insetGrouped)
         .navigationTitle(Tr("外观与显示"))
@@ -584,6 +609,69 @@ struct AppearanceView: View {
         .hidesTabBar()
         .animation(.easeInOut(duration: 0.38), value: effectiveMode)
         .animation(.easeInOut(duration: 0.38), value: app.appearance)
+    }
+
+    private func festivalPreviewRow(
+        kind: FestivalKind?,
+        title: String,
+        detail: String
+    ) -> some View {
+        let selected = festival.previewKind == kind
+        let tint = kind?.theme.accent(
+            dark: systemColorScheme == .dark
+        ) ?? Color(uiColor: .systemBlue)
+        let symbol: String = {
+            switch kind {
+            case .some(.valentine):
+                return "heart.fill"
+            case .some(.christmas):
+                return "snowflake"
+            default:
+                return "calendar"
+            }
+        }()
+        return Button {
+            festival.activatePreview(
+                kind,
+                accountID: app.me?.id ?? ""
+            )
+            UISelectionFeedbackGenerator().selectionChanged()
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: symbol)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(tint)
+                    .frame(width: 30, height: 30)
+                    .background(
+                        tint.opacity(0.12),
+                        in: RoundedRectangle(
+                            cornerRadius: 8,
+                            style: .continuous
+                        )
+                    )
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.system(size: 16, weight: .regular))
+                        .foregroundStyle(.primary)
+                    Text(detail)
+                        .font(.system(size: 12.5))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                }
+
+                Spacer(minLength: 8)
+
+                if selected {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundStyle(CheckmarkVisual.blue)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(selected ? Tr("已选择") : "")
     }
 
     private func appearanceChoice(mode: String, title: String, selected: Bool) -> some View {

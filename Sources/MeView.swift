@@ -835,6 +835,10 @@ struct MeView: View {
         .task(
             id: "\(app.me?.id ?? "guest")|\(festival.current?.id ?? "none")"
         ) {
+            festival.restorePreview(
+                accountID: app.me?.id ?? "",
+                allowed: app.me?.ops == true
+            )
             festival.refresh()
             festivalGreeting = {
                 guard let current = festival.current,

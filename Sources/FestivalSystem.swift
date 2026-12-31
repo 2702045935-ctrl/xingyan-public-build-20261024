@@ -39,6 +39,25 @@ struct FestivalOccasion: Identifiable, Equatable {
         "\(kind.rawValue)-\(year)-\(dayIndex)-\(isEve ? "eve" : "day")"
     }
 
+    static func managementPreview(
+        for kind: FestivalKind,
+        now: Date = Date()
+    ) -> FestivalOccasion {
+        let year = Calendar(identifier: .gregorian)
+            .component(.year, from: now)
+        return FestivalOccasion(
+            kind: kind,
+            year: year,
+            dayIndex: kind == .christmas ? 1 : 0,
+            isEve: false,
+            dateText: festivalCopy(
+                "管理预览",
+                "Admin preview",
+                "Просмотр"
+            )
+        )
+    }
+
     var theme: FestivalTheme {
         FestivalTheme.theme(for: kind)
     }
@@ -678,6 +697,7 @@ final class FestivalCenter: ObservableObject {
     static let shared = FestivalCenter()
 
     @Published private(set) var current: FestivalOccasion?
+    @Published private(set) var previewKind: FestivalKind?
 
     private let seenKey = "chris.festival.seen.v1"
     private var timeObservers: [NSObjectProtocol] = []
@@ -701,13 +721,64 @@ final class FestivalCenter: ObservableObject {
     }
 
     func refresh(now: Date = Date()) {
+        if let previewKind {
+            let preview = FestivalOccasion.managementPreview(
+                for: previewKind,
+                now: now
+            )
+            if preview != current {
+                current = preview
+            }
+            return
+        }
         let next = FestivalCalendar.occasion(on: now)
         guard next != current else { return }
         current = next
     }
 
+    func restorePreview(
+        accountID: String,
+        allowed: Bool
+    ) {
+        guard allowed, !accountID.isEmpty else {
+            if previewKind != nil {
+                previewKind = nil
+                current = FestivalCalendar.occasion(on: Date())
+            }
+            return
+        }
+        let raw = UserDefaults.standard.string(
+            forKey: previewKey(accountID: accountID)
+        )
+        let next = raw.flatMap(FestivalKind.init(rawValue:))
+            .flatMap { $0.theme.isSignatureHoliday ? $0 : nil }
+        guard next != previewKind else { return }
+        previewKind = next
+        current = next.map {
+            FestivalOccasion.managementPreview(for: $0)
+        }
+            ?? FestivalCalendar.occasion(on: Date())
+    }
+
+    func activatePreview(
+        _ kind: FestivalKind?,
+        accountID: String
+    ) {
+        guard !accountID.isEmpty else { return }
+        let key = previewKey(accountID: accountID)
+        if let kind, kind.theme.isSignatureHoliday {
+            UserDefaults.standard.set(kind.rawValue, forKey: key)
+            previewKind = kind
+            current = FestivalOccasion.managementPreview(for: kind)
+        } else {
+            UserDefaults.standard.removeObject(forKey: key)
+            previewKind = nil
+            current = FestivalCalendar.occasion(on: Date())
+        }
+    }
+
     func claimGreeting(accountID: String) -> FestivalOccasion? {
-        guard let current else { return nil }
+        guard previewKind == nil, let current else { return nil }
         let account = accountID.isEmpty ? "guest" : accountID
         let item = account + "|" + current.id
         var seen = Set(
@@ -721,6 +792,10 @@ final class FestivalCenter: ObservableObject {
             forKey: seenKey
         )
         return current
+    }
+
+    private func previewKey(accountID: String) -> String {
+        "chris.festival.preview." + accountID
     }
 }
 

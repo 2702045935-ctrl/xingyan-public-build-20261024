@@ -2214,6 +2214,12 @@ enum L10n {
         "邀请成员加入房间": "Invite member to room",
         "重连中": "Reconnecting",
         "点一下切换并试听；手机会遵循静音键，静音时只震动不播放铃声。": "Tap to switch and preview. The ringtone follows the Ring/Silent switch and only vibrates when muted.",
+        "节日主题管理": "Holiday theme management",
+        "自动（按日期）": "Automatic (by date)",
+        "按真实日期切换，不提前触发祝福": "Uses the real date and never triggers a blessing early",
+        "花瓣微光 · 会话页与我的页": "Petal glow · Chats and Me",
+        "夜雪与香槟金 · 会话页与我的页": "Night snow and champagne gold · Chats and Me",
+        "仅管理员可见，用于提前检查节日皮肤；预览不会消耗真实节日祝福。": "Visible to administrators only. Preview a holiday skin early without consuming the real holiday greeting.",
 
     ]
 
