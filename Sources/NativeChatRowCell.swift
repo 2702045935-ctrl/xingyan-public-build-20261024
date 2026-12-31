@@ -486,24 +486,10 @@ final class NativeChatRowCell: UITableViewCell {
         foreground.isOpaque = opaque
         foreground.layer.isOpaque = opaque
         contentView.isOpaque = true
-        selectionBackdrop.isHidden = !configuration.isSelected
-        selectionBackdrop.alpha = configuration.isSelected ? 1 : 0
-        if configuration.isSelected {
-            let selected = UIColor.systemBlue
-            selectionGradient.colors = configuration.isLight
-                ? [
-                    selected.withAlphaComponent(0.145).cgColor,
-                    selected.withAlphaComponent(0.065).cgColor
-                ]
-                : [
-                    selected.withAlphaComponent(0.255).cgColor,
-                    selected.withAlphaComponent(0.145).cgColor
-                ]
-            selectionBackdrop.layer.borderColor = selected
-                .withAlphaComponent(
-                    configuration.isLight ? 0.19 : 0.30
-                ).cgColor
-        }
+        applySelectionAppearance(
+            selected: configuration.isSelected,
+            animated: false
+        )
         titleLabel.text = configuration.title
         titleLabel.textColor = configuration.titleColor
         groupCountLabel.text = nil
@@ -1234,6 +1220,70 @@ final class NativeChatRowCell: UITableViewCell {
         } else {
             titleToMutedConstraint?.isActive = false
             titleToTimeConstraint?.isActive = true
+        }
+    }
+
+    func updateSelection(_ selected: Bool, animated: Bool) {
+        guard configuration != nil else { return }
+        configuration?.isSelected = selected
+        applySelectionAppearance(
+            selected: selected,
+            animated: animated
+        )
+    }
+
+    private func applySelectionAppearance(
+        selected: Bool,
+        animated: Bool
+    ) {
+        if selected {
+            let isLight = configuration?.isLight ?? true
+            let tint = UIColor.systemBlue
+            selectionGradient.colors = isLight
+                ? [
+                    tint.withAlphaComponent(0.145).cgColor,
+                    tint.withAlphaComponent(0.065).cgColor
+                ]
+                : [
+                    tint.withAlphaComponent(0.255).cgColor,
+                    tint.withAlphaComponent(0.145).cgColor
+                ]
+            selectionBackdrop.layer.borderColor = tint
+                .withAlphaComponent(isLight ? 0.19 : 0.30)
+                .cgColor
+        }
+        let reduceMotion = UIAccessibility.isReduceMotionEnabled
+        guard animated, !reduceMotion else {
+            selectionBackdrop.layer.removeAllAnimations()
+            selectionBackdrop.isHidden = !selected
+            selectionBackdrop.alpha = selected ? 1 : 0
+            selectionBackdrop.transform = .identity
+            return
+        }
+        selectionBackdrop.isHidden = false
+        if selected {
+            selectionBackdrop.transform = CGAffineTransform(
+                scaleX: 0.94,
+                y: 0.90
+            )
+            selectionBackdrop.alpha = 0
+        }
+        UIView.animate(
+            withDuration: 0.30,
+            delay: 0,
+            usingSpringWithDamping: 0.80,
+            initialSpringVelocity: 0.24,
+            options: [
+                .allowUserInteraction,
+                .beginFromCurrentState
+            ]
+        ) {
+            self.selectionBackdrop.alpha = selected ? 1 : 0
+            self.selectionBackdrop.transform = .identity
+        } completion: { finished in
+            if finished, !selected {
+                self.selectionBackdrop.isHidden = true
+            }
         }
     }
 

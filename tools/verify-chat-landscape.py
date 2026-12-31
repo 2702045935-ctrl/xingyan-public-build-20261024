@@ -129,6 +129,8 @@ require(
     and "Color(hex: 0x111113)" in DEVICE_NAV
     and "Color.white.opacity(0.72)" in DEVICE_NAV
     and "scheme == .dark ? 0 : 0.07" in DEVICE_NAV
+    and ".brightness(configuration.isPressed ? 0.06 : 0)" in DEVICE_NAV
+    and ".interactiveSpring(" in DEVICE_NAV
     and "railFill.ignoresSafeArea()" not in DEVICE_NAV,
     "the landscape side navigation must be the compact floating URBar glass "
     "capsule instead of an opaque full-height sidebar, with a luminous "
@@ -351,12 +353,17 @@ require(
     and "reconfigureNativeRowsForSelection()" in NATIVE_CHAT_LIST
     and "cell.configure(configuration)" in NATIVE_CHAT_LIST
     and "var isSelected: Bool = false" in CHAT_ROW
-    and "selected.withAlphaComponent(0.145)" in CHAT_ROW
+    and "tint.withAlphaComponent(0.145)" in CHAT_ROW
     and "selectionBackdrop.layer.cornerRadius = 18" in CHAT_ROW
-    and "selectionGradient.cornerRadius" in CHAT_ROW,
+    and "selectionGradient.cornerRadius" in CHAT_ROW
+    and "func updateSelection(_ selected: Bool, animated: Bool)" in CHAT_ROW
+    and "usingSpringWithDamping: 0.80" in CHAT_ROW
+    and "cell.updateSelection(" in NATIVE_CHAT_LIST
+    and "SystemHaptics.selection()" in NATIVE_MEDIA_PICKER,
     "landscape split selection must style both pinned avatars and native "
     "conversation rows with the same Messages tinted rounded selection, "
-    "while updating only native row cells and preserving pinned scroll state",
+    "animate its spring transition, provide photo-selection haptics, update "
+    "only native row cells and preserve pinned scroll state",
 )
 require(
     "if L.width > L.height {\n"

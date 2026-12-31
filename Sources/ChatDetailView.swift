@@ -54,6 +54,67 @@ private struct ChatTypingDots: View {
     }
 }
 
+private struct IMessageThinkingBubble: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var bubbleShape: UnevenRoundedRectangle {
+        UnevenRoundedRectangle(
+            topLeadingRadius: 19,
+            bottomLeadingRadius: 8,
+            bottomTrailingRadius: 19,
+            topTrailingRadius: 19,
+            style: .continuous
+        )
+    }
+
+    var body: some View {
+        bubbleShape
+            .fill(ChatTheme.bubbleOther)
+            .frame(width: 62, height: 38)
+            .overlay {
+                TimelineView(
+                    .animation(
+                        minimumInterval: 1.0 / 30.0,
+                        paused: reduceMotion
+                    )
+                ) { timeline in
+                    let t = timeline.date
+                        .timeIntervalSinceReferenceDate
+                    HStack(spacing: 5) {
+                        ForEach(0..<3, id: \.self) { index in
+                            let wave = reduceMotion
+                                ? 0.56
+                                : (sin(
+                                    t * 5.1 - Double(index) * 0.92
+                                ) + 1) / 2
+                            Circle()
+                                .fill(ChatTheme.secondary)
+                                .frame(width: 7, height: 7)
+                                .scaleEffect(0.88 + wave * 0.14)
+                                .opacity(0.38 + wave * 0.62)
+                                .offset(y: -wave * 3.2)
+                        }
+                    }
+                }
+                .accessibilityHidden(true)
+            }
+            .overlay {
+                bubbleShape
+                    .stroke(
+                        ChatTheme.bubbleBorder,
+                        lineWidth: 0.75
+                    )
+            }
+            .shadow(
+                color: Color.black.opacity(0.12),
+                radius: 7,
+                y: 2
+            )
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Tr("对方正在输入"))
+    }
+}
+
 private struct VoiceRecorderMeterView: View {
     @ObservedObject var meter: VoiceRecorderMeter
     let active: Bool
@@ -5214,6 +5275,43 @@ struct ChatDetailView: View {
             }
             .zIndex(40)
         }
+        .overlay(alignment: .bottomLeading) {
+            if isPeerTyping && !selectMode {
+                IMessageThinkingBubble()
+                    .padding(.leading, 18)
+                    .padding(
+                        .bottom,
+                        chatComposerOverlayHeight + 10
+                    )
+                    .transition(
+                        .asymmetric(
+                            insertion: .scale(
+                                scale: 0.72,
+                                anchor: .bottomLeading
+                            )
+                            .combined(with: .opacity)
+                            .combined(with: .offset(y: 8)),
+                            removal: .scale(
+                                scale: 0.86,
+                                anchor: .bottomLeading
+                            )
+                            .combined(with: .opacity)
+                        )
+                    )
+                    .allowsHitTesting(false)
+                    .zIndex(39)
+            }
+        }
+        .animation(
+            reduceMotion
+                ? nil
+                : .interactiveSpring(
+                    response: 0.36,
+                    dampingFraction: 0.80,
+                    blendDuration: 0.04
+                ),
+            value: isPeerTyping
+        )
         .overlay(alignment: .bottom) {
             ZStack(alignment: .bottom) {
                 if showPlusDrawer, !containedInLandscapePane {

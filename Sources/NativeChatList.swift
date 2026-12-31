@@ -2172,19 +2172,18 @@ where Item.ID: Hashable {
 
         fileprivate func reconfigureNativeRowsForSelection() {
             guard let table, let dataSource else { return }
-            UIView.performWithoutAnimation {
-                for indexPath in table.indexPathsForVisibleRows ?? [] {
-                    guard let id = dataSource.itemIdentifier(
-                        for: indexPath
-                    ),
-                    let entry = lookup[id],
-                    let cell = table.cellForRow(
-                        at: indexPath
-                    ) as? NativeChatRowCell,
-                    let configuration = nativeRow?(entry)
-                    else { continue }
-                    cell.configure(configuration)
-                }
+            for indexPath in table.indexPathsForVisibleRows ?? [] {
+                guard let id = dataSource.itemIdentifier(
+                    for: indexPath
+                ),
+                let cell = table.cellForRow(
+                    at: indexPath
+                ) as? NativeChatRowCell
+                else { continue }
+                cell.updateSelection(
+                    selectedItemID == id,
+                    animated: true
+                )
             }
         }
 

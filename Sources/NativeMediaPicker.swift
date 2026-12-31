@@ -212,8 +212,10 @@ private final class NativeMediaGridController: UIViewController,
         } else {
             onNotice?(Tr("最多选择 \(maxImages) 张"))
             collectionView.deselectItem(at: indexPath, animated: true)
+            SystemHaptics.warning()
             return
         }
+        SystemHaptics.selection()
         updateDone()
         collectionView.reloadData()
     }
@@ -222,6 +224,7 @@ private final class NativeMediaGridController: UIViewController,
                         didDeselectItemAt indexPath: IndexPath) {
         let id = assets[indexPath.item].localIdentifier
         selected.removeAll { $0.localIdentifier == id }
+        SystemHaptics.selection()
         updateDone()
     }
 

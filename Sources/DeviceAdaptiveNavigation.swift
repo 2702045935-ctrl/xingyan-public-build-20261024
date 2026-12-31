@@ -257,8 +257,13 @@ private struct DeviceNavigationRailPressStyle: ButtonStyle {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.94 : 1)
             .opacity(configuration.isPressed ? 0.82 : 1)
+            .brightness(configuration.isPressed ? 0.06 : 0)
             .animation(
-                .spring(response: 0.22, dampingFraction: 0.76),
+                .interactiveSpring(
+                    response: 0.28,
+                    dampingFraction: 0.72,
+                    blendDuration: 0.03
+                ),
                 value: configuration.isPressed
             )
     }

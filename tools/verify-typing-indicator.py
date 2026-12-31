@@ -92,5 +92,26 @@ require(
     "the typing indicator must use contrast-safe adaptive ink, stable optical "
     "dots and a fixed subtitle rail instead of bright entertainment styling",
 )
+require(
+    "private struct IMessageThinkingBubble: View" in CHAT
+    and "private var bubbleShape: UnevenRoundedRectangle" in CHAT
+    and ".fill(ChatTheme.bubbleOther)" in CHAT
+    and "TimelineView(\n"
+        "                    .animation(\n"
+        "                        minimumInterval: 1.0 / 30.0,\n"
+        "                        paused: reduceMotion" in CHAT
+    and "sin(\n"
+        "                                    t * 5.1 - Double(index) * 0.92" in CHAT
+    and "Circle()\n"
+        "                                .fill(ChatTheme.secondary)\n"
+        "                                .frame(width: 7, height: 7)" in CHAT
+    and ".offset(y: -wave * 3.2)" in CHAT
+    and "if isPeerTyping && !selectMode {\n"
+        "                IMessageThinkingBubble()" in CHAT
+    and "chatComposerOverlayHeight + 10" in CHAT,
+    "incoming typing must appear inside the conversation as a real iMessage "
+    "thought bubble above the composer, with three staggered moving dots, "
+    "spring entrance, and a static reduced-motion state",
+)
 
 print("typing-indicator: passed")
