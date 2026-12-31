@@ -507,7 +507,8 @@ struct XiaoxingMessageTimeline: UIViewControllerRepresentable {
         context.coordinator.parent = self
         let style: UIUserInterfaceStyle = dark ? .dark : .light
         controller.overrideUserInterfaceStyle = style
-        controller.collectionView?.overrideUserInterfaceStyle = style
+        controller.collectionController.collectionView?
+            .overrideUserInterfaceStyle = style
         context.coordinator.apply(items, animated: false)
         if context.coordinator.lastScrollToken != scrollToBottomToken {
             context.coordinator.lastScrollToken = scrollToBottomToken
