@@ -1916,6 +1916,8 @@ enum L10n {
         "学习验证码、假客服、投资诈骗、屏幕共享和隐私权限等安全知识。": "Learn about verification codes, fake support, investment scams, screen sharing, privacy permissions, and more.",
         "遇到可疑情况，请停止转账与共享屏幕，并通过 App 内安全中心核实。": "If something feels wrong, stop transfers and screen sharing, then verify through the in-app Security Center.",
         "编辑照片": "Edit photo",
+        "编辑": "Edit",
+        "按住查看原图": "Touch and hold to compare with original",
         "自动美化": "Auto",
         "鲜艳": "Vivid",
         "暖色": "Warm",

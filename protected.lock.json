@@ -83,8 +83,8 @@
     },
     {
       "path": "Sources/MediaPicker.swift",
-      "size": 26569,
-      "sha256": "35aad9de2c1c03908bf4c9c9604e3bb5232f19c30c849edb021edeb3a685967e"
+      "size": 26829,
+      "sha256": "b09ff6601da02079343ceb1b31471effbcbef4dfaa7744393d0ae123b45fbf54"
     },
     {
       "path": "Sources/MessageStressFixture.swift",

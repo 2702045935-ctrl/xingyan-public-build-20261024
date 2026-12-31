@@ -2,6 +2,12 @@ import SwiftUI
 import UIKit
 import CoreImage
 
+private enum PhotoEditorVisual {
+    static let accent = Color(hex: 0xFFD60A)
+    static let mutedInk = Color.white.opacity(0.68)
+    static let trayFill = Color.black.opacity(0.74)
+}
+
 enum PhotoEditPreset: String, CaseIterable, Identifiable {
     case original
     case auto
@@ -163,7 +169,7 @@ struct PhotoEditorView: View {
     @State private var rendering = false
     @State private var exporting = false
     @State private var errorText = ""
-    @State private var mode: PhotoEditorMode = .beauty
+    @State private var mode: PhotoEditorMode = .adjust
     @State private var beautyTool: PhotoBeautyTool = .smooth
     @State private var adjustTool: PhotoAdjustTool = .brightness
     @State private var presetThumbs: [String: UIImage] = [:]
@@ -187,37 +193,37 @@ struct PhotoEditorView: View {
             Image(uiImage: showOriginal ? image : preview)
                 .resizable()
                 .scaledToFit()
-                .padding(.horizontal, 4)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
+                .onLongPressGesture(
+                    minimumDuration: 0.08,
+                    maximumDistance: 44,
+                    pressing: { pressing in
+                        guard showOriginal != pressing else { return }
+                        if pressing { SystemHaptics.light() }
+                        showOriginal = pressing
+                    },
+                    perform: {}
+                )
+                .accessibilityLabel(Tr("照片预览"))
+                .accessibilityHint(Tr("按住查看原图"))
 
             if rendering || exporting {
                 ProgressView()
                     .progressViewStyle(.circular)
                     .tint(.white)
                     .padding(12)
-                    .background(C.floatingSurface, in: Circle())
+                    .background(.ultraThinMaterial, in: Circle())
+                    .overlay {
+                        Circle()
+                            .stroke(Color.white.opacity(0.14), lineWidth: 0.6)
+                    }
             }
 
             VStack(spacing: 0) {
                 header
                 Spacer(minLength: 0)
                 controls
-            }
-
-            .overlay(alignment: .topTrailing) {
-                Button {
-                    showOriginal.toggle()
-                } label: {
-                    Label(showOriginal ? Tr("返回效果") : Tr("对比原图"),
-                          systemImage: showOriginal ? "wand.and.stars" : "eye")
-                        .font(.system(size: 12.5, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 11)
-                        .frame(height: 32)
-                        .background(C.floatingSurface, in: Capsule())
-                }
-                .buttonStyle(.plain)
-                .padding(.top, L.safeTop + 64)
-                .padding(.trailing, 12)
             }
         }
         .ignoresSafeArea()
@@ -228,6 +234,8 @@ struct PhotoEditorView: View {
                 rendering = false
                 return
             }
+            try? await Task.sleep(nanoseconds: 65_000_000)
+            guard !Task.isCancelled else { return }
             rendering = true
             let output = await Task.detached(priority: .userInitiated) {
                 PhotoEditRenderer.render(
@@ -254,43 +262,57 @@ struct PhotoEditorView: View {
 
     private var header: some View {
         HStack {
-            Button { dismiss() } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(.white.opacity(0.92))
-                    .frame(width: 38, height: 38)
-                    .background(C.floatingSurface, in: Circle())
+            Button {
+                SystemHaptics.soft()
+                dismiss()
+            } label: {
+                Text(Tr("取消"))
+                    .font(.system(size: 17, weight: .regular))
+                    .foregroundStyle(.white.opacity(0.94))
+                    .frame(minWidth: 54, minHeight: 44)
+                    .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Tr("取消"))
+            .buttonStyle(XDesignPressStyle(scale: 0.94))
 
             Spacer()
 
-            Text(Tr("编辑照片"))
-                .font(.system(size: 15.5, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.94))
+            if showOriginal {
+                Text(Tr("原图"))
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.92))
+                    .padding(.horizontal, 11)
+                    .frame(height: 30)
+                    .background(.ultraThinMaterial, in: Capsule())
+                    .transition(.opacity.combined(with: .scale(scale: 0.94)))
+            }
 
             Spacer()
 
             Button {
+                SystemHaptics.medium()
                 export()
             } label: {
                 Text(exporting ? Tr("照片处理中…") : Tr("完成"))
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 15)
-                    .frame(height: 36)
-                    .background(C.green, in: Capsule())
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(rendering || exporting
+                                     ? Color.white.opacity(0.34)
+                                     : PhotoEditorVisual.accent)
+                    .frame(minWidth: 54, minHeight: 44)
+                    .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(XDesignPressStyle(scale: 0.94))
             .disabled(rendering || exporting)
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, 16)
         .padding(.top, L.safeTop)
-        .frame(height: 58 + L.safeTop)
+        .frame(height: 52 + L.safeTop)
         .background {
             LinearGradient(
-                colors: [Color.black.opacity(0.78), Color.black.opacity(0.20), Color.clear],
+                colors: [
+                    Color.black.opacity(0.76),
+                    Color.black.opacity(0.28),
+                    Color.clear
+                ],
                 startPoint: .top,
                 endPoint: .bottom
             )
@@ -303,7 +325,7 @@ struct PhotoEditorView: View {
                 .frame(height: 148, alignment: .top)
 
             Rectangle()
-                .fill(Color.white.opacity(0.07))
+                .fill(Color.white.opacity(0.09))
                 .frame(height: 0.5)
 
             HStack(spacing: 0) {
@@ -317,20 +339,23 @@ struct PhotoEditorView: View {
                     reset()
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.top, 9)
-            .padding(.bottom, max(12, L.safeBottom))
+            .padding(.horizontal, 8)
+            .padding(.top, 5)
+            .padding(.bottom, max(8, L.safeBottom))
         }
         .background {
-            LinearGradient(
-                colors: [
-                    Color.black.opacity(0.30),
-                    Color.black.opacity(0.88),
-                    Color(hex: 0x080809)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
+            ZStack {
+                Rectangle()
+                    .fill(.ultraThinMaterial)
+                LinearGradient(
+                    colors: [
+                        PhotoEditorVisual.trayFill,
+                        Color.black.opacity(0.88)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            }
         }
     }
 
@@ -394,22 +419,27 @@ struct PhotoEditorView: View {
 
     private func roundToolButton(_ title: String, _ symbol: String,
                                  action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        Button {
+            SystemHaptics.selection()
+            action()
+        } label: {
             VStack(spacing: 3) {
                 Image(systemName: symbol)
                     .font(.system(size: 17, weight: .medium))
                 Text(title)
                     .font(.system(size: 9.5, weight: .medium))
             }
-            .foregroundStyle(.white.opacity(0.62))
+            .foregroundStyle(PhotoEditorVisual.mutedInk)
             .frame(maxWidth: .infinity)
-            .frame(height: 47)
+            .frame(height: 50)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(XDesignPressStyle(scale: 0.93))
     }
 
     private func modeButton(_ item: PhotoEditorMode) -> some View {
         Button {
+            SystemHaptics.selection()
             withAnimation(.easeOut(duration: 0.16)) { mode = item }
         } label: {
             VStack(spacing: 3) {
@@ -418,37 +448,54 @@ struct PhotoEditorView: View {
                 Text(item.title)
                     .font(.system(size: 9.5, weight: mode == item ? .semibold : .medium))
             }
-            .foregroundStyle(mode == item ? C.green : Color.white.opacity(0.62))
+            .foregroundStyle(
+                mode == item
+                    ? PhotoEditorVisual.accent
+                    : PhotoEditorVisual.mutedInk
+            )
             .frame(maxWidth: .infinity)
-            .frame(height: 47)
+            .frame(height: 50)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(XDesignPressStyle(scale: 0.93))
     }
 
     private func subToolButton(_ title: String, symbol: String,
                                selected: Bool,
                                action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        Button {
+            SystemHaptics.selection()
+            action()
+        } label: {
             HStack(spacing: 5) {
                 Image(systemName: symbol)
                     .font(.system(size: 12.5, weight: .semibold))
                 Text(title)
                     .font(.system(size: 12, weight: selected ? .semibold : .medium))
             }
-            .foregroundStyle(selected ? Color.white : Color.white.opacity(0.62))
+            .foregroundStyle(selected ? Color.white : PhotoEditorVisual.mutedInk)
             .padding(.horizontal, 11)
-            .frame(height: 32)
+            .frame(height: 34)
             .background {
                 Capsule()
-                    .fill(selected ? C.green.opacity(0.30) : Color.white.opacity(0.06))
+                    .fill(
+                        selected
+                            ? PhotoEditorVisual.accent.opacity(0.20)
+                            : Color.white.opacity(0.07)
+                    )
             }
             .overlay {
                 Capsule()
-                    .stroke(selected ? C.green.opacity(0.55) : Color.white.opacity(0.06),
-                            lineWidth: 0.6)
+                    .stroke(
+                        selected
+                            ? PhotoEditorVisual.accent.opacity(0.78)
+                            : Color.white.opacity(0.08),
+                        lineWidth: 0.65
+                    )
             }
+            .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(XDesignPressStyle(scale: 0.94))
     }
 
     private func focusedSlider(_ title: String, symbol: String,
@@ -458,7 +505,7 @@ struct PhotoEditorView: View {
             HStack(spacing: 6) {
                 Image(systemName: symbol)
                     .font(.system(size: 11.5, weight: .semibold))
-                    .foregroundStyle(C.green)
+                    .foregroundStyle(PhotoEditorVisual.accent)
                 Text(title)
                     .font(.system(size: 11.5, weight: .medium))
                     .foregroundStyle(.white.opacity(0.72))
@@ -470,7 +517,7 @@ struct PhotoEditorView: View {
             .padding(.horizontal, 18)
 
             Slider(value: value, in: range)
-                .tint(C.green)
+                .tint(PhotoEditorVisual.accent)
                 .padding(.horizontal, 16)
         }
         .frame(height: 42)
@@ -485,6 +532,7 @@ struct PhotoEditorView: View {
         let selected = preset == item
         let thumb = presetThumbs[item.id]
         return Button {
+            SystemHaptics.selection()
             preset = item
             if item == .original { amount = 0.65 }
         } label: {
@@ -505,17 +553,25 @@ struct PhotoEditorView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .overlay {
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .stroke(selected ? C.green : Color.white.opacity(0.10),
-                                lineWidth: selected ? 2 : 0.7)
+                        .stroke(
+                            selected
+                                ? PhotoEditorVisual.accent
+                                : Color.white.opacity(0.12),
+                            lineWidth: selected ? 2 : 0.7
+                        )
                 }
                 Text(item.title)
                     .font(.system(size: 10.5, weight: selected ? .semibold : .medium))
-                    .foregroundStyle(selected ? C.green : Color.white.opacity(0.76))
+                    .foregroundStyle(
+                        selected
+                            ? PhotoEditorVisual.accent
+                            : Color.white.opacity(0.78)
+                    )
                     .lineLimit(1)
             }
             .frame(width: 68)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(XDesignPressStyle(scale: 0.94))
     }
 
     private var beautyBinding: Binding<Double> {
@@ -567,7 +623,7 @@ struct PhotoEditorView: View {
         amount = 0.65
         quarterTurns = 0
         settings = .neutral
-        mode = .beauty
+        mode = .adjust
         beautyTool = .smooth
         adjustTool = .brightness
         showOriginal = false
@@ -610,6 +666,7 @@ struct PhotoEditorView: View {
                 errorText = Tr("处理失败，再试一次")
                 return
             }
+            SystemHaptics.success()
             onDone(output)
             dismiss()
         }

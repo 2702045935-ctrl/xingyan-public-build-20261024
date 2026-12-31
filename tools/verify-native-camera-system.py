@@ -4,6 +4,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CAMERA = (ROOT / "Sources" / "NativeCameraView.swift").read_text(encoding="utf-8")
+EDITOR = (ROOT / "Sources" / "PhotoEditor.swift").read_text(encoding="utf-8")
+MEDIA = (ROOT / "Sources" / "MediaPicker.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
@@ -74,6 +76,35 @@ require(
     and "sendMedia(.video(url, nil), live: false, original: true)" in CHAT
     and "skipServerTranscode: true" in CHAT,
     "captured photos and videos must retain and upload their original data",
+)
+require(
+    "private enum PhotoEditorVisual" in EDITOR
+    and "static let accent = Color(hex: 0xFFD60A)" in EDITOR
+    and 'Text(Tr("取消"))' in EDITOR
+    and 'Text(exporting ? Tr("照片处理中…") : Tr("完成"))' in EDITOR
+    and "minimumDuration: 0.08" in EDITOR
+    and 'accessibilityHint(Tr("按住查看原图"))' in EDITOR
+    and ".fill(.ultraThinMaterial)" in EDITOR
+    and "Slider(value: value, in: range)\n                .tint(PhotoEditorVisual.accent)"
+    in EDITOR
+    and "XDesignPressStyle(" in EDITOR
+    and "SystemHaptics.selection()" in EDITOR
+    and "SystemHaptics.medium()" in EDITOR
+    and "SystemHaptics.success()" in EDITOR
+    and ".buttonStyle(.plain)" not in EDITOR
+    and "C.green" not in EDITOR,
+    "the captured-photo editor must use the native Photos hierarchy: "
+    "immersive black canvas, cancel/done top bar, press-and-hold original "
+    "comparison, yellow tool selection, material tray and native sliders",
+)
+require(
+    "MediaSendSheet" in MEDIA
+    and 'Label(Tr("编辑"), systemImage: "slider.horizontal.3")' in MEDIA
+    and "NativeMediaGlassSurface(" in MEDIA
+    and "XDesignPressStyle(scale: 0.94)" in MEDIA
+    and "SystemHaptics.soft()" in MEDIA,
+    "the post-capture edit entry must use the same native glass button and "
+    "touch response as Photos",
 )
 require(
     "python3 tools/verify-native-camera-system.py" in WORKFLOW,

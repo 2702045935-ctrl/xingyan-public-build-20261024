@@ -506,19 +506,25 @@ struct MediaSendSheet: View {
             .overlay(alignment: .topTrailing) {
                 if singleImage != nil {
                     Button {
+                        SystemHaptics.soft()
                         showPhotoEditor = true
                     } label: {
-                        Label(Tr("编辑照片"), systemImage: "slider.horizontal.3")
+                        Label(Tr("编辑"), systemImage: "slider.horizontal.3")
                             .font(.system(size: 13.5, weight: .semibold))
                             .foregroundStyle(.white)
                             .padding(.horizontal, 12)
-                            .frame(height: 34)
-                            .background(.black.opacity(0.42), in: Capsule())
-                            .overlay {
-                                Capsule().stroke(.white.opacity(0.16), lineWidth: 0.7)
+                            .frame(height: 36)
+                            .background {
+                                NativeMediaGlassSurface(
+                                    shape: AnyShape(
+                                        Capsule(style: .continuous)
+                                    ),
+                                    interactive: true,
+                                    showsEdge: true
+                                )
                             }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(XDesignPressStyle(scale: 0.94))
                     .padding(14)
                 }
             }
