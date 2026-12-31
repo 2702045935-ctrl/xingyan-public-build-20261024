@@ -1665,14 +1665,88 @@ private struct SendEffectThumbnailArtwork: View {
         _ context: inout GraphicsContext,
         in size: CGSize
     ) {
-        let bursts: [(CGPoint, CGFloat, Color)] = [
-            (CGPoint(x: size.width * 0.34, y: size.height * 0.42), 0.001, Color(hex: 0xFFD56D)),
-            (CGPoint(x: size.width * 0.70, y: size.height * 0.34), 0.17, Color(hex: 0x6ED6FF))
+        let accentColors: [Color] = [
+            Color(hex: 0x63E7FF),
+            Color(hex: 0xFF74B8),
+            Color(hex: 0xFFD36B),
+            Color(hex: 0x87F2B5),
+            Color(hex: 0xFF8B72)
+        ]
+        let bursts: [(CGPoint, CGFloat, Color, Int)] = [
+            (
+                CGPoint(x: size.width * 0.29, y: size.height * 0.34),
+                0.00,
+                Color(hex: 0xFFD36B),
+                0
+            ),
+            (
+                CGPoint(x: size.width * 0.70, y: size.height * 0.27),
+                0.26,
+                Color(hex: 0xFF71B4),
+                1
+            ),
+            (
+                CGPoint(x: size.width * 0.49, y: size.height * 0.43),
+                0.52,
+                Color(hex: 0x63E7FF),
+                2
+            )
         ]
         for (burstIndex, item) in bursts.enumerated() {
-            let p = (phase + item.1).truncatingRemainder(dividingBy: 1)
-            let radius = size.width * (0.08 + p * 0.30)
-            let fade = Double(max(0.12, 1 - p * 0.72))
+            let p = (phase + item.1)
+                .truncatingRemainder(dividingBy: 1)
+            let launchEnd: CGFloat = 0.17
+            if p < launchEnd {
+                let t = p / launchEnd
+                let start = CGPoint(
+                    x: item.0.x
+                        + (item.0.x < size.width * 0.5
+                            ? -size.width * 0.07
+                            : size.width * 0.06),
+                    y: size.height
+                )
+                var trail = Path()
+                trail.move(to: start)
+                trail.addQuadCurve(
+                    to: item.0,
+                    control: CGPoint(
+                        x: item.0.x
+                            + (item.0.x < size.width * 0.5
+                                ? -size.width * 0.12
+                                : size.width * 0.10),
+                        y: size.height * 0.68
+                    )
+                )
+                context.stroke(
+                    trail.trimmedPath(from: 0, to: t),
+                    with: .color(
+                        item.2.opacity(0.86)
+                    ),
+                    lineWidth: 1.6
+                )
+                let head = CGPoint(
+                    x: start.x
+                        + (item.0.x - start.x) * t,
+                    y: start.y
+                        + (item.0.y - start.y) * t
+                )
+                context.fill(
+                    Path(
+                        ellipseIn: CGRect(
+                            x: head.x - 3,
+                            y: head.y - 3,
+                            width: 6,
+                            height: 6
+                        )
+                    ),
+                    with: .color(Color.white.opacity(0.94))
+                )
+                continue
+            }
+
+            let q = (p - launchEnd) / (1 - launchEnd)
+            let radius = size.width * (0.035 + q * 0.31)
+            let fade = Double(max(0.10, 1 - q * 0.88))
             context.drawLayer { layer in
                 layer.addFilter(.blur(radius: 5))
                 layer.fill(
@@ -1682,33 +1756,88 @@ private struct SendEffectThumbnailArtwork: View {
                         width: radius * 0.68,
                         height: radius * 0.68
                     )),
-                    with: .color(item.2.opacity(0.38 * fade))
+                    with: .color(item.2.opacity(0.46 * fade))
                 )
             }
-            for ray in 0..<18 {
-                let angle = CGFloat(ray) * .pi * 2 / 18
+            let style = item.3
+            let accent = accentColors[
+                (burstIndex * 2 + 1) % accentColors.count
+            ]
+            let rayCount = style == 1 ? 14 : 20
+            for ray in 0..<rayCount {
+                let angle = CGFloat(ray) * .pi * 2
+                    / CGFloat(rayCount)
                     + CGFloat(burstIndex) * 0.18
-                let inner = radius * 0.26
-                let outer = radius * (0.78 + CGFloat((ray * 7) % 5) * 0.07)
+                let inner = radius * (style == 1 ? 0.48 : 0.22)
+                let outer: CGFloat
+                if style == 1 {
+                    outer = radius
+                } else {
+                    outer = radius
+                        * (
+                            0.80
+                                + CGFloat((ray * 7) % 5)
+                                * 0.055
+                        )
+                }
+                let gravity: CGFloat = style == 2
+                    ? radius * q * q * 0.48
+                    : radius * q * q * 0.08
+                let end = CGPoint(
+                    x: item.0.x + cos(angle) * outer,
+                    y: item.0.y + sin(angle) * outer + gravity
+                )
+                let mid = CGPoint(
+                    x: item.0.x
+                        + cos(angle) * outer * 0.64,
+                    y: item.0.y
+                        + sin(angle) * outer * 0.64
+                        + gravity * 0.34
+                )
                 var line = Path()
                 line.move(to: CGPoint(
                     x: item.0.x + cos(angle) * inner,
                     y: item.0.y + sin(angle) * inner
                 ))
-                line.addLine(to: CGPoint(
-                    x: item.0.x + cos(angle) * outer,
-                    y: item.0.y + sin(angle) * outer
-                ))
+                line.addQuadCurve(
+                    to: end,
+                    control: mid
+                )
                 context.stroke(
                     line,
                     with: .color(
-                        (ray.isMultiple(of: 2)
-                            ? item.2
-                            : Color.white)
+                        (
+                            ray.isMultiple(of: 4)
+                                ? Color.white
+                                : (
+                                    ray.isMultiple(of: 2)
+                                        ? item.2
+                                        : accent
+                                )
+                        )
                             .opacity(fade)
                     ),
-                    lineWidth: ray.isMultiple(of: 4) ? 1.8 : 1.1
+                    lineWidth: ray.isMultiple(of: 4)
+                        ? 1.75
+                        : 0.95
                 )
+                if ray.isMultiple(of: 3) {
+                    context.fill(
+                        Path(
+                            ellipseIn: CGRect(
+                                x: end.x - 1.2,
+                                y: end.y - 1.2,
+                                width: 2.4,
+                                height: 2.4
+                            )
+                        ),
+                        with: .color(
+                            accent.opacity(
+                                fade * 0.72
+                            )
+                        )
+                    )
+                }
             }
             context.fill(
                 Path(ellipseIn: CGRect(

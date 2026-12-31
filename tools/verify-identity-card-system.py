@@ -125,7 +125,7 @@ require(
     not in SHARE
     and "ambientGlow: false" in CHAT
     and "var ambientGlow = false" in VISUAL
-    and "private var avatarSize: CGFloat { 104 }" in PROFILE
+    and "private var avatarSize: CGFloat { 114 }" in PROFILE
     and "private var cardRadius: CGFloat { XDesign.Radius.sheet }" in PROFILE
     and "private var cardSurface" in PROFILE
     and "private var header" in PROFILE
@@ -173,14 +173,20 @@ require(
 )
 require(
     ".frame(width: 154, height: 154)" in PROFILE
+    and ".frame(width: 136, height: 136)" in PROFILE
     and 'Image(systemName: "at")' in PROFILE
     and "active ? activeTint : C.searchBg" in PROFILE
     and "in: Capsule()" in PROFILE
     and ".frame(height: 78)" in PROFILE
-    and ".frame(width: 128, height: 128)" in PROFILE
-    and ".frame(width: 52, height: 52)" in PROFILE,
-    "the Xingyan identity detail page must use a Messages-style avatar halo, "
-    "handle capsule, solid action circles, capsule controls and editorial "
+    and ".frame(width: 58, height: 58)" in PROFILE
+    and "NativeMediaGlassSurface(\n"
+        "                        shape: AnyShape(Circle()),\n"
+        "                        interactive: true," in PROFILE
+    and ".blur(radius: 18)" in PROFILE
+    and "Color(hex: 0xD8F0FF)" in PROFILE,
+    "the Xingyan identity detail page must use an iPhone Phone poster-style "
+    "blurred portrait background, liquid glass avatar lens with dark "
+    "underglow, neutral glass quick actions, capsule controls and editorial "
     "photo strip",
 )
 require(
@@ -195,6 +201,9 @@ require(
     and "NativeMediaGlassSurface(\n"
         "                        shape: AnyShape(Circle())," in PROFILE
     and "private var contactBackdrop: some View {" in PROFILE
+    and "Avatar(\n                    path: avatarPath,\n"
+        "                    size: 360," in PROFILE
+    and ".blur(radius: 56)" in PROFILE
     and "Color(hex: 0x1C1C1E),\n"
         "                        Color.black.opacity(0.0)" in PROFILE
     and "Color.white.opacity(0.90)" in PROFILE
@@ -206,7 +215,11 @@ require(
     and "Text(name.isEmpty ? Tr(\"星言用户\") : name)" in PROFILE
     and ".nicknameStyle(.identity)" in PROFILE
     and ".font(systemTextFont(\n                    28,\n                    .bold,\n                    relativeTo: .title1\n                ))"
-    in PROFILE
+    not in PROFILE
+    and ".font(systemTextFont(\n                    31,\n"
+        "                    .semibold,\n"
+        "                    relativeTo: .largeTitle\n"
+        "                ))" in PROFILE
     and "private var momentsRow: some View" in PROFILE
     and "private var buttons: some View" in PROFILE,
     "self and contact identities must share the iMessage black/system-grouped "

@@ -23,7 +23,7 @@ enum StickerFullscreenEffect: String, Equatable {
     var duration: TimeInterval {
         switch self {
         case .bomb: return 1.86
-        case .firework: return 2.0
+        case .firework: return 8.0
         case .confetti: return 2.90
         case .hearts: return 1.75
         case .petals: return 2.25
@@ -2137,81 +2137,79 @@ private final class StickerEffectStageView: UIView {
     }
 
     private func playFirework(token: UUID) {
-        addVeil(strength: 0.22, duration: 1.8)
-        let bursts: [(CGFloat, CGFloat, UIColor, TimeInterval)] = [
-            (0.28, 0.30, UIColor(hex: 0x55E6FF), 0.02),
-            (0.72, 0.25, UIColor(hex: 0xFF72C8), 0.22),
-            (0.50, 0.44, UIColor(hex: 0xFFD76A), 0.44),
-            (0.34, 0.58, UIColor(hex: 0x7CFFB2), 0.64)
+        addVeil(strength: 0.20, duration: 7.7)
+        let palette: [UIColor] = [
+            UIColor(hex: 0x63E7FF),
+            UIColor(hex: 0xFF74B8),
+            UIColor(hex: 0xFFD36B),
+            UIColor(hex: 0x87F2B5),
+            UIColor(hex: 0xFF8B72)
         ]
-        for (x, y, color, delay) in bursts {
+        let xs: [CGFloat] = [
+            0.25, 0.72, 0.48, 0.33,
+            0.64, 0.41, 0.78, 0.22,
+            0.56, 0.37, 0.70, 0.30,
+            0.47, 0.76, 0.24, 0.58
+        ]
+        let ys: [CGFloat] = [
+            0.30, 0.24, 0.42, 0.50,
+            0.28, 0.22, 0.36, 0.42,
+            0.25, 0.34, 0.48, 0.27,
+            0.38, 0.31, 0.47, 0.36
+        ]
+        for sequence in 0..<16 {
+            let x = xs[sequence]
+            let y = ys[sequence]
+            let color = palette[sequence % palette.count]
+            let accent = palette[
+                (sequence * 2 + 1) % palette.count
+            ]
+            let style = sequence % 5 == 3
+                ? 1
+                : (sequence % 6 == 5 ? 2 : 0)
+            let delay: TimeInterval = sequence < 12
+                ? 0.02 + Double(sequence) * 0.42
+                : 5.20 + Double(sequence - 12) * 0.13
             let destination = CGPoint(
                 x: bounds.width * x,
                 y: bounds.height * y
             )
             let start = CGPoint(
-                x: max(28, min(bounds.width - 28, destination.x + 24)),
+                x: max(
+                    24,
+                    min(
+                        bounds.width - 24,
+                        destination.x
+                            + (x < 0.5 ? -24 : 22)
+                    )
+                ),
                 y: bounds.height + 18
+            )
+            let control = CGPoint(
+                x: destination.x
+                    + (x < 0.5 ? -bounds.width * 0.08 : bounds.width * 0.07),
+                y: bounds.height * 0.70
             )
             schedule(after: max(0.02, delay), token: token) { [weak self] in
                 self?.launchFireworkRocket(
                     from: start,
+                    control: control,
                     to: destination,
-                    color: color
+                    color: color,
+                    token: token
                 )
             }
-            schedule(after: max(0.02, delay) + 0.27, token: token) {
+            schedule(after: max(0.02, delay) + 0.34, token: token) {
                 [weak self] in
-                guard let self else { return }
-                let emitter = self.makeEmitter()
-                emitter.emitterShape = .point
-                emitter.emitterMode = .outline
-                let cellA = self.particleCell(
-                    content: StickerParticleArt.spark,
+                self?.burstFirework(
+                    at: destination,
+                    normalizedX: x,
+                    normalizedY: y,
                     color: color,
-                    birthRate: 520,
-                    lifetime: 0.96,
-                    velocity: 245,
-                    velocityRange: 145,
-                    emissionLongitude: 0,
-                    emissionRange: .pi * 2,
-                    scale: 0.34,
-                    scaleRange: 0.22,
-                    scaleSpeed: -0.20,
-                    alphaSpeed: -1.0,
-                    spin: 2.4,
-                    spinRange: 5,
-                    yAcceleration: 95
+                    accent: accent,
+                    style: style,
+                    token: token
                 )
-                let cellB = self.particleCell(
-                    content: StickerParticleArt.glow,
-                    color: color.withAlphaComponent(0.72),
-                    birthRate: 360,
-                    lifetime: 0.88,
-                    velocity: 180,
-                    velocityRange: 110,
-                    emissionLongitude: 0,
-                    emissionRange: .pi * 2,
-                    scale: 0.40,
-                    scaleRange: 0.24,
-                    scaleSpeed: -0.16,
-                    alphaSpeed: -1.04,
-                    spin: 1.6,
-                    spinRange: 3,
-                    yAcceleration: 75
-                )
-                emitter.emitterCells = [cellA, cellB]
-                self.addEmitter(
-                    emitter,
-                    x: x,
-                    y: y,
-                    width: 0,
-                    height: 0
-                )
-                self.schedule(after: 0.11, token: token) {
-                    emitter.birthRate = 0
-                }
-                SystemHaptics.soft()
             }
         }
         SystemHaptics.light()
@@ -2219,34 +2217,39 @@ private final class StickerEffectStageView: UIView {
 
     private func launchFireworkRocket(
         from start: CGPoint,
+        control: CGPoint,
         to destination: CGPoint,
-        color: UIColor
+        color: UIColor,
+        token: UUID
     ) {
         let trail = CAShapeLayer()
         trail.frame = bounds
         let path = UIBezierPath()
         path.move(to: start)
-        path.addLine(to: destination)
+        path.addQuadCurve(
+            to: destination,
+            controlPoint: control
+        )
         trail.path = path.cgPath
         trail.fillColor = UIColor.clear.cgColor
-        trail.strokeColor = color.withAlphaComponent(0.88).cgColor
-        trail.lineWidth = 2.2
+        trail.strokeColor = color.withAlphaComponent(0.92).cgColor
+        trail.lineWidth = 2.0
         trail.lineCap = .round
         trail.shadowColor = color.cgColor
         trail.shadowOpacity = 0.95
-        trail.shadowRadius = 10
+        trail.shadowRadius = 9
         trail.shadowOffset = .zero
         trail.opacity = 0
 
         let draw = CAKeyframeAnimation(keyPath: "strokeEnd")
         draw.values = [0, 1, 1]
-        draw.keyTimes = [0, 0.72, 1]
+        draw.keyTimes = [0, 0.82, 1]
         let fade = CAKeyframeAnimation(keyPath: "opacity")
-        fade.values = [0, 0.86, 0]
-        fade.keyTimes = [0, 0.22, 1]
+        fade.values = [0, 0.84, 0.46, 0.14, 0]
+        fade.keyTimes = [0, 0.24, 0.68, 0.88, 1]
         let group = CAAnimationGroup()
         group.animations = [draw, fade]
-        group.duration = 0.29
+        group.duration = 0.42
         group.fillMode = .both
         group.isRemovedOnCompletion = false
         trail.add(group, forKey: "firework.trail")
@@ -2262,23 +2265,219 @@ private final class StickerEffectStageView: UIView {
         rocket.shadowRadius = 10
         rocket.shadowOffset = .zero
 
-        let fly = CABasicAnimation(keyPath: "position")
-        fly.fromValue = NSValue(cgPoint: start)
-        fly.toValue = NSValue(cgPoint: destination)
-        fly.timingFunction = CAMediaTimingFunction(name: .easeIn)
+        let flight = CAKeyframeAnimation(keyPath: "position")
+        flight.path = path.cgPath
+        flight.calculationMode = .paced
+        flight.timingFunction = CAMediaTimingFunction(
+            name: .easeInEaseOut
+        )
         let scale = CAKeyframeAnimation(keyPath: "transform.scale")
-        scale.values = [0.36, 0.78, 0.28]
-        scale.keyTimes = [0, 0.76, 1]
+        scale.values = [0.28, 0.66, 0.84, 0.24]
+        scale.keyTimes = [0, 0.30, 0.76, 1]
         let opacity = CAKeyframeAnimation(keyPath: "opacity")
-        opacity.values = [0, 1, 0]
-        opacity.keyTimes = [0, 0.16, 1]
+        opacity.values = [0, 1, 0.92, 0]
+        opacity.keyTimes = [0, 0.14, 0.80, 1]
         let rocketGroup = CAAnimationGroup()
-        rocketGroup.animations = [fly, scale, opacity]
-        rocketGroup.duration = 0.30
+        rocketGroup.animations = [flight, scale, opacity]
+        rocketGroup.duration = 0.36
         rocketGroup.fillMode = .both
         rocketGroup.isRemovedOnCompletion = false
         rocket.add(rocketGroup, forKey: "firework.rocket")
         addLayer(rocket)
+
+        let smoke = makeEmitter()
+        smoke.emitterShape = .point
+        smoke.emitterMode = .outline
+        smoke.emitterPosition = start
+        smoke.emitterCells = [
+            particleCell(
+                content: StickerParticleArt.glow,
+                color: UIColor.white.withAlphaComponent(0.42),
+                birthRate: 44,
+                lifetime: 0.74,
+                velocity: 9,
+                velocityRange: 5,
+                emissionLongitude: .pi / 2,
+                emissionRange: 1.10,
+                scale: 0.46,
+                scaleRange: 0.26,
+                scaleSpeed: 0.18,
+                alphaSpeed: -1.0,
+                spin: 0.16,
+                spinRange: 0.7,
+                yAcceleration: -4
+            ),
+            particleCell(
+                content: StickerParticleArt.spark,
+                color: color.withAlphaComponent(0.82),
+                birthRate: 76,
+                lifetime: 0.34,
+                velocity: 22,
+                velocityRange: 14,
+                emissionLongitude: .pi / 2,
+                emissionRange: 0.90,
+                scale: 0.15,
+                scaleRange: 0.10,
+                scaleSpeed: -0.10,
+                alphaSpeed: -2.3,
+                spin: 2.4,
+                spinRange: 5,
+                yAcceleration: 48
+            )
+        ]
+        smoke.birthRate = 1
+        addLayer(smoke)
+        let follow = CAKeyframeAnimation(keyPath: "emitterPosition")
+        follow.path = path.cgPath
+        follow.calculationMode = .paced
+        follow.duration = 0.36
+        follow.timingFunction = CAMediaTimingFunction(
+            name: .easeInEaseOut
+        )
+        follow.fillMode = .both
+        follow.isRemovedOnCompletion = false
+        smoke.add(follow, forKey: "firework.smoke.follow")
+        schedule(after: 0.38, token: token) {
+            smoke.birthRate = 0
+        }
+    }
+
+    private func burstFirework(
+        at destination: CGPoint,
+        normalizedX: CGFloat,
+        normalizedY: CGFloat,
+        color: UIColor,
+        accent: UIColor,
+        style: Int,
+        token: UUID
+    ) {
+        let flash = CAGradientLayer()
+        flash.type = .radial
+        flash.frame = CGRect(
+            x: destination.x - 74,
+            y: destination.y - 74,
+            width: 148,
+            height: 148
+        )
+        flash.startPoint = CGPoint(x: 0.5, y: 0.5)
+        flash.endPoint = CGPoint(x: 1, y: 1)
+        flash.colors = [
+            UIColor.white.withAlphaComponent(0.92).cgColor,
+            color.withAlphaComponent(0.70).cgColor,
+            color.withAlphaComponent(0.16).cgColor,
+            UIColor.clear.cgColor
+        ]
+        flash.locations = [0, 0.22, 0.56, 1]
+        flash.opacity = 0
+        let flashOpacity = CAKeyframeAnimation(keyPath: "opacity")
+        flashOpacity.values = [0, 1, 0.52, 0]
+        flashOpacity.keyTimes = [0, 0.12, 0.42, 1]
+        let flashScale = CAKeyframeAnimation(keyPath: "transform.scale")
+        flashScale.values = [0.22, 0.94, 1.16]
+        flashScale.keyTimes = [0, 0.28, 1]
+        let flashGroup = CAAnimationGroup()
+        flashGroup.animations = [flashOpacity, flashScale]
+        flashGroup.duration = 0.34
+        flashGroup.fillMode = .both
+        flashGroup.isRemovedOnCompletion = false
+        flash.add(flashGroup, forKey: "firework.flash")
+        addLayer(flash)
+
+        let emitter = makeEmitter()
+        if style == 1 {
+            emitter.emitterShape = .circle
+            emitter.emitterMode = .outline
+            emitter.emitterSize = CGSize(width: 14, height: 14)
+        } else {
+            emitter.emitterShape = .point
+            emitter.emitterMode = .outline
+        }
+        let isWillow = style == 2
+        let primary = particleCell(
+            content: StickerParticleArt.spark,
+            color: color,
+            birthRate: isWillow ? 340 : 450,
+            lifetime: isWillow ? 1.16 : 1.02,
+            velocity: isWillow ? 205 : 260,
+            velocityRange: isWillow ? 90 : 150,
+            emissionLongitude: 0,
+            emissionRange: style == 1 ? 0.28 : .pi * 2,
+            scale: isWillow ? 0.28 : 0.34,
+            scaleRange: 0.20,
+            scaleSpeed: -0.18,
+            alphaSpeed: isWillow ? -0.72 : -0.96,
+            spin: 2.1,
+            spinRange: 5.0,
+            yAcceleration: isWillow ? 145 : 82
+        )
+        let accentSpark = particleCell(
+            content: StickerParticleArt.spark,
+            color: accent,
+            birthRate: isWillow ? 180 : 235,
+            lifetime: isWillow ? 1.08 : 0.96,
+            velocity: isWillow ? 194 : 246,
+            velocityRange: isWillow ? 86 : 138,
+            emissionLongitude: 0,
+            emissionRange: style == 1 ? 0.25 : .pi * 2,
+            scale: 0.27,
+            scaleRange: 0.18,
+            scaleSpeed: -0.17,
+            alphaSpeed: isWillow ? -0.74 : -0.98,
+            spin: 1.9,
+            spinRange: 4.6,
+            yAcceleration: isWillow ? 142 : 86
+        )
+        let ember = particleCell(
+            content: StickerParticleArt.glow,
+            color: accent.withAlphaComponent(0.84),
+            birthRate: isWillow ? 180 : 125,
+            lifetime: isWillow ? 1.30 : 1.10,
+            velocity: isWillow ? 158 : 178,
+            velocityRange: 96,
+            emissionLongitude: 0,
+            emissionRange: style == 1 ? 0.22 : .pi * 2,
+            scale: 0.24,
+            scaleRange: 0.18,
+            scaleSpeed: -0.10,
+            alphaSpeed: -0.48,
+            spin: 0.7,
+            spinRange: 2.6,
+            yAcceleration: isWillow ? 166 : 108
+        )
+        let haze = particleCell(
+            content: StickerParticleArt.glow,
+            color: color.withAlphaComponent(0.66),
+            birthRate: 105,
+            lifetime: 0.76,
+            velocity: 118,
+            velocityRange: 76,
+            emissionLongitude: 0,
+            emissionRange: style == 1 ? 0.20 : .pi * 2,
+            scale: 0.48,
+            scaleRange: 0.26,
+            scaleSpeed: -0.18,
+            alphaSpeed: -1.22,
+            spin: 1.0,
+            spinRange: 2.0,
+            yAcceleration: 46
+        )
+        emitter.emitterCells = [
+            primary,
+            accentSpark,
+            ember,
+            haze
+        ]
+        addEmitter(
+            emitter,
+            x: normalizedX,
+            y: normalizedY,
+            width: 0,
+            height: 0
+        )
+        schedule(after: 0.12, token: token) {
+            emitter.birthRate = 0
+        }
+        SystemHaptics.soft()
     }
 
     private func playEcho(token: UUID, origin: CGPoint?) {
@@ -3704,7 +3903,7 @@ private final class StickerEffectStageView: UIView {
         halo.endPoint = CGPoint(x: 1, y: 1)
         halo.colors = [
             UIColor(hex: 0xFF6B91).withAlphaComponent(0.48).cgColor,
-            UIColor(hex: 0xFF9BB9).withAlphaComponent(0.18).cgColor,
+            UIColor(hex: 0xFFD1DE).withAlphaComponent(0.26).cgColor,
             UIColor.clear.cgColor
         ]
         halo.locations = [0, 0.48, 1]
@@ -3747,25 +3946,25 @@ private final class StickerEffectStageView: UIView {
             UIColor(hex: 0xFFF5F8),
             UIColor(hex: 0xFF9CBC),
             UIColor(hex: 0xFF5B85),
-            UIColor(hex: 0xFFE0A0)
+            UIColor(hex: 0xFFE7B0)
         ]
         loveEmitter.emitterCells = loveColors.map { color in
             particleCell(
                 content: AnatomicalHeartArt.loveMoteImage,
                 color: color,
-                birthRate: 18,
+                birthRate: 28,
                 lifetime: 1.42,
-                velocity: 68,
-                velocityRange: 22,
+                velocity: 58,
+                velocityRange: 20,
                 emissionLongitude: -.pi / 2,
-                emissionRange: 0.34,
-                scale: 0.30,
-                scaleRange: 0.18,
-                scaleSpeed: -0.055,
-                alphaSpeed: -0.25,
-                spin: 0.18,
-                spinRange: 0.55,
-                yAcceleration: -24
+                emissionRange: 0.42,
+                scale: 0.34,
+                scaleRange: 0.20,
+                scaleSpeed: -0.04,
+                alphaSpeed: -0.20,
+                spin: 0.22,
+                spinRange: 0.62,
+                yAcceleration: -20
             )
         }
         container.addSublayer(loveEmitter)

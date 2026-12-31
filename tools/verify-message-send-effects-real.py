@@ -195,13 +195,42 @@ require(
     and "static func uiPath(in rect: CGRect) -> UIBezierPath" in HEART
     and "private static func drawVessels(" in HEART
     and "private static func drawBody(" in HEART
+    and "drawVessels(in: context, rect: rect)" not in HEART
+    and "cleft.addCurve(" in HEART
+    and "UIColor(hex: 0xFFD7E2)" in HEART
     and "heartLayer.contents = AnatomicalHeartArt.cgImage" in EFFECT
     and "silhouetteMask.path = AnatomicalHeartArt.uiPath(" in EFFECT
     and "loveEmitter.mask = silhouetteMask" in EFFECT
     and "Image(uiImage: AnatomicalHeartArt.image)" in SEND
     and "layer.clip(to: AnatomicalHeartArt.path(in: heartRect))" in SEND,
-    "the replayable heart effect must use one bespoke anatomical heart with "
-    "a silhouette-masked stream of rising affection particles",
+    "the replayable heart effect must use one luminous, stylized heart with "
+    "a soft inner cleft instead of a medical-looking organ, plus a "
+    "silhouette-masked stream of rising affection particles",
+)
+require(
+    "private func burstFirework(" in EFFECT
+    and "control: CGPoint" in EFFECT
+    and "path.addQuadCurve(" in EFFECT
+    and "follow.path = path.cgPath" in EFFECT
+    and "flash.type = .radial" in EFFECT
+    and "style == 1" in EFFECT
+    and "isWillow" in EFFECT
+    and "case .firework: return 8.0" in EFFECT
+    and "for sequence in 0..<16" in EFFECT
+    and "let accent = palette[" in EFFECT
+    and "let accentSpark = particleCell(" in EFFECT
+    and "emitter.emitterCells = [\n"
+        "            primary,\n"
+        "            accentSpark,\n"
+        "            ember,\n"
+        "            haze\n"
+        "        ]" in EFFECT
+    and "let accentColors: [Color] = [" in SEND
+    and "radius * q * q * 0.48" in SEND,
+    "long-press fireworks must launch along a curved flight path with a "
+    "following smoke and spark trail, radial flash, multi-color paired "
+    "ring and willow bursts, gravity-driven embers and an eight-second "
+    "multi-volley sequence",
 )
 require(
     "enum MessageSendEffectStore" in SEND

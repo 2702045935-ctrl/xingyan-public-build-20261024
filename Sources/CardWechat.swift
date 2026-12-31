@@ -64,7 +64,7 @@ struct ContactCardWechat: View {
     private var ink: Color { C.label }
     private var gray: Color { C.subLabel }
     private var hair: Color { C.hairline }
-    private var avatarSize: CGFloat { 104 }
+    private var avatarSize: CGFloat { 114 }
     private var cardRadius: CGFloat { XDesign.Radius.sheet }
 
     private var isSelf: Bool { relation == "self" }
@@ -130,6 +130,27 @@ struct ContactCardWechat: View {
     private var contactBackdrop: some View {
         ZStack {
             pageBg
+            if !isEyesBot, !avatarPath.isEmpty {
+                Avatar(
+                    path: avatarPath,
+                    size: 360,
+                    radius: 180,
+                    circle: true,
+                    fallbackName: name
+                )
+                .frame(width: 360, height: 360)
+                .blur(radius: 56)
+                .saturation(scheme == .dark ? 1.18 : 0.92)
+                .brightness(scheme == .dark ? -0.04 : 0.03)
+                .opacity(scheme == .dark ? 0.24 : 0.14)
+                .offset(y: -L.safeTop - 142)
+                .frame(
+                    maxWidth: .infinity,
+                    maxHeight: .infinity,
+                    alignment: .top
+                )
+                .allowsHitTesting(false)
+            }
             LinearGradient(
                 colors: scheme == .dark
                     ? [
@@ -225,6 +246,29 @@ struct ContactCardWechat: View {
                 onAvatar()
             } label: {
                 ZStack {
+                    if scheme == .dark {
+                        Ellipse()
+                            .fill(
+                                LinearGradient(
+                                    colors: [
+                                        Color.clear,
+                                        Color(hex: 0xD8F0FF)
+                                            .opacity(0.22),
+                                        Color(uiColor: .systemBlue)
+                                            .opacity(0.26),
+                                        Color.clear
+                                    ],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                )
+                            )
+                            .frame(width: 128, height: 24)
+                            .blur(radius: 18)
+                            .offset(y: 66)
+                            .blendMode(.screen)
+                            .allowsHitTesting(false)
+                    }
+
                     NativeMediaGlassSurface(
                         shape: AnyShape(Circle()),
                         interactive: true,
@@ -261,6 +305,14 @@ struct ContactCardWechat: View {
                         radius: 18,
                         y: 8
                     )
+                    .shadow(
+                        color: scheme == .dark
+                            ? Color(uiColor: .systemBlue)
+                                .opacity(0.22)
+                            : Color.clear,
+                        radius: 22,
+                        y: 14
+                    )
 
                     Circle()
                         .strokeBorder(
@@ -269,7 +321,26 @@ struct ContactCardWechat: View {
                             ),
                             lineWidth: 0.7
                         )
-                        .frame(width: 128, height: 128)
+                        .frame(width: 136, height: 136)
+
+                    Capsule(style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    Color.white.opacity(
+                                        scheme == .dark ? 0.22 : 0.58
+                                    ),
+                                    Color.clear
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
+                        .frame(width: 62, height: 9)
+                        .blur(radius: 1.8)
+                        .offset(y: -57)
+                        .blendMode(.screen)
+                        .allowsHitTesting(false)
 
                     Group {
                         if isEyesBot {
@@ -299,38 +370,41 @@ struct ContactCardWechat: View {
             HStack(spacing: 4) {
                 Image(systemName: isBot ? "sparkles" : "person.fill")
                     .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(Color(uiColor: .systemBlue))
                 Text(isBot ? Tr("星言助手") : relationLabel)
                     .font(systemTextFont(
-                        12.5,
+                        13,
                         .semibold,
                         relativeTo: .caption1
                     ))
+                    .foregroundStyle(ink.opacity(0.86))
             }
-            .foregroundStyle(Color(uiColor: .systemBlue))
-            .padding(.horizontal, 10)
-            .frame(height: 26)
-            .background(
-                Color(uiColor: .systemBlue).opacity(
-                    scheme == .dark ? 0.16 : 0.10
-                ),
-                in: Capsule()
-            )
-            .overlay {
-                Capsule()
-                    .strokeBorder(
-                        Color(uiColor: .systemBlue).opacity(0.13),
-                        lineWidth: 0.5
-                    )
+            .padding(.horizontal, 12)
+            .frame(height: 28)
+            .background {
+                NativeMediaGlassSurface(
+                    shape: AnyShape(
+                        Capsule(style: .continuous)
+                    ),
+                    interactive: false,
+                    showsEdge: true,
+                    clear: true,
+                    tint: scheme == .dark
+                        ? Color.white.opacity(0.035)
+                        : Color.black.opacity(0.025),
+                    veilStrength: 0.10
+                )
             }
-                .padding(.bottom, 8)
+            .padding(.bottom, 9)
 
             Text(name.isEmpty ? Tr("星言用户") : name)
                 .nicknameStyle(.identity)
                 .font(systemTextFont(
-                    28,
-                    .bold,
-                    relativeTo: .title1
+                    31,
+                    .semibold,
+                    relativeTo: .largeTitle
                 ))
+                .tracking(-0.45)
                 .foregroundStyle(ink)
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
@@ -354,18 +428,14 @@ struct ContactCardWechat: View {
             .lineLimit(1)
             .minimumScaleFactor(0.72)
             .padding(.horizontal, 11)
-            .frame(height: 30)
-            .background(
-                Capsule().fill(
-                    C.cardBg.opacity(scheme == .dark ? 0.76 : 0.92)
+            .frame(height: 32)
+            .background {
+                NativeUltraThinFrostedSurface(
+                    shape: AnyShape(
+                        Capsule(style: .continuous)
+                    ),
+                    showsEdge: true
                 )
-            )
-            .overlay {
-                Capsule()
-                    .strokeBorder(
-                        hair.opacity(0.72),
-                        lineWidth: 0.6
-                    )
             }
             .padding(.top, 8)
 
@@ -492,66 +562,37 @@ struct ContactCardWechat: View {
         } label: {
             VStack(spacing: 7) {
                 ZStack {
-                    Circle()
-                        .fill(
-                            enabled
-                                ? LinearGradient(
-                                    colors: [
-                                        tint.opacity(0.98),
-                                        tint.opacity(0.80)
-                                    ],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                                : LinearGradient(
-                                    colors: [
-                                        C.searchBg,
-                                        C.searchBg
-                                    ],
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                )
-                        )
+                    NativeMediaGlassSurface(
+                        shape: AnyShape(Circle()),
+                        interactive: true,
+                        showsEdge: true,
+                        clear: true,
+                        tint: enabled
+                            ? tint.opacity(
+                                scheme == .dark ? 0.20 : 0.14
+                            )
+                            : C.searchBg,
+                        veilStrength: 0.14
+                    )
                     Image(systemName: symbol)
-                        .font(.system(size: 17.5, weight: .semibold))
+                        .font(.system(
+                            size: 20,
+                            weight: .semibold
+                        ))
                         .foregroundStyle(
-                            enabled ? Color.white : gray.opacity(0.66)
+                            enabled
+                                ? tint
+                                : gray.opacity(0.58)
                         )
                         .symbolRenderingMode(.hierarchical)
                 }
-                .frame(width: 52, height: 52)
-                .overlay {
-                    Circle()
-                        .stroke(
-                            Color.white.opacity(enabled ? 0.24 : 0.06),
-                            lineWidth: 0.8
-                        )
-                }
-                .overlay(alignment: .top) {
-                    if enabled {
-                        Capsule()
-                            .fill(
-                                LinearGradient(
-                                    colors: [
-                                        Color.white.opacity(0.28),
-                                        Color.clear
-                                    ],
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                )
-                            )
-                            .frame(width: 30, height: 14)
-                            .offset(y: 5)
-                            .blur(radius: 1.8)
-                            .allowsHitTesting(false)
-                    }
-                }
+                .frame(width: 58, height: 58)
                 .shadow(
-                    color: enabled
-                        ? tint.opacity(scheme == .dark ? 0.30 : 0.20)
-                        : Color.clear,
-                    radius: 8,
-                    y: 4
+                    color: Color.black.opacity(
+                        scheme == .dark ? 0.22 : 0.08
+                    ),
+                    radius: 10,
+                    y: 5
                 )
 
                 Text(title)

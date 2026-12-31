@@ -18,51 +18,36 @@ enum AnatomicalHeartArt {
 
     static func uiPath(in rect: CGRect) -> UIBezierPath {
         let path = UIBezierPath()
-        path.move(to: point(rect, 0.44, 0.20))
+        path.move(to: point(rect, 0.50, 0.93))
         path.addCurve(
-            to: point(rect, 0.20, 0.18),
-            controlPoint1: point(rect, 0.39, 0.13),
-            controlPoint2: point(rect, 0.27, 0.11)
+            to: point(rect, 0.11, 0.37),
+            controlPoint1: point(rect, 0.37, 0.81),
+            controlPoint2: point(rect, 0.11, 0.58)
         )
         path.addCurve(
-            to: point(rect, 0.13, 0.44),
-            controlPoint1: point(rect, 0.13, 0.25),
-            controlPoint2: point(rect, 0.15, 0.35)
+            to: point(rect, 0.38, 0.17),
+            controlPoint1: point(rect, 0.11, 0.20),
+            controlPoint2: point(rect, 0.30, 0.11)
         )
         path.addCurve(
-            to: point(rect, 0.32, 0.82),
-            controlPoint1: point(rect, 0.11, 0.58),
-            controlPoint2: point(rect, 0.20, 0.72)
+            to: point(rect, 0.50, 0.28),
+            controlPoint1: point(rect, 0.43, 0.20),
+            controlPoint2: point(rect, 0.47, 0.24)
         )
         path.addCurve(
-            to: point(rect, 0.45, 0.94),
-            controlPoint1: point(rect, 0.38, 0.87),
-            controlPoint2: point(rect, 0.42, 0.91)
+            to: point(rect, 0.62, 0.17),
+            controlPoint1: point(rect, 0.53, 0.24),
+            controlPoint2: point(rect, 0.57, 0.20)
         )
         path.addCurve(
-            to: point(rect, 0.59, 0.86),
-            controlPoint1: point(rect, 0.49, 0.96),
-            controlPoint2: point(rect, 0.54, 0.92)
+            to: point(rect, 0.89, 0.37),
+            controlPoint1: point(rect, 0.70, 0.11),
+            controlPoint2: point(rect, 0.89, 0.20)
         )
         path.addCurve(
-            to: point(rect, 0.85, 0.52),
-            controlPoint1: point(rect, 0.69, 0.78),
-            controlPoint2: point(rect, 0.80, 0.66)
-        )
-        path.addCurve(
-            to: point(rect, 0.79, 0.21),
-            controlPoint1: point(rect, 0.89, 0.40),
-            controlPoint2: point(rect, 0.86, 0.27)
-        )
-        path.addCurve(
-            to: point(rect, 0.55, 0.18),
-            controlPoint1: point(rect, 0.72, 0.15),
-            controlPoint2: point(rect, 0.62, 0.13)
-        )
-        path.addCurve(
-            to: point(rect, 0.44, 0.20),
-            controlPoint1: point(rect, 0.51, 0.20),
-            controlPoint2: point(rect, 0.47, 0.21)
+            to: point(rect, 0.50, 0.93),
+            controlPoint1: point(rect, 0.89, 0.58),
+            controlPoint2: point(rect, 0.63, 0.81)
         )
         path.close()
         return path
@@ -81,7 +66,6 @@ enum AnatomicalHeartArt {
             let rect = CGRect(origin: .zero, size: referenceSize)
             context.setAllowsAntialiasing(true)
             context.setShouldAntialias(true)
-            drawVessels(in: context, rect: rect)
             drawBody(in: context, rect: rect)
         }
     }
@@ -184,15 +168,15 @@ enum AnatomicalHeartArt {
         context.setShadow(
             offset: CGSize(width: 0, height: 10),
             blur: 24,
-            color: UIColor(hex: 0x7A0E29).withAlphaComponent(0.42).cgColor
+            color: UIColor(hex: 0xB91E55).withAlphaComponent(0.38).cgColor
         )
         context.addPath(silhouette.cgPath)
         context.clip()
         let colors = [
-            UIColor(hex: 0xFF9CAA).cgColor,
-            UIColor(hex: 0xF14F69).cgColor,
-            UIColor(hex: 0xBC2444).cgColor,
-            UIColor(hex: 0x7A102D).cgColor
+            UIColor(hex: 0xFFD7E2).cgColor,
+            UIColor(hex: 0xFF83A4).cgColor,
+            UIColor(hex: 0xE94A78).cgColor,
+            UIColor(hex: 0xA52655).cgColor
         ] as CFArray
         if let gradient = CGGradient(
             colorsSpace: CGColorSpaceCreateDeviceRGB(),
@@ -217,7 +201,7 @@ enum AnatomicalHeartArt {
             colorsSpace: CGColorSpaceCreateDeviceRGB(),
             colors: [
                 UIColor.white.withAlphaComponent(0.34).cgColor,
-                UIColor(hex: 0xFFC1CE).withAlphaComponent(0.16).cgColor,
+                UIColor(hex: 0xFFD9E4).withAlphaComponent(0.22).cgColor,
                 UIColor.clear.cgColor
             ] as CFArray,
             locations: [0, 0.38, 1]
@@ -239,7 +223,7 @@ enum AnatomicalHeartArt {
             colorsSpace: CGColorSpaceCreateDeviceRGB(),
             colors: [
                 UIColor.clear.cgColor,
-                UIColor(hex: 0x5D0A22).withAlphaComponent(0.30).cgColor
+                UIColor(hex: 0x6E1238).withAlphaComponent(0.22).cgColor
             ] as CFArray,
             locations: [0, 1]
         )
@@ -252,67 +236,32 @@ enum AnatomicalHeartArt {
             )
         }
 
-        let groove = UIBezierPath()
-        groove.move(to: point(rect, 0.45, 0.29))
-        groove.addCurve(
-            to: point(rect, 0.44, 0.86),
-            controlPoint1: point(rect, 0.51, 0.48),
-            controlPoint2: point(rect, 0.49, 0.69)
+        let cleft = UIBezierPath()
+        cleft.move(to: point(rect, 0.50, 0.29))
+        cleft.addCurve(
+            to: point(rect, 0.50, 0.69),
+            controlPoint1: point(rect, 0.54, 0.42),
+            controlPoint2: point(rect, 0.54, 0.56)
         )
-        stroke(groove, width: rect.width * 0.020,
-               color: UIColor(hex: 0x7C102C).withAlphaComponent(0.55),
-               in: context)
-        stroke(groove, width: rect.width * 0.007,
-               color: UIColor(hex: 0xFFAEBB).withAlphaComponent(0.24),
+        stroke(cleft, width: rect.width * 0.012,
+               color: UIColor.white.withAlphaComponent(0.22),
                in: context)
 
-        let sulcus = UIBezierPath()
-        sulcus.move(to: point(rect, 0.15, 0.43))
-        sulcus.addCurve(
-            to: point(rect, 0.84, 0.38),
-            controlPoint1: point(rect, 0.34, 0.50),
-            controlPoint2: point(rect, 0.64, 0.49)
+        let highlight = UIBezierPath()
+        highlight.move(to: point(rect, 0.28, 0.34))
+        highlight.addCurve(
+            to: point(rect, 0.42, 0.21),
+            controlPoint1: point(rect, 0.30, 0.25),
+            controlPoint2: point(rect, 0.35, 0.20)
         )
-        stroke(sulcus, width: rect.width * 0.018,
-               color: UIColor(hex: 0x86122F).withAlphaComponent(0.52),
-               in: context)
-
-        let coronary = UIBezierPath()
-        coronary.move(to: point(rect, 0.42, 0.32))
-        coronary.addCurve(
-            to: point(rect, 0.38, 0.72),
-            controlPoint1: point(rect, 0.38, 0.43),
-            controlPoint2: point(rect, 0.35, 0.57)
-        )
-        coronary.move(to: point(rect, 0.34, 0.50))
-        coronary.addCurve(
-            to: point(rect, 0.25, 0.63),
-            controlPoint1: point(rect, 0.31, 0.54),
-            controlPoint2: point(rect, 0.28, 0.59)
-        )
-        coronary.move(to: point(rect, 0.62, 0.30))
-        coronary.addCurve(
-            to: point(rect, 0.61, 0.70),
-            controlPoint1: point(rect, 0.70, 0.44),
-            controlPoint2: point(rect, 0.69, 0.59)
-        )
-        coronary.move(to: point(rect, 0.68, 0.47))
-        coronary.addCurve(
-            to: point(rect, 0.78, 0.64),
-            controlPoint1: point(rect, 0.72, 0.53),
-            controlPoint2: point(rect, 0.76, 0.59)
-        )
-        stroke(coronary, width: rect.width * 0.020,
-               color: UIColor(hex: 0x85122F).withAlphaComponent(0.62),
-               in: context)
-        stroke(coronary, width: rect.width * 0.007,
-               color: UIColor(hex: 0xFFC0CB).withAlphaComponent(0.34),
+        stroke(highlight, width: rect.width * 0.016,
+               color: UIColor.white.withAlphaComponent(0.38),
                in: context)
         context.restoreGState()
 
         context.addPath(silhouette.cgPath)
-        context.setStrokeColor(UIColor(hex: 0x78102A)
-            .withAlphaComponent(0.75).cgColor)
+        context.setStrokeColor(UIColor(hex: 0xFFDFE9)
+            .withAlphaComponent(0.72).cgColor)
         context.setLineWidth(rect.width * 0.012)
         context.setLineJoin(.round)
         context.strokePath()
