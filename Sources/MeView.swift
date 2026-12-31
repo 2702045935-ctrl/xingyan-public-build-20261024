@@ -298,7 +298,11 @@ struct MeView: View {
                             endPoint: .bottom
                         )
                     }
-                    .opacity(scheme == .dark ? 0.56 : 0.66)
+                    .opacity(
+                        occasion.kind == .winter
+                            ? (scheme == .dark ? 0.42 : 0.54)
+                            : (scheme == .dark ? 0.56 : 0.66)
+                    )
                     .allowsHitTesting(false)
                 }
             }
@@ -792,7 +796,7 @@ struct MeView: View {
             if festivalOccasion?.kind == .winter {
                 FestivalSnowOverlay(
                     dark: scheme == .dark,
-                    count: 14
+                    count: 8
                 )
                 .ignoresSafeArea()
             }
@@ -897,7 +901,11 @@ struct MeView: View {
                             endPoint: .bottom
                         )
                     }
-                    .opacity(scheme == .dark ? 0.52 : 0.62)
+                    .opacity(
+                        occasion.kind == .winter
+                            ? (scheme == .dark ? 0.40 : 0.52)
+                            : (scheme == .dark ? 0.52 : 0.62)
+                    )
                     .allowsHitTesting(false)
                 }
             }

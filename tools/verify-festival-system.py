@@ -59,10 +59,13 @@ require(
     and "paused: animationsPaused" in FESTIVAL
     and "Color(hex: 0x6D8A9E)" in FESTIVAL
     and "Color(hex: dark ? 0xB9D9EF : 0xE7F2FA)" in FESTIVAL
+    and "occasion.kind == .winter" in CHATS
     and "festivalOccasion?.kind == .winter" in CHATS
     and "FestivalSnowOverlay(" in CHATS
+    and "count: 8" in CHATS
     and "festivalOccasion?.kind == .winter" in CHAT_DETAIL
     and "FestivalSnowOverlay(" in CHAT_DETAIL
+    and "count: 6" in CHAT_DETAIL
     and "festivalOccasion?.kind == .winter" in CONTACTS
     and "FestivalSnowOverlay(" in CONTACTS
     and "festivalOccasion?.kind == .winter" in WORLD
@@ -145,8 +148,10 @@ require(
         "                        mode: .conversation,\n"
         "                        dark: scheme == .dark\n"
         "                    )" in CHAT_DETAIL
-    and ".opacity(scheme == .dark ? 0.96 : 0.92)" in CHAT_DETAIL
-    and ".opacity(scheme == .dark ? 0.15 : 0.18)" in CHAT_DETAIL
+    and "? (scheme == .dark ? 0.82 : 0.78)" in CHAT_DETAIL
+    and ": (scheme == .dark ? 0.96 : 0.92)" in CHAT_DETAIL
+    and "? (scheme == .dark ? 0.10 : 0.12)" in CHAT_DETAIL
+    and ": (scheme == .dark ? 0.15 : 0.18)" in CHAT_DETAIL
     and ".blendMode(.softLight)" in CHAT_DETAIL
     and "ChatDefaultWallpaper(preset: ChatTheme.preset)" in CHAT_DETAIL
     and "RemoteImage(path: backgroundPath," in CHAT_DETAIL,

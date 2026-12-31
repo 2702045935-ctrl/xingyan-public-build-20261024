@@ -306,7 +306,11 @@ struct ContactsView: View {
                     mode: .conversation,
                     dark: usesDarkContacts
                 )
-                .opacity(usesDarkContacts ? 0.66 : 0.76)
+                .opacity(
+                    occasion.kind == .winter
+                        ? (usesDarkContacts ? 0.48 : 0.60)
+                        : (usesDarkContacts ? 0.66 : 0.76)
+                )
             }
         }
     }
@@ -756,7 +760,7 @@ private var funcs: [(String, String, Color, String)] {
                 if festivalOccasion?.kind == .winter {
                     FestivalSnowOverlay(
                         dark: usesDarkContacts,
-                        count: 14
+                        count: 8
                     )
                     .ignoresSafeArea()
                 }

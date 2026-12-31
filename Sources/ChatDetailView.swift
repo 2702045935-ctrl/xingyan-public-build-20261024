@@ -5021,7 +5021,7 @@ struct ChatDetailView: View {
             if festivalOccasion?.kind == .winter {
                 FestivalSnowOverlay(
                     dark: scheme == .dark,
-                    count: 12
+                    count: 6
                 )
                 .ignoresSafeArea()
                 .zIndex(54)
@@ -9147,7 +9147,11 @@ struct ChatDetailView: View {
                         mode: .conversation,
                         dark: scheme == .dark
                     )
-                    .opacity(scheme == .dark ? 0.96 : 0.92)
+                    .opacity(
+                        occasion.kind == .winter
+                            ? (scheme == .dark ? 0.82 : 0.78)
+                            : (scheme == .dark ? 0.96 : 0.92)
+                    )
                 } else {
                     ChatDefaultWallpaper(preset: ChatTheme.preset)
                 }
@@ -9174,7 +9178,11 @@ struct ChatDetailView: View {
                         mode: .conversation,
                         dark: scheme == .dark
                     )
-                    .opacity(scheme == .dark ? 0.15 : 0.18)
+                    .opacity(
+                        occasion.kind == .winter
+                            ? (scheme == .dark ? 0.10 : 0.12)
+                            : (scheme == .dark ? 0.15 : 0.18)
+                    )
                     .blendMode(.softLight)
                 }
             }

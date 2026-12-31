@@ -674,8 +674,8 @@ struct FestivalTheme {
                 washLightC: 0x89A7BC,
                 washDarkA: 0x284151, washDarkB: 0x1B2D3A,
                 washDarkC: 0x0E141B,
-                accentLight: 0x426F8A, accentDark: 0x9CC7E2,
-                secondaryLight: 0x6F8FA5, secondaryDark: 0xBDD6E7,
+                accentLight: 0x4E7389, accentDark: 0x9DB9CD,
+                secondaryLight: 0x7895A8, secondaryDark: 0xB9CEDD,
                 mood: .winter
             )
         case .christmas:
@@ -1775,11 +1775,11 @@ struct FestivalAtmosphereBackdrop: View {
         size: CGSize,
         phase: CGFloat
     ) {
-        let count = mode == .conversation ? 10 : 14
+        let count = mode == .conversation ? 6 : 9
         for index in 0..<count {
             let seed = CGFloat(index)
             let fall = (
-                phase * (0.30 + CGFloat(index % 4) * 0.045)
+                phase * (0.25 + CGFloat(index % 4) * 0.035)
                     + seed * 0.173
             ).truncatingRemainder(dividingBy: 1)
             let depth = 0.32
@@ -1805,10 +1805,10 @@ struct FestivalAtmosphereBackdrop: View {
                 with: .radialGradient(
                     Gradient(colors: [
                         Color(hex: 0xF8FCFF).opacity(
-                            Double(0.34 * depth)
+                            Double(0.24 * depth)
                         ),
                         Color(hex: 0xBFD8E8).opacity(
-                            Double(0.16 * depth)
+                            Double(0.10 * depth)
                         ),
                         Color.clear
                     ]),
@@ -1915,7 +1915,7 @@ struct FestivalAtmosphereBackdrop: View {
 
 struct FestivalSnowOverlay: View {
     var dark: Bool
-    var count: Int = 14
+    var count: Int = 8
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.surfaceMotionActive) private var surfaceMotionActive
@@ -1944,7 +1944,7 @@ struct FestivalSnowOverlay: View {
                     let depth = 0.42
                         + CGFloat((index * 17) % 7) / 11
                     let fall = (
-                        phase * (0.34 + CGFloat(index % 4) * 0.05)
+                        phase * (0.24 + CGFloat(index % 4) * 0.035)
                             + seed * 0.167
                     ).truncatingRemainder(dividingBy: 1)
                     let drift = sin(
@@ -1969,7 +1969,7 @@ struct FestivalSnowOverlay: View {
                             ),
                             with: .color(
                                 Color(hex: 0x6D8A9E)
-                                    .opacity(Double(0.11 * depth))
+                                    .opacity(Double(0.08 * depth))
                             )
                         )
                     }
@@ -1987,13 +1987,13 @@ struct FestivalSnowOverlay: View {
                             Gradient(colors: [
                                 Color.white.opacity(
                                     Double(
-                                        (dark ? 0.48 : 0.72) * depth
+                                        (dark ? 0.36 : 0.56) * depth
                                     )
                                 ),
                                 Color(hex: dark ? 0xB9D9EF : 0xE7F2FA)
                                     .opacity(
                                         Double(
-                                            (dark ? 0.22 : 0.34) * depth
+                                            (dark ? 0.16 : 0.26) * depth
                                         )
                                     ),
                                 Color.clear
@@ -2004,31 +2004,6 @@ struct FestivalSnowOverlay: View {
                         )
                     )
 
-                    if index % 6 == 0 {
-                        let glint = side * 2.8
-                        var sparkle = Path()
-                        sparkle.move(
-                            to: CGPoint(x: x - glint, y: y)
-                        )
-                        sparkle.addLine(
-                            to: CGPoint(x: x + glint, y: y)
-                        )
-                        sparkle.move(
-                            to: CGPoint(x: x, y: y - glint)
-                        )
-                        sparkle.addLine(
-                            to: CGPoint(x: x, y: y + glint)
-                        )
-                        context.stroke(
-                            sparkle,
-                            with: .color(
-                                Color.white.opacity(
-                                    dark ? 0.18 : 0.24
-                                )
-                            ),
-                            lineWidth: 0.45
-                        )
-                    }
                 }
             }
         }

@@ -2683,7 +2683,11 @@ struct ChatsView: View {
                         mode: .conversation,
                         dark: chatsIsDark
                     )
-                    .opacity(chatsIsDark ? 0.66 : 0.76)
+                    .opacity(
+                        occasion.kind == .winter
+                            ? (chatsIsDark ? 0.48 : 0.60)
+                            : (chatsIsDark ? 0.66 : 0.76)
+                    )
                 }
                 .frame(
                     height: L.safeTop + chatsHeaderH + chatsSearchH + 246
@@ -4973,7 +4977,7 @@ struct ChatsView: View {
                 if festivalOccasion?.kind == .winter {
                     FestivalSnowOverlay(
                         dark: chatsIsDark,
-                        count: 14
+                        count: 8
                     )
                     .ignoresSafeArea()
                 }

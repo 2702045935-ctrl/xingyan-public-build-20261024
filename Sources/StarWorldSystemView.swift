@@ -481,7 +481,11 @@ struct StarWorldSystemView: View {
                     mode: .conversation,
                     dark: worldIsDark
                 )
-                .opacity(worldIsDark ? 0.66 : 0.76)
+                .opacity(
+                    occasion.kind == .winter
+                        ? (worldIsDark ? 0.48 : 0.60)
+                        : (worldIsDark ? 0.66 : 0.76)
+                )
             }
         }
     }
@@ -515,7 +519,7 @@ struct StarWorldSystemView: View {
                 if festivalOccasion?.kind == .winter {
                     FestivalSnowOverlay(
                         dark: worldIsDark,
-                        count: 12
+                        count: 8
                     )
                     .ignoresSafeArea()
                 }
