@@ -789,6 +789,15 @@ struct MeView: View {
         }
 
         .overlay {
+            if festivalOccasion?.kind == .winter {
+                FestivalSnowOverlay(
+                    dark: scheme == .dark,
+                    count: 14
+                )
+                .ignoresSafeArea()
+            }
+        }
+        .overlay {
             if let greeting = festivalGreeting {
                 FestivalGreetingOverlay(
                     occasion: greeting,

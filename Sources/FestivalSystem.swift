@@ -25,6 +25,7 @@ enum FestivalKind: String, CaseIterable {
     case midAutumn
     case nationalDay
     case doubleNinth
+    case winter
     case christmas
 }
 
@@ -57,6 +58,8 @@ extension FestivalKind {
             return festivalCopy("国庆节", "National Day", "Национальный день")
         case .doubleNinth:
             return festivalCopy("重阳节", "Double Ninth Festival", "Чунъян")
+        case .winter:
+            return festivalCopy("冬季飘雪", "Winter Snow", "Зимний снег")
         case .christmas:
             return festivalCopy("平安夜与圣诞节", "Christmas", "Рождество")
         }
@@ -90,6 +93,8 @@ extension FestivalKind {
             return festivalCopy("山河炽红与金辉 · 会话页与我的页", "Vermilion and golden light · Chats and Me", "Красное и золотое сияние · Чаты и профиль")
         case .doubleNinth:
             return festivalCopy("秋山晚照与暖褐 · 会话页与我的页", "Autumn light and warm brown · Chats and Me", "Осенний свет · Чаты и профиль")
+        case .winter:
+            return festivalCopy("整季飘雪与冰蓝雾光 · 主页和聊天页", "All-season snow and icy blue light · Main pages and Chats", "Зимний снег и ледяной свет · Главные экраны и чаты")
         case .christmas:
             return festivalCopy("夜雪与香槟金 · 会话页与我的页", "Night snow and champagne gold · Chats and Me", "Ночной снег и шампань · Чаты и профиль")
         }
@@ -123,6 +128,8 @@ extension FestivalKind {
             return "flag.fill"
         case .doubleNinth:
             return "leaf.fill"
+        case .winter:
+            return "snowflake"
         case .christmas:
             return "snowflake"
         }
@@ -164,6 +171,13 @@ struct FestivalOccasion: Identifiable, Equatable {
     }
 
     var badge: String {
+        if kind == .winter {
+            return festivalCopy(
+                "冬日限定",
+                "Winter season",
+                "Зимний сезон"
+            )
+        }
         if isEve {
             return festivalCopy("今晚限定", "Tonight only", "Только сегодня")
         }
@@ -202,6 +216,8 @@ struct FestivalOccasion: Identifiable, Equatable {
             return festivalCopy("国庆快乐", "Happy National Day", "С Днём образования КНР")
         case .doubleNinth:
             return festivalCopy("重阳安康", "Peace for Double Ninth", "С праздником Чунъян")
+        case .winter:
+            return festivalCopy("冬日安暖", "A Quiet Winter", "Тёплой зимы")
         case .christmas:
             return isEve
                 ? festivalCopy("平安夜快乐", "Merry Christmas Eve", "С Рождественским сочельником")
@@ -289,6 +305,12 @@ struct FestivalOccasion: Identifiable, Equatable {
                 "May every autumn bring lasting health and peace.",
                 "Пусть каждая осень приносит здоровье и долголетие."
             )
+        case .winter:
+            return festivalCopy(
+                "愿这一整个冬天，冷有光，暖有归处",
+                "May the whole winter hold soft light and a warm place to return to.",
+                "Пусть вся зима дарит мягкий свет и тёплый дом."
+            )
         case .christmas:
             return festivalCopy(
                 "愿平安喜乐，温暖常伴",
@@ -312,6 +334,7 @@ enum FestivalAtmosphereMood {
     case stars
     case moon
     case autumn
+    case winter
     case snow
 }
 
@@ -639,6 +662,22 @@ struct FestivalTheme {
                 secondaryLight: 0x8B7B36, secondaryDark: 0xC9C178,
                 mood: .autumn
             )
+        case .winter:
+            return FestivalTheme(
+                kind: kind,
+                canvasLight: 0xF2F7FB, canvasDark: 0x0E141B,
+                rowLight: 0xF9FBFD, rowDark: 0x121A22,
+                cardLight: 0xFFFFFF, cardDark: 0x17212B,
+                headerLightA: 0xD9E8F3, headerLightB: 0xF8FBFE,
+                headerDarkA: 0x1A2A37, headerDarkB: 0x0E141B,
+                washLightA: 0xD9EAF5, washLightB: 0xBDD3E2,
+                washLightC: 0x89A7BC,
+                washDarkA: 0x284151, washDarkB: 0x1B2D3A,
+                washDarkC: 0x0E141B,
+                accentLight: 0x426F8A, accentDark: 0x9CC7E2,
+                secondaryLight: 0x6F8FA5, secondaryDark: 0xBDD6E7,
+                mood: .winter
+            )
         case .christmas:
             return FestivalTheme(
                 kind: kind,
@@ -781,6 +820,12 @@ enum FestivalCalendar {
                 .christmas,
                 dayIndex: day - 24,
                 isEve: day == 24
+            )
+        }
+        if month == 12 || month == 1 || month == 2 {
+            return moment(
+                .winter,
+                festivalYear: month <= 2 ? year - 1 : year
             )
         }
         return nil
@@ -1069,6 +1114,8 @@ struct FestivalAtmosphereBackdrop: View {
             drawMidAutumnMoon(&context, size: size, phase: phase)
         case .autumn:
             drawAutumnLeaves(&context, size: size, phase: phase)
+        case .winter:
+            drawWinterSnow(&context, size: size, phase: phase)
         case .snow:
             drawSnow(&context, size: size, phase: phase)
         }
@@ -1723,6 +1770,56 @@ struct FestivalAtmosphereBackdrop: View {
         }
     }
 
+    private func drawWinterSnow(
+        _ context: inout GraphicsContext,
+        size: CGSize,
+        phase: CGFloat
+    ) {
+        let count = mode == .conversation ? 10 : 14
+        for index in 0..<count {
+            let seed = CGFloat(index)
+            let fall = (
+                phase * (0.30 + CGFloat(index % 4) * 0.045)
+                    + seed * 0.173
+            ).truncatingRemainder(dividingBy: 1)
+            let depth = 0.32
+                + CGFloat((index * 11) % 7) / 11
+            let x = size.width * (
+                CGFloat((index * 43) % 97) / 97
+            )
+                + sin(
+                    fall * .pi * 2 + seed * 0.72
+                ) * (5 + seed.truncatingRemainder(dividingBy: 7))
+            let y = size.height * (-0.12 + fall * 1.24)
+            let side = (0.75 + CGFloat(index % 4) * 0.34)
+                * depth
+            context.fill(
+                Path(
+                    ellipseIn: CGRect(
+                        x: x - side,
+                        y: y - side,
+                        width: side * 2,
+                        height: side * 2
+                    )
+                ),
+                with: .radialGradient(
+                    Gradient(colors: [
+                        Color(hex: 0xF8FCFF).opacity(
+                            Double(0.34 * depth)
+                        ),
+                        Color(hex: 0xBFD8E8).opacity(
+                            Double(0.16 * depth)
+                        ),
+                        Color.clear
+                    ]),
+                    center: CGPoint(x: x, y: y),
+                    startRadius: 0,
+                    endRadius: side * 2.4
+                )
+            )
+        }
+    }
+
     private func drawSnow(
         _ context: inout GraphicsContext,
         size: CGSize,
@@ -1813,6 +1910,130 @@ struct FestivalAtmosphereBackdrop: View {
                 )
             )
         }
+    }
+}
+
+struct FestivalSnowOverlay: View {
+    var dark: Bool
+    var count: Int = 14
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.surfaceMotionActive) private var surfaceMotionActive
+
+    private var animationsPaused: Bool {
+        reduceMotion || !surfaceMotionActive
+    }
+
+    var body: some View {
+        TimelineView(
+            .animation(
+                minimumInterval: 1 / 12,
+                paused: animationsPaused
+            )
+        ) { timeline in
+            Canvas { context, size in
+                let raw = timeline.date
+                    .timeIntervalSinceReferenceDate
+                let phase = animationsPaused
+                    ? CGFloat(0.31)
+                    : CGFloat(
+                        raw.truncatingRemainder(dividingBy: 20) / 20
+                    )
+                for index in 0..<max(4, count) {
+                    let seed = CGFloat(index)
+                    let depth = 0.42
+                        + CGFloat((index * 17) % 7) / 11
+                    let fall = (
+                        phase * (0.34 + CGFloat(index % 4) * 0.05)
+                            + seed * 0.167
+                    ).truncatingRemainder(dividingBy: 1)
+                    let drift = sin(
+                        fall * .pi * 2 + seed * 0.81
+                    ) * (5 + seed.truncatingRemainder(dividingBy: 8))
+                    let x = size.width * (
+                        CGFloat((index * 47 + 9) % 97) / 97
+                    ) + drift
+                    let y = size.height * (-0.12 + fall * 1.26)
+                    let side = (0.85 + CGFloat(index % 5) * 0.28)
+                        * depth
+
+                    if !dark {
+                        context.fill(
+                            Path(
+                                ellipseIn: CGRect(
+                                    x: x - side + 0.55,
+                                    y: y - side + 0.8,
+                                    width: side * 2,
+                                    height: side * 2
+                                )
+                            ),
+                            with: .color(
+                                Color(hex: 0x6D8A9E)
+                                    .opacity(Double(0.11 * depth))
+                            )
+                        )
+                    }
+
+                    context.fill(
+                        Path(
+                            ellipseIn: CGRect(
+                                x: x - side,
+                                y: y - side,
+                                width: side * 2,
+                                height: side * 2
+                            )
+                        ),
+                        with: .radialGradient(
+                            Gradient(colors: [
+                                Color.white.opacity(
+                                    Double(
+                                        (dark ? 0.48 : 0.72) * depth
+                                    )
+                                ),
+                                Color(hex: dark ? 0xB9D9EF : 0xE7F2FA)
+                                    .opacity(
+                                        Double(
+                                            (dark ? 0.22 : 0.34) * depth
+                                        )
+                                    ),
+                                Color.clear
+                            ]),
+                            center: CGPoint(x: x, y: y),
+                            startRadius: 0,
+                            endRadius: side * 2.35
+                        )
+                    )
+
+                    if index % 6 == 0 {
+                        let glint = side * 2.8
+                        var sparkle = Path()
+                        sparkle.move(
+                            to: CGPoint(x: x - glint, y: y)
+                        )
+                        sparkle.addLine(
+                            to: CGPoint(x: x + glint, y: y)
+                        )
+                        sparkle.move(
+                            to: CGPoint(x: x, y: y - glint)
+                        )
+                        sparkle.addLine(
+                            to: CGPoint(x: x, y: y + glint)
+                        )
+                        context.stroke(
+                            sparkle,
+                            with: .color(
+                                Color.white.opacity(
+                                    dark ? 0.18 : 0.24
+                                )
+                            ),
+                            lineWidth: 0.45
+                        )
+                    }
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 

@@ -37,6 +37,8 @@ require(
     "Calendar(identifier: .gregorian)" in FESTIVAL
     and "Calendar(identifier: .chinese)" in FESTIVAL
     and "enum FestivalKind: String, CaseIterable" in FESTIVAL
+    and "case winter" in FESTIVAL
+    and "case .winter:" in FESTIVAL
     and "greg.timeZone = .current" in FESTIVAL
     and "month == 2, day == 14" in FESTIVAL
     and "month == 12, (24...26).contains(day)" in FESTIVAL
@@ -44,6 +46,31 @@ require(
     and "Notification.Name.NSCalendarDayChanged" in FESTIVAL,
     "all festival themes must resolve from the device calendar and refresh "
     "when the day changes",
+)
+require(
+    "if month == 12 || month == 1 || month == 2" in FESTIVAL
+    and "festivalYear: month <= 2 ? year - 1 : year" in FESTIVAL
+    and "kind: kind,\n"
+        "                canvasLight: 0xF2F7FB, canvasDark: 0x0E141B" in FESTIVAL
+    and "mood: .winter" in FESTIVAL
+    and "private func drawWinterSnow(" in FESTIVAL
+    and "struct FestivalSnowOverlay: View" in FESTIVAL
+    and "minimumInterval: 1 / 12" in FESTIVAL
+    and "paused: animationsPaused" in FESTIVAL
+    and "Color(hex: 0x6D8A9E)" in FESTIVAL
+    and "Color(hex: dark ? 0xB9D9EF : 0xE7F2FA)" in FESTIVAL
+    and "festivalOccasion?.kind == .winter" in CHATS
+    and "FestivalSnowOverlay(" in CHATS
+    and "festivalOccasion?.kind == .winter" in CHAT_DETAIL
+    and "FestivalSnowOverlay(" in CHAT_DETAIL
+    and "festivalOccasion?.kind == .winter" in CONTACTS
+    and "FestivalSnowOverlay(" in CONTACTS
+    and "festivalOccasion?.kind == .winter" in WORLD
+    and "FestivalSnowOverlay(" in WORLD
+    and "festivalOccasion?.kind == .winter" in ME
+    and "FestivalSnowOverlay(" in ME,
+    "winter must run as one full-season cool snow theme with restrained "
+    "foreground depth layers on every main surface and active chat page",
 )
 require(
     'private let seenKey = "chris.festival.seen.v1"' in FESTIVAL

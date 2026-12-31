@@ -5018,6 +5018,14 @@ struct ChatDetailView: View {
                 .zIndex(55)
             }
 
+            if festivalOccasion?.kind == .winter {
+                FestivalSnowOverlay(
+                    dark: scheme == .dark,
+                    count: 12
+                )
+                .ignoresSafeArea()
+                .zIndex(54)
+            }
         }
 
         .onChange(of: recorder.seconds) { s in

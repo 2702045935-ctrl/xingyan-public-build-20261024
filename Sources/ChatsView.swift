@@ -4969,6 +4969,15 @@ struct ChatsView: View {
 
             }
 
+            .overlay {
+                if festivalOccasion?.kind == .winter {
+                    FestivalSnowOverlay(
+                        dark: chatsIsDark,
+                        count: 14
+                    )
+                    .ignoresSafeArea()
+                }
+            }
             .background(chatsPageBackground)
             .fullScreenCover(isPresented: $showSearch) {
                 SearchPage(onOpenChat: { c in

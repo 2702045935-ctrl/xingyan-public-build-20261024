@@ -752,6 +752,15 @@ private var funcs: [(String, String, Color, String)] {
                         }
             }
             .background(contactsBackdrop.ignoresSafeArea())
+            .overlay {
+                if festivalOccasion?.kind == .winter {
+                    FestivalSnowOverlay(
+                        dark: usesDarkContacts,
+                        count: 14
+                    )
+                    .ignoresSafeArea()
+                }
+            }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: User.self) { user in
                 ContactCardView(user: user,

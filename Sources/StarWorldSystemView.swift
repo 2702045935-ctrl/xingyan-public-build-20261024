@@ -511,6 +511,15 @@ struct StarWorldSystemView: View {
                     height: proxy.size.height
                 )
             }
+            .overlay {
+                if festivalOccasion?.kind == .winter {
+                    FestivalSnowOverlay(
+                        dark: worldIsDark,
+                        count: 12
+                    )
+                    .ignoresSafeArea()
+                }
+            }
             .background(worldBackdrop.ignoresSafeArea())
             .navigationTitle(Tr("世界"))
             .navigationBarTitleDisplayMode(.large)
