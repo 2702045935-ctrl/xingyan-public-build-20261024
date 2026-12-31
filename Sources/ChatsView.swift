@@ -1745,7 +1745,7 @@ struct ChatsView: View {
             Group {
                 if item == .all {
                     UnreadDot(
-                        size: 8,
+                        size: ChatBadgeMetrics.dot,
                         border: OrbitTheme.canvas
                     )
                 } else {
@@ -4313,6 +4313,28 @@ struct ChatsView: View {
         let dark = chatsIsDark
         return ZStack(alignment: .topTrailing) {
             ZStack {
+                if dark {
+                    Circle()
+                        .fill(
+                            RadialGradient(
+                                colors: [
+                                    Color(hex: 0xD5EEFF)
+                                        .opacity(0.20),
+                                    ChatNotificationVisual.color
+                                        .opacity(0.12),
+                                    Color.clear
+                                ],
+                                center: .bottom,
+                                startRadius: 5,
+                                endRadius: 48
+                            )
+                        )
+                        .frame(width: 96, height: 76)
+                        .offset(y: 18)
+                        .blendMode(.screen)
+                        .allowsHitTesting(false)
+                }
+
                 Circle()
                     .fill(
                         LinearGradient(
@@ -4330,6 +4352,13 @@ struct ChatsView: View {
                         color: Color.black.opacity(dark ? 0.34 : 0.14),
                         radius: 9,
                         y: 4
+                    )
+                    .shadow(
+                        color: dark
+                            ? Color(hex: 0x3A98FF).opacity(0.24)
+                            : Color.clear,
+                        radius: 12,
+                        y: 8
                     )
 
                 Circle()
@@ -4395,6 +4424,26 @@ struct ChatsView: View {
                     .rotationEffect(.degrees(-16))
                     .offset(y: -1.4)
                     .allowsHitTesting(false)
+
+                if dark {
+                    Capsule(style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    .clear,
+                                    Color(hex: 0xBDE5FF)
+                                        .opacity(0.38),
+                                    .clear
+                                ],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                        .frame(width: 42, height: 1.6)
+                        .offset(y: 28)
+                        .blendMode(.screen)
+                        .allowsHitTesting(false)
+                }
             }
             .frame(width: 68, height: 68)
 

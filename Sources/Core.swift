@@ -3607,7 +3607,7 @@ struct UnreadBadge: View {
 
 enum ChatBadgeMetrics {
     static let minSide: CGFloat = 18
-    static let dot: CGFloat = 9
+    static let dot: CGFloat = 11
     static let ring: CGFloat = 1.25
     static let fontSize: CGFloat = 11.5
     static let iconBadgeOffsetX: CGFloat = 6

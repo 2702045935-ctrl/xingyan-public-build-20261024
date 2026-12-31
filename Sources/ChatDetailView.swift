@@ -17558,7 +17558,10 @@ struct MessageRow: View {
                 if !mine, !playedVoice.contains(message.id),
                    !VoicePlayed.isPlayed(message.id) {
                     Circle().fill(ChatNotificationVisual.color)
-                        .frame(width: 8, height: 8)
+                        .frame(
+                            width: ChatBadgeMetrics.dot,
+                            height: ChatBadgeMetrics.dot
+                        )
                         .offset(x: -5, y: 5)
                 }
             }

@@ -976,6 +976,8 @@ public final class MusicPlayer: NSObject, ObservableObject,
 
     private var listenedSeconds: Double = 0
     private var playbackGeneration: UInt64 = 0
+    private static let persistedCurrentTrackKey =
+        "music.player.currentTrack.v1"
 
     public var queue: [MusicTrack] = []
     private var adaptiveRecommendations = false
@@ -983,8 +985,34 @@ public final class MusicPlayer: NSObject, ObservableObject,
 
     override init() {
         super.init()
+        restorePersistedCurrentTrack()
         kernel.attach(self)
         installAudioLifecycleObservers()
+    }
+
+    private func restorePersistedCurrentTrack() {
+        guard let data = UserDefaults.standard.data(
+            forKey: Self.persistedCurrentTrackKey
+        ),
+        let track = try? JSONDecoder().decode(
+            MusicTrack.self,
+            from: data
+        ) else { return }
+        current = track
+    }
+
+    private func persistCurrentTrack(_ track: MusicTrack?) {
+        guard let track,
+              let data = try? JSONEncoder().encode(track) else {
+            UserDefaults.standard.removeObject(
+                forKey: Self.persistedCurrentTrackKey
+            )
+            return
+        }
+        UserDefaults.standard.set(
+            data,
+            forKey: Self.persistedCurrentTrackKey
+        )
     }
 
     private func updatePlaybackPosition(seconds nextSeconds: Double? = nil,
@@ -1151,6 +1179,7 @@ public final class MusicPlayer: NSObject, ObservableObject,
 
         guard let url = API.shared.assetURL(t.url) else { return }
         current = t
+        persistCurrentTrack(t)
         playbackGeneration &+= 1
         let generation = playbackGeneration
         listenedSeconds = 0
@@ -1305,6 +1334,7 @@ public final class MusicPlayer: NSObject, ObservableObject,
                     self.loadingId = ""
                     self.current = nil
                     self.playing = false
+                    self.persistCurrentTrack(nil)
                 }
             }
         }
@@ -1353,6 +1383,7 @@ public final class MusicPlayer: NSObject, ObservableObject,
         level = 0
         loadingId = ""
         current = nil
+        persistCurrentTrack(nil)
         updatePlaybackPosition(seconds: 0, progress: 0)
         total = 0
         listenedSeconds = 0
@@ -2353,7 +2384,7 @@ public struct ListenView: View {
     }
 
     private func autoPlayCurrentModeIfNeeded() {
-        guard !sendMode, player.current == nil else { return }
+        guard !sendMode else { return }
         switch copyVoice.mode {
         case .standard:
             MusicPlayer.shared.playMode = 0
@@ -2362,9 +2393,14 @@ public struct ListenView: View {
         case .familiar:
             MusicPlayer.shared.playMode = 0
         }
-        let selected = queue(for: copyVoice.mode)
+        var selected = queue(for: copyVoice.mode)
+        if let current = player.current,
+           !selected.contains(where: { $0.id == current.id }) {
+            selected.insert(current, at: 0)
+        }
         guard let first = selected.first else { return }
         MusicPlayer.shared.setQueue(selected, adaptive: true)
+        guard player.current == nil else { return }
         MusicPlayer.shared.play(first)
         let selectedMode = copyVoice.mode
         Task {

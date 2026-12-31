@@ -606,7 +606,9 @@ final class NativeChatRowCell: UITableViewCell {
             : numericWidth * badgeScale
         unreadWidthConstraint?.constant = unread > 0 ? unreadWidth : 0
         let hasUnreadDot = configuration.isManuallyUnread || unread > 0
-        previewTrailingReserve = hasUnreadDot ? 15 : 0
+        previewTrailingReserve = hasUnreadDot
+            ? ChatBadgeMetrics.dot + 6
+            : 0
         previewTrailingConstraint?.constant = -rowTrailing - previewTrailingReserve
         unreadLabel.isHidden = true
         unreadFill.isHidden = true
@@ -619,7 +621,7 @@ final class NativeChatRowCell: UITableViewCell {
         if hasUnreadDot {
             unreadDot.isHidden = false
             unreadDot.backgroundColor = ChatNotificationVisual.ui
-            unreadDot.layer.cornerRadius = 4.5
+            unreadDot.layer.cornerRadius = ChatBadgeMetrics.dot / 2
             unreadDot.layer.borderWidth = ChatBadgeMetrics.ring
             unreadDot.layer.borderColor = configuration.rowBackground.cgColor
             if !reduceMotion && becameVisible {
@@ -1153,8 +1155,12 @@ final class NativeChatRowCell: UITableViewCell {
 
             unreadDot.trailingAnchor.constraint(equalTo: timeLabel.trailingAnchor),
             unreadDot.centerYAnchor.constraint(equalTo: previewLabel.centerYAnchor),
-            unreadDot.widthAnchor.constraint(equalToConstant: 9),
-            unreadDot.heightAnchor.constraint(equalToConstant: 9),
+            unreadDot.widthAnchor.constraint(
+                equalToConstant: ChatBadgeMetrics.dot
+            ),
+            unreadDot.heightAnchor.constraint(
+                equalToConstant: ChatBadgeMetrics.dot
+            ),
 
             dividerLeadingConstraintValue,
             divider.trailingAnchor.constraint(equalTo: foreground.trailingAnchor),

@@ -141,6 +141,13 @@ require(
         and ".frame(width: 68, height: 68)" in CHATS
         and "trim(from: 0.06, to: 0.34)" in CHATS
         and "Color.white.opacity(dark ? 0.19 : 0.96)" in CHATS
+        and "if dark {\n"
+            "                    Circle()\n"
+            "                        .fill(\n"
+            "                            RadialGradient(" in CHATS
+        and "Color(hex: 0xD5EEFF)" in CHATS
+        and "Color(hex: 0x3A98FF).opacity(0.24)" in CHATS
+        and "Color(hex: 0xBDE5FF)" in CHATS
         and ".frame(width: 86, height: 88, alignment: .top)" in CHATS
         and "chat.lastMessage?.preview" not in CHATS[
             CHATS.index("let pinnedSignature = pinnedChats.map"):

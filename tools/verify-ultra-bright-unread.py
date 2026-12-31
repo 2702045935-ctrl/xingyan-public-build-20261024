@@ -58,6 +58,9 @@ require(
 require(
     "static let iconBadgeOffsetX: CGFloat = 6" in CORE
     and "static let iconBadgeOffsetY: CGFloat = -4" in CORE
+    and "static let dot: CGFloat = 11" in CORE
+    and "size: ChatBadgeMetrics.dot" in CHATS
+    and "unreadDot.layer.cornerRadius = ChatBadgeMetrics.dot / 2" in ROW
     and NATIVE_TAB.count("ChatBadgeMetrics.iconBadgeOffsetX") >= 2
     and NATIVE_TAB.count("ChatBadgeMetrics.iconBadgeOffsetY") >= 2
     and RAIL.count("ChatBadgeMetrics.iconBadgeOffsetX") >= 2

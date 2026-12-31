@@ -88,6 +88,16 @@ require(
     "MusicPlayer must use the system kernel and prewarm the next queued track",
 )
 require(
+    '"music.player.currentTrack.v1"' in PLAYER
+    and "restorePersistedCurrentTrack()" in PLAYER
+    and "persistCurrentTrack(t)" in PLAYER
+    and "if let current = player.current,\n"
+        "           !selected.contains(where: { $0.id == current.id })" in PLAYER
+    and "guard player.current == nil else { return }" in PLAYER,
+    "music must restore the last actual track and reconcile its queue "
+    "without restarting from the same first song on every launch",
+)
+require(
     '"playing": playing' in API
     and '"position": seconds.isFinite ? max(0, seconds) : 0' in API
     and '"duration": duration.isFinite ? max(0, duration) : 0' in API,

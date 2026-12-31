@@ -194,8 +194,8 @@ private final class NativeChatMenuWindowView: UIView {
         tint.addSubview(timeLabel)
 
         unreadDot.backgroundColor = ChatNotificationVisual.ui
-        unreadDot.layer.cornerRadius = 4.5
-        unreadDot.layer.borderWidth = 1.15
+        unreadDot.layer.cornerRadius = ChatBadgeMetrics.dot / 2
+        unreadDot.layer.borderWidth = ChatBadgeMetrics.ring
         unreadDot.layer.borderColor = (
             dark
                 ? UIColor(hex: 0x1D1F25).cgColor
@@ -297,10 +297,10 @@ private final class NativeChatMenuWindowView: UIView {
             height: 23
         )
         unreadDot.frame = CGRect(
-            x: bounds.width - 27,
-            y: 54,
-            width: 9,
-            height: 9
+            x: bounds.width - 18 - ChatBadgeMetrics.dot,
+            y: 53,
+            width: ChatBadgeMetrics.dot,
+            height: ChatBadgeMetrics.dot
         )
         let bubbleY: CGFloat = 85
         let bubbleHeight = max(
