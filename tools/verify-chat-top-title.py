@@ -37,17 +37,13 @@ require(
 require(
     ".frame(maxWidth: .infinity, alignment: .leading)\n"
     "            .padding(.trailing, 104)" in CHATS
-    and "chatHeaderStatus\n"
-    "            }\n"
-    "            .frame(maxWidth: .infinity, alignment: .leading)"
-    in CHATS.split(
-        "private var chatTopHeader: some View", 1
-    )[1].split(
-        "private var nativeUnreadTotalBadge", 1
-    )[0],
-    "the conversation large title must own the full leading column so it "
-    "cannot collapse to zero width behind the native controls, and every "
-    "connection state must remain in that same title slot",
+    and "if chatHeaderShowsStatusTitle" in CHATS
+    and "chatHeaderStatus" in CHATS
+    and "Text(chatHeaderState.title)" in CHATS
+    and "private var chatHeaderShowsStatusTitle: Bool" in CHATS,
+    "the conversation large title must own the full leading column, and "
+    "connection states must replace that same title slot rather than "
+    "creating a second line or floating status outside it",
 )
 require(
     "Text(chatTopTitle)\n                    .font(pf(22, .bold))" not in CHATS,

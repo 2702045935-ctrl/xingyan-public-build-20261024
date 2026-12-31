@@ -37,7 +37,7 @@ require(
     and "34," in HEADER
     and "relativeTo: .largeTitle" in HEADER
     and ".bold" in HEADER
-    and "VStack(alignment: .leading, spacing: 1)" in HEADER
+    and "if chatHeaderShowsStatusTitle" in HEADER
     and ".padding(.trailing, 104)" in HEADER
     and "chatHeaderStatus" in HEADER
     and "ChatConnectionOrbit(" not in HEADER
@@ -51,6 +51,21 @@ require(
     "connection, collection, refresh, sync and offline feedback directly "
     "inside the top header",
 )
+status_start = CHATS.index("private var chatHeaderStatus: some View")
+status_end = CHATS.index("private var chatHeaderShowsStatusTitle", status_start)
+STATUS = CHATS[status_start:status_end]
+require(
+    "Text(chatHeaderState.title)" in STATUS
+    and "systemTextFont(" in STATUS
+    and "34," in STATUS
+    and "relativeTo: .largeTitle" in STATUS
+    and ".frame(maxWidth: .infinity, alignment: .leading)" in STATUS
+    and "ChatConnectionOrbit(" in STATUS
+    and "case .live, .updated:" in CHATS
+    and "return headerFlashState != nil" in CHATS,
+    "all connection states must occupy the exact same large-title slot "
+    "instead of a second line or external status view",
+)
 require(
     "final class ChatConnectionOrbitView: UIView" in (
         ROOT / "Sources" / "ChatConnectionOrbit.swift"
@@ -58,7 +73,7 @@ require(
     and "ChatConnectionOrbit(" in CHATS
     and "duration: chatHeaderState.orbitDuration" in CHATS
     and ".id(chatHeaderState)" in CHATS
-    and ".transition(\n                        .asymmetric(" in CHATS
+    and ".transition(\n                            .asymmetric(" in CHATS
     and ".interactiveSpring(" in CHATS
     and "arc.strokeEnd = 0.2" in (
         ROOT / "Sources" / "ChatConnectionOrbit.swift"

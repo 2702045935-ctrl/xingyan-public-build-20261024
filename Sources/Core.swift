@@ -3613,9 +3613,9 @@ enum ChatBadgeMetrics {
 }
 
 enum ChatNotificationVisual {
-    static let ui = UIColor(hex: 0xFF3B30)
-    static let uiTop = UIColor(hex: 0xFF463C)
-    static let uiDepth = UIColor(hex: 0xFF2E26)
+    static let ui = UIColor.dyn(0x007AFF, 0x0A84FF)
+    static let uiTop = UIColor.dyn(0x36A5FF, 0x5AC8FF)
+    static let uiDepth = UIColor.dyn(0x0062C8, 0x0071E3)
     static var color: Color { Color(uiColor: ui) }
     static var gradient: LinearGradient {
         LinearGradient(

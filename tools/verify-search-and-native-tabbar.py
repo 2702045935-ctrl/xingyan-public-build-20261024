@@ -114,7 +114,7 @@ require(
     and "unreadLabel.isHidden = true" in ROW
     and "unreadFill.isHidden = true" in ROW
     and "previewTrailingReserve = hasUnreadDot ? 15 : 0" in ROW,
-    "unread conversations must use the unified system-red dot under the time rail",
+    "unread conversations must use the unified iOS blue dot under the time rail",
 )
 require(
     "isDark\n"

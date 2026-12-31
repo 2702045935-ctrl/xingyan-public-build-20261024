@@ -16,10 +16,10 @@ def require(condition: bool, message: str) -> None:
 
 
 require(
-    "static let ui = UIColor(hex: 0xFF3B30)" in CORE
-    and "static let uiTop = UIColor(hex: 0xFF625A)" in CORE
-    and "static let uiDepth = UIColor(hex: 0xC72820)" in CORE,
-    "unread badges must use the layered system-red family",
+    "static let ui = UIColor.dyn(0x007AFF, 0x0A84FF)" in CORE
+    and "static let uiTop = UIColor.dyn(0x36A5FF, 0x5AC8FF)" in CORE
+    and "static let uiDepth = UIColor.dyn(0x0062C8, 0x0071E3)" in CORE,
+    "unread badges must use the layered iOS blue family",
 )
 require(
     "static var gradient: LinearGradient" in CORE
@@ -35,12 +35,12 @@ require(
 require(
     CHATS.count("ChatNotificationVisual.gradient") >= 2
     and "background(Capsule().fill(C.red))" not in CHATS,
-    "conversation and header unread badges must not fall back to dark red",
+    "conversation and header unread badges must not fall back to red",
 )
 require(
-    "ChatNotificationVisual.uiTop" in TAB
-    and "ChatNotificationVisual.uiDepth" in TAB,
-    "the tab bar must share the same high-brightness unread color",
+    "ChatNotificationVisual.gradient" in TAB
+    and "ChatNotificationVisual.color" in TAB,
+    "the tab bar must share the same iOS blue unread treatment",
 )
 require(
     "ChatNotificationVisual.gradient" in GROUP,
