@@ -116,12 +116,9 @@ require(
     and "plusDrawerMotion.setExternalPullHeight(" in CHAT
     and "plusDrawerMotion.settleExternalPull(" in CHAT
     and ".allowsHitTesting(!plusButtonDragging)" in CHAT
-    and "private struct ComposerPlusDrawerLiftModifier: ViewModifier" in CHAT
-    and "@ObservedObject var motion: PlusDrawerMotionModel" in CHAT
-    and "max(0, motion.height - safeBottom - bottomPadding)" in CHAT
-    and "ComposerPlusDrawerLiftModifier(" in CHAT
-    and "motion: plusDrawerMotion" in CHAT
-    and "safeBottom: L.safeBottom" in CHAT
+    and "private struct ComposerPlusDrawerLiftModifier: ViewModifier" not in CHAT
+    and "max(0, motion.height - safeBottom - bottomPadding)" not in CHAT
+    and "ComposerPlusDrawerLiftModifier(" not in CHAT
     and "guard !composerInputLocked, !showPlusDrawer else { return }" in CHAT
     and "if showPlusDrawer, !containedInLandscapePane" in CHAT
     and "chatHeaderOverlayHeight" in CHAT[CHAT.index("private var plusDrawerExpandedHeight"):CHAT.index("private func presentComposerPlusDrawer")]
@@ -132,8 +129,8 @@ require(
     and ".zIndex(0)" in CHAT
     and ".zIndex(1)" in CHAT,
     "both tapping plus and pulling upward from the plus button must draw "
-    "the same compact drawer directly below the floating composer while "
-    "lifting the input dock with it and leaving room for the header at full height",
+    "the same native drawer over the fixed composer without lifting or "
+    "reflowing the input dock, while leaving room for the header at full height",
 )
 require(
     "struct ChatPhotoAlbumGrid: View" in RECENT

@@ -1745,26 +1745,6 @@ private struct ComposerPlusGlassFinish: View {
     }
 }
 
-/// Keeps the floating composer attached to the native drawer's visible top
-/// edge. Only this modifier observes high-frequency height changes, so the
-/// conversation canvas does not rebuild while the drawer moves.
-private struct ComposerPlusDrawerLiftModifier: ViewModifier {
-    @ObservedObject var motion: PlusDrawerMotionModel
-    let safeBottom: CGFloat
-    let bottomPadding: CGFloat
-    var enabled = true
-
-    private var lift: CGFloat {
-        enabled
-            ? max(0, motion.height - safeBottom - bottomPadding)
-            : 0
-    }
-
-    func body(content: Content) -> some View {
-        content.offset(y: -lift)
-    }
-}
-
 private struct ChatHeaderButtonStyle: ButtonStyle {
     let ink: Color
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -5379,14 +5359,6 @@ struct ChatDetailView: View {
                         }
                     }
                 }
-                .modifier(
-                    ComposerPlusDrawerLiftModifier(
-                        motion: plusDrawerMotion,
-                        safeBottom: L.safeBottom,
-                        bottomPadding: ChatComposerMetrics.outerVerticalPadding,
-                        enabled: !containedInLandscapePane
-                    )
-                )
                 .background {
                     GeometryReader { proxy in
                         Color.clear
