@@ -140,6 +140,13 @@ require(
     and "width: metrics.side,\n"
         "                    height: metrics.side" in RECENT
     and "gridPlaceholder(side: metrics.side)" in RECENT
+    and "private let spacing: CGFloat = 1" in RECENT
+    and "private let cornerRadius: CGFloat = 0" in RECENT
+    and "private let horizontalPadding: CGFloat = 1" in RECENT
+    and "asset.mediaSubtypes.contains(.photoLive)" in RECENT
+    and 'Image(systemName: "livephoto")' in RECENT
+    and 'Text("LIVE")' in RECENT
+    and "alignment: .bottomLeading" in RECENT
     and "LazyVGrid(" in RECENT
     and "columns: metrics.columns," in RECENT
     and "spacing: spacing" in RECENT
@@ -151,7 +158,8 @@ require(
     in RECENT,
     "the drawer must force-refresh the real, cached PhotoKit album grid on "
     "every opening and after returning from Settings, with every thumbnail "
-    "locked to the same square native Photos-grid side and fixed column track",
+    "locked to the same full-bleed square native Photos-grid side, fixed "
+    "columns and a LIVE badge for Live Photos",
 )
 require(
     "private var fetchResult: PHFetchResult<PHAsset>?" in RECENT

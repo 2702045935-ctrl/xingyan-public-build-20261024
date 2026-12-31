@@ -328,9 +328,9 @@ struct ChatPhotoAlbumGrid: View {
     var showsLibraryTile = true
 
     @State private var loadingId = ""
-    private let spacing: CGFloat = 2
-    private let cornerRadius: CGFloat = 4
-    private let horizontalPadding: CGFloat = 2
+    private let spacing: CGFloat = 1
+    private let cornerRadius: CGFloat = 0
+    private let horizontalPadding: CGFloat = 1
 
     var body: some View {
         GeometryReader { proxy in
@@ -431,6 +431,38 @@ struct ChatPhotoAlbumGrid: View {
                     height: metrics.side
                 )
                 .clipped()
+                if asset.mediaSubtypes.contains(.photoLive) {
+                    HStack(spacing: 3) {
+                        Image(systemName: "livephoto")
+                            .font(.system(
+                                size: 10,
+                                weight: .semibold
+                            ))
+                        Text("LIVE")
+                            .font(.system(
+                                size: 9,
+                                weight: .bold
+                            ))
+                            .tracking(0.15)
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 6)
+                    .frame(height: 20)
+                    .background(
+                        Color.black.opacity(0.44),
+                        in: RoundedRectangle(
+                            cornerRadius: 7,
+                            style: .continuous
+                        )
+                    )
+                    .frame(
+                        maxWidth: .infinity,
+                        maxHeight: .infinity,
+                        alignment: .bottomLeading
+                    )
+                    .padding(5)
+                    .allowsHitTesting(false)
+                }
                 if loadingId == asset.localIdentifier {
                     RoundedRectangle(
                         cornerRadius: cornerRadius,
@@ -454,6 +486,11 @@ struct ChatPhotoAlbumGrid: View {
         }
         .buttonStyle(XDesignPressStyle(scale: 0.96))
         .accessibilityLabel(Tr("照片"))
+        .accessibilityValue(
+            asset.mediaSubtypes.contains(.photoLive)
+                ? Tr("实况照片")
+                : ""
+        )
     }
 
     private var photoEmptyState: some View {
