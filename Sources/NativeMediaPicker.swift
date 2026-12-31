@@ -73,9 +73,9 @@ private final class NativeMediaGridController: UIViewController,
         doneItem.isEnabled = false
 
         let layout = UICollectionViewFlowLayout()
-        layout.minimumInteritemSpacing = 2
-        layout.minimumLineSpacing = 2
-        layout.sectionInset = UIEdgeInsets(top: 2, left: 2, bottom: 2, right: 2)
+        layout.minimumInteritemSpacing = 1
+        layout.minimumLineSpacing = 1
+        layout.sectionInset = UIEdgeInsets(top: 1, left: 1, bottom: 1, right: 1)
         collection = UICollectionView(frame: .zero, collectionViewLayout: layout)
         collection.backgroundColor = .systemBackground
         collection.dataSource = self
@@ -194,7 +194,8 @@ private final class NativeMediaGridController: UIViewController,
         cell.configure(asset: asset,
                        manager: manager,
                        order: selected.firstIndex(where: { $0.localIdentifier == asset.localIdentifier })
-                        .map { $0 + 1 } ?? 0)
+                        .map { $0 + 1 } ?? 0,
+                       showsSelection: maxImages > 1)
         return cell
     }
 
@@ -585,12 +586,11 @@ private final class NativeMediaCell: UICollectionViewCell {
         selection.textColor = .white
         selection.font = .systemFont(ofSize: 13, weight: .bold)
         selection.textAlignment = .center
-        selection.backgroundColor = UIColor { traits in
-            traits.userInterfaceStyle == .dark
-                ? UIColor(red: 58.0 / 255.0, green: 212.0 / 255.0, blue: 140.0 / 255.0, alpha: 1)
-                : UIColor(red: 36.0 / 255.0, green: 199.0 / 255.0, blue: 127.0 / 255.0, alpha: 1)
-        }
-        selection.layer.cornerRadius = 11
+        selection.textColor = .white
+        selection.font = .monospacedDigitSystemFont(ofSize: 12, weight: .semibold)
+        selection.textAlignment = .center
+        selection.backgroundColor = .systemBlue
+        selection.layer.cornerRadius = 13
         selection.layer.borderWidth = 1.5
         selection.layer.borderColor = UIColor.white.cgColor
         selection.clipsToBounds = true
@@ -603,7 +603,7 @@ private final class NativeMediaCell: UICollectionViewCell {
         contentView.addSubview(dim)
 
         NSLayoutConstraint.activate([
-            liveBadge.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 5),
+            liveBadge.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -5),
             liveBadge.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 5),
             liveBadge.heightAnchor.constraint(equalToConstant: 20),
             liveIcon.leadingAnchor.constraint(equalTo: liveBadge.leadingAnchor, constant: 5),
@@ -617,8 +617,8 @@ private final class NativeMediaCell: UICollectionViewCell {
             duration.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -5),
             selection.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 5),
             selection.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -5),
-            selection.widthAnchor.constraint(equalToConstant: 22),
-            selection.heightAnchor.constraint(equalToConstant: 22),
+            selection.widthAnchor.constraint(equalToConstant: 26),
+            selection.heightAnchor.constraint(equalToConstant: 26),
             dim.topAnchor.constraint(equalTo: contentView.topAnchor),
             dim.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
             dim.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
@@ -630,7 +630,8 @@ private final class NativeMediaCell: UICollectionViewCell {
 
     func configure(asset: PHAsset,
                    manager: PHCachingImageManager,
-                   order: Int) {
+                   order: Int,
+                   showsSelection: Bool) {
         represented = asset.localIdentifier
         imageView.image = nil
         manager.requestImage(
@@ -660,9 +661,16 @@ private final class NativeMediaCell: UICollectionViewCell {
         } else {
             duration.isHidden = true
         }
-        selection.text = order > 0 ? "✓" : ""
-        selection.isHidden = order == 0
-        dim.isHidden = order == 0
+        selection.text = order > 0 ? "\(order)" : ""
+        selection.isHidden = !showsSelection
+        selection.backgroundColor = order > 0
+            ? .systemBlue
+            : UIColor.systemBackground.withAlphaComponent(0.66)
+        selection.layer.borderWidth = order > 0 ? 1.6 : 1.8
+        selection.layer.borderColor = UIColor.white.withAlphaComponent(
+            order > 0 ? 0.96 : 0.86
+        ).cgColor
+        dim.isHidden = true
     }
 
     private var cellSide: CGFloat {

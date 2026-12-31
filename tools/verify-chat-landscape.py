@@ -331,6 +331,15 @@ require(
     and "chosen = selected.filter" in NATIVE_MEDIA_PICKER
     and "NSItemProvider(object: payload)" in NATIVE_MEDIA_PICKER
     and "NSItemProviderWriting" in NATIVE_MEDIA_PICKER
+    and "layout.minimumInteritemSpacing = 1" in NATIVE_MEDIA_PICKER
+    and "UIEdgeInsets(top: 1, left: 1, bottom: 1, right: 1)"
+        in NATIVE_MEDIA_PICKER
+    and "selection.backgroundColor = .systemBlue" in NATIVE_MEDIA_PICKER
+    and 'selection.text = order > 0 ? "\\(order)" : ""'
+        in NATIVE_MEDIA_PICKER
+    and "showsSelection: maxImages > 1" in NATIVE_MEDIA_PICKER
+    and "liveBadge.bottomAnchor.constraint(equalTo: contentView.bottomAnchor"
+        in NATIVE_MEDIA_PICKER
     and ".onDrop(\n"
         "            of: [UTType.image],\n"
         "            isTargeted: $photoDropTargeted" in CHAT
@@ -340,7 +349,9 @@ require(
     and "可一次拖入多张，最多 9 张" in CHAT,
     "landscape plus photos must support a genuine system photo drag session: "
     "selected images become stacked NSItemProvider drag items, and the chat "
-    "pane accepts them as a real image drop target before staging up to nine",
+    "pane accepts them as a real image drop target before staging up to nine; "
+    "the picker must retain native Photos blue numbered selection circles, "
+    "empty unselected rings, square 1pt gutters and bottom-aligned Live badges",
 )
 require(
     "private final class ChatLandscapeSelectionModel: ObservableObject" in CHATS
