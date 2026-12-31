@@ -74,8 +74,11 @@ require(
 )
 require(
     ".safeAreaInset(edge: .bottom, spacing: 0) {\n            tabs" in WORKS
-    and "worksCanvas.ignoresSafeArea(edges: .bottom)" in WORKS,
-    "the existing works bottom tab bar must remain untouched",
+    and ".padding(.bottom, max(8, L.safeBottom + 6))" in WORKS
+    and ".background(Color.clear)" in WORKS
+    and "cornerRadius: 28" in WORKS,
+    "the works bottom controls must stay as one floating Liquid Glass capsule "
+    "while preserving selection and deletion entry points",
 )
 require(
     "func feedDelete(_ id: String) async -> Bool" in API

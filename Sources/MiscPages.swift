@@ -1897,18 +1897,18 @@ struct WorksView: View {
     @Environment(\.colorScheme) private var scheme
 
     private enum Metrics {
-        static let coverHeight: CGFloat = 236
-        static let avatarSize: CGFloat = 88
-        static let avatarOverlap: CGFloat = 50
+        static let coverHeight: CGFloat = 252
+        static let avatarSize: CGFloat = 84
+        static let avatarOverlap: CGFloat = 54
         static let horizontalInset: CGFloat = 16
         static let identitySpacing: CGFloat = 12
         static let editHeight: CGFloat = 34
-        static let statsHeight: CGFloat = 68
+        static let statsHeight: CGFloat = 72
         static let tabHeight: CGFloat = 48
-        static let gridSpacing: CGFloat = 1.5
-        static let gridInset: CGFloat = 1.5
+        static let gridSpacing: CGFloat = 8
+        static let gridInset: CGFloat = 12
         static let tileAspectRatio: CGFloat = 3.0 / 4.0
-        static let tileCornerRadius: CGFloat = 3
+        static let tileCornerRadius: CGFloat = 14
     }
 
     private let cols = Array(
@@ -2000,9 +2000,9 @@ struct WorksView: View {
         .ignoresSafeArea(edges: .top)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             tabs
-                .background(
-                    worksCanvas.ignoresSafeArea(edges: .bottom)
-                )
+                .padding(.top, 6)
+                .padding(.bottom, max(8, L.safeBottom + 6))
+                .background(Color.clear)
         }
         .toolbar(.hidden, for: .navigationBar)
         .swipeBack { dismiss() }
@@ -2054,7 +2054,8 @@ struct WorksView: View {
 
     @ViewBuilder
     private var topControls: some View {
-        HStack(spacing: 8) {
+        ZStack {
+            HStack(spacing: 8) {
             if isManagingWorks {
                 Button {
                     finishManagingWorks()
@@ -2169,6 +2170,40 @@ struct WorksView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(Tr("作品操作"))
             }
+            }
+
+            Text(
+                isManagingWorks
+                    ? "\(Tr("已选择")) \(selectedWorkIds.count)"
+                    : Tr("作品")
+            )
+            .font(.system(size: 15.5, weight: .semibold))
+            .foregroundStyle(.white)
+            .monospacedDigit()
+            .padding(.horizontal, 17)
+            .frame(height: 38)
+            .background {
+                NativeMediaGlassSurface(
+                    shape: AnyShape(Capsule(style: .continuous)),
+                    interactive: false,
+                    showsEdge: true,
+                    clear: true,
+                    tint: scheme == .dark
+                        ? Color.black.opacity(0.20)
+                        : Color.white.opacity(0.10),
+                    veilStrength: 0.18
+                )
+            }
+            .overlay {
+                Capsule(style: .continuous)
+                    .stroke(Color.white.opacity(0.22), lineWidth: 0.6)
+            }
+            .allowsHitTesting(false)
+            .accessibilityLabel(
+                isManagingWorks
+                    ? "\(Tr("已选择")) \(selectedWorkIds.count) \(Tr("项"))"
+                    : Tr("作品")
+            )
         }
         .padding(.horizontal, 12)
         .padding(.top, L.safeTop + 8)
@@ -2178,7 +2213,8 @@ struct WorksView: View {
         VStack(spacing: 0) {
             coverBanner
 
-            HStack(alignment: .center, spacing: Metrics.identitySpacing) {
+            VStack(spacing: 0) {
+                HStack(alignment: .center, spacing: Metrics.identitySpacing) {
                 ZStack(alignment: .bottomTrailing) {
                     Button { showPublisher = true } label: {
                         Avatar(path: app.me?.avatarPath ?? "",
@@ -2249,24 +2285,62 @@ struct WorksView: View {
                         minWidth: Metrics.avatarSize,
                         minHeight: Metrics.editHeight
                     )
-                    .background(C.fieldBg, in: Capsule())
-                    .overlay {
-                        Capsule()
-                            .stroke(
-                                C.hairline.opacity(0.68),
-                                lineWidth: 0.55
-                            )
+                    .background {
+                        NativeMediaGlassSurface(
+                            shape: AnyShape(
+                                Capsule(style: .continuous)
+                            ),
+                            interactive: true,
+                            showsEdge: true,
+                            clear: true,
+                            tint: nil
+                        )
                     }
                 }
                 .buttonStyle(XDesignPressStyle(scale: 0.96))
                 .padding(.top, 8)
                 .layoutPriority(2)
                 .accessibilityLabel(Tr("编辑主页"))
-            }
-            .padding(.horizontal, Metrics.horizontalInset)
-            .padding(.top, -Metrics.avatarOverlap)
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 16)
 
-            profileIntroSection
+                profileIntroSection
+            }
+            .background {
+                NativeMediaGlassSurface(
+                    shape: AnyShape(
+                        RoundedRectangle(
+                            cornerRadius: 28,
+                            style: .continuous
+                        )
+                    ),
+                    interactive: false,
+                    showsEdge: true,
+                    clear: true,
+                    tint: worksCanvas.opacity(0.12),
+                    veilStrength: 0.20
+                )
+            }
+            .overlay {
+                RoundedRectangle(
+                    cornerRadius: 28,
+                    style: .continuous
+                )
+                .stroke(
+                    scheme == .dark
+                        ? Color.white.opacity(0.12)
+                        : Color.white.opacity(0.72),
+                    lineWidth: 0.65
+                )
+            }
+            .shadow(
+                color: Color.black.opacity(scheme == .dark ? 0.26 : 0.12),
+                radius: 24,
+                y: 10
+            )
+            .padding(.horizontal, 12)
+            .padding(.top, -Metrics.avatarOverlap)
 
             socialMetricsBar
                 .frame(height: Metrics.statsHeight)
@@ -2295,11 +2369,12 @@ struct WorksView: View {
                     minHeight: 36,
                     alignment: .topLeading
                 )
-                .padding(.horizontal, Metrics.horizontalInset)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 10)
                 .contentShape(Rectangle())
         }
         .buttonStyle(XDesignPressStyle(scale: 0.98))
-        .padding(.top, 10)
+        .padding(.top, 2)
     }
 
     private var coverBanner: some View {
@@ -2367,7 +2442,15 @@ struct WorksView: View {
             }
         }
         .frame(height: Metrics.coverHeight)
-        .clipped()
+        .clipShape(
+            UnevenRoundedRectangle(
+                topLeadingRadius: 0,
+                bottomLeadingRadius: 30,
+                bottomTrailingRadius: 30,
+                topTrailingRadius: 0,
+                style: .continuous
+            )
+        )
     }
 
     private func changeCover(_ image: UIImage) {
@@ -2429,25 +2512,45 @@ struct WorksView: View {
                 socialMetric(item.0, item.1)
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 10)
-        .overlay(alignment: .top) {
-            Rectangle()
-                .fill(C.hairline.opacity(0.62))
-                .frame(height: 0.5)
-                .padding(.horizontal, 16)
+        .padding(.horizontal, 8)
+        .background {
+            NativeMediaGlassSurface(
+                shape: AnyShape(
+                    RoundedRectangle(
+                        cornerRadius: 24,
+                        style: .continuous
+                    )
+                ),
+                interactive: false,
+                showsEdge: true,
+                clear: true,
+                tint: worksCanvas.opacity(0.14),
+                veilStrength: 0.18
+            )
         }
-        .padding(.horizontal, 6)
-        .padding(.top, 8)
+        .overlay {
+            RoundedRectangle(
+                cornerRadius: 24,
+                style: .continuous
+            )
+            .stroke(C.hairline.opacity(0.56), lineWidth: 0.6)
+        }
+        .shadow(
+            color: Color.black.opacity(scheme == .dark ? 0.20 : 0.06),
+            radius: 14,
+            y: 6
+        )
+        .padding(.horizontal, 14)
+        .padding(.top, 6)
     }
 
     private var tabs: some View {
-        let entries: [(String, Int)] = [
-            (Tr("作品"), works.count),
-            (Tr("喜欢"), likedWorks.count),
-            (Tr("私密"), privateWorks.count)
+        let entries: [(String, Int, String)] = [
+            (Tr("作品"), works.count, "rectangle.grid.2x2"),
+            (Tr("喜欢"), likedWorks.count, "heart"),
+            (Tr("私密"), privateWorks.count, "lock")
         ]
-        return HStack(spacing: 0) {
+        return HStack(spacing: 2) {
             ForEach(Array(entries.enumerated()), id: \.offset) { i, entry in
                 Button {
                     guard tab != i else { return }
@@ -2456,59 +2559,101 @@ struct WorksView: View {
                         isManagingWorks = false
                     }
                     UISelectionFeedbackGenerator().selectionChanged()
-                    withAnimation(.easeOut(duration: 0.16)) {
+                    withAnimation(.interactiveSpring(
+                        response: 0.34,
+                        dampingFraction: 0.80,
+                        blendDuration: 0.04
+                    )) {
                         tab = i
                     }
                 } label: {
                     HStack(spacing: 5) {
+                        Image(systemName: entry.2)
+                            .font(.system(
+                                size: 13,
+                                weight: tab == i ? .semibold : .medium
+                            ))
                         Text(entry.0)
                             .font(.system(
-                                size: 15,
-                                weight: tab == i ? .semibold : .regular
+                                size: 13.5,
+                                weight: tab == i ? .semibold : .medium
                             ))
-                            .foregroundStyle(
-                                tab == i ? C.label : C.subLabel
-                            )
                         Text(metric(entry.1))
                             .font(.system(
-                                size: 11,
-                                weight: .medium,
+                                size: 10.5,
+                                weight: .semibold,
                                 design: .rounded
                             ))
                             .monospacedDigit()
-                            .foregroundStyle(
-                                tab == i
-                                    ? C.label.opacity(0.66)
-                                    : C.subLabel.opacity(0.52)
-                            )
                     }
+                    .foregroundStyle(tab == i ? C.label : C.subLabel)
                     .frame(maxWidth: .infinity)
                     .frame(height: Metrics.tabHeight)
-                    .contentShape(Rectangle())
-                    .overlay(alignment: .bottom) {
+                    .background {
                         if tab == i {
                             Capsule(style: .continuous)
-                                    .fill(C.label)
-                                .frame(width: 26, height: 2)
-                                .padding(.bottom, 1)
+                                .fill(
+                                    Color.primary.opacity(
+                                        scheme == .dark ? 0.12 : 0.075
+                                    )
+                                )
+                                .overlay {
+                                    Capsule(style: .continuous)
+                                        .stroke(
+                                            Color.white.opacity(
+                                                scheme == .dark ? 0.13 : 0.48
+                                            ),
+                                            lineWidth: 0.6
+                                        )
+                                }
                                 .matchedGeometryEffect(
                                     id: "works-tab-indicator",
                                     in: worksTabsNS
                                 )
                         }
                     }
-                    .background(worksCanvas)
+                    .contentShape(Capsule(style: .continuous))
                 }
-                .buttonStyle(XDesignPressStyle(scale: 0.98))
+                .buttonStyle(XDesignPressStyle(scale: 0.96))
                 .accessibilityAddTraits(tab == i ? .isSelected : [])
             }
         }
-        .background(worksCanvas)
-        .overlay(alignment: .top) {
-            Rectangle()
-                .fill(C.hairline.opacity(0.72))
-                .frame(height: 0.5)
+        .padding(4)
+        .background {
+            NativeMediaGlassSurface(
+                shape: AnyShape(
+                    RoundedRectangle(
+                        cornerRadius: 28,
+                        style: .continuous
+                    )
+                ),
+                interactive: false,
+                showsEdge: true,
+                clear: true,
+                tint: worksCanvas.opacity(0.16),
+                veilStrength: 0.18
+            )
         }
+        .overlay {
+            RoundedRectangle(
+                cornerRadius: 28,
+                style: .continuous
+            )
+            .stroke(
+                scheme == .dark
+                    ? Color.white.opacity(0.12)
+                    : Color.white.opacity(0.66),
+                lineWidth: 0.6
+            )
+        }
+        .shadow(
+            color: Color.black.opacity(scheme == .dark ? 0.28 : 0.10),
+            radius: 18,
+            y: 8
+        )
+        .padding(.horizontal, 14)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Tr("作品分类"))
     }
 
     private var loadingState: some View {
@@ -2687,6 +2832,27 @@ struct WorksView: View {
                     .padding(8)
             }
         }
+        .overlay {
+            if isWorkSelected(work) {
+                RoundedRectangle(
+                    cornerRadius: Metrics.tileCornerRadius,
+                    style: .continuous
+                )
+                .stroke(
+                    Color(uiColor: .systemBlue),
+                    lineWidth: 2.4
+                )
+                .transition(.opacity)
+            }
+        }
+        .animation(
+            .interactiveSpring(
+                response: 0.28,
+                dampingFraction: 0.80,
+                blendDuration: 0.03
+            ),
+            value: isWorkSelected(work)
+        )
     }
 
     private func workSelectionBadge(isSelected: Bool) -> some View {
@@ -2749,6 +2915,21 @@ struct WorksView: View {
                 cornerRadius: Metrics.tileCornerRadius,
                 style: .continuous
             )
+        )
+        .overlay {
+            RoundedRectangle(
+                cornerRadius: Metrics.tileCornerRadius,
+                style: .continuous
+            )
+            .stroke(
+                Color.white.opacity(scheme == .dark ? 0.10 : 0.30),
+                lineWidth: 0.6
+            )
+        }
+        .shadow(
+            color: Color.black.opacity(scheme == .dark ? 0.24 : 0.10),
+            radius: 10,
+            y: 5
         )
         .contentShape(
             RoundedRectangle(

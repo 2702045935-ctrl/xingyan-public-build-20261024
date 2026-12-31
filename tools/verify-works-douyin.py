@@ -29,13 +29,14 @@ require("private let cols = Array(" in MISC
         and "private func heroWorkCard(" not in MISC
         and "ForEach(visibleWorks)" in MISC,
         "works must use one uniform three-column cover grid")
-require("static let coverHeight: CGFloat = 236" in MISC
-        and "static let avatarSize: CGFloat = 88" in MISC
-        and "static let avatarOverlap: CGFloat = 50" in MISC
+require("static let coverHeight: CGFloat = 252" in MISC
+        and "static let avatarSize: CGFloat = 84" in MISC
+        and "static let avatarOverlap: CGFloat = 54" in MISC
         and "static let tabHeight: CGFloat = 48" in MISC
-        and "static let gridSpacing: CGFloat = 1.5" in MISC
-        and "static let tileCornerRadius: CGFloat = 3" in MISC,
-        "works hierarchy must use fixed point metrics")
+        and "static let gridSpacing: CGFloat = 8" in MISC
+        and "static let gridInset: CGFloat = 12" in MISC
+        and "static let tileCornerRadius: CGFloat = 14" in MISC,
+        "works hierarchy must use fixed iOS 27 card metrics")
 require("private var profileCover: String" in MISC
         and "private var coverBanner: some View" in MISC,
         "works profile must have the Douyin-style cover and overlapping avatar")
@@ -43,10 +44,14 @@ require(".frame(height: Metrics.coverHeight)" in MISC
         and ".padding(.top, -Metrics.avatarOverlap)" in MISC
         and "Image(systemName: \"chevron.left\")" in MISC
         and ".frame(width: 44, height: 44)" in MISC
-        and "RoundedRectangle(cornerRadius: 28, style: .continuous)" not in MISC
+        and "bottomLeadingRadius: 30" in MISC
+        and "bottomTrailingRadius: 30" in MISC
+        and "Text(\n"
+            "                isManagingWorks" in MISC
         and "private var topBar" not in MISC
         and ".swipeBack { dismiss() }" in MISC,
-        "works profile must be full bleed with a native back hit target")
+        "works profile must keep a full-bleed rounded hero and one centered "
+        "Liquid Glass title control")
 require(
     "lineWidth: 1" in MISC
     and "Color(hex: 0x9A6BFF)" in MISC
@@ -68,16 +73,20 @@ require(
     and 'Tr("点击添加个人介绍")' in MISC
     and ".lineLimit(2)" in MISC
     and "minHeight: 36" in MISC
-    and "profileIntroSection\n\n            socialMetricsBar" in MISC,
-    "the works profile must reserve a Douyin-style personal intro above "
-    "the social metrics",
+    and "profileIntroSection" in MISC
+    and "socialMetricsBar" in MISC
+    and "cornerRadius: 28" in MISC
+    and "veilStrength: 0.20" in MISC,
+    "the personal intro must sit inside one floating Apple identity glass card "
+    "above a separate measured social metrics surface",
 )
 require(
     'Text(Tr("编辑主页"))' in MISC
     and "@State private var showProfileEdit = false" in MISC
     and "ProfileEditView()" in MISC
     and "showProfileEdit = true" in MISC
-    and ".background(C.fieldBg, in: Capsule())" in MISC
+    and "NativeMediaGlassSurface(" in MISC
+    and "Capsule(style: .continuous)" in MISC
     and ".padding(.top, 8)" in MISC
     and ".layoutPriority(2)" in MISC
     and ".padding(.top, -Metrics.avatarOverlap)" in MISC,
@@ -104,18 +113,19 @@ require("@State private var showCoverPicker" in MISC
         and "merged.worksCover = recentWorksCover?.value" in APP
         and 'Tr("更换背景")' in MISC,
         "works cover must persist independently without a work or avatar fallback")
-require("let entries: [(String, Int)]" in MISC
+require("let entries: [(String, Int, String)]" in MISC
         and "pinnedViews: [.sectionHeaders]" not in MISC
         and ".safeAreaInset(edge: .bottom, spacing: 0) {\n            tabs" in MISC
-        and "worksCanvas.ignoresSafeArea(edges: .bottom)" in MISC
+        and ".padding(.bottom, max(8, L.safeBottom + 6))" in MISC
         and "metric(entry.1)" in MISC
         and "@Namespace private var worksTabsNS" in MISC
         and "matchedGeometryEffect(" in MISC
         and "id: \"works-tab-indicator\"" in MISC
         and ".monospacedDigit()" in MISC
-        and "weight: tab == i ? .semibold : .regular" in MISC,
-        "works, likes and private tabs must use the system-style measured "
-        "segmented hierarchy")
+        and "weight: tab == i ? .semibold : .medium" in MISC
+        and "cornerRadius: 28" in MISC,
+        "works, likes and private tabs must use one floating Liquid Glass "
+        "capsule with icon, count, measured selection and sprung travel")
 require("isPrivate($0)" in MISC and "tag.contains(\"draft\")" in MISC,
         "private and draft works must not leak into the public works tab")
 require("mineFromAll" in MISC and "$0.author?.id == myId" in MISC,
@@ -131,7 +141,7 @@ require(
     and ".monospacedDigit()" in MISC
     and "ForEach(Array(items.enumerated()), id: \\.offset) { _, item in" in MISC
     and "API.shared.feedSocial(" in MISC,
-    "works profile must show a flat measured five-column social bar",
+    "works profile must show a measured five-column social bar in a floating glass card",
 )
 require(
     "FeedWorkThumbnail(item: w)" in MISC
