@@ -14395,7 +14395,6 @@ struct ChatDetailView: View {
             id: message.id,
             reaction: next[message.id] ?? ""
         )
-        SystemHaptics.light()
     }
 
     private func visibleMessageCell(

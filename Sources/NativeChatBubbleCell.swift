@@ -2315,16 +2315,27 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         if !model.reaction.isEmpty {
             let pillSize = CGSize(width: 32, height: 32)
             let groupWidth: CGFloat = pillSize.width
+            let attachmentWidth: CGFloat = 14
+            let leadingPadding: CGFloat = model.mine
+                ? 2
+                : attachmentWidth + 2
+            let trailingPadding: CGFloat = model.mine
+                ? attachmentWidth + 2
+                : 2
             let maxGroupX = max(
-                2,
-                contentView.bounds.width - groupWidth - 2
+                leadingPadding,
+                contentView.bounds.width
+                    - groupWidth
+                    - trailingPadding
             )
             let rawGroupX = model.mine
                 ? layout.bubbleFrame.minX - 8
                 : layout.bubbleFrame.maxX - groupWidth + 8
-            let groupX = max(2, min(maxGroupX, rawGroupX))
+            let groupX = max(
+                leadingPadding,
+                min(maxGroupX, rawGroupX)
+            )
             let groupY = max(1, layout.bubbleFrame.minY - 16)
-            let attachmentWidth: CGFloat = 14
             reactionPill.frame = CGRect(
                 x: groupX,
                 y: groupY,

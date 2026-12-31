@@ -173,6 +173,9 @@ require(
     and "reactionLabel.font = .systemFont(ofSize: 19.5)" in CELL
     and "reactionLobeOuter.path = UIBezierPath(" in CELL
     and "reactionLobeInner.path = UIBezierPath(" in CELL
+    and "let leadingPadding: CGFloat = model.mine" in CELL
+    and "let trailingPadding: CGFloat = model.mine" in CELL
+    and "contentView.bounds.width\n                    - groupWidth\n                    - trailingPadding" in CELL
     and "let burstOpacity = CAKeyframeAnimation(keyPath: \"opacity\")" in CELL
     and "let burstScale = CAKeyframeAnimation(keyPath: \"transform.scale\")" in CELL
     and "let bubbleBounce = CAKeyframeAnimation(" in CELL
@@ -184,6 +187,10 @@ require(
     and "@State private var messageReactions: [String: String] = [:]" in CHAT
     and "private func toggleReaction(_ message: Message)" in CHAT
     and "private func setReaction(" in CHAT
+    and "SystemHaptics.light()" not in CHAT[
+        CHAT.index("private func setReaction("):
+        CHAT.index("private func visibleMessageCell(")
+    ]
     and "private static let imessageReactionChoices" in CHAT
     and "private func iMessageReactionBar(" in CHAT
     and '"👍",' in CHAT
