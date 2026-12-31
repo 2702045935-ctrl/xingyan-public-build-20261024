@@ -122,6 +122,8 @@ require(
     and "NativeMediaGlassSurface(" in DEVICE_NAV
     and "veilStrength: 0.14" in DEVICE_NAV
     and "cornerRadius: 28" in DEVICE_NAV
+    and "padding(.top, max(10, L.safeTop + 8))" in DEVICE_NAV
+    and "alignment: .topLeading" in DEVICE_NAV
     and "radius: 14" in DEVICE_NAV
     and "Color(hex: 0xF7F7FA)" in DEVICE_NAV
     and "Color.white.opacity(0.76)" in DEVICE_NAV

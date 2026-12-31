@@ -119,7 +119,12 @@ struct DeviceNavigationRail: View {
             radius: 14,
             y: 7
         )
-        .frame(maxWidth: .infinity)
+        .padding(.top, max(10, L.safeTop + 8))
+        .frame(
+            maxWidth: .infinity,
+            maxHeight: .infinity,
+            alignment: .topLeading
+        )
         .accessibilityElement(children: .contain)
     }
 
