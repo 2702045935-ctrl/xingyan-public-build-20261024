@@ -63,6 +63,10 @@ require(
     and "chris-game-fullscreen-stage" in RUNTIME
     and "object-fit:contain!important" in RUNTIME
     and "object-fit:fill!important" not in RUNTIME
+    and "#unity-container,#unity-canvas" in RUNTIME
+    and "iframe{width:100%;height:100%;border:0}" in RUNTIME
+    and "window.dispatchEvent(new Event('orientationchange'))" in RUNTIME
+    and "window.visualViewport.dispatchEvent(new Event('resize'))" in RUNTIME
     and "Math.min(window.innerWidth, window.innerHeight) >= 600" in RUNTIME
     and "window.addEventListener(\n"
         "        'resize',\n"

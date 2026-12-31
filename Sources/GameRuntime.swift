@@ -199,7 +199,10 @@ enum GameRuntimeJavaScript {
             'html,body{width:100%;height:100%;min-width:0;min-height:0;',
             'max-width:100vw;max-height:100vh}',
             '#app,#game,#game-root,#gameRoot,.game-root,.game-container,',
-            '.stage,.game-stage{max-width:100vw;max-height:100vh}',
+            '.stage,.game-stage,#unity-container,#unity-canvas,',
+            '.canvas-container,#canvas-container{max-width:100vw;',
+            'max-height:100vh}',
+            'iframe{width:100%;height:100%;border:0}',
             'canvas{max-width:100vw!important;max-height:100vh!important;',
             'object-fit:contain!important}',
             'html.chris-game-fullscreen-stage,',
@@ -213,7 +216,12 @@ enum GameRuntimeJavaScript {
             'html.chris-game-fullscreen-stage .game-root,',
             'html.chris-game-fullscreen-stage .game-container,',
             'html.chris-game-fullscreen-stage .stage,',
-            'html.chris-game-fullscreen-stage .game-stage{width:100vw!important;',
+            'html.chris-game-fullscreen-stage .game-stage,',
+            'html.chris-game-fullscreen-stage #unity-container,',
+            'html.chris-game-fullscreen-stage #unity-canvas,',
+            'html.chris-game-fullscreen-stage .canvas-container,',
+            'html.chris-game-fullscreen-stage #canvas-container,',
+            'html.chris-game-fullscreen-stage iframe{width:100vw!important;',
             'height:100vh!important;max-width:none!important;',
             'max-height:none!important}'
           ].join('');
@@ -240,6 +248,10 @@ enum GameRuntimeJavaScript {
           window.innerHeight + 'px');
         window.requestAnimationFrame(() => {
           window.dispatchEvent(new Event('resize'));
+          window.dispatchEvent(new Event('orientationchange'));
+          if (window.visualViewport) {
+            window.visualViewport.dispatchEvent(new Event('resize'));
+          }
         });
       };
 
