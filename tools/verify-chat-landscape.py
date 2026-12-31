@@ -408,6 +408,14 @@ require(
         CHAT.index("private var landscapeMessagesChatHeader"):
         CHAT.index("private var chatNavigationTitle")
     ]
+    and "tint: .white" in CHAT[
+        CHAT.index("private var landscapeMessagesChatHeader"):
+        CHAT.index("private var chatNavigationTitle")
+    ]
+    and "pressHighlight: .white" in CHAT[
+        CHAT.index("private var landscapeMessagesChatHeader"):
+        CHAT.index("private var chatNavigationTitle")
+    ]
     and CHAT[
         CHAT.index("private var landscapeMessagesChatHeader"):
         CHAT.index("private var chatNavigationTitle")

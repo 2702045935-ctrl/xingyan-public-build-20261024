@@ -3923,8 +3923,8 @@ struct ChatDetailView: View {
                 NativeGlassActionButton(
                     title: Tr("视频通话"),
                     symbol: "video",
-                    tint: UIColor(adaptiveTopAccent),
-                    pressHighlight: UIColor(hex: 0x5AC8FF),
+                    tint: .white,
+                    pressHighlight: .white,
                     action: {
                         if !peerIsBlockedByMe {
                             startRealCall(video: true)
@@ -4076,8 +4076,8 @@ struct ChatDetailView: View {
                 NativeGlassActionButton(
                     title: Tr("视频通话"),
                     symbol: "video",
-                    tint: UIColor(adaptiveTopAccent),
-                    pressHighlight: UIColor(hex: 0x5AC8FF),
+                    tint: .white,
+                    pressHighlight: .white,
                     action: {
                         if !peerIsBlockedByMe {
                             startRealCall(video: true)
