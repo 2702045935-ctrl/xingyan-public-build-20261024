@@ -34,13 +34,11 @@ require(
     "displayedChatHeaderTitle" in HEADER
     and 'Text(displayedChatHeaderTitle)' in HEADER
     and "systemTextFont(" in HEADER
-    and "17," in HEADER
     and "34," in HEADER
     and "relativeTo: .largeTitle" in HEADER
-    and ".semibold" in HEADER
-    and "relativeTo: .headline" in HEADER
-    and "VStack(spacing: 1)" in HEADER
-    and ".padding(.horizontal, 104)" in HEADER
+    and ".bold" in HEADER
+    and "VStack(alignment: .leading, spacing: 1)" in HEADER
+    and ".padding(.trailing, 104)" in HEADER
     and "chatHeaderStatus" in HEADER
     and "ChatConnectionOrbit(" not in HEADER
     and "Image(systemName: \"magnifyingglass\")" not in HEADER
@@ -49,8 +47,9 @@ require(
     and "Avatar(" in HEADER
     and "path: app.me?.avatarPath ?? \"\"" in HEADER
     and "ProgressView()" not in HEADER,
-    "the legacy centered title must be restored with connection, collection, "
-    "refresh, sync and offline feedback in the same title group",
+    "the conversation page must keep its original large leading title with "
+    "connection, collection, refresh, sync and offline feedback directly "
+    "inside the top header",
 )
 require(
     "final class ChatConnectionOrbitView: UIView" in (

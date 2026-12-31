@@ -2256,61 +2256,37 @@ struct ChatsView: View {
 
     private var chatTopHeader: some View {
         ZStack {
-            if chatTopScrolled > 0 {
-                VStack(spacing: 1) {
+            VStack(alignment: .leading, spacing: 1) {
+                Button {
+                    chatHeaderAction()
+                } label: {
                     Text(displayedChatHeaderTitle)
                         .font(systemTextFont(
-                            17,
-                            .semibold,
-                            relativeTo: .headline
+                            34,
+                            .bold,
+                            relativeTo: .largeTitle
                         ))
-                        .tracking(-0.01)
+                        .tracking(-0.4)
                         .foregroundStyle(C.label)
                         .lineLimit(1)
-                        .accessibilityLabel(displayedChatHeaderTitle)
-                    chatHeaderStatus
+                        .minimumScaleFactor(0.72)
+                        .frame(
+                            maxWidth: .infinity,
+                            alignment: .leading
+                        )
+                        .contentShape(Rectangle())
                 }
-                .padding(.horizontal, 104)
-                .frame(maxWidth: .infinity)
-                .transition(
-                    .opacity.combined(with: .offset(y: 3))
+                .buttonStyle(XDesignPressStyle(scale: 0.985))
+                .accessibilityLabel(displayedChatHeaderTitle)
+                .accessibilityValue(
+                    headerFlashState?.detail
+                        ?? chatHeaderState.detail
                 )
-            } else {
-                VStack(alignment: .leading, spacing: 1) {
-                    Button {
-                        chatHeaderAction()
-                    } label: {
-                        Text(displayedChatHeaderTitle)
-                            .font(systemTextFont(
-                                34,
-                                .bold,
-                                relativeTo: .largeTitle
-                            ))
-                            .tracking(-0.4)
-                            .foregroundStyle(C.label)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.72)
-                            .frame(
-                                maxWidth: .infinity,
-                                alignment: .leading
-                            )
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(XDesignPressStyle(scale: 0.985))
-                    .accessibilityLabel(displayedChatHeaderTitle)
-                    .accessibilityValue(
-                        headerFlashState?.detail
-                            ?? chatHeaderState.detail
-                    )
-                    .accessibilityHint(Tr("轻点刷新"))
-                    chatHeaderStatus
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.trailing, 104)
-                .transition(
-                    .opacity.combined(with: .offset(y: -4))
-                )
+                .accessibilityHint(Tr("轻点刷新"))
+                chatHeaderStatus
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.trailing, 104)
 
             HStack(spacing: 8) {
                 Spacer(minLength: 0)
@@ -2355,10 +2331,6 @@ struct ChatsView: View {
         .frame(maxWidth: chatsContentMaxWidth)
         .frame(maxWidth: .infinity)
         .frame(height: chatsHeaderH)
-        .animation(
-            .easeOut(duration: 0.16),
-            value: chatTopScrolled > 0
-        )
         .animation(.easeOut(duration: 0.16), value: chatHeaderState)
     }
 
