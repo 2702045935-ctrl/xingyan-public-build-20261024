@@ -35,6 +35,8 @@ require(
     and 'Text(displayedChatHeaderTitle)' in HEADER
     and "systemTextFont(" in HEADER
     and "17," in HEADER
+    and "34," in HEADER
+    and "relativeTo: .largeTitle" in HEADER
     and ".semibold" in HEADER
     and "relativeTo: .headline" in HEADER
     and "VStack(spacing: 1)" in HEADER

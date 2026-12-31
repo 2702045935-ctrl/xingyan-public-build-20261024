@@ -17,8 +17,15 @@ require(
     and "17," in CHATS
     and ".semibold," in CHATS
     and "relativeTo: .headline" in CHATS
-    and ".foregroundStyle(C.label)" in CHATS,
-    "connection states must reuse the centered compact navigation title",
+    and ".foregroundStyle(C.label)" in CHATS
+    and "34," in CHATS.split(
+        "private var chatTopHeader: some View", 1
+    )[1].split(
+        "private var nativeUnreadTotalBadge", 1
+    )[0]
+    and "relativeTo: .largeTitle" in CHATS,
+    "conversation page must keep both the native large title and its "
+    "scrolled compact title",
 )
 require(
     "Text(chatTopTitle)\n                    .font(pf(22, .bold))" not in CHATS,
