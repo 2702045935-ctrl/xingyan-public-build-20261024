@@ -1201,7 +1201,7 @@ struct EmojiPanel: View {
     }
 
     private var emojiRowH: CGFloat {
-        min(46, max(40, (L.width - 20) / 7))
+        min(43, max(38, (L.width - 16) / 8))
     }
     private var standardHeight: CGFloat {
         let handleH: CGFloat = 18
@@ -1235,19 +1235,19 @@ struct EmojiPanel: View {
 
     private let cols = Array(
         repeating: GridItem(.flexible(), spacing: 2),
-        count: 7
+        count: 8
     )
     private let stickerCols = Array(
-        repeating: GridItem(.flexible(), spacing: 4),
-        count: 5
+        repeating: GridItem(.flexible(), spacing: 10),
+        count: 4
     )
     private var stickerCellSide: CGFloat {
-        floor(min(70, max(52, (L.width - 48) / 5)))
+        floor(min(86, max(64, (L.width - 56) / 4)))
     }
     private var stickerCellHeight: CGFloat {
         stickerCellSide
     }
-    private let panelTabWidth: CGFloat = 52
+    private let panelTabWidth: CGFloat = 46
     private let panelTabHeight: CGFloat = 42
     private static let recentKey = "emoji.recent"
 
@@ -1256,6 +1256,7 @@ struct EmojiPanel: View {
     }
 
     private func use(_ glyph: String) {
+        SystemHaptics.soft()
         if let onInsert {
             onInsert(glyph)
         } else {
@@ -1271,7 +1272,7 @@ struct EmojiPanel: View {
     private func tile(_ glyph: String) -> some View {
         EmojiPanelGlyphTile(
             glyph: glyph,
-            dimension: min(36, emojiRowH - 6),
+            dimension: min(34, emojiRowH - 6),
             onTap: { use(glyph) }
         )
         .frame(height: emojiRowH)
@@ -1372,7 +1373,7 @@ struct EmojiPanel: View {
                 }
             }
             .padding(.horizontal, 10)
-            .frame(height: 34)
+            .frame(height: 36)
             .background {
                 Capsule(style: .continuous)
                     .fill(
@@ -1519,26 +1520,22 @@ struct EmojiPanel: View {
         @ViewBuilder content: () -> Content
     ) -> some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
                 .fill(
                     selected
                         ? Color.primary.opacity(
-                            scheme == .dark ? 0.11 : 0.07
+                            scheme == .dark ? 0.11 : 0.065
                         )
                         : Color.clear
                 )
-
-            VStack(spacing: 1) {
-                content()
-                    .frame(width: 34, height: 30)
-                Capsule()
-                    .fill(selected ? C.label : Color.clear)
-                    .frame(width: selected ? 17 : 8, height: 2)
-            }
+            content()
+                .frame(width: 34, height: 32)
+                .scaleEffect(selected ? 1.04 : 0.96)
+                .opacity(selected ? 1 : 0.74)
         }
         .frame(width: panelTabWidth, height: panelTabHeight)
         .contentShape(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
         )
         .animation(
             .interactiveSpring(
@@ -1558,7 +1555,7 @@ struct EmojiPanel: View {
     }
 
     private func stickerRow(_ list: [String]) -> some View {
-        LazyVGrid(columns: stickerCols, spacing: 8) {
+        LazyVGrid(columns: stickerCols, spacing: 10) {
             ForEach(list.indices, id: \.self) { i in
                 Button { tapSticker(list[i]) } label: {
                     stickerTile(list[i])
@@ -1570,7 +1567,7 @@ struct EmojiPanel: View {
     }
 
     private var imageStickerRow: some View {
-        LazyVGrid(columns: stickerCols, spacing: 8) {
+        LazyVGrid(columns: stickerCols, spacing: 10) {
             ForEach(EmojiSet.ours.indices, id: \.self) { i in
                 Button { onSendSticker?(EmojiSet.url(i)) } label: {
                     stickerTile(EmojiSet.url(i))
@@ -1606,6 +1603,7 @@ struct EmojiPanel: View {
     private func tapSticker(_ s: String) {
         guard isImageSticker(s) else { use(s); return }
 
+        SystemHaptics.soft()
         let path = (s.hasPrefix("http") || s.hasPrefix("/")) ? s : "/" + s
         onSendSticker?(path)
     }
@@ -1616,6 +1614,7 @@ struct EmojiPanel: View {
 
     private func tabButton(_ i: Int, _ title: String, _ symbol: String) -> some View {
         Button {
+            SystemHaptics.selection()
             withAnimation(tabSelectionAnimation) { tab = i }
         } label: {
             tabChrome(selected: tab == i) {
@@ -1630,6 +1629,7 @@ struct EmojiPanel: View {
 
     private func glyphTabButton(_ i: Int, _ title: String, _ glyph: String) -> some View {
         Button {
+            SystemHaptics.selection()
             withAnimation(tabSelectionAnimation) { tab = i }
         } label: {
             tabChrome(selected: tab == i) {
@@ -1645,6 +1645,7 @@ struct EmojiPanel: View {
 
     private func packTabButton(_ i: Int, _ pack: PanelPack) -> some View {
         Button {
+            SystemHaptics.selection()
             withAnimation(tabSelectionAnimation) { tab = i }
         } label: {
             tabChrome(selected: tab == i) {
@@ -1663,6 +1664,7 @@ struct EmojiPanel: View {
 
     private func singleTabButton(_ i: Int, _ title: String, _ sticker: String) -> some View {
         Button {
+            SystemHaptics.selection()
             withAnimation(tabSelectionAnimation) { tab = i }
         } label: {
             tabChrome(selected: tab == i) {
@@ -1792,14 +1794,15 @@ struct EmojiPanel: View {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 2) {
                             tabButton(0, Tr("搜索"), "magnifyingglass").id(0)
-                            glyphTabButton(1, Tr("笑脸"), "😊").id(1)
-                            glyphTabButton(2, Tr("赞"), "👍").id(2)
-                            glyphTabButton(3, Tr("其他表情包"), "🧩").id(3)
+                            tabButton(1, Tr("笑脸"), "face.smiling").id(1)
+                            tabButton(2, Tr("赞"), "hand.thumbsup").id(2)
+                            tabButton(3, Tr("表情包"), "square.grid.2x2").id(3)
                             ForEach(packTabs.indices, id: \.self) { offset in
                                 packTabButton(4 + offset, packTabs[offset])
                                     .id(4 + offset)
                             }
                             Button {
+                                SystemHaptics.selection()
                                 onCaptureSticker?()
                             } label: {
                                 tabChrome(selected: false) {
@@ -1815,7 +1818,7 @@ struct EmojiPanel: View {
                                     .id(singleTabIndex)
                             }
                         }
-                        .padding(.horizontal, 8)
+                        .padding(.horizontal, 10)
                     }
                     .onChange(of: tab) { value in
                         withAnimation(.easeOut(duration: 0.18)) {
@@ -1827,7 +1830,12 @@ struct EmojiPanel: View {
                     }
                 }
 
+                Rectangle()
+                    .fill(C.hairline.opacity(0.46))
+                    .frame(width: 0.5, height: 22)
+
                 Button {
+                    SystemHaptics.selection()
                     withAnimation(
                         .interactiveSpring(
                             response: 0.24,
@@ -1839,7 +1847,6 @@ struct EmojiPanel: View {
                             ? standardHeight
                             : maximumHeight
                     }
-                    UISelectionFeedbackGenerator().selectionChanged()
                 } label: {
                     Image(systemName: isExpanded ? "chevron.down" : "chevron.up")
                         .font(.system(size: 11, weight: .bold))
@@ -1850,23 +1857,7 @@ struct EmojiPanel: View {
                 .buttonStyle(XDesignPressStyle())
                 .accessibilityLabel(isExpanded ? Tr("收起") : Tr("展开"))
             }
-            .padding(.horizontal, 6)
-            .padding(.vertical, 1)
-            .background {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(
-                        Color.primary.opacity(
-                            scheme == .dark ? 0.045 : 0.035
-                        )
-                    )
-                    .overlay {
-                        RoundedRectangle(
-                            cornerRadius: 16,
-                            style: .continuous
-                        )
-                        .stroke(C.hairline.opacity(0.38), lineWidth: 0.5)
-                    }
-            }
+            .padding(.vertical, 3)
             .padding(.horizontal, 10)
             .frame(height: 48)
             .overlay(alignment: .top) {
@@ -1880,18 +1871,23 @@ struct EmojiPanel: View {
                     .fill(C.hairline.opacity(0.32))
                     .frame(height: 0.5)
                 HStack {
-                    Button(action: onDelete) {
-                        SVGIcon(
-                            markup: I.deleteKey,
-                            size: L.v(21, 6.2, 24),
-                            color: C.iconGray
-                        )
-                        .frame(width: 32, height: 32)
+                    Button {
+                        SystemHaptics.light()
+                        onDelete()
+                    } label: {
+                        Image(systemName: "delete.left")
+                            .font(.system(
+                                size: L.v(20, 5.8, 22),
+                                weight: .regular
+                            ))
+                            .symbolRenderingMode(.hierarchical)
+                            .foregroundStyle(C.label.opacity(0.82))
+                            .frame(width: 34, height: 32)
                         .background {
                             Circle()
                                 .fill(
                                     Color.primary.opacity(
-                                        scheme == .dark ? 0.065 : 0.045
+                                        scheme == .dark ? 0.075 : 0.05
                                     )
                                 )
                         }
@@ -1906,7 +1902,10 @@ struct EmojiPanel: View {
                     let canSend = !draft.trimmingCharacters(
                         in: .whitespacesAndNewlines
                     ).isEmpty
-                    Button(action: onSend) {
+                    Button {
+                        SystemHaptics.medium()
+                        onSend()
+                    } label: {
                         Text(Tr("发送"))
                             .font(pf(14.5, .semibold))
                             .foregroundStyle(
@@ -1921,7 +1920,7 @@ struct EmojiPanel: View {
                                     .fill(
                                         canSend
                                             ? AppSemanticColor.accent
-                                            : Color.primary.opacity(0.06)
+                                            : Color.primary.opacity(0.055)
                                     )
                             )
                             .overlay {

@@ -199,9 +199,9 @@ require(
     "GIF decoding and disk reads must stay off the main thread and be bounded",
 )
 require(
-    "repeating: GridItem(.flexible(), spacing: 4),\n        count: 5" in PANELS
+    "repeating: GridItem(.flexible(), spacing: 10),\n        count: 4" in PANELS
     and "private var stickerCellSide: CGFloat" in PANELS
-    and "LazyVGrid(columns: stickerCols, spacing: 8)" in PANELS
+    and "LazyVGrid(columns: stickerCols, spacing: 10)" in PANELS
     and "private func stickerTile(_ value: String)" in PANELS
     and "frame(width: stickerCellSide - 10" in PANELS
     and ".frame(width: stickerCellSide, height: stickerCellHeight)" in PANELS
@@ -209,19 +209,19 @@ require(
     and "StickerThumb(url: value, fillsFrame: false)" in PANELS
     and "private var activePanelPage: some View" in PANELS
     and "TabView(selection: $tab)" not in PANELS,
-    "image and GIF stickers must use one active five-column square-slot page",
+    "image and GIF stickers must use one active four-column iMessage square-slot page",
 )
 require(
     "private func tabChrome<Content: View>" in PANELS
-    and "private let panelTabWidth: CGFloat = 52" in PANELS
+    and "private let panelTabWidth: CGFloat = 46" in PANELS
     and "private let panelTabHeight: CGFloat = 42" in PANELS
     and "HStack(spacing: 2)" in PANELS
     and "HStack(spacing: 4)" in PANELS
-    and "RoundedRectangle(cornerRadius: 16, style: .continuous)" in PANELS
+    and "RoundedRectangle(cornerRadius: 13, style: .continuous)" in PANELS
     and ".frame(height: 48)" in PANELS
     and ".fill(C.hairline.opacity(0.32))" in PANELS,
-    "the whole emoji panel must share one compact segmented tab rail, grid, "
-    "bottom bar and half-sheet rhythm",
+    "the whole emoji panel must share one iMessage segmented tab rail, "
+    "grid, bottom bar and half-sheet rhythm",
 )
 require(
     'Bundle.main.url(forResource: "packs-v2"' in CATALOG_SWIFT

@@ -19,13 +19,14 @@ require("@ViewBuilder\n    private var activePanelPage: some View" in PANELS
 require(
     PANELS.index("activePanelPage\n                .frame")
         < PANELS.index("ScrollViewReader { tabProxy in")
-        < PANELS.index("Button(action: onDelete)")
-        < PANELS.index("Button(action: onSend)")
-        and "Button(action: onDelete)" in PANELS
-        and "Button(action: onSend)" in PANELS
+        < PANELS.index("onDelete()")
+        < PANELS.index("onSend()")
+        and "onDelete()" in PANELS
+        and "onSend()" in PANELS
+        and 'Image(systemName: "delete.left")' in PANELS
         and "Capsule(style: .continuous)" in PANELS
         and "AppSemanticColor.accent" in PANELS,
-    "the emoji panel hierarchy must follow WeChat: emoji grid first, "
+    "the emoji panel hierarchy must follow iMessage: emoji grid first, "
     "category rail below it, then a fixed delete-left/send-right action dock",
 )
 require("ScrollViewReader { tabProxy in" in PANELS
@@ -37,15 +38,22 @@ require(
     and "configuration.isPressed ? 0.075 : 0" in PANELS
     and "configuration.isPressed && !reduceMotion ? 0.90 : 1" in PANELS
     and "GridItem(.flexible(), spacing: 2)" in PANELS
+    and "count: 8" in PANELS
     and "private let panelTabHeight: CGFloat = 42" in PANELS
     and "private var tabSelectionAnimation: Animation" in PANELS
     and "? Color.primary.opacity(" in PANELS
-    and "RoundedRectangle(cornerRadius: 16, style: .continuous)" in PANELS
-    and "scheme == .dark ? 0.045 : 0.035" in PANELS
+    and "RoundedRectangle(cornerRadius: 13, style: .continuous)" in PANELS
+    and "scheme == .dark ? 0.11 : 0.065" in PANELS
+    and "scheme == .dark ? 0.045 : 0.035" not in PANELS
     and "Color.primary.opacity(scheme == .dark ? 0.075 : 0.055)"
-    in PANELS,
+    in PANELS
+    and 'tabButton(1, Tr("笑脸"), "face.smiling")' in PANELS
+    and 'tabButton(2, Tr("赞"), "hand.thumbsup")' in PANELS
+    and 'tabButton(3, Tr("表情包"), "square.grid.2x2")' in PANELS
+    and "SystemHaptics.selection()" in PANELS,
     "the emoji drawer must keep native glass while adding balanced grid "
-    "spacing, tactile tile compression and a compact selected-tab rail",
+    "spacing, Apple SF Symbols, tactile tile compression and one clear "
+    "selected-tab rail without an extra inner card",
 )
 require("StickerThumb(url: pack.icon, fillsFrame: true)" in PANELS
         and "StickerThumb(url: sticker, fillsFrame: true)" in PANELS
@@ -63,9 +71,9 @@ require("private final class StickerAnimationBudget" in PANELS
         and "private let limit = 4" in PANELS
         and "guard active.count < limit else { return false }" in PANELS,
         "the visible GIF panel must cap concurrent animated decoders")
-require("max(52, (L.width - 48) / 5)" in PANELS
-        and "min(64, max(52, (L.width - 48) / 5))" not in PANELS,
-        "five sticker columns must fill the panel width without a bottom/right gap")
+require("min(86, max(64, (L.width - 56) / 4))" in PANELS
+        and "LazyVGrid(columns: stickerCols, spacing: 10)" in PANELS,
+        "four larger iMessage sticker columns must fill the panel width")
 require(
     "struct ChatEmojiPanelMaterial" in PANELS
     and "NativeUltraThinFrostedSurface(" in PANELS
@@ -89,7 +97,7 @@ require(
     and "accessibilityTraits = .adjustable" in PANELS
     and "override func accessibilityIncrement()" in PANELS
     and ".interactiveSpring(" in PANELS
-    and "UISelectionFeedbackGenerator().selectionChanged()" in PANELS
+    and "SystemHaptics.selection()" in PANELS
     and ".animation(\n            .spring(response: 0.30" not in PANELS
     and "ChatEmojiPanelMaterial(shape: AnyShape(shape))" in CHAT,
     "the emoji panel must support native low, standard and high drag "
