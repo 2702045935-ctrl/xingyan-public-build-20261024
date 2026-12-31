@@ -214,7 +214,9 @@ xcrun --sdk iphoneos swiftc \
   -o /tmp/XingyanModules/libXingyanAssistantFeature.a \
   Modules/XingyanAssistantFeature/*.swift \
   -framework SwiftUI -framework UIKit -framework Foundation \
-  -framework PhotosUI -framework UniformTypeIdentifiers
+  -framework PhotosUI -framework UniformTypeIdentifiers \
+  -framework PDFKit -framework Vision -framework Speech \
+  -framework AVFoundation
 xcrun --sdk iphoneos swiftc \
   -sdk "$SDK" \
   -target arm64-apple-ios16.0 \
@@ -244,7 +246,7 @@ xcrun --sdk iphoneos swiftc \
   -framework AudioToolbox -framework CoreTelephony -framework CoreMedia \
   -framework MediaPlayer -framework MessageUI -framework CarPlay \
   -framework PhotosUI -framework UniformTypeIdentifiers -framework Speech \
-  -framework AVKit -framework Network \
+  -framework AVKit -framework Network -framework PDFKit -framework Vision \
   -framework LinkPresentation \
   -framework CoreVideo -framework VideoToolbox -framework MetalKit -framework Metal \
   -framework Accelerate -framework SystemConfiguration -framework ReplayKit \

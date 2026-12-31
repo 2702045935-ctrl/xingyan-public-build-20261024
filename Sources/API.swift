@@ -401,6 +401,10 @@ struct AITTSResult: Decodable {
     var cached: Bool?
 }
 
+private struct XiaoxingAIResult: Decodable {
+    var text: String
+}
+
 func imageRefPath(_ content: String) -> String {
     var b = content.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !b.isEmpty else { return "" }
@@ -6859,6 +6863,39 @@ private struct StarredPayload: Decodable {
 
     func aiSpeech(_ text: String) async throws -> AITTSResult {
         try await post("/api/ai/tts", ["text": text], as: AITTSResult.self)
+    }
+
+    func aiXiaoxing(
+        messages: [[String: String]],
+        deepThinking: Bool,
+        webSearch: Bool,
+        style: Int,
+        capability: String?,
+        attachmentTitle: String?,
+        attachmentText: String?
+    ) async throws -> String {
+        var body: [String: Any] = [
+            "messages": messages,
+            "deepThinking": deepThinking,
+            "webSearch": webSearch,
+            "style": style
+        ]
+        if let capability, !capability.isEmpty {
+            body["capability"] = capability
+        }
+        if let attachmentTitle, !attachmentTitle.isEmpty {
+            body["attachmentTitle"] = attachmentTitle
+        }
+        if let attachmentText, !attachmentText.isEmpty {
+            body["attachmentText"] = attachmentText
+        }
+        let any = try await request(
+            "POST",
+            "/api/ai/xiaoxing",
+            body: body,
+            timeout: 78
+        )
+        return try decode(any, as: XiaoxingAIResult.self).text
     }
 
     func writeMoment(draft: String, imageCount: Int, hasVideo: Bool,

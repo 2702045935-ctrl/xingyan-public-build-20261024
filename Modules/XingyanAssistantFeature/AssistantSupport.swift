@@ -3,6 +3,26 @@ import PhotosUI
 import SwiftUI
 import UIKit
 
+public struct XiaoxingServiceTurn: Sendable {
+    public let role: String
+    public let content: String
+
+    public init(role: String, content: String) {
+        self.role = role
+        self.content = content
+    }
+}
+
+public typealias XiaoxingReplyHandler = (
+    _ turns: [XiaoxingServiceTurn],
+    _ deepThinking: Bool,
+    _ webSearch: Bool,
+    _ style: Int,
+    _ capability: String?,
+    _ attachmentTitle: String?,
+    _ attachmentText: String?
+) async throws -> String
+
 private extension UIColor {
     convenience init(xaHex: UInt32) {
         self.init(
@@ -43,13 +63,78 @@ enum C {
 private let xaEnglish: [String: String] = [
     "小星助手": "Xiaoxing Assistant",
     "本地预览": "Local preview",
+    "准备就绪": "Ready",
+    "连接中": "Connecting",
+    "在线": "Online",
+    "连接异常": "Connection issue",
+    "对话记录": "Conversations",
+    "正在朗读": "Reading aloud",
+    "朗读": "Read aloud",
+    "已识别图片文字": "Image text recognized",
+    "字": "characters",
+    "已读取文件": "File read",
+    "文件已添加，未能提取正文":
+        "File added, but no text could be extracted",
+    "正在读取内容，请稍候": "Reading the file, please wait",
+    "附件正文：": "Attachment text:",
+    "这次没有连接上小星服务":
+        "Couldn’t connect to Xiaoxing this time",
+    "请检查网络后点“重新生成”。":
+        "Check your connection, then tap Regenerate.",
+    "图片生成暂未接入": "Image generation is not connected yet",
+    "视频生成暂未接入": "Video generation is not connected yet",
+    "拍照识字": "OCR from camera",
+    "识别图中文字": "Recognize text in an image",
+    "识别图片文字": "Recognize image text",
+    "选择有文字的图片": "Choose an image with text",
+    "暂未接入": "Not connected yet",
+    "这些偏好会直接用于小星的真实回答。":
+        "These preferences are sent with your Xiaoxing request.",
+    "系统朗读": "System speech",
+    "系统语音": "System voice",
+    "清空本机对话": "Clear conversations on this device",
+    "对话记录保存在本机；发送消息时会调用小星服务。":
+        "Conversations stay on this device; messages are sent to Xiaoxing.",
+    "没有语音识别权限，请在系统设置中允许":
+        "Allow Speech Recognition in Settings to use voice input",
+    "没有麦克风权限，请在系统设置中允许":
+        "Allow Microphone access in Settings to use voice",
+    "系统语音识别暂时不可用":
+        "System speech recognition is unavailable",
+    "麦克风正被占用，请稍后再试":
+        "The microphone is busy. Try again shortly.",
+    "麦克风还没有准备好，请再试一次":
+        "The microphone is not ready. Try again.",
+    "麦克风打不开，请检查系统设置":
+        "Couldn’t open the microphone. Check Settings.",
+    "没有听清，请再说一次":
+        "I didn’t catch that. Please say it again.",
+    "正在听…": "Listening…",
+    "识别完成": "Transcription ready",
+    "轻点开始": "Tap to start",
+    "使用系统语音识别，实时转成文字":
+        "Uses system speech recognition in real time",
+    "停止并保留文字": "Stop and keep text",
+    "开始说话": "Start speaking",
+    "使用文字": "Use text",
+    "小星 · 语音通话": "Xiaoxing · Voice call",
+    "我在听": "I’m listening",
+    "小星正在思考": "Xiaoxing is thinking",
+    "小星正在回答": "Xiaoxing is answering",
+    "语音暂时不可用": "Voice is unavailable",
+    "小星服务还没有连接": "Xiaoxing is not connected",
+    "通话已结束": "Call ended",
+    "已静音": "Muted",
+    "小星服务尚未连接": "Xiaoxing is not connected",
+    "说完稍等片刻，小星会直接回答":
+        "Pause when finished and Xiaoxing will answer",
     "返回": "Back",
     "历史对话": "History",
     "新对话": "New chat",
     "最近对话": "Recent chats",
     "常用能力": "Capabilities",
     "试试这样问我": "Try asking",
-    "本地对话记录": "Local conversations",
+    "对话记录": "Conversations",
     "对话设置": "Chat settings",
     "智能体广场": "Agent gallery",
     "发送": "Send",

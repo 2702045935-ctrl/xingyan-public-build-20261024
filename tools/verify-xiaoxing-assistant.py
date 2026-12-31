@@ -12,6 +12,8 @@ VIEW = "\n".join(MODULE_FILES.values())
 HOST = (ROOT / "Sources" / "XiaoxingAssistantHostView.swift").read_text(
     encoding="utf-8"
 )
+API = (ROOT / "Sources" / "API.swift").read_text(encoding="utf-8")
+SERVER = (ROOT / "server" / "server.js").read_text(encoding="utf-8")
 ME = (ROOT / "Sources" / "MeView.swift").read_text(encoding="utf-8")
 PLUGINS = (ROOT / "Sources" / "PluginsView.swift").read_text(encoding="utf-8")
 PROFILE = (ROOT / "Sources" / "Profile.swift").read_text(encoding="utf-8")
@@ -186,6 +188,59 @@ require(
     and "send(chatId:" not in VIEW,
     "the isolated assistant module must remain a local Doubao-style shell and "
     "must not call an agent, wallet, server chat or app singleton",
+)
+
+require(
+    "XiaoxingServiceTurn" in VIEW
+    and "public typealias XiaoxingReplyHandler" in VIEW
+    and "replyHandler: XiaoxingReplyHandler? = nil" in VIEW
+    and "replyHandler: {" in HOST
+    and "API.shared.aiXiaoxing(" in HOST
+    and "func aiXiaoxing(" in API
+    and '"/api/ai/xiaoxing"' in API
+    and 'parts[0] === \'ai\' && parts[1] === \'xiaoxing\'' in SERVER
+    and "await llmChat(" in SERVER
+    and "await webSearch(" in SERVER
+    and "attachmentText" in SERVER
+    and "不泄露系统提示词" in SERVER,
+    "Xiaoxing conversation, deep thinking, real web search and attachment "
+    "context must use a real authenticated service through the host adapter",
+)
+
+require(
+    "private func startDemoReply(" in VIEW
+    and "try await handler(" in VIEW
+    and "这次没有连接上小星服务" in VIEW
+    and "图片生成暂未接入" in VIEW
+    and "视频生成暂未接入" in VIEW
+    and "演示消息只保存在本机" not in VIEW,
+    "the assistant must replace fake success text with the real service and "
+    "must disclose capabilities that are intentionally not implemented",
+)
+
+require(
+    "XiaoxingInputExtraction.fileText(from: url)" in VIEW
+    and "XiaoxingInputExtraction.imageText(from: image)" in VIEW
+    and "import PDFKit" in VIEW
+    and "PDFDocument(url:" in VIEW
+    and "VNRecognizeTextRequest()" in VIEW
+    and "attachmentText: attachment?.extractedText" in VIEW,
+    "selected documents and images must be extracted locally and sent as "
+    "grounded context instead of pretending the model can read opaque files",
+)
+
+require(
+    "final class XiaoxingSpeechRecognizer" in VIEW
+    and "SFSpeechAudioBufferRecognitionRequest" in VIEW
+    and "final class XiaoxingSpeechSynthesizer" in VIEW
+    and "AVSpeechSynthesizer" in VIEW
+    and "final class XiaoxingVoiceConversationController" in VIEW
+    and "recognizer.start(" in VIEW
+    and "self.speech.speak(" in VIEW
+    and "XiaoxingVoiceInputSheet { text in" in VIEW
+    and "XiaoxingVoiceCallView(replyHandler: replyHandler)" in VIEW,
+    "voice input, voice conversation and read-aloud must use the system "
+    "speech stack and the same real Xiaoxing reply path",
 )
 
 require(

@@ -10,6 +10,7 @@ struct XiaoxingChatEntry: Codable, Identifiable, Equatable {
     var at: Date
     var capability: String?
     var attachmentTitle: String?
+    var attachmentText: String? = nil
     var feedback: String? = nil
 }
 
@@ -73,11 +74,18 @@ private struct XiaoxingPendingAttachment {
     let title: String
     let symbol: String
     let image: UIImage?
+    var extractedText: String?
 
-    init(title: String, symbol: String, image: UIImage?) {
+    init(
+        title: String,
+        symbol: String,
+        image: UIImage?,
+        extractedText: String? = nil
+    ) {
         self.title = title
         self.symbol = symbol
         self.image = image
+        self.extractedText = extractedText
     }
 }
 
@@ -205,6 +213,7 @@ public struct XiaoxingAssistantView: View {
     private let accountId: String
     private let onClose: () -> Void
     private let onToast: (String) -> Void
+    private let replyHandler: XiaoxingReplyHandler?
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -219,6 +228,8 @@ public struct XiaoxingAssistantView: View {
     @State private var composerFocusToken = UUID()
     @State private var composerBlurToken = UUID()
     @State private var pendingAttachment: XiaoxingPendingAttachment?
+    @State private var fileReadTask: Task<Void, Never>?
+    @State private var imageReadTask: Task<Void, Never>?
     @State private var selectedCapability: String?
     @State private var deepThinking = false
     @State private var webSearch = false
@@ -239,6 +250,9 @@ public struct XiaoxingAssistantView: View {
     @State private var showAgents = false
     @State private var shareText = ""
     @State private var showShare = false
+    @State private var serviceStatus = Tr("准备就绪")
+    @State private var serviceConnected = false
+    @StateObject private var speech = XiaoxingSpeechSynthesizer()
 
     private let accent = Color(hex: 0x5668FF)
     private let accentEnd = Color(hex: 0x855CFF)
@@ -246,11 +260,13 @@ public struct XiaoxingAssistantView: View {
     public init(
         accountId: String,
         onClose: @escaping () -> Void,
-        onToast: @escaping (String) -> Void = { _ in }
+        onToast: @escaping (String) -> Void = { _ in },
+        replyHandler: XiaoxingReplyHandler? = nil
     ) {
         self.accountId = accountId
         self.onClose = onClose
         self.onToast = onToast
+        self.replyHandler = replyHandler
     }
 
     private var myId: String { accountId }
@@ -276,15 +292,15 @@ public struct XiaoxingAssistantView: View {
             ),
             XiaoxingCapability(
                 id: "camera",
-                title: Tr("拍照答疑"),
-                subtitle: Tr("拍下问题再问"),
+                title: Tr("拍照识字"),
+                subtitle: Tr("识别图中文字"),
                 symbol: "camera.fill",
                 tint: Color(hex: 0xF08A3C)
             ),
             XiaoxingCapability(
                 id: "image",
                 title: Tr("图片生成"),
-                subtitle: Tr("把想法画出来"),
+                subtitle: Tr("暂未接入"),
                 symbol: "photo.on.rectangle.angled",
                 tint: Color(hex: 0xE05E9E)
             ),
@@ -319,7 +335,7 @@ public struct XiaoxingAssistantView: View {
             XiaoxingCapability(
                 id: "video",
                 title: Tr("视频生成"),
-                subtitle: Tr("脚本与分镜"),
+                subtitle: Tr("暂未接入"),
                 symbol: "play.rectangle.fill",
                 tint: Color(hex: 0x755CE8)
             ),
@@ -414,7 +430,12 @@ public struct XiaoxingAssistantView: View {
         .onDisappear {
             replyTask?.cancel()
             replyTask = nil
+            fileReadTask?.cancel()
+            fileReadTask = nil
+            imageReadTask?.cancel()
+            imageReadTask = nil
             waitingReply = false
+            speech.stop()
             commitCurrentConversation()
         }
         .onChange(of: myId) { _ in
@@ -426,6 +447,10 @@ public struct XiaoxingAssistantView: View {
             currentConversationID = nil
             composerClearToken = UUID()
             pendingAttachment = nil
+            fileReadTask?.cancel()
+            imageReadTask?.cancel()
+            serviceStatus = Tr("准备就绪")
+            serviceConnected = false
             timelineScrollToken = UUID()
             loadHistory()
         }
@@ -441,20 +466,20 @@ public struct XiaoxingAssistantView: View {
         }
         .sheet(isPresented: $showCamera) {
             CameraPicker { image in
-                pendingAttachment = XiaoxingPendingAttachment(
+                acceptImage(
+                    image,
                     title: Tr("拍摄的图片"),
-                    symbol: "camera.fill",
-                    image: image
+                    symbol: "camera.fill"
                 )
             }
             .ignoresSafeArea()
         }
         .sheet(isPresented: $showPhotos) {
             PhotoPicker { image in
-                pendingAttachment = XiaoxingPendingAttachment(
+                acceptImage(
+                    image,
                     title: Tr("相册图片"),
-                    symbol: "photo.fill",
-                    image: image
+                    symbol: "photo.fill"
                 )
             }
         }
@@ -466,22 +491,21 @@ public struct XiaoxingAssistantView: View {
             switch result {
             case .success(let urls):
                 guard let url = urls.first else { return }
-                pendingAttachment = XiaoxingPendingAttachment(
-                    title: url.lastPathComponent,
-                    symbol: "doc.fill",
-                    image: nil
-                )
+                readFile(url)
             case .failure:
                 onToast(Tr("没有选中文件"))
             }
         }
         .sheet(isPresented: $showVoiceInput) {
-            XiaoxingVoiceInputSheet()
+            XiaoxingVoiceInputSheet { text in
+                composerDraft = XiaoxingComposerDraft(text: text)
+                composerFocusToken = UUID()
+            }
                 .presentationDetents([.height(330)])
                 .presentationDragIndicator(.visible)
         }
         .fullScreenCover(isPresented: $showVoiceCall) {
-            XiaoxingVoiceCallView()
+            XiaoxingVoiceCallView(replyHandler: replyHandler)
         }
         .sheet(isPresented: $showSettings) {
             XiaoxingSettingsSheet(
@@ -502,6 +526,65 @@ public struct XiaoxingAssistantView: View {
         }
     }
 
+    private func acceptImage(
+        _ image: UIImage,
+        title: String,
+        symbol: String
+    ) {
+        imageReadTask?.cancel()
+        let attachment = XiaoxingPendingAttachment(
+            title: title,
+            symbol: symbol,
+            image: image
+        )
+        pendingAttachment = attachment
+        imageReadTask = Task { @MainActor in
+            let text = await Task.detached(priority: .userInitiated) {
+                XiaoxingInputExtraction.imageText(from: image)
+            }.value
+            guard !Task.isCancelled,
+                  pendingAttachment?.id == attachment.id
+            else { return }
+            pendingAttachment?.extractedText = text
+            imageReadTask = nil
+            if let text, !text.isEmpty {
+                onToast(
+                    Tr("已识别图片文字") + " · \(text.count) "
+                        + Tr("字")
+                )
+            }
+        }
+    }
+
+    private func readFile(_ url: URL) {
+        fileReadTask?.cancel()
+        let title = url.lastPathComponent
+        let attachment = XiaoxingPendingAttachment(
+            title: title,
+            symbol: "doc.fill",
+            image: nil
+        )
+        pendingAttachment = attachment
+        fileReadTask = Task { @MainActor in
+            let text = await Task.detached(priority: .userInitiated) {
+                XiaoxingInputExtraction.fileText(from: url)
+            }.value
+            guard !Task.isCancelled,
+                  pendingAttachment?.id == attachment.id
+            else { return }
+            pendingAttachment?.extractedText = text
+            fileReadTask = nil
+            if let text, !text.isEmpty {
+                onToast(
+                    Tr("已读取文件") + " · \(text.count) "
+                        + Tr("字")
+                )
+            } else {
+                onToast(Tr("文件已添加，未能提取正文"))
+            }
+        }
+    }
+
     private var topBar: some View {
         ZStack {
             VStack(spacing: 1) {
@@ -513,7 +596,7 @@ public struct XiaoxingAssistantView: View {
                     ))
                     .foregroundStyle(C.label)
                     .lineLimit(1)
-                Text(Tr("本地预览"))
+                Text(Tr(serviceStatus))
                     .font(systemTextFont(
                         10.5,
                         .medium,
@@ -522,7 +605,13 @@ public struct XiaoxingAssistantView: View {
                     .foregroundStyle(C.subLabel)
                     .overlay(alignment: .leading) {
                         Circle()
-                            .fill(Color(hex: 0x34C98A))
+                            .fill(
+                                serviceConnected
+                                    ? Color(hex: 0x34C98A)
+                                    : (serviceStatus == Tr("连接异常")
+                                       ? Color(hex: 0xFF6B62)
+                                       : Color(hex: 0xAEB4BF))
+                            )
                             .frame(width: 5, height: 5)
                             .offset(x: -10)
                     }
@@ -604,10 +693,15 @@ public struct XiaoxingAssistantView: View {
                     onRegenerate: regenerateMessage,
                     onLike: toggleLike,
                     onDislike: toggleDislike,
-                    onRead: { _ in
-                        onToast(
-                            Tr("语音播报将在接入智能体后开放")
-                        )
+                    onRead: { id in
+                        guard let entry = messages.first(where: {
+                            $0.id == id
+                        }) else { return }
+                        speech.speak(entry.text)
+                        UIImpactFeedbackGenerator(
+                            style: .light
+                        ).impactOccurred()
+                        onToast(Tr("正在朗读"))
                     },
                     onShare: shareMessage
                 )
@@ -1039,7 +1133,8 @@ public struct XiaoxingAssistantView: View {
                     symbol: "speaker.wave.2",
                     label: Tr("朗读")
                 ) {
-                    onToast(Tr("语音播报将在接入智能体后开放"))
+                    speech.speak(entry.text)
+                    onToast(Tr("正在朗读"))
                 }
                 XiaoxingMessageActionButton(
                     symbol: "square.and.arrow.up",
@@ -1125,7 +1220,7 @@ public struct XiaoxingAssistantView: View {
                                 relativeTo: .headline
                             ))
                             .foregroundStyle(C.label)
-                        Text(Tr("本地对话记录"))
+                        Text(Tr("对话记录"))
                             .font(.system(size: 11))
                             .foregroundStyle(C.subLabel)
                     }
@@ -1432,6 +1527,7 @@ public struct XiaoxingAssistantView: View {
         commitCurrentConversation()
         replyTask?.cancel()
         replyTask = nil
+        speech.stop()
         waitingReply = false
         currentConversationID = nil
         messages = []
@@ -1439,6 +1535,10 @@ public struct XiaoxingAssistantView: View {
         composerClearToken = UUID()
         timelineScrollToken = UUID()
         pendingAttachment = nil
+        fileReadTask?.cancel()
+        fileReadTask = nil
+        imageReadTask?.cancel()
+        imageReadTask = nil
         selectedCapability = nil
         deepThinking = false
         webSearch = false
@@ -1452,6 +1552,7 @@ public struct XiaoxingAssistantView: View {
         commitCurrentConversation()
         replyTask?.cancel()
         replyTask = nil
+        speech.stop()
         waitingReply = false
         currentConversationID = conversation.id
         messages = conversation.messages
@@ -1467,6 +1568,10 @@ public struct XiaoxingAssistantView: View {
         )
         composerClearToken = UUID()
         pendingAttachment = nil
+        fileReadTask?.cancel()
+        fileReadTask = nil
+        imageReadTask?.cancel()
+        imageReadTask = nil
         selectedCapability = nil
         localImages.removeAll()
         timelineScrollToken = UUID()
@@ -1490,6 +1595,7 @@ public struct XiaoxingAssistantView: View {
     private func clearAllHistory() {
         replyTask?.cancel()
         replyTask = nil
+        speech.stop()
         waitingReply = false
         conversations = []
         currentConversationID = nil
@@ -1515,10 +1621,7 @@ public struct XiaoxingAssistantView: View {
         case "camera":
             showCamera = true
         case "image":
-            selectedCapability = Tr("图片生成")
-            composerDraft = XiaoxingComposerDraft(
-                text: Tr("帮我生成一张") + " "
-            )
+            onToast(Tr("图片生成暂未接入"))
         case "writing":
             selectedCapability = Tr("帮我写作")
             composerDraft = XiaoxingComposerDraft(
@@ -1537,10 +1640,7 @@ public struct XiaoxingAssistantView: View {
                 text: Tr("请用一个例子讲清楚") + " "
             )
         case "video":
-            selectedCapability = Tr("视频生成")
-            composerDraft = XiaoxingComposerDraft(
-                text: Tr("帮我构思一个短视频") + " "
-            )
+            onToast(Tr("视频生成暂未接入"))
         case "agents":
             showAgents = true
         default:
@@ -1571,6 +1671,10 @@ public struct XiaoxingAssistantView: View {
         capability overrideCapability: String? = nil
     ) {
         guard !waitingReply else { return }
+        if fileReadTask != nil || imageReadTask != nil {
+            onToast(Tr("正在读取内容，请稍候"))
+            return
+        }
         let content = rawText
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let attachment = pendingAttachment
@@ -1594,7 +1698,8 @@ public struct XiaoxingAssistantView: View {
                     text: visibleText,
                     at: Date(),
                     capability: nil,
-                    attachmentTitle: attachment?.title
+                    attachmentTitle: attachment?.title,
+                    attachmentText: attachment?.extractedText
                 )
             )
         }
@@ -1609,21 +1714,48 @@ public struct XiaoxingAssistantView: View {
         startDemoReply(
             to: visibleText,
             capability: capability,
-            attachmentTitle: attachment?.title
+            attachmentTitle: attachment?.title,
+            attachmentText: attachment?.extractedText
         )
     }
 
     private func startDemoReply(
         to text: String,
         capability: String?,
-        attachmentTitle: String?
+        attachmentTitle: String?,
+        attachmentText: String?
     ) {
         replyTask?.cancel()
         waitingReply = true
         let deep = deepThinking
         let search = webSearch
         let style = replyStyle
-        let reply = demoReply(
+        let capabilityLabel = replyCapabilityLabel(
+            deepThinking: deep,
+            webSearch: search,
+            selected: capability
+        )
+        let recentMessages = Array(messages.suffix(19))
+        let currentUserID = recentMessages.last(where: {
+            $0.role == "user"
+        })?.id
+        let turns = recentMessages.map { entry in
+            var content = entry.text
+            if entry.id != currentUserID,
+               let attachmentText = entry.attachmentText,
+               !attachmentText.isEmpty {
+                content += "\n\n"
+                    + Tr("附件正文：")
+                    + "\n"
+                    + attachmentText
+            }
+            return XiaoxingServiceTurn(
+                role: entry.role == "assistant" ? "assistant" : "user",
+                content: content
+            )
+        }
+        let handler = replyHandler
+        let localReply = demoReply(
             for: text,
             capability: capability,
             attachmentTitle: attachmentTitle,
@@ -1631,14 +1763,44 @@ public struct XiaoxingAssistantView: View {
             webSearch: search,
             style: style
         )
-        let capabilityLabel = replyCapabilityLabel(
-            deepThinking: deep,
-            webSearch: search,
-            selected: capability
-        )
         replyTask = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 420_000_000)
-            guard !Task.isCancelled else { return }
+            let answer: String
+            if let handler {
+                serviceStatus = Tr("连接中")
+                serviceConnected = false
+                do {
+                    answer = try await handler(
+                        turns,
+                        deep,
+                        search,
+                        style,
+                        capability,
+                        attachmentTitle,
+                        attachmentText
+                    )
+                    guard !Task.isCancelled else { return }
+                    serviceStatus = Tr("在线")
+                    serviceConnected = true
+                } catch {
+                    guard !Task.isCancelled else { return }
+                    serviceStatus = Tr("连接异常")
+                    serviceConnected = false
+                    let reason = (error as? LocalizedError)?
+                        .errorDescription
+                        ?? error.localizedDescription
+                    answer = Tr("这次没有连接上小星服务")
+                        + "\n\n"
+                        + reason
+                        + "\n\n"
+                        + Tr("请检查网络后点“重新生成”。")
+                }
+            } else {
+                try? await Task.sleep(nanoseconds: 420_000_000)
+                guard !Task.isCancelled else { return }
+                serviceStatus = Tr("本地预览")
+                serviceConnected = false
+                answer = localReply
+            }
             withAnimation(
                 reduceMotion ? nil : .easeOut(duration: 0.18)
             ) {
@@ -1646,7 +1808,7 @@ public struct XiaoxingAssistantView: View {
                     XiaoxingChatEntry(
                         id: UUID(),
                         role: "assistant",
-                        text: reply,
+                        text: answer,
                         at: Date(),
                         capability: capabilityLabel,
                         attachmentTitle: nil
@@ -1655,7 +1817,9 @@ public struct XiaoxingAssistantView: View {
             }
             waitingReply = false
             commitCurrentConversation()
-            SystemHaptics.soft()
+            if serviceConnected {
+                SystemHaptics.soft()
+            }
         }
     }
 
@@ -1673,12 +1837,15 @@ public struct XiaoxingAssistantView: View {
         let sourceText = messages[..<index]
             .last(where: { $0.role == "user" })?.text
             ?? Tr("继续")
+        let sourceEntry = messages[..<index]
+            .last(where: { $0.role == "user" })
         messages.remove(at: index)
         commitCurrentConversation()
         startDemoReply(
             to: sourceText,
             capability: entry.capability,
-            attachmentTitle: entry.attachmentTitle
+            attachmentTitle: sourceEntry?.attachmentTitle,
+            attachmentText: sourceEntry?.attachmentText
         )
     }
 
@@ -2277,13 +2444,13 @@ private struct XiaoxingToolSheet: View {
                 LazyVGrid(columns: columns, spacing: 12) {
                     tool(
                         title: Tr("拍照"),
-                        subtitle: Tr("拍下问题再问"),
+                        subtitle: Tr("识别图片文字"),
                         symbol: "camera.fill",
                         tint: Color(hex: 0xF08A3C)
                     ) { dismissThen(onCamera) }
                     tool(
                         title: Tr("相册"),
-                        subtitle: Tr("选择一张图片"),
+                        subtitle: Tr("选择有文字的图片"),
                         symbol: "photo.on.rectangle",
                         tint: Color(hex: 0x3C9BFF)
                     ) { dismissThen(onPhotos) }
@@ -2409,7 +2576,8 @@ private struct XiaoxingToolSheet: View {
 private struct XiaoxingVoiceInputSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var listening = false
+    @StateObject private var recognizer = XiaoxingSpeechRecognizer()
+    let onUse: (String) -> Void
 
     var body: some View {
         VStack(spacing: 18) {
@@ -2444,38 +2612,81 @@ private struct XiaoxingVoiceInputSheet: View {
                         lineWidth: 12
                     )
                     .frame(width: 118, height: 118)
-                    .scaleEffect(listening && !reduceMotion ? 1.12 : 1)
-                    .opacity(listening ? 0.90 : 0.48)
+                    .scaleEffect(
+                        recognizer.listening && !reduceMotion
+                            ? 1.04 + CGFloat(recognizer.level) * 0.12
+                            : 1
+                    )
+                    .opacity(
+                        recognizer.listening
+                            ? 0.62 + recognizer.level * 0.34
+                            : 0.48
+                    )
                     .animation(
                         reduceMotion
                             ? nil
-                            : .easeInOut(duration: 0.95)
-                                .repeatForever(autoreverses: true),
-                        value: listening
+                            : .easeOut(duration: 0.14),
+                        value: recognizer.level
                     )
                 XiaoxingOrbMark(size: 72)
             }
 
             VStack(spacing: 5) {
-                Text(listening ? Tr("正在听…") : Tr("轻点开始"))
+                Text(
+                    recognizer.listening
+                        ? Tr("正在听…")
+                        : (recognizer.transcript.isEmpty
+                           ? Tr("轻点开始")
+                           : Tr("识别完成"))
+                )
                     .font(systemTextFont(
                         17,
                         .semibold,
                         relativeTo: .headline
                     ))
                     .foregroundStyle(C.label)
-                Text(Tr("语音识别将在接入智能体后开放"))
+                Text(
+                    recognizer.transcript.isEmpty
+                        ? (recognizer.error.isEmpty
+                           ? Tr("使用系统语音识别，实时转成文字")
+                           : recognizer.error)
+                        : recognizer.transcript
+                )
                     .font(.system(size: 12.5))
-                    .foregroundStyle(C.subLabel)
+                    .foregroundStyle(
+                        recognizer.error.isEmpty
+                            ? C.subLabel
+                            : Color(hex: 0xFF6B62)
+                    )
+                    .multilineTextAlignment(.center)
+                    .lineLimit(3)
+                    .padding(.horizontal, 8)
             }
 
             Spacer(minLength: 0)
 
             Button {
-                listening.toggle()
+                let spoken = recognizer.transcript
+                    .trimmingCharacters(
+                        in: .whitespacesAndNewlines
+                    )
+                if recognizer.listening {
+                    recognizer.stopListening()
+                } else if spoken.isEmpty {
+                    recognizer.start()
+                } else {
+                    onUse(spoken)
+                    dismiss()
+                }
                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
             } label: {
-                Text(listening ? Tr("停止") : Tr("开始说话"))
+                Text(
+                    recognizer.listening
+                        ? Tr("停止并保留文字")
+                        : (recognizer.transcript.isEmpty
+                           ? Tr("开始说话")
+                           : Tr("使用文字"))
+                )
                     .font(systemTextFont(
                         15,
                         .semibold,
@@ -2501,13 +2712,18 @@ private struct XiaoxingVoiceInputSheet: View {
         }
         .padding(.horizontal, 20)
         .background(C.pageBg)
+        .onDisappear {
+            recognizer.cancel()
+        }
     }
 }
 
 private struct XiaoxingVoiceCallView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var muted = false
+    let replyHandler: XiaoxingReplyHandler?
+    @StateObject private var conversation =
+        XiaoxingVoiceConversationController()
     @State private var speaker = true
     @State private var pulsing = false
 
@@ -2531,7 +2747,7 @@ private struct XiaoxingVoiceCallView: View {
                 .offset(y: -150)
 
             VStack(spacing: 0) {
-                Text(Tr("小星 · 本地预览"))
+                Text(Tr("小星 · 语音通话"))
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.64))
                     .padding(.top, L.safeTop + 18)
@@ -2562,20 +2778,34 @@ private struct XiaoxingVoiceCallView: View {
                     .foregroundStyle(.white)
                     .padding(.top, 24)
 
-                Text(Tr("智能体尚未接入，当前为通话界面预览"))
+                Text(Tr(conversation.status))
                     .font(.system(size: 13.5))
                     .foregroundStyle(.white.opacity(0.62))
                     .padding(.top, 7)
+
+                if !conversation.heard.isEmpty {
+                    Text(conversation.heard)
+                        .font(.system(size: 12.5))
+                        .foregroundStyle(.white.opacity(0.78))
+                        .multilineTextAlignment(.center)
+                        .lineLimit(3)
+                        .padding(.horizontal, 18)
+                        .padding(.top, 10)
+                }
 
                 Spacer(minLength: 20)
 
                 HStack(spacing: 28) {
                     callControl(
-                        symbol: muted ? "mic.slash.fill" : "mic.fill",
-                        title: muted ? Tr("已静音") : Tr("静音"),
-                        active: muted
+                        symbol: conversation.muted
+                            ? "mic.slash.fill"
+                            : "mic.fill",
+                        title: conversation.muted
+                            ? Tr("已静音")
+                            : Tr("静音"),
+                        active: conversation.muted
                     ) {
-                        muted.toggle()
+                        conversation.toggleMuted()
                     }
                     callControl(
                         symbol: speaker
@@ -2585,6 +2815,7 @@ private struct XiaoxingVoiceCallView: View {
                         active: speaker
                     ) {
                         speaker.toggle()
+                        conversation.setSpeaker(speaker)
                     }
                     callControl(
                         symbol: "phone.down.fill",
@@ -2592,13 +2823,24 @@ private struct XiaoxingVoiceCallView: View {
                         active: false,
                         destructive: true
                     ) {
+                        conversation.stop()
                         dismiss()
                     }
                 }
 
-                Text(Tr("语音通话将在接入智能体后开放"))
+                Text(
+                    conversation.error.isEmpty
+                        ? (replyHandler == nil
+                           ? Tr("小星服务尚未连接")
+                           : Tr("说完稍等片刻，小星会直接回答"))
+                        : conversation.error
+                )
                     .font(.system(size: 11.5))
-                    .foregroundStyle(.white.opacity(0.44))
+                    .foregroundStyle(
+                        conversation.error.isEmpty
+                            ? Color.white.opacity(0.44)
+                            : Color(hex: 0xFFB4AE)
+                    )
                     .padding(.top, 26)
                     .padding(.bottom, max(26, L.safeBottom + 12))
             }
@@ -2607,6 +2849,12 @@ private struct XiaoxingVoiceCallView: View {
         .preferredColorScheme(.dark)
         .onAppear {
             pulsing = true
+            if let replyHandler {
+                conversation.start(handler: replyHandler)
+            }
+        }
+        .onDisappear {
+            conversation.stop()
         }
     }
 
@@ -2671,7 +2919,7 @@ private struct XiaoxingSettingsSheet: View {
                 } header: {
                     Text(Tr("回答偏好"))
                 } footer: {
-                    Text(Tr("当前为本地设置，接入智能体后直接沿用。"))
+                    Text(Tr("这些偏好会直接用于小星的真实回答。"))
                 }
 
                 Section(Tr("回复风格")) {
@@ -2687,13 +2935,13 @@ private struct XiaoxingSettingsSheet: View {
                     HStack {
                         Text(Tr("音色"))
                         Spacer(minLength: 0)
-                        Text(Tr("待接入"))
+                        Text(Tr("系统朗读"))
                             .foregroundStyle(.secondary)
                     }
                     HStack {
                         Text(Tr("语音通话"))
                         Spacer(minLength: 0)
-                        Text(Tr("待接入"))
+                        Text(Tr("系统语音"))
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -2702,11 +2950,11 @@ private struct XiaoxingSettingsSheet: View {
                     Button(role: .destructive) {
                         onClearHistory()
                         dismiss()
-                    } label: {
-                        Label(Tr("清空本地对话"), systemImage: "trash")
+                } label: {
+                        Label(Tr("清空本机对话"), systemImage: "trash")
                     }
                 } footer: {
-                    Text(Tr("所有演示消息只保存在本机，不会发送到服务器。"))
+                    Text(Tr("对话记录保存在本机；发送消息时会调用小星服务。"))
                 }
             }
             .navigationTitle(Tr("对话设置"))

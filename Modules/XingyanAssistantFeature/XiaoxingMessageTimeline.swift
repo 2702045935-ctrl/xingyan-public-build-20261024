@@ -350,7 +350,7 @@ private struct XiaoxingTimelineRow: View {
                 .background(C.fieldBg, in: Capsule())
             }
 
-            Text(entry.text)
+            Text(Self.renderedMarkdown(entry.text))
                 .font(systemTextFont(
                     16,
                     .regular,
@@ -449,6 +449,18 @@ private struct XiaoxingTimelineRow: View {
 
     private static func shortTime(_ date: Date) -> String {
         clockFormatter.string(from: date)
+    }
+
+    private static func renderedMarkdown(_ text: String) -> AttributedString {
+        var options = AttributedString.MarkdownParsingOptions()
+        options.interpretedSyntax = .inlineOnlyPreservingWhitespace
+        options.failurePolicy = .returnPartiallyParsedIfPossible
+        return (
+            try? AttributedString(
+                markdown: text,
+                options: options
+            )
+        ) ?? AttributedString(text)
     }
 }
 
