@@ -1400,8 +1400,7 @@ struct ChatsView: View {
     }
     private var festivalOccasion: FestivalOccasion? {
         guard !StressChatWindow.isActive,
-              let current = festival.current,
-              current.theme.isSignatureHoliday else {
+              let current = festival.current else {
             return nil
         }
         return current
@@ -5302,8 +5301,7 @@ struct ChatsView: View {
             festival.refresh()
             festivalGreeting = {
                 guard !StressChatWindow.isActive,
-                      let current = festival.current,
-                      current.theme.isSignatureHoliday else {
+                      let current = festival.current else {
                     return nil
                 }
                 return festival.claimGreeting(

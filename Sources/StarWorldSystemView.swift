@@ -439,6 +439,7 @@ struct StarWorldSystemView: View {
     @EnvironmentObject private var app: AppState
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
+    @StateObject private var festival = FestivalCenter.shared
     @ObservedObject private var musicPlayer = MusicPlayer.shared
     @ObservedObject private var musicLibrary = MusicLibrary.shared
     @ObservedObject private var mall = DDStore.shared
@@ -451,13 +452,38 @@ struct StarWorldSystemView: View {
     @State private var bottleTotal = 0
     @State private var loadingPreviews = false
 
-    private var worldCanvas: Color {
+    private var worldIsDark: Bool {
         AppCanvas.isDark(
             appearance: app.appearance,
             scheme: scheme
         )
+    }
+
+    private var festivalOccasion: FestivalOccasion? {
+        festival.current
+    }
+
+    private var worldCanvas: Color {
+        if let occasion = festivalOccasion {
+            return occasion.theme.canvas(dark: worldIsDark)
+        }
+        return worldIsDark
             ? Color(hex: 0x101012)
             : C.pageBg
+    }
+
+    private var worldBackdrop: some View {
+        ZStack {
+            worldCanvas
+            if let occasion = festivalOccasion {
+                FestivalAtmosphereBackdrop(
+                    theme: occasion.theme,
+                    mode: .conversation,
+                    dark: worldIsDark
+                )
+                .opacity(worldIsDark ? 0.56 : 0.68)
+            }
+        }
     }
 
     private let contentRoutes: [StarWorldRoute] = [
@@ -485,8 +511,7 @@ struct StarWorldSystemView: View {
                     height: proxy.size.height
                 )
             }
-            .background(worldCanvas)
-            .background(worldCanvas.ignoresSafeArea())
+            .background(worldBackdrop.ignoresSafeArea())
             .navigationTitle(Tr("世界"))
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
@@ -616,7 +641,7 @@ struct StarWorldSystemView: View {
         .listStyle(.insetGrouped)
         .environment(\.defaultMinListRowHeight, 52)
         .scrollContentBackground(.hidden)
-        .background(worldCanvas.ignoresSafeArea())
+        .background(worldBackdrop.ignoresSafeArea())
     }
 
     private func worldListSectionHeader(_ title: String) -> some View {
@@ -773,7 +798,7 @@ struct StarWorldSystemView: View {
                 .frame(width: 0.5)
                 .allowsHitTesting(false)
         }
-        .background(worldCanvas.ignoresSafeArea())
+        .background(worldBackdrop.ignoresSafeArea())
     }
 
     private var landscapeMomentsCard: some View {

@@ -118,10 +118,14 @@ require(
 require(
     "private var rootTabBackdrop: Color" in MAIN_TAB
     and ".background(rootTabBackdrop.ignoresSafeArea())" in MAIN_TAB
-    and ".background(contactsCanvas.ignoresSafeArea())" in CONTACTS
-    and "private var contactsRowFill: Color {\n        usesDarkContacts ? Color(hex: 0x101012) : C.chatsRowBg\n    }" in CONTACTS
+    and ".background(contactsBackdrop.ignoresSafeArea())" in CONTACTS
+    and "if let occasion = festivalOccasion {\n"
+        "            return occasion.theme.rowSurface(dark: usesDarkContacts)\n"
+        "        }\n"
+        "        return usesDarkContacts ? Color(hex: 0x101012) : C.chatsRowBg"
+    in CONTACTS
     and "private var contactsSearchFill: Color" in CONTACTS
-    and "usesDarkContacts ? Color(hex: 0x101012) : Color(hex: 0xEEF0F4)" in CONTACTS
+    and "return usesDarkContacts ? Color(hex: 0x101012) : Color(hex: 0xEEF0F4)" in CONTACTS
     and "usesDarkContacts ? Color(hex: 0x101012) : C.chatsRowBg" in CONTACTS
     and "contactsTopHeader" in CONTACTS
     and "NativeTopGlassMask(\n                                active: contactsTopScrolled > 0,\n                                base: contactsCanvas,"

@@ -32,38 +32,38 @@ require(
     "the conversation page must remain the #101012 dark-canvas baseline",
 )
 require(
-    "private var contactsCanvas: Color {\n"
-    "        usesDarkContacts ? Color(hex: 0x101012) : C.chatsRowBg\n"
-    "    }" in CONTACTS
-    and "private var contactsRowFill: Color {\n"
-    "        usesDarkContacts ? Color(hex: 0x101012) : C.chatsRowBg\n"
-    "    }" in CONTACTS
-    and "usesDarkContacts ? Color(hex: 0x101012) : "
+    "if let occasion = festivalOccasion {\n"
+    "            return occasion.theme.canvas(dark: usesDarkContacts)\n"
+    "        }\n"
+    "        return usesDarkContacts ? Color(hex: 0x101012) : C.chatsRowBg" in CONTACTS
+    and "if let occasion = festivalOccasion {\n"
+    "            return occasion.theme.rowSurface(dark: usesDarkContacts)\n"
+    "        }\n"
+    "        return usesDarkContacts ? Color(hex: 0x101012) : C.chatsRowBg" in CONTACTS
+    and "return usesDarkContacts ? Color(hex: 0x101012) : "
     "Color(hex: 0xEEF0F4)" in CONTACTS
-    and ".background(contactsCanvas.ignoresSafeArea())" in CONTACTS
+    and ".background(contactsBackdrop.ignoresSafeArea())" in CONTACTS
     and "base: contactsCanvas" in CONTACTS,
-    "Contacts canvas, rows, search and top mask must match #101012",
+    "Contacts canvas, rows, search and top mask must match #101012 "
+    "outside festival skins",
 )
 require(
-    "private var worldCanvas: Color {\n"
-    "        AppCanvas.isDark(\n"
-    "            appearance: app.appearance,\n"
-    "            scheme: scheme\n"
-    "        )\n"
+    "if let occasion = festivalOccasion {\n"
+    "            return occasion.theme.canvas(dark: worldIsDark)\n"
+    "        }\n"
+    "        return worldIsDark\n"
     "            ? Color(hex: 0x101012)\n"
-    "            : C.pageBg\n"
-    "    }" in WORLD
+    "            : C.pageBg" in WORLD
     and "if proxy.size.width > proxy.size.height {\n"
     "                        landscapeWorldContent\n"
     "                    } else {\n"
     "                        portraitWorldContent\n"
     "                    }" in WORLD
-    and ".background(worldCanvas)\n"
-    "            .background(worldCanvas.ignoresSafeArea())" in WORLD
+    and ".background(worldBackdrop.ignoresSafeArea())" in WORLD
     and ".scrollContentBackground(.hidden)\n"
-    "        .background(worldCanvas.ignoresSafeArea())" in WORLD,
+    "        .background(worldBackdrop.ignoresSafeArea())" in WORLD,
     "the active World tab must use #101012 for its portrait and 50/50 "
-    "landscape canvases",
+    "landscape canvases outside festival skins",
 )
 require(
     "private var worldCanvas: Color {\n"

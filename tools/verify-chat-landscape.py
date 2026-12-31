@@ -159,7 +159,7 @@ require(
         WORLD.index("private var landscapeMomentsCard")
     ]
     and ".navigationBarTitleDisplayMode(.large)" in WORLD
-    and "worldCanvas.ignoresSafeArea()" in WORLD,
+    and "worldBackdrop.ignoresSafeArea()" in WORLD,
     "the world hub must keep its native large-title list in portrait and "
     "use two independent equal-width scroll panes in landscape",
 )

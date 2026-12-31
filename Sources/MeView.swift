@@ -211,8 +211,7 @@ struct MeView: View {
     @State private var festivalGreeting: FestivalOccasion?
 
     private var festivalOccasion: FestivalOccasion? {
-        guard let current = festival.current,
-              current.theme.isSignatureHoliday else {
+        guard let current = festival.current else {
             return nil
         }
         return current
@@ -841,8 +840,7 @@ struct MeView: View {
             )
             festival.refresh()
             festivalGreeting = {
-                guard let current = festival.current,
-                      current.theme.isSignatureHoliday else {
+                guard let current = festival.current else {
                     return nil
                 }
                 return festival.claimGreeting(

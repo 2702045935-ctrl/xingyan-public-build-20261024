@@ -585,16 +585,13 @@ struct AppearanceView: View {
                         title: Tr("自动（按日期）"),
                         detail: Tr("按真实日期切换，不提前触发祝福")
                     )
-                    festivalPreviewRow(
-                        kind: .valentine,
-                        title: Tr("情人节"),
-                        detail: Tr("花瓣微光 · 会话页与我的页")
-                    )
-                    festivalPreviewRow(
-                        kind: .christmas,
-                        title: Tr("圣诞节"),
-                        detail: Tr("夜雪与香槟金 · 会话页与我的页")
-                    )
+                    ForEach(FestivalKind.allCases, id: \.self) { kind in
+                        festivalPreviewRow(
+                            kind: kind,
+                            title: kind.previewTitle,
+                            detail: kind.previewDetail
+                        )
+                    }
                 } header: {
                     Text(Tr("节日主题管理"))
                 } footer: {
@@ -624,10 +621,8 @@ struct AppearanceView: View {
         } ?? Color(uiColor: .systemBlue)
         let symbol: String = {
             switch kind {
-            case .some(.valentine):
-                return "heart.fill"
-            case .some(.christmas):
-                return "snowflake"
+            case let .some(kind):
+                return kind.previewSymbol
             default:
                 return "calendar"
             }

@@ -236,6 +236,7 @@ struct ContactsView: View {
 
     @State private var showSearch = false
     @ObservedObject private var realtime = RealtimeLinkState.shared
+    @StateObject private var festival = FestivalCenter.shared
 
     @State private var starIds: [String] = []
     @State private var directory = ContactDirectorySnapshot()
@@ -257,11 +258,20 @@ struct ContactsView: View {
     private var usesDarkContacts: Bool {
         AppCanvas.isDark(appearance: app.appearance, scheme: scheme)
     }
+    private var festivalOccasion: FestivalOccasion? {
+        festival.current
+    }
     private var contactsCanvas: Color {
-        usesDarkContacts ? Color(hex: 0x101012) : C.chatsRowBg
+        if let occasion = festivalOccasion {
+            return occasion.theme.canvas(dark: usesDarkContacts)
+        }
+        return usesDarkContacts ? Color(hex: 0x101012) : C.chatsRowBg
     }
     private var contactsRule: Color {
-        usesDarkContacts ? C.hairline : Color.clear
+        if let occasion = festivalOccasion {
+            return occasion.theme.conversationDivider(dark: usesDarkContacts)
+        }
+        return usesDarkContacts ? C.hairline : Color.clear
     }
     private var contactsLabel: Color {
         usesDarkContacts ? C.label : Color(uiColor: .label)
@@ -270,13 +280,35 @@ struct ContactsView: View {
         usesDarkContacts ? C.subLabel : Color(uiColor: .secondaryLabel)
     }
     private var contactsRowFill: Color {
-        usesDarkContacts ? Color(hex: 0x101012) : C.chatsRowBg
+        if let occasion = festivalOccasion {
+            return occasion.theme.rowSurface(dark: usesDarkContacts)
+        }
+        return usesDarkContacts ? Color(hex: 0x101012) : C.chatsRowBg
     }
     private var contactsSearchFill: Color {
-        usesDarkContacts ? Color(hex: 0x101012) : Color(hex: 0xEEF0F4)
+        if let occasion = festivalOccasion {
+            return occasion.theme.rowSurface(dark: usesDarkContacts)
+        }
+        return usesDarkContacts ? Color(hex: 0x101012) : Color(hex: 0xEEF0F4)
     }
     private var contactsSearchBorder: Color {
-        usesDarkContacts ? C.hairline.opacity(0.38) : Color.black.opacity(0.055)
+        if let occasion = festivalOccasion {
+            return occasion.theme.conversationDivider(dark: usesDarkContacts)
+        }
+        return usesDarkContacts ? C.hairline.opacity(0.38) : Color.black.opacity(0.055)
+    }
+    private var contactsBackdrop: some View {
+        ZStack {
+            contactsCanvas
+            if let occasion = festivalOccasion {
+                FestivalAtmosphereBackdrop(
+                    theme: occasion.theme,
+                    mode: .conversation,
+                    dark: usesDarkContacts
+                )
+                .opacity(usesDarkContacts ? 0.56 : 0.68)
+            }
+        }
     }
     private var contactsAccessibilityScale: CGFloat {
         switch dynamicTypeSize {
@@ -657,7 +689,7 @@ private var funcs: [(String, String, Color, String)] {
                                     .frame(height: L.tabH + L.safeBottom + 12)
                             }
                             }
-                            .background(contactsCanvas)
+                            .background(contactsBackdrop)
                             .background {
                                 NativeTopScrollObserver(
                                     onChange: { y in
@@ -719,7 +751,7 @@ private var funcs: [(String, String, Color, String)] {
                             }
                         }
             }
-            .background(contactsCanvas.ignoresSafeArea())
+            .background(contactsBackdrop.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: User.self) { user in
                 ContactCardView(user: user,

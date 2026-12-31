@@ -28,6 +28,7 @@ struct MainTabView: View {
 
     @ObservedObject private var musicSheet = MusicSheet.shared
     @ObservedObject private var musicDock = MusicDockState.shared
+    @StateObject private var festival = FestivalCenter.shared
 
     @ObservedObject private var mallSheet = MallSheet.shared
     @State private var rootViewportSize = CGSize(
@@ -71,9 +72,19 @@ struct MainTabView: View {
     }
 
     private var rootTabBackdrop: Color {
-        AppCanvas.isDark(appearance: app.appearance, scheme: scheme)
-            ? Color(hex: 0x151517)
-            : C.pageBg
+        let dark = AppCanvas.isDark(
+            appearance: app.appearance,
+            scheme: scheme
+        )
+        if tab != 2, let current = festival.current {
+            return current.theme.canvas(dark: dark)
+        }
+        if dark {
+            return tab == 2
+                ? Color(hex: 0x151517)
+                : Color(hex: 0x101012)
+        }
+        return C.pageBg
     }
 
     private var rootTabBarBottomGap: CGFloat {

@@ -11,6 +11,15 @@ ME = (ROOT / "Sources" / "MeView.swift").read_text(encoding="utf-8")
 PRIVACY = (ROOT / "Sources" / "PrivacyView.swift").read_text(
     encoding="utf-8"
 )
+CONTACTS = (ROOT / "Sources" / "ContactsView.swift").read_text(
+    encoding="utf-8"
+)
+WORLD = (ROOT / "Sources" / "StarWorldSystemView.swift").read_text(
+    encoding="utf-8"
+)
+MAIN_TAB = (ROOT / "Sources" / "MainTab.swift").read_text(
+    encoding="utf-8"
+)
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -24,13 +33,14 @@ def require(condition: bool, message: str) -> None:
 require(
     "Calendar(identifier: .gregorian)" in FESTIVAL
     and "Calendar(identifier: .chinese)" in FESTIVAL
+    and "enum FestivalKind: String, CaseIterable" in FESTIVAL
     and "greg.timeZone = .current" in FESTIVAL
     and "month == 2, day == 14" in FESTIVAL
     and "month == 12, (24...26).contains(day)" in FESTIVAL
     and "UIApplication.significantTimeChangeNotification" in FESTIVAL
     and "Notification.Name.NSCalendarDayChanged" in FESTIVAL,
-    "Valentine's Day and Christmas must resolve from the device calendar "
-    "and refresh when the day changes",
+    "all festival themes must resolve from the device calendar and refresh "
+    "when the day changes",
 )
 require(
     'private let seenKey = "chris.festival.seen.v1"' in FESTIVAL
@@ -42,18 +52,22 @@ require(
     "per festival",
 )
 require(
-    "kind == .valentine || kind == .christmas" in FESTIVAL
+    "isSignatureHoliday" not in FESTIVAL
+    and "var previewTitle: String" in FESTIVAL
+    and "var previewDetail: String" in FESTIVAL
+    and "var previewSymbol: String" in FESTIVAL
     and "func conversationTitle(dark: Bool) -> Color" in FESTIVAL
     and "func conversationPreview(dark: Bool) -> Color" in FESTIVAL
     and "func conversationTime(dark: Bool) -> Color" in FESTIVAL
     and "case .valentine:" in FESTIVAL
     and "case .christmas:" in FESTIVAL
     and "minimumInterval: 1 / 15" in FESTIVAL
-    and "paused: reduceMotion" in FESTIVAL
+    and "paused: animationsPaused" in FESTIVAL
+    and "reduceMotion || !surfaceMotionActive" in FESTIVAL
     and "mode == .conversation ? 11 : 17" in FESTIVAL
     and "mode == .conversation ? 16 : 24" in FESTIVAL,
-    "the two festival themes need dedicated restrained palettes, text "
-    "hierarchy and low-cost motion",
+    "every festival theme needs dedicated restrained palettes, text "
+    "hierarchy, preview metadata and low-cost motion",
 )
 require(
     "struct FestivalEmblem: View" in FESTIVAL
@@ -70,7 +84,7 @@ require(
 require(
     "@StateObject private var festival = FestivalCenter.shared" in CHATS
     and "private var festivalOccasion: FestivalOccasion?" in CHATS
-    and "current.theme.isSignatureHoliday" in CHATS
+    and "guard !StressChatWindow.isActive,\n              let current = festival.current" in CHATS
     and "FestivalAtmosphereBackdrop(" in CHATS
     and "FestivalGreetingOverlay(" in CHATS
     and 'festival.claimGreeting(' in CHATS
@@ -84,7 +98,7 @@ require(
 require(
     "@StateObject private var festival = FestivalCenter.shared" in ME
     and "private var festivalOccasion: FestivalOccasion?" in ME
-    and "current.theme.isSignatureHoliday" in ME
+    and "guard let current = festival.current" in ME
     and "FestivalAtmosphereBackdrop(" in ME
     and "FestivalGreetingOverlay(" in ME
     and "FestivalBlessingCard(occasion: occasion)" in ME
@@ -123,15 +137,44 @@ require(
     and "festival.restorePreview(" in ME
     and "if app.me?.ops == true {\n                Section {\n"
         "                    festivalPreviewRow(" in PRIVACY
-    and "kind: .valentine" in PRIVACY
-    and "kind: .christmas" in PRIVACY
+    and "ForEach(FestivalKind.allCases, id: \\.self)" in PRIVACY
+    and "title: kind.previewTitle" in PRIVACY
+    and "detail: kind.previewDetail" in PRIVACY
+    and "return kind.previewSymbol" in PRIVACY
     and "预览不会消耗真实节日祝福" in PRIVACY
     and '"节日主题管理"' in (
         ROOT / "Sources" / "L10n.swift"
     ).read_text(encoding="utf-8"),
-    "administrators must be able to preview Valentine's Day and Christmas "
+    "administrators must be able to preview every festival theme "
     "from appearance settings without consuming or persisting a real "
     "festival greeting for normal accounts",
+)
+require(
+    "@StateObject private var festival = FestivalCenter.shared" in CONTACTS
+    and "private var festivalOccasion: FestivalOccasion?" in CONTACTS
+    and "occasion.theme.canvas(dark: usesDarkContacts)" in CONTACTS
+    and "occasion.theme.rowSurface(dark: usesDarkContacts)" in CONTACTS
+    and "FestivalAtmosphereBackdrop(" in CONTACTS
+    and ".background(contactsBackdrop.ignoresSafeArea())" in CONTACTS,
+    "the Contacts main page must adopt the active festival canvas, row "
+    "hierarchy and ambient layer without changing its list kernel",
+)
+require(
+    "@StateObject private var festival = FestivalCenter.shared" in WORLD
+    and "private var festivalOccasion: FestivalOccasion?" in WORLD
+    and "occasion.theme.canvas(dark: worldIsDark)" in WORLD
+    and "FestivalAtmosphereBackdrop(" in WORLD
+    and ".background(worldBackdrop.ignoresSafeArea())" in WORLD,
+    "the World main page must adopt the active festival canvas and ambient "
+    "layer without changing its navigation or list kernel",
+)
+require(
+    "@StateObject private var festival = FestivalCenter.shared" in MAIN_TAB
+    and "if tab != 2, let current = festival.current" in MAIN_TAB
+    and "return current.theme.canvas(dark: dark)" in MAIN_TAB
+    and "? Color(hex: 0x151517)\n                : Color(hex: 0x101012)" in MAIN_TAB,
+    "the floating dock gap and root backdrop must use the active main-page "
+    "festival canvas and the conversation dark surface instead of a black tray",
 )
 
 

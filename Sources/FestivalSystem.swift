@@ -28,6 +28,107 @@ enum FestivalKind: String, CaseIterable {
     case christmas
 }
 
+extension FestivalKind {
+    var previewTitle: String {
+        switch self {
+        case .newYear:
+            return festivalCopy("元旦与跨年", "New Year", "Новый год")
+        case .springFestival:
+            return festivalCopy("春节与除夕", "Spring Festival", "Праздник весны")
+        case .lanternFestival:
+            return festivalCopy("元宵节", "Lantern Festival", "Праздник фонарей")
+        case .valentine:
+            return festivalCopy("情人节", "Valentine's Day", "День святого Валентина")
+        case .womenDay:
+            return festivalCopy("妇女节", "Women's Day", "8 Марта")
+        case .qingming:
+            return festivalCopy("清明节", "Qingming Festival", "Цинмин")
+        case .laborDay:
+            return festivalCopy("劳动节", "Workers' Day", "Праздник труда")
+        case .childrenDay:
+            return festivalCopy("儿童节", "Children's Day", "День защиты детей")
+        case .dragonBoat:
+            return festivalCopy("端午节", "Dragon Boat Festival", "Дуаньу")
+        case .qixi:
+            return festivalCopy("七夕", "Qixi Festival", "Циси")
+        case .midAutumn:
+            return festivalCopy("中秋节", "Mid-Autumn Festival", "Праздник середины осени")
+        case .nationalDay:
+            return festivalCopy("国庆节", "National Day", "Национальный день")
+        case .doubleNinth:
+            return festivalCopy("重阳节", "Double Ninth Festival", "Чунъян")
+        case .christmas:
+            return festivalCopy("平安夜与圣诞节", "Christmas", "Рождество")
+        }
+    }
+
+    var previewDetail: String {
+        switch self {
+        case .newYear:
+            return festivalCopy("跨年烟火与暖金 · 会话页与我的页", "Warm gold and fireworks · Chats and Me", "Тёплое золото и фейерверки · Чаты и профиль")
+        case .springFestival:
+            return festivalCopy("新岁灯火与朱红 · 会话页与我的页", "New-year lanterns and vermilion · Chats and Me", "Фонари и красный · Чаты и профиль")
+        case .lanternFestival:
+            return festivalCopy("天灯与琥珀微光 · 会话页与我的页", "Sky lanterns and amber glow · Chats and Me", "Небесные фонари и янтарь · Чаты и профиль")
+        case .valentine:
+            return festivalCopy("花瓣微光与玫瑰 · 会话页与我的页", "Petals and rose glow · Chats and Me", "Лепестки и розовое сияние · Чаты и профиль")
+        case .womenDay:
+            return festivalCopy("春日花影与柔紫 · 会话页与我的页", "Spring blossoms and soft violet · Chats and Me", "Весенние цветы и сирень · Чаты и профиль")
+        case .qingming:
+            return festivalCopy("细雨青岚与青玉 · 会话页与我的页", "Fine rain and jade mist · Chats and Me", "Дождь и нефритовая дымка · Чаты и профиль")
+        case .laborDay:
+            return festivalCopy("晨光湛蓝与晴空 · 会话页与我的页", "Blue sunrise and clear sky · Chats and Me", "Голубой рассвет · Чаты и профиль")
+        case .childrenDay:
+            return festivalCopy("晴空泡泡与糖果色 · 会话页与我的页", "Bubbles and candy sky · Chats and Me", "Пузыри и конфетное небо · Чаты и профиль")
+        case .dragonBoat:
+            return festivalCopy("碧水涟漪与粽叶 · 会话页与我的页", "Water ripples and reed green · Chats and Me", "Водная рябь и зелёный · Чаты и профиль")
+        case .qixi:
+            return festivalCopy("星河与鹊桥微光 · 会话页与我的页", "Starry river and starlight · Chats and Me", "Звёздная река · Чаты и профиль")
+        case .midAutumn:
+            return festivalCopy("月华与桂香 · 会话页与我的页", "Moonlight and autumn gold · Chats and Me", "Лунный свет и золото · Чаты и профиль")
+        case .nationalDay:
+            return festivalCopy("山河炽红与金辉 · 会话页与我的页", "Vermilion and golden light · Chats and Me", "Красное и золотое сияние · Чаты и профиль")
+        case .doubleNinth:
+            return festivalCopy("秋山晚照与暖褐 · 会话页与我的页", "Autumn light and warm brown · Chats and Me", "Осенний свет · Чаты и профиль")
+        case .christmas:
+            return festivalCopy("夜雪与香槟金 · 会话页与我的页", "Night snow and champagne gold · Chats and Me", "Ночной снег и шампань · Чаты и профиль")
+        }
+    }
+
+    var previewSymbol: String {
+        switch self {
+        case .newYear:
+            return "sparkles"
+        case .springFestival:
+            return "flame.fill"
+        case .lanternFestival:
+            return "sun.max.fill"
+        case .valentine:
+            return "heart.fill"
+        case .womenDay:
+            return "camera.macro"
+        case .qingming:
+            return "cloud.rain.fill"
+        case .laborDay:
+            return "sunrise.fill"
+        case .childrenDay:
+            return "bubble.left.and.bubble.right.fill"
+        case .dragonBoat:
+            return "water.waves"
+        case .qixi:
+            return "star.fill"
+        case .midAutumn:
+            return "moon.stars.fill"
+        case .nationalDay:
+            return "flag.fill"
+        case .doubleNinth:
+            return "leaf.fill"
+        case .christmas:
+            return "snowflake"
+        }
+    }
+}
+
 struct FestivalOccasion: Identifiable, Equatable {
     let kind: FestivalKind
     let year: Int
@@ -300,10 +401,6 @@ struct FestivalTheme {
         default:
             return C.hairline
         }
-    }
-
-    var isSignatureHoliday: Bool {
-        kind == .valentine || kind == .christmas
     }
 
     func headerGradient(dark: Bool) -> LinearGradient {
@@ -771,9 +868,6 @@ final class FestivalCenter: ObservableObject {
             forKey: previewKey(accountID: accountID)
         )
         let next = raw.flatMap(FestivalKind.init(rawValue:))
-            .flatMap {
-                FestivalTheme.theme(for: $0).isSignatureHoliday ? $0 : nil
-            }
         guard next != previewKind else { return }
         previewKind = next
         current = next.map {
@@ -788,8 +882,7 @@ final class FestivalCenter: ObservableObject {
     ) {
         guard !accountID.isEmpty else { return }
         let key = previewKey(accountID: accountID)
-        if let kind,
-           FestivalTheme.theme(for: kind).isSignatureHoliday {
+        if let kind {
             UserDefaults.standard.set(kind.rawValue, forKey: key)
             previewKind = kind
             current = FestivalOccasion.managementPreview(for: kind)
@@ -834,18 +927,23 @@ struct FestivalAtmosphereBackdrop: View {
     var dark: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.surfaceMotionActive) private var surfaceMotionActive
+
+    private var animationsPaused: Bool {
+        reduceMotion || !surfaceMotionActive
+    }
 
     var body: some View {
         TimelineView(
             .animation(
                 minimumInterval: 1 / 15,
-                paused: reduceMotion
+                paused: animationsPaused
             )
         ) { timeline in
             Canvas { context, size in
                 let raw = timeline.date
                     .timeIntervalSinceReferenceDate
-                let phase = reduceMotion
+                let phase = animationsPaused
                     ? CGFloat(0.38)
                     : CGFloat(
                         raw.truncatingRemainder(dividingBy: 18) / 18
@@ -1906,24 +2004,24 @@ private struct FestivalEmblem: View {
                 }
             } else {
                 ZStack {
-                    Image(systemName: "sparkle")
+                    Image(systemName: occasion.kind.previewSymbol)
                         .font(.system(size: 23, weight: .medium))
                         .foregroundStyle(
                             LinearGradient(
                                 colors: [
-                                    Color(hex: 0xFFF4D6),
-                                    Color(hex: 0xF0C675)
+                                    Color.white.opacity(dark ? 0.78 : 0.94),
+                                    occasion.theme.accent(dark: dark)
                                 ],
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             )
                         )
                     Circle()
-                        .fill(Color(hex: 0xFFF2CF))
+                        .fill(occasion.theme.secondary(dark: dark))
                         .frame(width: 3.5, height: 3.5)
                         .offset(x: 16, y: -12)
                         .shadow(
-                            color: Color(hex: 0xFFDFA1).opacity(0.72),
+                            color: occasion.theme.accent(dark: dark).opacity(0.72),
                             radius: 3
                         )
                     Circle()

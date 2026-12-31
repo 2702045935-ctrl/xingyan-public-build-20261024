@@ -10534,7 +10534,7 @@ struct ChatDetailView: View {
 
     private var chatJumpWallShape: UnevenRoundedRectangle {
         let radius: CGFloat = L.width > L.height ? 18 : 22
-        UnevenRoundedRectangle(
+        return UnevenRoundedRectangle(
             topLeadingRadius: radius,
             bottomLeadingRadius: radius,
             bottomTrailingRadius: 0,
