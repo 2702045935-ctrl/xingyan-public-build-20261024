@@ -104,18 +104,21 @@ require(
     and "private var rootLandscapeActive: Bool {\n        true\n    }" in MAIN
     and "@State private var rootViewportSize = CGSize(" in MAIN
     and "private var usesPadNavigation: Bool" in MAIN
-    and "rootViewportSize.width > rootViewportSize.height" in MAIN
-    and "rootViewportSize.width >= 600" in MAIN
+    and "private var usesPadNavigation: Bool {\n"
+        "        DeviceAdaptiveCapabilities.isPad\n"
+        "            && horizontalSizeClass == .regular\n"
+        "    }" in MAIN
+    and "rootViewportSize.width > rootViewportSize.height" not in MAIN
+    and "rootViewportSize.width >= 600" not in MAIN
     and "GeometryReader { proxy in\n            eventShell" in MAIN
     and ".onChange(of: proxy.size)" in MAIN
     and "rootViewportSize = size" in MAIN
     and "DeviceNavigationRail(" in MAIN
     and "padNavigationContentInset" in MAIN,
     "every primary page and nested NavigationStack page must allow landscape; "
-    "wide landscape phones and regular-width iPads use the compact floating "
-    "glass navigation rail while preserving the native content kernels; "
-    "the root must track its live viewport so rotating back to portrait "
-    "immediately restores the bottom URBar",
+    "phones keep the previous bottom floating URBar in landscape while only "
+    "regular-width iPads use the compact glass navigation rail; the root "
+    "must preserve the native content kernels and rotation identity",
 )
 require(
     "static let padRailWidth: CGFloat = 76" in DEVICE_NAV
