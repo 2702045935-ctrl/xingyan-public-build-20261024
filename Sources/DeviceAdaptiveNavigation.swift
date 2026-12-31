@@ -22,6 +22,50 @@ enum DeviceAdaptiveCapabilities {
     }
 }
 
+/// The foldable-phone landscape return control. It deliberately shares the
+/// side URBar's glass tint, edge, optical size and press spring so it reads as
+/// one navigation system rather than a page-specific floating button.
+struct DeviceSideNavigationBackButton: View {
+    let action: () -> Void
+
+    @Environment(\.colorScheme) private var scheme
+
+    private var capsuleTint: Color {
+        scheme == .dark
+            ? Color(hex: 0x151517).opacity(0.42)
+            : Color.white.opacity(0.18)
+    }
+
+    private var activeInk: Color {
+        scheme == .dark ? Color(hex: 0x0A84FF) : Color(hex: 0x111113)
+    }
+
+    var body: some View {
+        Button {
+            UISelectionFeedbackGenerator().selectionChanged()
+            action()
+        } label: {
+            Image(systemName: "chevron.left")
+                .font(.system(size: 16.5, weight: .semibold))
+                .foregroundStyle(activeInk)
+                .frame(width: 40, height: 40)
+                .background {
+                    NativeMediaGlassSurface(
+                        shape: AnyShape(Circle()),
+                        interactive: true,
+                        showsEdge: true,
+                        clear: true,
+                        tint: capsuleTint,
+                        veilStrength: 0.14
+                    )
+                }
+                .contentShape(Circle())
+        }
+        .buttonStyle(DeviceNavigationRailPressStyle())
+        .accessibilityLabel(Tr("返回"))
+    }
+}
+
 /// Regular-width iPad navigation uses a compact system rail instead of the
 /// floating iPhone dock. The chat list, chat detail, composer and scroll
 /// kernels are deliberately hosted unchanged inside the remaining content
@@ -294,7 +338,7 @@ struct DeviceNavigationRail: View {
     }
 }
 
-private struct DeviceNavigationRailPressStyle: ButtonStyle {
+struct DeviceNavigationRailPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.94 : 1)

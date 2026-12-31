@@ -6,15 +6,18 @@ struct PickContactView: View {
 
     var onPick: (User) -> Void
     var onCancel: (() -> Void)?
+    var showsCancelButton: Bool
 
     @State private var keyword = ""
 
     init(
         onPick: @escaping (User) -> Void,
-        onCancel: (() -> Void)? = nil
+        onCancel: (() -> Void)? = nil,
+        showsCancelButton: Bool = true
     ) {
         self.onPick = onPick
         self.onCancel = onCancel
+        self.showsCancelButton = showsCancelButton
     }
 
     private var list: [User] {
@@ -75,8 +78,10 @@ struct PickContactView: View {
             .navigationTitle(Tr("选择联系人"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button(Tr("取消")) { close() }
+                if showsCancelButton {
+                    ToolbarItem(placement: .navigationBarLeading) {
+                        Button(Tr("取消")) { close() }
+                    }
                 }
             }
         }

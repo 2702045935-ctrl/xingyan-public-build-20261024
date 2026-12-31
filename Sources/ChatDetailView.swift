@@ -5673,7 +5673,7 @@ struct ChatDetailView: View {
             contained: containedInLandscapePane,
             router: landscapePresentationRouter,
             isPresented: $showPhoto,
-            showsBackButton: false
+            showsBackButton: true
         ) {
 
             NativeMediaPicker(onImage: { image in
@@ -5697,13 +5697,14 @@ struct ChatDetailView: View {
                                   stageDraftImages($0)
                               },
                               onNotice: { msg in app.show(msg) },
-                              onClose: { showPhoto = false })
+                              onClose: { showPhoto = false },
+                              showsCancelButton: !containedInLandscapePane)
         }
         .chatPaneFullScreenCover(
             contained: containedInLandscapePane,
             router: landscapePresentationRouter,
             isPresented: $showCamera,
-            showsBackButton: false
+            showsBackButton: true
         ) {
             NativeCameraView(
                 initialMode: .photo,
@@ -5713,7 +5714,8 @@ struct ChatDetailView: View {
                 onVideo: { url in
                     sendRecordedVideo(url)
                 },
-                onClose: { showCamera = false }
+                onClose: { showCamera = false },
+                showsCloseButton: !containedInLandscapePane
             )
         }
 
@@ -5721,7 +5723,7 @@ struct ChatDetailView: View {
             contained: containedInLandscapePane,
             router: landscapePresentationRouter,
             isPresented: $showCameraVideo,
-            showsBackButton: false
+            showsBackButton: true
         ) {
             NativeCameraView(
                 initialMode: .video,
@@ -5731,7 +5733,8 @@ struct ChatDetailView: View {
                 onVideo: { url in
                     sendRecordedVideo(url)
                 },
-                onClose: { showCameraVideo = false }
+                onClose: { showCameraVideo = false },
+                showsCloseButton: !containedInLandscapePane
             )
         }
 
@@ -5739,14 +5742,15 @@ struct ChatDetailView: View {
             contained: containedInLandscapePane,
             router: landscapePresentationRouter,
             isPresented: $showPickCard,
-            showsBackButton: false
+            showsBackButton: true
         ) {
             PickContactView(
                 onPick: { u in
                     showPickCard = false
                     sendCard(u)
                 },
-                onCancel: { showPickCard = false }
+                onCancel: { showPickCard = false },
+                showsCancelButton: !containedInLandscapePane
             )
                 .environmentObject(app)
         }
@@ -5895,11 +5899,12 @@ struct ChatDetailView: View {
             contained: containedInLandscapePane,
             router: landscapePresentationRouter,
             isPresented: $showCall,
-            showsBackButton: false
+            showsBackButton: true
         ) {
             AICallView(
                 chat: liveChat,
-                onClose: { showCall = false }
+                onClose: { showCall = false },
+                showsBackButton: !containedInLandscapePane
             )
         }
         .fullScreenCover(item: $viewer) { item in

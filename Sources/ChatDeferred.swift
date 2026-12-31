@@ -20,7 +20,8 @@ final class ChatLandscapePresentationRouter: ObservableObject {
         id: UUID,
         content: AnyView,
         showsBackButton: Bool,
-        backButtonPlacement: ChatLandscapeBackButtonPlacement = .topLeading,
+        backButtonPlacement: ChatLandscapeBackButtonPlacement =
+            .belowSideNavigation,
         onClose: @escaping () -> Void
     ) {
         if presentation?.id == id { return }
@@ -51,30 +52,11 @@ struct ChatLandscapeAuxiliaryPane: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             if presentation.showsBackButton {
-                Button {
-                    UISelectionFeedbackGenerator().selectionChanged()
-                    onClose()
-                } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 16.5, weight: .semibold))
-                        .foregroundStyle(C.label)
-                        .frame(width: 40, height: 40)
-                        .background {
-                            NativeMediaGlassSurface(
-                                shape: AnyShape(Circle()),
-                                interactive: true,
-                                showsEdge: true,
-                                clear: true,
-                                tint: nil
-                            )
-                        }
-                        .contentShape(Circle())
-                }
-                .buttonStyle(XDesignPressStyle(scale: 0.90))
+                DeviceSideNavigationBackButton(action: onClose)
                 .padding(.leading, backButtonLeadingInset)
                 .padding(.top, backButtonTopInset)
+                .offset(x: backButtonHorizontalOffset)
                 .zIndex(3)
-                .accessibilityLabel(Tr("返回会话列表"))
             }
         }
         .background(Color(uiColor: .systemBackground).ignoresSafeArea())
@@ -101,9 +83,15 @@ struct ChatLandscapeAuxiliaryPane: View {
         guard usesSideNavigation else {
             return max(10, L.safeLeft + 8)
         }
-        /* The phone landscape side dock is a 62pt glass capsule. Keep the
-           return control centered on that same optical axis. */
-        return max(0, L.safeLeft + 11)
+        return 0
+    }
+
+    private var backButtonHorizontalOffset: CGFloat {
+        guard usesSideNavigation else { return 0 }
+        /* The compact root navigation owns a 76pt content inset before this
+           auxiliary pane. Pull the return control back into that reserved
+           rail column, centered beneath the 62pt glass side dock. */
+        return 11 - DeviceAdaptiveMetrics.padRailWidth
     }
 }
 

@@ -3,6 +3,7 @@ import SwiftUI
 struct AICallView: View {
     let chat: Chat
     let onClose: (() -> Void)?
+    let showsBackButton: Bool
 
     @EnvironmentObject private var app: AppState
     @Environment(\.dismiss) private var dismiss
@@ -25,9 +26,14 @@ struct AICallView: View {
     private let subInk = Color(hex: 0x657080)
     private let accent = Color(hex: 0x356FF4)
 
-    init(chat: Chat, onClose: (() -> Void)? = nil) {
+    init(
+        chat: Chat,
+        onClose: (() -> Void)? = nil,
+        showsBackButton: Bool = true
+    ) {
         self.chat = chat
         self.onClose = onClose
+        self.showsBackButton = showsBackButton
     }
 
     var body: some View {
@@ -122,21 +128,25 @@ struct AICallView: View {
 
     private var topBar: some View {
         HStack {
-            Button {
-                hangUp()
-            } label: {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundColor(ink)
-                    .frame(width: 42, height: 42)
-                    .background {
-                        GlassBackground(shape: Circle(),
-                                        opacity: 0.78,
-                                        shadow: true,
-                                        seed: 0.16)
-                    }
+            if showsBackButton {
+                Button {
+                    hangUp()
+                } label: {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundColor(ink)
+                        .frame(width: 42, height: 42)
+                        .background {
+                            GlassBackground(shape: Circle(),
+                                            opacity: 0.78,
+                                            shadow: true,
+                                            seed: 0.16)
+                        }
+                }
+                .buttonStyle(.plain)
+            } else {
+                Color.clear.frame(width: 42, height: 42)
             }
-            .buttonStyle(.plain)
 
             Spacer()
 

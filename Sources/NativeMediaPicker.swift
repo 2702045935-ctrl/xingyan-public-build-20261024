@@ -13,6 +13,7 @@ struct NativeMediaPicker: UIViewControllerRepresentable {
     var onImages: (([UIImage]) -> Void)?
     var onNotice: ((String) -> Void)?
     var onClose: (() -> Void)?
+    var showsCancelButton = true
 
     func makeUIViewController(context: Context) -> UINavigationController {
         let grid = NativeMediaGridController()
@@ -24,6 +25,7 @@ struct NativeMediaPicker: UIViewControllerRepresentable {
         grid.onImages = onImages
         grid.onNotice = onNotice
         grid.onClose = onClose
+        grid.showsCancelButton = showsCancelButton
         let nav = UINavigationController(rootViewController: grid)
         nav.modalPresentationStyle = .fullScreen
         return nav
@@ -45,6 +47,7 @@ private final class NativeMediaGridController: UIViewController,
     var onImages: (([UIImage]) -> Void)?
     var onNotice: ((String) -> Void)?
     var onClose: (() -> Void)?
+    var showsCancelButton = true
 
     private let manager = PHCachingImageManager()
     private var assets: [PHAsset] = []
@@ -58,11 +61,13 @@ private final class NativeMediaGridController: UIViewController,
         view.backgroundColor = .systemBackground
         title = Tr("照片")
 
-        navigationItem.leftBarButtonItem = UIBarButtonItem(
-            barButtonSystemItem: .cancel,
-            target: self,
-            action: #selector(cancel)
-        )
+        if showsCancelButton {
+            navigationItem.leftBarButtonItem = UIBarButtonItem(
+                barButtonSystemItem: .cancel,
+                target: self,
+                action: #selector(cancel)
+            )
+        }
         doneItem = UIBarButtonItem(
             title: Tr("添加"),
             style: .done,

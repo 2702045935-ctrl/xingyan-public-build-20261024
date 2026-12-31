@@ -24,6 +24,15 @@ NATIVE_CHAT_LIST = (
 NATIVE_MEDIA_PICKER = (
     ROOT / "Sources" / "NativeMediaPicker.swift"
 ).read_text(encoding="utf-8")
+NATIVE_CAMERA = (
+    ROOT / "Sources" / "NativeCameraView.swift"
+).read_text(encoding="utf-8")
+PICK_CONTACT = (ROOT / "Sources" / "PickContactView.swift").read_text(
+    encoding="utf-8"
+)
+AI_CALL = (ROOT / "Sources" / "AICallHarmony.swift").read_text(
+    encoding="utf-8"
+)
 CONTACTS = (ROOT / "Sources" / "ContactsView.swift").read_text(
     encoding="utf-8"
 )
@@ -145,15 +154,46 @@ require(
 require(
     "enum ChatLandscapeBackButtonPlacement" in CHAT_DEFERRED
     and "case belowSideNavigation" in CHAT_DEFERRED
+    and "backButtonPlacement: ChatLandscapeBackButtonPlacement =\n"
+        "            .belowSideNavigation" in CHAT_DEFERRED
     and "DeviceAdaptiveMetrics.padRailHeight" in CHAT_DEFERRED
     and "DeviceAdaptiveMetrics.padRailTopInset(" in CHAT_DEFERRED
     and "L.width >= 600" in CHAT_DEFERRED
     and "backButtonLeadingInset" in CHAT_DEFERRED
+    and "backButtonHorizontalOffset" in CHAT_DEFERRED
+    and "11 - DeviceAdaptiveMetrics.padRailWidth" in CHAT_DEFERRED
     and "backButtonTopInset" in CHAT_DEFERRED
+    and "DeviceSideNavigationBackButton(action: onClose)" in CHAT_DEFERRED
+    and "struct DeviceSideNavigationBackButton: View" in DEVICE_NAV
+    and "NativeMediaGlassSurface(" in DEVICE_NAV[
+        DEVICE_NAV.index("struct DeviceSideNavigationBackButton: View"):
+        DEVICE_NAV.index("struct DeviceNavigationRail: View")
+    ]
+    and "buttonStyle(DeviceNavigationRailPressStyle())" in DEVICE_NAV[
+        DEVICE_NAV.index("struct DeviceSideNavigationBackButton: View"):
+        DEVICE_NAV.index("struct DeviceNavigationRail: View")
+    ]
     and "backButtonPlacement: .belowSideNavigation" in CHAT,
-    "the landscape plus drawer return control must stay below the floating "
-    "side URBar and centered on its optical axis while other landscape panes "
-    "retain their existing top-leading back button",
+    "every landscape auxiliary pane return control must default to the "
+    "reserved rail column below the floating side URBar and stay centered "
+    "on its optical axis",
+)
+require(
+    "showsCancelButton = true" in NATIVE_MEDIA_PICKER
+    and "grid.showsCancelButton = showsCancelButton" in NATIVE_MEDIA_PICKER
+    and "if showsCancelButton {" in NATIVE_MEDIA_PICKER
+    and "showsCancelButton: !containedInLandscapePane" in CHAT
+    and "showsCloseButton: Bool = true" in NATIVE_CAMERA
+    and "if showsCloseButton {" in NATIVE_CAMERA
+    and "showsCloseButton: !containedInLandscapePane" in CHAT
+    and "showsCancelButton: Bool = true" in PICK_CONTACT
+    and "showsCancelButton: !containedInLandscapePane" in CHAT
+    and "showsBackButton: Bool = true" in AI_CALL
+    and "showsBackButton: !containedInLandscapePane" in CHAT
+    and CHAT.count("showsBackButton: true") >= 7,
+    "every plus destination in landscape must suppress its duplicate top "
+    "return control and use the shared auxiliary-pane return below the "
+    "side URBar while portrait keeps the destination's native control",
 )
 require(
     "@State private var landscapeRequesterID = UUID().uuidString" in CHAT

@@ -663,6 +663,7 @@ struct NativeCameraView: View {
     let onPick: (UIImage, Data) -> Void
     let onVideo: (URL) -> Void
     let onClose: (() -> Void)?
+    let showsCloseButton: Bool
 
     @Environment(\.dismiss) private var dismiss
     @StateObject private var camera = NativeCameraController()
@@ -680,11 +681,13 @@ struct NativeCameraView: View {
     init(initialMode: NativeCameraMode = .photo,
          onPick: @escaping (UIImage, Data) -> Void,
          onVideo: @escaping (URL) -> Void,
-         onClose: (() -> Void)? = nil) {
+         onClose: (() -> Void)? = nil,
+         showsCloseButton: Bool = true) {
         self.initialMode = initialMode
         self.onPick = onPick
         self.onVideo = onVideo
         self.onClose = onClose
+        self.showsCloseButton = showsCloseButton
         _mode = State(initialValue: initialMode)
     }
 
@@ -820,8 +823,12 @@ struct NativeCameraView: View {
     private var cameraTopBar: some View {
         ZStack {
             HStack {
-                cameraToolButton("xmark", accessibility: Tr("关闭相机")) {
-                    close()
+                if showsCloseButton {
+                    cameraToolButton("xmark", accessibility: Tr("关闭相机")) {
+                        close()
+                    }
+                } else {
+                    Color.clear.frame(width: 44, height: 44)
                 }
                 Spacer()
                 if !camera.isRecording {
@@ -1075,8 +1082,10 @@ struct NativeCameraView: View {
             .foregroundStyle(.white)
             .frame(width: 180, height: 44)
             .background(Capsule().fill(Color.blue))
-            Button(Tr("关闭")) { close() }
-                .foregroundStyle(.white.opacity(0.8))
+            if showsCloseButton {
+                Button(Tr("关闭")) { close() }
+                    .foregroundStyle(.white.opacity(0.8))
+            }
         }
         .foregroundStyle(.white)
         .padding(28)
