@@ -95,10 +95,15 @@ require(
     and "Color.white.opacity(0.07)" in NAV
     and ".mask(\n                    LinearGradient(" in NAV
     and "location: 0.56" in NAV
-    and "ScrollActiveGlassMask(base: momentsBackground, active: solid)"
-    in DISCOVER,
+    and "let landscape = L.width > L.height" in DISCOVER
+    and "if !landscape {\n"
+        "                ScrollActiveGlassMask(\n"
+        "                    base: momentsBackground,\n"
+        "                    active: solid\n"
+        "                )" in DISCOVER,
     "the moments scroll mask must use native Liquid Glass with a clear "
-    "refractive surface and a soft vertical mask in both appearances",
+    "refractive surface and a soft vertical mask in portrait, while "
+    "landscape stays free of the portrait top mask",
 )
 require(
     "enum MomentSemanticColor" in CORE

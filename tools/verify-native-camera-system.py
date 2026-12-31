@@ -69,13 +69,19 @@ require(
     and "maxPhotoQualityPrioritization" in CAMERA
     and "capturedPhotoData" in CAMERA
     and "onPick: (UIImage, Data)" in CAMERA
+    and "reviewActions(allowsEditing: true)" in CAMERA
+    and "showPhotoEditor = true" in CAMERA
+    and "PhotoEditorView(image: image)" in CAMERA
+    and "selectedPhotoData = output.jpegData(" in CAMERA
     and "sendNativeCameraPhoto" in CHAT
     and '"outbox-\\(id)-original.jpg"' in CHAT
     and "original: true" in CHAT
     and "sendRecordedVideo(url)" in CHAT
     and "sendMedia(.video(url, nil), live: false, original: true)" in CHAT
     and "skipServerTranscode: true" in CHAT,
-    "captured photos and videos must retain and upload their original data",
+    "captured photos must open the same native photo editor as library picks, "
+    "then retain the edited image and upload data; videos retain playback "
+    "and original upload behaviour",
 )
 require(
     "private enum PhotoEditorVisual" in EDITOR

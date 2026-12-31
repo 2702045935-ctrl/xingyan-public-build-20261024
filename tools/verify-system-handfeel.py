@@ -88,13 +88,17 @@ require(
     and "override func endTracking" in discover
     and "onSelect?(marks[index])" in discover
     and "onSelect: selectMomentTime" in discover
-    and "ScrollActiveGlassMask(base: momentsBackground" in discover
+    and "ScrollActiveGlassMask(" in discover
     and "onVisibleMomentChange" in moment_feed
     and "applyScrollRequest" in moment_feed
     and "if let momentID = mark.momentID" in discover
     and "await loadMomentTime(mark.id)" in discover
     and ".frame(height: solid ? MomentTimeCompass.height : 0)" in discover
-    and "ScrollActiveGlassMask(base: momentsBackground, active: solid)" in discover
+    and "if !landscape {\n"
+        "                ScrollActiveGlassMask(\n"
+        "                    base: momentsBackground,\n"
+        "                    active: solid\n"
+        "                )" in discover
     and ".opacity(solid ? 1 : 0)" in discover
     and "if active && !reduceTransparency" not in nav_glass
     and ".opacity(active ? 1 : 0)" in nav_glass

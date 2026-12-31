@@ -5572,12 +5572,7 @@ struct ChatDetailView: View {
                 viewer = nil
             }
         }
-        .chatPaneFullScreenCover(
-            contained: containedInLandscapePane,
-            router: landscapePresentationRouter,
-            isPresented: $showHandwriting,
-            showsBackButton: false
-        ) {
+        .fullScreenCover(isPresented: $showHandwriting) {
             MessageHandwritingPadView(
                 dark: scheme == .dark,
                 mode: handwritingMode,

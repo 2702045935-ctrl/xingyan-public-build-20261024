@@ -106,10 +106,14 @@ require(
         "\n                .ignoresSafeArea(edges: .horizontal)" in DISCOVER
     and "if isNearbyIslandFeed {\n                NearbyIslandBackdrop"
     in DISCOVER
-    and "ScrollActiveGlassMask(base: momentsBackground" in DISCOVER,
+    and "if !landscape {\n"
+        "                ScrollActiveGlassMask(\n"
+        "                    base: momentsBackground,\n"
+        "                    active: solid\n"
+        "                )" in DISCOVER,
     "the standard moments canvas, feed and scroll mask must share the "
     "deeper #151517 dark surface while the explicit nearby island scope "
-    "uses its own ocean scene",
+    "uses its own ocean scene; landscape omits only the portrait top mask",
 )
 require(
     "private var rootTabBackdrop: Color" in MAIN_TAB

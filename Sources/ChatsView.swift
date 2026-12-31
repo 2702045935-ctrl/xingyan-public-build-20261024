@@ -1510,6 +1510,8 @@ struct ChatsView: View {
     @State private var chatRouteStack: [String] = []
     @State private var landscapeSplitActive = false
     @State private var landscapeSplitChat: Chat?
+    @State private var landscapeSplitRatio =
+        ChatsView.storedLandscapeSplitRatio()
     @StateObject private var landscapePresentationRouter =
         ChatLandscapePresentationRouter()
     @State private var stressAutoOpened = false
@@ -1944,6 +1946,43 @@ struct ChatsView: View {
         size.width > size.height && size.width >= 500
     }
 
+    private static let landscapeSplitRatioKey =
+        "chris.chats.landscapeSplitRatio.v1"
+
+    private static func storedLandscapeSplitRatio() -> CGFloat {
+        let defaults = UserDefaults.standard
+        guard defaults.object(
+            forKey: landscapeSplitRatioKey
+        ) != nil else { return 0.5 }
+        return clampedLandscapeSplitRatio(
+            CGFloat(defaults.double(
+                forKey: landscapeSplitRatioKey
+            ))
+        )
+    }
+
+    private static func clampedLandscapeSplitRatio(
+        _ value: CGFloat
+    ) -> CGFloat {
+        min(0.62, max(0.38, value))
+    }
+
+    private func setLandscapeSplitRatio(
+        _ value: CGFloat,
+        persist: Bool
+    ) {
+        let next = Self.clampedLandscapeSplitRatio(value)
+        if abs(next - landscapeSplitRatio) > 0.0005 {
+            landscapeSplitRatio = next
+        }
+        if persist {
+            UserDefaults.standard.set(
+                Double(next),
+                forKey: Self.landscapeSplitRatioKey
+            )
+        }
+    }
+
     private func syncLandscapeSplit(_ active: Bool) {
         guard landscapeSplitActive != active else { return }
         if !active {
@@ -1990,7 +2029,10 @@ struct ChatsView: View {
     }
 
     @ViewBuilder
-    private func landscapeChatPane(width: CGFloat) -> some View {
+    private func landscapeChatPane(
+        width: CGFloat,
+        auxiliaryWidth: CGFloat
+    ) -> some View {
         ZStack {
             if let chat = landscapeSplitChat {
                 DeferredChatView(
@@ -2047,19 +2089,13 @@ struct ChatsView: View {
                         id: presentation.id
                     )
                 }
-                .frame(width: width)
+                .frame(width: auxiliaryWidth)
                 .frame(maxHeight: .infinity)
                 .transition(
                     .move(edge: .leading)
                         .combined(with: .opacity)
                 )
             }
-        }
-        .overlay(alignment: .center) {
-            Rectangle()
-                .fill(Color(uiColor: .separator).opacity(0.55))
-                .frame(width: 0.5)
-                .ignoresSafeArea()
         }
         .ignoresSafeArea(edges: .bottom)
         .animation(
@@ -2072,6 +2108,72 @@ struct ChatsView: View {
                 ),
             value: landscapePresentationRouter.presentation?.id
         )
+    }
+
+    private func chatLandscapeDivider(
+        at x: CGFloat,
+        width: CGFloat,
+        height: CGFloat
+    ) -> some View {
+        ZStack {
+            Rectangle()
+                .fill(
+                    Color(uiColor: .separator)
+                        .opacity(0.55)
+                )
+                .frame(width: 0.5)
+                .allowsHitTesting(false)
+
+            Color.clear
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(
+                        minimumDistance: 1,
+                        coordinateSpace: .named(
+                            "chat-landscape-split"
+                        )
+                    )
+                    .onChanged { value in
+                        guard width > 1 else { return }
+                        setLandscapeSplitRatio(
+                            value.location.x / width,
+                            persist: false
+                        )
+                    }
+                    .onEnded { value in
+                        guard width > 1 else { return }
+                        setLandscapeSplitRatio(
+                            value.location.x / width,
+                            persist: true
+                        )
+                    }
+                )
+        }
+        .frame(width: 24, height: max(1, height))
+        .position(x: x, y: height / 2)
+        .ignoresSafeArea(edges: .bottom)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Tr("调整横屏左右分栏"))
+        .accessibilityValue(
+            "\(Int((landscapeSplitRatio * 100).rounded()))%"
+        )
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment:
+                setLandscapeSplitRatio(
+                    landscapeSplitRatio + 0.04,
+                    persist: true
+                )
+            case .decrement:
+                setLandscapeSplitRatio(
+                    landscapeSplitRatio - 0.04,
+                    persist: true
+                )
+            @unknown default:
+                break
+            }
+        }
+        .zIndex(30)
     }
 
     private func setFilterHidden(_ hidden: Bool) {
@@ -4558,6 +4660,12 @@ struct ChatsView: View {
             let splitVisible = landscape
                 && landscapeSplitActive
                 && !hasLandscapeAuxiliaryDestination
+            let landscapeLeftWidth =
+                proxy.size.width * landscapeSplitRatio
+            let landscapeRightWidth = max(
+                1,
+                proxy.size.width - landscapeLeftWidth
+            )
             ZStack(alignment: .trailing) {
                 NavigationStack(path: $path) {
                     // Type-erase the root before NavigationStack captures it.
@@ -4567,7 +4675,9 @@ struct ChatsView: View {
                     AnyView(
 
             ZStack(alignment: .top) {
-                chatsHeaderBackdrop
+                if !landscape {
+                    chatsHeaderBackdrop
+                }
 
                 NativeChatList(
                     items: entries,
@@ -4660,14 +4770,16 @@ struct ChatsView: View {
                                     Color.clear
                                         .contentShape(Rectangle())
                                 }
-                                NativeTopBlurMask(
-                                    active: chatTopScrolled > 0
-                                )
-                                    .frame(
-                                        maxWidth: .infinity,
-                                        maxHeight: .infinity
+                                if !landscape {
+                                    NativeTopBlurMask(
+                                        active: chatTopScrolled > 0
                                     )
-                                    .allowsHitTesting(false)
+                                        .frame(
+                                            maxWidth: .infinity,
+                                            maxHeight: .infinity
+                                        )
+                                        .allowsHitTesting(false)
+                                }
                             }
                             .ignoresSafeArea(edges: .top)
                         }
@@ -5069,7 +5181,7 @@ struct ChatsView: View {
         }
                 .padding(
                     .trailing,
-                    splitVisible ? proxy.size.width / 2 : 0
+                    splitVisible ? landscapeRightWidth : 0
                 )
                 .animation(
                     reduceMotion
@@ -5079,9 +5191,18 @@ struct ChatsView: View {
                 )
 
                 if splitVisible {
-                    landscapeChatPane(width: proxy.size.width / 2)
+                    landscapeChatPane(
+                        width: landscapeRightWidth,
+                        auxiliaryWidth: landscapeLeftWidth
+                    )
+                    chatLandscapeDivider(
+                        at: landscapeLeftWidth,
+                        width: proxy.size.width,
+                        height: proxy.size.height
+                    )
                 }
             }
+            .coordinateSpace(name: "chat-landscape-split")
             .onAppear {
                 syncLandscapeSplit(landscape)
             }

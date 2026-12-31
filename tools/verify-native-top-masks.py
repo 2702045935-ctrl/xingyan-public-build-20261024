@@ -60,13 +60,14 @@ require(
 )
 require(
     "NativeTopGlassMask" not in CHATS
-    and "NativeTopBlurMask(\n"
-        "                                    active: chatTopScrolled > 0\n"
-        "                                )" in CHATS
+    and "if !landscape {\n"
+        "                                    NativeTopBlurMask(\n"
+        "                                        active: chatTopScrolled > 0\n"
+        "                                    )" in CHATS
     and "NativeScrollEdgeElementBridge(" not in CHATS
     and "showsNativeTopEdgeEffect" not in CHATS,
     "the conversation list must use the non-deforming native blur mask "
-    "without a scroll-edge bridge",
+    "in portrait without a scroll-edge bridge, and must omit it in landscape",
 )
 require(
     "struct NativeTopBlurMask: UIViewRepresentable" in NAV

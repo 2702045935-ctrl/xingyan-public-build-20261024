@@ -161,6 +161,7 @@ require(
     and "private var selectedInkColor: UIColor" in HANDWRITING
     and "struct MessageHandwritingPadView: View" in HANDWRITING
     and "showHandwriting = true" in CHAT
+    and ".fullScreenCover(isPresented: $showHandwriting)" in CHAT
     and "case \"handwriting\":" in CHAT
     and "MessageHandwritingPadView(" in CHAT
     and "mode: handwritingMode" in CHAT
@@ -170,6 +171,11 @@ require(
     and 'id: "doodle-fallback"' in CHAT
     and "private var handwritingToolBar: some View" in HANDWRITING
     and "private var doodleToolBar: some View" in HANDWRITING
+    and "let landscape = proxy.size.width > proxy.size.height" in HANDWRITING
+    and "if landscape {\n"
+        "                    compactToolBar\n"
+        "                } else {" in HANDWRITING
+    and "private var compactToolBar: some View" in HANDWRITING
     and "if mode == .handwriting {" in HANDWRITING
     and "draft.strokeColor = HandwritingInk.graphite.color(dark: dark)" in HANDWRITING
     and "case \"handwriting\": return \"scribble.variable\"" in (
@@ -177,7 +183,9 @@ require(
     ).read_text(encoding="utf-8"),
     "the plus drawer must expose separate Handwriting and Doodle entries: "
     "handwriting uses a minimal plain-paper pen surface with undo/redo/clear, "
-    "while doodle keeps the full color spectrum, highlighter and eraser",
+    "while doodle keeps the full color spectrum, highlighter and eraser; "
+    "the panel must present as a true full-screen cover in landscape with "
+    "a compact tool rail instead of being confined to the auxiliary pane",
 )
 require(
     "enum AnatomicalHeartArt" in HEART

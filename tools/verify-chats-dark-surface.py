@@ -24,12 +24,16 @@ require(
     and "chatsHeaderBackdropFill\n"
         "                .frame(height: L.safeTop + chatsHeaderH + chatsSearchH + 16)" in CHATS
     and "NativeTopGlassMask" not in CHATS
-    and "NativeTopBlurMask(\n"
-        "                                    active: chatTopScrolled > 0\n"
-        "                                )" in CHATS
+    and "if !landscape {\n"
+        "                                    NativeTopBlurMask(\n"
+        "                                        active: chatTopScrolled > 0\n"
+        "                                    )" in CHATS
     and "NativeScrollEdgeElementBridge(" not in CHATS
     and "showsNativeTopEdgeEffect" not in CHATS
-    and "chatsHeaderBackdrop\n\n                NativeChatList(" in CHATS
+    and "if !landscape {\n"
+        "                    chatsHeaderBackdrop\n"
+        "                }\n\n"
+        "                NativeChatList(" in CHATS
     and "NativeChatList(\n                    items: entries" in CHATS
     and "Color(uiColor: .secondarySystemBackground)" in CHATS
     and ".background(chatsTopFill.ignoresSafeArea(edges: .horizontal))" in CHATS

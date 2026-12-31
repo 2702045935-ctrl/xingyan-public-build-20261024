@@ -232,18 +232,25 @@ require(
 require(
     "private var landscapeSplitActive = false" in CHATS
     and "private var landscapeSplitChat: Chat?" in CHATS
+    and "private var landscapeSplitRatio =" in CHATS
     and "private func shouldUseLandscapeSplit(_ size: CGSize) -> Bool" in CHATS
     and "size.width > size.height && size.width >= 500" in CHATS
-    and "splitVisible ? proxy.size.width / 2 : 0" in CHATS
-    and "landscapeChatPane(width: proxy.size.width / 2)" in CHATS
+    and "splitVisible ? landscapeRightWidth : 0" in CHATS
+    and "auxiliaryWidth: landscapeLeftWidth" in CHATS
+    and "width: landscapeRightWidth" in CHATS
+    and "private func chatLandscapeDivider(" in CHATS
+    and "chris.chats.landscapeSplitRatio.v1" in CHATS
+    and "min(0.62, max(0.38, value))" in CHATS
+    and "setLandscapeSplitRatio(" in CHATS
+    and "DragGesture(" in CHATS
     and "containedInLandscapePane: true" in CHATS
     and "landscapePresentationRouter:" in CHATS
     and "ChatLandscapeAuxiliaryPane(" in CHATS
     and "landscapePresentationRouter.dismiss(" in CHATS
     and "左侧选择会话，右侧继续聊天" in CHATS,
-    "landscape conversations must use the Messages-style equal split: "
-    "conversation list on the left and the active native chat pane on the "
-    "right without replacing the chat timeline kernel",
+    "landscape conversations must use a resizable 38–62 percent native split: "
+    "conversation list on the left and the active chat pane on the right, "
+    "with persisted divider ratio and no timeline kernel replacement",
 )
 require(
     "NavigationStack(path: $path) {\n"
@@ -255,6 +262,21 @@ require(
     "the conversation NavigationStack root must be type-erased before "
     "SwiftUI captures its modifier stack; otherwise launch can overflow "
     "Swift generic metadata decoding on iOS 27",
+)
+require(
+    "if !landscape {\n                    chatsHeaderBackdrop\n                }"
+    in CHATS
+    and "if !landscape {\n"
+        "                                    NativeTopBlurMask(\n"
+        "                                        active: chatTopScrolled > 0\n"
+        "                                    )" in CHATS
+    and "if !landscape {\n"
+        "                ScrollActiveGlassMask(\n"
+        "                    base: momentsBackground,\n"
+        "                    active: solid\n"
+        "                )" in DISCOVER,
+    "landscape conversation and Moments pages must suppress the portrait "
+    "top mask and its backdrop instead of merely making it transparent",
 )
 require(
     "guard L.width > L.height else { return 240 }" in MEDIA

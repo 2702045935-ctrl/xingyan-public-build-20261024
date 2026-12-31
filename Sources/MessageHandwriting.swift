@@ -517,8 +517,9 @@ struct MessageHandwritingPadView: View {
 
     var body: some View {
         GeometryReader { proxy in
+            let landscape = proxy.size.width > proxy.size.height
             VStack(spacing: 0) {
-                topBar
+                topBar(compact: landscape)
 
                 ZStack {
                     RoundedRectangle(cornerRadius: 30, style: .continuous)
@@ -607,10 +608,14 @@ struct MessageHandwritingPadView: View {
                     y: 10
                 )
                 .padding(.horizontal, 16)
-                .padding(.top, 10)
-                .padding(.bottom, 14)
+                .padding(.top, landscape ? 6 : 10)
+                .padding(.bottom, landscape ? 8 : 14)
 
-                toolBar
+                if landscape {
+                    compactToolBar
+                } else {
+                    toolBar
+                }
             }
             .frame(
                 width: proxy.size.width,
@@ -630,7 +635,7 @@ struct MessageHandwritingPadView: View {
         .statusBarHidden(true)
     }
 
-    private var topBar: some View {
+    private func topBar(compact: Bool) -> some View {
         HStack(spacing: 12) {
             Button(action: onCancel) {
                 Text(Tr("取消"))
@@ -640,7 +645,7 @@ struct MessageHandwritingPadView: View {
                         relativeTo: .body
                     ))
                     .foregroundStyle(C.label)
-                    .frame(height: 44)
+                    .frame(height: compact ? 40 : 44)
                     .padding(.horizontal, 4)
             }
             .buttonStyle(XDesignPressStyle())
@@ -677,7 +682,7 @@ struct MessageHandwritingPadView: View {
                     ))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 16)
-                    .frame(height: 36)
+                    .frame(height: compact ? 34 : 36)
                     .background(
                         Capsule().fill(
                             draft.isEmpty
@@ -691,8 +696,8 @@ struct MessageHandwritingPadView: View {
             .accessibilityLabel(Tr("发送手写"))
         }
         .padding(.horizontal, 16)
-        .padding(.top, max(8, L.safeTop))
-        .padding(.bottom, 2)
+        .padding(.top, max(compact ? 4 : 8, L.safeTop))
+        .padding(.bottom, compact ? 0 : 2)
     }
 
     @ViewBuilder
@@ -922,6 +927,267 @@ struct MessageHandwritingPadView: View {
         }
         .padding(.top, 12)
         .padding(.bottom, max(12, L.safeBottom + 4))
+    }
+
+    @ViewBuilder
+    private var compactToolBar: some View {
+        if mode == .handwriting {
+            HStack(spacing: 8) {
+                Text(Tr("手写模式 · 笔迹原样发送"))
+                    .font(systemTextFont(
+                        12,
+                        .medium,
+                        relativeTo: .footnote
+                    ))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.78)
+                    .foregroundStyle(C.subLabel)
+
+                Spacer(minLength: 8)
+
+                compactToolActionButton(
+                    title: Tr("撤回"),
+                    symbol: "arrow.uturn.backward",
+                    enabled: draft.canUndo
+                ) {
+                    draft.undo()
+                    UIImpactFeedbackGenerator(style: .light)
+                        .impactOccurred()
+                }
+                compactToolActionButton(
+                    title: Tr("重做"),
+                    symbol: "arrow.uturn.forward",
+                    enabled: draft.canRedo
+                ) {
+                    draft.redo()
+                    UIImpactFeedbackGenerator(style: .light)
+                        .impactOccurred()
+                }
+                compactToolActionButton(
+                    title: Tr("清空"),
+                    symbol: "trash",
+                    tint: Color(uiColor: .systemRed),
+                    enabled: !draft.isEmpty
+                ) {
+                    draft.clear()
+                    UIImpactFeedbackGenerator(style: .light)
+                        .impactOccurred()
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 7)
+            .padding(.bottom, max(7, L.safeBottom + 2))
+        } else {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(HandwritingInk.presets) { item in
+                        inkButton(item)
+                    }
+
+                    customColorPicker
+
+                    Rectangle()
+                        .fill(Color.primary.opacity(0.10))
+                        .frame(width: 0.5, height: 26)
+                        .padding(.horizontal, 2)
+
+                    ForEach(HandwritingTool.allCases) { item in
+                        compactToolSelectionButton(item)
+                    }
+
+                    Rectangle()
+                        .fill(Color.primary.opacity(0.10))
+                        .frame(width: 0.5, height: 26)
+                        .padding(.horizontal, 2)
+
+                    ForEach(HandwritingPenSize.all) { item in
+                        compactPenSizeButton(item)
+                    }
+
+                    Rectangle()
+                        .fill(Color.primary.opacity(0.10))
+                        .frame(width: 0.5, height: 26)
+                        .padding(.horizontal, 2)
+
+                    compactToolActionButton(
+                        title: Tr("撤回"),
+                        symbol: "arrow.uturn.backward",
+                        enabled: draft.canUndo
+                    ) {
+                        draft.undo()
+                        UIImpactFeedbackGenerator(style: .light)
+                            .impactOccurred()
+                    }
+                    compactToolActionButton(
+                        title: Tr("重做"),
+                        symbol: "arrow.uturn.forward",
+                        enabled: draft.canRedo
+                    ) {
+                        draft.redo()
+                        UIImpactFeedbackGenerator(style: .light)
+                            .impactOccurred()
+                    }
+                    compactToolActionButton(
+                        title: Tr("清空"),
+                        symbol: "trash",
+                        tint: Color(uiColor: .systemRed),
+                        enabled: !draft.isEmpty
+                    ) {
+                        draft.clear()
+                        UIImpactFeedbackGenerator(style: .light)
+                            .impactOccurred()
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 7)
+            }
+            .padding(.bottom, max(0, L.safeBottom - 2))
+        }
+    }
+
+    private var customColorPicker: some View {
+        ColorPicker(
+            "",
+            selection: Binding(
+                get: { customColor },
+                set: { value in
+                    customColor = value
+                    ink = .custom
+                    if tool == .eraser {
+                        tool = .pen
+                    }
+                    UISelectionFeedbackGenerator()
+                        .selectionChanged()
+                    applyDrawingStyle()
+                }
+            ),
+            supportsOpacity: true
+        )
+        .labelsHidden()
+        .frame(width: 36, height: 36)
+        .overlay {
+            if ink == .custom {
+                Circle()
+                    .stroke(
+                        Color(uiColor: .systemBlue),
+                        lineWidth: 2.6
+                    )
+                    .frame(width: 32, height: 32)
+            }
+        }
+        .accessibilityLabel(Tr("自选颜色"))
+    }
+
+    private func compactToolSelectionButton(
+        _ item: HandwritingTool
+    ) -> some View {
+        Button {
+            UISelectionFeedbackGenerator().selectionChanged()
+            tool = item
+            applyDrawingStyle()
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: item.symbol)
+                    .font(.system(size: 12.5, weight: .semibold))
+                Text(item.title)
+                    .font(systemTextFont(
+                        11.5,
+                        .medium,
+                        relativeTo: .caption1
+                    ))
+                    .lineLimit(1)
+            }
+            .foregroundStyle(
+                tool == item
+                    ? Color(uiColor: .systemBlue)
+                    : C.label
+            )
+            .padding(.horizontal, 10)
+            .frame(height: 36)
+            .background(
+                tool == item
+                    ? Color(uiColor: .systemBlue).opacity(0.12)
+                    : Color.primary.opacity(0.045),
+                in: RoundedRectangle(
+                    cornerRadius: 11,
+                    style: .continuous
+                )
+            )
+            .overlay {
+                RoundedRectangle(
+                    cornerRadius: 11,
+                    style: .continuous
+                )
+                .stroke(
+                    tool == item
+                        ? Color(uiColor: .systemBlue).opacity(0.24)
+                        : Color.primary.opacity(0.06),
+                    lineWidth: 0.6
+                )
+            }
+        }
+        .buttonStyle(XDesignPressStyle())
+        .accessibilityLabel(item.title)
+        .accessibilityAddTraits(
+            tool == item ? .isSelected : []
+        )
+    }
+
+    private func compactPenSizeButton(
+        _ item: HandwritingPenSize
+    ) -> some View {
+        Button {
+            UISelectionFeedbackGenerator().selectionChanged()
+            penWidth = item.width
+            applyDrawingStyle()
+        } label: {
+            Circle()
+                .fill(
+                    penWidth == item.width
+                        ? Color(uiColor: .systemBlue)
+                        : C.subLabel
+                )
+                .frame(
+                    width: item.width + 8,
+                    height: item.width + 8
+                )
+                .frame(width: 34, height: 36)
+        }
+        .buttonStyle(XDesignPressStyle())
+        .accessibilityLabel(item.title)
+        .accessibilityAddTraits(
+            penWidth == item.width ? .isSelected : []
+        )
+    }
+
+    private func compactToolActionButton(
+        title: String,
+        symbol: String,
+        tint: Color = C.label,
+        enabled: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: symbol)
+                .font(systemTextFont(
+                    12.5,
+                    .medium,
+                    relativeTo: .caption1
+                ))
+                .foregroundStyle(tint)
+                .padding(.horizontal, 11)
+                .frame(height: 36)
+                .background(
+                    Color.primary.opacity(0.055),
+                    in: RoundedRectangle(
+                        cornerRadius: 11,
+                        style: .continuous
+                    )
+                )
+        }
+        .buttonStyle(XDesignPressStyle())
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.36)
     }
 
     private func inkButton(_ item: HandwritingInk) -> some View {

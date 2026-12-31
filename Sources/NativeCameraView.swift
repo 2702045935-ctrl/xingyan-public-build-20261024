@@ -671,6 +671,7 @@ struct NativeCameraView: View {
     @State private var selectedPhotoData: Data?
     @State private var selectedVideo: URL?
     @State private var reviewPlayer: AVPlayer?
+    @State private var showPhotoEditor = false
     @State private var showGrid = false
     @State private var focusPoint: CGPoint?
     @State private var zoomStart: CGFloat = 1
@@ -770,6 +771,17 @@ struct NativeCameraView: View {
             Button(Tr("好")) { camera.errorText = "" }
         } message: {
             Text(camera.errorText)
+        }
+        .fullScreenCover(isPresented: $showPhotoEditor) {
+            if let image = selectedImage {
+                PhotoEditorView(image: image) { output in
+                    selectedImage = output
+                    selectedPhotoData = output.jpegData(
+                        compressionQuality: 0.96
+                    )
+                    showPhotoEditor = false
+                }
+            }
         }
     }
 
@@ -1079,7 +1091,7 @@ struct NativeCameraView: View {
                 .scaledToFit()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.black)
-            reviewActions {
+            reviewActions(allowsEditing: true) {
                 selectedImage = nil
                 selectedPhotoData = nil
                 camera.start()
@@ -1124,8 +1136,11 @@ struct NativeCameraView: View {
         }
     }
 
-    private func reviewActions(onRetake: @escaping () -> Void,
-                               onUse: @escaping () -> Void) -> some View {
+    private func reviewActions(
+        allowsEditing: Bool = false,
+        onRetake: @escaping () -> Void,
+        onUse: @escaping () -> Void
+    ) -> some View {
         HStack(spacing: 12) {
             Button(Tr("重拍"), action: onRetake)
                 .font(.headline)
@@ -1143,6 +1158,40 @@ struct NativeCameraView: View {
                     Capsule(style: .continuous)
                         .stroke(Color.white.opacity(0.14), lineWidth: 0.7)
                 }
+            if allowsEditing {
+                Button {
+                    SystemHaptics.soft()
+                    showPhotoEditor = true
+                } label: {
+                    Label(
+                        Tr("编辑"),
+                        systemImage: "slider.horizontal.3"
+                    )
+                    .font(.headline)
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 48)
+                    .background {
+                        NativeMediaGlassSurface(
+                            shape: AnyShape(
+                                Capsule(style: .continuous)
+                            ),
+                            interactive: true,
+                            showsEdge: true
+                        )
+                    }
+                    .overlay {
+                        Capsule(style: .continuous)
+                            .stroke(
+                                Color.white.opacity(0.14),
+                                lineWidth: 0.7
+                            )
+                    }
+                }
+                .accessibilityHint(
+                    Tr("使用与相册一致的滤镜、美颜和调整")
+                )
+            }
             Button(Tr("使用"), action: onUse)
                 .font(.headline)
                 .foregroundStyle(.white)

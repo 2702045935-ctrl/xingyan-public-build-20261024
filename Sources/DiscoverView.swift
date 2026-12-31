@@ -6879,7 +6879,8 @@ struct MomentsView: View {
     }
 
     private var navBar: some View {
-        VStack(spacing: 0) {
+        let landscape = L.width > L.height
+        return VStack(spacing: 0) {
             momentsNavigationControls
                 .padding(.leading, L.safeLeft)
                 .padding(.trailing, L.safeRight)
@@ -6903,11 +6904,16 @@ struct MomentsView: View {
         }
         .frame(maxWidth: .infinity)
         .background {
-            ScrollActiveGlassMask(base: momentsBackground, active: solid)
+            if !landscape {
+                ScrollActiveGlassMask(
+                    base: momentsBackground,
+                    active: solid
+                )
                 .opacity(
                     solid ? 1 : 0
                 )
                 .ignoresSafeArea(edges: .top)
+            }
         }
         .animation(.easeOut(duration: 0.18), value: solid)
         .zIndex(25)
