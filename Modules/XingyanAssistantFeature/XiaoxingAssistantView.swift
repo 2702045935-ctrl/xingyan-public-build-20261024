@@ -10,6 +10,7 @@ struct XiaoxingChatEntry: Codable, Identifiable, Equatable {
     var at: Date
     var capability: String?
     var attachmentTitle: String?
+    var feedback: String? = nil
 }
 
 private struct XiaoxingConversation: Codable, Identifiable, Equatable {
@@ -1454,11 +1455,19 @@ public struct XiaoxingAssistantView: View {
         waitingReply = false
         currentConversationID = conversation.id
         messages = conversation.messages
+        likedMessageIDs = Set(
+            conversation.messages.compactMap {
+                $0.feedback == "like" ? $0.id : nil
+            }
+        )
+        dislikedMessageIDs = Set(
+            conversation.messages.compactMap {
+                $0.feedback == "dislike" ? $0.id : nil
+            }
+        )
         composerClearToken = UUID()
         pendingAttachment = nil
         selectedCapability = nil
-        likedMessageIDs.removeAll()
-        dislikedMessageIDs.removeAll()
         localImages.removeAll()
         timelineScrollToken = UUID()
     }
@@ -1698,23 +1707,36 @@ public struct XiaoxingAssistantView: View {
     }
 
     private func toggleLike(_ id: UUID) {
-        if likedMessageIDs.contains(id) {
-            likedMessageIDs.remove(id)
-        } else {
-            likedMessageIDs.insert(id)
-            dislikedMessageIDs.remove(id)
-        }
+        let next = likedMessageIDs.contains(id) ? nil : "like"
+        setFeedback(next, for: id)
         UISelectionFeedbackGenerator().selectionChanged()
     }
 
     private func toggleDislike(_ id: UUID) {
-        if dislikedMessageIDs.contains(id) {
+        let next = dislikedMessageIDs.contains(id) ? nil : "dislike"
+        setFeedback(next, for: id)
+        UISelectionFeedbackGenerator().selectionChanged()
+    }
+
+    private func setFeedback(
+        _ feedback: String?,
+        for id: UUID
+    ) {
+        guard let index = messages.firstIndex(where: {
+            $0.id == id && $0.role == "assistant"
+        }) else { return }
+        messages[index].feedback = feedback
+        if feedback == "like" {
+            likedMessageIDs.insert(id)
             dislikedMessageIDs.remove(id)
-        } else {
+        } else if feedback == "dislike" {
             dislikedMessageIDs.insert(id)
             likedMessageIDs.remove(id)
+        } else {
+            likedMessageIDs.remove(id)
+            dislikedMessageIDs.remove(id)
         }
-        UISelectionFeedbackGenerator().selectionChanged()
+        commitCurrentConversation()
     }
 
     private func demoReply(

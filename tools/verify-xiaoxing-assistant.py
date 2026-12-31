@@ -166,6 +166,11 @@ require(
     and "regenerate(entry)" in VIEW
     and "toggleLike(entry.id)" in VIEW
     and "toggleDislike(entry.id)" in VIEW
+    and "var feedback: String? = nil" in VIEW
+    and "private func setFeedback(" in VIEW
+    and "messages[index].feedback = feedback" in VIEW
+    and '$0.feedback == "like"' in VIEW
+    and '$0.feedback == "dislike"' in VIEW
     and "localImages[entryID] = image" in VIEW
     and "private func attachmentRow(" in VIEW,
     "the local conversation must persist text, support message actions and "
