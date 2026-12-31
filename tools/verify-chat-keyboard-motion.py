@@ -18,11 +18,17 @@ def require(condition: bool, message: str) -> None:
 require(
     ".overlay(alignment: .bottom)" in CHAT
     and "ChatComposerOverlayHeightKey" in CHAT
+    and "ChatComposerOverlayFrameKey" in CHAT
+    and "private func updateChatComposerKeyboardLift()" in CHAT
+    and "chatComposerKeyboardLift = next" in CHAT
+    and "keyboardWillHideNotification" in CHAT
     and "KeyboardLiftDisable" not in CHAT
     and "chatKeyboardManual" not in CHAT
     and "kbHeight" not in CHAT
     and ".ignoresSafeArea(.keyboard, edges: .bottom)" not in CHAT,
-    "chat must use the system keyboard safe-area animation",
+    "chat must use the system keyboard safe-area animation and retain a "
+    "measured frame correction so a short landscape viewport can never "
+    "leave the composer behind the keyboard",
 )
 require(
     CHAT.count("keyboardWillChangeFrameNotification") == 1

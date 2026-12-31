@@ -1036,6 +1036,19 @@ private struct ChatComposerOverlayHeightKey: PreferenceKey {
     }
 }
 
+private struct ChatComposerOverlayFrameKey: PreferenceKey {
+    static var defaultValue: CGRect = .zero
+    static func reduce(
+        value: inout CGRect,
+        nextValue: () -> CGRect
+    ) {
+        let next = nextValue()
+        if next.width > 1, next.height > 1 {
+            value = next
+        }
+    }
+}
+
 func bubbleSeed(_ id: String) -> Double {
     var h = 5381
     for u in id.unicodeScalars { h = (h &* 33) &+ Int(u.value) }
@@ -3231,6 +3244,9 @@ struct ChatDetailView: View {
         ChatChromeMetrics.messagesHeaderMinHeight
     @State private var landscapeRequesterID = UUID().uuidString
     @State private var chatComposerOverlayHeight: CGFloat = 74
+    @State private var chatComposerOverlayFrame: CGRect = .zero
+    @State private var chatKeyboardFrame: CGRect?
+    @State private var chatComposerKeyboardLift: CGFloat = 0
     @State private var pendingMediaProgress: [String: Double] = [:]
     @State private var filePreviewTransferStates: [String: FileTransferState] = [:]
     @State private var pendingTransferTasks: [String: Task<Void, Never>] = [:]
@@ -4903,10 +4919,15 @@ struct ChatDetailView: View {
                 )
                 .background {
                     GeometryReader { proxy in
-                        Color.clear.preference(
-                            key: ChatComposerOverlayHeightKey.self,
-                            value: proxy.size.height
-                        )
+                        Color.clear
+                            .preference(
+                                key: ChatComposerOverlayHeightKey.self,
+                                value: proxy.size.height
+                            )
+                            .preference(
+                                key: ChatComposerOverlayFrameKey.self,
+                                value: proxy.frame(in: .global)
+                            )
                     }
                 }
                 .onPreferenceChange(
@@ -4918,8 +4939,15 @@ struct ChatDetailView: View {
                     }
                     chatComposerOverlayHeight = height
                 }
+                .onPreferenceChange(
+                    ChatComposerOverlayFrameKey.self
+                ) { frame in
+                    chatComposerOverlayFrame = frame
+                    updateChatComposerKeyboardLift()
+                }
                 .zIndex(1)
             }
+            .offset(y: -chatComposerKeyboardLift)
             .zIndex(41)
         }
         .onChange(of: panel) { next in
@@ -5988,7 +6016,16 @@ struct ChatDetailView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { notice in
             ChatScrollDiag.shared.note("键盘位置变了")
+            updateChatKeyboardFrame(notice)
             followKeyboardBottom(notice)
+        }
+        .onReceive(
+            NotificationCenter.default.publisher(
+                for: UIResponder.keyboardWillHideNotification
+            )
+        ) { _ in
+            chatKeyboardFrame = nil
+            updateChatComposerKeyboardLift()
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             if atBottomNow { nativeMessageController.scrollToBottom(animated: false) }
@@ -7536,6 +7573,59 @@ struct ChatDetailView: View {
             ) {
                 nativeMessageController.scrollToBottom(animated: false)
             }
+        }
+    }
+
+    private func updateChatKeyboardFrame(
+        _ notice: Notification
+    ) {
+        guard let frame = notice.userInfo?[
+            UIResponder.keyboardFrameEndUserInfoKey
+        ] as? CGRect else {
+            return
+        }
+        let keyWindow = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap { $0.windows }
+            .first { $0.isKeyWindow }
+        let screen = keyWindow?.bounds ?? UIScreen.main.bounds
+        if frame.minY >= screen.maxY - 1
+            || frame.maxY <= screen.minY + 1 {
+            chatKeyboardFrame = nil
+        } else {
+            chatKeyboardFrame = frame
+        }
+        updateChatComposerKeyboardLift()
+    }
+
+    private func updateChatComposerKeyboardLift() {
+        guard chatComposerOverlayFrame.width > 1,
+              chatComposerOverlayFrame.height > 1 else {
+            if chatComposerKeyboardLift != 0 {
+                chatComposerKeyboardLift = 0
+            }
+            return
+        }
+        guard let keyboard = chatKeyboardFrame else {
+            if chatComposerKeyboardLift != 0 {
+                chatComposerKeyboardLift = 0
+            }
+            return
+        }
+        // `chatComposerOverlayFrame` includes the current correction.
+        // Recover the unshifted bottom so frame updates cannot feed the
+        // correction back into itself.
+        let unshiftedBottom = chatComposerOverlayFrame.maxY
+            + chatComposerKeyboardLift
+        let unshiftedTop = unshiftedBottom
+            - chatComposerOverlayFrame.height
+        let overlapsKeyboard = unshiftedBottom > keyboard.minY
+            && unshiftedTop < keyboard.maxY
+        let next = overlapsKeyboard
+            ? max(0, unshiftedBottom - keyboard.minY + 6)
+            : 0
+        if abs(next - chatComposerKeyboardLift) > 0.5 {
+            chatComposerKeyboardLift = next
         }
     }
 
