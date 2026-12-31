@@ -59,9 +59,16 @@ require(
     and "static let viewport = \"\"\"" in RUNTIME
     and "viewport-fit=cover" in RUNTIME
     and "window.dispatchEvent(new Event('resize'))" in RUNTIME
-    and "max-width:100vw;max-height:100vh" in RUNTIME,
+    and "max-width:100vw;max-height:100vh" in RUNTIME
+    and "chris-game-fullscreen-stage" in RUNTIME
+    and "object-fit:fill!important" in RUNTIME
+    and "Math.min(window.innerWidth, window.innerHeight) >= 600" in RUNTIME
+    and "window.addEventListener(\n"
+        "        'resize',\n"
+        "        window.__chrisGameFullscreenStage" in RUNTIME,
     "every game must share a landscape requester, refresh its viewport after "
-    "rotation and let game canvases use the full safe-aware screen",
+    "rotation, and expand its stage, app root and canvas edge-to-edge on "
+    "phone landscape and an unfolded Duo without letterbox bars",
 )
 require(
     "@State private var chromeVisible = true" in GAMES
