@@ -518,103 +518,85 @@ struct MessageHandwritingPadView: View {
     var body: some View {
         GeometryReader { proxy in
             let landscape = proxy.size.width > proxy.size.height
-            VStack(spacing: 0) {
-                topBar(compact: landscape)
+            ZStack {
+                Color(uiColor: canvasBackground)
 
-                ZStack {
-                    RoundedRectangle(cornerRadius: 30, style: .continuous)
-                        .fill(Color(uiColor: canvasBackground))
-
-                    if mode == .handwriting {
-                        VStack(spacing: 0) {
-                            ForEach(0..<4, id: \.self) { _ in
-                                Spacer(minLength: 0)
-                                Rectangle()
-                                    .fill(
-                                        (dark
-                                         ? Color.white
-                                         : Color.black)
-                                            .opacity(0.055)
-                                    )
-                                    .frame(height: 0.6)
-                            }
+                if mode == .handwriting {
+                    VStack(spacing: 0) {
+                        ForEach(0..<4, id: \.self) { _ in
                             Spacer(minLength: 0)
+                            Rectangle()
+                                .fill(
+                                    (dark
+                                     ? Color.white
+                                     : Color.black)
+                                        .opacity(0.055)
+                                )
+                                .frame(height: 0.6)
                         }
-                        .padding(.horizontal, 28)
-                        .allowsHitTesting(false)
+                        Spacer(minLength: 0)
                     }
+                    .allowsHitTesting(false)
+                }
 
-                    HandwritingCanvasRepresentable(draft: draft)
-                        .clipShape(
-                            RoundedRectangle(
-                                cornerRadius: 30,
-                                style: .continuous
-                            )
+                HandwritingCanvasRepresentable(draft: draft)
+                    .frame(
+                        width: proxy.size.width,
+                        height: proxy.size.height
+                    )
+
+                if draft.isEmpty {
+                    VStack(spacing: 10) {
+                        Image(systemName: "scribble.variable")
+                            .font(.system(size: 31, weight: .light))
+                            .symbolRenderingMode(.hierarchical)
+                        Text(
+                            mode == .handwriting
+                                ? Tr("用手指写字")
+                                : Tr("用手指涂鸦")
                         )
-
-                    if draft.isEmpty {
-                        VStack(spacing: 10) {
-                            Image(systemName: "scribble.variable")
-                                .font(.system(size: 31, weight: .light))
-                                .symbolRenderingMode(.hierarchical)
-                            Text(
-                                mode == .handwriting
-                                    ? Tr("用手指写字")
-                                    : Tr("用手指涂鸦")
-                            )
+                            .font(systemTextFont(
+                                16,
+                                .medium,
+                                relativeTo: .body
+                            ))
+                        Text(
+                            mode == .handwriting
+                                ? Tr("笔迹会按原样发送")
+                                : Tr("松手后可继续画，也可以撤回")
+                        )
+                            .font(systemTextFont(
+                                12.5,
+                                .regular,
+                                relativeTo: .footnote
+                            ))
+                            .foregroundStyle(C.subLabel)
+                        if mode == .doodle {
+                            Text(Tr("支持荧光笔、橡皮、重做与更多颜色"))
                                 .font(systemTextFont(
-                                    16,
-                                    .medium,
-                                    relativeTo: .body
-                                ))
-                            Text(
-                                mode == .handwriting
-                                    ? Tr("笔迹会按原样发送")
-                                    : Tr("松手后可继续画，也可以撤回")
-                            )
-                                .font(systemTextFont(
-                                    12.5,
+                                    11.5,
                                     .regular,
-                                    relativeTo: .footnote
+                                    relativeTo: .caption1
                                 ))
-                                .foregroundStyle(C.subLabel)
-                            if mode == .doodle {
-                                Text(Tr("支持荧光笔、橡皮、重做与更多颜色"))
-                                    .font(systemTextFont(
-                                        11.5,
-                                        .regular,
-                                        relativeTo: .caption1
-                                    ))
-                                    .foregroundStyle(
-                                        C.subLabel.opacity(0.82)
-                                    )
-                            }
+                                .foregroundStyle(
+                                    C.subLabel.opacity(0.82)
+                                )
                         }
-                        .foregroundStyle(C.subLabel)
-                        .allowsHitTesting(false)
                     }
+                    .foregroundStyle(C.subLabel)
+                    .allowsHitTesting(false)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 30, style: .continuous)
-                        .stroke(
-                            Color.primary.opacity(dark ? 0.10 : 0.07),
-                            lineWidth: 0.7
-                        )
-                }
-                .shadow(
-                    color: Color.black.opacity(dark ? 0.32 : 0.08),
-                    radius: 24,
-                    y: 10
-                )
-                .padding(.horizontal, 16)
-                .padding(.top, landscape ? 6 : 10)
-                .padding(.bottom, landscape ? 8 : 14)
 
-                if landscape {
-                    compactToolBar
-                } else {
-                    toolBar
+                VStack(spacing: 0) {
+                    topBar(compact: landscape)
+
+                    Spacer(minLength: 0)
+
+                    if landscape {
+                        compactToolBar
+                    } else {
+                        toolBar
+                    }
                 }
             }
             .frame(
@@ -622,6 +604,7 @@ struct MessageHandwritingPadView: View {
                 height: proxy.size.height
             )
         }
+        .ignoresSafeArea()
         .background(pageBackground.ignoresSafeArea())
         .preferredColorScheme(dark ? .dark : .light)
         .onAppear {
@@ -695,7 +678,8 @@ struct MessageHandwritingPadView: View {
             .disabled(draft.isEmpty)
             .accessibilityLabel(Tr("发送手写"))
         }
-        .padding(.horizontal, 16)
+        .padding(.leading, max(16, L.safeLeft + 12))
+        .padding(.trailing, max(16, L.safeRight + 12))
         .padding(.top, max(compact ? 4 : 8, L.safeTop))
         .padding(.bottom, compact ? 0 : 2)
     }

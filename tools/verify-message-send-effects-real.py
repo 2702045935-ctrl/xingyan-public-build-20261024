@@ -172,9 +172,14 @@ require(
     and "private var handwritingToolBar: some View" in HANDWRITING
     and "private var doodleToolBar: some View" in HANDWRITING
     and "let landscape = proxy.size.width > proxy.size.height" in HANDWRITING
+    and "HandwritingCanvasRepresentable(draft: draft)" in HANDWRITING
+    and "width: proxy.size.width," in HANDWRITING
+    and "height: proxy.size.height" in HANDWRITING
+    and ".ignoresSafeArea()" in HANDWRITING
+    and "RoundedRectangle(cornerRadius: 30" not in HANDWRITING
     and "if landscape {\n"
-        "                    compactToolBar\n"
-        "                } else {" in HANDWRITING
+        "                        compactToolBar\n"
+        "                    } else {" in HANDWRITING
     and "private var compactToolBar: some View" in HANDWRITING
     and "if mode == .handwriting {" in HANDWRITING
     and "draft.strokeColor = HandwritingInk.graphite.color(dark: dark)" in HANDWRITING
