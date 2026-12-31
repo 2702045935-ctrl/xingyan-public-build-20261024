@@ -7,6 +7,9 @@ FESTIVAL = (ROOT / "Sources" / "FestivalSystem.swift").read_text(
     encoding="utf-8"
 )
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
+CHAT_DETAIL = (ROOT / "Sources" / "ChatDetailView.swift").read_text(
+    encoding="utf-8"
+)
 ME = (ROOT / "Sources" / "MeView.swift").read_text(encoding="utf-8")
 PRIVACY = (ROOT / "Sources" / "PrivacyView.swift").read_text(
     encoding="utf-8"
@@ -94,6 +97,23 @@ require(
     and "theme.conversationTime(dark: isDark)" in CHATS,
     "the conversation page must switch its canvas and row hierarchy, "
     "show the festival atmosphere and deliver the account-scoped greeting",
+)
+require(
+    "@StateObject private var festival = FestivalCenter.shared" in CHAT_DETAIL
+    and "private var festivalOccasion: FestivalOccasion?" in CHAT_DETAIL
+    and "private var chatBackdrop: some View" in CHAT_DETAIL
+    and "FestivalAtmosphereBackdrop(\n"
+        "                        theme: occasion.theme,\n"
+        "                        mode: .conversation,\n"
+        "                        dark: scheme == .dark\n"
+        "                    )" in CHAT_DETAIL
+    and ".opacity(scheme == .dark ? 0.90 : 0.86)" in CHAT_DETAIL
+    and ".opacity(scheme == .dark ? 0.12 : 0.15)" in CHAT_DETAIL
+    and ".blendMode(.softLight)" in CHAT_DETAIL
+    and "ChatDefaultWallpaper(preset: ChatTheme.preset)" in CHAT_DETAIL
+    and "RemoteImage(path: backgroundPath," in CHAT_DETAIL,
+    "an open conversation must receive a restrained festival backdrop while "
+    "preserving custom wallpapers and message contrast",
 )
 require(
     "@StateObject private var festival = FestivalCenter.shared" in ME

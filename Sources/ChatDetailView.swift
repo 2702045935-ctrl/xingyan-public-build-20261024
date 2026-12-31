@@ -3453,6 +3453,7 @@ struct ChatDetailView: View {
     @Namespace private var composerMorph
     @State private var sendAfterFullComposer = false
     @StateObject private var composerBridge = ChatComposerBridge()
+    @StateObject private var festival = FestivalCenter.shared
     private let recentPhotos = RecentPhotoStore.shared
     @ObservedObject private var realtime = RealtimeLinkState.shared
     @State private var lastRealtimeEventTick = 0
@@ -4445,6 +4446,11 @@ struct ChatDetailView: View {
 
     private var backgroundEffect: ChatBackgroundEffect {
         chatBg.effect(chatId: chat.id)
+    }
+
+    private var festivalOccasion: FestivalOccasion? {
+        guard !(isStarWorld && newsMode) else { return nil }
+        return festival.current
     }
 
     /// Automatic backgrounds always follow the app's light/dark selection.
@@ -9127,7 +9133,16 @@ struct ChatDetailView: View {
     private var chatBackdrop: some View {
         ZStack {
             if backgroundPath.isEmpty {
-                ChatDefaultWallpaper(preset: ChatTheme.preset)
+                if let occasion = festivalOccasion {
+                    FestivalAtmosphereBackdrop(
+                        theme: occasion.theme,
+                        mode: .conversation,
+                        dark: scheme == .dark
+                    )
+                    .opacity(scheme == .dark ? 0.90 : 0.86)
+                } else {
+                    ChatDefaultWallpaper(preset: ChatTheme.preset)
+                }
             } else {
                 ChatTheme.page
                 if let solid = renderedChatBackgroundSolidColor(
@@ -9144,6 +9159,15 @@ struct ChatDetailView: View {
                         .id(backgroundPath)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .clipped()
+                }
+                if let occasion = festivalOccasion {
+                    FestivalAtmosphereBackdrop(
+                        theme: occasion.theme,
+                        mode: .conversation,
+                        dark: scheme == .dark
+                    )
+                    .opacity(scheme == .dark ? 0.12 : 0.15)
+                    .blendMode(.softLight)
                 }
             }
         }
