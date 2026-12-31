@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 enum DeviceAdaptiveMetrics {
-    static let padRailWidth: CGFloat = 88
+    static let padRailWidth: CGFloat = 76
 }
 
 enum DeviceAdaptiveCapabilities {
@@ -67,29 +67,60 @@ struct DeviceNavigationRail: View {
         scheme == .dark ? Color.white.opacity(0.63) : Color(hex: 0x6E6E73)
     }
 
-    private var separator: Color {
-        scheme == .dark ? Color.white.opacity(0.075) : Color.black.opacity(0.07)
+    private var capsuleTint: Color {
+        scheme == .dark
+            ? Color(hex: 0x151517).opacity(0.42)
+            : Color.white.opacity(0.08)
     }
 
     var body: some View {
-        VStack(spacing: 5) {
+        VStack(spacing: 4) {
             ForEach(Array(items.enumerated()), id: \.offset) { index, item in
                 railButton(index: index, item: item)
             }
-            Spacer(minLength: 0)
         }
-        .padding(.horizontal, 8)
-        .padding(.top, max(18, L.safeTop + 10))
-        .padding(.bottom, max(16, L.safeBottom + 10))
-        .frame(width: DeviceAdaptiveMetrics.padRailWidth)
-        .frame(maxHeight: .infinity)
-        .background(railFill.ignoresSafeArea())
-        .overlay(alignment: .trailing) {
-            Rectangle()
-                .fill(separator)
-                .frame(width: 0.5)
-                .ignoresSafeArea()
+        .padding(6)
+        .frame(width: 62)
+        .background {
+            NativeMediaGlassSurface(
+                shape: AnyShape(
+                    RoundedRectangle(
+                        cornerRadius: 28,
+                        style: .continuous
+                    )
+                ),
+                interactive: false,
+                showsEdge: true,
+                clear: true,
+                tint: capsuleTint,
+                veilStrength: 0.14
+            )
         }
+        .clipShape(
+            RoundedRectangle(
+                cornerRadius: 28,
+                style: .continuous
+            )
+        )
+        .overlay {
+            RoundedRectangle(
+                cornerRadius: 28,
+                style: .continuous
+            )
+            .stroke(
+                scheme == .dark
+                    ? Color.white.opacity(0.11)
+                    : Color.white.opacity(0.42),
+                lineWidth: 0.55
+            )
+        }
+        .shadow(
+            color: Color.black.opacity(scheme == .dark ? 0.24 : 0.09),
+            radius: 14,
+            y: 7
+        )
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .contain)
     }
 
     private func railButton(index: Int, item: Item) -> some View {
@@ -187,7 +218,7 @@ struct DeviceNavigationRail: View {
                     .minimumScaleFactor(0.82)
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 58)
+            .frame(height: 52)
             .background {
                 if selected {
                     RoundedRectangle(

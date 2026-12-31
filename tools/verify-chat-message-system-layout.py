@@ -193,11 +193,14 @@ require(
     and "if nativeMessageController.scrollToBottom(animated: true)" in CHAT
     and "scroll.contentSize.height - scroll.bounds.height" in CHAT
     and "private var chatJumpWallShape: UnevenRoundedRectangle" in CHAT
-    and "private var chatJumpSegmentHeight: CGFloat { 38 }" in CHAT
-    and "private var chatJumpWidth: CGFloat {\n        44\n    }" in CHAT
-    and "topLeadingRadius: 22" in CHAT
-    and "bottomLeadingRadius: 22" in CHAT
+    and "L.width > L.height ? 32 : 38" in CHAT
+    and "L.width > L.height ? 40 : 44" in CHAT
+    and "let radius: CGFloat = L.width > L.height ? 18 : 22" in CHAT
+    and "topLeadingRadius: radius" in CHAT
+    and "bottomLeadingRadius: radius" in CHAT
     and "bottomTrailingRadius: 0" in CHAT
+    and "private var chatJumpMaxBottomInset: CGFloat" in CHAT
+    and "private var chatJumpTrailingInset: CGFloat" in CHAT
     and 'Image(systemName: "chevron.up")' in CHAT
     and 'Image(systemName: "chevron.down")' in CHAT
     and "height: chatJumpSegmentHeight" in CHAT
@@ -227,7 +230,7 @@ require(
     and "tint: scheme == .dark\n"
         "                                    ? Color.black.opacity(0.36)\n"
         "                                    : nil" not in CHAT
-    and ".padding(.trailing, L.safeRight)" in CHAT
+    and ".padding(.trailing, chatJumpTrailingInset)" in CHAT
     and "chatJumpWallShape" in CHAT,
     "chat up/down controls must use one compact wall-hugging native Liquid "
     "Glass half capsule with a 22pt rounded edge, centered 15pt semibold "

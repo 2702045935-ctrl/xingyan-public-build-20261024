@@ -8,6 +8,9 @@ APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
 MAIN = (ROOT / "Sources" / "MainTab.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
+DEVICE_NAV = (
+    ROOT / "Sources" / "DeviceAdaptiveNavigation.swift"
+).read_text(encoding="utf-8")
 CHAT_ROW = (ROOT / "Sources" / "NativeChatRowCell.swift").read_text(
     encoding="utf-8"
 )
@@ -93,13 +96,22 @@ require(
     and "PushCenter.setRootLandscape(false)" in MAIN
     and "private var rootLandscapeActive: Bool {\n        true\n    }" in MAIN
     and "private var usesPadNavigation: Bool" in MAIN
-    and "DeviceAdaptiveCapabilities.isPad\n"
-        "            && horizontalSizeClass == .regular" in MAIN
+    and "|| (L.width > L.height && L.width >= 600)" in MAIN
     and "DeviceNavigationRail(" in MAIN
     and "padNavigationContentInset" in MAIN,
-    "every primary page and nested NavigationStack page must allow landscape, "
-    "but only a real regular-width iPad may reserve space for the side rail; "
-    "phone landscape keeps the previous full-width native content and dock",
+    "every primary page and nested NavigationStack page must allow landscape; "
+    "wide landscape phones and regular-width iPads use the compact floating "
+    "glass navigation rail while preserving the native content kernels",
+)
+require(
+    "static let padRailWidth: CGFloat = 76" in DEVICE_NAV
+    and "NativeMediaGlassSurface(" in DEVICE_NAV
+    and "veilStrength: 0.14" in DEVICE_NAV
+    and "cornerRadius: 28" in DEVICE_NAV
+    and "radius: 14" in DEVICE_NAV
+    and "railFill.ignoresSafeArea()" not in DEVICE_NAV,
+    "the landscape side navigation must be the compact floating URBar glass "
+    "capsule instead of an opaque full-height sidebar",
 )
 require(
     "@State private var landscapeRequesterID = UUID().uuidString" in CHAT
@@ -221,7 +233,7 @@ require(
     "private var landscapeSplitActive = false" in CHATS
     and "private var landscapeSplitChat: Chat?" in CHATS
     and "private func shouldUseLandscapeSplit(_ size: CGSize) -> Bool" in CHATS
-    and "size.width > size.height && size.width >= 600" in CHATS
+    and "size.width > size.height && size.width >= 500" in CHATS
     and "splitVisible ? proxy.size.width / 2 : 0" in CHATS
     and "landscapeChatPane(width: proxy.size.width / 2)" in CHATS
     and "containedInLandscapePane: true" in CHATS

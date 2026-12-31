@@ -4648,13 +4648,15 @@ struct ChatDetailView: View {
                             }
                         }
                         .animation(
-                            .interactiveSpring(
-                                response: 0.28,
-                                dampingFraction: 0.84
-                            ),
+                            reduceMotion
+                                ? nil
+                                : .interactiveSpring(
+                                    response: 0.28,
+                                    dampingFraction: 0.84
+                                ),
                             value: chatUnreadJumpCount > 0
                         )
-                        .padding(.trailing, L.safeRight)
+                        .padding(.trailing, chatJumpTrailingInset)
                         .padding(.bottom, chatFloatingControlBottomInset)
                     }
                 }
@@ -9967,7 +9969,10 @@ struct ChatDetailView: View {
     }
 
     private var chatFloatingControlBottomInset: CGFloat {
-        max(84, chatComposerOverlayHeight + 12)
+        min(
+            max(56, chatComposerOverlayHeight + 12),
+            chatJumpMaxBottomInset
+        )
     }
 
     private var chatUnreadJumpCount: Int {
@@ -9975,15 +9980,35 @@ struct ChatDetailView: View {
     }
 
     private var chatJumpWidth: CGFloat {
-        44
+        L.width > L.height ? 40 : 44
     }
 
-    private var chatJumpSegmentHeight: CGFloat { 38 }
+    private var chatJumpSegmentHeight: CGFloat {
+        L.width > L.height ? 32 : 38
+    }
+
+    private var chatJumpTrailingInset: CGFloat {
+        if L.width > L.height {
+            return max(8, L.safeRight - 28)
+        }
+        return L.safeRight
+    }
+
+    private var chatJumpMaxBottomInset: CGFloat {
+        let topClearance = chatHeaderOverlayHeight
+            + (L.width > L.height ? 12 : 24)
+        let controlHeight = chatJumpSegmentHeight * 2 + 0.5
+        return max(
+            12,
+            L.height - topClearance - controlHeight
+        )
+    }
 
     private var chatJumpWallShape: UnevenRoundedRectangle {
+        let radius: CGFloat = L.width > L.height ? 18 : 22
         UnevenRoundedRectangle(
-            topLeadingRadius: 22,
-            bottomLeadingRadius: 22,
+            topLeadingRadius: radius,
+            bottomLeadingRadius: radius,
             bottomTrailingRadius: 0,
             topTrailingRadius: 0,
             style: .continuous
