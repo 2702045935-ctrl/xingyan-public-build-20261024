@@ -115,8 +115,10 @@ struct MainTabView: View {
     }
 
     private var usesPadNavigation: Bool {
-        DeviceAdaptiveCapabilities.isPad
-            && horizontalSizeClass == .regular
+        (DeviceAdaptiveCapabilities.isPad
+            && horizontalSizeClass == .regular)
+            || (rootViewportSize.width > rootViewportSize.height
+                && rootViewportSize.width >= 600)
     }
 
     private func synchronizeRootViewport(_ size: CGSize) {
