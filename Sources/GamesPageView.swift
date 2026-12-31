@@ -103,11 +103,7 @@ struct GamesPageView: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let landscape =
-                proxy.size.width > proxy.size.height
-                || DeviceAdaptiveCapabilities.isBookPhoneViewport(
-                    proxy.size
-                )
+            let landscape = proxy.size.width > proxy.size.height
             ZStack(alignment: .top) {
                 gameWorldBackdrop
                 if landscape {

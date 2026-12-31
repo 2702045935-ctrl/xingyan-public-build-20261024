@@ -7083,15 +7083,7 @@ public struct MusicPlayingView: View {
     public var body: some View {
         NavigationStack {
             GeometryReader { geo in
-                let landscape =
-                    geo.size.width > geo.size.height
-                    || (
-                        UIDevice.current.userInterfaceIdiom != .pad
-                            && min(
-                                geo.size.width,
-                                geo.size.height
-                            ) >= 600
-                    )
+                let landscape = geo.size.width > geo.size.height
                 let contentSize = CGSize(
                     width: geo.size.width,
                     height: max(1, geo.size.height - 112)

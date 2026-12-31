@@ -4002,7 +4002,7 @@ struct MomentsView: View {
     }
 
     private var scheme: ColorScheme {
-        festivalOccasion?.kind == .winter ? .dark : systemScheme
+        systemScheme
     }
 
     private var isPublicMomentFeed: Bool {
@@ -4253,7 +4253,6 @@ struct MomentsView: View {
 
     private var momentsIsDark: Bool {
         AppCanvas.isDark(appearance: app.appearance, scheme: scheme)
-            || festivalOccasion?.kind == .winter
     }
 
     private var momentsBackground: Color {
@@ -4295,17 +4294,18 @@ struct MomentsView: View {
                         mode: .conversation,
                         dark: momentsIsDark
                     )
-                    .opacity(momentsIsDark ? 0.68 : 0.74)
+                    .opacity(
+                        occasion.kind == .winter
+                            ? (momentsIsDark ? 0.38 : 0.30)
+                            : (momentsIsDark ? 0.68 : 0.74)
+                    )
                 }
                 .ignoresSafeArea()
             } else {
                 momentsBackground.ignoresSafeArea()
             }
 
-            if proxy.size.width > proxy.size.height
-                || DeviceAdaptiveCapabilities.isBookPhoneViewport(
-                    proxy.size
-                ) {
+            if proxy.size.width > proxy.size.height {
                 landscapeMomentsTimeline
             } else {
                 momentsTimeline
@@ -4322,7 +4322,7 @@ struct MomentsView: View {
             if festivalOccasion?.kind == .winter {
                 FestivalSnowOverlay(
                     dark: momentsIsDark,
-                    count: 10
+                    count: 14
                 )
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
@@ -7108,11 +7108,7 @@ struct MomentsView: View {
     }
 
     private var navBar: some View {
-        let landscape =
-            L.width > L.height
-            || DeviceAdaptiveCapabilities.isBookPhoneViewport(
-                CGSize(width: L.width, height: L.height)
-            )
+        let landscape = L.width > L.height
         return VStack(spacing: 0) {
             momentsNavigationControls
                 .padding(.leading, L.safeLeft)

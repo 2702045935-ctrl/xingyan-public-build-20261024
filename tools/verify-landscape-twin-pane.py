@@ -40,35 +40,23 @@ def require(condition: bool, message: str) -> None:
 
 world_landscape = WORLD[
     WORLD.index("private var landscapeWorldContent"):
-    WORLD.index("private func landscapeMomentsCard(")
+    WORLD.index("private var landscapeMomentsCard")
 ]
 require(
     "GeometryReader { proxy in" in WORLD
-    and "let wideBookLayout =" in WORLD
-    and "DeviceAdaptiveCapabilities.isBookPhoneViewport(" in WORLD
-    and "if wideBookLayout {" in WORLD
+    and "if proxy.size.width > proxy.size.height {" in WORLD
     and "landscapeWorldContent" in WORLD
     and "portraitWorldContent" in WORLD
     and "HStack(spacing: 0)" in world_landscape
-    and "let paneWidth = max(1, proxy.size.width / 2)" in world_landscape
-    and "let paneHeight = max(1, proxy.size.height)" in world_landscape
     and world_landscape.count("ScrollView(.vertical, showsIndicators: false)") == 2
-    and world_landscape.count(".frame(width: paneWidth, height: paneHeight)") == 2
-    and world_landscape.count("minHeight: paneHeight") == 2
-    and "minHeight: groupMinHeight" in world_landscape
-    and ".frame(\n                width: proxy.size.width,\n"
-        "                height: proxy.size.height\n"
-        "            )" in world_landscape
+    and world_landscape.count(".frame(maxWidth: .infinity, maxHeight: .infinity)") == 2
     and ".frame(width: 0.5)" in world_landscape,
     "World must switch from its native portrait list to two independent "
-    "full-height equal-width landscape scroll panes that fill the exact "
-    "viewport and expand their grouped surfaces without side gaps",
+    "equal-width landscape scroll panes",
 )
 
 require(
-    "let landscape =\n"
-        "                proxy.size.width > proxy.size.height\n"
-        "                || DeviceAdaptiveCapabilities.isBookPhoneViewport("
+    "GeometryReader { proxy in\n            let landscape = proxy.size.width > proxy.size.height"
     in GAMES
     and "if landscape {\n                    landscapeGameContent\n"
         "                } else {\n                    portraitGameContent\n"

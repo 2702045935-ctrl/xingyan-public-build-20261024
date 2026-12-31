@@ -1485,7 +1485,6 @@ private enum PendingPlusDrawerAction {
     case item(PlusItem)
     case longPress(PlusItem)
     case pickPhoto(UIImage)
-    case pickPhotos([UIImage])
     case openLibrary
 }
 
@@ -1746,6 +1745,26 @@ private struct ComposerPlusGlassFinish: View {
     }
 }
 
+/// Keeps the floating composer attached to the native drawer's visible top
+/// edge. Only this modifier observes high-frequency height changes, so the
+/// conversation canvas does not rebuild while the drawer moves.
+private struct ComposerPlusDrawerLiftModifier: ViewModifier {
+    @ObservedObject var motion: PlusDrawerMotionModel
+    let safeBottom: CGFloat
+    let bottomPadding: CGFloat
+    var enabled = true
+
+    private var lift: CGFloat {
+        enabled
+            ? max(0, motion.height - safeBottom - bottomPadding)
+            : 0
+    }
+
+    func body(content: Content) -> some View {
+        content.offset(y: -lift)
+    }
+}
+
 private struct ChatHeaderButtonStyle: ButtonStyle {
     let ink: Color
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -1993,10 +2012,7 @@ struct ChatDetailView: View {
             : .light
     }
     private var scheme: ColorScheme {
-        if festivalOccasion?.kind == .winter {
-            return .dark
-        }
-        return wallpaperAppearanceScheme ?? resolvedSystemScheme
+        wallpaperAppearanceScheme ?? resolvedSystemScheme
     }
     @State private var chatTypographyRevision = 0
 
@@ -3462,7 +3478,6 @@ struct ChatDetailView: View {
 
     @State private var unreadHere = 0
     @State private var userScrolledSinceEntry = false
-    @State private var chatHeaderScrolling = false
     @State private var unreadMessageIds: Set<String> = []
     @State private var exitConsumed = false
 
@@ -3770,69 +3785,6 @@ struct ChatDetailView: View {
         return (user.avatarPath ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    private var chatVideoMenuActions: [NativeNavMenuAction] {
-        var items: [NativeNavMenuAction] = []
-        if !peerIsBlockedByMe {
-            items.append(
-                NativeNavMenuAction(
-                    id: "voice-call",
-                    title: Tr("语音通话"),
-                    symbol: "phone"
-                ) {
-                    startRealCall(video: false)
-                }
-            )
-        }
-        items.append(
-            NativeNavMenuAction(
-                id: "chat-info",
-                title: Tr("会话信息"),
-                symbol: "info.circle"
-            ) {
-                if isGroup {
-                    showGroupInfo = true
-                } else {
-                    showChatInfo = true
-                }
-            }
-        )
-        if isGroup && !groupAnnouncement.isEmpty {
-            items.append(
-                NativeNavMenuAction(
-                    id: "group-announcement",
-                    title: Tr("群公告"),
-                    symbol: "megaphone"
-                ) {
-                    announcePage = groupAnnouncementDocument
-                    showAnnouncePage = true
-                }
-            )
-        }
-        items.append(
-            NativeNavMenuAction(
-                id: "chat-favorites",
-                title: Tr("收藏"),
-                symbol: "bookmark"
-            ) {
-                showChatFavorites = true
-            }
-        )
-        if isStarWorld {
-            items.append(
-                NativeNavMenuAction(
-                    id: "world-switch",
-                    title: Tr("世界"),
-                    symbol: "globe.asia.australia"
-                ) {
-                    withAnimation(.easeInOut(duration: 0.18)) {
-                        newsMode.toggle()
-                    }
-                }
-            )
-        }
-        return items
-    }
-
     private var messagesChatAvatar: some View {
         messagesChatAvatar(
             size: ChatChromeMetrics.headerAvatar
@@ -3873,7 +3825,7 @@ struct ChatDetailView: View {
             ? title + "，" + groupMemberCountCopy(groupCount)
             : title
 
-        return ZStack(alignment: .center) {
+        return ZStack(alignment: .top) {
             HStack(spacing: 0) {
                 if let back = navBackAction {
                     HStack(spacing: 0) {
@@ -3902,67 +3854,90 @@ struct ChatDetailView: View {
 
                 Spacer(minLength: 0)
 
-                NativeGlassActionButton(
-                    title: Tr("视频通话"),
-                    symbol: "video",
-                    tint: .white,
-                    pressHighlight: .white,
-                    action: {
-                        if !peerIsBlockedByMe {
-                            startRealCall(video: true)
+                Button {
+                    if !peerIsBlockedByMe {
+                        startRealCall(video: true)
+                    }
+                } label: {
+                    Image(systemName: "video")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(adaptiveTopAccent)
+                        .frame(
+                            width: ChatChromeMetrics.headerControl,
+                            height: ChatChromeMetrics.headerControl
+                        )
+                        .background {
+                            NativeUltraThinFrostedSurface(
+                                shape: AnyShape(Circle()),
+                                showsEdge: true
+                            )
                         }
-                    },
-                    contextActions: chatVideoMenuActions
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(
+                    ChatHeaderButtonStyle(ink: adaptiveTopAccent)
                 )
-                .frame(
-                    width: ChatChromeMetrics.headerControl,
-                    height: ChatChromeMetrics.headerControl
-                )
+                .clipShape(Circle())
+                .accessibilityLabel(Tr("视频通话"))
+                .contextMenu {
+                    if !peerIsBlockedByMe {
+                        Button {
+                            startRealCall(video: false)
+                        } label: {
+                            Label(Tr("语音通话"), systemImage: "phone")
+                        }
+                    }
+                    Button {
+                        if isGroup { showGroupInfo = true } else { showChatInfo = true }
+                    } label: {
+                        Label(Tr("会话信息"), systemImage: "info.circle")
+                    }
+                    if isGroup && !groupAnnouncement.isEmpty {
+                        Button {
+                            announcePage = groupAnnouncementDocument
+                            showAnnouncePage = true
+                        } label: {
+                            Label(Tr("群公告"), systemImage: "megaphone")
+                        }
+                    }
+                    Button {
+                        showChatFavorites = true
+                    } label: {
+                        Label(Tr("收藏"), systemImage: "bookmark")
+                    }
+                    if isStarWorld {
+                        Button {
+                            withAnimation(.easeInOut(duration: 0.18)) {
+                                newsMode.toggle()
+                            }
+                        } label: {
+                            Label(
+                                Tr("世界"),
+                                systemImage: "globe.asia.australia"
+                            )
+                        }
+                    }
+                }
             }
             .padding(.horizontal, ChatChromeMetrics.headerHorizontalInset)
             .frame(height: ChatChromeMetrics.headerControl)
 
-            NativeGlassHostingButton(
-                title: displayTitle,
-                tint: UIColor(adaptiveTopInk),
-                pressHighlight: nil,
-                maxWidth: min(
-                    ChatChromeMetrics.headerCenterMaxWidth,
-                    max(120, L.width - 136)
-                ),
-                action: {
-                    if isGroup {
-                        showGroupInfo = true
-                    } else {
-                        showChatInfo = true
-                    }
-                }
-            ) {
-                VStack(spacing: 4) {
-                    messagesChatAvatar(size: 42)
-                        .overlay {
-                            Circle()
-                                .stroke(
-                                    Color.white.opacity(
-                                        scheme == .dark ? 0.18 : 0.62
-                                    ),
-                                    lineWidth: 0.7
-                                )
-                        }
-                        .shadow(
-                            color: Color.black.opacity(
-                                scheme == .dark ? 0.26 : 0.12
-                            ),
-                            radius: 8,
-                            y: 3
+            Button {
+                if isGroup { showGroupInfo = true } else { showChatInfo = true }
+            } label: {
+                HStack(spacing: 7) {
+                    messagesChatAvatar
+                        .frame(
+                            width: ChatChromeMetrics.headerAvatar,
+                            height: ChatChromeMetrics.headerAvatar
                         )
 
-                    HStack(spacing: 5) {
+                    VStack(alignment: .leading, spacing: 1) {
                         Text(title)
                             .font(systemTextFont(
-                                15,
+                                17,
                                 .semibold,
-                                relativeTo: .subheadline
+                                relativeTo: .headline
                             ))
                             .foregroundStyle(adaptiveTopInk)
                             .lineLimit(1)
@@ -3971,35 +3946,32 @@ struct ChatDetailView: View {
                             .allowsTightening(true)
 
                         if isPeerTyping {
-                            Circle()
-                                .fill(
-                                    adaptiveTopAccent.opacity(0.88)
-                                )
-                                .frame(width: 6, height: 6)
+                            chatTypingIndicator
+                                .transition(.opacity
+                                    .combined(with: .move(edge: .top)))
                         }
                     }
-                    .padding(.horizontal, 12)
-                    .frame(height: 27)
-                    .background {
-                        messagesIdentityGlass(
-                            shape: AnyShape(
-                                Capsule(style: .continuous)
-                            )
-                        )
-                    }
-                    .contentShape(
-                        Capsule(style: .continuous)
-                    )
                 }
-                .padding(.top, 2)
-                .padding(.bottom, 3)
+                .padding(.leading, 5)
+                .padding(.trailing, 12)
+                .frame(height: 42)
                 .frame(
                     maxWidth: min(
                         ChatChromeMetrics.headerCenterMaxWidth,
                         max(120, L.width - 136)
                     )
                 )
+                .background {
+                    messagesIdentityGlass(
+                        shape: AnyShape(
+                            Capsule(style: .continuous)
+                        )
+                    )
+                }
+                .contentShape(Capsule(style: .continuous))
             }
+            .buttonStyle(XDesignPressStyle(scale: 0.94))
+            .accessibilityLabel(displayTitle)
         }
         .frame(maxWidth: .infinity)
         .frame(
@@ -4069,46 +4041,108 @@ struct ChatDetailView: View {
 
         return ZStack(alignment: .center) {
             HStack(spacing: 0) {
-                Color.clear.frame(
-                    width: ChatChromeMetrics.headerControl,
-                    height: ChatChromeMetrics.headerControl
-                )
+                if let back = navBackAction {
+                    HStack(spacing: 0) {
+                        NativeGlassActionButton(
+                            title: Tr("返回"),
+                            symbol: "chevron.left",
+                            tint: UIColor(adaptiveTopAccent),
+                            pressHighlight: UIColor(hex: 0x5AC8FF),
+                            action: back
+                        )
+                        .frame(
+                            width: ChatChromeMetrics.headerControl,
+                            height: ChatChromeMetrics.headerControl
+                        )
+
+                        if let badge = leftUnreadBadge {
+                            badge
+                        }
+                    }
+                } else {
+                    Color.clear.frame(
+                        width: ChatChromeMetrics.headerControl,
+                        height: ChatChromeMetrics.headerControl
+                    )
+                }
 
                 Spacer(minLength: 0)
 
-                NativeGlassActionButton(
-                    title: Tr("视频通话"),
-                    symbol: "video",
-                    tint: .white,
-                    pressHighlight: .white,
-                    action: {
-                        if !peerIsBlockedByMe {
-                            startRealCall(video: true)
+                Button {
+                    if !peerIsBlockedByMe {
+                        startRealCall(video: true)
+                    }
+                } label: {
+                    Image(systemName: "video")
+                        .font(.system(size: 17.5, weight: .semibold))
+                        .foregroundStyle(adaptiveTopAccent)
+                        .frame(
+                            width: ChatChromeMetrics.headerControl,
+                            height: ChatChromeMetrics.headerControl
+                        )
+                        .background {
+                            messagesIdentityGlass(
+                                shape: AnyShape(Circle())
+                            )
                         }
-                    },
-                    contextActions: chatVideoMenuActions
-                )
-                .frame(
-                    width: ChatChromeMetrics.headerControl,
-                    height: ChatChromeMetrics.headerControl
-                )
+                        .contentShape(Circle())
+                }
+                .buttonStyle(XDesignPressStyle(scale: 0.94))
+                .accessibilityLabel(Tr("视频通话"))
+                .contextMenu {
+                    if !peerIsBlockedByMe {
+                        Button {
+                            startRealCall(video: false)
+                        } label: {
+                            Label(Tr("语音通话"), systemImage: "phone")
+                        }
+                    }
+                    Button {
+                        if isGroup {
+                            showGroupInfo = true
+                        } else {
+                            showChatInfo = true
+                        }
+                    } label: {
+                        Label(Tr("会话信息"), systemImage: "info.circle")
+                    }
+                    if isGroup && !groupAnnouncement.isEmpty {
+                        Button {
+                            announcePage = groupAnnouncementDocument
+                            showAnnouncePage = true
+                        } label: {
+                            Label(Tr("群公告"), systemImage: "megaphone")
+                        }
+                    }
+                    Button {
+                        showChatFavorites = true
+                    } label: {
+                        Label(Tr("收藏"), systemImage: "bookmark")
+                    }
+                    if isStarWorld {
+                        Button {
+                            withAnimation(.easeInOut(duration: 0.18)) {
+                                newsMode.toggle()
+                            }
+                        } label: {
+                            Label(
+                                Tr("世界"),
+                                systemImage: "globe.asia.australia"
+                            )
+                        }
+                    }
+                }
             }
             .padding(.horizontal, 6)
             .frame(height: ChatChromeMetrics.headerControl)
 
-            NativeGlassHostingButton(
-                title: displayTitle,
-                tint: UIColor(adaptiveTopInk),
-                pressHighlight: nil,
-                maxWidth: max(132, L.width * 0.28),
-                action: {
-                    if isGroup {
-                        showGroupInfo = true
-                    } else {
-                        showChatInfo = true
-                    }
+            Button {
+                if isGroup {
+                    showGroupInfo = true
+                } else {
+                    showChatInfo = true
                 }
-            ) {
+            } label: {
                 VStack(spacing: 4) {
                     messagesChatAvatar(size: 42)
                         .overlay {
@@ -4170,6 +4204,8 @@ struct ChatDetailView: View {
                     )
                 )
             }
+            .buttonStyle(XDesignPressStyle(scale: 0.94))
+            .accessibilityLabel(displayTitle)
         }
         .frame(maxWidth: .infinity)
         .frame(
@@ -4863,53 +4899,85 @@ struct ChatDetailView: View {
                 .zIndex(60)
             }
 
-            if !atBottomNow,
-               !(isStarWorld && newsMode),
-               !showPlusDrawer,
-               chatUnreadJumpCount > 0 {
+            if !atBottomNow && !(isStarWorld && newsMode) && !showPlusDrawer {
                 VStack {
                     Spacer(minLength: 0)
                     HStack {
                         Spacer(minLength: 0)
-                        Button {
-                            UISelectionFeedbackGenerator()
-                                .selectionChanged()
-                            userScrolledSinceEntry = true
-                            scrollToLatestConversation()
-                        } label: {
-                            VStack(spacing: 2) {
-                                VStack(spacing: -4.5) {
-                                    Image(systemName: "chevron.down")
-                                    Image(systemName: "chevron.down")
-                                }
-                                .font(.system(
-                                    size: 13.5,
-                                    weight: .bold
-                                ))
-                                .symbolRenderingMode(.hierarchical)
-                                .foregroundStyle(C.label)
-
-                                Text(
-                                    "\(Tr("未读消息")) \(chatUnreadJumpCount)"
-                                )
-                                .font(systemTextFont(
-                                    10.5,
-                                    .semibold,
-                                    relativeTo: .caption2
-                                ))
-                                .monospacedDigit()
-                                .foregroundStyle(C.label)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.72)
+                        VStack(spacing: 0) {
+                            Button {
+                                UISelectionFeedbackGenerator().selectionChanged()
+                                userScrolledSinceEntry = true
+                                jumpToFirstUnread()
+                            } label: {
+                                Image(systemName: "chevron.up")
+                                    .font(.system(
+                                        size: 15,
+                                        weight: .semibold
+                                    ))
+                                    .symbolRenderingMode(.hierarchical)
+                                    .foregroundStyle(C.label)
+                                    .frame(
+                                        width: chatJumpWidth,
+                                        height: chatJumpSegmentHeight
+                                    )
+                                    .contentShape(Rectangle())
                             }
-                            .padding(.horizontal, 10)
-                            .frame(width: 74, height: 60)
-                            .contentShape(Capsule())
+                            .buttonStyle(XDesignPressStyle())
+                            .xHitExpansion(
+                                (ChatChromeMetrics.hitTarget
+                                    - chatJumpWidth) / 2
+                            )
+                            .accessibilityLabel(
+                                chatUnreadJumpCount > 0
+                                    ? "\(Tr("未读消息")) \(UnreadBadgeText.value(chatUnreadJumpCount))，\(Tr("跳到最早未读消息"))"
+                                    : Tr("向上翻一屏")
+                            )
+
+                            if messages.last != nil {
+                                Rectangle()
+                                    .fill(C.hairline.opacity(
+                                        scheme == .dark ? 0.75 : 0.62
+                                    ))
+                                    .frame(
+                                        width: max(22, chatJumpWidth - 18),
+                                        height: 0.5
+                                    )
+                                    .accessibilityHidden(true)
+
+                                Button {
+                                    UISelectionFeedbackGenerator()
+                                        .selectionChanged()
+                                    scrollToLatestConversation()
+                                } label: {
+                                    Image(systemName: "chevron.down")
+                                        .font(.system(
+                                            size: 15,
+                                            weight: .semibold
+                                        ))
+                                        .symbolRenderingMode(.hierarchical)
+                                        .foregroundStyle(C.label)
+                                        .frame(
+                                            width: chatJumpWidth,
+                                            height: chatJumpSegmentHeight
+                                        )
+                                        .contentShape(Rectangle())
+                                }
+                                .buttonStyle(XDesignPressStyle())
+                                .xHitExpansion(
+                                    (ChatChromeMetrics.hitTarget
+                                        - chatJumpWidth) / 2
+                                )
+                                .accessibilityLabel(
+                                    chatUnreadJumpCount > 0
+                                        ? "\(chatUnreadJumpCount) \(Tr("条新消息"))"
+                                        : Tr("回到最新消息")
+                                )
+                            }
                         }
-                        .buttonStyle(XDesignPressStyle(scale: 0.94))
                         .background {
                             NativeMediaGlassSurface(
-                                shape: AnyShape(Capsule()),
+                                shape: AnyShape(chatJumpWallShape),
                                 interactive: true,
                                 showsEdge: true,
                                 clear: true,
@@ -4917,37 +4985,58 @@ struct ChatDetailView: View {
                                 liquid: true
                             )
                         }
-                        .clipShape(Capsule())
-                        .overlay {
-                            Capsule()
-                                .strokeBorder(
-                                    Color.white.opacity(
-                                        scheme == .dark ? 0.18 : 0.72
-                                    ),
-                                    lineWidth: 0.65
-                                )
+                        .clipShape(chatJumpWallShape)
+                        .overlay(alignment: .topLeading) {
+                            if chatUnreadJumpCount > 0 {
+                                Text(UnreadBadgeText.value(
+                                    chatUnreadJumpCount
+                                ))
+                                    .font(systemTextFont(
+                                        9.5,
+                                        .semibold,
+                                        relativeTo: .caption2
+                                    ))
+                                    .monospacedDigit()
+                                    .foregroundStyle(.white)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.72)
+                                    .padding(
+                                        .horizontal,
+                                        chatUnreadJumpCount > 9 ? 5 : 0
+                                    )
+                                    .frame(minWidth: 18, minHeight: 18)
+                                    .background(
+                                        Capsule().fill(
+                                            ChatNotificationVisual.gradient
+                                        )
+                                    )
+                                    .overlay {
+                                        Capsule().stroke(
+                                            C.cardBg,
+                                            lineWidth: ChatBadgeMetrics.ring
+                                        )
+                                    }
+                                    .shadow(
+                                        color: Color.black.opacity(0.14),
+                                        radius: 3,
+                                        y: 1
+                                    )
+                                    .offset(x: -7, y: -7)
+                                    .contentTransition(.opacity)
+                                    .accessibilityHidden(true)
+                            }
                         }
-                        .shadow(
-                            color: Color.black.opacity(
-                                scheme == .dark ? 0.32 : 0.14
-                            ),
-                            radius: 14,
-                            y: 7
-                        )
                         .animation(
                             reduceMotion
                                 ? nil
                                 : .interactiveSpring(
-                                    response: 0.30,
-                                    dampingFraction: 0.78
+                                    response: 0.28,
+                                    dampingFraction: 0.84
                                 ),
-                            value: chatUnreadJumpCount
+                            value: chatUnreadJumpCount > 0
                         )
-                        .padding(.trailing, max(10, L.safeRight + 10))
+                        .padding(.trailing, chatJumpTrailingInset)
                         .padding(.bottom, chatFloatingControlBottomInset)
-                        .accessibilityLabel(
-                            "\(Tr("未读消息")) \(chatUnreadJumpCount)，\(Tr("回到最新消息"))"
-                        )
                     }
                 }
                 .zIndex(55)
@@ -5021,20 +5110,6 @@ struct ChatDetailView: View {
             VStack(spacing: 0) {
                 chatTopNavigation
             }
-            .opacity(
-                L.width > L.height && chatHeaderScrolling
-                    ? 0
-                    : 1
-            )
-            .allowsHitTesting(
-                !(L.width > L.height && chatHeaderScrolling)
-            )
-            .animation(
-                reduceMotion
-                    ? nil
-                    : .easeOut(duration: 0.18),
-                value: chatHeaderScrolling
-            )
             .background {
                 if L.width <= L.height {
                     NativeUltraThinFrostedSurface(showsEdge: false)
@@ -5396,6 +5471,14 @@ struct ChatDetailView: View {
                         }
                     }
                 }
+                .modifier(
+                    ComposerPlusDrawerLiftModifier(
+                        motion: plusDrawerMotion,
+                        safeBottom: L.safeBottom,
+                        bottomPadding: ChatComposerMetrics.outerVerticalPadding,
+                        enabled: !containedInLandscapePane
+                    )
+                )
                 .background {
                     GeometryReader { proxy in
                         Color.clear
@@ -5682,7 +5765,7 @@ struct ChatDetailView: View {
             contained: containedInLandscapePane,
             router: landscapePresentationRouter,
             isPresented: $showPhoto,
-            showsBackButton: true
+            showsBackButton: false
         ) {
 
             NativeMediaPicker(onImage: { image in
@@ -5706,14 +5789,13 @@ struct ChatDetailView: View {
                                   stageDraftImages($0)
                               },
                               onNotice: { msg in app.show(msg) },
-                              onClose: { showPhoto = false },
-                              showsCancelButton: !containedInLandscapePane)
+                              onClose: { showPhoto = false })
         }
         .chatPaneFullScreenCover(
             contained: containedInLandscapePane,
             router: landscapePresentationRouter,
             isPresented: $showCamera,
-            showsBackButton: true
+            showsBackButton: false
         ) {
             NativeCameraView(
                 initialMode: .photo,
@@ -5723,8 +5805,7 @@ struct ChatDetailView: View {
                 onVideo: { url in
                     sendRecordedVideo(url)
                 },
-                onClose: { showCamera = false },
-                showsCloseButton: !containedInLandscapePane
+                onClose: { showCamera = false }
             )
         }
 
@@ -5732,7 +5813,7 @@ struct ChatDetailView: View {
             contained: containedInLandscapePane,
             router: landscapePresentationRouter,
             isPresented: $showCameraVideo,
-            showsBackButton: true
+            showsBackButton: false
         ) {
             NativeCameraView(
                 initialMode: .video,
@@ -5742,8 +5823,7 @@ struct ChatDetailView: View {
                 onVideo: { url in
                     sendRecordedVideo(url)
                 },
-                onClose: { showCameraVideo = false },
-                showsCloseButton: !containedInLandscapePane
+                onClose: { showCameraVideo = false }
             )
         }
 
@@ -5751,15 +5831,14 @@ struct ChatDetailView: View {
             contained: containedInLandscapePane,
             router: landscapePresentationRouter,
             isPresented: $showPickCard,
-            showsBackButton: true
+            showsBackButton: false
         ) {
             PickContactView(
                 onPick: { u in
                     showPickCard = false
                     sendCard(u)
                 },
-                onCancel: { showPickCard = false },
-                showsCancelButton: !containedInLandscapePane
+                onCancel: { showPickCard = false }
             )
                 .environmentObject(app)
         }
@@ -5908,12 +5987,11 @@ struct ChatDetailView: View {
             contained: containedInLandscapePane,
             router: landscapePresentationRouter,
             isPresented: $showCall,
-            showsBackButton: true
+            showsBackButton: false
         ) {
             AICallView(
                 chat: liveChat,
-                onClose: { showCall = false },
-                showsBackButton: !containedInLandscapePane
+                onClose: { showCall = false }
             )
         }
         .fullScreenCover(item: $viewer) { item in
@@ -6447,9 +6525,6 @@ struct ChatDetailView: View {
                 ChatScrollHandle.shared.scroll = scrollView
             },
             onScrollStateChange: { scrolling in
-                if chatHeaderScrolling != scrolling {
-                    chatHeaderScrolling = scrolling
-                }
                 if scrolling {
                     userScrolledSinceEntry = true
                     if actionMessage != nil {
@@ -8426,6 +8501,37 @@ struct ChatDetailView: View {
             }
         }
 
+    }
+
+    private func jumpToFirstUnread() {
+        userScrolledSinceEntry = true
+        seedUnreadMessageIDsIfNeeded()
+        let first = unreadMessageIds.compactMap { id -> (Int, String)? in
+            guard let index = msgIndex[id] else { return nil }
+            return (index, id)
+        }
+        .min { $0.0 < $1.0 }
+
+        if let first,
+           messages.indices.contains(first.0) {
+            let moved = nativeMessageController.scrollToID(
+                nativeMessageItemID(messages[first.0]),
+                at: .centeredVertically,
+                animated: true
+            )
+            if moved { return }
+        }
+
+        guard let scroll = ChatScrollHandle.shared.scroll else { return }
+        let minimumY = -scroll.adjustedContentInset.top
+        let target = max(
+            minimumY,
+            scroll.contentOffset.y - max(220, scroll.bounds.height * 0.78)
+        )
+        scroll.setContentOffset(
+            CGPoint(x: scroll.contentOffset.x, y: target),
+            animated: true
+        )
     }
 
     private func scrollToLatestConversation() {
@@ -10455,16 +10561,50 @@ struct ChatDetailView: View {
     }
 
     private var chatFloatingControlBottomInset: CGFloat {
-        let desired = max(56, chatComposerOverlayHeight + 12)
-        let maximum = max(
-            12,
-            L.height - chatHeaderOverlayHeight - 72
+        min(
+            max(56, chatComposerOverlayHeight + 12),
+            chatJumpMaxBottomInset
         )
-        return min(desired, maximum)
     }
 
     private var chatUnreadJumpCount: Int {
         max(unreadHere, unreadMessageIds.count)
+    }
+
+    private var chatJumpWidth: CGFloat {
+        L.width > L.height ? 40 : 44
+    }
+
+    private var chatJumpSegmentHeight: CGFloat {
+        L.width > L.height ? 32 : 38
+    }
+
+    private var chatJumpTrailingInset: CGFloat {
+        if L.width > L.height {
+            return max(8, L.safeRight - 28)
+        }
+        return L.safeRight
+    }
+
+    private var chatJumpMaxBottomInset: CGFloat {
+        let topClearance = chatHeaderOverlayHeight
+            + (L.width > L.height ? 12 : 24)
+        let controlHeight = chatJumpSegmentHeight * 2 + 0.5
+        return max(
+            12,
+            L.height - topClearance - controlHeight
+        )
+    }
+
+    private var chatJumpWallShape: UnevenRoundedRectangle {
+        let radius: CGFloat = L.width > L.height ? 18 : 22
+        return UnevenRoundedRectangle(
+            topLeadingRadius: radius,
+            bottomLeadingRadius: radius,
+            bottomTrailingRadius: 0,
+            topTrailingRadius: 0,
+            style: .continuous
+        )
     }
 
     private var composerInputHeight: CGFloat {
@@ -10625,10 +10765,6 @@ struct ChatDetailView: View {
                 pendingPlusDrawerAction = .pickPhoto(image)
                 closeComposerPlusDrawer(runPending: true)
             },
-            onPickPhotos: { images in
-                pendingPlusDrawerAction = .pickPhotos(images)
-                closeComposerPlusDrawer(runPending: true)
-            },
             onOpenLibrary: {
                 pendingPlusDrawerAction = .openLibrary
                 closeComposerPlusDrawer(runPending: true)
@@ -10787,11 +10923,6 @@ struct ChatDetailView: View {
     }
 
     private var plusDrawerRestingHeight: CGFloat {
-        if containedInLandscapePane {
-            let available = max(1, L.height - L.safeTop)
-            let preferred = min(360, max(260, L.height * 0.70))
-            return min(available, preferred)
-        }
         let available = max(300, L.height - L.safeTop - 72)
         return min(available, max(246, L.height * 0.30))
     }
@@ -10801,12 +10932,6 @@ struct ChatDetailView: View {
     }
 
     private var plusDrawerExpandedHeight: CGFloat {
-        if containedInLandscapePane {
-            return max(
-                plusDrawerRestingHeight,
-                L.height - L.safeTop
-            )
-        }
         let chrome = L.safeTop
             + max(44, chatHeaderOverlayHeight)
             + ChatComposerMetrics.textFieldMinHeight
@@ -10826,8 +10951,7 @@ struct ChatDetailView: View {
             landscapePresentationRouter.present(
                 id: plusDrawerPresentationID,
                 content: AnyView(plusDrawerOverlay),
-                showsBackButton: true,
-                backButtonPlacement: .belowSideNavigation
+                showsBackButton: true
             ) {
                 showPlusDrawer = false
                 plusButtonDragging = false
@@ -10864,8 +10988,6 @@ struct ChatDetailView: View {
             }
         case .pickPhoto(let image):
             stageDraftImages([image])
-        case .pickPhotos(let images):
-            stageDraftImages(images)
         case .openLibrary:
             showPhoto = true
         }

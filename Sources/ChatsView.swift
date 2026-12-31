@@ -425,7 +425,6 @@ struct ChatRow: View, Equatable {
 
     private var chatsIsDark: Bool {
         AppCanvas.isDark(appearance: app.appearance, scheme: scheme)
-            || FestivalCenter.shared.current?.kind == .winter
     }
 
     static func == (lhs: ChatRow, rhs: ChatRow) -> Bool {
@@ -1144,64 +1143,16 @@ extension Notification.Name {
 }
 
 private struct ChatChromeIconPressStyle: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     func makeBody(configuration: Configuration) -> some View {
-        let pressed = configuration.isPressed
-        let droplet = pressed && !reduceMotion
-        let response = droplet ? 0.13 : 0.44
-        let damping = droplet ? 0.80 : 0.43
         configuration.label
             .background {
                 Circle()
-                    .fill(Color.primary.opacity(pressed ? 0.06 : 0))
+                    .fill(Color.primary.opacity(configuration.isPressed ? 0.06 : 0))
             }
-            .overlay {
-                ZStack {
-                    Circle()
-                        .fill(
-                            RadialGradient(
-                                colors: [
-                                    Color.white.opacity(0.34),
-                                    Color(hex: 0x9BDFFF).opacity(0.14),
-                                    .clear
-                                ],
-                                center: .top,
-                                startRadius: 0,
-                                endRadius: 24
-                            )
-                        )
-                        .opacity(droplet ? 1 : 0)
-                    Circle()
-                        .strokeBorder(
-                            Color.white.opacity(droplet ? 0.30 : 0),
-                            lineWidth: 0.8
-                        )
-                        .scaleEffect(droplet ? 0.95 : 1.08)
-                }
-                .allowsHitTesting(false)
-                .animation(
-                    .easeOut(
-                        duration: droplet ? 0.08 : 0.26
-                    )
-                    .delay(droplet ? 0 : 0.035),
-                    value: pressed
-                )
-            }
-            .scaleEffect(
-                x: droplet ? 0.955 : 1,
-                y: droplet ? 0.82 : 1,
-                anchor: .bottom
-            )
-            .offset(y: droplet ? 0.85 : 0)
-            .opacity(pressed ? 0.92 : 1)
-            .animation(
-                .spring(
-                    response: response,
-                    dampingFraction: damping,
-                    blendDuration: 0.02
-                ),
-                value: pressed
+            .xPressFeedback(
+                configuration.isPressed,
+                scale: 0.94,
+                opacity: 0.92
             )
     }
 }
@@ -1286,97 +1237,6 @@ private struct LandscapePinnedSelectionObserver<Content: View>: View {
 
     var body: some View {
         content(selection.chatID)
-    }
-}
-
-/// Tight, below-avatar light pool used by Messages pinned contacts.
-/// Unlike a generic outer glow, the energy stays under the glass rim: a
-/// compact cobalt bloom, a cool-white lip reflection and a narrow blue edge.
-private struct PinnedAvatarMoonGlow: View {
-    let dark: Bool
-    let selected: Bool
-
-    var body: some View {
-        ZStack {
-            Ellipse()
-                .fill(
-                    RadialGradient(
-                        colors: [
-                            Color(hex: 0x4CAEFF).opacity(
-                                dark
-                                    ? (selected ? 0.54 : 0.42)
-                                    : (selected ? 0.18 : 0.12)
-                            ),
-                            Color(hex: 0x0A84FF).opacity(
-                                dark
-                                    ? (selected ? 0.25 : 0.18)
-                                    : 0.05
-                            ),
-                            .clear
-                        ],
-                        center: .center,
-                        startRadius: 1,
-                        endRadius: selected ? 33 : 29
-                    )
-                )
-                .frame(
-                    width: selected ? 72 : 66,
-                    height: selected ? 26 : 22
-                )
-                .offset(y: 23)
-                .blendMode(dark ? .screen : .normal)
-
-            Capsule(style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            .clear,
-                            Color(hex: 0xD8F3FF).opacity(
-                                dark
-                                    ? (selected ? 0.80 : 0.62)
-                                    : 0.28
-                            ),
-                            Color(hex: 0x62B9FF).opacity(
-                                dark
-                                    ? (selected ? 0.72 : 0.54)
-                                    : 0.18
-                            ),
-                            .clear
-                        ],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    )
-                )
-                .frame(
-                    width: selected ? 46 : 40,
-                    height: selected ? 4.2 : 3.6
-                )
-                .offset(y: 25)
-                .blendMode(.screen)
-
-            Capsule(style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            .clear,
-                            Color(hex: 0x2D8FFF).opacity(
-                                dark ? (selected ? 0.48 : 0.34) : 0.10
-                            ),
-                            .clear
-                        ],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    )
-                )
-                .frame(
-                    width: selected ? 38 : 32,
-                    height: 2
-                )
-                .offset(y: 20)
-                .blendMode(dark ? .screen : .normal)
-        }
-        .frame(width: 72, height: 72)
-        .allowsHitTesting(false)
     }
 }
 
@@ -1546,18 +1406,12 @@ struct ChatsView: View {
         return current
     }
     private var chatsPageFill: Color {
-        if let occasion = festivalOccasion {
-            return occasion.theme.canvas(dark: chatsIsDark)
-        }
-        return chatsIsDark
+        chatsIsDark
             ? Color(hex: 0x101012)
             : AppCanvas.color(appearance: app.appearance, scheme: scheme)
     }
     private var chatsTopFill: Color {
-        if let occasion = festivalOccasion {
-            return occasion.theme.canvas(dark: chatsIsDark)
-        }
-        return chatsIsDark ? Color(hex: 0x101012) : C.chatsRowBg
+        chatsIsDark ? Color(hex: 0x101012) : C.chatsRowBg
     }
     private var chatsChromeFill: Color {
         chatsIsDark ? Color(hex: 0x101012) : chatsTopFill
@@ -2106,8 +1960,7 @@ struct ChatsView: View {
     }
 
     private func shouldUseLandscapeSplit(_ size: CGSize) -> Bool {
-        (size.width > size.height && size.width >= 500)
-            || DeviceAdaptiveCapabilities.isBookPhoneViewport(size)
+        size.width > size.height && size.width >= 500
     }
 
     private static let landscapeSplitRatioKey =
@@ -2154,9 +2007,6 @@ struct ChatsView: View {
             updateLandscapeSelection(nil)
         }
         landscapeSplitActive = active
-        if hasInitializedChatCache {
-            refreshChatListCache(chatSnapshot())
-        }
         if active {
             let activeID = landscapeSplitChat?.id ?? chatRouteStack.last
             if let activeID,
@@ -2782,62 +2632,6 @@ struct ChatsView: View {
                 )
             )
             .accessibilityHidden(true)
-    }
-
-    private var usesFloatingLandscapeSearch: Bool {
-        landscapeSplitActive
-            && L.width > L.height
-            && !StressChatWindow.isActive
-    }
-
-    private var landscapeSearchBottomInset: CGFloat {
-        let usesPadRail = L.width >= 600
-        if usesPadRail {
-            return max(12, L.safeBottom + 8)
-        }
-        let floatingDockBottom = min(
-            17,
-            max(8, L.safeBottom * 0.5)
-        )
-        return L.tabH + floatingDockBottom + 10
-    }
-
-    private var landscapeFloatingChatSearch: some View {
-        NativeGlassHostingButton(
-            title: Tr("搜索"),
-            tint: UIColor(festivalChatsSearchInk),
-            pressHighlight: UIColor(hex: 0x5AC8FF),
-            maxWidth: max(
-                160,
-                L.width * landscapeSplitRatio - 48
-            ),
-            showsGlassBackground: true,
-            glassInset: 0,
-            action: {
-                showSearch = true
-            }
-        ) {
-            HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 16.5, weight: .semibold))
-                    .foregroundStyle(festivalChatsSearchInk)
-                Text(Tr("搜索"))
-                    .font(pfStyled(size: 15, weight: .regular))
-                    .foregroundStyle(festivalChatsSearchInk)
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 15)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(height: 40)
-        }
-        .frame(height: 40)
-        .shadow(
-            color: Color.black.opacity(chatsIsDark ? 0.30 : 0.13),
-            radius: 16,
-            y: 8
-        )
-        .padding(.horizontal, 12)
-        .padding(.bottom, landscapeSearchBottomInset)
     }
 
     private var chatsSearchBar: some View {
@@ -3903,15 +3697,13 @@ struct ChatsView: View {
                 id: "top",
                 kind: .top,
                 signature: "\(appearance)-\(chatFilterOffset)-\(L.safeTop)-\(chatsHeaderH)"
-            )
-        ]
-        if !usesFloatingLandscapeSearch {
-            entries.append(NativeChatEntry(
+            ),
+            NativeChatEntry(
                 id: "search",
                 kind: .search,
                 signature: "\(appearance)-\(Tr("搜索"))"
-            ))
-        }
+            )
+        ]
         let chatEntries = StressChatWindow.isActive
             ? stressChatEntries
             : snapshot.list.map(nativeChatEntry(for:))
@@ -4236,10 +4028,7 @@ struct ChatsView: View {
             return chatFilter == .unread && keyword.isEmpty &&
                 !app.loadingChats && app.loadError == nil ? 248 : 96
         case .bottom:
-            return L.tabH
-                + L.safeBottom
-                + 10
-                + (usesFloatingLandscapeSearch ? 58 : 0)
+            return L.tabH + L.safeBottom + 10
         }
     }
 
@@ -4449,11 +4238,7 @@ struct ChatsView: View {
         selected: Bool
     ) -> some View {
         VStack(spacing: 4) {
-            pinnedConversationAvatarBadge(
-                chat,
-                title: title,
-                selected: selected
-            )
+            pinnedConversationAvatarBadge(chat, title: title)
                 .overlay {
                     if selected {
                         Circle()
@@ -4523,16 +4308,32 @@ struct ChatsView: View {
 
     private func pinnedConversationAvatarBadge(
         _ chat: Chat,
-        title: String,
-        selected: Bool
+        title: String
     ) -> some View {
         let dark = chatsIsDark
         return ZStack(alignment: .topTrailing) {
             ZStack {
-                PinnedAvatarMoonGlow(
-                    dark: dark,
-                    selected: selected
-                )
+                if dark {
+                    Circle()
+                        .fill(
+                            RadialGradient(
+                                colors: [
+                                    Color(hex: 0xD5EEFF)
+                                        .opacity(0.20),
+                                    ChatNotificationVisual.color
+                                        .opacity(0.12),
+                                    Color.clear
+                                ],
+                                center: .bottom,
+                                startRadius: 5,
+                                endRadius: 48
+                            )
+                        )
+                        .frame(width: 96, height: 76)
+                        .offset(y: 18)
+                        .blendMode(.screen)
+                        .allowsHitTesting(false)
+                }
 
                 Circle()
                     .fill(
@@ -4554,12 +4355,10 @@ struct ChatsView: View {
                     )
                     .shadow(
                         color: dark
-                            ? Color(hex: 0x258CFF).opacity(
-                                selected ? 0.28 : 0.18
-                            )
+                            ? Color(hex: 0x3A98FF).opacity(0.24)
                             : Color.clear,
-                        radius: 6,
-                        y: 5
+                        radius: 12,
+                        y: 8
                     )
 
                 Circle()
@@ -4580,31 +4379,6 @@ struct ChatsView: View {
                 pinnedConversationAvatar(chat, title: title)
                     .frame(width: 60, height: 60)
                     .clipShape(Circle())
-                    .overlay(alignment: .bottom) {
-                        Capsule(style: .continuous)
-                            .fill(
-                                LinearGradient(
-                                    colors: [
-                                        .clear,
-                                        Color(hex: 0xD5F1FF).opacity(
-                                            dark
-                                                ? (selected ? 0.44 : 0.32)
-                                                : 0.18
-                                        ),
-                                        .clear
-                                    ],
-                                    startPoint: .leading,
-                                    endPoint: .trailing
-                                )
-                            )
-                            .frame(
-                                width: selected ? 42 : 36,
-                                height: 3
-                            )
-                            .offset(y: -2)
-                            .blendMode(dark ? .screen : .normal)
-                            .allowsHitTesting(false)
-                    }
                     .overlay {
                         Circle()
                             .strokeBorder(
@@ -4651,6 +4425,25 @@ struct ChatsView: View {
                     .offset(y: -1.4)
                     .allowsHitTesting(false)
 
+                if dark {
+                    Capsule(style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    .clear,
+                                    Color(hex: 0xBDE5FF)
+                                        .opacity(0.38),
+                                    .clear
+                                ],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                        .frame(width: 42, height: 1.6)
+                        .offset(y: 28)
+                        .blendMode(.screen)
+                        .allowsHitTesting(false)
+                }
             }
             .frame(width: 68, height: 68)
 
@@ -5141,26 +4934,6 @@ struct ChatsView: View {
                 .ignoresSafeArea(edges: .top)
                 .background(Color.clear)
 
-                if splitVisible {
-                    landscapeFloatingChatSearch
-                        .frame(
-                            maxWidth: .infinity,
-                            maxHeight: .infinity,
-                            alignment: .bottom
-                        )
-                        .opacity(floorUp ? 0 : 1)
-                        .allowsHitTesting(!floorUp)
-                        .transition(
-                            .scale(
-                                scale: 0.96,
-                                anchor: .bottom
-                            )
-                            .combined(with: .opacity)
-                            .combined(with: .offset(y: 8))
-                        )
-                        .zIndex(6)
-                }
-
                 if pullDown > 0.5 || floorUp {
                     ZStack(alignment: .top) {
 
@@ -5228,22 +5001,8 @@ struct ChatsView: View {
                             }
                             .ignoresSafeArea(edges: .top)
                         }
-                        .opacity(
-                            navFadeForFloor
-                                * (landscape && chatTopScrolled > 0
-                                    ? 0
-                                    : 1)
-                        )
-                        .allowsHitTesting(
-                            !floorUp
-                                && !(landscape && chatTopScrolled > 0)
-                        )
-                        .animation(
-                            reduceMotion
-                                ? nil
-                                : .easeOut(duration: 0.18),
-                            value: chatTopScrolled
-                        )
+                        .opacity(navFadeForFloor)
+                        .allowsHitTesting(!floorUp)
 
                     Spacer(minLength: 0)
                 }
@@ -5266,22 +5025,8 @@ struct ChatsView: View {
                         .allowsHitTesting(false)
                 }
                 .ignoresSafeArea(edges: .top)
-                .opacity(
-                    navFadeForFloor
-                        * (landscape && chatTopScrolled > 0
-                            ? 0
-                            : 1)
-                )
-                .allowsHitTesting(
-                    !floorUp
-                        && !(landscape && chatTopScrolled > 0)
-                )
-                .animation(
-                    reduceMotion
-                        ? nil
-                        : .easeOut(duration: 0.18),
-                    value: chatTopScrolled
-                )
+                .opacity(navFadeForFloor)
+                .allowsHitTesting(!floorUp)
                 .zIndex(3)
 
             }
@@ -5688,7 +5433,6 @@ struct ChatsView: View {
                 }
             }
         }
-        .environment(\.colorScheme, chatsIsDark ? .dark : scheme)
 
     }
 

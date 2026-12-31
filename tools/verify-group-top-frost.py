@@ -30,15 +30,14 @@ require(
 )
 require(
     "private var messagesChatHeader: some View" in CHAT
-    and "return ZStack(alignment: .center)" in CHAT
+    and "return ZStack(alignment: .top)" in CHAT
     and "messagesChatAvatar" in CHAT
-    and "messagesIdentityGlass(" in CHAT
     and "ChatHeaderGlassGroup" not in CHAT
     and "NativeFrostedHeaderMaterial(chrome: prominent)" not in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" in CHAT
     and ".glassEffect(" not in CHAT,
-    "the Messages header must remain a direct transparent action layer while "
-    "only the name beneath the large avatar receives the native glass capsule",
+    "the Messages header must remain a direct transparent identity/action "
+    "layer with no capsule material",
 )
 require(
     "chatBackdrop" in CHAT

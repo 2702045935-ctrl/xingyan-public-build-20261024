@@ -218,7 +218,7 @@ struct MeView: View {
     }
 
     private var scheme: ColorScheme {
-        festivalOccasion?.kind == .winter ? .dark : systemScheme
+        systemScheme
     }
 
     private var meCanvas: Color {
@@ -805,7 +805,7 @@ struct MeView: View {
                     )
                     FestivalSnowOverlay(
                         dark: scheme == .dark,
-                        count: 10
+                        count: 14
                     )
                 }
             }
@@ -913,7 +913,7 @@ struct MeView: View {
                     }
                     .opacity(
                         occasion.kind == .winter
-                            ? (scheme == .dark ? 0.40 : 0.52)
+                            ? (scheme == .dark ? 0.34 : 0.28)
                             : (scheme == .dark ? 0.52 : 0.62)
                     )
                     .allowsHitTesting(false)

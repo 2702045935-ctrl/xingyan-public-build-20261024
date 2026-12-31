@@ -116,38 +116,24 @@ require(
     and "plusDrawerMotion.setExternalPullHeight(" in CHAT
     and "plusDrawerMotion.settleExternalPull(" in CHAT
     and ".allowsHitTesting(!plusButtonDragging)" in CHAT
-    and "private struct ComposerPlusDrawerLiftModifier: ViewModifier" not in CHAT
-    and "max(0, motion.height - safeBottom - bottomPadding)" not in CHAT
-    and "ComposerPlusDrawerLiftModifier(" not in CHAT
-    and "guard !composerInputLocked, !showPlusDrawer else { return }" in CHAT
-    and "if showPlusDrawer, !containedInLandscapePane" in CHAT
+    and "private struct ComposerPlusDrawerLiftModifier: ViewModifier" in CHAT
+    and "@ObservedObject var motion: PlusDrawerMotionModel" in CHAT
+    and "max(0, motion.height - safeBottom - bottomPadding)" in CHAT
+    and "ComposerPlusDrawerLiftModifier(" in CHAT
+    and "motion: plusDrawerMotion" in CHAT
+    and "safeBottom: L.safeBottom" in CHAT
+    and "&& !showPlusDrawer" in CHAT
     and "chatHeaderOverlayHeight" in CHAT[CHAT.index("private var plusDrawerExpandedHeight"):CHAT.index("private func presentComposerPlusDrawer")]
     and "max(246, L.height * 0.30)" in CHAT
-    and "let preferred = min(360, max(260, L.height * 0.70))" in CHAT
-    and "L.height - L.safeTop" in CHAT[CHAT.index("private var plusDrawerExpandedHeight"):CHAT.index("private func presentComposerPlusDrawer")]
-    and "backButtonPlacement: .belowSideNavigation" in CHAT
     and ".zIndex(0)" in CHAT
     and ".zIndex(1)" in CHAT,
     "both tapping plus and pulling upward from the plus button must draw "
-    "the same native drawer over the fixed composer without lifting or "
-    "reflowing the input dock, while leaving room for the header at full height",
+    "the same compact drawer directly below the floating composer while "
+    "lifting the input dock with it and leaving room for the header at full height",
 )
 require(
     "struct ChatPhotoAlbumGrid: View" in RECENT
     and "var showsLibraryTile = true" in RECENT
-    and "var onPickMany: (([UIImage]) -> Void)?" in RECENT
-    and "@State private var selectionMode = false" in RECENT
-    and "private var photoLibraryControls: some View" in RECENT
-    and 'Text(Tr("最近项目"))' in RECENT
-    and 'Button(Tr("选择"))' in RECENT
-    and 'Text(Tr("添加"))' in RECENT
-    and "private func selectionBadge(for asset: PHAsset)" in RECENT
-    and "private func commitSelection()" in RECENT
-    and "onPickMany: onPickPhotos" in HOST
-    and "onPickPhotos: onPickPhotos" in HOST
-    and "case pickPhotos([UIImage])" in CHAT
-    and "case .pickPhotos(let images):" in CHAT
-    and "stageDraftImages(images)" in CHAT
     and "let count = min(6, max(4, Int(floor(usable / 96))))" in RECENT
     and "GridItem(\n"
         "                .fixed(side)," in RECENT

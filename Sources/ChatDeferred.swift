@@ -1,15 +1,9 @@
 import SwiftUI
 
-enum ChatLandscapeBackButtonPlacement: Equatable {
-    case topLeading
-    case belowSideNavigation
-}
-
 struct ChatLandscapePresentation: Identifiable {
     let id: UUID
     let content: AnyView
     let showsBackButton: Bool
-    let backButtonPlacement: ChatLandscapeBackButtonPlacement
     let onClose: () -> Void
 }
 
@@ -20,8 +14,6 @@ final class ChatLandscapePresentationRouter: ObservableObject {
         id: UUID,
         content: AnyView,
         showsBackButton: Bool,
-        backButtonPlacement: ChatLandscapeBackButtonPlacement =
-            .belowSideNavigation,
         onClose: @escaping () -> Void
     ) {
         if presentation?.id == id { return }
@@ -29,7 +21,6 @@ final class ChatLandscapePresentationRouter: ObservableObject {
             id: id,
             content: content,
             showsBackButton: showsBackButton,
-            backButtonPlacement: backButtonPlacement,
             onClose: onClose
         )
     }
@@ -52,49 +43,33 @@ struct ChatLandscapeAuxiliaryPane: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             if presentation.showsBackButton {
-                DeviceSideNavigationBackButton(action: onClose)
-                .padding(.leading, backButtonLeadingInset)
-                .padding(.top, backButtonTopInset)
-                .offset(x: backButtonHorizontalOffset)
+                Button {
+                    UISelectionFeedbackGenerator().selectionChanged()
+                    onClose()
+                } label: {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 16.5, weight: .semibold))
+                        .foregroundStyle(C.label)
+                        .frame(width: 40, height: 40)
+                        .background {
+                            NativeMediaGlassSurface(
+                                shape: AnyShape(Circle()),
+                                interactive: true,
+                                showsEdge: true,
+                                clear: true,
+                                tint: nil
+                            )
+                        }
+                        .contentShape(Circle())
+                }
+                .buttonStyle(XDesignPressStyle(scale: 0.90))
+                .padding(.leading, max(10, L.safeLeft + 8))
+                .padding(.top, max(8, L.safeTop + 5))
                 .zIndex(3)
+                .accessibilityLabel(Tr("返回会话列表"))
             }
         }
         .background(Color(uiColor: .systemBackground).ignoresSafeArea())
-    }
-
-    private var usesSideNavigation: Bool {
-        presentation.backButtonPlacement == .belowSideNavigation
-            && L.width > L.height
-            && L.width >= 600
-    }
-
-    private var backButtonTopInset: CGFloat {
-        guard usesSideNavigation else {
-            return max(8, L.safeTop + 5)
-        }
-        return DeviceAdaptiveMetrics.padRailTopInset(
-            safeTop: L.safeTop
-        )
-            + DeviceAdaptiveMetrics.padRailHeight(
-                viewportHeight: L.height,
-                safeTop: L.safeTop
-            )
-            + DeviceAdaptiveMetrics.sideReturnGap
-    }
-
-    private var backButtonLeadingInset: CGFloat {
-        guard usesSideNavigation else {
-            return max(10, L.safeLeft + 8)
-        }
-        return 0
-    }
-
-    private var backButtonHorizontalOffset: CGFloat {
-        guard usesSideNavigation else { return 0 }
-        /* The compact root navigation owns a 76pt content inset before this
-           auxiliary pane. Pull the return control back into that reserved
-           rail column, centered beneath the 62pt glass side dock. */
-        return 11 - DeviceAdaptiveMetrics.padRailWidth
     }
 }
 

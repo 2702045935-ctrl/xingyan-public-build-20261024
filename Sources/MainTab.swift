@@ -63,10 +63,7 @@ struct MainTabView: View {
     }
 
     private var effectiveScheme: ColorScheme {
-        if tab != 2, festival.current?.kind == .winter {
-            return .dark
-        }
-        return scheme
+        scheme
     }
 
     private var tabAvatarPath: String {
@@ -85,7 +82,7 @@ struct MainTabView: View {
         )
         if tab != 2, let current = festival.current {
             return current.theme.canvas(
-                dark: dark || current.kind == .winter
+                dark: dark
             )
         }
         if dark {
@@ -128,9 +125,6 @@ struct MainTabView: View {
             && horizontalSizeClass == .regular)
             || (rootViewportSize.width > rootViewportSize.height
                 && rootViewportSize.width >= 600)
-            || DeviceAdaptiveCapabilities.isBookPhoneViewport(
-                rootViewportSize
-            )
     }
 
     private func synchronizeRootViewport(_ size: CGSize) {

@@ -725,7 +725,6 @@ struct PlusDrawerOverlay: View {
     let onTap: (PlusItem) -> Void
     let onLongPress: (PlusItem) -> Bool
     let onPickPhoto: (UIImage) -> Void
-    let onPickPhotos: ([UIImage]) -> Void
     let onOpenLibrary: () -> Void
     let onDismiss: () -> Void
 
@@ -754,7 +753,6 @@ struct PlusDrawerOverlay: View {
                     onTap: onTap,
                     onLongPress: onLongPress,
                     onPickPhoto: onPickPhoto,
-                    onPickPhotos: onPickPhotos,
                     onOpenLibrary: onOpenLibrary
                 )
             )
@@ -795,7 +793,6 @@ struct NativePlusDrawerSurface: View {
     let onTap: (PlusItem) -> Void
     let onLongPress: (PlusItem) -> Bool
     let onPickPhoto: (UIImage) -> Void
-    let onPickPhotos: ([UIImage]) -> Void
     let onOpenLibrary: () -> Void
 
     private var plusPanelHeight: CGFloat {
@@ -832,7 +829,6 @@ struct NativePlusDrawerSurface: View {
                 store: store,
                 onPick: onPickPhoto,
                 onOpenLibrary: onOpenLibrary,
-                onPickMany: onPickPhotos,
                 topInset: 4,
                 bottomInset: max(14, bottomInset + 18),
                 showsLibraryTile: false

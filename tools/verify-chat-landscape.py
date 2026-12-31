@@ -7,9 +7,6 @@ CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
 APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
 MAIN = (ROOT / "Sources" / "MainTab.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
-CHAT_DEFERRED = (ROOT / "Sources" / "ChatDeferred.swift").read_text(
-    encoding="utf-8"
-)
 PANELS = (ROOT / "Sources" / "Panels.swift").read_text(encoding="utf-8")
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
 DEVICE_NAV = (
@@ -24,15 +21,6 @@ NATIVE_CHAT_LIST = (
 NATIVE_MEDIA_PICKER = (
     ROOT / "Sources" / "NativeMediaPicker.swift"
 ).read_text(encoding="utf-8")
-NATIVE_CAMERA = (
-    ROOT / "Sources" / "NativeCameraView.swift"
-).read_text(encoding="utf-8")
-PICK_CONTACT = (ROOT / "Sources" / "PickContactView.swift").read_text(
-    encoding="utf-8"
-)
-AI_CALL = (ROOT / "Sources" / "AICallHarmony.swift").read_text(
-    encoding="utf-8"
-)
 CONTACTS = (ROOT / "Sources" / "ContactsView.swift").read_text(
     encoding="utf-8"
 )
@@ -118,8 +106,6 @@ require(
     and "private var usesPadNavigation: Bool" in MAIN
     and "rootViewportSize.width > rootViewportSize.height" in MAIN
     and "rootViewportSize.width >= 600" in MAIN
-    and "DeviceAdaptiveCapabilities.isBookPhoneViewport(" in MAIN
-    and "!isPad && min(size.width, size.height) >= 600" in DEVICE_NAV
     and "GeometryReader { proxy in\n            eventShell" in MAIN
     and ".onChange(of: proxy.size)" in MAIN
     and "rootViewportSize = size" in MAIN
@@ -133,14 +119,10 @@ require(
 )
 require(
     "static let padRailWidth: CGFloat = 76" in DEVICE_NAV
-    and "static func padRailButtonHeight(" in DEVICE_NAV
-    and "static func padRailHeight(" in DEVICE_NAV
-    and "viewportHeight - fixed" in DEVICE_NAV
-    and "available / 5" in DEVICE_NAV
     and "NativeMediaGlassSurface(" in DEVICE_NAV
     and "veilStrength: 0.14" in DEVICE_NAV
     and "cornerRadius: 28" in DEVICE_NAV
-    and "DeviceAdaptiveMetrics.padRailTopInset(" in DEVICE_NAV
+    and "padding(.top, max(10, L.safeTop + 8))" in DEVICE_NAV
     and "alignment: .topLeading" in DEVICE_NAV
     and "radius: 14" in DEVICE_NAV
     and "Color(hex: 0xF7F7FA)" in DEVICE_NAV
@@ -157,52 +139,6 @@ require(
     "selected light-glass layer and clear active/inactive ink hierarchy",
 )
 require(
-    "enum ChatLandscapeBackButtonPlacement" in CHAT_DEFERRED
-    and "case belowSideNavigation" in CHAT_DEFERRED
-    and "backButtonPlacement: ChatLandscapeBackButtonPlacement =\n"
-        "            .belowSideNavigation" in CHAT_DEFERRED
-    and "DeviceAdaptiveMetrics.padRailHeight(" in CHAT_DEFERRED
-    and "viewportHeight: L.height" in CHAT_DEFERRED
-    and "DeviceAdaptiveMetrics.sideReturnGap" in CHAT_DEFERRED
-    and "DeviceAdaptiveMetrics.padRailTopInset(" in CHAT_DEFERRED
-    and "L.width >= 600" in CHAT_DEFERRED
-    and "backButtonLeadingInset" in CHAT_DEFERRED
-    and "backButtonHorizontalOffset" in CHAT_DEFERRED
-    and "11 - DeviceAdaptiveMetrics.padRailWidth" in CHAT_DEFERRED
-    and "backButtonTopInset" in CHAT_DEFERRED
-    and "DeviceSideNavigationBackButton(action: onClose)" in CHAT_DEFERRED
-    and "struct DeviceSideNavigationBackButton: View" in DEVICE_NAV
-    and "NativeMediaGlassSurface(" in DEVICE_NAV[
-        DEVICE_NAV.index("struct DeviceSideNavigationBackButton: View"):
-        DEVICE_NAV.index("struct DeviceNavigationRail: View")
-    ]
-    and "buttonStyle(DeviceNavigationRailPressStyle())" in DEVICE_NAV[
-        DEVICE_NAV.index("struct DeviceSideNavigationBackButton: View"):
-        DEVICE_NAV.index("struct DeviceNavigationRail: View")
-    ]
-    and "backButtonPlacement: .belowSideNavigation" in CHAT,
-    "every landscape auxiliary pane return control must default to the "
-    "reserved rail column below the floating side URBar and stay centered "
-    "on its optical axis",
-)
-require(
-    "showsCancelButton = true" in NATIVE_MEDIA_PICKER
-    and "grid.showsCancelButton = showsCancelButton" in NATIVE_MEDIA_PICKER
-    and "if showsCancelButton {" in NATIVE_MEDIA_PICKER
-    and "showsCancelButton: !containedInLandscapePane" in CHAT
-    and "showsCloseButton: Bool = true" in NATIVE_CAMERA
-    and "if showsCloseButton {" in NATIVE_CAMERA
-    and "showsCloseButton: !containedInLandscapePane" in CHAT
-    and "showsCancelButton: Bool = true" in PICK_CONTACT
-    and "showsCancelButton: !containedInLandscapePane" in CHAT
-    and "showsBackButton: Bool = true" in AI_CALL
-    and "showsBackButton: !containedInLandscapePane" in CHAT
-    and CHAT.count("showsBackButton: true") >= 7,
-    "every plus destination in landscape must suppress its duplicate top "
-    "return control and use the shared auxiliary-pane return below the "
-    "side URBar while portrait keeps the destination's native control",
-)
-require(
     "@State private var landscapeRequesterID = UUID().uuidString" in CHAT
     and "PushCenter.setChatDetailLandscape(" in CHAT
     and "landscapeRequesterID," in CHAT
@@ -215,25 +151,19 @@ require(
 require(
     "private var portraitWorldContent: some View" in WORLD
     and "private var landscapeWorldContent: some View" in WORLD
-    and "let wideBookLayout =\n"
-    "                    proxy.size.width > proxy.size.height\n"
-    "                    || DeviceAdaptiveCapabilities.isBookPhoneViewport(\n"
-    "                        proxy.size\n"
-    "                    )" in WORLD
-    and "if wideBookLayout {\n"
+    and "if proxy.size.width > proxy.size.height {\n"
     "                        landscapeWorldContent\n"
     "                    } else {\n"
     "                        portraitWorldContent\n"
     "                    }" in WORLD
     and "ScrollView(.vertical, showsIndicators: false)" in WORLD[
         WORLD.index("private var landscapeWorldContent"):
-        WORLD.index("private func landscapeMomentsCard(")
+        WORLD.index("private var landscapeMomentsCard")
     ]
     and ".navigationBarTitleDisplayMode(.large)" in WORLD
     and "worldBackdrop.ignoresSafeArea()" in WORLD,
-    "the world hub must keep its native large-title list on regular phones "
-    "and use two equal-width panes on phone landscape or an unfolded Duo "
-    "book viewport in either orientation",
+    "the world hub must keep its native large-title list in portrait and "
+    "use two independent equal-width scroll panes in landscape",
 )
 require(
     "NavigationStack(path: $path) {\n            nativeMeList" in ME
@@ -335,7 +265,6 @@ require(
     and "private var landscapeSplitRatio =" in CHATS
     and "private func shouldUseLandscapeSplit(_ size: CGSize) -> Bool" in CHATS
     and "size.width > size.height && size.width >= 500" in CHATS
-    and "DeviceAdaptiveCapabilities.isBookPhoneViewport(size)" in CHATS
     and "splitVisible ? landscapeRightWidth : 0" in CHATS
     and "auxiliaryWidth: landscapeLeftWidth" in CHATS
     and "width: landscapeRightWidth" in CHATS
@@ -349,10 +278,9 @@ require(
     and "ChatLandscapeAuxiliaryPane(" in CHATS
     and "landscapePresentationRouter.dismiss(" in CHATS
     and "左侧选择会话，右侧继续聊天" in CHATS,
-    "book-fold large screens in either orientation and phone landscape must "
-    "use the same resizable 38–62 percent native split: conversation list on "
-    "the left and active chat on the right, with persisted divider ratio and "
-    "no timeline kernel replacement",
+    "landscape conversations must use a resizable 38–62 percent native split: "
+    "conversation list on the left and the active chat pane on the right, "
+    "with persisted divider ratio and no timeline kernel replacement",
 )
 require(
     "NavigationStack(path: $path) {\n"
@@ -463,34 +391,6 @@ require(
         CHAT.index("private var landscapeMessagesChatHeader"):
         CHAT.index("private var chatNavigationTitle")
     ]
-    and "tint: .white" in CHAT[
-        CHAT.index("private var landscapeMessagesChatHeader"):
-        CHAT.index("private var chatNavigationTitle")
-    ]
-    and "pressHighlight: .white" in CHAT[
-        CHAT.index("private var landscapeMessagesChatHeader"):
-        CHAT.index("private var chatNavigationTitle")
-    ]
-    and CHAT[
-        CHAT.index("private var landscapeMessagesChatHeader"):
-        CHAT.index("private var chatNavigationTitle")
-    ].count("NativeGlassActionButton(") == 1
-    and 'symbol: "chevron.left"' not in CHAT[
-        CHAT.index("private var landscapeMessagesChatHeader"):
-        CHAT.index("private var chatNavigationTitle")
-    ]
-    and "if let back = navBackAction" not in CHAT[
-        CHAT.index("private var landscapeMessagesChatHeader"):
-        CHAT.index("private var chatNavigationTitle")
-    ]
-    and "NativeGlassHostingButton(" in CHAT[
-        CHAT.index("private var landscapeMessagesChatHeader"):
-        CHAT.index("private var chatNavigationTitle")
-    ]
-    and "pressHighlight: nil" in CHAT[
-        CHAT.index("private var landscapeMessagesChatHeader"):
-        CHAT.index("private var chatNavigationTitle")
-    ]
     and "NativeMediaGlassSurface(" in CHAT[
         CHAT.index("private var landscapeMessagesChatHeader"):
         CHAT.index("private var chatNavigationTitle")
@@ -519,115 +419,12 @@ require(
         "                    NativeUltraThinFrostedSurface(showsEdge: false)" in CHAT,
     "landscape chat detail must use compact iMessage glass toolbar controls "
     "with a large centered avatar, a separate glass name capsule below it, "
-    "one native video control, no redundant landscape back button and no "
-    "full-width portrait header material",
-)
-require(
-    "private var usesFloatingLandscapeSearch: Bool" in CHATS
-    and "landscapeSplitActive\n"
-        "            && L.width > L.height\n"
-        "            && !StressChatWindow.isActive" in CHATS
-    and "if !usesFloatingLandscapeSearch" in CHATS
-    and "private var landscapeFloatingChatSearch: some View" in CHATS
-    and "NativeGlassHostingButton(" in CHATS[
-        CHATS.index("private var landscapeFloatingChatSearch"):
-        CHATS.index("private var chatsSearchBar")
-    ]
-    and "showsGlassBackground: true" in CHATS[
-        CHATS.index("private var landscapeFloatingChatSearch"):
-        CHATS.index("private var chatsSearchBar")
-    ]
-    and "if splitVisible {\n"
-        "                    landscapeFloatingChatSearch" in CHATS
-    and ".padding(.bottom, landscapeSearchBottomInset)" in CHATS
-    and "usesFloatingLandscapeSearch ? 58 : 0" in CHATS,
-    "landscape conversation search must leave the top list rail and become "
-    "one bottom-floating native system-glass search capsule over the left "
-    "pane, clear of the dock and with matching bottom scroll clearance",
-)
-require(
-    "@State private var chatHeaderScrolling = false" in CHAT
-    and "L.width > L.height && chatHeaderScrolling" in CHAT
-    and "chartHeaderScrolling" not in CHAT
-    and "chatHeaderScrolling = scrolling" in CHAT
-    and ".allowsHitTesting(\n"
-        "                !(L.width > L.height && chatHeaderScrolling)\n"
-        "            )" in CHAT,
-    "all landscape chat header controls, including back, video and centered "
-    "identity, must fade and stop hit-testing together while the timeline is "
-    "scrolling, then return on rest while portrait remains unchanged",
-)
-require(
-    "navFadeForFloor\n"
-        "                                * (landscape && chatTopScrolled > 0\n"
-        "                                    ? 0\n"
-        "                                    : 1)" in CHATS
-    and "!(landscape && chatTopScrolled > 0)" in CHATS
-    and "value: chatTopScrolled" in CHATS,
-    "the landscape conversation list header and filter bar must fade as one "
-    "chrome layer after scrolling and restore at the top without replacing "
-    "the native virtualized list",
+    "interactive native glass back/video controls and no full-width "
+    "portrait header material",
 )
 require(
     "python3 tools/verify-chat-landscape.py" in WORKFLOW,
     "chat landscape adaptation regression must stay in the iOS gate",
-)
-
-# Folded outer display and regular phones must keep their compact phone
-# layout. An unfolded Duo reports the phone idiom, but both live dimensions
-# are at least 600, so portrait and landscape converge on the same book layout.
-def simulates_book_phone(width: float, height: float) -> bool:
-    return min(width, height) >= 600
-
-
-def simulates_rail(
-    width: float,
-    height: float,
-    *,
-    is_pad: bool = False,
-    regular: bool = True,
-) -> bool:
-    return (
-        (is_pad and regular)
-        or (width > height and width >= 600)
-        or (not is_pad and simulates_book_phone(width, height))
-    )
-
-
-def simulates_split(
-    width: float,
-    height: float,
-    *,
-    is_pad: bool = False,
-) -> bool:
-    return (
-        (width > height and width >= 500)
-        or (not is_pad and simulates_book_phone(width, height))
-    )
-
-
-assert not simulates_rail(390, 844)
-assert not simulates_split(390, 844)
-assert simulates_rail(844, 390)
-assert simulates_split(844, 390)
-assert simulates_rail(768, 1024)
-assert simulates_split(768, 1024)
-assert simulates_rail(1024, 768)
-assert simulates_split(1024, 768)
-
-require(
-    "@State private var momentsScrollActive = false" in DISCOVER
-    and "onScrollActive: handleMomentScrollActive" in DISCOVER
-    and "landscape && momentsScrollActive" in DISCOVER
-    and ".opacity(\n"
-        "            landscape && momentsScrollActive\n"
-        "                ? 0\n"
-        "                : 1\n"
-        "        )" in DISCOVER
-    and "value: momentsScrollActive" in DISCOVER,
-    "landscape Moments navigation, compass and filters must fade and stop "
-    "hit-testing as one top-chrome group while the native feed scrolls, then "
-    "return when scrolling settles; portrait remains unchanged",
 )
 
 print("chat-landscape: passed")

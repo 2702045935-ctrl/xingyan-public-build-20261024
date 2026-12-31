@@ -3,111 +3,11 @@ import UIKit
 
 enum DeviceAdaptiveMetrics {
     static let padRailWidth: CGFloat = 76
-    static let padRailButtonHeightMax: CGFloat = 52
-    static let padRailButtonHeightMin: CGFloat = 44
-    static let padRailButtonSpacing: CGFloat = 4
-    static let padRailPadding: CGFloat = 6
-    static let sideReturnHeight: CGFloat = 40
-    static let sideReturnGap: CGFloat = 8
-    static let sideAccessoryBottomGap: CGFloat = 6
-
-    static func padRailTopInset(safeTop: CGFloat) -> CGFloat {
-        max(10, safeTop + 8)
-    }
-
-    /// iPhone Duo and older short landscape phones must keep all five dock
-    /// destinations plus the return control inside the live viewport.
-    static func padRailButtonHeight(
-        viewportHeight: CGFloat,
-        safeTop: CGFloat
-    ) -> CGFloat {
-        let fixed =
-            padRailTopInset(safeTop: safeTop)
-            + sideReturnHeight
-            + sideReturnGap
-            + sideAccessoryBottomGap
-            + padRailButtonSpacing * 4
-            + padRailPadding * 2
-        let available = max(
-            0,
-            viewportHeight - fixed
-        )
-        return min(
-            padRailButtonHeightMax,
-            max(
-                padRailButtonHeightMin,
-                available / 5
-            )
-        )
-    }
-
-    static func padRailHeight(
-        viewportHeight: CGFloat,
-        safeTop: CGFloat
-    ) -> CGFloat {
-        padRailButtonHeight(
-            viewportHeight: viewportHeight,
-            safeTop: safeTop
-        ) * 5
-            + padRailButtonSpacing * 4
-            + padRailPadding * 2
-    }
 }
 
 enum DeviceAdaptiveCapabilities {
     static var isPad: Bool {
         UIDevice.current.userInterfaceIdiom == .pad
-    }
-
-    /// Only an unfolded book-style iPhone grows both viewport dimensions past
-    /// the tablet rail breakpoint while still reporting the phone idiom.
-    /// Regular iPhones keep their existing portrait and landscape layouts.
-    static func isBookPhoneViewport(_ size: CGSize) -> Bool {
-        !isPad && min(size.width, size.height) >= 600
-    }
-}
-
-/// The foldable-phone landscape return control. It deliberately shares the
-/// side URBar's glass tint, edge, optical size and press spring so it reads as
-/// one navigation system rather than a page-specific floating button.
-struct DeviceSideNavigationBackButton: View {
-    let action: () -> Void
-
-    @Environment(\.colorScheme) private var scheme
-
-    private var capsuleTint: Color {
-        scheme == .dark
-            ? Color(hex: 0x151517).opacity(0.42)
-            : Color.white.opacity(0.18)
-    }
-
-    private var activeInk: Color {
-        scheme == .dark ? Color(hex: 0x0A84FF) : Color(hex: 0x111113)
-    }
-
-    var body: some View {
-        Button {
-            UISelectionFeedbackGenerator().selectionChanged()
-            action()
-        } label: {
-            Image(systemName: "chevron.left")
-                .font(.system(size: 16.5, weight: .semibold))
-                .foregroundStyle(activeInk)
-                .frame(width: 40, height: 40)
-                .background {
-                    NativeMediaGlassSurface(
-                        shape: AnyShape(Circle()),
-                        interactive: true,
-                        showsEdge: true,
-                        clear: true,
-                        tint: capsuleTint,
-                        veilStrength: 0.14
-                    )
-                }
-                .contentShape(Circle())
-        }
-        .buttonStyle(DeviceNavigationRailPressStyle())
-        .accessibilityLabel(Tr("返回"))
     }
 }
 
@@ -174,12 +74,12 @@ struct DeviceNavigationRail: View {
     }
 
     var body: some View {
-        VStack(spacing: DeviceAdaptiveMetrics.padRailButtonSpacing) {
+        VStack(spacing: 4) {
             ForEach(Array(items.enumerated()), id: \.offset) { index, item in
                 railButton(index: index, item: item)
             }
         }
-        .padding(DeviceAdaptiveMetrics.padRailPadding)
+        .padding(6)
         .frame(width: 62)
         .background {
             NativeMediaGlassSurface(
@@ -219,12 +119,7 @@ struct DeviceNavigationRail: View {
             radius: 14,
             y: 7
         )
-        .padding(
-            .top,
-            DeviceAdaptiveMetrics.padRailTopInset(
-                safeTop: L.safeTop
-            )
-        )
+        .padding(.top, max(10, L.safeTop + 8))
         .frame(
             maxWidth: .infinity,
             maxHeight: .infinity,
@@ -347,12 +242,7 @@ struct DeviceNavigationRail: View {
                     .minimumScaleFactor(0.82)
             }
             .frame(maxWidth: .infinity)
-            .frame(
-                height: DeviceAdaptiveMetrics.padRailButtonHeight(
-                    viewportHeight: L.height,
-                    safeTop: L.safeTop
-                )
-            )
+            .frame(height: 52)
             .background {
                 if selected {
                     RoundedRectangle(
@@ -386,7 +276,7 @@ struct DeviceNavigationRail: View {
     }
 }
 
-struct DeviceNavigationRailPressStyle: ButtonStyle {
+private struct DeviceNavigationRailPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.94 : 1)

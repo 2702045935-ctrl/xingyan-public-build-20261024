@@ -42,15 +42,14 @@ require(
     and 'worldListSectionHeader(Tr("发现"))' in WORLD
     and 'worldListSectionHeader(Tr("服务与工具"))' in WORLD
     and "landscapeWorldContent" in WORLD
-    and "let wideBookLayout =" in WORLD
-    and "if wideBookLayout {\n"
+    and "if proxy.size.width > proxy.size.height {\n"
     "                        landscapeWorldContent\n"
     "                    } else {\n"
     "                        portraitWorldContent\n"
     "                    }" in WORLD
     and "HStack(spacing: 0)" in WORLD[
         WORLD.index("private var landscapeWorldContent"):
-        WORLD.index("private func landscapeMomentsCard(")
+        WORLD.index("private var landscapeMomentsCard")
     ]
     and ".navigationDestination(for: StarWorldRoute.self)" in WORLD
     and ".navigationDestination(item: $route)" not in WORLD

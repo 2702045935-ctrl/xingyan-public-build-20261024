@@ -138,22 +138,16 @@ require(
         and ".scrollPosition(id: $pinnedStripAnchor)" not in CHATS
         and "private func pinnedConversationScroll" in CHATS
         and "private func pinnedConversationAvatarBadge" in CHATS
-        and "private struct PinnedAvatarMoonGlow: View" in CHATS
         and ".frame(width: 68, height: 68)" in CHATS
         and "trim(from: 0.06, to: 0.34)" in CHATS
         and "Color.white.opacity(dark ? 0.19 : 0.96)" in CHATS
-        and "PinnedAvatarMoonGlow(\n"
-            "                    dark: dark,\n"
-            "                    selected: selected\n"
-            "                )" in CHATS
-        and "Color(hex: 0x4CAEFF).opacity(" in CHATS
-        and "Color(hex: 0xD8F3FF).opacity(" in CHATS
-        and "Color(hex: 0x2D8FFF).opacity(" in CHATS
-        and "Color(hex: 0x258CFF).opacity(" in CHATS
-        and "width: selected ? 72 : 66" in CHATS
-        and "height: selected ? 26 : 22" in CHATS
-        and "radius: 6,\n                        y: 5" in CHATS
-        and "Color(hex: 0xD5F1FF).opacity(" in CHATS
+        and "if dark {\n"
+            "                    Circle()\n"
+            "                        .fill(\n"
+            "                            RadialGradient(" in CHATS
+        and "Color(hex: 0xD5EEFF)" in CHATS
+        and "Color(hex: 0x3A98FF).opacity(0.24)" in CHATS
+        and "Color(hex: 0xBDE5FF)" in CHATS
         and ".frame(width: 86, height: 88, alignment: .top)" in CHATS
         and "chat.lastMessage?.preview" not in CHATS[
             CHATS.index("let pinnedSignature = pinnedChats.map"):
@@ -162,9 +156,7 @@ require(
     "the horizontal strip must show pinned conversations and reuse its "
     "hosting cell across content refreshes; only pinned membership/order "
     "changes may rebuild it, while landscape selection updates through one "
-    "shared observer without replacing the horizontal scroll view; the glass "
-    "avatar must use Messages-style tight under-rim cobalt bloom and cool "
-    "white lip refraction instead of a generic broad outer glow",
+    "shared observer without replacing the horizontal scroll view",
 )
 require(
     'let priority = [' in CHATS

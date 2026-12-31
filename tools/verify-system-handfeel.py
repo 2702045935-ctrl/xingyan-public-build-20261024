@@ -26,7 +26,6 @@ tab = read("NativeTabBar.swift")
 discover = read("DiscoverView.swift")
 moment_feed = read("NativeMomentFeed.swift")
 nav_glass = read("NavGlass.swift")
-native_menu = read("NavPlusCard.swift")
 native_bubble = read("NativeChatBubbleCell.swift")
 app = read("App.swift")
 all_sources = "\n".join(
@@ -63,15 +62,10 @@ require(
 )
 require(
     design.count(".xPressFeedback(") >= 1
-    and chats.count(".xPressFeedback(") >= 3
+    and chats.count(".xPressFeedback(") >= 4
     and chat.count(".xPressFeedback(") >= 3
     and main.count(".xPressFeedback(") >= 2
-    and tab.count("SystemHaptics.selection()") >= 1
-    and "private struct ChatChromeIconPressStyle: ButtonStyle" in chats
-    and "override var isHighlighted: Bool" in native_menu
-    and "usingSpringWithDamping: reduceMotion ? 0.88 : 0.45" in native_menu
-    and "UIContextMenuInteraction(" in native_menu
-    and "xingyan.nav.droplet-ripple" in native_menu,
+    and tab.count("SystemHaptics.selection()") >= 1,
     "core navigation, menus, composer and tabs must consume the shared feedback kernel",
 )
 require(

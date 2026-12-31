@@ -67,7 +67,7 @@ require(
     "if month == 12 || month == 1 || month == 2" in FESTIVAL
     and "festivalYear: month <= 2 ? year - 1 : year" in FESTIVAL
     and "kind: kind,\n"
-        "                canvasLight: 0x111214, canvasDark: 0x0B0C0E" in FESTIVAL
+        "                canvasLight: 0xF3F3F4, canvasDark: 0x0B0C0E" in FESTIVAL
     and "石墨夜雪与月光银辉 · 主页和聊天页" in FESTIVAL
     and "mood: .winter" in FESTIVAL
     and "private struct FestivalWinterKingdomArtwork: View" in FESTIVAL
@@ -82,14 +82,18 @@ require(
     and "let moonRadius = min(28, max(19, width * 0.056))" in FESTIVAL
     and "layer.clip(to: Path(ellipseIn: moonRect))" in FESTIVAL
     and "private func drawWinterSnow(" in FESTIVAL
-    and "let count = mode == .conversation ? 7 : 10" in FESTIVAL
+    and "let count = mode == .conversation ? 11 : 15" in FESTIVAL
     and "struct FestivalSnowOverlay: View" in FESTIVAL
     and "var count: Int = 16" in FESTIVAL
     and "minimumInterval: 1 / 12" in FESTIVAL
     and "paused: animationsPaused" in FESTIVAL
     and "Color(hex: 0x6C6E74)" in FESTIVAL
     and "Color(hex: dark ? 0xD5D7DB : 0xE0E1E4)" in FESTIVAL
-    and "index.isMultiple(of: 6)" in FESTIVAL
+    and "index.isMultiple(of: 5)" in FESTIVAL
+    and "for ray in 0..<6" in FESTIVAL
+    and "for branch in [" in FESTIVAL
+    and "CGFloat(0.46)," in FESTIVAL
+    and "CGFloat(0.68)" in FESTIVAL
     and "occasion.kind == .winter" in CHATS
     and "festivalOccasion?.kind == .winter" in CHATS
     and "FestivalSnowOverlay(" in CHATS
@@ -108,55 +112,49 @@ require(
     "kingdom illustration reserved for the formal festival card",
 )
 require(
-    "FestivalCenter.shared.current?.kind == .winter" in CHATS[
-        CHATS.index("private var chatsIsDark"):
-        CHATS.index("private var festivalOccasion")
-    ]
-    and r".environment(\.colorScheme, chatsIsDark ? .dark : scheme)" in CHATS
-    and "festivalOccasion?.kind == .winter" in CONTACTS[
+    "private var chatsPageFill: Color" in CHATS
+    and "festivalOccasion?.kind == .winter" not in CONTACTS[
         CONTACTS.index("private var usesDarkContacts"):
         CONTACTS.index("private var festivalOccasion")
     ]
-    and ".environment(\n"
-        "            \\.colorScheme,\n"
-        "            usesDarkContacts ? .dark : scheme\n"
-        "        )" in CONTACTS
-    and "festivalOccasion?.kind == .winter" in WORLD[
+    and "festivalOccasion?.kind == .winter" not in WORLD[
         WORLD.index("private var worldIsDark"):
         WORLD.index("private var festivalOccasion")
     ]
-    and r".environment(\.colorScheme, worldIsDark ? .dark : scheme)" in WORLD
-    and "if festivalOccasion?.kind == .winter {\n"
-        "            return .dark\n"
-        "        }" in CHAT_DETAIL
-    and "festivalOccasion?.kind == .winter ? .dark : systemScheme" in ME
-    and r".environment(\.colorScheme, scheme)" in ME[
-        ME.index("var body: some View"):
-        ME.index("private func landscapeMeList")
-    ]
-    and "dark: dark || current.kind == .winter" in MAIN_TAB
-    and r".environment(\.colorScheme, effectiveScheme)" in MAIN_TAB,
-    "winter must force one coherent night hierarchy across the conversation "
-    "list, open chat, Contacts, World, Me and root dock instead of drawing "
-    "dark snow art underneath light surfaces",
+    and "private var chatBackdrop: some View" in CHAT_DETAIL
+    and "private var scheme: ColorScheme {\n"
+        "        systemScheme\n"
+        "    }" in ME
+    and "private var scheme: ColorScheme {\n"
+        "        systemScheme\n"
+        "    }" in MOMENTS_FILE
+    and "return current.theme.canvas(\n"
+        "                dark: dark\n"
+        "            )" in MAIN_TAB
+    and "private var effectiveScheme: ColorScheme {\n"
+        "        scheme\n"
+        "    }" in MAIN_TAB,
+    "Contacts, World, Moments, Me and the root dock must follow the current "
+    "winter appearance, while the chat pages stay on the restored stable "
+    "festival canvas path",
 )
 require(
     "@StateObject private var festival = FestivalCenter.shared"
     in MOMENTS_VIEW
     and "private var festivalOccasion: FestivalOccasion?" in MOMENTS_VIEW
     and "festivalOccasion?.kind == .winter ? .dark : systemScheme"
-    in MOMENTS_VIEW
+    not in MOMENTS_VIEW
     and "var body: some View {\n"
         "        momentsPresented\n"
         "            .environment(\\.colorScheme, scheme)\n"
         "    }" in MOMENTS_VIEW
-    and "festivalOccasion?.kind == .winter" in MOMENTS_VIEW[
+    and "festivalOccasion?.kind == .winter" not in MOMENTS_VIEW[
         MOMENTS_VIEW.index("private var momentsIsDark"):
         MOMENTS_VIEW.index("private var momentsBackground")
     ]
     and "FestivalAtmosphereBackdrop(" in MOMENTS_VIEW
     and "FestivalSnowOverlay(" in MOMENTS_VIEW
-    and "count: 10" in MOMENTS_VIEW
+    and "count: 14" in MOMENTS_VIEW
     and "dark: momentsIsDark," in MOMENTS_VIEW
     and "feedSurface: festivalMomentFeedSurface" in MOMENTS_VIEW
     and "socialSurface: festivalMomentSocialSurface" in MOMENTS_VIEW
@@ -167,8 +165,8 @@ require(
     and "socialSurfaceOverride ?? NativeMomentSocialMetrics.surface" in ROW
     and "dividerOverride ?? UIColor(C.hairline)" in ROW
     and "func updateFeedSurfaceStyle(" in ROW,
-    "Moments must inherit the active festival and winter night canvas, "
-    "moonlit snow, feed surfaces, social cards and dividers without "
+    "Moments must inherit the active festival and the current light or dark "
+    "winter canvas, snow, feed surfaces, social cards and dividers without "
     "changing the native virtualized UITableView feed kernel",
 )
 require(
@@ -201,23 +199,25 @@ require(
     and "Color(hex: 0xE32932)" in FESTIVAL
     and "Color(hex: 0xFFF2D0)" in FESTIVAL
     and "Color(hex: 0xF4D7A5)" in FESTIVAL
-    and "case .winter:\n            return Color(hex: 0xF4F4F5)"
+    and "case .winter:\n            return Color(hex: dark ? 0xF4F4F5 : 0x1B1C20)"
     in FESTIVAL
-    and "case .winter:\n            return Color(hex: 0xB8BABF)"
+    and "case .winter:\n            return Color(hex: dark ? 0xB8BABF : 0x555860)"
     in FESTIVAL
-    and "case .winter:\n            return Color(hex: 0x8D8F95)"
+    and "case .winter:\n            return Color(hex: dark ? 0x8D8F95 : 0x6D7077)"
     in FESTIVAL
-    and FESTIVAL.count(
-        "scheme == .dark || occasion.kind == .winter"
-    ) == 2
+    and "scheme == .dark || occasion.kind == .winter" not in FESTIVAL
     and "minimumInterval: 1 / 15" in FESTIVAL
     and "paused: animationsPaused" in FESTIVAL
     and "reduceMotion || !surfaceMotionActive" in FESTIVAL
     and "mode == .conversation ? 11 : 17" in FESTIVAL
     and "mode == .conversation ? 8 : 12" in FESTIVAL
-    and "canvasLight: 0x111214, canvasDark: 0x0B0C0E" in FESTIVAL
-    and "accentLight: 0xD6D8DC, accentDark: 0xE2E4E7" in FESTIVAL
-    and "let count = mode == .conversation ? 7 : 10" in FESTIVAL
+    and "canvasLight: 0xF3F3F4, canvasDark: 0x0B0C0E" in FESTIVAL
+    and "rowLight: 0xFFFFFF, rowDark: 0x131416" in FESTIVAL
+    and "headerLightA: 0xE3E4E7, headerLightB: 0xF7F7F8" in FESTIVAL
+    and "accentLight: 0x5F6168, accentDark: 0xE2E4E7" in FESTIVAL
+    and "Color.white.opacity(0.92)" in FESTIVAL
+    and "Color(hex: 0xE2E4E8).opacity(0.46)" in FESTIVAL
+    and "let count = mode == .conversation ? 11 : 15" in FESTIVAL
     and "for index in 0..<8" in FESTIVAL,
     "every festival theme needs dedicated restrained palettes, text "
     "hierarchy, preview metadata and low-cost motion",
@@ -364,11 +364,12 @@ require(
     "@StateObject private var festival = FestivalCenter.shared" in MAIN_TAB
     and "if tab != 2, let current = festival.current" in MAIN_TAB
     and "return current.theme.canvas(\n"
-        "                dark: dark || current.kind == .winter\n"
+        "                dark: dark\n"
         "            )" in MAIN_TAB
     and "? Color(hex: 0x151517)\n                : Color(hex: 0x101012)" in MAIN_TAB,
     "the floating dock gap and root backdrop must use the active main-page "
-    "festival canvas and the conversation dark surface instead of a black tray",
+    "festival canvas in the current light or dark appearance instead of a "
+    "forced night tray",
 )
 
 

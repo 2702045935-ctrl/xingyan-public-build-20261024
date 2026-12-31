@@ -24,14 +24,12 @@ require(
     and "private var messagesChatHeader: some View" in DETAIL
     and "ZStack(alignment: .top)" in DETAIL
     and "messagesChatAvatar" in DETAIL
-    and "NativeGlassActionButton(" in DETAIL
-    and "NativeGlassHostingButton(" in DETAIL
-    and 'symbol: "video"' in DETAIL
+    and "foregroundStyle(adaptiveTopAccent)" in DETAIL
+    and "Image(systemName: \"video\")" in DETAIL
     and "ChatTopGlassBackdrop" not in DETAIL
     and "ChatImmersiveEdgeMask" not in DETAIL,
-    "the Messages-style chat header must keep UIKit glass controls and one "
-    "native hosted identity control on the transparent conversation canvas "
-    "without a full-bar material or mask",
+    "the Messages-style chat header must keep direct native controls on the "
+    "transparent conversation canvas without a full-bar material or mask",
 )
 require(
     "NativeTopGlassMask" in NAV

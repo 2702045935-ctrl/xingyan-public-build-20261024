@@ -29,14 +29,9 @@ require(
 )
 require(
     "AppCanvas.isDark(appearance: app.appearance, scheme: scheme)" in CHATS
-    and "private var chatsPageFill: Color {\n"
-        "        if let occasion = festivalOccasion {\n"
-        "            return occasion.theme.canvas(dark: chatsIsDark)\n"
-        "        }\n"
-        "        return chatsIsDark\n"
+    and "private var chatsPageFill: Color {\n        chatsIsDark\n"
         "            ? Color(hex: 0x101012)" in CHATS,
-    "the conversation canvas must unify on #101012 in standard dark mode "
-    "while following the active winter night festival canvas",
+    "the conversation canvas must unify on #101012 in dark mode",
 )
 require(
     "enum AppCanvas" in CORE

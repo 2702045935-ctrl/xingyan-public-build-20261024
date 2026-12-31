@@ -113,7 +113,7 @@ require(
     and "if let badge = leftUnreadBadge" in CHAT
     and "NativeGlassActionButton(" in CHAT
     and 'symbol: "chevron.left"' in CHAT
-    and "tint: UIColor(adaptiveTopAccent)" in CHAT
+    and "foregroundStyle(adaptiveTopAccent)" in CHAT
     and "badge" in CHAT[
         CHAT.index("private var messagesChatHeader: some View"):
         CHAT.index("private var chatTopNavigation: AnyView")
@@ -132,13 +132,10 @@ require(
     and "@State private var userScrolledSinceEntry = false" in CHAT
     and "if userScrolledSinceEntry," in CHAT
     and "if next, userScrolledSinceEntry" in CHAT
-    and "scrollToLatestConversation()" in CHAT
-    and "private func scrollToLatestConversation()" in CHAT
-    and "chatUnreadJumpCount > 0" in CHAT
-    and "private var chatUnreadJumpCount: Int" in CHAT
+    and "jumpToFirstUnread()" in CHAT
+    and "private func jumpToFirstUnread()" in CHAT
     and "clearVisibleUnreadProgress()" in CHAT,
-    "visible item ranges must drive unread state while the single "
-    "two-down-arrow pill jumps to the latest message and count",
+    "visible item ranges and both arrow controls must drive unread consumption",
 )
 require(
     "@Published private(set) var networkAvailable = true" in REALTIME

@@ -54,8 +54,7 @@ require(
     "        return worldIsDark\n"
     "            ? Color(hex: 0x101012)\n"
     "            : C.pageBg" in WORLD
-    and "let wideBookLayout =" in WORLD
-    and "if wideBookLayout {\n"
+    and "if proxy.size.width > proxy.size.height {\n"
     "                        landscapeWorldContent\n"
     "                    } else {\n"
     "                        portraitWorldContent\n"

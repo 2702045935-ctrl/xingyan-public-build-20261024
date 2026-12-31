@@ -257,7 +257,6 @@ struct ContactsView: View {
     }
     private var usesDarkContacts: Bool {
         AppCanvas.isDark(appearance: app.appearance, scheme: scheme)
-            || festivalOccasion?.kind == .winter
     }
     private var festivalOccasion: FestivalOccasion? {
         festival.current
@@ -309,7 +308,7 @@ struct ContactsView: View {
                 )
                 .opacity(
                     occasion.kind == .winter
-                        ? (usesDarkContacts ? 0.48 : 0.60)
+                        ? (usesDarkContacts ? 0.38 : 0.30)
                         : (usesDarkContacts ? 0.66 : 0.76)
                 )
             }
@@ -766,7 +765,7 @@ private var funcs: [(String, String, Color, String)] {
                         )
                         FestivalSnowOverlay(
                             dark: usesDarkContacts,
-                            count: 10
+                            count: 14
                         )
                     }
                 }
