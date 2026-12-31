@@ -846,85 +846,27 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         CATransaction.commit()
     }
 
-    /// Scroll-linked Messages depth motion. It never changes opacity or text
-    /// contrast: the row subtly compresses toward the viewport edge while the
-    /// avatar counter-shifts to keep a shallow physical parallax.
+    /// Authentic Messages scrolling keeps bubbles rigid on the scroll plane.
+    /// Inertia, rubber-banding and the scroll-edge blur carry the motion;
+    /// per-row scale or horizontal parallax makes the list feel unlike SMS.
     func applyScrollMotion(
         edgeProgress: CGFloat,
         verticalDirection: CGFloat,
         animated: Bool
     ) {
-        let reduceMotion = UIAccessibility.isReduceMotionEnabled
-        let progress = reduceMotion
-            ? 0
-            : min(1, max(0, edgeProgress))
-        let eased = progress * progress * (3 - 2 * progress)
-        let locked = model?.selectionMode == true
-        let rowTransform: CGAffineTransform
-        let avatarTransform: CGAffineTransform
-        if locked || eased <= 0.0005 {
-            rowTransform = .identity
-            avatarTransform = .identity
-        } else {
-            let scale = 1 - 0.018 * eased
-            let direction: CGFloat = verticalDirection == 0
-                ? 0
-                : (verticalDirection < 0 ? -1 : 1)
-            let vertical = -direction * 2.6 * eased
-            let inward: CGFloat = model?.mine == true ? -1.25 : 1.25
-            let horizontal = inward * eased
-            rowTransform = CGAffineTransform(
-                scaleX: scale,
-                y: scale
-            ).translatedBy(x: horizontal, y: vertical)
-            avatarTransform = CGAffineTransform(
-                translationX: horizontal * 0.32,
-                y: direction * 1.15 * eased
-            )
-        }
-        guard animated, !reduceMotion else {
-            contentView.transform = rowTransform
-            avatarView.transform = avatarTransform
-            return
-        }
-        UIView.animate(
-            withDuration: 0.42,
-            delay: 0,
-            usingSpringWithDamping: 0.84,
-            initialSpringVelocity: 0.14,
-            options: [
-                .allowUserInteraction,
-                .beginFromCurrentState
-            ]
-        ) {
-            self.contentView.transform = rowTransform
-            self.avatarView.transform = avatarTransform
+        _ = edgeProgress
+        _ = verticalDirection
+        _ = animated
+        if contentView.transform != .identity
+            || avatarView.transform != .identity {
+            resetScrollMotion()
         }
     }
 
-    /// Once momentum reaches a resting viewport, the compressed edge rows
-    /// re-expand on a restrained system spring.
     func settleScrollMotion() {
-        guard contentView.transform != .identity
-                || avatarView.transform != .identity else {
-            return
-        }
-        guard !UIAccessibility.isReduceMotionEnabled else {
+        if contentView.transform != .identity
+            || avatarView.transform != .identity {
             resetScrollMotion()
-            return
-        }
-        UIView.animate(
-            withDuration: 0.46,
-            delay: 0,
-            usingSpringWithDamping: 0.82,
-            initialSpringVelocity: 0.12,
-            options: [
-                .allowUserInteraction,
-                .beginFromCurrentState
-            ]
-        ) {
-            self.contentView.transform = .identity
-            self.avatarView.transform = .identity
         }
     }
 

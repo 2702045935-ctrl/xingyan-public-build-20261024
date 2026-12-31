@@ -1199,7 +1199,7 @@ struct NativeChatTimeline<Item: Identifiable & Equatable>:
             scrollView.alpha = 1
             edgeScrollDirection = 0
             lastEdgeScrollOffset = scrollView.contentOffset.y
-            chatScrollMotionActive = true
+            chatScrollMotionActive = false
             updateEdgeBlurVisibility(scrollView, active: true)
             updateScrollIndicator(in: scrollView, reveal: true)
             publishScrollState(true)
