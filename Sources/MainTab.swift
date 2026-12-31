@@ -202,8 +202,7 @@ struct MainTabView: View {
         if #available(iOS 26.0, *) {
             NativeTabBar(selection: Binding(
                 get: { tab },
-                set: { selectTab($0) })
-            ),
+                set: { selectTab($0) }),
                 badge: app.showDot(
                     "chats",
                     auto: unreadTotal > 0
@@ -229,8 +228,7 @@ struct MainTabView: View {
         } else {
             SolidNativeTabBar(selection: Binding(
                 get: { tab },
-                set: { selectTab($0) })
-            ),
+                set: { selectTab($0) }),
                 badge: app.showDot(
                     "chats",
                     auto: unreadTotal > 0

@@ -1296,6 +1296,16 @@ struct ContactCardView: View {
         return u.id == app.me?.id ? "self" : "none"
     }
 
+    private var relationLabel: String {
+        switch relation {
+        case "friend": return Tr("朋友")
+        case "self": return Tr("我")
+        case "incoming": return Tr("待验证")
+        case "requested": return Tr("等待验证")
+        default: return Tr("非好友")
+        }
+    }
+
     private var sheetBg: Color { C.cardBg }
     private var scrollBg: Color { C.pageBg }
     private var ink: Color { C.label }

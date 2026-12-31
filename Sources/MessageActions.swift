@@ -467,7 +467,7 @@ struct ForwardPickerView: View {
                     .font(systemTextFont(
                         11,
                         .medium,
-                        relativeTo: .caption
+                        relativeTo: .caption1
                     ))
                     .foregroundStyle(C.subLabel)
                     .lineLimit(1)
@@ -823,23 +823,25 @@ struct ForwardPickerView: View {
         let raw = (chat.avatar ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let group = isGroup(chat)
-        if group && (raw.isEmpty || raw.contains("/uploads/group-")) {
-            GroupAvatarMosaic(
-                chatId: chat.id,
-                memberIds: chat.memberIds ?? [],
-                size: size,
-                radius: size / 2,
-                sphereIntensity: 0
-            )
-        } else {
-            Avatar(
-                path: raw,
-                size: size,
-                radius: size / 2,
-                circle: true,
-                group: group,
-                fallbackName: chat.name
-            )
+        Group {
+            if group && (raw.isEmpty || raw.contains("/uploads/group-")) {
+                GroupAvatarMosaic(
+                    chatId: chat.id,
+                    memberIds: chat.memberIds ?? [],
+                    size: size,
+                    radius: size / 2,
+                    sphereIntensity: 0
+                )
+            } else {
+                Avatar(
+                    path: raw,
+                    size: size,
+                    radius: size / 2,
+                    circle: true,
+                    group: group,
+                    fallbackName: chat.name
+                )
+            }
         }
         .overlay {
             Circle()

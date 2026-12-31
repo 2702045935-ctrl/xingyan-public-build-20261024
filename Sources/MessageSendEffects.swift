@@ -810,9 +810,15 @@ private struct SendEffectThumbnailArtwork: View {
         )
         for index in (1...3).reversed() {
             let shift = CGFloat(index) * (3.5 + phase * 2.1)
-            let rect = main.offsetBy(dx: shift, dy: -index * 1.2)
+            let rect = main.offsetBy(
+                dx: shift,
+                dy: -CGFloat(index) * 1.2
+            )
             let path = Path(
-                roundedRect: rect.insetBy(dx: -index * 1.2, dy: -index * 1.1),
+                roundedRect: rect.insetBy(
+                    dx: -CGFloat(index) * 1.2,
+                    dy: -CGFloat(index) * 1.1
+                ),
                 cornerRadius: rect.height * 0.5
             )
             context.stroke(

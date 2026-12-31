@@ -3401,7 +3401,7 @@ struct ChatsView: View {
                 : nil
         }
         guard !orderedChatIds.isEmpty else { return }
-        let baselineChatIds = cachedChatEntries.compactMap { entry in
+        let baselineChatIds: [String] = cachedChatEntries.compactMap { entry in
             guard entry.kind == .chat,
                   entry.chat?.pinned != true else { return nil }
             return entry.chat?.id
@@ -3808,7 +3808,7 @@ struct ChatsView: View {
         title: String
     ) -> some View {
         let dark = chatsIsDark
-        ZStack(alignment: .topTrailing) {
+        return ZStack(alignment: .topTrailing) {
             ZStack {
                 Circle()
                     .fill(

@@ -1442,7 +1442,6 @@ private struct ComposerPlusGlassFinish: View {
                     )
                 )
             Circle()
-                .padding(1.4)
                 .stroke(
                     LinearGradient(
                         colors: [
@@ -1457,6 +1456,7 @@ private struct ComposerPlusGlassFinish: View {
                     ),
                     style: StrokeStyle(lineWidth: 0.85, lineCap: .round)
                 )
+                .padding(1.4)
         }
         .opacity(Double(min(1, reveal * 1.18)))
         .compositingGroup()

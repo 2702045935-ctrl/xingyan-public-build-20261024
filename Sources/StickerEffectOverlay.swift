@@ -3236,7 +3236,7 @@ private final class StickerEffectStageView: UIView {
             y: start.y + (burstY - start.y) * 0.34
         )
         let arc2 = CGPoint(
-            x: burstX +(start.x - burstX) * 0.12 - 7,
+            x: burstX + (start.x - burstX) * 0.12 - 7,
             y: burstY - (burstY - start.y) * 0.10
         )
         let move = CAKeyframeAnimation(keyPath: "position")
@@ -3418,8 +3418,6 @@ private final class StickerEffectStageView: UIView {
             paperCell.xAcceleration = colorIndex.isMultiple(of: 2)
                 ? -18
                 : 18
-            paperCell.orientation = Float(colorIndex) * 0.41
-            paperCell.orientationRange = Float.pi * 2
             paperCells.append(paperCell)
 
             let streamerCell = particleCell(
@@ -3444,8 +3442,6 @@ private final class StickerEffectStageView: UIView {
             streamerCell.xAcceleration = colorIndex.isMultiple(of: 2)
                 ? 16
                 : -16
-            streamerCell.orientation = Float(colorIndex) * 0.57
-            streamerCell.orientationRange = Float.pi * 2
             paperCells.append(streamerCell)
         }
         paper.emitterCells = paperCells
@@ -3561,7 +3557,6 @@ private final class StickerEffectStageView: UIView {
                 spinRange: 9.0,
                 yAcceleration: 520
             )
-            paper.orientationRange = Float.pi * 2
             let ribbon = particleCell(
                 content: StickerParticleArt.confettiRibbon,
                 color: color,
@@ -3579,8 +3574,6 @@ private final class StickerEffectStageView: UIView {
                 spinRange: 6.8,
                 yAcceleration: 468
             )
-            ribbon.orientation = Float(colorIndex) * 0.7
-            ribbon.orientationRange = Float.pi * 2
             return [paper, ribbon]
         }
         addLayer(emitter)
