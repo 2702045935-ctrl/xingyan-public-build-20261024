@@ -117,9 +117,16 @@ require(
     and "veilStrength: 0.14" in DEVICE_NAV
     and "cornerRadius: 28" in DEVICE_NAV
     and "radius: 14" in DEVICE_NAV
+    and "Color(hex: 0xF7F7FA)" in DEVICE_NAV
+    and "Color.white.opacity(0.76)" in DEVICE_NAV
+    and "Color.white.opacity(0.18)" in DEVICE_NAV
+    and "Color(hex: 0x111113)" in DEVICE_NAV
+    and "Color.white.opacity(0.72)" in DEVICE_NAV
+    and "scheme == .dark ? 0 : 0.07" in DEVICE_NAV
     and "railFill.ignoresSafeArea()" not in DEVICE_NAV,
     "the landscape side navigation must be the compact floating URBar glass "
-    "capsule instead of an opaque full-height sidebar",
+    "capsule instead of an opaque full-height sidebar, with a luminous "
+    "selected light-glass layer and clear active/inactive ink hierarchy",
 )
 require(
     "@State private var landscapeRequesterID = UUID().uuidString" in CHAT

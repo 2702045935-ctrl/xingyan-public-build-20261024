@@ -44,23 +44,23 @@ struct DeviceNavigationRail: View {
     private var railFill: Color {
         scheme == .dark
             ? Color(hex: 0x151517)
-            : Color(uiColor: .secondarySystemGroupedBackground)
+            : Color(hex: 0xF7F7FA)
     }
 
     private var selectionFill: Color {
         scheme == .dark
             ? Color.white.opacity(0.082)
-            : Color.black.opacity(0.058)
+            : Color.white.opacity(0.76)
     }
 
     private var selectionStroke: Color {
         scheme == .dark
             ? Color.white.opacity(0.095)
-            : Color.black.opacity(0.055)
+            : Color.black.opacity(0.065)
     }
 
     private var activeInk: Color {
-        scheme == .dark ? Color(hex: 0x0A84FF) : Color.black
+        scheme == .dark ? Color(hex: 0x0A84FF) : Color(hex: 0x111113)
     }
 
     private var inactiveInk: Color {
@@ -70,7 +70,7 @@ struct DeviceNavigationRail: View {
     private var capsuleTint: Color {
         scheme == .dark
             ? Color(hex: 0x151517).opacity(0.42)
-            : Color.white.opacity(0.08)
+            : Color.white.opacity(0.18)
     }
 
     var body: some View {
@@ -110,12 +110,12 @@ struct DeviceNavigationRail: View {
             .stroke(
                 scheme == .dark
                     ? Color.white.opacity(0.11)
-                    : Color.white.opacity(0.42),
+                    : Color.white.opacity(0.72),
                 lineWidth: 0.55
             )
         }
         .shadow(
-            color: Color.black.opacity(scheme == .dark ? 0.24 : 0.09),
+            color: Color.black.opacity(scheme == .dark ? 0.24 : 0.12),
             radius: 14,
             y: 7
         )
@@ -233,6 +233,13 @@ struct DeviceNavigationRail: View {
                         )
                         .stroke(selectionStroke, lineWidth: 0.7)
                     }
+                    .shadow(
+                        color: Color.black.opacity(
+                            scheme == .dark ? 0 : 0.07
+                        ),
+                        radius: 7,
+                        y: 2
+                    )
                 }
             }
             .contentShape(
