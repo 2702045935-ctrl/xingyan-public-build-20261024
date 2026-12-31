@@ -88,7 +88,9 @@ require(
     "momentProfileFooterHeight" not in DISCOVER
     and "let portraitHeaderHeight = L.coverH\n            + personalAlbumHeaderHeight" in DISCOVER
     and "headerHeight: feedHeaderHeight" in DISCOVER
-    and "private var landscapeMomentProfileRail: some View" in DISCOVER
+    and "private func landscapeMomentProfileRail(\n"
+        "        width: CGFloat\n"
+        "    ) -> some View" in DISCOVER
     and "RemoteImage(path: cover, icon: \"photo\", mode: .fill, maxSide: 2560)"
     in DISCOVER
     and "let visualHeight = L.coverH + extra" in DISCOVER

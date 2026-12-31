@@ -63,8 +63,12 @@ require(
     and "let portraitCollapseOffset = L.coverH\n            + personalAlbumHeaderHeight\n            - 52" in VIEW
     and "headerHeight: feedHeaderHeight" in VIEW
     and "collapseOffset: collapseOffset" in VIEW
-    and "private var landscapeMomentProfileRail: some View" in VIEW
-    and "private var landscapeAlbumStrip: some View" in VIEW,
+    and "private func landscapeMomentProfileRail(\n"
+        "        width: CGFloat\n"
+        "    ) -> some View" in VIEW
+    and "private func landscapeAlbumStrip(\n"
+        "        width: CGFloat\n"
+        "    ) -> some View" in VIEW,
     "the album shelf must be measured by the portrait virtual feed header "
     "and move into the iPad-style landscape profile rail",
 )

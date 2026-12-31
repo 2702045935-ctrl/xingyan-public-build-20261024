@@ -3991,6 +3991,8 @@ struct MomentsView: View {
 
     var mineOnly: Bool = false
     @State private var landscapeRequesterID = UUID().uuidString
+    @State private var landscapeMomentSplitRatio =
+        MomentsView.storedLandscapeMomentSplitRatio()
 
     private var feedUserId: String? { mineOnly ? app.me?.id : target?.id }
 
@@ -4803,8 +4805,41 @@ struct MomentsView: View {
         }
     }
 
-    private var landscapeMomentRailWidth: CGFloat {
-        max(1, L.width / 2)
+    private static let landscapeMomentSplitRatioKey =
+        "chris.moments.landscapeSplitRatio.v1"
+
+    private static func storedLandscapeMomentSplitRatio() -> CGFloat {
+        let defaults = UserDefaults.standard
+        guard defaults.object(
+            forKey: landscapeMomentSplitRatioKey
+        ) != nil else { return 0.5 }
+        return clampedLandscapeMomentSplitRatio(
+            CGFloat(defaults.double(
+                forKey: landscapeMomentSplitRatioKey
+            ))
+        )
+    }
+
+    private static func clampedLandscapeMomentSplitRatio(
+        _ value: CGFloat
+    ) -> CGFloat {
+        min(0.62, max(0.38, value))
+    }
+
+    private func setLandscapeMomentSplitRatio(
+        _ value: CGFloat,
+        persist: Bool
+    ) {
+        let next = Self.clampedLandscapeMomentSplitRatio(value)
+        if abs(next - landscapeMomentSplitRatio) > 0.0005 {
+            landscapeMomentSplitRatio = next
+        }
+        if persist {
+            UserDefaults.standard.set(
+                Double(next),
+                forKey: Self.landscapeMomentSplitRatioKey
+            )
+        }
     }
 
     private var momentsTimeline: some View {
@@ -4822,29 +4857,134 @@ struct MomentsView: View {
     }
 
     private var landscapeMomentsTimeline: some View {
-        HStack(spacing: 0) {
-            landscapeMomentProfileRail
-                .frame(
-                    maxWidth: .infinity,
-                    maxHeight: .infinity,
-                    alignment: .top
-                )
+        GeometryReader { proxy in
+            let available = max(1, proxy.size.width)
+            let railWidth = available
+                * landscapeMomentSplitRatio
+            ZStack(alignment: .topLeading) {
+                HStack(spacing: 0) {
+                    landscapeMomentProfileRail(width: railWidth)
+                        .frame(
+                            width: railWidth,
+                            maxHeight: .infinity,
+                            alignment: .top
+                        )
 
-            momentNativeFeed(landscape: true)
-                .frame(
-                    maxWidth: .infinity,
-                    maxHeight: .infinity,
-                    alignment: .top
+                    momentNativeFeed(landscape: true)
+                        .frame(
+                            maxWidth: .infinity,
+                            maxHeight: .infinity,
+                            alignment: .top
+                        )
+                        .background(
+                            (isNearbyIslandFeed
+                             ? Color.clear
+                             : momentsBackground)
+                                .ignoresSafeArea(
+                                    edges: .horizontal
+                                )
+                        )
+                        .ignoresSafeArea(edges: .top)
+                }
+
+                momentsLandscapeDivider(
+                    at: railWidth,
+                    width: available,
+                    height: proxy.size.height
                 )
-                .background(
-                    (isNearbyIslandFeed
-                     ? Color.clear
-                     : momentsBackground)
-                        .ignoresSafeArea(edges: .horizontal)
-                )
-                .ignoresSafeArea(edges: .top)
+            }
+            .coordinateSpace(
+                name: "moments-landscape-split"
+            )
         }
         .background(momentsBackground.ignoresSafeArea())
+    }
+
+    private func momentsLandscapeDivider(
+        at x: CGFloat,
+        width: CGFloat,
+        height: CGFloat
+    ) -> some View {
+        ZStack {
+            Rectangle()
+                .fill(
+                    Color(uiColor: .separator)
+                        .opacity(0.48)
+                )
+                .frame(width: 0.5)
+                .allowsHitTesting(false)
+
+            Capsule(style: .continuous)
+                .fill(.ultraThinMaterial)
+                .frame(width: 10, height: 44)
+                .overlay {
+                    Capsule(style: .continuous)
+                        .stroke(
+                            Color.white.opacity(
+                                scheme == .dark ? 0.16 : 0.62
+                            ),
+                            lineWidth: 0.55
+                        )
+                }
+                .shadow(
+                    color: Color.black.opacity(
+                        scheme == .dark ? 0.24 : 0.10
+                    ),
+                    radius: 7,
+                    y: 3
+                )
+                .allowsHitTesting(false)
+
+            Color.clear
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(
+                        minimumDistance: 1,
+                        coordinateSpace: .named(
+                            "moments-landscape-split"
+                        )
+                    )
+                    .onChanged { value in
+                        guard width > 1 else { return }
+                        setLandscapeMomentSplitRatio(
+                            value.location.x / width,
+                            persist: false
+                        )
+                    }
+                    .onEnded { value in
+                        guard width > 1 else { return }
+                        setLandscapeMomentSplitRatio(
+                            value.location.x / width,
+                            persist: true
+                        )
+                    }
+                )
+        }
+        .frame(width: 28, height: max(1, height))
+        .position(x: x, y: height / 2)
+        .ignoresSafeArea(edges: .bottom)
+        .zIndex(30)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Tr("调整生活圈横屏左右分栏"))
+        .accessibilityValue(
+            "\(Int((landscapeMomentSplitRatio * 100).rounded()))%"
+        )
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment:
+                setLandscapeMomentSplitRatio(
+                    landscapeMomentSplitRatio + 0.04,
+                    persist: true
+                )
+            case .decrement:
+                setLandscapeMomentSplitRatio(
+                    landscapeMomentSplitRatio - 0.04,
+                    persist: true
+                )
+            @unknown default:
+                break
+            }
+        }
     }
 
     private func momentNativeFeed(
@@ -4943,7 +5083,9 @@ struct MomentsView: View {
         )
     }
 
-    private var landscapeMomentProfileRail: some View {
+    private func landscapeMomentProfileRail(
+        width: CGFloat
+    ) -> some View {
         let coverHeight = min(
             224,
             max(
@@ -4957,7 +5099,7 @@ struct MomentsView: View {
         )
         let cardWidth = max(
             1,
-            landscapeMomentRailWidth - 24
+            width - 24
         )
         return ScrollView(.vertical, showsIndicators: false) {
             VStack(spacing: 10) {
@@ -5058,7 +5200,7 @@ struct MomentsView: View {
                 .padding(.horizontal, 4)
 
                 if mineOnly {
-                    landscapeAlbumStrip
+                    landscapeAlbumStrip(width: width)
                 }
 
             }
@@ -5138,14 +5280,16 @@ struct MomentsView: View {
         }
     }
 
-    private var landscapeAlbumStrip: some View {
+    private func landscapeAlbumStrip(
+        width: CGFloat
+    ) -> some View {
         let gap: CGFloat = 5
         let side = min(
             54,
             max(
                 1,
                 (
-                    landscapeMomentRailWidth
+                    width
                         - 24
                         - gap * 3
                 ) / 4

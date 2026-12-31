@@ -177,12 +177,17 @@ require(
     and "momentNativeFeed(landscape: false)" in DISCOVER
     and "private var landscapeMomentsTimeline: some View" in DISCOVER
     and "momentNativeFeed(landscape: true)" in DISCOVER
-    and "private var landscapeMomentRailWidth: CGFloat {\n"
-        "        max(1, L.width / 2)\n"
-        "    }" in DISCOVER
+    and "private static let landscapeMomentSplitRatioKey" in DISCOVER
+    and "min(0.62, max(0.38, value))" in DISCOVER
+    and "private func momentsLandscapeDivider(" in DISCOVER
+    and "momentsLandscapeDivider(" in DISCOVER
+    and "setLandscapeMomentSplitRatio(" in DISCOVER
+    and "DragGesture(" in DISCOVER
+    and "landscapeMomentSplitRatio = next" in DISCOVER
+    and "accessibilityAdjustableAction" in DISCOVER
     and "private func momentNativeFeed(\n        landscape: Bool\n    )" in DISCOVER,
-    "moments must keep the native feed in portrait and use a strict 50/50 "
-    "profile-rail plus feed split in landscape",
+    "moments must keep the native feed in portrait and use a draggable, "
+    "persisted 38–62 profile-rail plus feed split in landscape",
 )
 require(
     "if readerPresented {\n                    portraitReader(height: geo.size.height)\n                }"

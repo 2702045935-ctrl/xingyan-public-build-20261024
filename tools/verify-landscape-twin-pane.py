@@ -96,16 +96,19 @@ moments_landscape = MOMENTS[
     ))
 ]
 require(
-    "private var landscapeMomentRailWidth: CGFloat {\n"
-    "        max(1, L.width / 2)\n"
-    "    }" in MOMENTS
+    "private static let landscapeMomentSplitRatioKey" in MOMENTS
+    and "min(0.62, max(0.38, value))" in MOMENTS
     and "private var landscapeMomentsTimeline: some View" in MOMENTS
-    and "HStack(spacing: 0)" in moments_landscape
-    and "landscapeMomentProfileRail" in moments_landscape
+    and "let available = max(1, proxy.size.width)" in moments_landscape
+    and "let railWidth = available\n"
+        "                * landscapeMomentSplitRatio" in moments_landscape
+    and "landscapeMomentProfileRail(width: railWidth)"
+    in moments_landscape
     and "momentNativeFeed(landscape: true)" in moments_landscape
-    and moments_landscape.count(".frame(\n                    maxWidth: .infinity") == 2,
-    "Moments must combine a half-width profile rail with the native feed "
-    "in the other half on landscape",
+    and "momentsLandscapeDivider(" in moments_landscape
+    and "DragGesture(" in moments_landscape,
+    "Moments must combine a draggable, persisted 38–62 profile rail with "
+    "the native feed on landscape",
 )
 
 me_landscape = ME[
