@@ -98,7 +98,7 @@ private final class NativeMallImageLoader {
 
 private final class NativeMallProductCell: UICollectionViewCell {
     static let reuseID = "NativeMallProductCell"
-    static let estimatedHeight: CGFloat = 304
+    static let estimatedHeight: CGFloat = 310
 
     private let imageView = UIImageView()
     private let sellerLabel = UILabel()
@@ -112,12 +112,33 @@ private final class NativeMallProductCell: UICollectionViewCell {
     private var imageTask: Task<Void, Never>?
     private var addAction: (() -> Void)?
 
+    override var isHighlighted: Bool {
+        didSet {
+            guard isHighlighted != oldValue else { return }
+            let transform = isHighlighted
+                ? CGAffineTransform(scaleX: 0.985, y: 0.985)
+                : .identity
+            UIView.animate(
+                withDuration: 0.18,
+                delay: 0,
+                options: [
+                    .allowUserInteraction,
+                    .beginFromCurrentState,
+                    .curveEaseOut
+                ]
+            ) {
+                self.contentView.transform = transform
+                self.contentView.alpha = self.isHighlighted ? 0.92 : 1
+            }
+        }
+    }
+
     override init(frame: CGRect) {
         super.init(frame: frame)
         contentView.backgroundColor = UIColor(hex: 0xFFFFFF)
-        contentView.layer.cornerRadius = 13
+        contentView.layer.cornerRadius = 20
         contentView.layer.cornerCurve = .continuous
-        contentView.layer.borderWidth = 0.6
+        contentView.layer.borderWidth = 0.5
         contentView.clipsToBounds = true
 
         imageView.contentMode = .scaleAspectFill
@@ -125,37 +146,44 @@ private final class NativeMallProductCell: UICollectionViewCell {
 
         sellerLabel.font = pfUIFont(9.5, .semibold)
         sellerLabel.textColor = .white
-        sellerLabel.backgroundColor = UIColor(hex: 0xE23427)
-        sellerLabel.layer.cornerRadius = 8
+        sellerLabel.backgroundColor = UIColor.black.withAlphaComponent(0.56)
+        sellerLabel.layer.cornerRadius = 9
         sellerLabel.layer.cornerCurve = .continuous
         sellerLabel.clipsToBounds = true
         sellerLabel.textAlignment = .center
 
-        titleLabel.font = pfUIFont(14, .medium)
+        titleLabel.font = pfUIFont(14, .semibold)
         titleLabel.numberOfLines = 2
 
-        tagLabel.font = pfUIFont(10, .medium)
-        tagLabel.textColor = UIColor.dyn(0xD92D20, 0xFF6961)
+        tagLabel.font = pfUIFont(10, .semibold)
+        tagLabel.textColor = UIColor.dyn(0x0066CC, 0x64D2FF)
         tagLabel.numberOfLines = 1
 
-        priceLabel.font = pfUIFont(20, .bold)
-        priceLabel.textColor = UIColor.dyn(0xD92D20, 0xFF6961)
+        priceLabel.font = pfUIFont(19, .semibold)
+        priceLabel.textColor = UIColor.label
 
         originalLabel.font = pfUIFont(10, .regular)
-        originalLabel.textColor = UIColor.dyn(0x86868B, 0x7C7C80)
+        originalLabel.textColor = .secondaryLabel
 
         shopLabel.font = pfUIFont(9.5, .regular)
-        shopLabel.textColor = UIColor.dyn(0x86868B, 0x8E8E93)
+        shopLabel.textColor = .secondaryLabel
         shopLabel.lineBreakMode = .byTruncatingTail
 
         soldLabel.font = pfUIFont(9.5, .regular)
-        soldLabel.textColor = UIColor.dyn(0x86868B, 0x7C7C80)
+        soldLabel.textColor = .tertiaryLabel
         soldLabel.textAlignment = .right
 
-        addButton.setImage(UIImage(systemName: "plus"), for: .normal)
+        addButton.setImage(
+            UIImage(systemName: "plus",
+                    withConfiguration: UIImage.SymbolConfiguration(
+                        pointSize: 14,
+                        weight: .bold
+                    )),
+            for: .normal
+        )
         addButton.tintColor = .white
         addButton.backgroundColor = UIColor.dyn(0x0071E3, 0x0A84FF)
-        addButton.layer.cornerRadius = 15
+        addButton.layer.cornerRadius = 16
         addButton.addTarget(self, action: #selector(addTapped), for: .touchUpInside)
 
         [imageView, sellerLabel, titleLabel, tagLabel, priceLabel,
@@ -179,10 +207,11 @@ private final class NativeMallProductCell: UICollectionViewCell {
         let dark = traitCollection.userInterfaceStyle == .dark
         contentView.backgroundColor = UIColor(hex: dark ? 0x1C1C1E : 0xFFFFFF)
         contentView.layer.borderColor = (dark
-            ? UIColor(hex: 0x38383A)
-            : UIColor(hex: 0xE2E2E7)).cgColor
-        imageView.backgroundColor = UIColor(hex: dark ? 0x2C2C2E : 0xF2F2F7)
-        titleLabel.textColor = UIColor(hex: dark ? 0xEDF1EE : 0x17191C)
+            ? UIColor(hex: 0x2C2C2E)
+            : UIColor(hex: 0xE5E5EA)).cgColor
+        imageView.backgroundColor = UIColor(hex: dark ? 0x242426 : 0xF2F2F7)
+        titleLabel.textColor = .label
+        priceLabel.textColor = .label
     }
 
     override func prepareForReuse() {
@@ -191,11 +220,15 @@ private final class NativeMallProductCell: UICollectionViewCell {
         imageTask = nil
         imageView.image = nil
         addAction = nil
+        contentView.transform = .identity
+        contentView.alpha = 1
     }
 
     func configure(_ product: DDProduct, add: (() -> Void)?) {
         sellerLabel.text = "  " + Tr(product.isSelfOperated ? "自营" : "第三方") + "  "
-        sellerLabel.backgroundColor = UIColor(hex: product.isSelfOperated ? 0xE23427 : 0x555A63)
+        sellerLabel.backgroundColor = product.isSelfOperated
+            ? UIColor(hex: 0x0A84FF).withAlphaComponent(0.88)
+            : UIColor.black.withAlphaComponent(0.56)
         titleLabel.text = product.title
         tagLabel.text = product.tags.first.map { Tr($0) } ?? Tr("包邮")
         priceLabel.text = "¥" + moneyFmt(product.price)
@@ -228,27 +261,28 @@ private final class NativeMallProductCell: UICollectionViewCell {
         let width = contentView.bounds.width
         let imageSide = width
         imageView.frame = CGRect(x: 0, y: 0, width: width, height: imageSide)
-        sellerLabel.frame = CGRect(x: 9, y: 9,
+        sellerLabel.frame = CGRect(x: 10, y: 10,
                                    width: min(72, width * 0.36), height: 22)
-        titleLabel.frame = CGRect(x: 10, y: imageSide + 8,
-                                  width: width - 20, height: 39)
-        tagLabel.frame = CGRect(x: 10, y: imageSide + 48,
+        titleLabel.frame = CGRect(x: 11, y: imageSide + 10,
+                                  width: width - 22, height: 38)
+        tagLabel.frame = CGRect(x: 11, y: imageSide + 50,
                                 width: width - 20, height: 16)
-        priceLabel.frame = CGRect(x: 10, y: imageSide + 68,
-                                  width: min(120, width - 54), height: 28)
-        originalLabel.frame = CGRect(x: min(width - 68, priceLabel.frame.maxX + 4),
-                                     y: imageSide + 76,
-                                     width: max(24, width - priceLabel.frame.maxX - 14),
+        priceLabel.frame = CGRect(x: 11, y: imageSide + 70,
+                                  width: min(118, width - 58), height: 27)
+        originalLabel.frame = CGRect(x: min(width - 66, priceLabel.frame.maxX + 4),
+                                     y: imageSide + 77,
+                                     width: max(22, width - priceLabel.frame.maxX - 12),
                                      height: 16)
-        addButton.frame = CGRect(x: width - 40, y: imageSide + 65,
-                                 width: 30, height: 30)
-        shopLabel.frame = CGRect(x: 10, y: imageSide + 101,
+        addButton.frame = CGRect(x: width - 43, y: imageSide + 66,
+                                 width: 32, height: 32)
+        shopLabel.frame = CGRect(x: 11, y: imageSide + 105,
                                  width: width * 0.55, height: 16)
-        soldLabel.frame = CGRect(x: width * 0.55, y: imageSide + 101,
-                                 width: width * 0.45 - 10, height: 16)
+        soldLabel.frame = CGRect(x: width * 0.55, y: imageSide + 105,
+                                 width: width * 0.45 - 11, height: 16)
     }
 
     @objc private func addTapped() {
+        SystemHaptics.medium()
         addAction?()
     }
 }
@@ -401,6 +435,7 @@ final class NativeMallGridCoordinator: NSObject,
     func collectionView(_ collectionView: UICollectionView,
                         didSelectItemAt indexPath: IndexPath) {
         guard indexPath.item < products.count else { return }
+        SystemHaptics.soft()
         onOpen?(products[indexPath.item])
     }
 
@@ -485,6 +520,10 @@ struct NativeMallProductGrid: UIViewRepresentable {
     }
 
     func makeUIView(context: Context) -> UICollectionView {
+        let rowHeight = max(
+            NativeMallProductCell.estimatedHeight,
+            ceil(UIScreen.main.bounds.width * 0.5) + 107
+        )
         let item = NSCollectionLayoutItem(
             layoutSize: NSCollectionLayoutSize(
                 widthDimension: .fractionalWidth(0.5),
@@ -496,7 +535,7 @@ struct NativeMallProductGrid: UIViewRepresentable {
         let group = NSCollectionLayoutGroup.horizontal(
             layoutSize: NSCollectionLayoutSize(
                 widthDimension: .fractionalWidth(1),
-                heightDimension: .absolute(NativeMallProductCell.estimatedHeight)
+                heightDimension: .absolute(rowHeight)
             ),
             subitems: [item]
         )

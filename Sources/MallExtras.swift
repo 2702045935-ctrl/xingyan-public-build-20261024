@@ -432,7 +432,9 @@ struct DDSearchHotBoard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
             HStack(spacing: 6) {
-                Image(systemName: "flame.fill").font(.system(size: 12)).foregroundColor(DDColor.orange)
+                Image(systemName: "chart.line.uptrend.xyaxis")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(DDColor.blue)
                 Text(Tr("热搜榜")).font(pf(14.5, .semibold)).foregroundColor(DDColor.ink)
                 Spacer(minLength: 0)
                 Text(Tr("按商品热度")).font(pf(11.5)).foregroundColor(DDColor.sub)
@@ -441,7 +443,10 @@ struct DDSearchHotBoard: View {
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)],
                       spacing: 8) {
                 ForEach(Array(words.enumerated()), id: \.element) { i, w in
-                    Button { onTap(w) } label: {
+                    Button {
+                        SystemHaptics.selection()
+                        onTap(w)
+                    } label: {
                         HStack(spacing: 7) {
                             Text("\(i + 1)")
                                 .font(pf(11.5, .bold))
@@ -454,17 +459,32 @@ struct DDSearchHotBoard: View {
                         .padding(.horizontal, 10)
                         .frame(height: 34)
                         .frame(maxWidth: .infinity)
-                        .background(RoundedRectangle(cornerRadius: 9).fill(DDColor.card))
+                        .background(
+                            RoundedRectangle(
+                                cornerRadius: 14,
+                                style: .continuous
+                            )
+                            .fill(DDColor.card)
+                        )
+                        .overlay {
+                            RoundedRectangle(
+                                cornerRadius: 14,
+                                style: .continuous
+                            )
+                            .stroke(DDColor.cardEdge, lineWidth: 0.5)
+                        }
                         .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(XDesignPressStyle(scale: 0.95))
                 }
             }
         }
     }
 
     private func hotTint(_ i: Int) -> Color {
-        i == 0 ? DDColor.redDeep : (i == 1 ? DDColor.orange : Color(hex: 0xF7B500))
+        i == 0
+            ? DDColor.blue
+            : (i == 1 ? DDColor.blueDeep : Color(hex: 0x64D2FF))
     }
 }
 
@@ -475,7 +495,10 @@ struct DDSuggestList: View {
     var body: some View {
         VStack(spacing: 0) {
             ForEach(words, id: \.self) { w in
-                Button { onTap(w) } label: {
+                Button {
+                    SystemHaptics.selection()
+                    onTap(w)
+                } label: {
                     HStack(spacing: 10) {
                         Image(systemName: "magnifyingglass")
                             .font(.system(size: 13)).foregroundColor(DDColor.weak)
@@ -488,7 +511,7 @@ struct DDSuggestList: View {
                     .frame(height: 44)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(XDesignPressStyle(scale: 0.97))
                 HairLine()
             }
         }
@@ -509,17 +532,20 @@ struct DDSearchFilterBar: View {
             item(priceText, on: sort == "priceUp" || sort == "priceDown") {
                 onSort(sort == "priceUp" ? "priceDown" : (sort == "priceDown" ? "" : "priceUp"))
             }
-            Button { onStock() } label: {
+            Button {
+                SystemHaptics.selection()
+                onStock()
+            } label: {
                 HStack(spacing: 4) {
                     Image(systemName: onlyStock ? "checkmark.square.fill" : "square")
                         .font(.system(size: 12))
                     Text(Tr("只看有货")).font(pf(12.5, onlyStock ? .medium : .regular))
                 }
-                .foregroundColor(onlyStock ? DDColor.red : DDColor.sub)
+                .foregroundColor(onlyStock ? DDColor.blue : DDColor.sub)
                 .frame(maxWidth: .infinity).frame(height: 38)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(XDesignPressStyle(scale: 0.96))
         }
         .background(DDColor.card)
     }
@@ -529,13 +555,16 @@ struct DDSearchFilterBar: View {
     }
 
     private func item(_ t: String, on: Bool, tap: @escaping () -> Void) -> some View {
-        Button { tap() } label: {
+        Button {
+            SystemHaptics.selection()
+            tap()
+        } label: {
             Text(t)
                 .font(pf(12.5, on ? .semibold : .regular))
-                .foregroundColor(on ? DDColor.red : DDColor.sub)
+                .foregroundColor(on ? DDColor.blue : DDColor.sub)
                 .frame(maxWidth: .infinity).frame(height: 38)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(XDesignPressStyle(scale: 0.96))
     }
 }

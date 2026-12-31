@@ -1419,38 +1419,44 @@ enum DDColor {
     static let line     = C.hairline
 
     static let cardGrad = LinearGradient(colors: [C.cardBg,
-                                                  C.pinnedBg],
+                                                  C.cardBg],
                                          startPoint: .top, endPoint: .bottom)
     static let cardEdge = C.hairline
     static let cardShadow = Color(UIColor { trait in
         trait.userInterfaceStyle == .dark
-            ? UIColor.black.withAlphaComponent(0.28)
-            : UIColor(hex: 0x26354A).withAlphaComponent(0.07)
+            ? UIColor.black.withAlphaComponent(0.22)
+            : UIColor.black.withAlphaComponent(0.045)
     })
 
     static let mineCardGrad = LinearGradient(colors: [C.cardBg,
-                                                      C.pinnedBg,
                                                       C.cardBg],
                                              startPoint: .top, endPoint: .bottom)
 
-    static let barGrad = LinearGradient(colors: [Color(hex: 0x2F6FED), Color(hex: 0x007DFF)],
+    static let barGrad = LinearGradient(colors: [Color(hex: 0x0071E3), Color(hex: 0x0A84FF)],
                                         startPoint: .top, endPoint: .bottom)
 
     static let gradHeader = LinearGradient(
-        colors: [Color(hex: 0xFF5F3A), Color(hex: 0xEF3323), Color(hex: 0xD81A10)],
+        colors: [C.pageBg, C.pageBg],
         startPoint: .topLeading, endPoint: .bottomTrailing)
 
     static let gradBtn = LinearGradient(
-        colors: [C.green, C.green.opacity(0.78)],
+        colors: [Color(hex: 0x0071E3), Color(hex: 0x0A84FF)],
         startPoint: .leading, endPoint: .trailing)
 
     static let gradBtnSoft = LinearGradient(
-        colors: [C.green, OrbitTheme.jadeDeep],
+        colors: [Color(hex: 0x2F95F5), Color(hex: 0x0071E3)],
         startPoint: .leading, endPoint: .trailing)
 
     static let gradThumb = LinearGradient(
-        colors: [Color(hex: 0xFFF3EC), Color(hex: 0xFFFBF7)],
+        colors: [Color.dyn(0xF7F7FA, 0x242426),
+                 Color.dyn(0xEEEEF3, 0x1C1C1E)],
         startPoint: .topLeading, endPoint: .bottomTrailing)
+
+    static let field = C.searchBg
+    static let floating = C.floatingSurface
+    static let cardRadius: CGFloat = 22
+    static let compactRadius: CGFloat = 16
+    static let cardStrokeWidth: CGFloat = 0.5
 }
 
 func ddTopGradient() -> LinearGradient {
@@ -1593,13 +1599,23 @@ struct MallNativeView: View {
 
                 content
                     .background(
-                        UnevenRoundedRectangle(topLeadingRadius: 18,
+                        UnevenRoundedRectangle(topLeadingRadius: 24,
                                                bottomLeadingRadius: 0,
                                                bottomTrailingRadius: 0,
-                                               topTrailingRadius: 18,
+                                               topTrailingRadius: 24,
                                                style: .continuous)
                             .fill(DDColor.page)
-                            .shadow(color: Color.black.opacity(0.07), radius: 8, y: -2)
+                            .overlay {
+                                UnevenRoundedRectangle(
+                                    topLeadingRadius: 24,
+                                    bottomLeadingRadius: 0,
+                                    bottomTrailingRadius: 0,
+                                    topTrailingRadius: 24,
+                                    style: .continuous
+                                )
+                                .stroke(DDColor.cardEdge.opacity(0.65),
+                                        lineWidth: 0.5)
+                            }
                     )
                     .frame(maxWidth: .infinity)
                     .clipped()
@@ -1862,69 +1878,89 @@ struct MallNativeView: View {
     }
 
     private var header: some View {
-
-        let onRed = true
-
-        return VStack(spacing: 6) {
+        VStack(spacing: 8) {
             HStack(spacing: 8) {
                 Button { backToMallOrClose() } label: {
                     Image(systemName: "chevron.left")
                         .font(.system(size: 18, weight: .semibold))
-                        .foregroundColor(onRed ? .white : DDColor.ink)
-                        .frame(width: 34, height: 40)
-                        .contentShape(Rectangle())
+                        .foregroundColor(DDColor.ink)
+                        .frame(width: 38, height: 38)
+                        .background {
+                            Circle()
+                                .fill(DDColor.floating)
+                                .overlay {
+                                    Circle().stroke(
+                                        DDColor.cardEdge,
+                                        lineWidth: 0.5
+                                    )
+                                }
+                        }
+                        .contentShape(Circle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(XDesignPressStyle(scale: 0.92))
 
                 if tab == 0 {
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 4) {
+                        HStack(spacing: 2) {
                             ForEach(homeChannels.indices, id: \.self) { i in
                                 Button {
+                                    SystemHaptics.selection()
                                     withAnimation(.easeOut(duration: 0.16)) {
                                         homeTopChannel = i
                                     }
                                 } label: {
-                                    VStack(spacing: 3) {
+                                    VStack(spacing: 4) {
                                         Text(Tr(homeChannels[i]))
-                                            .font(pf(homeTopChannel == i ? 17.5 : 15.5,
-                                                    homeTopChannel == i ? .bold : .medium))
+                                            .font(pf(homeTopChannel == i ? 16 : 14.5,
+                                                    homeTopChannel == i ? .semibold : .medium))
                                             .foregroundColor(homeTopChannel == i
-                                                             ? .white : Color.white.opacity(0.64))
+                                                             ? DDColor.ink : DDColor.sub)
                                         Capsule()
-                                            .fill(homeTopChannel == i ? Color.white : Color.clear)
-                                            .frame(width: homeTopChannel == i ? 24 : 0, height: 3)
+                                            .fill(homeTopChannel == i ? DDColor.blue : Color.clear)
+                                            .frame(width: homeTopChannel == i ? 18 : 0, height: 2.5)
                                     }
-                                    .frame(width: 72, height: 40)
+                                    .frame(width: 66, height: 38)
                                     .contentShape(Rectangle())
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(XDesignPressStyle(scale: 0.94))
                             }
                         }
                     }
                     Spacer(minLength: 0)
-                    Button { tab = 3 } label: {
+                    Button {
+                        SystemHaptics.selection()
+                        tab = 3
+                    } label: {
                         ZStack(alignment: .topTrailing) {
                             Image(systemName: "cart.fill")
-                                .font(.system(size: 20, weight: .medium))
-                                .foregroundColor(.white)
-                                .frame(width: 38, height: 40)
+                                .font(.system(size: 17, weight: .semibold))
+                                .foregroundColor(DDColor.ink)
+                                .frame(width: 38, height: 38)
+                                .background {
+                                    Circle()
+                                        .fill(DDColor.floating)
+                                        .overlay {
+                                            Circle().stroke(
+                                                DDColor.cardEdge,
+                                                lineWidth: 0.5
+                                            )
+                                        }
+                                }
                             if store.cartCount > 0 {
                                 Text(store.cartCount > 99 ? "99+" : String(store.cartCount))
-                                    .font(pf(9, .semibold)).foregroundColor(DDColor.redDeep)
+                                    .font(pf(9, .semibold)).foregroundColor(.white)
                                     .padding(.horizontal, 4).frame(height: 14)
-                                    .background(Capsule().fill(Color.white))
-                                    .offset(x: 4, y: -2)
+                                    .background(Capsule().fill(DDColor.red))
+                                    .offset(x: 3, y: -2)
                             }
                         }
-                        .contentShape(Rectangle())
+                        .contentShape(Circle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(XDesignPressStyle(scale: 0.92))
                 } else {
                     Text(Tr(titles[tab]))
-
-                        .font(pf(17, .semibold))
-                        .foregroundColor(onRed ? .white : DDColor.ink)
+                        .font(pf(19, .semibold))
+                        .foregroundColor(DDColor.ink)
                     Spacer(minLength: 0)
                     if tab == 4 {
                         HStack(spacing: 7) {
@@ -1936,30 +1972,30 @@ struct MallNativeView: View {
                             }
                         }
                     } else {
-                        Color.clear.frame(width: 34, height: 40)
+                        Color.clear.frame(width: 38, height: 38)
                     }
                 }
             }
             if tab == 0 {
                 searchBox
-                HStack(spacing: 4) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(store.mallName).font(pf(12.5, .semibold))
-                        .foregroundColor(.white)
+                        .foregroundColor(DDColor.ink)
                     Text(store.mallSlogan).font(pf(11))
-                        .foregroundColor(Color.white.opacity(0.72))
+                        .foregroundColor(DDColor.sub)
                     Spacer(minLength: 0)
                 }
+                .padding(.horizontal, 4)
             }
         }
-        .padding(.horizontal, 10)
+        .padding(.horizontal, 14)
         .padding(.top, 4)
-
-        .padding(.bottom, 8)
-
+        .padding(.bottom, 10)
         .background { headerBg.ignoresSafeArea(edges: .top) }
     }
 
     private func backToMallOrClose() {
+        SystemHaptics.selection()
         if tab != 0 {
             withAnimation(.easeOut(duration: 0.18)) {
                 tab = 0
@@ -1970,32 +2006,28 @@ struct MallNativeView: View {
     }
 
     @ViewBuilder private var headerBg: some View {
-
-        ZStack(alignment: .topTrailing) {
+        ZStack {
+            NativeUltraThinFrostedSurface(
+                shape: AnyShape(Rectangle()),
+                showsEdge: false
+            )
             LinearGradient(
-                colors: [Color(hex: 0xD92218), Color(hex: 0xEA3B2F), Color(hex: 0xB9140D)],
-                startPoint: .topLeading, endPoint: .bottomTrailing)
-            Circle()
-                .stroke(Color.white.opacity(0.12), lineWidth: 1.2)
-                .frame(width: 210, height: 210)
-                .offset(x: 72, y: -105)
-            Circle()
-                .fill(Color.white.opacity(0.055))
-                .frame(width: 150, height: 150)
-                .offset(x: -250, y: 60)
-            Text("星言商城")
-                .font(pfStyled(size: 40, weight: .black, design: .rounded))
-                .foregroundColor(Color.white.opacity(0.07))
-                .rotationEffect(.degrees(-8))
-                .offset(x: -26, y: 34)
-            LinearGradient(colors: [Color.black.opacity(0.02), Color.black.opacity(0.10)],
-                           startPoint: .top, endPoint: .bottom)
+                colors: [
+                    DDColor.page.opacity(0.86),
+                    DDColor.page.opacity(0.64)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
         }
     }
 
     private func mineHeaderButton(_ icon: String, _ title: String,
                                   action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        Button {
+            SystemHaptics.soft()
+            action()
+        } label: {
             HStack(spacing: 4) {
                 Image(systemName: icon)
                     .font(.system(size: 11.5, weight: .semibold))
@@ -2003,42 +2035,44 @@ struct MallNativeView: View {
                     .font(pf(11.5, .medium))
                     .lineLimit(1)
             }
-            .foregroundColor(.white)
+            .foregroundColor(DDColor.ink)
             .padding(.horizontal, 9)
             .frame(height: 28)
-            .background(Capsule().fill(Color.white.opacity(0.16)))
-            .overlay(Capsule().stroke(Color.white.opacity(0.24), lineWidth: 0.7))
+            .background(Capsule().fill(DDColor.floating))
+            .overlay(Capsule().stroke(DDColor.cardEdge, lineWidth: 0.5))
             .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(XDesignPressStyle(scale: 0.94))
     }
 
     private var searchBox: some View {
         HStack(spacing: 6) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 14, weight: .medium))
-                .foregroundColor(DDColor.redDeep.opacity(0.78))
+                .foregroundColor(DDColor.sub)
             Text(Tr("搜索想要的商品")).font(pf(14)).foregroundColor(DDColor.sub)
             Spacer(minLength: 0)
 
             Button { showScan = true } label: {
                 Image(systemName: "barcode.viewfinder")
                     .font(.system(size: 16, weight: .medium))
-                    .foregroundColor(DDColor.redDeep)
+                    .foregroundColor(DDColor.blueDeep)
                     .frame(width: 30, height: 30)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(XDesignPressStyle(scale: 0.92))
         }
         .padding(.leading, 12)
         .padding(.trailing, 4)
-        .frame(height: 34)
-        .background(Capsule().fill(Color.white))
-        .overlay(Capsule().stroke(Color.white.opacity(0.44), lineWidth: 1))
-        .shadow(color: Color.black.opacity(0.10), radius: 7, y: 3)
+        .frame(height: 36)
+        .background(Capsule().fill(DDColor.fill))
+        .overlay(Capsule().stroke(DDColor.cardEdge, lineWidth: 0.5))
         .contentShape(Rectangle())
 
-        .onTapGesture { showSearch = true }
+        .onTapGesture {
+            SystemHaptics.soft()
+            showSearch = true
+        }
     }
 
     @ViewBuilder private var content: some View {
@@ -2056,6 +2090,7 @@ struct MallNativeView: View {
     }
 
     private func openProduct_tap(_ p: DDProduct) {
+        SystemHaptics.soft()
         store.recordView(p.id)
         withAnimation(.easeOut(duration: 0.22)) {
             productPath.append(p)
@@ -2064,15 +2099,16 @@ struct MallNativeView: View {
 
     private var tabBar: some View {
         HStack(spacing: 0) {
-            tabButton(0, "首页", "house.fill", 0,
+            tabButton(0, "首页", "house", "house.fill", 0,
                       dot: store.mallClaimable > 0)
-            tabButton(1, "分类", "square.grid.2x2", 0,
+            tabButton(1, "分类", "square.grid.2x2",
+                      "square.grid.2x2.fill", 0,
                       dot: store.mallClaimable > 0)
-            tabButton(2, "消息", "bell.fill", store.mallNewCoupons,
+            tabButton(2, "消息", "bell", "bell.fill", store.mallNewCoupons,
                       dot: store.mallNewCoupons == 0 && store.groupingCount > 0)
-            tabButton(3, "购物车", "cart.fill", store.cartCount,
+            tabButton(3, "购物车", "cart", "cart.fill", store.cartCount,
                       dot: store.orders.contains { $0.status == "paying" })
-            tabButton(4, "我的", "person.fill", 0,
+            tabButton(4, "我的", "person", "person.fill", 0,
                       dot: store.orders.contains { $0.status == "shipped" })
         }
         .padding(.horizontal, 6)
@@ -2098,11 +2134,13 @@ struct MallNativeView: View {
         .padding(.bottom, 8)
     }
 
-    private func tabButton(_ i: Int, _ label: String, _ icon: String, _ badge: Int,
+    private func tabButton(_ i: Int, _ label: String,
+                           _ icon: String, _ selectedIcon: String,
+                           _ badge: Int,
                            dot: Bool = false) -> some View {
         Button {
             if tab != i {
-                UISelectionFeedbackGenerator().selectionChanged()
+                SystemHaptics.selection()
             }
             tab = i
             if i == 2 { store.markMallSeen() }
@@ -2110,7 +2148,7 @@ struct MallNativeView: View {
         } label: {
             VStack(spacing: 2) {
                 ZStack(alignment: .topTrailing) {
-                    Image(systemName: icon)
+                    Image(systemName: tab == i ? selectedIcon : icon)
                         .font(.system(size: UIConfig.num("mallTabIcon", 23),
                                       weight: tab == i ? .semibold : .regular))
                         .foregroundColor(tab == i ? DDColor.blue : DDColor.sub)
@@ -2134,7 +2172,7 @@ struct MallNativeView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(XDesignPressStyle(scale: 0.92))
     }
 }
 
@@ -2313,13 +2351,13 @@ struct DDHomeTab: View {
         .padding(.vertical, 8)
         .background(
             DDColor.card,
-            in: RoundedRectangle(cornerRadius: 20, style: .continuous)
+            in: RoundedRectangle(cornerRadius: 24, style: .continuous)
         )
         .overlay {
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .stroke(DDColor.cardEdge, lineWidth: 0.6)
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(DDColor.cardEdge, lineWidth: 0.5)
         }
-        .shadow(color: Color.black.opacity(0.045), radius: 14, y: 5)
+        .shadow(color: DDColor.cardShadow, radius: 10, y: 4)
         .padding(.horizontal, 10)
     }
 
@@ -2364,14 +2402,15 @@ struct DDHomeTab: View {
                 .foregroundColor(DDColor.sub)
             Spacer(minLength: 0)
             Button {
+                SystemHaptics.light()
                 store.restoreAllDisliked()
                 appState.show(Tr("已全部恢复"))
             } label: {
                 Text(Tr("全部恢复"))
                     .font(pf(12.5, .medium))
-                    .foregroundColor(DDColor.red)
+                    .foregroundColor(DDColor.blueDeep)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(XDesignPressStyle(scale: 0.94))
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 6)
@@ -2411,12 +2450,13 @@ struct DDHomeTab: View {
                             Text(Tr("你把商品都隐藏了，先给你看全部")).font(pf(12)).foregroundColor(DDColor.sub)
                             Spacer(minLength: 0)
                             Button {
+                                SystemHaptics.light()
                                 store.restoreAllDisliked()
                                 appState.show(Tr("已全部恢复"))
                             } label: {
-                                Text(Tr("全部恢复")).font(pf(12.5, .medium)).foregroundColor(DDColor.red)
+                                Text(Tr("全部恢复")).font(pf(12.5, .medium)).foregroundColor(DDColor.blueDeep)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(XDesignPressStyle(scale: 0.94))
                         }
                         .padding(.horizontal, 14).padding(.vertical, 6)
                     }
@@ -2550,7 +2590,10 @@ struct DDHomeTab: View {
     private var curatedStrip: some View {
         if let best = store.bestDeal() {
             let stats = store.dealAverageSaving()
-            Button { onOpen(best) } label: {
+            Button {
+                SystemHaptics.soft()
+                onOpen(best)
+            } label: {
                 HStack(spacing: 13) {
                     VStack(alignment: .leading, spacing: 7) {
                         HStack(spacing: 7) {
@@ -2572,13 +2615,13 @@ struct DDHomeTab: View {
                                 .foregroundColor(.white)
                                 .padding(.horizontal, 7)
                                 .frame(height: 20)
-                                .background(Capsule().fill(DDColor.redDeep))
+                                .background(Capsule().fill(DDColor.blue))
                             Text(Tr("\(stats.count) 件正在降"))
                                 .font(pf(10))
                                 .foregroundColor(DDColor.sub)
                             Text(Tr("平均省 ¥") + moneyFmt(stats.average))
                                 .font(pf(10, .medium))
-                                .foregroundColor(Color(hex: 0xA37D38))
+                                .foregroundColor(DDColor.blueDeep)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -2590,37 +2633,23 @@ struct DDHomeTab: View {
                             .foregroundColor(.white)
                             .padding(.horizontal, 7)
                             .frame(height: 22)
-                            .background(Capsule().fill(DDColor.redDeep))
+                            .background(Capsule().fill(DDColor.ink))
                             .offset(x: 3, y: 3)
                     }
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 12)
                 .frame(maxWidth: .infinity)
-                .background(
-                    LinearGradient(
-                        colors: [Color(hex: 0xFFF7F2), Color(hex: 0xF4FAF7)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .background(DDColor.card)
+                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .stroke(
-                            LinearGradient(
-                                colors: [DDColor.red.opacity(0.20),
-                                         DDColor.blueDeep.opacity(0.10)],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            ),
-                            lineWidth: 0.8
-                        )
+                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .stroke(DDColor.cardEdge, lineWidth: 0.5)
                 )
-                .shadow(color: Color.black.opacity(0.04), radius: 10, y: 3)
+                .shadow(color: DDColor.cardShadow, radius: 10, y: 4)
                 .padding(.horizontal, 10)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(XDesignPressStyle(scale: 0.985))
         }
     }
 
@@ -2645,6 +2674,7 @@ struct DDHomeTab: View {
                         ForEach(Array(cats.enumerated()), id: \.element) { index, name in
                             let selected = cate == name
                             Button {
+                                SystemHaptics.selection()
                                 withAnimation(.easeOut(duration: 0.16)) {
                                     cate = selected ? nil : name
                                 }
@@ -2653,12 +2683,14 @@ struct DDHomeTab: View {
                                 VStack(spacing: 6) {
                                     Text(String(name.prefix(1)))
                                         .font(pf(17, .semibold))
-                                        .foregroundColor(selected ? .white : categoryTint(index))
+                                        .foregroundColor(selected ? .white : DDColor.ink)
                                         .frame(width: 46, height: 46)
                                         .background(
-                                            Circle().fill(selected
-                                                ? categoryTint(index)
-                                                : categoryTint(index).opacity(0.12))
+                                            Circle().fill(
+                                                selected
+                                                    ? DDColor.blue
+                                                    : DDColor.fill
+                                            )
                                         )
                                     Text(Tr(name))
                                         .font(pf(11.5, selected ? .medium : .regular))
@@ -2668,7 +2700,7 @@ struct DDHomeTab: View {
                                 .frame(width: 58)
                                 .contentShape(Rectangle())
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(XDesignPressStyle(scale: 0.94))
                         }
                     }
                     .padding(.horizontal, 14)
@@ -2676,7 +2708,11 @@ struct DDHomeTab: View {
             }
             .padding(.vertical, 12)
             .background(DDColor.card)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .stroke(DDColor.cardEdge, lineWidth: 0.5)
+            }
             .padding(.horizontal, 10)
         }
     }
@@ -2698,7 +2734,7 @@ struct DDHomeTab: View {
                         .foregroundColor(DDColor.ink)
                     Text(Tr("先领券，再下单"))
                         .font(pf(11))
-                        .foregroundColor(DDColor.red)
+                        .foregroundColor(DDColor.blueDeep)
                     Spacer(minLength: 0)
                     Text(Tr("\(couponAds.count) 个活动"))
                         .font(pf(10.5))
@@ -2709,12 +2745,15 @@ struct DDHomeTab: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 10) {
                         ForEach(couponAds.prefix(6)) { a in
-                            Button { runAd(a) } label: {
+                            Button {
+                                SystemHaptics.soft()
+                                runAd(a)
+                            } label: {
                                 HStack(spacing: 9) {
                                     VStack(alignment: .leading, spacing: 3) {
                                         Text(a.coupon?.text ?? Tr("优惠券"))
                                             .font(pf(15, .bold))
-                                            .foregroundColor(DDColor.redDeep)
+                                            .foregroundColor(DDColor.blueDeep)
                                         Text(a.title)
                                             .font(pf(10.5))
                                             .foregroundColor(DDColor.ink)
@@ -2731,20 +2770,16 @@ struct DDHomeTab: View {
                                         .foregroundColor(.white)
                                         .padding(.horizontal, 9)
                                         .frame(height: 26)
-                                        .background(Capsule().fill(DDColor.redDeep))
+                                        .background(Capsule().fill(DDColor.blue))
                                 }
                                 .padding(.horizontal, 12)
                                 .frame(height: 76)
-                                .background(
-                                    LinearGradient(colors: [Color(hex: 0xFFF4F0), .white],
-                                                   startPoint: .leading,
-                                                   endPoint: .trailing)
-                                )
-                                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                    .stroke(DDColor.red.opacity(0.16), lineWidth: 0.7))
+                                .background(DDColor.card)
+                                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                    .stroke(DDColor.cardEdge, lineWidth: 0.5))
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(XDesignPressStyle(scale: 0.97))
                         }
                     }
                     .padding(.horizontal, 12)
@@ -2752,14 +2787,21 @@ struct DDHomeTab: View {
             }
             .padding(.vertical, 12)
             .background(DDColor.card)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .stroke(DDColor.cardEdge, lineWidth: 0.5)
+            }
             .padding(.horizontal, 10)
         }
     }
 
     private var deliveryStrip: some View {
         let delivery = store.deliveryMode
-        return Button { showAddressHome = true } label: {
+        return Button {
+            SystemHaptics.soft()
+            showAddressHome = true
+        } label: {
             HStack(spacing: 7) {
                 Image(systemName: "mappin.and.ellipse")
                     .font(.system(size: 13, weight: .semibold))
@@ -2776,10 +2818,10 @@ struct DDHomeTab: View {
                      ? Tr("满 ¥") + moneyFmt(delivery?.freeMin ?? 0) + Tr(" 免运费")
                      : Tr("官方正品"))
                     .font(pf(9.5, .semibold))
-                    .foregroundColor(DDColor.red)
+                    .foregroundColor(DDColor.blueDeep)
                     .padding(.horizontal, 7)
                     .frame(height: 22)
-                    .background(Capsule().fill(DDColor.red.opacity(0.09)))
+                    .background(Capsule().fill(DDColor.blue.opacity(0.10)))
                 Image(systemName: "chevron.right")
                     .font(.system(size: 9, weight: .semibold))
                     .foregroundColor(DDColor.weak)
@@ -2792,7 +2834,7 @@ struct DDHomeTab: View {
                 .stroke(DDColor.cardEdge, lineWidth: 0.6))
             .padding(.horizontal, 12)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(XDesignPressStyle(scale: 0.985))
     }
 
     private var dealBoard: some View {
@@ -2803,8 +2845,13 @@ struct DDHomeTab: View {
         ]
         return LazyVGrid(columns: columns, alignment: .leading, spacing: 8) {
             ForEach(Array(deals.enumerated()), id: \.element.id) { i, p in
-                Button { onOpen(p) } label: { dealTile(p, index: i) }
-                    .buttonStyle(.plain)
+                Button {
+                    SystemHaptics.soft()
+                    onOpen(p)
+                } label: {
+                    dealTile(p, index: i)
+                }
+                .buttonStyle(XDesignPressStyle(scale: 0.97))
             }
         }
         .padding(.horizontal, 10)
@@ -2818,16 +2865,16 @@ struct DDHomeTab: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
                     .font(pf(13.5, .bold))
-                    .foregroundColor(index % 4 == 3 ? Color(hex: 0x8B5B00) : Color(hex: 0x17345F))
+                    .foregroundColor(DDColor.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.78)
                 Text(p.title)
                     .font(pf(10))
-                    .foregroundColor(Color(hex: 0x73809A))
+                    .foregroundColor(DDColor.sub)
                     .lineLimit(1)
                 Text("¥" + moneyFmt(p.price))
                     .font(pf(15.5, .bold))
-                    .foregroundColor(Color(hex: 0xFF6B4A))
+                    .foregroundColor(DDColor.ink)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.leading, 10)
@@ -2835,7 +2882,7 @@ struct DDHomeTab: View {
             if let img = p.img, !img.isEmpty {
                 RemoteImage(path: img, icon: "photo", mode: .fill)
                     .frame(width: 56, height: 56)
-                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .padding(.trailing, 8)
             } else {
                 Text(p.em)
@@ -2846,32 +2893,46 @@ struct DDHomeTab: View {
         }
         .frame(maxWidth: .infinity)
         .frame(height: 100)
-        .background(LinearGradient(
-            colors: index % 4 == 3 ? [Color(hex: 0xFFF8E3), .white]
-                                   : [Color(hex: 0xF2F7FF), .white],
-            startPoint: .topLeading, endPoint: .bottomTrailing))
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(DDColor.card)
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(DDColor.cardEdge, lineWidth: 0.5)
+        }
     }
 
     private func promoBoard(onViewAll: @escaping () -> Void) -> some View {
         GeometryReader { g in
             HStack(spacing: 8) {
                 if let first = store.live.first {
-                    Button { onOpen(first) } label: { featurePromoProduct(first) }
-                        .buttonStyle(.plain)
+                    Button {
+                        SystemHaptics.soft()
+                        onOpen(first)
+                    } label: {
+                        featurePromoProduct(first)
+                    }
+                        .buttonStyle(XDesignPressStyle(scale: 0.98))
                         .frame(width: (g.size.width - 20) * 0.52)
                 }
                 VStack(spacing: 7) {
                     ForEach(Array(store.live.dropFirst().prefix(2))) { p in
-                        Button { onOpen(p) } label: { compactPromoProduct(p) }
-                            .buttonStyle(.plain)
+                        Button {
+                            SystemHaptics.soft()
+                            onOpen(p)
+                        } label: {
+                            compactPromoProduct(p)
+                        }
+                            .buttonStyle(XDesignPressStyle(scale: 0.98))
                     }
                     HStack(spacing: 4) {
                         Text(Tr("正品保障")).font(pf(9)).foregroundColor(DDColor.blueDeep)
                         Text("·").font(pf(9)).foregroundColor(Color(hex: 0xA2AAB5))
                         Text(Tr("极速退款")).font(pf(9)).foregroundColor(DDColor.blueDeep)
                         Spacer(minLength: 0)
-                        Button(action: onViewAll) {
+                        Button {
+                            SystemHaptics.selection()
+                            onViewAll()
+                        } label: {
                             HStack(spacing: 2) {
                                 Text(Tr("查看全部"))
                                     .font(pf(10))
@@ -2881,7 +2942,7 @@ struct DDHomeTab: View {
                                     .foregroundColor(DDColor.blueDeep)
                             }
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(XDesignPressStyle(scale: 0.94))
                     }
                     .frame(height: 20)
                 }
@@ -2919,7 +2980,7 @@ struct DDHomeTab: View {
                     .padding(.horizontal, 7)
                     .frame(height: 20)
                     .background(RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(DDColor.red.opacity(0.85)))
+                        .fill(DDColor.blue.opacity(0.88)))
                     .padding(8)
             }
             .frame(height: 102)
@@ -2934,8 +2995,8 @@ struct DDHomeTab: View {
                 .foregroundColor(DDColor.sub)
                 .lineLimit(1)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text("¥").font(pf(9.5)).foregroundColor(DDColor.red)
-                Text(moneyFmt(p.price)).font(pf(19, .bold)).foregroundColor(DDColor.red)
+                Text("¥").font(pf(9.5)).foregroundColor(DDColor.ink)
+                Text(moneyFmt(p.price)).font(pf(19, .semibold)).foregroundColor(DDColor.ink)
                 Spacer(minLength: 0)
                 if !p.sold.isEmpty {
                     Text(Tr("已售") + p.sold)
@@ -2968,7 +3029,7 @@ struct DDHomeTab: View {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text("¥" + moneyFmt(p.price))
                         .font(pf(14.5, .bold))
-                        .foregroundColor(DDColor.red)
+                        .foregroundColor(DDColor.ink)
                     Text(moneyFmt(p.orig))
                         .font(pf(9))
                         .foregroundColor(DDColor.sub)
@@ -2992,7 +3053,10 @@ struct DDHomeTab: View {
             VStack(spacing: 8) {
                 TabView(selection: $bannerPage) {
                     ForEach(imgs.indices, id: \.self) { i in
-                        Button { toGrid(proxy) } label: {
+                        Button {
+                            SystemHaptics.selection()
+                            toGrid(proxy)
+                        } label: {
 
                             ZStack(alignment: .bottomTrailing) {
                                 RemoteImage(path: imgs[i], icon: "photo")
@@ -3007,8 +3071,7 @@ struct DDHomeTab: View {
                                         ForEach(imgs.indices, id: \.self) { k in
                                             Capsule()
                                                 .fill(k == i
-
-                                                      ? DDColor.orange
+                                                      ? DDColor.blue
                                                       : Color.white.opacity(0.45))
                                                 .frame(width: k == i ? 14 : 6, height: 6)
                                         }
@@ -3020,7 +3083,7 @@ struct DDHomeTab: View {
                             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                             .padding(.horizontal, 12)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(XDesignPressStyle(scale: 0.99))
                         .tag(i)
                     }
                 }
@@ -3052,10 +3115,13 @@ struct DDHomeTab: View {
     }
 
     private func mallEditorialHero(_ product: DDProduct) -> some View {
-        Button { onOpen(product) } label: {
+        Button {
+            SystemHaptics.soft()
+            onOpen(product)
+        } label: {
             ZStack(alignment: .leading) {
                 LinearGradient(
-                    colors: [Color(hex: 0x2B211D), Color(hex: 0x5B2A22), Color(hex: 0x1B1715)],
+                    colors: [Color(hex: 0x0A0A0C), Color(hex: 0x1C1C1E), Color(hex: 0x2C2C2E)],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
@@ -3080,8 +3146,8 @@ struct DDHomeTab: View {
                 }
 
                 LinearGradient(
-                    colors: [Color(hex: 0x211915).opacity(0.98),
-                             Color(hex: 0x211915).opacity(0.72),
+                    colors: [Color(hex: 0x0A0A0C).opacity(0.98),
+                             Color(hex: 0x0A0A0C).opacity(0.72),
                              .clear],
                     startPoint: .leading,
                     endPoint: .trailing
@@ -3090,7 +3156,7 @@ struct DDHomeTab: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(Tr("星言甄选"))
                         .font(pfStyled(size: 10.5, weight: .semibold))
-                        .foregroundStyle(Color(hex: 0xD8B778))
+                        .foregroundStyle(Color(hex: 0x64D2FF))
                         .tracking(1.4)
 
                     Text(product.title)
@@ -3129,7 +3195,7 @@ struct DDHomeTab: View {
                 .stroke(Color.white.opacity(0.08), lineWidth: 0.8))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(XDesignPressStyle(scale: 0.985))
         .padding(.horizontal, 10)
     }
 
@@ -3145,19 +3211,27 @@ struct DDHomeTab: View {
                     }
                     .frame(width: 74)
                     .frame(maxHeight: .infinity)
-                    .background(LinearGradient(colors: [Color(hex: 0xFF5F3A), Color(hex: 0xD81A10)],
+                    .background(LinearGradient(colors: [Color(hex: 0x2C2C2E), Color(hex: 0x111113)],
                                                startPoint: .top, endPoint: .bottom))
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(XDesignPressStyle(scale: 0.92))
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 10) {
                         ForEach(seckillList) { p in
-                            Button { onOpen(p) } label: { seckillCell(p) }
-                                .buttonStyle(.plain)
+                            Button {
+                                SystemHaptics.soft()
+                                onOpen(p)
+                            } label: {
+                                seckillCell(p)
+                            }
+                                .buttonStyle(XDesignPressStyle(scale: 0.94))
                         }
-                        Button { toGrid(proxy) } label: {
+                        Button {
+                            SystemHaptics.selection()
+                            toGrid(proxy)
+                        } label: {
                             VStack(spacing: 4) {
                                 Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold))
                                     .foregroundColor(DDColor.sub)
@@ -3166,7 +3240,7 @@ struct DDHomeTab: View {
                             .frame(width: 54, height: 108)
                             .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(XDesignPressStyle(scale: 0.90))
                     }
                     .padding(.horizontal, 10)
                 }
@@ -3175,16 +3249,16 @@ struct DDHomeTab: View {
         }
         .padding(.vertical, 10)
         .background(DDColor.cardGrad)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(DDColor.cardEdge, lineWidth: 0.6))
-        .shadow(color: DDColor.cardShadow, radius: 10, y: 3)
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(DDColor.cardEdge, lineWidth: 0.5))
+        .shadow(color: DDColor.cardShadow, radius: 10, y: 4)
         .padding(.horizontal, 10)
     }
 
     private func seckillCell(_ p: DDProduct) -> some View {
         VStack(spacing: 4) {
-            DDThumb(em: p.em, size: 78, radius: 6, img: p.img)
-            DDPrice(value: p.price, size: 15)
+            DDThumb(em: p.em, size: 78, radius: 14, img: p.img)
+            DDPrice(value: p.price, size: 15, color: DDColor.ink)
             Text("¥" + moneyFmt(p.orig))
                 .font(pf(10.5)).foregroundColor(DDColor.sub)
                 .strikethrough()
@@ -3200,12 +3274,12 @@ struct DDHomeTab: View {
             sellerGatewayCard("self", title: "星选自营",
                               subtitle: "统一发货 · 平台售后",
                               count: selfCount, icon: "checkmark.seal.fill",
-                              colors: [DDColor.redDeep, Color(hex: 0xEE5344)],
+                              colors: [Color(hex: 0x0071E3), Color(hex: 0x4AA8FF)],
                               proxy: proxy)
             sellerGatewayCard("third", title: "品牌第三方",
                               subtitle: "店铺直发 · 平台保障",
                               count: thirdCount, icon: "storefront.fill",
-                              colors: [C.green, OrbitTheme.jadeDeep],
+                              colors: [Color(hex: 0x1C1C1E), Color(hex: 0x48484A)],
                               proxy: proxy)
         }
         .padding(.horizontal, 10)
@@ -3215,6 +3289,7 @@ struct DDHomeTab: View {
                                    count: Int, icon: String, colors: [Color],
                                    proxy: ScrollViewProxy?) -> some View {
         Button {
+            SystemHaptics.selection()
             withAnimation(.easeOut(duration: 0.18)) {
                 cate = nil
                 sellerScope = scope
@@ -3256,7 +3331,7 @@ struct DDHomeTab: View {
             )
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(XDesignPressStyle(scale: 0.96))
     }
 
     private var cateRow: some View {
@@ -3267,6 +3342,7 @@ struct DDHomeTab: View {
                 ForEach(names, id: \.self) { c in
                     let on = (c == "推荐" && cate == nil) || cate == c
                     Button {
+                        SystemHaptics.selection()
                         withAnimation(.easeOut(duration: 0.16)) {
                             cate = (c == "推荐") ? nil : (cate == c ? nil : c)
                         }
@@ -3281,7 +3357,7 @@ struct DDHomeTab: View {
                         }
                         .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(XDesignPressStyle(scale: 0.94))
                 }
             }
             .padding(.horizontal, 14)
@@ -3289,9 +3365,9 @@ struct DDHomeTab: View {
         .padding(.top, 8)
         .padding(.bottom, 6)
         .background(DDColor.cardGrad)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(DDColor.cardEdge, lineWidth: 0.6))
-        .shadow(color: DDColor.cardShadow, radius: 10, y: 3)
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(DDColor.cardEdge, lineWidth: 0.5))
+        .shadow(color: DDColor.cardShadow, radius: 10, y: 4)
         .padding(.horizontal, 10)
     }
 
@@ -3299,7 +3375,7 @@ struct DDHomeTab: View {
         let counts = store.sellerCounts(category: cate)
         return HStack(spacing: 8) {
             sellerScopeButton(nil, title: "全部", count: counts.all, accent: DDColor.blueDeep)
-            sellerScopeButton("self", title: "星选自营", count: counts.selfOperated, accent: DDColor.redDeep)
+            sellerScopeButton("self", title: "星选自营", count: counts.selfOperated, accent: DDColor.blueDeep)
             sellerScopeButton("third", title: "第三方", count: counts.third, accent: DDColor.blueDeep)
         }
         .padding(.horizontal, 10)
@@ -3310,6 +3386,7 @@ struct DDHomeTab: View {
                                    count: Int, accent: Color) -> some View {
         let on = sellerScope == scope
         return Button {
+            SystemHaptics.selection()
             withAnimation(.easeOut(duration: 0.16)) {
                 sellerScope = scope
             }
@@ -3336,7 +3413,7 @@ struct DDHomeTab: View {
             )
             .overlay(Capsule().stroke(on ? Color.clear : DDColor.cardEdge, lineWidth: 0.7))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(XDesignPressStyle(scale: 0.95))
     }
 
     private func sectionTitle(_ t: String, subtitle: String = "", right: String,
@@ -3344,15 +3421,16 @@ struct DDHomeTab: View {
 
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             RoundedRectangle(cornerRadius: 1.5, style: .continuous)
-                .fill(LinearGradient(colors: [DDColor.red, Color(hex: 0xD4A44A)],
+                .fill(LinearGradient(colors: [DDColor.blue, Color(hex: 0x64D2FF)],
                                      startPoint: .top, endPoint: .bottom))
-                .frame(width: 3, height: 17)
-            Text(t).font(pf(18, .bold)).foregroundColor(DDColor.ink)
+                .frame(width: 3, height: 18)
+            Text(t).font(pf(19, .semibold)).foregroundColor(DDColor.ink)
             if !subtitle.isEmpty {
                 Text(subtitle).font(pf(10.5)).foregroundColor(DDColor.sub).lineLimit(1)
             }
             Spacer(minLength: 0)
             Button {
+                SystemHaptics.selection()
                 action?()
             } label: {
                 HStack(spacing: 2) {
@@ -3362,11 +3440,11 @@ struct DDHomeTab: View {
                         .foregroundColor(DDColor.weak)
                 }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(XDesignPressStyle(scale: 0.94))
             .disabled(action == nil)
             .offset(y: -1)
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 14)
         .padding(.top, 8)
         .padding(.bottom, 2)
     }
@@ -3378,11 +3456,12 @@ struct DDHomeTab: View {
                 .font(pf(12)).foregroundColor(DDColor.sub).lineLimit(1)
             Spacer(minLength: 0)
             Button {
+                SystemHaptics.selection()
                 if let c = store.mutedCates.first { store.unmuteCate(c) }
             } label: {
-                Text(Tr("恢复")).font(pf(12.5, .medium)).foregroundColor(DDColor.red)
+                Text(Tr("恢复")).font(pf(12.5, .medium)).foregroundColor(DDColor.blueDeep)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(XDesignPressStyle(scale: 0.94))
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
@@ -3534,7 +3613,10 @@ private extension View {
     @ViewBuilder
     func mallOptionalTap(_ action: (() -> Void)?) -> some View {
         if let action {
-            onTapGesture(perform: action)
+            onTapGesture {
+                SystemHaptics.soft()
+                action()
+            }
         } else {
             self
         }
@@ -3597,7 +3679,9 @@ struct DDProductCard: View {
                         .padding(.horizontal, 8)
                         .frame(height: 22)
                         .background(Capsule().fill(
-                            product.isSelfOperated ? DDColor.redDeep : Color.black.opacity(0.62)
+                            product.isSelfOperated
+                                ? DDColor.blue.opacity(0.90)
+                                : Color.black.opacity(0.56)
                         ))
                     if let tag = product.tags.first {
                         Text(Tr(tag))
@@ -3605,14 +3689,14 @@ struct DDProductCard: View {
                             .foregroundColor(.white)
                             .padding(.horizontal, 8)
                             .frame(height: 22)
-                            .background(Capsule().fill(Color.black.opacity(0.52)))
+                            .background(Capsule().fill(Color.black.opacity(0.46)))
                     }
                 }
                 .padding(9)
             }
             .aspectRatio(1, contentMode: .fit)
             .frame(maxWidth: .infinity)
-            .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             .overlay(alignment: .topTrailing) {
                 if !product.galleryVideos.isEmpty {
                     Image(systemName: "play.fill")
@@ -3635,9 +3719,11 @@ struct DDProductCard: View {
                         .padding(9)
                 }
             }
+            .padding(.horizontal, 6)
+            .padding(.top, 6)
 
             Text(product.title)
-                .font(pfStyled(size: UIConfig.num("mallCardTitle", 14), weight: .medium))
+                .font(pfStyled(size: UIConfig.num("mallCardTitle", 14), weight: .semibold))
                 .foregroundColor(DDColor.ink)
                 .lineSpacing(3)
                 .lineLimit(2)
@@ -3645,12 +3731,12 @@ struct DDProductCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .frame(minHeight: 39, alignment: .topLeading)
                 .padding(.horizontal, 10)
-                .padding(.top, 9)
+                .padding(.top, 7)
 
             HStack(spacing: 4) {
                 Text(product.tags.count > 1 ? Tr(product.tags[1]) : Tr("包邮"))
-                    .font(pfStyled(size: 10.5, weight: .medium))
-                    .foregroundColor(DDColor.red)
+                    .font(pfStyled(size: 10.5, weight: .semibold))
+                    .foregroundColor(DDColor.blueDeep)
                 Text("·")
                     .font(pfStyled(size: 10.5))
                     .foregroundColor(DDColor.weak)
@@ -3665,11 +3751,11 @@ struct DDProductCard: View {
 
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text("¥")
-                    .font(pfStyled(size: 11.5, weight: .bold))
-                    .foregroundColor(DDColor.redDeep)
+                    .font(pfStyled(size: 11.5, weight: .semibold))
+                    .foregroundColor(DDColor.ink)
                 Text(moneyFmt(product.price))
-                    .font(pfStyled(size: UIConfig.num("mallCardPrice", 21), weight: .bold))
-                    .foregroundColor(DDColor.redDeep)
+                    .font(pfStyled(size: UIConfig.num("mallCardPrice", 20), weight: .semibold))
+                    .foregroundColor(DDColor.ink)
                     .layoutPriority(2)
                 Text("¥" + moneyFmt(product.orig))
                     .font(pfStyled(size: 10.5))
@@ -3679,14 +3765,17 @@ struct DDProductCard: View {
                     .minimumScaleFactor(0.72)
                 Spacer(minLength: 4)
                 if let onAddCart {
-                    Button(action: onAddCart) {
+                    Button {
+                        SystemHaptics.medium()
+                        onAddCart()
+                    } label: {
                         Image(systemName: "plus")
                             .font(.system(size: 14, weight: .bold))
                             .foregroundColor(.white)
-                            .frame(width: 30, height: 30)
-                            .background(Circle().fill(DDColor.redDeep))
+                            .frame(width: 32, height: 32)
+                            .background(Circle().fill(DDColor.blue))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(XDesignPressStyle(scale: 0.90))
                     .accessibilityLabel(Tr("加入购物车"))
                 }
             }
@@ -3712,10 +3801,11 @@ struct DDProductCard: View {
             .padding(.bottom, 10)
         }
         .background(DDColor.card)
-        .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous)
-            .stroke(DDColor.cardEdge, lineWidth: 0.6))
-        .contentShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
+            .stroke(DDColor.cardEdge, lineWidth: 0.5))
+        .shadow(color: DDColor.cardShadow, radius: 10, y: 4)
+        .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         .mallOptionalTap(onOpen)
     }
 }
@@ -3732,13 +3822,13 @@ struct DDRecTab: View {
     private func recCard(_ p: DDProduct) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                Circle().fill(Color(hex: 0xFFD9CC)).frame(width: 26, height: 26)
-                    .overlay(Text("拼").font(pf(12, .semibold)).foregroundColor(DDColor.red))
+                Circle().fill(DDColor.blueLight).frame(width: 26, height: 26)
+                    .overlay(Text("拼").font(pf(12, .semibold)).foregroundColor(DDColor.blue))
                 Text(p.shop).font(pf(13.5, .medium)).foregroundColor(DDColor.ink)
                 Spacer(minLength: 0)
                 Text(Tr("种草")).font(pf(11)).foregroundColor(.white)
                     .padding(.horizontal, 6).frame(height: 18)
-                    .background(Capsule().fill(DDColor.red))
+                    .background(Capsule().fill(DDColor.blue))
             }
             Text(p.title).font(pf(15)).foregroundColor(DDColor.ink).lineLimit(3)
             HStack(spacing: 8) {
@@ -3746,13 +3836,13 @@ struct DDRecTab: View {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 4) {
                         ForEach(p.tags.prefix(2), id: \.self) { t in
-                            Text(t).font(pf(10.5)).foregroundColor(DDColor.red)
+                            Text(t).font(pf(10.5)).foregroundColor(DDColor.blue)
                                 .padding(.horizontal, 5).frame(height: 17)
                                 .background(RoundedRectangle(cornerRadius: 4, style: .continuous)
-                                    .fill(DDColor.redLight))
+                                    .fill(DDColor.blueLight))
                         }
                     }
-                    DDPrice(value: p.price, size: 18)
+                    DDPrice(value: p.price, size: 18, color: DDColor.ink)
                     if !p.sold.isEmpty {
                         Text(Tr("已拼") + p.sold).font(pf(11.5)).foregroundColor(DDColor.sub)
                     }
@@ -3763,9 +3853,9 @@ struct DDRecTab: View {
         }
         .padding(12)
         .background(DDColor.cardGrad)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(DDColor.cardEdge, lineWidth: 0.6))
-        .shadow(color: DDColor.cardShadow, radius: 10, y: 3)
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(DDColor.cardEdge, lineWidth: 0.5))
+        .shadow(color: DDColor.cardShadow, radius: 10, y: 4)
         .padding(.horizontal, 10)
     }
 }
@@ -3870,13 +3960,13 @@ struct DDMsgTab: View {
 
     private func noticeColor(_ kind: String) -> Color {
         switch kind {
-        case "order":     return DDColor.red
-        case "group":     return DDColor.redDeep
-        case "ship":      return Color(hex: 0x2E6BFF)
+        case "order":     return DDColor.blue
+        case "group":     return DDColor.blueDeep
+        case "ship":      return Color(hex: 0x2E9E5B)
         case "done":      return Color(hex: 0x1CA36B)
         case "review":    return DDColor.orange
         case "aftersale": return DDColor.weak
-        default:          return DDColor.red
+        default:          return DDColor.blue
         }
     }
 
@@ -3894,16 +3984,16 @@ struct DDMsgTab: View {
                     Text(Tr("邀好友拼单"))
                         .font(pf(12.5, .medium)).foregroundColor(.white)
                         .padding(.horizontal, 10).frame(height: 28)
-                        .background(Capsule().fill(DDColor.red))
+                        .background(Capsule().fill(DDColor.blue))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(XDesignPressStyle(scale: 0.94))
             }
         }
         .padding(12)
         .background(DDColor.cardGrad)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(DDColor.cardEdge, lineWidth: 0.6))
-        .shadow(color: DDColor.cardShadow, radius: 10, y: 3)
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(DDColor.cardEdge, lineWidth: 0.5))
+        .shadow(color: DDColor.cardShadow, radius: 10, y: 4)
         .padding(.horizontal, 10)
         .contentShape(Rectangle())
         .onTapGesture { onOrders() }
@@ -4009,9 +4099,9 @@ struct DDCartTab: View {
                                 }
                             }
                             .background(DDColor.cardGrad)
-                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(DDColor.cardEdge, lineWidth: 0.6))
-                            .shadow(color: DDColor.cardShadow, radius: 10, y: 3)
+                            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(DDColor.cardEdge, lineWidth: 0.5))
+                            .shadow(color: DDColor.cardShadow, radius: 10, y: 4)
                             .padding(.horizontal, 10)
                         }
                         Spacer().frame(height: 12)
@@ -4036,15 +4126,17 @@ struct DDCartTab: View {
 
             Button { if let p { onOpen(p) } } label: {
                 HStack(spacing: 10) {
-                    DDThumb(em: p?.em ?? "📦", size: 64, radius: 8, img: p?.img)
+                    DDThumb(em: p?.em ?? "📦", size: 64, radius: 14, img: p?.img)
                     VStack(alignment: .leading, spacing: 5) {
                         Text(p?.title ?? "").font(pf(13)).foregroundColor(DDColor.ink).lineLimit(2)
-                        DDPrice(value: (p?.price ?? 0) * Double(l.count), size: 15)
+                        DDPrice(value: (p?.price ?? 0) * Double(l.count),
+                                size: 15,
+                                color: DDColor.ink)
                     }
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(XDesignPressStyle(scale: 0.985))
 
             Spacer(minLength: 0)
 
@@ -4056,9 +4148,9 @@ struct DDCartTab: View {
         }
         .padding(12)
         .background(DDColor.cardGrad)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(DDColor.cardEdge, lineWidth: 0.6))
-        .shadow(color: DDColor.cardShadow, radius: 10, y: 3)
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(DDColor.cardEdge, lineWidth: 0.5))
+        .shadow(color: DDColor.cardShadow, radius: 10, y: 4)
         .padding(.horizontal, 10)
 
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
@@ -4069,7 +4161,7 @@ struct DDCartTab: View {
     private func shopHead(_ shop: String, _ ls: [DDCartLine]) -> some View {
         let n = ls.filter { checked.contains($0.pid) }.count
         let isSelf = ls.compactMap { store.product($0.pid) }.first?.isSelfOperated ?? false
-        let tint = isSelf ? DDColor.redDeep : DDColor.blueDeep
+        let tint = DDColor.blueDeep
         return HStack(spacing: 8) {
             Image(systemName: "storefront").font(.system(size: 13)).foregroundColor(DDColor.ink)
             Text(shop).font(pf(13.5, .medium)).foregroundColor(DDColor.ink).lineLimit(1)
@@ -4087,19 +4179,20 @@ struct DDCartTab: View {
     }
 
     private func step(_ t: String, _ act: @escaping () -> Void) -> some View {
-        Button(action: act) {
+        Button {
+            SystemHaptics.selection()
+            act()
+        } label: {
             Text(t).font(pf(15, .medium))
-                .foregroundColor(t == "+" ? DDColor.blue : DDColor.ink)
-                .frame(width: 26, height: 26)
-                .background(RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(t == "+" ? DDColor.blueLight : DDColor.page))
+                .foregroundColor(DDColor.ink)
+                .frame(width: 28, height: 28)
+                .background(Circle().fill(DDColor.fill))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(XDesignPressStyle(scale: 0.90))
     }
 
     private var bottomBar: some View {
         VStack(spacing: 0) {
-            HairLine()
             HStack(spacing: 10) {
                 Button { checked = (checked.count == lines.count ? [] : Set(lines.map { $0.pid })) } label: {
                     HStack(spacing: 5) {
@@ -4110,22 +4203,41 @@ struct DDCartTab: View {
                         Text(Tr("全选")).font(pf(13.5)).foregroundColor(DDColor.ink)
                     }
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(XDesignPressStyle(scale: 0.94))
                 Spacer(minLength: 0)
                 Text(Tr("合计 ")).font(pf(13)).foregroundColor(DDColor.sub)
-                DDPrice(value: total, size: 18)
-                Button { showPay = true } label: {
+                DDPrice(value: total, size: 18, color: DDColor.ink)
+                Button {
+                    SystemHaptics.light()
+                    showPay = true
+                } label: {
                     Text(Tr("去结算") + (checked.isEmpty ? "" : "(\(checked.count))"))
-                        .font(pf(15, .medium)).foregroundColor(.white)
-                        .padding(.horizontal, 18).frame(height: 38)
+                        .font(pf(15, .semibold)).foregroundColor(.white)
+                        .padding(.horizontal, 18).frame(height: 40)
                         .background(Capsule().fill(checked.isEmpty
-                                                   ? DDColor.sub : DDColor.blue))
+                                                   ? DDColor.weak : DDColor.blue))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(XDesignPressStyle(scale: 0.94))
                 .disabled(checked.isEmpty)
             }
-            .padding(.horizontal, 14).padding(.vertical, 8)
-            .background(DDColor.card)
+            .padding(.horizontal, 14)
+            .frame(height: 56)
+            .background {
+                NativeUltraThinFrostedSurface(
+                    shape: AnyShape(Capsule(style: .continuous)),
+                    showsEdge: true
+                )
+            }
+            .clipShape(Capsule(style: .continuous))
+            .overlay {
+                Capsule()
+                    .stroke(DDColor.cardEdge, lineWidth: 0.5)
+            }
+            .shadow(color: Color.black.opacity(0.10),
+                    radius: 18,
+                    y: 7)
+            .padding(.horizontal, 12)
+            .padding(.bottom, 8)
         }
         .sheet(isPresented: $showPay) { paySheet }
     }
@@ -4139,7 +4251,7 @@ struct DDCartTab: View {
                     Button { showAddrList = true } label: {
                         HStack(alignment: .top, spacing: 10) {
                             Image(systemName: "mappin.circle.fill")
-                                .font(.system(size: 19)).foregroundColor(DDColor.red)
+                                .font(.system(size: 19)).foregroundColor(DDColor.blue)
                             VStack(alignment: .leading, spacing: 4) {
                                 if let a = chosenAddr {
                                     HStack(spacing: 8) {
@@ -4155,7 +4267,7 @@ struct DDCartTab: View {
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                 } else {
                                     Text(Tr("请先填写收货地址"))
-                                        .font(pf(15)).foregroundColor(DDColor.red)
+                                        .font(pf(15)).foregroundColor(DDColor.blue)
                                     Text(Tr("点这里新增一条")).font(pf(12.5)).foregroundColor(DDColor.sub)
                                 }
                             }
@@ -4167,9 +4279,9 @@ struct DDCartTab: View {
                         }
                         .padding(14)
                         .background(DDColor.cardGrad)
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(DDColor.cardEdge, lineWidth: 0.6))
-                        .shadow(color: DDColor.cardShadow, radius: 10, y: 3)
+                        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(DDColor.cardEdge, lineWidth: 0.5))
+                        .shadow(color: DDColor.cardShadow, radius: 10, y: 4)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -4184,18 +4296,17 @@ struct DDCartTab: View {
                         }
                         .padding(12)
                         .background(DDColor.cardGrad)
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(DDColor.cardEdge, lineWidth: 0.6))
-                        .shadow(color: DDColor.cardShadow, radius: 10, y: 3)
+                        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(DDColor.cardEdge, lineWidth: 0.5))
                     }
                     Text(Tr("合计 ") + "¥" + moneyFmt(total))
-                        .font(pf(16, .semibold)).foregroundColor(DDColor.red)
+                        .font(pf(16, .semibold)).foregroundColor(DDColor.ink)
                         .frame(maxWidth: .infinity, alignment: .trailing)
                         .padding(.horizontal, 14)
 
                     if store.isVip {
                         Text(Tr("PLUS会员立减 ") + "-¥" + moneyFmt(store.vipOff(total)))
-                            .font(pf(12.5)).foregroundColor(DDColor.red)
+                            .font(pf(12.5)).foregroundColor(DDColor.blueDeep)
                             .frame(maxWidth: .infinity, alignment: .trailing)
                             .padding(.horizontal, 14)
                     }
@@ -4203,21 +4314,20 @@ struct DDCartTab: View {
 
                     DDPayWayList(payWay: $store.payWay)
                         .background(DDColor.cardGrad)
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(DDColor.cardEdge, lineWidth: 0.6))
-                        .shadow(color: DDColor.cardShadow, radius: 10, y: 3)
+                        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(DDColor.cardEdge, lineWidth: 0.5))
                     Spacer().frame(height: 8)
 
                     DDDeliveryList(goods: total)
                         .background(DDColor.cardGrad)
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(DDColor.cardEdge, lineWidth: 0.6))
-                        .shadow(color: DDColor.cardShadow, radius: 10, y: 3)
+                        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(DDColor.cardEdge, lineWidth: 0.5))
                     Spacer().frame(height: 8)
                 }
                 .padding(.vertical, 10)
             }
             Button {
+                SystemHaptics.medium()
                 payAll()
             } label: {
                 Text(Tr("提交订单"))
@@ -4226,7 +4336,7 @@ struct DDCartTab: View {
                     .background(RoundedRectangle(cornerRadius: 23, style: .continuous).fill(DDColor.gradBtn))
                     .padding(.horizontal, 14)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(XDesignPressStyle(scale: 0.985))
             .padding(.bottom, max(10, L.safeBottom))
             .padding(.top, 6)
         }
@@ -4406,8 +4516,8 @@ struct DDMineTab: View {
         VStack(spacing: 0) {
             HStack(alignment: .center, spacing: 14) {
                 Avatar(path: app.me?.avatar ?? "", size: 64, radius: 32)
-                    .overlay(Circle().stroke(Color.white, lineWidth: 2.5))
-                    .shadow(color: DDColor.blue.opacity(0.14), radius: 8, y: 3)
+                    .overlay(Circle().stroke(C.cardBg, lineWidth: 2.5))
+                    .shadow(color: DDColor.blue.opacity(0.08), radius: 8, y: 3)
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 6) {
                         Text(app.me?.nickname ?? app.me?.username ?? Tr("我"))
@@ -4431,7 +4541,7 @@ struct DDMineTab: View {
             }
             .padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 14)
 
-            HairLine(inset: 16, color: DDColor.red.opacity(0.10))
+            HairLine(inset: 16, color: DDColor.cardEdge)
 
             HStack(spacing: 0) {
                 statCell(String(store.orders.count), Tr(DDStore.groupOn ? "我的拼单" : "我的订单")) { onOrders() }
@@ -4443,11 +4553,10 @@ struct DDMineTab: View {
             .padding(.vertical, 14)
         }
         .background(DDColor.mineCardGrad)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
-            .stroke(DDColor.cardEdge.opacity(0.7), lineWidth: 0.6))
-        .shadow(color: Color.black.opacity(0.05), radius: 2, y: 1)
-        .shadow(color: DDColor.cardShadow, radius: 14, y: 5)
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
+            .stroke(DDColor.cardEdge, lineWidth: 0.5))
+        .shadow(color: DDColor.cardShadow, radius: 10, y: 4)
         .padding(.horizontal, 12)
     }
 
@@ -4495,11 +4604,10 @@ struct DDMineTab: View {
             .padding(.vertical, 14)
         }
         .background(DDColor.cardGrad)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
-            .stroke(DDColor.cardEdge.opacity(0.7), lineWidth: 0.6))
-        .shadow(color: Color.black.opacity(0.05), radius: 2, y: 1)
-        .shadow(color: DDColor.cardShadow, radius: 14, y: 5)
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
+            .stroke(DDColor.cardEdge, lineWidth: 0.5))
+        .shadow(color: DDColor.cardShadow, radius: 10, y: 4)
         .padding(.horizontal, 12)
     }
 
@@ -4510,12 +4618,12 @@ struct DDMineTab: View {
 
                     ZStack {
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(LinearGradient(colors: [DDColor.red.opacity(0.16), DDColor.red.opacity(0.07)],
+                            .fill(LinearGradient(colors: [DDColor.blue.opacity(0.14), DDColor.blue.opacity(0.06)],
                                                  startPoint: .topLeading, endPoint: .bottomTrailing))
                             .frame(width: 40, height: 40)
                         Image(systemName: icon)
                             .font(.system(size: 19))
-                            .foregroundColor(DDColor.red)
+                            .foregroundColor(DDColor.blue)
                     }
                     if n > 0 {
                         Text(String(n)).font(pf(9.5, .semibold)).foregroundColor(.white)
@@ -4562,11 +4670,10 @@ struct DDMineTab: View {
             toolRow("联系客服", "bubble.left.and.bubble.right", "") { showService = true }
         }
         .background(DDColor.cardGrad)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
-            .stroke(DDColor.cardEdge.opacity(0.7), lineWidth: 0.6))
-        .shadow(color: Color.black.opacity(0.05), radius: 2, y: 1)
-        .shadow(color: DDColor.cardShadow, radius: 14, y: 5)
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
+            .stroke(DDColor.cardEdge, lineWidth: 0.5))
+        .shadow(color: DDColor.cardShadow, radius: 10, y: 4)
         .padding(.horizontal, 12)
     }
 
@@ -4812,10 +4919,12 @@ struct DDDetailView: View {
         }
         .padding(4)
         .background {
-            Capsule(style: .continuous)
-                .fill(C.floatingSurface)
-                .overlay(Capsule().stroke(DDColor.cardEdge, lineWidth: 0.7))
+            NativeUltraThinFrostedSurface(
+                shape: AnyShape(Capsule(style: .continuous)),
+                showsEdge: true
+            )
         }
+        .clipShape(Capsule(style: .continuous))
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
         .background(DDColor.page)
@@ -4994,8 +5103,8 @@ struct DDDetailView: View {
                 ForEach(others) { p in
                     Button { onOpenOther?(p) } label: {
                         VStack(alignment: .leading, spacing: 5) {
-                            DDThumb(em: p.em, size: 104, radius: 10, img: p.img)
-                            DDPrice(value: p.price, size: 15)
+                            DDThumb(em: p.em, size: 104, radius: 14, img: p.img)
+                            DDPrice(value: p.price, size: 15, color: DDColor.ink)
                             Text(p.title).font(pf(11.5)).foregroundColor(DDColor.sub)
                                 .lineLimit(2).frame(width: 104, alignment: .leading)
                         }
@@ -5009,46 +5118,64 @@ struct DDDetailView: View {
 
     private var topBar: some View {
         HStack(spacing: 10) {
-            Button { closeDetail() } label: {
+            Button {
+                SystemHaptics.soft()
+                closeDetail()
+            } label: {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundColor(DDColor.ink)
                     .frame(width: 38, height: 38)
-                    .background(Circle().fill(C.floatingSurface))
+                    .background { detailToolBackground }
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(XDesignPressStyle(scale: 0.92))
             Text(Tr("商品详情"))
                 .font(pf(16.5, .semibold))
                 .foregroundColor(DDColor.ink)
                 .padding(.horizontal, 14)
                 .frame(height: 36)
-                .background(Capsule().fill(C.floatingSurface))
+                .background {
+                    NativeUltraThinFrostedSurface(
+                        shape: AnyShape(Capsule(style: .continuous)),
+                        showsEdge: true
+                    )
+                }
+                .clipShape(Capsule(style: .continuous))
             Spacer(minLength: 0)
-            Button { store.toggleFav(product.id) } label: {
+            Button {
+                SystemHaptics.selection()
+                store.toggleFav(product.id)
+            } label: {
                 Image(systemName: store.isFav(product.id) ? "heart.fill" : "heart")
                     .font(.system(size: 17))
                     .foregroundColor(store.isFav(product.id) ? DDColor.redDeep : DDColor.ink)
                     .frame(width: 38, height: 38)
-                    .background(Circle().fill(C.floatingSurface))
+                    .background { detailToolBackground }
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            Button { showShare = true } label: {
+            .buttonStyle(XDesignPressStyle(scale: 0.92))
+            Button {
+                SystemHaptics.light()
+                showShare = true
+            } label: {
                 Image(systemName: "square.and.arrow.up")
                     .font(.system(size: 17))
                     .foregroundColor(DDColor.ink)
                     .frame(width: 38, height: 38)
-                    .background(Circle().fill(C.floatingSurface))
+                    .background { detailToolBackground }
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            Button { openCart() } label: {
+            .buttonStyle(XDesignPressStyle(scale: 0.92))
+            Button {
+                SystemHaptics.light()
+                openCart()
+            } label: {
                 Image(systemName: "cart")
                     .font(.system(size: 17, weight: .medium))
                     .foregroundColor(DDColor.ink)
                     .frame(width: 38, height: 38)
-                    .background(Circle().fill(C.floatingSurface))
+                    .background { detailToolBackground }
                     .overlay(alignment: .topTrailing) {
                         if store.cartCount > 0 {
                             Text(String(min(99, store.cartCount)))
@@ -5062,13 +5189,20 @@ struct DDDetailView: View {
                     }
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(XDesignPressStyle(scale: 0.92))
         }
         .padding(.horizontal, 12)
         .padding(.top, L.safeTop + 4)
         .padding(.bottom, 8)
         .background(LinearGradient(colors: [DDColor.hero.opacity(0.94), Color.clear],
                                    startPoint: .top, endPoint: .bottom))
+    }
+
+    private var detailToolBackground: some View {
+        NativeUltraThinFrostedSurface(
+            shape: AnyShape(Circle()),
+            showsEdge: true
+        )
     }
 
     private var mediaHero: some View {
@@ -5362,15 +5496,15 @@ struct DDDetailView: View {
                 Text(Tr("正在拼单")).font(pf(15, .semibold)).foregroundColor(DDColor.ink)
                 Text(Tr("\(product.grp)人团")).font(pf(11)).foregroundColor(.white)
                     .padding(.horizontal, 6).frame(height: 18)
-                    .background(Capsule().fill(DDColor.red))
+                    .background(Capsule().fill(DDColor.blue))
                 Spacer(minLength: 0)
                 Text(Tr("还差 1 人成团")).font(pf(12)).foregroundColor(DDColor.sub)
             }
             ForEach(0..<2, id: \.self) { i in
                 HStack(spacing: 10) {
-                    Circle().fill(DDColor.redLight).frame(width: 34, height: 34)
+                    Circle().fill(DDColor.blueLight).frame(width: 34, height: 34)
                         .overlay(Text(i == 0 ? "拼" : "友")
-                            .font(pf(13, .semibold)).foregroundColor(DDColor.red))
+                            .font(pf(13, .semibold)).foregroundColor(DDColor.blue))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(i == 0 ? Tr("拼友 138****6621") : Tr("拼友 186****3302"))
                             .font(pf(13.5)).foregroundColor(DDColor.ink)
@@ -5380,18 +5514,18 @@ struct DDDetailView: View {
                     Spacer(minLength: 0)
                     Button { app.show(Tr("已加入 TA 的拼单")) } label: {
                         Text(Tr("去拼单"))
-                            .font(pf(13, .medium)).foregroundColor(.white)
+                            .font(pf(13, .semibold)).foregroundColor(.white)
                             .padding(.horizontal, 12).frame(height: 30)
-                            .background(Capsule().fill(DDColor.red))
+                            .background(Capsule().fill(DDColor.blue))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(XDesignPressStyle(scale: 0.94))
                 }
             }
         }
         .padding(18)
         .background(DDColor.cardGrad)
-        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(DDColor.cardEdge, lineWidth: 0.6))
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(DDColor.cardEdge, lineWidth: 0.5))
         .padding(.horizontal, 16)
         .padding(.top, 22)
     }
@@ -5475,57 +5609,80 @@ struct DDDetailView: View {
     }
 
     private var bottomBar: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 7) {
-                bottomEntry(Tr("店铺"), "storefront") { showShop = true }
-                bottomEntry(Tr("客服"), "bubble.left.and.bubble.right") { showService = true }
-                bottomEntry(Tr("购物车"), "cart") { openCart() }
-                if DDStore.groupOn {
-
-                    Button {
-                        group = false
-                        showOrder = true
-                    } label: {
-                        buyButton(Tr("单独购买"), "¥" + moneyFmt(product.orig), nil, soft: true)
-                    }
-                    .buttonStyle(.plain)
-                    Button {
-                        group = true
-                        showOrder = true
-                    } label: {
-                        buyButton(Tr("发起拼单"), "¥" + moneyFmt(displayPrice),
-                                  DDColor.blueDeep)
-                    }
-                    .buttonStyle(.plain)
-                } else {
-
-                    Button { addToCart() } label: {
-                        buyButton(Tr("加入购物车"), "", nil, soft: true)
-                    }
-                    .buttonStyle(.plain)
-                    Button {
-                        group = false
-                        showOrder = true
-                    } label: {
-                        buyButton(Tr("立即购买"), "¥" + moneyFmt(displayPrice),
-                                  DDColor.blueDeep)
-                    }
-                    .buttonStyle(.plain)
+        HStack(spacing: 7) {
+            bottomEntry(Tr("店铺"), "storefront") { showShop = true }
+            bottomEntry(Tr("客服"), "bubble.left.and.bubble.right") { showService = true }
+            bottomEntry(Tr("购物车"), "cart") { openCart() }
+            if DDStore.groupOn {
+                Button {
+                    SystemHaptics.light()
+                    group = false
+                    showOrder = true
+                } label: {
+                    buyButton(
+                        Tr("单独购买"),
+                        "¥" + moneyFmt(product.orig),
+                        nil,
+                        soft: true
+                    )
                 }
+                .buttonStyle(XDesignPressStyle(scale: 0.96))
+                Button {
+                    SystemHaptics.medium()
+                    group = true
+                    showOrder = true
+                } label: {
+                    buyButton(
+                        Tr("发起拼单"),
+                        "¥" + moneyFmt(displayPrice),
+                        DDColor.blue
+                    )
+                }
+                .buttonStyle(XDesignPressStyle(scale: 0.96))
+            } else {
+                Button { addToCart() } label: {
+                    buyButton(Tr("加入购物车"), "", nil, soft: true)
+                }
+                .buttonStyle(XDesignPressStyle(scale: 0.96))
+                Button {
+                    SystemHaptics.medium()
+                    group = false
+                    showOrder = true
+                } label: {
+                    buyButton(
+                        Tr("立即购买"),
+                        "¥" + moneyFmt(displayPrice),
+                        DDColor.blue
+                    )
+                }
+                .buttonStyle(XDesignPressStyle(scale: 0.96))
             }
-            .padding(.horizontal, 14).padding(.top, 9)
-            .padding(.bottom, 9)
         }
-        .background(C.floatingSurface)
-        .overlay(alignment: .top) {
-            Rectangle().fill(DDColor.cardEdge).frame(height: 0.5)
+        .padding(.horizontal, 12)
+        .frame(height: 62)
+        .background {
+            NativeUltraThinFrostedSurface(
+                shape: AnyShape(
+                    RoundedRectangle(cornerRadius: 30, style: .continuous)
+                ),
+                showsEdge: true
+            )
         }
-        .shadow(color: DDColor.cardShadow, radius: 16, y: -5)
+        .clipShape(
+            RoundedRectangle(cornerRadius: 30, style: .continuous)
+        )
+        .shadow(color: Color.black.opacity(0.12), radius: 18, y: 7)
+        .padding(.horizontal, 12)
+        .padding(.bottom, 8)
+        .padding(.top, 6)
     }
 
     private func bottomEntry(_ title: String, _ icon: String,
                              action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        Button {
+            SystemHaptics.selection()
+            action()
+        } label: {
             VStack(spacing: 2) {
                 Image(systemName: icon).font(.system(size: 17))
                 Text(title).font(pf(9.5)).lineLimit(1)
@@ -5534,7 +5691,7 @@ struct DDDetailView: View {
             .frame(width: 40, height: 46)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(XDesignPressStyle(scale: 0.90))
     }
 
     private func buyButton(_ title: String, _ price: String, _ solid: Color?,
@@ -5549,23 +5706,25 @@ struct DDDetailView: View {
             if let solid { RoundedRectangle(cornerRadius: 22, style: .continuous).fill(solid) }
             else if soft {
                 RoundedRectangle(cornerRadius: 23, style: .continuous)
-                    .fill(DDColor.fill)
+                    .fill(DDColor.card.opacity(0.86))
             }
             else {
                 RoundedRectangle(cornerRadius: 23, style: .continuous)
-                    .fill(LinearGradient(colors: [DDColor.red, DDColor.redDeep],
+                    .fill(LinearGradient(colors: [DDColor.blue, DDColor.blueDeep],
                                          startPoint: .leading, endPoint: .trailing))
             }
         }
     }
 
     private func justAddToCart() {
+        SystemHaptics.medium()
         if !pickedSpec.isEmpty { store.setCartSpec(product.id, pickedSpec) }
         store.addCart(product.id)
         app.show(Tr("已加入购物车"))
     }
 
     private func addToCart() {
+        SystemHaptics.medium()
         if !pickedSpec.isEmpty { store.setCartSpec(product.id, pickedSpec) }
         store.addCart(product.id)
         app.show(Tr("已加入购物车"))
@@ -5793,7 +5952,7 @@ struct DDOrderSheet: View {
                     Button { showAddrList = true } label: {
                         HStack(alignment: .top, spacing: 10) {
                             Image(systemName: "mappin.circle.fill")
-                                .font(.system(size: 19)).foregroundColor(DDColor.red)
+                                .font(.system(size: 19)).foregroundColor(DDColor.blue)
                             VStack(alignment: .leading, spacing: 4) {
                                 if let a = chosenAddr {
                                     HStack(spacing: 8) {
@@ -5809,7 +5968,7 @@ struct DDOrderSheet: View {
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                 } else {
                                     Text(Tr("请先填写收货地址"))
-                                        .font(pf(15)).foregroundColor(DDColor.red)
+                                        .font(pf(15)).foregroundColor(DDColor.blue)
                                     Text(Tr("点这里新增一条")) .font(pf(12.5)).foregroundColor(DDColor.sub)
                                 }
                             }
@@ -5860,14 +6019,13 @@ struct DDOrderSheet: View {
                     }
                     .padding(.horizontal, 14).frame(height: 48)
                     .background(DDColor.cardGrad)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(DDColor.cardEdge, lineWidth: 0.6))
-                    .shadow(color: DDColor.cardShadow, radius: 10, y: 3)
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(DDColor.cardEdge, lineWidth: 0.5))
 
                     HStack {
                         Text(Tr("合计")).font(pf(14)).foregroundColor(DDColor.sub)
                         Spacer(minLength: 0)
-                        DDPrice(value: payable, size: 20)
+                        DDPrice(value: payable, size: 20, color: DDColor.ink)
                     }
                     .padding(.horizontal, 4)
                     Spacer().frame(height: 8)
@@ -5875,14 +6033,17 @@ struct DDOrderSheet: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
             }
-            Button { submit() } label: {
+            Button {
+                SystemHaptics.medium()
+                submit()
+            } label: {
                 Text((DDStore.groupOn && group) ? Tr("发起拼单") : Tr("立即支付"))
                     .font(pf(16, .medium)).foregroundColor(.white)
                     .frame(maxWidth: .infinity).frame(height: 46)
                     .background(RoundedRectangle(cornerRadius: 23, style: .continuous).fill(DDColor.gradBtn))
                     .padding(.horizontal, 14)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(XDesignPressStyle(scale: 0.985))
             .padding(.top, 6)
             .padding(.bottom, max(10, L.safeBottom))
         }
@@ -5964,7 +6125,7 @@ struct DDOrderSheet: View {
             HStack {
                 Text(l).font(pf(14)).foregroundColor(DDColor.ink)
                 Spacer(minLength: 0)
-                Text(r).font(pf(13.5)).foregroundColor(red ? DDColor.red : DDColor.sub)
+                Text(r).font(pf(13.5)).foregroundColor(red ? DDColor.blue : DDColor.sub)
                 Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
                     .foregroundColor(DDColor.sub.opacity(0.55))
             }
@@ -5991,7 +6152,7 @@ struct DDOrderSheet: View {
                 Spacer(minLength: 0)
                 Image(systemName: group == isGroup ? "largecircle.fill.circle" : "circle")
                     .font(.system(size: 20))
-                    .foregroundColor(group == isGroup ? DDColor.red : DDColor.sub)
+                    .foregroundColor(group == isGroup ? DDColor.blue : DDColor.sub)
             }
             .padding(.horizontal, 14).frame(height: 62)
             .contentShape(Rectangle())
@@ -6087,7 +6248,7 @@ struct DDOrdersView: View {
                                 .foregroundColor(filter == i ? .white : DDColor.ink)
                                 .padding(.horizontal, 14).frame(height: 30)
                                 .background(Capsule().fill(filter == i
-                                                            ? DDColor.red : DDColor.page))
+                                                            ? DDColor.blue : DDColor.page))
                         }
                         .buttonStyle(.plain)
                     }
@@ -6146,7 +6307,7 @@ struct DDOrdersView: View {
 
     private func card(_ o: DDOrder) -> some View {
         let isSelf = store.product(o.pid)?.isSelfOperated ?? false
-        let sellerTint = isSelf ? DDColor.redDeep : DDColor.blueDeep
+        let sellerTint = DDColor.blueDeep
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text(o.shop).font(pf(13.5, .medium)).foregroundColor(DDColor.ink).lineLimit(1)
@@ -6235,7 +6396,7 @@ struct DDOrdersView: View {
             .font(pf(12.5))
             .foregroundColor(filled ? .white : DDColor.ink)
             .padding(.horizontal, 12).frame(height: 30)
-            .background(Capsule().fill(filled ? DDColor.red : DDColor.page))
+            .background(Capsule().fill(filled ? DDColor.blue : DDColor.page))
     }
 
     private func payOrder(_ o: DDOrder) {
@@ -6404,16 +6565,23 @@ struct DDSearchView: View {
                             Image(systemName: "xmark.circle.fill")
                                 .font(.system(size: 15)).foregroundColor(DDColor.weak)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(XDesignPressStyle(scale: 0.90))
                     }
                 }
                 .padding(.horizontal, 12).frame(height: 36)
-                .background(RoundedRectangle(cornerRadius: 10).fill(DDColor.card))
+                .background(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(DDColor.fill)
+                )
+                .overlay {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .stroke(DDColor.cardEdge, lineWidth: 0.5)
+                }
             }
             .padding(.horizontal, 10)
         }
         .padding(.vertical, 8)
-        .background(DDColor.page)
+        .background(DDColor.page.ignoresSafeArea(edges: .top))
     }
 
     private var idle: some View {
@@ -6466,6 +6634,7 @@ struct DDSearchView: View {
     }
 
     private func pick(_ w: String) {
+        SystemHaptics.selection()
         q = w
         store.pushHistory(w)
     }
@@ -6475,24 +6644,29 @@ struct DDSearchView: View {
             ForEach(arr, id: \.self) { s in
                 Button { q = s } label: {
                     Text(s)
-                        .font(pf(13)).foregroundColor(fill ? DDColor.ink : DDColor.red)
+                        .font(pf(13, .medium))
+                        .foregroundColor(fill ? DDColor.ink : DDColor.blueDeep)
                         .padding(.horizontal, 10).frame(height: 30)
                         .frame(maxWidth: .infinity)
-                        .background(RoundedRectangle(cornerRadius: 8)
-                            .fill(fill ? DDColor.card : DDColor.redLight))
+                        .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .fill(fill ? DDColor.card : DDColor.blueLight))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .stroke(DDColor.cardEdge, lineWidth: 0.5)
+                        }
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(XDesignPressStyle(scale: 0.94))
             }
         }
     }
 
     private func resultRow(_ p: DDProduct) -> some View {
         HStack(spacing: 10) {
-            DDThumb(em: p.em, size: 62, radius: 8, img: p.img)
+            DDThumb(em: p.em, size: 62, radius: 14, img: p.img)
             VStack(alignment: .leading, spacing: 5) {
                 Text(p.title).font(pf(13.5)).foregroundColor(DDColor.ink).lineLimit(2)
                 HStack(spacing: 6) {
-                    DDPrice(value: p.price, size: 16)
+                    DDPrice(value: p.price, size: 16, color: DDColor.ink)
                     if !p.sold.isEmpty {
                         Text(Tr("已拼") + p.sold).font(pf(11.5)).foregroundColor(DDColor.sub)
                     }
@@ -6500,11 +6674,11 @@ struct DDSearchView: View {
                 HStack(spacing: 5) {
                     Text(Tr(p.isSelfOperated ? "自营" : "第三方"))
                         .font(pf(9, .semibold))
-                        .foregroundColor(p.isSelfOperated ? DDColor.redDeep : DDColor.blueDeep)
+                        .foregroundColor(DDColor.blueDeep)
                         .padding(.horizontal, 5)
                         .frame(height: 17)
                         .background(Capsule().fill(
-                            (p.isSelfOperated ? DDColor.redDeep : DDColor.blueDeep).opacity(0.09)))
+                            DDColor.blueDeep.opacity(0.09)))
                     Text(p.shop).font(pf(11.5)).foregroundColor(DDColor.sub).lineLimit(1)
                 }
             }
@@ -6512,9 +6686,9 @@ struct DDSearchView: View {
         }
         .padding(12)
         .background(DDColor.cardGrad)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(DDColor.cardEdge, lineWidth: 0.6))
-        .shadow(color: DDColor.cardShadow, radius: 10, y: 3)
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(DDColor.cardEdge, lineWidth: 0.5))
+        .shadow(color: DDColor.cardShadow, radius: 10, y: 4)
         .padding(.horizontal, 10)
     }
 }
@@ -6532,7 +6706,10 @@ struct DDSwipeRow<Content: View>: View {
         ZStack(alignment: .trailing) {
             content()
                 .offset(x: dx)
-            Button { onDelete() } label: {
+            Button {
+                SystemHaptics.warning()
+                onDelete()
+            } label: {
                 VStack(spacing: 3) {
                     Image(systemName: "trash.fill").font(.system(size: 16))
                     Text(Tr("删除")).font(pf(12))
@@ -6553,7 +6730,12 @@ struct DDSwipeRow<Content: View>: View {
         .overlay(alignment: .leading) {
             RowSwipeCatcher(
                 onTap: { _ in
-                    if dx != 0 { close() } else { onTap() }
+                    if dx != 0 {
+                        close()
+                    } else {
+                        SystemHaptics.soft()
+                        onTap()
+                    }
                 },
                 onBegan: { start = dx },
                 onChanged: { v in
@@ -6585,18 +6767,30 @@ struct DDSheetBar: View {
         ZStack {
             Text(Tr(title)).font(pf(17, .semibold)).foregroundColor(DDColor.ink)
             HStack {
-                Button { dismiss() } label: {
-                    Text(Tr("关闭")).font(pf(16)).foregroundColor(DDColor.ink)
+                Button {
+                    SystemHaptics.soft()
+                    dismiss()
+                } label: {
+                    Text(Tr("关闭")).font(pf(16, .medium)).foregroundColor(DDColor.blue)
                         .frame(height: 44)
                         .padding(.horizontal, 14)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(XDesignPressStyle(scale: 0.94))
                 Spacer(minLength: 0)
             }
         }
         .frame(height: L.navH)
-        .background(DDColor.card)
-        .overlay(HairLine(), alignment: .bottom)
+        .background {
+            NativeUltraThinFrostedSurface(
+                shape: AnyShape(Rectangle()),
+                showsEdge: false
+            )
+        }
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(DDColor.cardEdge)
+                .frame(height: 0.5)
+        }
     }
 }
 

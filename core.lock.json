@@ -113,8 +113,8 @@
     },
     {
       "path": "Sources/NativeMallProductGrid.swift",
-      "size": 23357,
-      "sha256": "0b35e9daa486adc51bd9cb91ea2c50f4bd23f59f426b42005f0fb15fbd7d20c1"
+      "size": 24529,
+      "sha256": "4a5f770dafba374675286d7cd1b1acc8a959301b3662d038c9f975eebe08d4df"
     },
     {
       "path": "Modules/MusicFeature/RecommendationEngine.swift",

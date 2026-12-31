@@ -151,6 +151,32 @@ require(
     and ".preferredColorScheme(.light)" not in MALL_UI,
     "the complete mall UI must follow the app appearance with real light and dark tokens",
 )
+require(
+    "Color(hex: 0xD92218)" not in MALL
+    and "private var headerBg: some View" in MALL
+    and "NativeUltraThinFrostedSurface(" in MALL
+    and "DDColor.blue" in MALL
+    and "XDesignPressStyle(" in MALL
+    and "SystemHaptics.selection()" in MALL
+    and "SystemHaptics.soft()" in MALL
+    and "SystemHaptics.medium()" in MALL
+    and "private var detailToolBackground: some View" in MALL
+    and "private var searchBox: some View" in MALL,
+    "the iOS 27 mall shell must use neutral frosted chrome, blue primary "
+    "actions, native press responses and haptics without reviving the red "
+    "legacy storefront header",
+)
+require(
+    "contentView.layer.cornerRadius = 20" in NATIVE_GRID
+    and "titleLabel.textColor = .label" in NATIVE_GRID
+    and "priceLabel.textColor = .label" in NATIVE_GRID
+    and "addButton.backgroundColor = UIColor.dyn(0x0071E3, 0x0A84FF)" in NATIVE_GRID
+    and "override var isHighlighted: Bool" in NATIVE_GRID
+    and "SystemHaptics.medium()" in NATIVE_GRID
+    and "SystemHaptics.soft()" in NATIVE_GRID,
+    "the reusable native product cells must use photo-first neutral cards, "
+    "blue add controls and immediate press/haptic feedback",
+)
 detail_body = MALL[
     MALL.index("struct DDDetailView: View"):
     MALL.index("private struct DDProductVideoSurface")

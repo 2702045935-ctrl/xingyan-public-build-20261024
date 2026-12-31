@@ -248,36 +248,43 @@ struct DDVipBanner: View {
     var onOpen: () -> Void
 
     var body: some View {
-        Button { onOpen() } label: {
+        Button {
+            SystemHaptics.soft()
+            onOpen()
+        } label: {
             HStack(spacing: 10) {
                 Image(systemName: "crown.fill").font(.system(size: 17))
-                    .foregroundColor(Color(hex: 0x5A3E14))
+                    .foregroundColor(Color.dyn(0x5A3E14, 0xFFD98A))
                     .frame(width: 34, height: 34)
-                    .background(Circle().fill(Color(hex: 0xFFE7B0)))
+                    .background(Circle().fill(Color.dyn(0xFFE7B0, 0x4A3715)))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(store.isVip ? Tr("星言PLUS会员") : Tr("开通星言PLUS"))
-                        .font(pf(14.5, .semibold)).foregroundColor(Color(hex: 0x5A3E14))
+                        .font(pf(14.5, .semibold))
+                        .foregroundColor(Color.dyn(0x5A3E14, 0xFFE0A3))
                     Text(store.isVip
                          ? Tr("会员价 · 到期 ") + store.vipUntilText
                          : Tr("会员价下单立减 5%，退货免运费"))
-                        .font(pf(11.5)).foregroundColor(Color(hex: 0x7A5A28))
+                        .font(pf(11.5))
+                        .foregroundColor(Color.dyn(0x7A5A28, 0xD8B778))
                 }
                 Spacer(minLength: 0)
                 Text(store.isVip ? Tr("查看") : Tr("去开通"))
-                    .font(pf(12.5, .medium)).foregroundColor(Color(hex: 0x5A3E14))
+                    .font(pf(12.5, .semibold))
+                    .foregroundColor(Color.dyn(0x5A3E14, 0xFFE0A3))
                     .padding(.horizontal, 12).frame(height: 28)
-                    .background(Capsule().fill(Color(hex: 0xFFE7B0)))
+                    .background(Capsule().fill(Color.dyn(0xFFE7B0, 0x4A3715)))
             }
             .padding(12)
 
             .background(RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(LinearGradient(colors: [Color(hex: 0xFFF6E0), Color(hex: 0xFFE9BE)],
+                .fill(LinearGradient(colors: [Color.dyn(0xFFF6E0, 0x241C10),
+                                              Color.dyn(0xFFE9BE, 0x302412)],
                                      startPoint: .leading, endPoint: .trailing)))
             .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(Color(hex: 0xE8CFA0).opacity(0.7), lineWidth: 0.6))
-            .shadow(color: Color(hex: 0xD9A94A).opacity(0.14), radius: 12, y: 4)
+                .stroke(Color.dyn(0xE8CFA0, 0x6A5227).opacity(0.7), lineWidth: 0.5))
+            .shadow(color: Color(hex: 0xD9A94A).opacity(0.10), radius: 12, y: 4)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(XDesignPressStyle(scale: 0.985))
     }
 }

@@ -33,39 +33,46 @@ struct DDCategoryTab: View {
                     ForEach(cats, id: \.self) { c in
                         let on = (c == "全部" && cate.isEmpty) || c == cate
                         Button {
+                            SystemHaptics.selection()
                             withAnimation(.easeOut(duration: 0.18)) { cate = (c == "全部") ? "" : c; tag = "" }
                         } label: {
                             HStack(spacing: 6) {
                                 RoundedRectangle(cornerRadius: 1.5, style: .continuous)
-                                    .fill(on ? DDColor.red : Color.clear)
-                                    .frame(width: 3, height: 15)
+                                    .fill(on ? DDColor.blue : Color.clear)
+                                    .frame(width: 3, height: 18)
                                 Text(Tr(c))
                                     .font(pf(13.5, on ? .semibold : .regular))
-                                    .foregroundColor(on ? DDColor.red : DDColor.ink)
+                                    .foregroundColor(on ? DDColor.ink : DDColor.sub)
                                     .lineLimit(1)
                                 Spacer(minLength: 0)
                             }
-                            .padding(.leading, 6).padding(.trailing, 8)
+                            .padding(.leading, 9).padding(.trailing, 8)
                             .frame(height: 50)
                             .frame(maxWidth: .infinity)
-                            .background(
-                                Group {
-                                    if on { DDColor.cardGrad } else { Color.clear }
-                                }
-                            )
+                            .background {
+                                RoundedRectangle(
+                                    cornerRadius: 14,
+                                    style: .continuous
+                                )
+                                .fill(on ? DDColor.card : Color.clear)
+                            }
                             .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(XDesignPressStyle(scale: 0.96))
                     }
                     Spacer(minLength: 20)
                 }
+                .padding(.horizontal, 5)
             }
 
-            .frame(width: 84)
+            .frame(width: 92)
             .background(DDColor.page)
 
             VStack(alignment: .leading, spacing: 10) {
-                Button { onSearch() } label: {
+                Button {
+                    SystemHaptics.soft()
+                    onSearch()
+                } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "magnifyingglass")
                             .font(.system(size: 13.5, weight: .medium))
@@ -75,16 +82,16 @@ struct DDCategoryTab: View {
                         Spacer(minLength: 0)
                     }
                     .padding(.horizontal, 12)
-                    .frame(height: 34)
-                    .background(Capsule().fill(DDColor.card))
-                    .overlay(Capsule().stroke(DDColor.cardEdge, lineWidth: 0.6))
+                    .frame(height: 36)
+                    .background(Capsule().fill(DDColor.fill))
+                    .overlay(Capsule().stroke(DDColor.cardEdge, lineWidth: 0.5))
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(XDesignPressStyle(scale: 0.985))
 
                 HStack(spacing: 6) {
                     Text(Tr(cate.isEmpty ? "全部商品" : cate))
-                        .font(pf(16, .semibold)).foregroundColor(DDColor.ink)
+                        .font(pf(19, .semibold)).foregroundColor(DDColor.ink)
                     Text(String(list.count) + Tr(" 件"))
                         .font(pf(11.5)).foregroundColor(DDColor.sub)
                     Spacer(minLength: 0)
@@ -122,14 +129,24 @@ struct DDCategoryTab: View {
     }
 
     private func chip(_ text: String, _ on: Bool, _ tap: @escaping () -> Void) -> some View {
-        Button { withAnimation(.easeOut(duration: 0.15)) { tap() } } label: {
+        Button {
+            SystemHaptics.selection()
+            withAnimation(.easeOut(duration: 0.15)) { tap() }
+        } label: {
             Text(text)
-                .font(pf(12.5, on ? .medium : .regular))
-                .foregroundColor(on ? .white : DDColor.red)
+                .font(pf(12.5, on ? .semibold : .medium))
+                .foregroundColor(on ? .white : DDColor.ink)
                 .padding(.horizontal, 11).frame(height: 26)
-                .background(Capsule().fill(on ? DDColor.red : DDColor.redLight))
+                .background(Capsule().fill(on ? DDColor.blue : DDColor.fill))
+                .overlay {
+                    Capsule()
+                        .stroke(
+                            on ? Color.clear : DDColor.cardEdge,
+                            lineWidth: 0.5
+                        )
+                }
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(XDesignPressStyle(scale: 0.94))
     }
 }
