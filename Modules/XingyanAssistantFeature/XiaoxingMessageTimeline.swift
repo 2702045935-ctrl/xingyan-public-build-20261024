@@ -11,7 +11,7 @@ struct XiaoxingTimelineItem: Identifiable, Equatable {
     let isTyping: Bool
 }
 
-private final class XiaoxingTimelineHostController: UIViewController {
+final class XiaoxingTimelineHostController: UIViewController {
     let collectionController: UICollectionViewController
 
     init(layout: UICollectionViewLayout) {
@@ -441,7 +441,7 @@ struct XiaoxingMessageTimeline: UIViewControllerRepresentable {
         Coordinator(parent: self)
     }
 
-    fileprivate func makeUIViewController(
+    func makeUIViewController(
         context: Context
     ) -> XiaoxingTimelineHostController {
         let layout = UICollectionViewFlowLayout()
@@ -500,7 +500,7 @@ struct XiaoxingMessageTimeline: UIViewControllerRepresentable {
         return host
     }
 
-    fileprivate func updateUIViewController(
+    func updateUIViewController(
         _ controller: XiaoxingTimelineHostController,
         context: Context
     ) {
