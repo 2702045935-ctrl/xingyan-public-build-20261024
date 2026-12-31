@@ -198,6 +198,7 @@ public struct ChannelsView: View {
 
     public var body: some View {
         GeometryReader { geo in
+            let landscape = geo.size.width > geo.size.height
             ZStack {
                 videoCanvas.ignoresSafeArea()
                 if loading && items.isEmpty {
@@ -206,22 +207,14 @@ public struct ChannelsView: View {
                     Text(Tr("视频号还没有内容\n去后台 data/feed.json 加，或者点右上角 ＋ 发一条"))
                         .font(pf(14)).foregroundColor(.white.opacity(0.7))
                         .multilineTextAlignment(.center)
+                } else if landscape {
+                    landscapeFeed(geo)
                 } else {
-                    if #available(iOS 17.0, *) {
-                        ScrollView(.vertical, showsIndicators: false) {
-                            feedPages(geo)
-                                .scrollTargetLayout()
-                        }
-                        .scrollTargetBehavior(.paging)
-                        .scrollPosition(id: Binding(
-                            get: { index },
-                            set: { next in if let next { index = next } }
-                        ))
-                    } else {
-                        ScrollView(.vertical, showsIndicators: false) {
-                            feedPages(geo)
-                        }
-                    }
+                    videoPager(
+                        width: geo.size.width,
+                        height: geo.size.height,
+                        landscapeChrome: false
+                    )
                 }
                 topBar
             }
@@ -314,7 +307,10 @@ public struct ChannelsView: View {
         }
 
         .onAppear {
-            if active { activatePlaybackSession() }
+            if active {
+                activatePlaybackSession()
+                setVideoLandscape(true)
+            }
             if openPublisherOnAppear {
                 pickOpen = true
             }
@@ -323,11 +319,14 @@ public struct ChannelsView: View {
             if on {
                 activatePlaybackSession()
                 PlayerPool.shared.focus(items: items, index: index)
+                setVideoLandscape(true)
             } else {
+                setVideoLandscape(false)
                 suspendPlaybackSession(release: true)
             }
         }
         .onDisappear {
+            setVideoLandscape(false)
             suspendPlaybackSession()
         }
     }
@@ -338,7 +337,351 @@ public struct ChannelsView: View {
             : .black
     }
 
-    private func feedPages(_ geo: GeometryProxy) -> some View {
+    @ViewBuilder
+    private func videoPager(
+        width: CGFloat,
+        height: CGFloat,
+        landscapeChrome: Bool
+    ) -> some View {
+        if #available(iOS 17.0, *) {
+            ScrollView(.vertical, showsIndicators: false) {
+                feedPages(
+                    width: width,
+                    height: height,
+                    landscapeChrome: landscapeChrome
+                )
+                .scrollTargetLayout()
+            }
+            .scrollTargetBehavior(.paging)
+            .scrollPosition(id: Binding(
+                get: { index },
+                set: { next in if let next { index = next } }
+            ))
+        } else {
+            ScrollView(.vertical, showsIndicators: false) {
+                feedPages(
+                    width: width,
+                    height: height,
+                    landscapeChrome: landscapeChrome
+                )
+            }
+        }
+    }
+
+    private func landscapeFeed(
+        _ geo: GeometryProxy
+    ) -> some View {
+        HStack(spacing: 0) {
+            videoPager(
+                width: geo.size.width / 2,
+                height: geo.size.height,
+                landscapeChrome: true
+            )
+            .frame(
+                width: geo.size.width / 2,
+                height: geo.size.height
+            )
+
+            landscapeInfoPanel(
+                width: geo.size.width / 2,
+                height: geo.size.height
+            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .overlay {
+            Rectangle()
+                .fill(Color.white.opacity(0.12))
+                .frame(width: 0.5)
+                .allowsHitTesting(false)
+        }
+    }
+
+    @ViewBuilder
+    private func landscapeInfoPanel(
+        width: CGFloat,
+        height: CGFloat
+    ) -> some View {
+        let item = items.indices.contains(index)
+            ? items[index]
+            : items.first
+        if let item {
+        let likedNow = item.liked == true
+        ZStack {
+            Color.black
+            if let cover = item.cover, !cover.isEmpty {
+                RemoteImage(
+                    path: cover,
+                    maxSide: 900,
+                    placeholder: .black
+                )
+                .scaleEffect(1.18)
+                .blur(radius: 44, opaque: true)
+                .drawingGroup()
+                .opacity(0.46)
+            } else {
+                RadialGradient(
+                    colors: [
+                        Color(hex: 0x163D69).opacity(0.72),
+                        Color.black
+                    ],
+                    center: .topLeading,
+                    startRadius: 12,
+                    endRadius: max(width, height) * 0.78
+                )
+            }
+            LinearGradient(
+                stops: [
+                    .init(color: Color.black.opacity(0.20), location: 0),
+                    .init(color: Color.black.opacity(0.34), location: 0.42),
+                    .init(color: Color.black.opacity(0.78), location: 1)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 8) {
+                    Text(
+                        String(
+                            format: "%02d / %02d",
+                            min(index + 1, items.count),
+                            items.count
+                        )
+                    )
+                    .font(pf(11.5, .semibold))
+                    .foregroundStyle(.white.opacity(0.82))
+                    .monospacedDigit()
+                    .padding(.horizontal, 10)
+                    .frame(height: 28)
+                    .background(
+                        Color.white.opacity(0.10),
+                        in: Capsule(style: .continuous)
+                    )
+                    .overlay {
+                        Capsule(style: .continuous)
+                            .stroke(
+                                Color.white.opacity(0.14),
+                                lineWidth: 0.6
+                            )
+                    }
+                    Spacer(minLength: 0)
+                    if let tag = item.tag, !tag.isEmpty {
+                        Text("#" + tag)
+                            .font(pf(12, .semibold))
+                            .foregroundStyle(.white.opacity(0.80))
+                    }
+                }
+                .padding(.top, L.safeTop + L.navH + 16)
+
+                Spacer(minLength: 22)
+
+                if let series = item.seriesName, !series.isEmpty {
+                    Text(series)
+                        .font(pf(13, .semibold))
+                        .foregroundStyle(.white.opacity(0.74))
+                        .lineLimit(1)
+                        .padding(.bottom, 8)
+                }
+
+                Text(
+                    (item.desc ?? "")
+                        .trimmingCharacters(in: .whitespacesAndNewlines)
+                        .isEmpty
+                        ? Tr("这一刻，值得被看见")
+                        : (item.desc ?? "")
+                )
+                .font(pf(22, .semibold))
+                .foregroundStyle(.white)
+                .lineSpacing(4)
+                .lineLimit(4)
+
+                HStack(spacing: 6) {
+                    Image(systemName: "music.note")
+                        .font(.system(size: 11.5, weight: .semibold))
+                    Text(
+                        item.music?.isEmpty == false
+                            ? (item.music ?? "")
+                            : Tr("原创声音")
+                    )
+                    .font(pf(12.5, .medium))
+                    .lineLimit(1)
+                }
+                .foregroundStyle(.white.opacity(0.76))
+                .padding(.top, 12)
+
+                Spacer(minLength: 16)
+
+                HStack(spacing: 12) {
+                    Button {
+                        VideoKernelTelemetry.shared.event(
+                            "avatar",
+                            itemId: item.id
+                        )
+                        openAuthor(item)
+                    } label: {
+                        HStack(spacing: 11) {
+                            Avatar(
+                                path: item.author?.avatar ?? "",
+                                size: 46,
+                                radius: 23,
+                                circle: true
+                            )
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(
+                                    item.author?.name
+                                        ?? Tr("视频作者")
+                                )
+                                .font(pf(15.5, .semibold))
+                                .foregroundStyle(.white)
+                                .lineLimit(1)
+                                Text(Tr("视频号"))
+                                    .font(pf(11.5))
+                                    .foregroundStyle(
+                                        .white.opacity(0.58)
+                                    )
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+
+                    Spacer(minLength: 0)
+
+                    if item.mine != true {
+                        Button {
+                            VideoKernelTelemetry.shared.event(
+                                "follow",
+                                itemId: item.id
+                            )
+                            follow(item)
+                        } label: {
+                            Text(
+                                item.followed == true
+                                    ? Tr("已关注")
+                                    : Tr("关注")
+                            )
+                            .font(pf(13, .semibold))
+                            .foregroundStyle(
+                                item.followed == true
+                                    ? Color.white
+                                    : Color.black
+                            )
+                            .padding(.horizontal, 16)
+                            .frame(height: 36)
+                            .background(
+                                item.followed == true
+                                    ? Color.white.opacity(0.14)
+                                    : Color.white,
+                                in: Capsule(style: .continuous)
+                            )
+                            .overlay {
+                                Capsule(style: .continuous)
+                                    .stroke(
+                                        Color.white.opacity(0.18),
+                                        lineWidth: 0.6
+                                    )
+                            }
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+
+                HStack(spacing: 9) {
+                    landscapeAction(
+                        icon: likedNow ? "heart.fill" : "heart",
+                        title: compactVideoCount(item.likes ?? 0),
+                        active: likedNow,
+                        activeColor: Color(hex: 0xFF4D6D)
+                    ) {
+                        toggleLike(item)
+                    }
+                    landscapeAction(
+                        icon: "bubble.right",
+                        title: compactVideoCount(item.comments ?? 0)
+                    ) {
+                        commentFor = item
+                        commentsExpanded = false
+                        commentText = ""
+                        comments = []
+                    }
+                    landscapeAction(
+                        icon: "arrowshape.turn.up.right",
+                        title: compactVideoCount(item.shares ?? 0)
+                    ) {
+                        share(item)
+                    }
+                }
+                .padding(.top, 18)
+                .padding(.bottom, max(20, L.safeBottom + 16))
+            }
+            .padding(.horizontal, max(24, width * 0.07))
+        }
+        } else {
+            Color.black
+        }
+    }
+
+    private func landscapeAction(
+        icon: String,
+        title: String,
+        active: Bool = false,
+        activeColor: Color = .white,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 7) {
+                Image(systemName: icon)
+                    .font(.system(size: 14.5, weight: .semibold))
+                    .foregroundStyle(
+                        active
+                            ? activeColor
+                            : Color.white.opacity(0.90)
+                    )
+                Text(title)
+                    .font(pf(12.5, .semibold))
+                    .foregroundStyle(.white.opacity(0.88))
+                    .monospacedDigit()
+            }
+            .padding(.horizontal, 13)
+            .frame(height: 40)
+            .background(
+                Color.white.opacity(active ? 0.14 : 0.085),
+                in: Capsule(style: .continuous)
+            )
+            .overlay {
+                Capsule(style: .continuous)
+                    .stroke(
+                        Color.white.opacity(0.14),
+                        lineWidth: 0.6
+                    )
+            }
+            .contentShape(Capsule(style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+    }
+
+    private func compactVideoCount(_ value: Int) -> String {
+        if value >= 10_000 {
+            return String(
+                format: "%.1f万",
+                Double(value) / 10_000
+            )
+        }
+        return String(value)
+    }
+
+    private func setVideoLandscape(_ enabled: Bool) {
+        Task { @MainActor in
+            VideoFeatureBridge.shared.host?
+                .setVideoLandscape(enabled)
+        }
+    }
+
+    private func feedPages(
+        width: CGFloat,
+        height: CGFloat,
+        landscapeChrome: Bool
+    ) -> some View {
         LazyVStack(spacing: 0) {
             ForEach(items.indices, id: \.self) { i in
                 let item = items[i]
@@ -357,10 +700,13 @@ public struct ChannelsView: View {
                          onShare: { share(item) },
                          onFollow: { follow(item) },
                          onAvatar: { openAuthor(item) },
-                         videoScale: commentFor?.id == item.id
-                            ? (commentsExpanded ? 0.56 : 0.72)
-                            : 1)
-                    .frame(width: geo.size.width, height: geo.size.height)
+                         videoScale: landscapeChrome
+                            ? 1
+                            : (commentFor?.id == item.id
+                                ? (commentsExpanded ? 0.56 : 0.72)
+                                : 1),
+                         landscapeLayout: landscapeChrome)
+                    .frame(width: width, height: height)
                     .id(i)
             }
         }
@@ -1507,6 +1853,7 @@ struct FeedCell: View {
     var onFollow: () -> Void
     var onAvatar: () -> Void
     var videoScale: CGFloat = 1
+    var landscapeLayout = false
 
     @ObservedObject private var playerPool = PlayerPool.shared
     @State private var liked = false
@@ -1544,18 +1891,20 @@ struct FeedCell: View {
             if loadingVideo {
                 ProgressView().tint(.white)
             }
-            VStack(spacing: 0) {
-                VideoEdgeBlur(edge: .top)
-                    .frame(height: max(78, L.safeTop + 28))
-                Spacer(minLength: 0)
-                VideoEdgeBlur(edge: .bottom)
-                    .frame(height: max(68, L.safeBottom + 34))
+            if !landscapeLayout {
+                VStack(spacing: 0) {
+                    VideoEdgeBlur(edge: .top)
+                        .frame(height: max(78, L.safeTop + 28))
+                    Spacer(minLength: 0)
+                    VideoEdgeBlur(edge: .bottom)
+                        .frame(height: max(68, L.safeBottom + 34))
+                }
+                .allowsHitTesting(false)
             }
-            .allowsHitTesting(false)
             LinearGradient(colors: [.black.opacity(0.16), .clear, .black.opacity(0.30)],
                            startPoint: .top, endPoint: .bottom)
 
-            if flags.showRail != false {
+            if flags.showRail != false && !landscapeLayout {
                 HStack(alignment: .bottom, spacing: 0) {
                     Spacer()
                     rightRail
@@ -1564,29 +1913,31 @@ struct FeedCell: View {
                 .padding(.bottom, L.safeBottom + 94)
             }
 
-            VStack(alignment: .leading, spacing: 8) {
-                Spacer()
-                Text("@\(item.author?.name ?? "用户")")
-                    .font(pf(style.nameSize ?? 16, .semibold)).foregroundColor(.white)
-                Text(item.desc ?? "")
-                    .font(pf(style.descSize ?? 14)).foregroundColor(.white.opacity(0.95))
-                    .lineLimit(3)
-                HStack(spacing: 5) {
-                    Image(systemName: "music.note").font(.system(size: 12))
-                    Text(item.music?.isEmpty == false ? (item.music ?? "") : "原创声音")
-                        .font(pf(style.musicSize ?? 12.5))
+            if !landscapeLayout {
+                VStack(alignment: .leading, spacing: 8) {
+                    Spacer()
+                    Text("@\(item.author?.name ?? "用户")")
+                        .font(pf(style.nameSize ?? 16, .semibold)).foregroundColor(.white)
+                    Text(item.desc ?? "")
+                        .font(pf(style.descSize ?? 14)).foregroundColor(.white.opacity(0.95))
+                        .lineLimit(3)
+                    HStack(spacing: 5) {
+                        Image(systemName: "music.note").font(.system(size: 12))
+                        Text(item.music?.isEmpty == false ? (item.music ?? "") : "原创声音")
+                            .font(pf(style.musicSize ?? 12.5))
+                    }
+                    .foregroundColor(.white.opacity(0.9))
                 }
-                .foregroundColor(.white.opacity(0.9))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.leading, max(16, L.safeLeft + 16))
+                .padding(
+                    .trailing,
+                    L.width > L.height
+                        ? max(76, L.safeRight + 76)
+                        : max(16, L.safeRight + 16)
+                )
+                .padding(.bottom, max(style.padBottom ?? 28, L.safeBottom + 30))
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.leading, max(16, L.safeLeft + 16))
-            .padding(
-                .trailing,
-                L.width > L.height
-                    ? max(76, L.safeRight + 76)
-                    : max(16, L.safeRight + 16)
-            )
-            .padding(.bottom, max(style.padBottom ?? 28, L.safeBottom + 30))
         }
         .scaleEffect(videoScale, anchor: .top)
         .offset(y: videoScale < 0.99 ? 10 : 0)

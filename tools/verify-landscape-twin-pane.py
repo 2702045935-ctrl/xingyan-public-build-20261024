@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+WORLD = (ROOT / "Sources" / "StarWorldSystemView.swift").read_text(
+    encoding="utf-8"
+)
+GAMES = (ROOT / "Sources" / "GamesPageView.swift").read_text(
+    encoding="utf-8"
+)
+MUSIC = (ROOT / "Modules" / "MusicFeature" / "MusicShare.swift").read_text(
+    encoding="utf-8"
+)
+MOMENTS = (ROOT / "Sources" / "DiscoverView.swift").read_text(
+    encoding="utf-8"
+)
+VIDEO = (ROOT / "Modules" / "VideoFeature" / "FeedView.swift").read_text(
+    encoding="utf-8"
+)
+VIDEO_SUPPORT = (
+    ROOT / "Modules" / "VideoFeature" / "VideoFeatureSupport.swift"
+).read_text(encoding="utf-8")
+VIDEO_HOST = (ROOT / "Sources" / "VideoFeatureHost.swift").read_text(
+    encoding="utf-8"
+)
+PUSH = (ROOT / "Sources" / "PushCenter.swift").read_text(encoding="utf-8")
+WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
+    encoding="utf-8"
+)
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise SystemExit(
+            "landscape twin-pane verification failed: " + message
+        )
+
+
+world_landscape = WORLD[
+    WORLD.index("private var landscapeWorldContent"):
+    WORLD.index("private var landscapeMomentsCard")
+]
+require(
+    "GeometryReader { proxy in" in WORLD
+    and "if proxy.size.width > proxy.size.height {" in WORLD
+    and "landscapeWorldContent" in WORLD
+    and "portraitWorldContent" in WORLD
+    and "HStack(spacing: 0)" in world_landscape
+    and world_landscape.count("ScrollView(.vertical, showsIndicators: false)") == 2
+    and world_landscape.count(".frame(maxWidth: .infinity, maxHeight: .infinity)") == 2
+    and ".frame(width: 0.5)" in world_landscape,
+    "World must switch from its native portrait list to two independent "
+    "equal-width landscape scroll panes",
+)
+
+require(
+    "GeometryReader { proxy in\n            let landscape = proxy.size.width > proxy.size.height"
+    in GAMES
+    and "if landscape {\n                    landscapeGameContent\n"
+        "                } else {\n                    portraitGameContent\n"
+        "                }" in GAMES
+    and "private var landscapeGameContent: some View" in GAMES
+    and GAMES[GAMES.index("private var landscapeGameContent"):
+              GAMES.index("@ViewBuilder\n    private var gameStatusContent")].count(
+                  ".frame(maxWidth: .infinity, maxHeight: .infinity)"
+              ) >= 2
+    and ".overlay {\n            Rectangle()\n                .fill(C.hairline.opacity(0.72))"
+    in GAMES,
+    "Games must split its hero/continue-playing side from the directory "
+    "and shelves into two equal landscape panes",
+)
+
+music_landscape = MUSIC[
+    MUSIC.index("private func landscapePlayer"):
+    MUSIC.index("public var body: some View", MUSIC.index(
+        "private func landscapePlayer"
+    ))
+]
+require(
+    "let halfWidth = max(1, size.width / 2)" in music_landscape
+    and "HStack(spacing: 0)" in music_landscape
+    and ".frame(\n                    width: halfWidth,\n"
+        "                    height: size.height\n                )" in music_landscape
+    and ".overlay {\n            Rectangle()\n"
+        "                .fill(Color.white.opacity(0.12))" in music_landscape
+    and "landscapeControlStrip" in music_landscape,
+    "Music player must use an exact 50/50 artwork and lyric/control split",
+)
+
+moments_landscape = MOMENTS[
+    MOMENTS.index("private var landscapeMomentsTimeline"):
+    MOMENTS.index("private func momentNativeFeed", MOMENTS.index(
+        "private var landscapeMomentsTimeline"
+    ))
+]
+require(
+    "private var landscapeMomentRailWidth: CGFloat {\n"
+    "        max(1, L.width / 2)\n"
+    "    }" in MOMENTS
+    and "private var landscapeMomentsTimeline: some View" in MOMENTS
+    and "HStack(spacing: 0)" in moments_landscape
+    and "landscapeMomentProfileRail" in moments_landscape
+    and "momentNativeFeed(landscape: true)" in moments_landscape
+    and moments_landscape.count(".frame(\n                    maxWidth: .infinity") == 2,
+    "Moments must combine a half-width profile rail with the native feed "
+    "in the other half on landscape",
+)
+
+require(
+    "private func landscapeFeed(\n        _ geo: GeometryProxy\n    ) -> some View"
+    in VIDEO
+    and "width: geo.size.width / 2" in VIDEO
+    and "height: geo.size.height" in VIDEO
+    and "landscapeInfoPanel(" in VIDEO
+    and "private func landscapeInfoPanel(" in VIDEO
+    and "private func videoPager(" in VIDEO
+    and "landscapeLayout: landscapeChrome" in VIDEO
+    and "var landscapeLayout = false" in VIDEO
+    and "flags.showRail != false && !landscapeLayout" in VIDEO
+    and "if !landscapeLayout {" in VIDEO
+    and "if openPublisherOnAppear" in VIDEO
+    and "RemoteImage(\n                    path: cover,\n"
+        "                    maxSide: 900," in VIDEO
+    and "landscapeAction(" in VIDEO
+    and "VideoFeatureBridge.shared.host?\n"
+        "                .setVideoLandscape(enabled)" in VIDEO,
+    "the center video tab must use half-width video and half-width "
+    "editorial actions while keeping native paging and comment overlays",
+)
+require(
+    "@MainActor func setVideoLandscape(_ enabled: Bool)" in VIDEO_SUPPORT
+    and "func setVideoLandscape(_ enabled: Bool)" in VIDEO_HOST
+    and "PushCenter.setVideoLandscape(enabled)" in VIDEO_HOST
+    and "static func setVideoLandscape(_ enabled: Bool)" in PUSH
+    and 'updateLandscapeRequest("video", enabled: enabled)' in PUSH,
+    "video landscape must be an explicit independent orientation request "
+    "so the video tab can rotate without editing the root tab kernel",
+)
+require(
+    "python3 tools/verify-landscape-twin-pane.py" in WORKFLOW,
+    "the five-page landscape twin-pane regression must stay in the iOS gate",
+)
+
+print("landscape-twin-pane: passed")

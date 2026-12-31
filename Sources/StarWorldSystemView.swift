@@ -472,7 +472,19 @@ struct StarWorldSystemView: View {
 
     var body: some View {
         NavigationStack(path: $navigationPath) {
-            portraitWorldContent
+            GeometryReader { proxy in
+                Group {
+                    if proxy.size.width > proxy.size.height {
+                        landscapeWorldContent
+                    } else {
+                        portraitWorldContent
+                    }
+                }
+                .frame(
+                    width: proxy.size.width,
+                    height: proxy.size.height
+                )
+            }
             .background(worldCanvas)
             .background(worldCanvas.ignoresSafeArea())
             .navigationTitle(Tr("世界"))
@@ -558,14 +570,6 @@ struct StarWorldSystemView: View {
     private func openMiniMusicPlayer() {
         guard let track = musicPlayer.current else { return }
         MusicSheet.shared.open(track)
-    }
-
-    private var isLandscapeViewport: Bool {
-        L.width > L.height
-    }
-
-    private var landscapeWorldRailWidth: CGFloat {
-        min(300, max(238, L.width * 0.34))
     }
 
     private var landscapeWorldColumns: [GridItem] {
@@ -711,45 +715,65 @@ struct StarWorldSystemView: View {
         .accessibilityLabel(item.title + "，" + previewSubtitle(item))
     }
 
-    /// 横屏采用 iPad 式双栏：左侧固定动态入口，右侧为高密度自适应图标组。
+    /// 横屏采用严格 50/50 分栏：左侧动态入口，右侧探索目录。
     private var landscapeWorldContent: some View {
-        HStack(alignment: .top, spacing: 18) {
-            VStack(alignment: .leading, spacing: 10) {
-                worldSectionTitle(Tr("动态"), horizontalPadding: 0)
-                landscapeMomentsCard
+        HStack(spacing: 0) {
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 10) {
+                    worldSectionTitle(
+                        Tr("动态"),
+                        horizontalPadding: 0
+                    )
+                    landscapeMomentsCard
+                }
+                .padding(.leading, max(18, L.safeLeft + 18))
+                .padding(.trailing, 10)
+                .padding(.top, 8)
+                .padding(.bottom, max(22, L.safeBottom + 16))
+                .frame(maxWidth: .infinity, alignment: .topLeading)
             }
-            .frame(
-                width: landscapeWorldRailWidth,
-                alignment: .topLeading
-            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            VStack(alignment: .leading, spacing: 10) {
-                worldSectionTitle(Tr("探索"), horizontalPadding: 0)
-                StarWorldGroupSurface {
-                    VStack(spacing: 0) {
-                        landscapeWorldGridSection(
-                            title: Tr("内容与现场"),
-                            routes: contentRoutes
-                        )
-                        worldGroupRule
-                        landscapeWorldGridSection(
-                            title: Tr("发现"),
-                            routes: discoveryRoutes
-                        )
-                        worldGroupRule
-                        landscapeWorldGridSection(
-                            title: Tr("服务与工具"),
-                            routes: serviceRoutes
-                        )
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 10) {
+                    worldSectionTitle(
+                        Tr("探索"),
+                        horizontalPadding: 0
+                    )
+                    StarWorldGroupSurface {
+                        VStack(spacing: 0) {
+                            landscapeWorldGridSection(
+                                title: Tr("内容与现场"),
+                                routes: contentRoutes
+                            )
+                            worldGroupRule
+                            landscapeWorldGridSection(
+                                title: Tr("发现"),
+                                routes: discoveryRoutes
+                            )
+                            worldGroupRule
+                            landscapeWorldGridSection(
+                                title: Tr("服务与工具"),
+                                routes: serviceRoutes
+                            )
+                        }
                     }
                 }
+                .padding(.leading, 10)
+                .padding(.trailing, max(18, L.safeRight + 18))
+                .padding(.top, 8)
+                .padding(.bottom, max(22, L.safeBottom + 16))
+                .frame(maxWidth: .infinity, alignment: .topLeading)
             }
-            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .padding(.leading, max(18, L.safeLeft + 18))
-        .padding(.trailing, max(18, L.safeRight + 18))
-        .padding(.top, 8)
-        .padding(.bottom, max(22, L.safeBottom + 16))
+        .overlay {
+            Rectangle()
+                .fill(C.hairline.opacity(0.72))
+                .frame(width: 0.5)
+                .allowsHitTesting(false)
+        }
+        .background(worldCanvas.ignoresSafeArea())
     }
 
     private var landscapeMomentsCard: some View {

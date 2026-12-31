@@ -213,6 +213,11 @@ final class VideoFeatureHostAdapter: VideoFeatureHost {
     }
 
     @MainActor
+    func setVideoLandscape(_ enabled: Bool) {
+        PushCenter.setVideoLandscape(enabled)
+    }
+
+    @MainActor
     func restoreMusicAudioSession() {
         _ = SystemMusicKernel.shared.activateSession()
     }

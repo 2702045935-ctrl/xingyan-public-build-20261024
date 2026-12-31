@@ -6994,10 +6994,17 @@ public struct MusicPlayingView: View {
     }
 
     private func landscapePlayer(size: CGSize) -> some View {
-        let side = artworkSize(in: size)
-        return HStack(spacing: max(14, min(30, size.width * 0.025))) {
+        let halfWidth = max(1, size.width / 2)
+        let side = min(
+            artworkSize(in: size),
+            max(1, halfWidth - 24)
+        )
+        return HStack(spacing: 0) {
             artworkPanel(side: side)
-                .frame(maxHeight: .infinity)
+                .frame(
+                    width: halfWidth,
+                    height: size.height
+                )
                 .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .simultaneousGesture(songSwitchGesture)
                 .onTapGesture {
@@ -7018,11 +7025,16 @@ public struct MusicPlayingView: View {
                 landscapeControlStrip
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(.horizontal, max(18, min(30, halfWidth * 0.07)))
+            .padding(.top, 8)
+            .padding(.bottom, max(8, L.safeBottom))
         }
-        .padding(.leading, max(6, size.width * 0.008))
-        .padding(.trailing, max(14, size.width * 0.018))
-        .padding(.top, 0)
-        .padding(.bottom, max(6, L.safeBottom))
+        .overlay {
+            Rectangle()
+                .fill(Color.white.opacity(0.12))
+                .frame(width: 0.5)
+                .allowsHitTesting(false)
+        }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityAction(named: Text(Tr("上一首"))) {
             MusicPlayer.shared.prev()

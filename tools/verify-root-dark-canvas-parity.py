@@ -53,12 +53,17 @@ require(
     "            ? Color(hex: 0x101012)\n"
     "            : C.pageBg\n"
     "    }" in WORLD
-    and "portraitWorldContent\n            .background(worldCanvas)" in WORLD
-    and "portraitWorldContent\n            .background(worldCanvas)\n"
+    and "if proxy.size.width > proxy.size.height {\n"
+    "                        landscapeWorldContent\n"
+    "                    } else {\n"
+    "                        portraitWorldContent\n"
+    "                    }" in WORLD
+    and ".background(worldCanvas)\n"
     "            .background(worldCanvas.ignoresSafeArea())" in WORLD
     and ".scrollContentBackground(.hidden)\n"
     "        .background(worldCanvas.ignoresSafeArea())" in WORLD,
-    "the active World tab must use #101012 for its list and page canvas",
+    "the active World tab must use #101012 for its portrait and 50/50 "
+    "landscape canvases",
 )
 require(
     "private var worldCanvas: Color {\n"

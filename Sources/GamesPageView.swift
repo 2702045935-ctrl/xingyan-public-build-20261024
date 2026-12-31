@@ -102,69 +102,17 @@ struct GamesPageView: View {
     @State private var showAdmin = false
 
     var body: some View {
-        ZStack(alignment: .top) {
-            gameWorldBackdrop
-            ScrollView {
-                LazyVStack(spacing: 0) {
-                    if !bannerGames.isEmpty {
-                        banner
-                    }
-
-                    if !recentGames.isEmpty { recentRow }
-
-                    if !list.isEmpty { rankEntry }
-
-                    if stressMode {
-                        stressPosterGrid
-                    } else if !list.isEmpty {
-                        hallDirectoryHeader
-                        ForEach(Array(groups.enumerated()), id: \.offset) {
-                            index, group in
-                            gameWorldShelf(
-                                index: index + 1,
-                                title: group.0,
-                                games: group.1
-                            )
-                                .padding(.top, 18)
-                        }
-                    }
-
-                    if loading && list.isEmpty {
-                        HStack(spacing: 10) {
-                            ProgressView().tint(subInk)
-                            Text(Tr("正在加载…")).font(pf(14)).foregroundColor(subInk)
-                        }
-                        .frame(maxWidth: .infinity).padding(.top, 30)
-                    } else if list.isEmpty {
-                        Button {
-                            Task { await loadGames() }
-                        } label: {
-                            Label(Tr("游戏暂时没准备好，点一下再试"),
-                                  systemImage: "arrow.clockwise")
-                                .font(pf(14, .medium))
-                                .foregroundColor(subInk)
-                                .padding(.horizontal, 15)
-                                .frame(height: 40)
-                                .background(cardBg, in: Capsule())
-                        }
-                        .buttonStyle(.plain)
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 30)
-                    }
-                    Color.clear.frame(height: max(34, L.safeBottom + 20))
+        GeometryReader { proxy in
+            let landscape = proxy.size.width > proxy.size.height
+            ZStack(alignment: .top) {
+                gameWorldBackdrop
+                if landscape {
+                    landscapeGameContent
+                } else {
+                    portraitGameContent
                 }
+                topBar
             }
-            .scrollIndicators(.hidden)
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 8)
-                    .onChanged { _ in isInteracting = true }
-                    .onEnded { _ in
-                        isInteracting = false
-                        lastInteraction = Date()
-                    }
-            )
-
-            topBar
         }
         .background(pageBg.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
@@ -244,6 +192,143 @@ struct GamesPageView: View {
             }
             .environmentObject(app)
         }
+    }
+
+    private var portraitGameContent: some View {
+        ScrollView {
+            LazyVStack(spacing: 0) {
+                if !bannerGames.isEmpty {
+                    banner
+                }
+                if !recentGames.isEmpty {
+                    recentRow
+                }
+                if !list.isEmpty {
+                    rankEntry
+                }
+                if stressMode {
+                    stressPosterGrid
+                } else if !list.isEmpty {
+                    hallDirectoryHeader
+                    ForEach(
+                        Array(groups.enumerated()),
+                        id: \.offset
+                    ) { index, group in
+                        gameWorldShelf(
+                            index: index + 1,
+                            title: group.0,
+                            games: group.1
+                        )
+                        .padding(.top, 18)
+                    }
+                }
+                gameStatusContent
+                Color.clear.frame(
+                    height: max(34, L.safeBottom + 20)
+                )
+            }
+        }
+        .scrollIndicators(.hidden)
+        .simultaneousGesture(gameInteractionGesture)
+    }
+
+    private var landscapeGameContent: some View {
+        HStack(spacing: 0) {
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    if !bannerGames.isEmpty {
+                        banner
+                    }
+                    if !recentGames.isEmpty {
+                        recentRow
+                    }
+                    if !list.isEmpty {
+                        rankEntry
+                    }
+                    Color.clear.frame(
+                        height: max(30, L.safeBottom + 18)
+                    )
+                }
+            }
+            .scrollIndicators(.hidden)
+            .simultaneousGesture(gameInteractionGesture)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    if stressMode {
+                        stressPosterGrid
+                    } else if !list.isEmpty {
+                        hallDirectoryHeader
+                        ForEach(
+                            Array(groups.enumerated()),
+                            id: \.offset
+                        ) { index, group in
+                            gameWorldShelf(
+                                index: index + 1,
+                                title: group.0,
+                                games: group.1
+                            )
+                            .padding(.top, 18)
+                        }
+                    }
+                    gameStatusContent
+                    Color.clear.frame(
+                        height: max(30, L.safeBottom + 18)
+                    )
+                }
+                .padding(.top, topBarHeight)
+            }
+            .scrollIndicators(.hidden)
+            .simultaneousGesture(gameInteractionGesture)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .overlay {
+            Rectangle()
+                .fill(C.hairline.opacity(0.72))
+                .frame(width: 0.5)
+                .allowsHitTesting(false)
+        }
+    }
+
+    @ViewBuilder
+    private var gameStatusContent: some View {
+        if loading && list.isEmpty {
+            HStack(spacing: 10) {
+                ProgressView().tint(subInk)
+                Text(Tr("正在加载…"))
+                    .font(pf(14))
+                    .foregroundColor(subInk)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.top, 30)
+        } else if list.isEmpty {
+            Button {
+                Task { await loadGames() }
+            } label: {
+                Label(
+                    Tr("游戏暂时没准备好，点一下再试"),
+                    systemImage: "arrow.clockwise"
+                )
+                .font(pf(14, .medium))
+                .foregroundColor(subInk)
+                .padding(.horizontal, 15)
+                .frame(height: 40)
+                .background(cardBg, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .frame(maxWidth: .infinity)
+            .padding(.top, 30)
+        }
+    }
+
+    private var gameInteractionGesture: some Gesture {
+        DragGesture(minimumDistance: 8)
+            .onChanged { _ in isInteracting = true }
+            .onEnded { _ in
+                isInteracting = false
+                lastInteraction = Date()
+            }
     }
 
     private var topBar: some View {

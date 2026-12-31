@@ -4251,6 +4251,7 @@ struct MomentsView: View {
     }
 
     private var momentsCanvas: some View {
+        GeometryReader { proxy in
         ZStack(alignment: .top) {
 
             if isNearbyIslandFeed {
@@ -4260,7 +4261,11 @@ struct MomentsView: View {
                 momentsBackground.ignoresSafeArea()
             }
 
-            momentsTimeline
+            if proxy.size.width > proxy.size.height {
+                landscapeMomentsTimeline
+            } else {
+                momentsTimeline
+            }
 
             if nearbyFlightActive, isNearbyIslandFeed {
                 NearbyBeachFlightOverlay(dark: momentsIsDark)
@@ -4400,6 +4405,7 @@ struct MomentsView: View {
         .modifier(MomentLikesPresenter(likes: likesSnapshot,
                                        isPresented: $showLikes,
                                        islandStyle: isNearbyIslandFeed))
+        }
     }
 
     private var momentsLifecycle: some View {
@@ -4800,12 +4806,8 @@ struct MomentsView: View {
         }
     }
 
-    private var isLandscapeMomentLayout: Bool {
-        false
-    }
-
     private var landscapeMomentRailWidth: CGFloat {
-        min(340, max(264, L.width * 0.34))
+        max(1, L.width / 2)
     }
 
     private var momentsTimeline: some View {
@@ -4820,6 +4822,32 @@ struct MomentsView: View {
         .task(id: pullY > 0 || pulling) {
             await monitorMomentPull()
         }
+    }
+
+    private var landscapeMomentsTimeline: some View {
+        HStack(spacing: 0) {
+            landscapeMomentProfileRail
+                .frame(
+                    maxWidth: .infinity,
+                    maxHeight: .infinity,
+                    alignment: .top
+                )
+
+            momentNativeFeed(landscape: true)
+                .frame(
+                    maxWidth: .infinity,
+                    maxHeight: .infinity,
+                    alignment: .top
+                )
+                .background(
+                    (isNearbyIslandFeed
+                     ? Color.clear
+                     : momentsBackground)
+                        .ignoresSafeArea(edges: .horizontal)
+                )
+                .ignoresSafeArea(edges: .top)
+        }
+        .background(momentsBackground.ignoresSafeArea())
     }
 
     private func momentNativeFeed(

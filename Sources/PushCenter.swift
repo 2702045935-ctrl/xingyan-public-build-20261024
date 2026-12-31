@@ -243,6 +243,11 @@ final class PushCenter: NSObject, ObservableObject, UIApplicationDelegate, UNUse
     }
 
     @MainActor
+    static func setVideoLandscape(_ enabled: Bool) {
+        updateLandscapeRequest("video", enabled: enabled)
+    }
+
+    @MainActor
     static func setGameLandscape(_ requesterID: String, enabled: Bool) {
         updateLandscapeRequest("game:" + requesterID, enabled: enabled)
     }

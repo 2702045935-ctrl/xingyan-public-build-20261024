@@ -41,14 +41,22 @@ require(
     and 'worldListSectionHeader(Tr("内容与现场"))' in WORLD
     and 'worldListSectionHeader(Tr("发现"))' in WORLD
     and 'worldListSectionHeader(Tr("服务与工具"))' in WORLD
-    and "portraitWorldContent\n            .background(worldCanvas)" in WORLD
-    and "if isLandscapeViewport {" not in WORLD
+    and "landscapeWorldContent" in WORLD
+    and "if proxy.size.width > proxy.size.height {\n"
+    "                        landscapeWorldContent\n"
+    "                    } else {\n"
+    "                        portraitWorldContent\n"
+    "                    }" in WORLD
+    and "HStack(spacing: 0)" in WORLD[
+        WORLD.index("private var landscapeWorldContent"):
+        WORLD.index("private var landscapeMomentsCard")
+    ]
     and ".navigationDestination(for: StarWorldRoute.self)" in WORLD
     and ".navigationDestination(item: $route)" not in WORLD
     and "NavigationLink(value: StarWorldRoute.search)" in WORLD
     and "NavigationStack(path: $navigationPath) {" in WORLD,
-    "the world tab must keep the same native inset-grouped list hierarchy "
-    "in portrait and landscape without switching to a custom dashboard",
+    "the world tab must keep the native inset-grouped list in portrait and "
+    "switch to an equal twin-pane layout in landscape",
 )
 require(
     all(marker not in WORLD for marker in (

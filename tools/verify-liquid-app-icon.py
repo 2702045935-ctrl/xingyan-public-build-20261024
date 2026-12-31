@@ -79,6 +79,22 @@ require(
     "the Liquid Glass app icon must use the approved Apple-blue light and "
     "dark backgrounds instead of the retired green canvas",
 )
+require(
+    "def linear_field(" in GENERATOR
+    and "def radial_light(" in GENERATOR
+    and "def mask_ring(" in GENERATOR
+    and "orbit_refraction = Image.new" in GENERATOR
+    and "warm_halo = Image.new" in GENERATOR
+    and "shade_strength = linear_field(" in GENERATOR
+    and "caustic_light = radial_light(" in GENERATOR
+    and "rim_mask = mask_ring(" in GENERATOR
+    and "front_arc = Image.new" in GENERATOR
+    and "ImageFilter.GaussianBlur(18)" in GENERATOR
+    and "glint_mask = star_mask(glint_size, 64, 18)" in GENERATOR,
+    "the current Liquid Glass layers must keep directional edge "
+    "refraction, inner caustics, front arc occlusion and crisp glass "
+    "highlights",
+)
 for name in (
     "app-icon-liquid-orbit-1024.png",
     "app-icon-liquid-star-shadow-1024.png",

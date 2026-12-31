@@ -45,7 +45,8 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "private func commentOverlay(_ item: FeedItem)" in FEED
-    and "videoScale: commentFor?.id == item.id" in FEED
+    and "commentFor?.id == item.id" in FEED
+    and "landscapeChrome\n                            ? 1" in FEED
     and "commentsExpanded ? 0.56 : 0.72" in FEED
     and "commentsExpanded.toggle()" in FEED
     and "ScrollView(.vertical" in FEED_BODY
@@ -54,7 +55,9 @@ require(
     and ".scrollTargetBehavior(.paging)" in FEED_BODY
     and ".scrollPosition(id:" in FEED_BODY
     and "if #available(iOS 17.0, *)" in FEED_BODY
-    and "} else {\n                        ScrollView(.vertical" in FEED_BODY
+    and "} else {\n            ScrollView(.vertical" in FEED_BODY
+    and "private func videoPager(" in FEED_BODY
+    and "private func landscapeFeed(" in FEED_BODY
     and "DragGesture(minimumDistance: 12)" not in FEED_BODY,
     "video paging must use iOS 17 system paging with an iOS 16 scroll fallback",
 )

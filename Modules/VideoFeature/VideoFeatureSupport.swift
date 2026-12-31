@@ -83,6 +83,7 @@ public protocol VideoFeatureHost: AnyObject {
 
     @MainActor func videoMusicIsActive() -> Bool
     @MainActor func videoCallIsBusy() -> Bool
+    @MainActor func setVideoLandscape(_ enabled: Bool)
     @MainActor func restoreMusicAudioSession()
     @MainActor func deactivateVideoAudioSession()
 }

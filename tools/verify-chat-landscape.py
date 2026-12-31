@@ -108,11 +108,20 @@ require(
 )
 require(
     "private var portraitWorldContent: some View" in WORLD
-    and "portraitWorldContent\n            .background(worldCanvas)" in WORLD
+    and "private var landscapeWorldContent: some View" in WORLD
+    and "if proxy.size.width > proxy.size.height {\n"
+    "                        landscapeWorldContent\n"
+    "                    } else {\n"
+    "                        portraitWorldContent\n"
+    "                    }" in WORLD
+    and "ScrollView(.vertical, showsIndicators: false)" in WORLD[
+        WORLD.index("private var landscapeWorldContent"):
+        WORLD.index("private var landscapeMomentsCard")
+    ]
     and ".navigationBarTitleDisplayMode(.large)" in WORLD
-    and "if isLandscapeViewport {" not in WORLD,
-    "the world hub must keep the same native large-title grouped list in "
-    "portrait and landscape instead of switching to a custom dashboard",
+    and "worldCanvas.ignoresSafeArea()" in WORLD,
+    "the world hub must keep its native large-title list in portrait and "
+    "use two independent equal-width scroll panes in landscape",
 )
 require(
     "NavigationStack(path: $path) {\n            nativeMeList" in ME
@@ -123,13 +132,15 @@ require(
 require(
     "PushCenter.setMomentsLandscape(" in DISCOVER
     and "PushCenter.setMomentsLandscape(\n                landscapeRequesterID,\n                enabled: false\n            )" in DISCOVER
-    and "private var isLandscapeMomentLayout: Bool" in DISCOVER
-    and "private var isLandscapeMomentLayout: Bool {\n        false\n    }"
-    in DISCOVER
     and "momentNativeFeed(landscape: false)" in DISCOVER
+    and "private var landscapeMomentsTimeline: some View" in DISCOVER
+    and "momentNativeFeed(landscape: true)" in DISCOVER
+    and "private var landscapeMomentRailWidth: CGFloat {\n"
+        "        max(1, L.width / 2)\n"
+        "    }" in DISCOVER
     and "private func momentNativeFeed(\n        landscape: Bool\n    )" in DISCOVER,
-    "moments must keep the same native iPhone feed hierarchy in portrait and "
-    "landscape instead of switching to a custom profile rail",
+    "moments must keep the native feed in portrait and use a strict 50/50 "
+    "profile-rail plus feed split in landscape",
 )
 require(
     "if readerPresented {\n                    portraitReader(height: geo.size.height)\n                }"
