@@ -9139,7 +9139,7 @@ struct ChatDetailView: View {
                         mode: .conversation,
                         dark: scheme == .dark
                     )
-                    .opacity(scheme == .dark ? 0.90 : 0.86)
+                    .opacity(scheme == .dark ? 0.96 : 0.92)
                 } else {
                     ChatDefaultWallpaper(preset: ChatTheme.preset)
                 }
@@ -9166,7 +9166,7 @@ struct ChatDetailView: View {
                         mode: .conversation,
                         dark: scheme == .dark
                     )
-                    .opacity(scheme == .dark ? 0.12 : 0.15)
+                    .opacity(scheme == .dark ? 0.15 : 0.18)
                     .blendMode(.softLight)
                 }
             }

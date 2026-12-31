@@ -76,6 +76,11 @@ require(
     "struct FestivalEmblem: View" in FESTIVAL
     and "struct FestivalGreetingOverlay: View" in FESTIVAL
     and "struct FestivalBlessingCard: View" in FESTIVAL
+    and "private struct FestivalAtmosphereBase: View" in FESTIVAL
+    and "RadialGradient(" in FESTIVAL
+    and "center: .topLeading" in FESTIVAL
+    and "center: .bottomTrailing" in FESTIVAL
+    and "Color.black.opacity(dark ? 0.18 : 0.025)" in FESTIVAL
     and "drawFloatingPetals" in FESTIVAL
     and "petal.addCurve(" in FESTIVAL
     and "with: .radialGradient(" in FESTIVAL
@@ -107,8 +112,8 @@ require(
         "                        mode: .conversation,\n"
         "                        dark: scheme == .dark\n"
         "                    )" in CHAT_DETAIL
-    and ".opacity(scheme == .dark ? 0.90 : 0.86)" in CHAT_DETAIL
-    and ".opacity(scheme == .dark ? 0.12 : 0.15)" in CHAT_DETAIL
+    and ".opacity(scheme == .dark ? 0.96 : 0.92)" in CHAT_DETAIL
+    and ".opacity(scheme == .dark ? 0.15 : 0.18)" in CHAT_DETAIL
     and ".blendMode(.softLight)" in CHAT_DETAIL
     and "ChatDefaultWallpaper(preset: ChatTheme.preset)" in CHAT_DETAIL
     and "RemoteImage(path: backgroundPath," in CHAT_DETAIL,

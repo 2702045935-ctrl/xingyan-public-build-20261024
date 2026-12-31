@@ -481,7 +481,7 @@ struct StarWorldSystemView: View {
                     mode: .conversation,
                     dark: worldIsDark
                 )
-                .opacity(worldIsDark ? 0.56 : 0.68)
+                .opacity(worldIsDark ? 0.66 : 0.76)
             }
         }
     }

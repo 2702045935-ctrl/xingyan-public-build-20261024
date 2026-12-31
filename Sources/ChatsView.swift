@@ -2683,7 +2683,7 @@ struct ChatsView: View {
                         mode: .conversation,
                         dark: chatsIsDark
                     )
-                    .opacity(chatsIsDark ? 0.56 : 0.68)
+                    .opacity(chatsIsDark ? 0.66 : 0.76)
                 }
                 .frame(
                     height: L.safeTop + chatsHeaderH + chatsSearchH + 246

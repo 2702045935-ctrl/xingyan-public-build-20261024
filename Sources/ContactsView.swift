@@ -306,7 +306,7 @@ struct ContactsView: View {
                     mode: .conversation,
                     dark: usesDarkContacts
                 )
-                .opacity(usesDarkContacts ? 0.56 : 0.68)
+                .opacity(usesDarkContacts ? 0.66 : 0.76)
             }
         }
     }

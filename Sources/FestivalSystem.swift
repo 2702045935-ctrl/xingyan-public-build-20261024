@@ -921,6 +921,74 @@ enum FestivalSurfaceMode {
     case card
 }
 
+private struct FestivalAtmosphereBase: View {
+    let theme: FestivalTheme
+    let dark: Bool
+
+    var body: some View {
+        GeometryReader { proxy in
+            let extent = max(proxy.size.width, proxy.size.height)
+            ZStack {
+                LinearGradient(
+                    colors: theme.atmosphereColors(dark: dark),
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+
+                RadialGradient(
+                    colors: [
+                        theme.accent(dark: dark).opacity(
+                            dark ? 0.30 : 0.24
+                        ),
+                        theme.accent(dark: dark).opacity(
+                            dark ? 0.08 : 0.06
+                        ),
+                        .clear
+                    ],
+                    center: .topLeading,
+                    startRadius: 0,
+                    endRadius: extent * 0.78
+                )
+
+                RadialGradient(
+                    colors: [
+                        theme.secondary(dark: dark).opacity(
+                            dark ? 0.26 : 0.20
+                        ),
+                        .clear
+                    ],
+                    center: .bottomTrailing,
+                    startRadius: 0,
+                    endRadius: extent * 0.72
+                )
+
+                LinearGradient(
+                    colors: [
+                        Color.white.opacity(dark ? 0.055 : 0.18),
+                        .clear,
+                        Color.black.opacity(dark ? 0.20 : 0.035)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+
+                RadialGradient(
+                    colors: [
+                        .clear,
+                        Color.black.opacity(dark ? 0.18 : 0.025)
+                    ],
+                    center: .center,
+                    startRadius: extent * 0.18,
+                    endRadius: extent * 0.78
+                )
+            }
+        }
+        .clipped()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 struct FestivalAtmosphereBackdrop: View {
     let theme: FestivalTheme
     var mode: FestivalSurfaceMode = .conversation
@@ -934,47 +1002,32 @@ struct FestivalAtmosphereBackdrop: View {
     }
 
     var body: some View {
-        TimelineView(
-            .animation(
-                minimumInterval: 1 / 15,
-                paused: animationsPaused
-            )
-        ) { timeline in
-            Canvas { context, size in
-                let raw = timeline.date
-                    .timeIntervalSinceReferenceDate
-                let phase = animationsPaused
-                    ? CGFloat(0.38)
-                    : CGFloat(
-                        raw.truncatingRemainder(dividingBy: 18) / 18
-                    )
-                drawBase(&context, size: size)
-                drawMood(
-                    &context,
-                    size: size,
-                    phase: phase
+        ZStack {
+            FestivalAtmosphereBase(theme: theme, dark: dark)
+            TimelineView(
+                .animation(
+                    minimumInterval: 1 / 15,
+                    paused: animationsPaused
                 )
+            ) { timeline in
+                Canvas { context, size in
+                    let raw = timeline.date
+                        .timeIntervalSinceReferenceDate
+                    let phase = animationsPaused
+                        ? CGFloat(0.38)
+                        : CGFloat(
+                            raw.truncatingRemainder(dividingBy: 18) / 18
+                        )
+                    drawMood(
+                        &context,
+                        size: size,
+                        phase: phase
+                    )
+                }
             }
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-    }
-
-    private func drawBase(
-        _ context: inout GraphicsContext,
-        size: CGSize
-    ) {
-        context.fill(
-            Path(CGRect(origin: .zero, size: size)),
-            with: .linearGradient(
-                Gradient(colors: theme.atmosphereColors(dark: dark)),
-                startPoint: CGPoint(x: 0, y: 0),
-                endPoint: CGPoint(
-                    x: size.width,
-                    y: size.height
-                )
-            )
-        )
     }
 
     private func drawMood(
