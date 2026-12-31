@@ -1553,7 +1553,7 @@ struct ContactCardView: View {
                 L.height - max(84, L.safeTop + 24) - L.safeBottom
             )
         )
-        ZStack(alignment: .bottom) {
+        return ZStack(alignment: .bottom) {
             Color.black.opacity(0.42)
                 .ignoresSafeArea()
                 .onTapGesture { showMore = false }
