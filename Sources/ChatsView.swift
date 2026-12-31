@@ -1417,8 +1417,8 @@ struct ChatsView: View {
                     chatsRowFill
                 ]
                 : [
-                    Color(hex: 0xF4F2FF),
-                    Color(hex: 0xFAF9FF),
+                    Color(hex: 0xF7F7FB),
+                    Color(hex: 0xFBFBFD),
                     chatsRowFill
                 ],
             startPoint: .top,

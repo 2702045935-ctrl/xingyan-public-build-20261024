@@ -727,12 +727,12 @@ func colorDyn(_ raw: String?, light: UInt32, dark: UInt32) -> Color {
 enum C {
 
     static var luminousCanvas: Color {
-        UIConfig.fixedDark("luminousCanvas", 0xF2F2F7, 0x191919)
+        UIConfig.fixedDark("luminousCanvas", 0xF8F8FA, 0x191919)
     }
     static var luminousSurface: Color {
         UIConfig.fixedDark("luminousSurface", 0xFFFFFF, 0x1C1C1E)
     }
-    static var pageBg      : Color { UIConfig.fixedDark("pageBg", 0xF2F2F7, 0x191919) }
+    static var pageBg      : Color { UIConfig.fixedDark("pageBg", 0xF8F8FA, 0x191919) }
     static var navBg       : Color { UIConfig.fixedDark("navBg", 0xF7F7FA, 0x191919) }
     static var tabBg       : Color { UIConfig.fixedDark("tabBg", 0xF7F7FA, 0x151517) }
     static var chrome      : Color { UIConfig.fixedDark("chrome", 0xF7F7FA, 0x151517) }

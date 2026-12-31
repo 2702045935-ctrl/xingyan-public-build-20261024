@@ -33,7 +33,7 @@ require("unreadLabel.backgroundColor = .clear" in ROW
         and "unreadLabel.backgroundColor = UIColor.systemBlue" not in ROW,
         "unread counts must use one branded pink notification language")
 for key, light, dark in (
-    ("pageBg", "0xF2F2F7", "0x191919"),
+    ("pageBg", "0xF8F8FA", "0x191919"),
     ("navBg", "0xF7F7FA", "0x191919"),
     ("tabBg", "0xF7F7FA", "0x151517"),
     ("chrome", "0xF7F7FA", "0x151517"),
@@ -159,9 +159,10 @@ require(
     < relative_luminance(0xECECF1)
     < relative_luminance(0xF2F2F7)
     < relative_luminance(0xF7F7FA)
+    < relative_luminance(0xF8F8FA)
     < relative_luminance(0xFFFFFF),
-    "light neutrals must keep a six-level surface ladder: divider, recessed "
-    "field, control, canvas, chrome and raised card",
+    "light neutrals must keep a clean surface ladder from divider and "
+    "control through cool-white canvas, chrome and raised card",
 )
 require(
     contrast(0x17191C, 0xFFFFFF) > contrast(0x62666D, 0xFFFFFF)

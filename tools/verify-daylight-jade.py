@@ -27,7 +27,7 @@ def require(condition: bool, message: str) -> None:
 
 
 for token in (
-    'UIConfig.fixedDark("pageBg", 0xF2F2F7, 0x191919)',
+    'UIConfig.fixedDark("pageBg", 0xF8F8FA, 0x191919)',
     'UIConfig.fixedDark("cardBg", 0xFFFFFF, 0x1C1C1E)',
     'UIConfig.fixedDark("chatsRowBg", 0xFFFFFF, 0x191919)',
     'UIConfig.fixedDark("previewColor", 0x62666D, 0xAEAEB2)',
