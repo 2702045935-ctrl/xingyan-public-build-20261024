@@ -87,9 +87,9 @@ def main() -> None:
                 "layers": list(reversed(icon_layers)),
                 "lighting": "individual",
                 "specular": True,
-                "shadow": {"kind": "layer-color", "opacity": 0.48},
-                "blur-material": 0.30,
-                "translucency": {"enabled": True, "value": 0.82},
+                "shadow": {"kind": "layer-color", "opacity": 0.54},
+                "blur-material": 0.38,
+                "translucency": {"enabled": True, "value": 0.88},
             }
         ],
         "supported-platforms": {"squares": "shared"},

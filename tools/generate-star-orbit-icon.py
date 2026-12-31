@@ -426,6 +426,30 @@ def build_liquid_layers() -> tuple[
     )
     orbit = Image.alpha_composite(orbit, warm_halo)
     orbit = Image.alpha_composite(orbit, warm_core)
+
+    # A narrow dark channel underneath the bright rail gives the ring real
+    # thickness instead of reading as a flat white outline at Home Screen size.
+    orbit_channel = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    orbit_channel_draw = ImageDraw.Draw(orbit_channel)
+    orbit_channel_draw.ellipse(
+        (338, 716, 1710, 1332),
+        outline=(0, 48, 144, 128),
+        width=8,
+    )
+    orbit_channel = orbit_channel.filter(ImageFilter.GaussianBlur(2.2))
+    orbit = Image.alpha_composite(orbit, orbit_channel)
+
+    orbit_specular = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    orbit_specular_draw = ImageDraw.Draw(orbit_specular)
+    orbit_specular_draw.arc(
+        (332, 710, 1716, 1338),
+        304,
+        354,
+        fill=(255, 255, 255, 236),
+        width=8,
+    )
+    orbit_specular = orbit_specular.filter(ImageFilter.GaussianBlur(1.1))
+    orbit = Image.alpha_composite(orbit, orbit_specular)
     orbit = orbit.rotate(
         -25,
         resample=Image.Resampling.BICUBIC,
@@ -440,7 +464,7 @@ def build_liquid_layers() -> tuple[
         (190, 228, 255),
     ).convert("RGBA")
     star_colour.putalpha(
-        star_mask_image.point(lambda value: int(value * 0.94))
+        star_mask_image.point(lambda value: int(value * 0.92))
     )
 
     shade_strength = linear_field(
@@ -456,6 +480,24 @@ def build_liquid_layers() -> tuple[
         0.62,
     )
     star_colour = Image.alpha_composite(star_colour, lower_shade)
+
+    transmitted_cobalt = radial_light(
+        star_size,
+        (0.58, 0.62),
+        0.36,
+        (18, 132, 255),
+        96,
+    )
+    transmitted_cobalt.putalpha(
+        ImageChops.multiply(
+            transmitted_cobalt.getchannel("A"),
+            star_mask_image,
+        )
+    )
+    star_colour = Image.alpha_composite(
+        star_colour,
+        transmitted_cobalt,
+    )
 
     caustic_light = radial_light(
         star_size,
@@ -498,10 +540,26 @@ def build_liquid_layers() -> tuple[
         start=(0.16, 0.02),
         end=(0.88, 0.98),
     )
+    inner_rim_mask = ImageChops.subtract(
+        erode(star_mask_image, passes=2),
+        erode(star_mask_image, passes=7),
+    )
+    inner_edge_shadow = colored_mask(
+        ImageChops.multiply(
+            inner_rim_mask,
+            ImageOps.invert(rim_strength),
+        ),
+        (0, 27, 104),
+        0.72,
+    )
+    star_colour = Image.alpha_composite(
+        star_colour,
+        inner_edge_shadow,
+    )
     bright_rim = colored_mask(
         ImageChops.multiply(rim_mask, rim_strength),
         (255, 255, 255),
-        0.90,
+        0.96,
     )
     cool_rim = colored_mask(
         ImageChops.multiply(
@@ -535,6 +593,22 @@ def build_liquid_layers() -> tuple[
     contact = contact.filter(ImageFilter.GaussianBlur(17))
     contact = ImageChops.offset(contact, 3, 14)
     shadow = Image.alpha_composite(shadow, contact)
+    spectral_bounce = radial_light(
+        SIZE,
+        (0.60, 0.68),
+        0.36,
+        (72, 202, 255),
+        74,
+    )
+    spectral_bounce.putalpha(
+        ImageChops.multiply(
+            spectral_bounce.getchannel("A"),
+            ImageOps.invert(star.getchannel("A")).point(
+                lambda value: int(value * 0.68)
+            ),
+        )
+    )
+    shadow = Image.alpha_composite(shadow, spectral_bounce)
 
     accents = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     glass_glow = radial_light(
@@ -566,8 +640,8 @@ def build_liquid_layers() -> tuple[
     )
     eye_colour = diagonal_gradient(
         SIZE,
-        (10, 86, 198),
-        (2, 31, 96),
+        (13, 105, 224),
+        (1, 23, 82),
     ).convert("RGBA")
     eye_colour.putalpha(eye_mask)
     accents = Image.alpha_composite(accents, eye_colour)
@@ -576,14 +650,32 @@ def build_liquid_layers() -> tuple[
     eye_light_draw.rounded_rectangle(
         (963, 979, 974, 1006),
         radius=5,
-        fill=(172, 231, 255, 178),
+        fill=(188, 241, 255, 194),
     )
     eye_light_draw.rounded_rectangle(
         (1059, 979, 1070, 1006),
         radius=5,
-        fill=(172, 231, 255, 178),
+        fill=(188, 241, 255, 194),
     )
     accents = Image.alpha_composite(accents, eye_light)
+
+    eye_bounce = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    eye_bounce_draw = ImageDraw.Draw(eye_bounce)
+    eye_bounce_draw.ellipse(
+        (964, 1021, 998, 1039),
+        fill=(56, 183, 255, 72),
+    )
+    eye_bounce_draw.ellipse(
+        (1060, 1021, 1094, 1039),
+        fill=(56, 183, 255, 72),
+    )
+    eye_bounce.putalpha(
+        ImageChops.multiply(
+            eye_bounce.getchannel("A"),
+            eye_mask,
+        )
+    )
+    accents = Image.alpha_composite(accents, eye_bounce)
 
     glint_size = 148
     glint_mask = star_mask(glint_size, 64, 18)

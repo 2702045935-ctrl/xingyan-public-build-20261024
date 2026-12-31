@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 import shutil
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,7 +20,7 @@ def rgb(value: str) -> tuple[int, int, int]:
 
 def background(top: str, bottom: str, glow: str) -> Image.Image:
     mask = Image.linear_gradient("L").rotate(
-        32, resample=Image.Resampling.BICUBIC
+        34, resample=Image.Resampling.BICUBIC
     ).resize((SIZE, SIZE), Image.Resampling.BICUBIC)
     canvas = Image.composite(
         Image.new("RGB", (SIZE, SIZE), rgb(bottom)),
@@ -28,28 +28,70 @@ def background(top: str, bottom: str, glow: str) -> Image.Image:
         mask,
     )
 
+    def radial_bloom(
+        source: Image.Image,
+        center: tuple[float, float],
+        radius: float,
+        color: tuple[int, int, int],
+        strength: float,
+    ) -> Image.Image:
+        mask = Image.new("L", (SIZE, SIZE), 0)
+        cx = center[0] * SIZE
+        cy = center[1] * SIZE
+        extent = radius * SIZE
+        ImageDraw.Draw(mask).ellipse(
+            (
+                cx - extent,
+                cy - extent,
+                cx + extent,
+                cy + extent,
+            ),
+            fill=255,
+        )
+        mask = mask.filter(
+            ImageFilter.GaussianBlur(max(1, extent * 0.54))
+        )
+        mask = mask.point(lambda value: int(value * strength))
+        return Image.composite(
+            Image.new("RGB", (SIZE, SIZE), color),
+            source,
+            mask,
+        )
+
+    canvas = radial_bloom(
+        canvas,
+        (0.27, 0.17),
+        0.56,
+        rgb(glow),
+        0.32,
+    )
+    canvas = radial_bloom(
+        canvas,
+        (0.82, 0.84),
+        0.54,
+        (2, 36, 132),
+        0.36,
+    )
+    canvas = radial_bloom(
+        canvas,
+        (0.45, 0.40),
+        0.40,
+        (143, 228, 255),
+        0.14,
+    )
+
     radial = Image.radial_gradient("L").resize(
         (SIZE, SIZE), Image.Resampling.BICUBIC
     )
-    radial = ImageChops.invert(radial)
-    radial = radial.point(lambda value: int(value * 0.24))
-    canvas = Image.composite(
-        Image.new("RGB", (SIZE, SIZE), rgb(glow)),
-        canvas,
-        radial,
-    )
-
-    vignette = Image.radial_gradient("L").resize(
-        (SIZE, SIZE), Image.Resampling.BICUBIC
-    ).point(lambda value: int(value * 0.30))
+    vignette = radial.point(lambda value: int(value * 0.24))
     canvas = Image.composite(
         Image.new("RGB", (SIZE, SIZE), (0, 0, 0)),
         canvas,
         vignette,
     )
 
-    grain = Image.effect_noise((SIZE, SIZE), 2.0).convert("RGB")
-    canvas = Image.blend(canvas, grain, 0.012)
+    grain = Image.effect_noise((SIZE, SIZE), 1.6).convert("RGB")
+    canvas = Image.blend(canvas, grain, 0.008)
     return canvas.convert("RGBA")
 
 
@@ -60,18 +102,43 @@ def glass_rim(image: Image.Image, alpha: int) -> Image.Image:
     draw.rounded_rectangle(
         (inset, inset, SIZE - inset, SIZE - inset),
         radius=212,
-        outline=(255, 255, 255, alpha),
-        width=5,
+        outline=(0, 34, 116, 58),
+        width=7,
+    )
+    draw.rounded_rectangle(
+        (inset + 3, inset + 3, SIZE - inset - 3, SIZE - inset - 3),
+        radius=209,
+        outline=(235, 249, 255, alpha),
+        width=4,
     )
     draw.arc(
-        (36, 28, SIZE - 36, SIZE - 72),
-        start=202,
-        end=318,
-        fill=(205, 238, 255, min(255, alpha + 36)),
-        width=8,
+        (31, 24, SIZE - 31, SIZE - 67),
+        start=200,
+        end=320,
+        fill=(218, 244, 255, min(255, alpha + 52)),
+        width=9,
     )
+    draw.arc(
+        (48, 42, SIZE - 48, SIZE - 54),
+        start=27,
+        end=145,
+        fill=(0, 52, 154, min(255, alpha + 5)),
+        width=5,
+    )
+    overlay = overlay.filter(ImageFilter.GaussianBlur(0.8))
+    inner_glint = Image.new("RGBA", image.size, (0, 0, 0, 0))
+    inner_draw = ImageDraw.Draw(inner_glint)
+    inner_draw.arc(
+        (37, 31, SIZE - 37, SIZE - 79),
+        start=207,
+        end=286,
+        fill=(255, 255, 255, min(255, alpha + 78)),
+        width=3,
+    )
+    inner_glint = inner_glint.filter(ImageFilter.GaussianBlur(1.2))
+    overlay = Image.alpha_composite(overlay, inner_glint)
     return Image.alpha_composite(image, overlay.filter(
-        ImageFilter.GaussianBlur(0.45)
+        ImageFilter.GaussianBlur(0.35)
     ))
 
 

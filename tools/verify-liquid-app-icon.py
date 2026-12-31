@@ -89,11 +89,28 @@ require(
     and "caustic_light = radial_light(" in GENERATOR
     and "rim_mask = mask_ring(" in GENERATOR
     and "front_arc = Image.new" in GENERATOR
+    and "orbit_channel = Image.new" in GENERATOR
+    and "orbit_specular = Image.new" in GENERATOR
+    and "transmitted_cobalt = radial_light(" in GENERATOR
+    and "inner_rim_mask = ImageChops.subtract(" in GENERATOR
+    and "spectral_bounce = radial_light(" in GENERATOR
+    and "eye_bounce = Image.new" in GENERATOR
     and "ImageFilter.GaussianBlur(18)" in GENERATOR
     and "glint_mask = star_mask(glint_size, 64, 18)" in GENERATOR,
-    "the current Liquid Glass layers must keep directional edge "
-    "refraction, inner caustics, front arc occlusion and crisp glass "
-    "highlights",
+    "the Liquid Glass layers must keep directional edge refraction, "
+    "thick orbit channel and specular rail, transmitted cobalt body depth, "
+    "inner meniscus shadow, spectral bounce, inner caustics, front arc "
+    "occlusion and crisp glass highlights",
+)
+require(
+    "def radial_bloom(" in ASSET_BUILD
+    and "outline=(0, 34, 116, 58)" in ASSET_BUILD
+    and "fill=(218, 244, 255, min(255, alpha + 52))" in ASSET_BUILD
+    and "start=207," in ASSET_BUILD
+    and "arc(" in ASSET_BUILD,
+    "the flattened Home Screen icon must carry the same lit rim, inner "
+    "specular glint, deep directional edge and layered atmospheric bloom "
+    "as the Icon Composer material",
 )
 for name in (
     "app-icon-liquid-orbit-1024.png",
@@ -166,8 +183,8 @@ with tempfile.TemporaryDirectory() as temp:
         "system specular lighting and depth shadow must stay enabled",
     )
     require(
-        group.get("blur-material") == 0.30
-        and group.get("translucency", {}).get("value") == 0.82,
+        group.get("blur-material") == 0.38
+        and group.get("translucency", {}).get("value") == 0.88,
         "the shared icon material must stay liquid, refractive and translucent",
     )
     require(
