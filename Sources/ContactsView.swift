@@ -258,7 +258,7 @@ struct ContactsView: View {
         AppCanvas.isDark(appearance: app.appearance, scheme: scheme)
     }
     private var contactsCanvas: Color {
-        usesDarkContacts ? C.chatRowBg : C.chatsRowBg
+        usesDarkContacts ? Color(hex: 0x101012) : C.chatsRowBg
     }
     private var contactsRule: Color {
         usesDarkContacts ? C.hairline : Color.clear
@@ -270,10 +270,10 @@ struct ContactsView: View {
         usesDarkContacts ? C.subLabel : Color(uiColor: .secondaryLabel)
     }
     private var contactsRowFill: Color {
-        usesDarkContacts ? C.chatRowBg : C.chatsRowBg
+        usesDarkContacts ? Color(hex: 0x101012) : C.chatsRowBg
     }
     private var contactsSearchFill: Color {
-        usesDarkContacts ? C.searchBg : Color(hex: 0xEEF0F4)
+        usesDarkContacts ? Color(hex: 0x101012) : Color(hex: 0xEEF0F4)
     }
     private var contactsSearchBorder: Color {
         usesDarkContacts ? C.hairline.opacity(0.38) : Color.black.opacity(0.055)

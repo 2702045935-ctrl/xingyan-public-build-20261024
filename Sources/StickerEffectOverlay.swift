@@ -1343,7 +1343,8 @@ private enum StickerBalloonArt {
     private static func makeBalloon(_ color: UIColor) -> CGImage {
         let format = UIGraphicsImageRendererFormat.default()
         format.opaque = false
-        format.scale = 2
+        format.scale = 3
+        format.preferredRange = .extended
         let image = UIGraphicsImageRenderer(
             size: canvas,
             format: format
@@ -1363,68 +1364,142 @@ private enum StickerBalloonArt {
 
             context.saveGState()
             body.addClip()
-            let light = mixed(color, toward: .white, amount: 0.42)
-            let dark = mixed(color, toward: .black, amount: 0.34)
+            let light = mixed(color, toward: .white, amount: 0.56)
+            let dark = mixed(color, toward: .black, amount: 0.30)
+            let deep = mixed(color, toward: .black, amount: 0.48)
             if let gradient = CGGradient(
                 colorsSpace: CGColorSpaceCreateDeviceRGB(),
                 colors: [
                     light.cgColor,
                     color.cgColor,
-                    dark.cgColor
+                    dark.cgColor,
+                    deep.cgColor
                 ] as CFArray,
-                locations: [0, 0.46, 1]
+                locations: [0, 0.36, 0.78, 1]
             ) {
                 context.drawLinearGradient(
                     gradient,
-                    start: CGPoint(x: 24, y: 18),
-                    end: CGPoint(x: 91, y: 126),
+                    start: CGPoint(x: 19, y: 14),
+                    end: CGPoint(x: 96, y: 132),
                     options: []
                 )
             }
 
-            let bottomShade = UIBezierPath(
-                ovalIn: CGRect(x: 31, y: 88, width: 66, height: 50)
-            )
-            UIColor.black.withAlphaComponent(0.12).setFill()
-            bottomShade.fill()
+            if let specular = CGGradient(
+                colorsSpace: CGColorSpaceCreateDeviceRGB(),
+                colors: [
+                    UIColor.white.withAlphaComponent(0.62).cgColor,
+                    UIColor.white.withAlphaComponent(0.19).cgColor,
+                    UIColor.white.withAlphaComponent(0).cgColor
+                ] as CFArray,
+                locations: [0, 0.34, 1]
+            ) {
+                let center = CGPoint(x: 35, y: 38)
+                context.drawRadialGradient(
+                    specular,
+                    startCenter: center,
+                    startRadius: 0,
+                    endCenter: center,
+                    endRadius: 52,
+                    options: []
+                )
+            }
+
+            if let caustic = CGGradient(
+                colorsSpace: CGColorSpaceCreateDeviceRGB(),
+                colors: [
+                    mixed(color, toward: .white, amount: 0.46)
+                        .withAlphaComponent(0.38).cgColor,
+                    UIColor.white.withAlphaComponent(0.06).cgColor,
+                    UIColor.clear.cgColor
+                ] as CFArray,
+                locations: [0, 0.46, 1]
+            ) {
+                let center = CGPoint(x: 64, y: 108)
+                context.drawRadialGradient(
+                    caustic,
+                    startCenter: center,
+                    startRadius: 0,
+                    endCenter: center,
+                    endRadius: 34,
+                    options: []
+                )
+            }
+
+            if let edge = CGGradient(
+                colorsSpace: CGColorSpaceCreateDeviceRGB(),
+                colors: [
+                    UIColor.clear.cgColor,
+                    UIColor.clear.cgColor,
+                    UIColor.black.withAlphaComponent(0.20).cgColor
+                ] as CFArray,
+                locations: [0, 0.62, 1]
+            ) {
+                let center = CGPoint(x: 53, y: 66)
+                context.drawRadialGradient(
+                    edge,
+                    startCenter: center,
+                    startRadius: 10,
+                    endCenter: center,
+                    endRadius: 86,
+                    options: []
+                )
+            }
 
             context.saveGState()
             context.translateBy(x: 38, y: 49)
             context.rotate(by: -0.34)
             let gloss = UIBezierPath(
                 roundedRect: CGRect(
-                    x: -8,
-                    y: -25,
-                    width: 16,
-                    height: 43
+                    x: -9,
+                    y: -27,
+                    width: 18,
+                    height: 47
                 ),
                 cornerRadius: 8
             )
-            UIColor.white.withAlphaComponent(0.38).setFill()
+            UIColor.white.withAlphaComponent(0.34).setFill()
             gloss.fill()
             let glint = UIBezierPath(
                 roundedRect: CGRect(
-                    x: -2,
-                    y: -19,
-                    width: 5,
-                    height: 22
+                    x: -3,
+                    y: -22,
+                    width: 6,
+                    height: 25
                 ),
                 cornerRadius: 2.5
             )
-            UIColor.white.withAlphaComponent(0.40).setFill()
+            UIColor.white.withAlphaComponent(0.52).setFill()
             glint.fill()
+            let pin = UIBezierPath(
+                ovalIn: CGRect(x: 19, y: -18, width: 4, height: 7)
+            )
+            UIColor.white.withAlphaComponent(0.62).setFill()
+            pin.fill()
             context.restoreGState()
 
             let rim = UIBezierPath(
                 ovalIn: CGRect(x: 21, y: 34, width: 72, height: 86)
             )
-            UIColor.white.withAlphaComponent(0.12).setStroke()
-            rim.lineWidth = 1.2
+            UIColor.white.withAlphaComponent(0.18).setStroke()
+            rim.lineWidth = 1.0
             rim.stroke()
+
+            let innerRim = UIBezierPath()
+            innerRim.move(to: CGPoint(x: 21, y: 75))
+            innerRim.addCurve(
+                to: CGPoint(x: 42, y: 20),
+                controlPoint1: CGPoint(x: 18, y: 48),
+                controlPoint2: CGPoint(x: 29, y: 27)
+            )
+            UIColor.white.withAlphaComponent(0.26).setStroke()
+            innerRim.lineWidth = 1.4
+            innerRim.lineCapStyle = .round
+            innerRim.stroke()
             context.restoreGState()
 
-            dark.setStroke()
-            body.lineWidth = 1.2
+            deep.setStroke()
+            body.lineWidth = 1.0
             body.stroke()
 
             let knot = UIBezierPath()
@@ -1434,9 +1509,16 @@ private enum StickerBalloonArt {
             knot.close()
             dark.setFill()
             knot.fill()
-            UIColor.white.withAlphaComponent(0.20).setStroke()
+            UIColor.white.withAlphaComponent(0.26).setStroke()
             knot.lineWidth = 0.8
             knot.stroke()
+
+            let collar = UIBezierPath(
+                ovalIn: CGRect(x: 51, y: 122, width: 10, height: 4)
+            )
+            UIColor.white.withAlphaComponent(0.14).setStroke()
+            collar.lineWidth = 0.8
+            collar.stroke()
 
             let string = UIBezierPath()
             string.move(to: CGPoint(x: 56, y: 136))
@@ -1445,14 +1527,26 @@ private enum StickerBalloonArt {
                 controlPoint1: CGPoint(x: 63, y: 149),
                 controlPoint2: CGPoint(x: 45, y: 165)
             )
-            UIColor.black.withAlphaComponent(0.18).setStroke()
-            string.lineWidth = 2.2
+            UIColor.black.withAlphaComponent(0.16).setStroke()
+            string.lineWidth = 2.0
             string.lineCapStyle = .round
             string.stroke()
-            UIColor.white.withAlphaComponent(0.66).setStroke()
-            string.lineWidth = 1.15
+            UIColor.white.withAlphaComponent(0.52).setStroke()
+            string.lineWidth = 0.9
             string.lineCapStyle = .round
             string.stroke()
+
+            let reflectedString = UIBezierPath()
+            reflectedString.move(to: CGPoint(x: 57, y: 137))
+            reflectedString.addCurve(
+                to: CGPoint(x: 55, y: 181),
+                controlPoint1: CGPoint(x: 66, y: 151),
+                controlPoint2: CGPoint(x: 49, y: 166)
+            )
+            UIColor.white.withAlphaComponent(0.30).setStroke()
+            reflectedString.lineWidth = 0.65
+            reflectedString.lineCapStyle = .round
+            reflectedString.stroke()
         }
         return image.cgImage ?? UIImage().cgImage!
     }
@@ -3583,47 +3677,149 @@ private final class StickerEffectStageView: UIView {
     }
 
     private func playHearts(token: UUID) {
-        addVeil(strength: 0.05, duration: 1.65)
-        let colors: [UIColor] = [
-            UIColor(hex: 0xFF4D7A),
-            UIColor(hex: 0xFF7EB6),
-            UIColor(hex: 0xFFB3D1),
-            UIColor(hex: 0xB78AFF)
+        addVeil(strength: 0.075, duration: 1.72)
+        let heartWidth = min(
+            286,
+            max(214, min(bounds.width * 0.66, bounds.height * 0.38))
+        )
+        let heartSize = CGSize(
+            width: heartWidth,
+            height: heartWidth * 280 / 240
+        )
+        let center = CGPoint(
+            x: bounds.midX,
+            y: bounds.height * 0.47
+        )
+
+        let container = CALayer()
+        container.bounds = CGRect(origin: .zero, size: heartSize)
+        container.position = CGPoint(x: center.x, y: center.y + 18)
+        container.opacity = 0
+        container.masksToBounds = false
+
+        let halo = CAGradientLayer()
+        halo.type = .radial
+        halo.frame = container.bounds.insetBy(dx: -22, dy: -22)
+        halo.startPoint = CGPoint(x: 0.5, y: 0.46)
+        halo.endPoint = CGPoint(x: 1, y: 1)
+        halo.colors = [
+            UIColor(hex: 0xFF6B91).withAlphaComponent(0.48).cgColor,
+            UIColor(hex: 0xFF9BB9).withAlphaComponent(0.18).cgColor,
+            UIColor.clear.cgColor
         ]
-        let emitter = makeEmitter()
-        emitter.renderMode = .additive
-        emitter.emitterPosition = CGPoint(x: bounds.midX, y: bounds.height + 18)
-        emitter.emitterSize = CGSize(width: max(1, bounds.width * 0.72), height: 1)
-        emitter.emitterCells = colors.map { color in
+        halo.locations = [0, 0.48, 1]
+        container.addSublayer(halo)
+
+        let heartLayer = CALayer()
+        heartLayer.frame = container.bounds
+        heartLayer.contents = AnatomicalHeartArt.cgImage
+        heartLayer.contentsGravity = .resizeAspect
+        heartLayer.contentsScale = UIScreen.main.scale
+        heartLayer.minificationFilter = .trilinear
+        heartLayer.magnificationFilter = .linear
+        container.addSublayer(heartLayer)
+
+        let loveEmitter = CAEmitterLayer()
+        loveEmitter.frame = container.bounds
+        loveEmitter.renderMode = .additive
+        loveEmitter.emitterShape = .line
+        loveEmitter.emitterMode = .outline
+        loveEmitter.emitterPosition = CGPoint(
+            x: container.bounds.midX,
+            y: container.bounds.maxY * 0.84
+        )
+        loveEmitter.emitterSize = CGSize(
+            width: container.bounds.width * 0.38,
+            height: 1
+        )
+        loveEmitter.beginTime = CACurrentMediaTime()
+        loveEmitter.birthRate = 1
+        loveEmitter.zPosition = 2
+
+        let silhouetteMask = CAShapeLayer()
+        silhouetteMask.frame = container.bounds
+        silhouetteMask.path = AnatomicalHeartArt.uiPath(
+            in: container.bounds
+        ).cgPath
+        loveEmitter.mask = silhouetteMask
+
+        let loveColors: [UIColor] = [
+            UIColor(hex: 0xFFF5F8),
+            UIColor(hex: 0xFF9CBC),
+            UIColor(hex: 0xFF5B85),
+            UIColor(hex: 0xFFE0A0)
+        ]
+        loveEmitter.emitterCells = loveColors.map { color in
             particleCell(
-                content: StickerParticleArt.heart,
+                content: AnatomicalHeartArt.loveMoteImage,
                 color: color,
-                birthRate: 21,
-                lifetime: 1.48,
-                velocity: 188,
-                velocityRange: 64,
+                birthRate: 18,
+                lifetime: 1.42,
+                velocity: 68,
+                velocityRange: 22,
                 emissionLongitude: -.pi / 2,
-                emissionRange: 0.62,
-                scale: 0.72,
-                scaleRange: 0.32,
-                scaleSpeed: -0.08,
-                alphaSpeed: -0.38,
-                spin: 0.35,
-                spinRange: 0.75,
-                yAcceleration: -56
+                emissionRange: 0.34,
+                scale: 0.30,
+                scaleRange: 0.18,
+                scaleSpeed: -0.055,
+                alphaSpeed: -0.25,
+                spin: 0.18,
+                spinRange: 0.55,
+                yAcceleration: -24
             )
         }
-        addEmitter(
-            emitter,
-            x: 0.5,
-            y: 1.02,
-            width: 0.72,
-            height: 0
-        )
-        schedule(after: 0.48, token: token) {
-            emitter.birthRate = 0
+        container.addSublayer(loveEmitter)
+        addLayer(container)
+
+        let heartbeat = CAKeyframeAnimation(keyPath: "transform.scale")
+        heartbeat.values = [0.72, 1.055, 0.965, 1.032, 0.988, 1.0, 0.996]
+        heartbeat.keyTimes = [0, 0.14, 0.27, 0.39, 0.56, 0.76, 1]
+        heartbeat.timingFunctions = [
+            CAMediaTimingFunction(name: .easeOut),
+            CAMediaTimingFunction(name: .easeInEaseOut),
+            CAMediaTimingFunction(name: .easeOut),
+            CAMediaTimingFunction(name: .easeInEaseOut),
+            CAMediaTimingFunction(name: .easeInEaseOut),
+            CAMediaTimingFunction(name: .easeInEaseOut)
+        ]
+
+        let lift = CAKeyframeAnimation(keyPath: "position.y")
+        lift.values = [
+            center.y + 18,
+            center.y - 4,
+            center.y + 2,
+            center.y - 1,
+            center.y
+        ]
+        lift.keyTimes = [0, 0.18, 0.42, 0.68, 1]
+        lift.timingFunctions = [
+            CAMediaTimingFunction(name: .easeOut),
+            CAMediaTimingFunction(name: .easeInEaseOut),
+            CAMediaTimingFunction(name: .easeInEaseOut),
+            CAMediaTimingFunction(name: .easeOut)
+        ]
+
+        let fade = CAKeyframeAnimation(keyPath: "opacity")
+        fade.values = [0, 1, 1, 1, 0.94, 0]
+        fade.keyTimes = [0, 0.09, 0.68, 0.84, 0.94, 1]
+
+        let group = CAAnimationGroup()
+        group.animations = [heartbeat, lift, fade]
+        group.duration = 1.70
+        group.beginTime = CACurrentMediaTime()
+        group.fillMode = .both
+        group.isRemovedOnCompletion = false
+        container.add(group, forKey: "love.heart.beat")
+
+        schedule(after: 1.08, token: token) {
+            loveEmitter.birthRate = 0
         }
-        SystemHaptics.selection()
+        schedule(after: 0.12, token: token) {
+            SystemHaptics.medium()
+        }
+        schedule(after: 0.66, token: token) {
+            SystemHaptics.soft()
+        }
     }
 
     private func playPetals(token: UUID) {
@@ -3695,6 +3891,7 @@ private final class StickerEffectStageView: UIView {
             layer.contentsScale = UIScreen.main.scale
             layer.minificationFilter = .trilinear
             layer.magnificationFilter = .linear
+            layer.zPosition = CGFloat(width)
             layer.anchorPoint = CGPoint(x: 0.5, y: 0.38)
             layer.bounds = CGRect(
                 x: 0,
@@ -3753,15 +3950,22 @@ private final class StickerEffectStageView: UIView {
                 keyPath: "transform.rotation.z"
             )
             tilt.values = [
-                -0.045,
-                0.036,
-                -0.030,
-                0.024,
-                -0.016,
-                0.018
+                -0.052,
+                0.044,
+                -0.036,
+                0.030,
+                -0.022,
+                0.020
             ]
             tilt.keyTimes = [0, 0.18, 0.40, 0.61, 0.81, 1]
             tilt.calculationMode = .linear
+            tilt.timingFunctions = [
+                CAMediaTimingFunction(name: .easeInEaseOut),
+                CAMediaTimingFunction(name: .easeInEaseOut),
+                CAMediaTimingFunction(name: .easeInEaseOut),
+                CAMediaTimingFunction(name: .easeInEaseOut),
+                CAMediaTimingFunction(name: .easeInEaseOut)
+            ]
 
             let scale = CAKeyframeAnimation(
                 keyPath: "transform.scale"
@@ -3784,7 +3988,13 @@ private final class StickerEffectStageView: UIView {
             fade.keyTimes = [0, 0.11, 0.76, 0.92, 1]
 
             let group = CAAnimationGroup()
-            group.animations = [rise, drift, tilt, scale, fade]
+            group.animations = [
+                rise,
+                drift,
+                tilt,
+                scale,
+                fade
+            ]
             group.beginTime = CACurrentMediaTime() + delay
             group.duration = duration
             group.fillMode = .both

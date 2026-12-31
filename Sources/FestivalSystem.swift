@@ -1,0 +1,1921 @@
+import SwiftUI
+import UIKit
+
+private func festivalCopy(
+    _ zh: String,
+    _ en: String,
+    _ ru: String
+) -> String {
+    if Lang.isEnglish { return en }
+    if Lang.isRussian { return ru }
+    return zh
+}
+
+enum FestivalKind: String, CaseIterable {
+    case newYear
+    case springFestival
+    case lanternFestival
+    case valentine
+    case womenDay
+    case qingming
+    case laborDay
+    case childrenDay
+    case dragonBoat
+    case qixi
+    case midAutumn
+    case nationalDay
+    case doubleNinth
+    case christmas
+}
+
+struct FestivalOccasion: Identifiable, Equatable {
+    let kind: FestivalKind
+    let year: Int
+    let dayIndex: Int
+    let isEve: Bool
+    let dateText: String
+
+    var id: String {
+        "\(kind.rawValue)-\(year)-\(dayIndex)-\(isEve ? "eve" : "day")"
+    }
+
+    var theme: FestivalTheme {
+        FestivalTheme.theme(for: kind)
+    }
+
+    var badge: String {
+        if isEve {
+            return festivalCopy("今晚限定", "Tonight only", "Только сегодня")
+        }
+        return festivalCopy("节日限定", "Festival edition", "Праздничная тема")
+    }
+
+    var title: String {
+        switch kind {
+        case .newYear:
+            return isEve
+                ? festivalCopy("跨年快乐", "Happy New Year's Eve", "С Новым годом!")
+                : festivalCopy("元旦快乐", "Happy New Year", "С Новым годом!")
+        case .springFestival:
+            return isEve
+                ? festivalCopy("除夕快乐", "Happy Lunar New Year's Eve", "Счастья в канун Нового года")
+                : festivalCopy("新春快乐", "Happy Spring Festival", "С Праздником весны")
+        case .lanternFestival:
+            return festivalCopy("元宵喜乐", "Happy Lantern Festival", "С Праздником фонарей")
+        case .valentine:
+            return festivalCopy("情人节快乐", "Happy Valentine's Day", "С Днём святого Валентина")
+        case .womenDay:
+            return festivalCopy("节日快乐", "Happy Women's Day", "С 8 Марта")
+        case .qingming:
+            return festivalCopy("清明安康", "Peace for Qingming", "Светлой памяти")
+        case .laborDay:
+            return festivalCopy("劳动节快乐", "Happy Workers' Day", "С Праздником труда")
+        case .childrenDay:
+            return festivalCopy("儿童节快乐", "Happy Children's Day", "С Днём защиты детей")
+        case .dragonBoat:
+            return festivalCopy("端午安康", "Peace for Dragon Boat", "С праздником Дуаньу")
+        case .qixi:
+            return festivalCopy("七夕快乐", "Happy Qixi", "С праздником Циси")
+        case .midAutumn:
+            return festivalCopy("中秋快乐", "Happy Mid-Autumn", "С Праздником середины осени")
+        case .nationalDay:
+            return festivalCopy("国庆快乐", "Happy National Day", "С Днём образования КНР")
+        case .doubleNinth:
+            return festivalCopy("重阳安康", "Peace for Double Ninth", "С праздником Чунъян")
+        case .christmas:
+            return isEve
+                ? festivalCopy("平安夜快乐", "Merry Christmas Eve", "С Рождественским сочельником")
+                : festivalCopy("圣诞快乐", "Merry Christmas", "С Рождеством")
+        }
+    }
+
+    var message: String {
+        switch kind {
+        case .newYear:
+            return festivalCopy(
+                "愿新岁有光，所行皆坦途",
+                "May the new year bring light to every road ahead.",
+                "Пусть новый год осветит каждый путь впереди."
+            )
+        case .springFestival:
+            return festivalCopy(
+                "愿岁岁常欢愉，年年皆胜意",
+                "Warmth, reunion and every good wish for the year ahead.",
+                "Пусть каждый год будет тёплым, радостным и счастливым."
+            )
+        case .lanternFestival:
+            return festivalCopy(
+                "月圆人圆，灯火可亲",
+                "May the full moon bring everyone you love together.",
+                "Пусть полная луна соберёт рядом всех близких."
+            )
+        case .valentine:
+            return festivalCopy(
+                "愿喜欢与偏爱都如期而至",
+                "May affection and devotion always arrive on time.",
+                "Пусть любовь и нежность всегда приходят вовремя."
+            )
+        case .womenDay:
+            return festivalCopy(
+                "愿你自在生长，永远被温柔以待",
+                "May you grow freely and always be treated with tenderness.",
+                "Пусть вы растёте свободно и всегда будете окружены заботой."
+            )
+        case .qingming:
+            return festivalCopy(
+                "春和景明，记得思念也记得向前",
+                "In the clear spring light, remember with love and keep moving forward.",
+                "Светлая память и спокойная весна."
+            )
+        case .laborDay:
+            return festivalCopy(
+                "认真生活的人，都值得被世界温柔以待",
+                "Everyone who lives earnestly deserves a gentler world.",
+                "Каждый, кто честно живёт, достоин заботы мира."
+            )
+        case .childrenDay:
+            return festivalCopy(
+                "愿童心未泯，快乐不设期限",
+                "May your curiosity stay young and happiness never expire.",
+                "Пусть детская радость и любопытство останутся с вами."
+            )
+        case .dragonBoat:
+            return festivalCopy(
+                "粽香纳福，顺遂平安",
+                "May the fragrance of the season bring peace and good fortune.",
+                "Пусть праздник принесёт покой и благополучие."
+            )
+        case .qixi:
+            return festivalCopy(
+                "银河迢迢，愿有情人终成眷属",
+                "Across the Milky Way, may every true love find its way home.",
+                "Пусть настоящая любовь найдёт дорогу друг к другу."
+            )
+        case .midAutumn:
+            return festivalCopy(
+                "月满人间，愿团圆如约而至",
+                "May the full moon find everyone safely gathered home.",
+                "Пусть полнолуние приведёт всех близких домой."
+            )
+        case .nationalDay:
+            return festivalCopy(
+                "愿山河锦绣，家国皆安",
+                "Wishing the land beauty and every home peace.",
+                "Мира каждому дому и красоты родной земле."
+            )
+        case .doubleNinth:
+            return festivalCopy(
+                "岁岁重阳，久久安康",
+                "May every autumn bring lasting health and peace.",
+                "Пусть каждая осень приносит здоровье и долголетие."
+            )
+        case .christmas:
+            return festivalCopy(
+                "愿平安喜乐，温暖常伴",
+                "May peace, joy and warmth stay close through the season.",
+                "Пусть мир, радость и тепло будут рядом."
+            )
+        }
+    }
+}
+
+enum FestivalAtmosphereMood {
+    case fireworks
+    case lanterns
+    case skyLanterns
+    case petals
+    case blossoms
+    case rain
+    case sunrise
+    case bubbles
+    case water
+    case stars
+    case moon
+    case autumn
+    case snow
+}
+
+struct FestivalTheme {
+    let kind: FestivalKind
+    let canvasLight: UInt32
+    let canvasDark: UInt32
+    let rowLight: UInt32
+    let rowDark: UInt32
+    let cardLight: UInt32
+    let cardDark: UInt32
+    let headerLightA: UInt32
+    let headerLightB: UInt32
+    let headerDarkA: UInt32
+    let headerDarkB: UInt32
+    let washLightA: UInt32
+    let washLightB: UInt32
+    let washLightC: UInt32
+    let washDarkA: UInt32
+    let washDarkB: UInt32
+    let washDarkC: UInt32
+    let accentLight: UInt32
+    let accentDark: UInt32
+    let secondaryLight: UInt32
+    let secondaryDark: UInt32
+    let mood: FestivalAtmosphereMood
+
+    func canvas(dark: Bool) -> Color {
+        Color(hex: dark ? canvasDark : canvasLight)
+    }
+
+    func rowSurface(dark: Bool) -> Color {
+        Color(hex: dark ? rowDark : rowLight)
+    }
+
+    func cardSurface(dark: Bool) -> Color {
+        Color(hex: dark ? cardDark : cardLight)
+    }
+
+    func accent(dark: Bool) -> Color {
+        Color(hex: dark ? accentDark : accentLight)
+    }
+
+    func secondary(dark: Bool) -> Color {
+        Color(hex: dark ? secondaryDark : secondaryLight)
+    }
+
+    func conversationTitle(dark: Bool) -> Color {
+        switch kind {
+        case .valentine:
+            return Color(hex: dark ? 0xFCF7F9 : 0x21171B)
+        case .christmas:
+            return Color(hex: dark ? 0xF5FAF7 : 0x17201B)
+        default:
+            return C.label
+        }
+    }
+
+    func conversationPreview(dark: Bool) -> Color {
+        switch kind {
+        case .valentine:
+            return Color(hex: dark ? 0xD4B0BC : 0x86596A)
+        case .christmas:
+            return Color(hex: dark ? 0xAEC8BC : 0x5D7067)
+        default:
+            return C.subLabel
+        }
+    }
+
+    func conversationTime(dark: Bool) -> Color {
+        switch kind {
+        case .valentine:
+            return Color(hex: dark ? 0xA47C89 : 0x875E6D)
+        case .christmas:
+            return Color(hex: dark ? 0x789287 : 0x66786F)
+        default:
+            return C.time
+        }
+    }
+
+    func conversationDivider(dark: Bool) -> Color {
+        switch kind {
+        case .valentine:
+            return Color(hex: dark ? 0x34262C : 0xF0DDE4)
+        case .christmas:
+            return Color(hex: dark ? 0x26372F : 0xE0EBE4)
+        default:
+            return C.hairline
+        }
+    }
+
+    var isSignatureHoliday: Bool {
+        kind == .valentine || kind == .christmas
+    }
+
+    func headerGradient(dark: Bool) -> LinearGradient {
+        LinearGradient(
+            colors: [
+                Color(hex: dark ? headerDarkA : headerLightA),
+                Color(hex: dark ? headerDarkB : headerLightB)
+            ],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
+
+    func atmosphereColors(dark: Bool) -> [Color] {
+        if dark {
+            return [
+                Color(hex: washDarkA),
+                Color(hex: washDarkB),
+                Color(hex: washDarkC)
+            ]
+        }
+        return [
+            Color(hex: washLightA),
+            Color(hex: washLightB),
+            Color(hex: washLightC)
+        ]
+    }
+
+    static func theme(for kind: FestivalKind) -> FestivalTheme {
+        switch kind {
+        case .newYear:
+            return FestivalTheme(
+                kind: kind,
+                canvasLight: 0xFFF7EC, canvasDark: 0x15120F,
+                rowLight: 0xFFFBF5, rowDark: 0x191512,
+                cardLight: 0xFFFFFF, cardDark: 0x1E1915,
+                headerLightA: 0xFFE7BF, headerLightB: 0xFFF8EC,
+                headerDarkA: 0x241811, headerDarkB: 0x15120F,
+                washLightA: 0xFFE2AE, washLightB: 0xF0C367,
+                washLightC: 0xC65343,
+                washDarkA: 0x3A2412, washDarkB: 0x241A12,
+                washDarkC: 0x15120F,
+                accentLight: 0xB5412E, accentDark: 0xF2C66D,
+                secondaryLight: 0xAE7623, secondaryDark: 0xE7B75D,
+                mood: .fireworks
+            )
+        case .springFestival:
+            return FestivalTheme(
+                kind: kind,
+                canvasLight: 0xFFF5F0, canvasDark: 0x171111,
+                rowLight: 0xFFF9F5, rowDark: 0x1B1515,
+                cardLight: 0xFFFFFF, cardDark: 0x201818,
+                headerLightA: 0xFFD5C7, headerLightB: 0xFFF2EB,
+                headerDarkA: 0x2E1818, headerDarkB: 0x171111,
+                washLightA: 0xFFD0BF, washLightB: 0xE84C44,
+                washLightC: 0xE8B85A,
+                washDarkA: 0x471D20, washDarkB: 0x241617,
+                washDarkC: 0x171111,
+                accentLight: 0xB82B2B, accentDark: 0xFF857C,
+                secondaryLight: 0xC28B2C, secondaryDark: 0xF0C66B,
+                mood: .lanterns
+            )
+        case .lanternFestival:
+            return FestivalTheme(
+                kind: kind,
+                canvasLight: 0xFFF8E8, canvasDark: 0x17130F,
+                rowLight: 0xFFFCF4, rowDark: 0x1B1611,
+                cardLight: 0xFFFFFF, cardDark: 0x201A14,
+                headerLightA: 0xFFE7AE, headerLightB: 0xFFF9E9,
+                headerDarkA: 0x2C1D11, headerDarkB: 0x17130F,
+                washLightA: 0xFFD37E, washLightB: 0xF59D36,
+                washLightC: 0xA26E72,
+                washDarkA: 0x352414, washDarkB: 0x201812,
+                washDarkC: 0x17130F,
+                accentLight: 0xB75A20, accentDark: 0xFFB85C,
+                secondaryLight: 0xC18A2B, secondaryDark: 0xF2CD85,
+                mood: .skyLanterns
+            )
+        case .valentine:
+            return FestivalTheme(
+                kind: kind,
+                canvasLight: 0xFFF4F7, canvasDark: 0x171114,
+                rowLight: 0xFFFAFB, rowDark: 0x1B1417,
+                cardLight: 0xFFFFFF, cardDark: 0x20191D,
+                headerLightA: 0xFBD6E1, headerLightB: 0xFFF0F4,
+                headerDarkA: 0x26171E, headerDarkB: 0x171114,
+                washLightA: 0xFFC3D8, washLightB: 0xFF6E91,
+                washLightC: 0xDA8EAA,
+                washDarkA: 0x321B26, washDarkB: 0x24151B,
+                washDarkC: 0x171114,
+                accentLight: 0xB83C62, accentDark: 0xFF87A8,
+                secondaryLight: 0xC46C86, secondaryDark: 0xFFB2C6,
+                mood: .petals
+            )
+        case .womenDay:
+            return FestivalTheme(
+                kind: kind,
+                canvasLight: 0xFFF7F8, canvasDark: 0x151217,
+                rowLight: 0xFFFBFB, rowDark: 0x19151B,
+                cardLight: 0xFFFFFF, cardDark: 0x1D181F,
+                headerLightA: 0xF4DDF3, headerLightB: 0xFFF9FC,
+                headerDarkA: 0x23182B, headerDarkB: 0x151217,
+                washLightA: 0xE3C6F7, washLightB: 0xF7B6C8,
+                washLightC: 0xD4C7FF,
+                washDarkA: 0x281D33, washDarkB: 0x1D1726,
+                washDarkC: 0x151217,
+                accentLight: 0x8E4C8C, accentDark: 0xE3B5FF,
+                secondaryLight: 0xB06B9E, secondaryDark: 0xF2C3E9,
+                mood: .blossoms
+            )
+        case .qingming:
+            return FestivalTheme(
+                kind: kind,
+                canvasLight: 0xF2F8F5, canvasDark: 0x101613,
+                rowLight: 0xF8FBF9, rowDark: 0x141B17,
+                cardLight: 0xFFFFFF, cardDark: 0x1A211C,
+                headerLightA: 0xD9EDE2, headerLightB: 0xF4FAF7,
+                headerDarkA: 0x16251D, headerDarkB: 0x101613,
+                washLightA: 0xCDE6DC, washLightB: 0x9BC4B2,
+                washLightC: 0xE5F2EC,
+                washDarkA: 0x1B3026, washDarkB: 0x14221A,
+                washDarkC: 0x101613,
+                accentLight: 0x2E7D63, accentDark: 0x89D7B8,
+                secondaryLight: 0x6A9584, secondaryDark: 0xB2D7C7,
+                mood: .rain
+            )
+        case .laborDay:
+            return FestivalTheme(
+                kind: kind,
+                canvasLight: 0xF2F7FF, canvasDark: 0x0F1319,
+                rowLight: 0xF8FBFF, rowDark: 0x131922,
+                cardLight: 0xFFFFFF, cardDark: 0x19202A,
+                headerLightA: 0xCFE5FF, headerLightB: 0xF4F9FF,
+                headerDarkA: 0x141E2D, headerDarkB: 0x0F1319,
+                washLightA: 0xB8DAFF, washLightB: 0xF5D48D,
+                washLightC: 0x8BBDEB,
+                washDarkA: 0x1B2C40, washDarkB: 0x142133,
+                washDarkC: 0x0F1319,
+                accentLight: 0x2869B8, accentDark: 0x86C5FF,
+                secondaryLight: 0xB07C28, secondaryDark: 0xF1C979,
+                mood: .sunrise
+            )
+        case .childrenDay:
+            return FestivalTheme(
+                kind: kind,
+                canvasLight: 0xF2FAFF, canvasDark: 0x10161B,
+                rowLight: 0xF8FCFF, rowDark: 0x141B20,
+                cardLight: 0xFFFFFF, cardDark: 0x1A2229,
+                headerLightA: 0xCFF1FF, headerLightB: 0xF7FDFF,
+                headerDarkA: 0x15242E, headerDarkB: 0x10161B,
+                washLightA: 0xA1E1FF, washLightB: 0xFFD46E,
+                washLightC: 0xFF99C8,
+                washDarkA: 0x1A303B, washDarkB: 0x17232B,
+                washDarkC: 0x10161B,
+                accentLight: 0x2678B8, accentDark: 0x79D3FF,
+                secondaryLight: 0xD08027, secondaryDark: 0xFFD580,
+                mood: .bubbles
+            )
+        case .dragonBoat:
+            return FestivalTheme(
+                kind: kind,
+                canvasLight: 0xF1F8F2, canvasDark: 0x101713,
+                rowLight: 0xF8FBF8, rowDark: 0x141D17,
+                cardLight: 0xFFFFFF, cardDark: 0x1A231D,
+                headerLightA: 0xCFE9D2, headerLightB: 0xF3FAF3,
+                headerDarkA: 0x16261B, headerDarkB: 0x101713,
+                washLightA: 0xA5DDC0, washLightB: 0x5CB78B,
+                washLightC: 0xE3C57D,
+                washDarkA: 0x1C3425, washDarkB: 0x15251B,
+                washDarkC: 0x101713,
+                accentLight: 0x2A7A53, accentDark: 0x82D8A9,
+                secondaryLight: 0xA2742B, secondaryDark: 0xE4BE7A,
+                mood: .water
+            )
+        case .qixi:
+            return FestivalTheme(
+                kind: kind,
+                canvasLight: 0xF5F5FF, canvasDark: 0x0F1020,
+                rowLight: 0xFAF9FF, rowDark: 0x14152B,
+                cardLight: 0xFFFFFF, cardDark: 0x1C1D35,
+                headerLightA: 0xD8D9FF, headerLightB: 0xF5F4FF,
+                headerDarkA: 0x161831, headerDarkB: 0x0F1020,
+                washLightA: 0xBFC4FF, washLightB: 0xF5A6D4,
+                washLightC: 0x8A79E8,
+                washDarkA: 0x20234A, washDarkB: 0x181A37,
+                washDarkC: 0x0F1020,
+                accentLight: 0x5B55B5, accentDark: 0xC5BDFF,
+                secondaryLight: 0xC26A9D, secondaryDark: 0xF6B5D5,
+                mood: .stars
+            )
+        case .midAutumn:
+            return FestivalTheme(
+                kind: kind,
+                canvasLight: 0xFFF9EC, canvasDark: 0x11152B,
+                rowLight: 0xFFFBF4, rowDark: 0x151A31,
+                cardLight: 0xFFFFFF, cardDark: 0x1B2039,
+                headerLightA: 0xFCE6B8, headerLightB: 0xFFF9E7,
+                headerDarkA: 0x1B2445, headerDarkB: 0x11152B,
+                washLightA: 0xFFE09B, washLightB: 0xF4B75F,
+                washLightC: 0x7C8FD0,
+                washDarkA: 0x28365F, washDarkB: 0x1B2545,
+                washDarkC: 0x11152B,
+                accentLight: 0x9A6422, accentDark: 0xF4C978,
+                secondaryLight: 0x5E79B9, secondaryDark: 0xAFC1F0,
+                mood: .moon
+            )
+        case .nationalDay:
+            return FestivalTheme(
+                kind: kind,
+                canvasLight: 0xFFF4EF, canvasDark: 0x171112,
+                rowLight: 0xFFF9F6, rowDark: 0x1B1517,
+                cardLight: 0xFFFFFF, cardDark: 0x211A1B,
+                headerLightA: 0xFFD8CC, headerLightB: 0xFFF4EE,
+                headerDarkA: 0x2A1718, headerDarkB: 0x171112,
+                washLightA: 0xFFD0B7, washLightB: 0xF04C3E,
+                washLightC: 0xE8B45A,
+                washDarkA: 0x3A1B19, washDarkB: 0x241516,
+                washDarkC: 0x171112,
+                accentLight: 0xB82F29, accentDark: 0xFF7D72,
+                secondaryLight: 0xB58126, secondaryDark: 0xF1C66F,
+                mood: .lanterns
+            )
+        case .doubleNinth:
+            return FestivalTheme(
+                kind: kind,
+                canvasLight: 0xFFF8EB, canvasDark: 0x15130F,
+                rowLight: 0xFFFBF5, rowDark: 0x191711,
+                cardLight: 0xFFFFFF, cardDark: 0x1E1B14,
+                headerLightA: 0xF8DEA6, headerLightB: 0xFFF8E9,
+                headerDarkA: 0x241D12, headerDarkB: 0x15130F,
+                washLightA: 0xEFC983, washLightB: 0xD88A3D,
+                washLightC: 0x9FB765,
+                washDarkA: 0x2D2415, washDarkB: 0x211A11,
+                washDarkC: 0x15130F,
+                accentLight: 0x9B6424, accentDark: 0xE8BC78,
+                secondaryLight: 0x8B7B36, secondaryDark: 0xC9C178,
+                mood: .autumn
+            )
+        case .christmas:
+            return FestivalTheme(
+                kind: kind,
+                canvasLight: 0xF4FAF6, canvasDark: 0x0F1613,
+                rowLight: 0xF9FCF9, rowDark: 0x121B17,
+                cardLight: 0xFFFFFF, cardDark: 0x18221D,
+                headerLightA: 0xD7EEDD, headerLightB: 0xF5FBF7,
+                headerDarkA: 0x14251D, headerDarkB: 0x0F1613,
+                washLightA: 0xBFE3CA, washLightB: 0x88C9A1,
+                washLightC: 0xD95858,
+                washDarkA: 0x193328, washDarkB: 0x13241C,
+                washDarkC: 0x0F1613,
+                accentLight: 0xA62F37, accentDark: 0xFF7D83,
+                secondaryLight: 0x287554, secondaryDark: 0x8BD4AE,
+                mood: .snow
+            )
+        }
+    }
+}
+
+enum FestivalCalendar {
+    static func occasion(on raw: Date = Date()) -> FestivalOccasion? {
+        var greg = Calendar(identifier: .gregorian)
+        greg.timeZone = .current
+        var lunar = Calendar(identifier: .chinese)
+        lunar.timeZone = .current
+        return occasion(
+            on: raw,
+            gregorian: greg,
+            chinese: lunar
+        )
+    }
+
+    static func occasion(
+        on raw: Date,
+        gregorian: Calendar,
+        chinese: Calendar
+    ) -> FestivalOccasion? {
+        let parts = gregorian.dateComponents(
+            [.year, .month, .day],
+            from: raw
+        )
+        guard let year = parts.year,
+              let month = parts.month,
+              let day = parts.day else { return nil }
+        let lunarParts = chinese.dateComponents(
+            [.month, .day, .isLeapMonth],
+            from: raw
+        )
+        let lunarMonth = lunarParts.month ?? 0
+        let lunarDay = lunarParts.day ?? 0
+        let leap = lunarParts.isLeapMonth == true
+        let tomorrow = gregorian.date(
+            byAdding: .day,
+            value: 1,
+            to: raw
+        )
+        let nextLunar: DateComponents = tomorrow.map {
+            chinese.dateComponents(
+                [.month, .day, .isLeapMonth],
+                from: $0
+            )
+        } ?? DateComponents()
+        let dateText = String(
+            format: "%04d.%02d.%02d",
+            year,
+            month,
+            day
+        )
+
+        func moment(
+            _ kind: FestivalKind,
+            festivalYear: Int = year,
+            dayIndex: Int = 0,
+            isEve: Bool = false
+        ) -> FestivalOccasion {
+            FestivalOccasion(
+                kind: kind,
+                year: festivalYear,
+                dayIndex: dayIndex,
+                isEve: isEve,
+                dateText: dateText
+            )
+        }
+
+        if month == 12, day == 31 {
+            return moment(
+                .newYear,
+                festivalYear: year + 1,
+                isEve: true
+            )
+        }
+        if month == 1, day == 1 {
+            return moment(.newYear, dayIndex: 1)
+        }
+        if !leap,
+           nextLunar.month == 1,
+           nextLunar.day == 1,
+           nextLunar.isLeapMonth != true {
+            return moment(.springFestival, isEve: true)
+        }
+        if !leap, lunarMonth == 1, (1...7).contains(lunarDay) {
+            return moment(
+                .springFestival,
+                dayIndex: lunarDay - 1
+            )
+        }
+        if !leap, lunarMonth == 1, lunarDay == 15 {
+            return moment(.lanternFestival)
+        }
+        if !leap, lunarMonth == 5, lunarDay == 5 {
+            return moment(.dragonBoat)
+        }
+        if !leap, lunarMonth == 7, lunarDay == 7 {
+            return moment(.qixi)
+        }
+        if !leap, lunarMonth == 8, lunarDay == 15 {
+            return moment(.midAutumn)
+        }
+        if !leap, lunarMonth == 9, lunarDay == 9 {
+            return moment(.doubleNinth)
+        }
+        if month == 2, day == 14 {
+            return moment(.valentine)
+        }
+        if month == 3, day == 8 {
+            return moment(.womenDay)
+        }
+        if month == 4, day == 4 || day == 5 {
+            return moment(.qingming)
+        }
+        if month == 5, (1...5).contains(day) {
+            return moment(.laborDay, dayIndex: day - 1)
+        }
+        if month == 6, day == 1 {
+            return moment(.childrenDay)
+        }
+        if month == 10, (1...7).contains(day) {
+            return moment(.nationalDay, dayIndex: day - 1)
+        }
+        if month == 12, (24...26).contains(day) {
+            return moment(
+                .christmas,
+                dayIndex: day - 24,
+                isEve: day == 24
+            )
+        }
+        return nil
+    }
+}
+
+final class FestivalCenter: ObservableObject {
+    static let shared = FestivalCenter()
+
+    @Published private(set) var current: FestivalOccasion?
+
+    private let seenKey = "chris.festival.seen.v1"
+    private var timeObservers: [NSObjectProtocol] = []
+
+    init(now: Date = Date()) {
+        current = FestivalCalendar.occasion(on: now)
+        let center = NotificationCenter.default
+        let refreshNames: [Notification.Name] = [
+            UIApplication.significantTimeChangeNotification,
+            Notification.Name.NSCalendarDayChanged
+        ]
+        timeObservers = refreshNames.map { name in
+            center.addObserver(
+                forName: name,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                self?.refresh()
+            }
+        }
+    }
+
+    func refresh(now: Date = Date()) {
+        let next = FestivalCalendar.occasion(on: now)
+        guard next != current else { return }
+        current = next
+    }
+
+    func claimGreeting(accountID: String) -> FestivalOccasion? {
+        guard let current else { return nil }
+        let account = accountID.isEmpty ? "guest" : accountID
+        let item = account + "|" + current.id
+        var seen = Set(
+            UserDefaults.standard.stringArray(
+                forKey: seenKey
+            ) ?? []
+        )
+        guard seen.insert(item).inserted else { return nil }
+        UserDefaults.standard.set(
+            Array(seen.suffix(160)),
+            forKey: seenKey
+        )
+        return current
+    }
+}
+
+enum FestivalSurfaceMode {
+    case conversation
+    case me
+    case card
+}
+
+struct FestivalAtmosphereBackdrop: View {
+    let theme: FestivalTheme
+    var mode: FestivalSurfaceMode = .conversation
+    var dark: Bool
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        TimelineView(
+            .animation(
+                minimumInterval: 1 / 15,
+                paused: reduceMotion
+            )
+        ) { timeline in
+            Canvas { context, size in
+                let raw = timeline.date
+                    .timeIntervalSinceReferenceDate
+                let phase = reduceMotion
+                    ? CGFloat(0.38)
+                    : CGFloat(
+                        raw.truncatingRemainder(dividingBy: 18) / 18
+                    )
+                drawBase(&context, size: size)
+                drawMood(
+                    &context,
+                    size: size,
+                    phase: phase
+                )
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func drawBase(
+        _ context: inout GraphicsContext,
+        size: CGSize
+    ) {
+        context.fill(
+            Path(CGRect(origin: .zero, size: size)),
+            with: .linearGradient(
+                Gradient(colors: theme.atmosphereColors(dark: dark)),
+                startPoint: CGPoint(x: 0, y: 0),
+                endPoint: CGPoint(
+                    x: size.width,
+                    y: size.height
+                )
+            )
+        )
+    }
+
+    private func drawMood(
+        _ context: inout GraphicsContext,
+        size: CGSize,
+        phase: CGFloat
+    ) {
+        switch theme.mood {
+        case .fireworks:
+            drawFireworks(&context, size: size, phase: phase)
+        case .lanterns:
+            drawLanterns(&context, size: size, phase: phase)
+        case .skyLanterns:
+            drawSkyLanterns(&context, size: size, phase: phase)
+        case .petals:
+            drawFloatingPetals(
+                &context,
+                size: size,
+                phase: phase,
+                colors: [
+                    Color(hex: 0xFF7FA6),
+                    Color(hex: 0xFFB4CC),
+                    Color(hex: 0xFFD8E5)
+                ]
+            )
+        case .blossoms:
+            drawBlossoms(&context, size: size, phase: phase)
+        case .rain:
+            drawQingmingRain(&context, size: size, phase: phase)
+        case .sunrise:
+            drawSunrise(&context, size: size, phase: phase)
+        case .bubbles:
+            drawBubbles(&context, size: size, phase: phase)
+        case .water:
+            drawWaterRipples(&context, size: size, phase: phase)
+        case .stars:
+            drawStarryRiver(&context, size: size, phase: phase)
+        case .moon:
+            drawMidAutumnMoon(&context, size: size, phase: phase)
+        case .autumn:
+            drawAutumnLeaves(&context, size: size, phase: phase)
+        case .snow:
+            drawSnow(&context, size: size, phase: phase)
+        }
+    }
+
+    private func drawFireworks(
+        _ context: inout GraphicsContext,
+        size: CGSize,
+        phase: CGFloat
+    ) {
+        let colors: [Color] = [
+            Color(hex: 0xFFD88A),
+            Color(hex: 0xFF7B6E),
+            Color(hex: 0xFFF4D2)
+        ]
+        for burst in 0..<3 {
+            let progress = (
+                phase + CGFloat(burst) * 0.34
+            ).truncatingRemainder(dividingBy: 1)
+            guard progress < 0.82 else { continue }
+            let center = CGPoint(
+                x: size.width * (0.22 + CGFloat(burst) * 0.28),
+                y: size.height * (0.20 + CGFloat(burst % 2) * 0.10)
+            )
+            let radius = min(size.width, size.height)
+                * (0.04 + progress * 0.15)
+            let alpha = 1 - progress
+            drawGlow(
+                &context,
+                center: center,
+                radius: radius * 0.52,
+                color: colors[burst % colors.count].opacity(
+                    Double(alpha * 0.34)
+                )
+            )
+            for ray in 0..<14 {
+                let angle = CGFloat(ray) / 14 * .pi * 2
+                    + CGFloat(burst) * 0.37
+                let inner = radius * 0.26
+                let outer = radius
+                var path = Path()
+                path.move(to: CGPoint(
+                    x: center.x + cos(angle) * inner,
+                    y: center.y + sin(angle) * inner
+                ))
+                path.addLine(to: CGPoint(
+                    x: center.x + cos(angle) * outer,
+                    y: center.y + sin(angle) * outer
+                ))
+                context.stroke(
+                    path,
+                    with: .color(
+                        colors[ray % colors.count].opacity(
+                            Double(alpha * 0.72)
+                        )
+                    ),
+                    lineWidth: 1.2
+                )
+            }
+        }
+    }
+
+    private func drawLanterns(
+        _ context: inout GraphicsContext,
+        size: CGSize,
+        phase: CGFloat
+    ) {
+        let count = mode == .conversation ? 3 : 5
+        for index in 0..<count {
+            let baseX = size.width * (
+                0.12 + CGFloat(index) * (0.76 / CGFloat(max(1, count - 1)))
+            )
+            let swing = sin(phase * .pi * 2 + CGFloat(index) * 1.2)
+                * 3
+            let x = baseX + swing
+            let drop = size.height * (
+                0.17 + CGFloat(index % 2) * 0.055
+            )
+            let width = min(42, max(24, size.width * 0.075))
+            let height = width * 1.26
+            let rect = CGRect(
+                x: x - width / 2,
+                y: drop,
+                width: width,
+                height: height
+            )
+            var cord = Path()
+            cord.move(to: CGPoint(x: x, y: -2))
+            cord.addLine(to: CGPoint(x: x, y: rect.minY))
+            context.stroke(
+                cord,
+                with: .color(Color.black.opacity(dark ? 0.48 : 0.24)),
+                lineWidth: 0.8
+            )
+            drawGlow(
+                &context,
+                center: CGPoint(x: rect.midX, y: rect.midY),
+                radius: width * 0.86,
+                color: Color(hex: 0xFF5C3F).opacity(0.20)
+            )
+            let body = Path(
+                roundedRect: rect,
+                cornerRadius: width * 0.42
+            )
+            context.fill(
+                body,
+                with: .linearGradient(
+                    Gradient(colors: [
+                        Color(hex: 0xFF8A5C),
+                        Color(hex: 0xDB382B),
+                        Color(hex: 0x99191C)
+                    ]),
+                    startPoint: CGPoint(x: rect.minX, y: rect.minY),
+                    endPoint: CGPoint(x: rect.maxX, y: rect.maxY)
+                )
+            )
+            for line in 1..<4 {
+                let y = rect.minY + rect.height
+                    * CGFloat(line) / 4
+                var rib = Path()
+                rib.move(to: CGPoint(x: rect.minX + 2, y: y))
+                rib.addLine(to: CGPoint(x: rect.maxX - 2, y: y))
+                context.stroke(
+                    rib,
+                    with: .color(Color.white.opacity(0.12)),
+                    lineWidth: 0.55
+                )
+            }
+            let cap = CGRect(
+                x: rect.minX + width * 0.18,
+                y: rect.minY - 3,
+                width: width * 0.64,
+                height: 5
+            )
+            context.fill(
+                Path(roundedRect: cap, cornerRadius: 2),
+                with: .color(Color(hex: 0xE6B95F))
+            )
+            let capBottom = cap.offsetBy(dx: 0, dy: rect.height + 1)
+            context.fill(
+                Path(roundedRect: capBottom, cornerRadius: 2),
+                with: .color(Color(hex: 0xD7A54C))
+            )
+            var tassel = Path()
+            tassel.move(to: CGPoint(
+                x: rect.midX,
+                y: capBottom.maxY
+            ))
+            tassel.addLine(to: CGPoint(
+                x: rect.midX + swing * 0.35,
+                y: min(size.height, capBottom.maxY + 28)
+            ))
+            context.stroke(
+                tassel,
+                with: .color(Color(hex: 0xE7B65C)
+                    .opacity(dark ? 0.82 : 0.70)),
+                lineWidth: 1.15
+            )
+        }
+    }
+
+    private func drawSkyLanterns(
+        _ context: inout GraphicsContext,
+        size: CGSize,
+        phase: CGFloat
+    ) {
+        for index in 0..<6 {
+            let rise = (
+                phase + CGFloat(index) * 0.17
+            ).truncatingRemainder(dividingBy: 1)
+            let x = size.width * (
+                0.12 + CGFloat((index * 37) % 82) / 100
+            ) + sin(rise * .pi * 2 + CGFloat(index)) * 8
+            let y = size.height * (1.08 - rise * 1.16)
+            let rect = CGRect(
+                x: x - 10,
+                y: y - 13,
+                width: 20,
+                height: 27
+            )
+            drawGlow(
+                &context,
+                center: CGPoint(x: rect.midX, y: rect.midY),
+                radius: 25,
+                color: Color(hex: 0xFFA63D).opacity(0.26)
+            )
+            context.fill(
+                Path(
+                    roundedRect: rect,
+                    cornerRadius: 5
+                ),
+                with: .linearGradient(
+                    Gradient(colors: [
+                        Color(hex: 0xFFF2B0),
+                        Color(hex: 0xFFA23A),
+                        Color(hex: 0xD96725)
+                    ]),
+                    startPoint: CGPoint(x: rect.midX, y: rect.minY),
+                    endPoint: CGPoint(x: rect.midX, y: rect.maxY)
+                )
+            )
+            context.fill(
+                Path(ellipseIn: CGRect(
+                    x: rect.midX - 3,
+                    y: rect.maxY - 2,
+                    width: 6,
+                    height: 4
+                )),
+                with: .color(Color(hex: 0xFFF6C8).opacity(0.86))
+            )
+        }
+    }
+
+    private func drawFloatingPetals(
+        _ context: inout GraphicsContext,
+        size: CGSize,
+        phase: CGFloat,
+        colors: [Color]
+    ) {
+        let count = mode == .conversation ? 11 : 17
+        for index in 0..<count {
+            let seed = CGFloat(index)
+            let fall = (
+                phase * (0.72 + CGFloat(index % 3) * 0.07)
+                    + seed * 0.137
+            ).truncatingRemainder(dividingBy: 1)
+            let x = size.width * (
+                CGFloat((index * 41) % 97) / 97
+            )
+                + sin(fall * .pi * 2 + seed) * (8 + seed.truncatingRemainder(dividingBy: 7))
+            let y = size.height * (-0.08 + fall * 1.16)
+            let angle = fall * .pi * 2.4 + seed * 0.7
+            let depth = 0.54 + CGFloat((index * 19) % 5) / 10
+            let width = (4.8 + (index % 4) * 1.35) * depth
+            let height = width * 0.68
+            let tone = colors[index % colors.count]
+            let alpha = 0.34 + depth * 0.34
+            var petal = Path()
+            petal.move(to: CGPoint(x: -width / 2, y: height * 0.08))
+            petal.addCurve(
+                to: CGPoint(x: width / 2, y: -height * 0.06),
+                control1: CGPoint(
+                    x: -width * 0.28,
+                    y: -height * 0.68
+                ),
+                control2: CGPoint(
+                    x: width * 0.34,
+                    y: -height * 0.60
+                )
+            )
+            petal.addCurve(
+                to: CGPoint(x: -width / 2, y: height * 0.08),
+                control1: CGPoint(
+                    x: width * 0.28,
+                    y: height * 0.56
+                ),
+                control2: CGPoint(
+                    x: -width * 0.33,
+                    y: height * 0.44
+                )
+            )
+            context.drawLayer { layer in
+                layer.translateBy(x: x, y: y)
+                layer.rotate(by: .radians(Double(angle)))
+                layer.fill(
+                    petal,
+                    with: .linearGradient(
+                        Gradient(colors: [
+                            tone.opacity(Double(alpha * 0.62)),
+                            Color.white.opacity(Double(alpha * 0.28)),
+                            tone.opacity(Double(alpha))
+                        ]),
+                        startPoint: CGPoint(x: -width / 2, y: 0),
+                        endPoint: CGPoint(x: width / 2, y: 0)
+                    )
+                )
+                var vein = Path()
+                vein.move(to: CGPoint(x: -width * 0.34, y: height * 0.06))
+                vein.addCurve(
+                    to: CGPoint(x: width * 0.34, y: -height * 0.03),
+                    control1: CGPoint(
+                        x: -width * 0.04,
+                        y: -height * 0.18
+                    ),
+                    control2: CGPoint(
+                        x: width * 0.08,
+                        y: -height * 0.20
+                    )
+                )
+                layer.stroke(
+                    vein,
+                    with: .color(
+                        Color.white.opacity(Double(alpha * 0.24))
+                    ),
+                    lineWidth: max(0.35, width * 0.035)
+                )
+            }
+        }
+    }
+
+    private func drawBlossoms(
+        _ context: inout GraphicsContext,
+        size: CGSize,
+        phase: CGFloat
+    ) {
+        drawFloatingPetals(
+            &context,
+            size: size,
+            phase: phase,
+            colors: [
+                Color(hex: 0xFFD2E8),
+                Color(hex: 0xE6C5FF),
+                Color(hex: 0xFFF0F8)
+            ]
+        )
+        for index in 0..<10 {
+            let x = size.width
+                * CGFloat((index * 29) % 91 + 4) / 100
+            let y = size.height
+                * CGFloat((index * 43) % 78 + 6) / 100
+                + sin(phase * .pi * 2 + CGFloat(index)) * 2
+            for petal in 0..<5 {
+                let angle = CGFloat(petal) / 5 * .pi * 2
+                context.fill(
+                    Path(ellipseIn: CGRect(
+                        x: x + cos(angle) * 3.2 - 2.3,
+                        y: y + sin(angle) * 3.2 - 2.3,
+                        width: 4.6,
+                        height: 4.6
+                    )),
+                    with: .color(Color.white.opacity(0.19))
+                )
+            }
+        }
+    }
+
+    private func drawQingmingRain(
+        _ context: inout GraphicsContext,
+        size: CGSize,
+        phase: CGFloat
+    ) {
+        for index in 0..<26 {
+            let seed = CGFloat(index)
+            let fall = (
+                phase * 1.24 + seed * 0.113
+            ).truncatingRemainder(dividingBy: 1)
+            let x = size.width * (
+                CGFloat((index * 53) % 103) / 103
+            ) + fall * 24
+            let y = size.height * (-0.12 + fall * 1.22)
+            var rain = Path()
+            rain.move(to: CGPoint(x: x, y: y))
+            rain.addLine(to: CGPoint(x: x - 7, y: y + 22))
+            context.stroke(
+                rain,
+                with: .color(
+                    Color.white.opacity(dark ? 0.20 : 0.32)
+                ),
+                lineWidth: 0.7
+            )
+        }
+        var willow = Path()
+        willow.move(to: CGPoint(x: size.width * 0.06, y: -4))
+        willow.addCurve(
+            to: CGPoint(x: size.width * 0.18, y: size.height * 0.68),
+            control1: CGPoint(x: size.width * 0.02, y: size.height * 0.20),
+            control2: CGPoint(x: size.width * 0.10, y: size.height * 0.46)
+        )
+        context.stroke(
+            willow,
+            with: .color(Color(hex: 0x5E9B7A).opacity(0.20)),
+            lineWidth: 1.1
+        )
+    }
+
+    private func drawSunrise(
+        _ context: inout GraphicsContext,
+        size: CGSize,
+        phase: CGFloat
+    ) {
+        let center = CGPoint(x: size.width * 0.78, y: size.height * 0.18)
+        drawGlow(
+            &context,
+            center: center,
+            radius: min(size.width, size.height) * 0.34,
+            color: Color(hex: 0xFFE2A0).opacity(0.34)
+        )
+        for ray in 0..<11 {
+            let angle = -0.2 + CGFloat(ray) * 0.18
+            var line = Path()
+            line.move(to: center)
+            line.addLine(to: CGPoint(
+                x: center.x + cos(angle) * size.width * 0.52,
+                y: center.y + sin(angle) * size.width * 0.52
+            ))
+            context.stroke(
+                line,
+                with: .color(Color(hex: 0xFFE4AE).opacity(0.12)),
+                lineWidth: 2
+            )
+        }
+        for index in 0..<14 {
+            let x = size.width
+                * CGFloat((index * 31) % 97) / 97
+            let y = size.height
+                * CGFloat((index * 47) % 84) / 100
+                + sin(phase * .pi * 2 + CGFloat(index)) * 3
+            context.fill(
+                Path(ellipseIn: CGRect(
+                    x: x,
+                    y: y,
+                    width: 2.2,
+                    height: 2.2
+                )),
+                with: .color(Color.white.opacity(0.34))
+            )
+        }
+    }
+
+    private func drawBubbles(
+        _ context: inout GraphicsContext,
+        size: CGSize,
+        phase: CGFloat
+    ) {
+        for index in 0..<18 {
+            let seed = CGFloat(index)
+            let rise = (
+                phase * 0.78 + seed * 0.139
+            ).truncatingRemainder(dividingBy: 1)
+            let x = size.width * (
+                CGFloat((index * 37) % 95) / 95
+            ) + sin(rise * .pi * 3 + seed) * 10
+            let y = size.height * (1.05 - rise * 1.12)
+            let side = 6 + CGFloat(index % 5) * 3.2
+            let rect = CGRect(
+                x: x - side / 2,
+                y: y - side / 2,
+                width: side,
+                height: side
+            )
+            context.stroke(
+                Path(ellipseIn: rect),
+                with: .color(Color.white.opacity(0.30)),
+                lineWidth: 0.75
+            )
+            context.fill(
+                Path(ellipseIn: CGRect(
+                    x: rect.minX + side * 0.22,
+                    y: rect.minY + side * 0.16,
+                    width: side * 0.18,
+                    height: side * 0.18
+                )),
+                with: .color(Color.white.opacity(0.46))
+            )
+        }
+    }
+
+    private func drawWaterRipples(
+        _ context: inout GraphicsContext,
+        size: CGSize,
+        phase: CGFloat
+    ) {
+        for row in 0..<8 {
+            let y = size.height
+                * CGFloat(row + 1) / 9
+            var path = Path()
+            for step in 0...28 {
+                let x = size.width * CGFloat(step) / 28
+                let wave = sin(
+                    CGFloat(step) * 0.62
+                        + phase * .pi * 2
+                        + CGFloat(row)
+                ) * 2.4
+                if step == 0 {
+                    path.move(to: CGPoint(x: x, y: y + wave))
+                } else {
+                    path.addLine(to: CGPoint(x: x, y: y + wave))
+                }
+            }
+            context.stroke(
+                path,
+                with: .color(
+                    Color.white.opacity(dark ? 0.16 : 0.26)
+                ),
+                lineWidth: 0.8
+            )
+        }
+    }
+
+    private func drawStarryRiver(
+        _ context: inout GraphicsContext,
+        size: CGSize,
+        phase: CGFloat
+    ) {
+        var river = Path()
+        river.move(to: CGPoint(x: -20, y: size.height * 0.64))
+        river.addCurve(
+            to: CGPoint(x: size.width + 20, y: size.height * 0.18),
+            control1: CGPoint(x: size.width * 0.30, y: size.height * 0.48),
+            control2: CGPoint(x: size.width * 0.70, y: size.height * 0.34)
+        )
+        context.stroke(
+            river,
+            with: .linearGradient(
+                Gradient(colors: [
+                    Color(hex: 0xA7B8FF).opacity(0.08),
+                    Color(hex: 0xFFB9DD).opacity(0.26),
+                    Color(hex: 0xA7B8FF).opacity(0.08)
+                ]),
+                startPoint: CGPoint(x: 0, y: 0),
+                endPoint: CGPoint(x: size.width, y: 0)
+            ),
+            lineWidth: 24
+        )
+        for index in 0..<42 {
+            let seed = CGFloat(index)
+            let x = size.width
+                * CGFloat((index * 53) % 101) / 101
+            let y = size.height
+                * CGFloat((index * 29) % 91) / 100
+            let twinkle = 0.35
+                + 0.45 * (0.5 + 0.5 * sin(
+                    phase * .pi * 6 + seed
+                ))
+            context.fill(
+                Path(ellipseIn: CGRect(
+                    x: x,
+                    y: y,
+                    width: 1.5 + (index % 3) * 0.7,
+                    height: 1.5 + (index % 3) * 0.7
+                )),
+                with: .color(Color.white.opacity(Double(twinkle)))
+            )
+        }
+    }
+
+    private func drawMidAutumnMoon(
+        _ context: inout GraphicsContext,
+        size: CGSize,
+        phase: CGFloat
+    ) {
+        let side = min(size.width, size.height) * 0.34
+        let center = CGPoint(
+            x: size.width * 0.78,
+            y: size.height * 0.22
+        )
+        drawGlow(
+            &context,
+            center: center,
+            radius: side * 1.15,
+            color: Color(hex: 0xFFD98A).opacity(0.28)
+        )
+        let moon = CGRect(
+            x: center.x - side / 2,
+            y: center.y - side / 2,
+            width: side,
+            height: side
+        )
+        context.fill(
+            Path(ellipseIn: moon),
+            with: .radialGradient(
+                Gradient(colors: [
+                    Color(hex: 0xFFF8D9),
+                    Color(hex: 0xFFE2A0),
+                    Color(hex: 0xE8B86A)
+                ]),
+                center: CGPoint(
+                    x: moon.minX + side * 0.38,
+                    y: moon.minY + side * 0.34
+                ),
+                startRadius: 1,
+                endRadius: side * 0.68
+            )
+        )
+        for index in 0..<7 {
+            let x = moon.minX + side * (
+                0.24 + CGFloat((index * 23) % 55) / 100
+            )
+            let y = moon.minY + side * (
+                0.25 + CGFloat((index * 31) % 52) / 100
+            )
+            context.fill(
+                Path(ellipseIn: CGRect(
+                    x: x,
+                    y: y,
+                    width: side * 0.09,
+                    height: side * 0.055
+                )),
+                with: .color(Color(hex: 0xC8914D).opacity(0.16))
+            )
+        }
+        let cloudY = size.height * 0.34
+            + sin(phase * .pi * 2) * 3
+        let cloud = Path(
+            roundedRect: CGRect(
+                x: center.x - side * 0.95,
+                y: cloudY,
+                width: side * 1.25,
+                height: side * 0.18
+            ),
+            cornerRadius: side * 0.09
+        )
+        context.drawLayer { layer in
+            layer.addFilter(.blur(radius: 7))
+            layer.fill(
+                cloud,
+                with: .color(Color.white.opacity(0.18))
+            )
+        }
+    }
+
+    private func drawAutumnLeaves(
+        _ context: inout GraphicsContext,
+        size: CGSize,
+        phase: CGFloat
+    ) {
+        let colors: [Color] = [
+            Color(hex: 0xE6B25E),
+            Color(hex: 0xD98A3D),
+            Color(hex: 0xA8B96A),
+            Color(hex: 0xC9824A)
+        ]
+        for index in 0..<18 {
+            let seed = CGFloat(index)
+            let fall = (
+                phase * 0.82 + seed * 0.139
+            ).truncatingRemainder(dividingBy: 1)
+            let x = size.width * (
+                CGFloat((index * 43) % 101) / 101
+            ) + sin(fall * .pi * 2 + seed) * 16
+            let y = size.height * (-0.08 + fall * 1.16)
+            let angle = fall * .pi * 2.8 + seed * 0.6
+            let length = 7 + CGFloat(index % 4) * 1.8
+            context.drawLayer { layer in
+                layer.translateBy(x: x, y: y)
+                layer.rotate(by: .radians(Double(angle)))
+                layer.fill(
+                    Path(ellipseIn: CGRect(
+                        x: -length / 2,
+                        y: -length * 0.22,
+                        width: length,
+                        height: length * 0.44
+                    )),
+                    with: .color(
+                        colors[index % colors.count]
+                            .opacity(0.52)
+                    )
+                )
+            }
+        }
+    }
+
+    private func drawSnow(
+        _ context: inout GraphicsContext,
+        size: CGSize,
+        phase: CGFloat
+    ) {
+        let count = mode == .conversation ? 16 : 24
+        for index in 0..<count {
+            let seed = CGFloat(index)
+            let fall = (
+                phase * (0.54 + CGFloat(index % 4) * 0.055)
+                    + seed * 0.131
+            ).truncatingRemainder(dividingBy: 1)
+            let x = size.width * (
+                CGFloat((index * 37) % 97) / 97
+            )
+                + sin(fall * .pi * 2 + seed) * (7 + seed.truncatingRemainder(dividingBy: 9))
+            let y = size.height * (-0.08 + fall * 1.16)
+            let depth = 0.46 + CGFloat((index * 13) % 6) / 9
+            let side = (1.8 + CGFloat(index % 5) * 1.05) * depth
+            context.fill(
+                Path(
+                    ellipseIn: CGRect(
+                        x: x - side,
+                        y: y - side,
+                        width: side * 2,
+                        height: side * 2
+                    )
+                ),
+                with: .radialGradient(
+                    Gradient(colors: [
+                        Color.white.opacity(Double(0.84 * depth)),
+                        Color(hex: 0xEAF5FF)
+                            .opacity(Double(0.40 * depth)),
+                        Color.clear
+                    ]),
+                    center: CGPoint(x: x, y: y),
+                    startRadius: 0,
+                    endRadius: side * 2
+                )
+            )
+        }
+        let bokehColors: [Color] = [
+            Color(hex: 0xFFE6AA),
+            Color(hex: 0xC8E8D4),
+            Color(hex: 0xF8D7DC)
+        ]
+        for index in 0..<(mode == .conversation ? 4 : 7) {
+            let x = size.width
+                * CGFloat((index * 41) % 91 + 5) / 100
+            let y = size.height
+                * CGFloat((index * 59) % 78 + 8) / 100
+            let radius = 8 + CGFloat(index % 3) * 5
+                + sin(phase * .pi * 2 + CGFloat(index)) * 1.2
+            drawGlow(
+                &context,
+                center: CGPoint(x: x, y: y),
+                radius: radius,
+                color: bokehColors[index % bokehColors.count]
+                    .opacity(dark ? 0.24 : 0.20)
+            )
+        }
+    }
+
+    private func drawGlow(
+        _ context: inout GraphicsContext,
+        center: CGPoint,
+        radius: CGFloat,
+        color: Color
+    ) {
+        context.drawLayer { layer in
+            layer.addFilter(.blur(radius: max(2, radius * 0.38)))
+            layer.fill(
+                Path(ellipseIn: CGRect(
+                    x: center.x - radius,
+                    y: center.y - radius,
+                    width: radius * 2,
+                    height: radius * 2
+                )),
+                with: .radialGradient(
+                    Gradient(colors: [
+                        color,
+                        color.opacity(0.42),
+                        Color.clear
+                    ]),
+                    center: center,
+                    startRadius: 0,
+                    endRadius: radius
+                )
+            )
+        }
+    }
+}
+
+struct FestivalGreetingOverlay: View {
+    let occasion: FestivalOccasion
+    let onClose: () -> Void
+
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var dark: Bool { scheme == .dark }
+
+    var body: some View {
+        ZStack {
+            Color.black
+                .opacity(dark ? 0.48 : 0.30)
+                .ignoresSafeArea()
+                .onTapGesture(perform: dismiss)
+
+            VStack(spacing: 0) {
+                ZStack {
+                    FestivalAtmosphereBackdrop(
+                        theme: occasion.theme,
+                        mode: .card,
+                        dark: dark
+                    )
+                    LinearGradient(
+                        colors: [
+                            Color.clear,
+                            occasion.theme.cardSurface(dark: dark)
+                                .opacity(dark ? 0.50 : 0.36),
+                            occasion.theme.cardSurface(dark: dark)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    VStack(spacing: 7) {
+                        FestivalEmblem(occasion: occasion, dark: dark)
+                            .frame(width: 48, height: 48)
+                        Text("XINGYAN · " + festivalCopy(
+                            "节日来信",
+                            "FESTIVAL NOTE",
+                            "ПРАЗДНИЧНОЕ ПИСЬМО"
+                        ))
+                        .font(.system(size: 9.5, weight: .semibold))
+                        .tracking(1.55)
+                        .foregroundStyle(
+                            occasion.theme.accent(dark: dark)
+                                .opacity(dark ? 0.88 : 0.82)
+                        )
+                    }
+                    .padding(.top, 8)
+                }
+                .frame(height: 154)
+                .clipped()
+
+                VStack(spacing: 10) {
+                    Text(occasion.badge)
+                        .font(.system(size: 11, weight: .semibold))
+                        .tracking(0.8)
+                        .foregroundStyle(
+                            occasion.theme.secondary(dark: dark)
+                        )
+                        .padding(.horizontal, 9)
+                        .frame(height: 24)
+                        .background(
+                            Capsule(style: .continuous)
+                                .fill(
+                                    occasion.theme.accent(dark: dark)
+                                        .opacity(dark ? 0.15 : 0.09)
+                                )
+                        )
+
+                    Text(occasion.title)
+                        .font(systemTextFont(
+                            27,
+                            .bold,
+                            relativeTo: .title
+                        ))
+                        .tracking(-0.4)
+                        .foregroundStyle(C.label)
+                        .multilineTextAlignment(.center)
+
+                    Text(occasion.message)
+                        .font(systemTextFont(
+                            14.5,
+                            .regular,
+                            relativeTo: .body
+                        ))
+                        .foregroundStyle(C.subLabel)
+                        .multilineTextAlignment(.center)
+                        .lineSpacing(3)
+
+                    Button(action: dismiss) {
+                        Text(festivalCopy(
+                            "收下祝福",
+                            "Receive",
+                            "Принять"
+                        ))
+                        .font(systemTextFont(
+                            15.5,
+                            .semibold,
+                            relativeTo: .body
+                        ))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 46)
+                        .background(
+                            Capsule(style: .continuous)
+                                .fill(
+                                    LinearGradient(
+                                        colors: [
+                                            occasion.theme.accent(dark: dark),
+                                            occasion.theme.secondary(dark: dark)
+                                        ],
+                                        startPoint: .leading,
+                                        endPoint: .trailing
+                                    )
+                                )
+                        )
+                        .overlay {
+                            Capsule(style: .continuous)
+                                .stroke(
+                                    Color.white.opacity(dark ? 0.12 : 0.30),
+                                    lineWidth: 0.65
+                                )
+                        }
+                    }
+                    .buttonStyle(XDesignPressStyle(scale: 0.97))
+                    .padding(.top, 4)
+                }
+                .padding(.horizontal, 24)
+                .padding(.top, 18)
+                .padding(.bottom, 22)
+                .background {
+                    ZStack {
+                        occasion.theme.cardSurface(dark: dark)
+                        LinearGradient(
+                            colors: [
+                                occasion.theme.accent(dark: dark)
+                                    .opacity(dark ? 0.10 : 0.045),
+                                Color.clear
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    }
+                }
+            }
+            .frame(maxWidth: 336)
+            .clipShape(
+                RoundedRectangle(cornerRadius: 30, style: .continuous)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: 30, style: .continuous)
+                    .stroke(
+                        Color.white.opacity(dark ? 0.14 : 0.54),
+                        lineWidth: 0.7
+                    )
+            }
+            .shadow(
+                color: Color.black.opacity(dark ? 0.46 : 0.22),
+                radius: 30,
+                y: 14
+            )
+            .padding(.horizontal, 22)
+        }
+        .task(id: occasion.id) {
+            try? await Task.sleep(nanoseconds: 5_200_000_000)
+            guard !Task.isCancelled else { return }
+            onClose()
+        }
+        .transition(
+            reduceMotion
+                ? .opacity
+                : .opacity.combined(
+                    with: .scale(scale: 0.94, anchor: .center)
+                )
+        )
+        .zIndex(10_000)
+    }
+
+    private func dismiss() {
+        UISelectionFeedbackGenerator().selectionChanged()
+        onClose()
+    }
+}
+
+private struct FestivalEmblem: View {
+    let occasion: FestivalOccasion
+    let dark: Bool
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(
+                    RadialGradient(
+                        colors: [
+                            Color.white.opacity(dark ? 0.22 : 0.62),
+                            occasion.theme.accent(dark: dark)
+                                .opacity(dark ? 0.16 : 0.08),
+                            Color.clear
+                        ],
+                        center: .center,
+                        startRadius: 1,
+                        endRadius: 27
+                    )
+                )
+            if occasion.kind == .valentine {
+                ZStack {
+                    ForEach(0..<5, id: \.self) { index in
+                        Ellipse()
+                            .fill(
+                                LinearGradient(
+                                    colors: [
+                                        Color(hex: 0xFFF3F7)
+                                            .opacity(dark ? 0.78 : 0.92),
+                                        occasion.theme.accent(dark: dark)
+                                            .opacity(0.92)
+                                    ],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                            )
+                            .frame(width: 12, height: 23)
+                            .rotationEffect(.degrees(Double(index) * 72))
+                            .offset(y: -7)
+                    }
+                    Circle()
+                        .fill(
+                            RadialGradient(
+                                colors: [
+                                    Color(hex: 0xFFE7BA),
+                                    occasion.theme.accent(dark: dark)
+                                ],
+                                center: .topLeading,
+                                startRadius: 0,
+                                endRadius: 5
+                            )
+                        )
+                        .frame(width: 8, height: 8)
+                }
+            } else {
+                ZStack {
+                    Image(systemName: "sparkle")
+                        .font(.system(size: 23, weight: .medium))
+                        .foregroundStyle(
+                            LinearGradient(
+                                colors: [
+                                    Color(hex: 0xFFF4D6),
+                                    Color(hex: 0xF0C675)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                    Circle()
+                        .fill(Color(hex: 0xFFF2CF))
+                        .frame(width: 3.5, height: 3.5)
+                        .offset(x: 16, y: -12)
+                        .shadow(
+                            color: Color(hex: 0xFFDFA1).opacity(0.72),
+                            radius: 3
+                        )
+                    Circle()
+                        .fill(Color.white.opacity(0.78))
+                        .frame(width: 2.5, height: 2.5)
+                        .offset(x: -15, y: 12)
+                }
+            }
+        }
+        .overlay {
+            Circle()
+                .stroke(
+                    Color.white.opacity(dark ? 0.13 : 0.50),
+                    lineWidth: 0.65
+                )
+        }
+    }
+}
+
+struct FestivalBlessingCard: View {
+    let occasion: FestivalOccasion
+
+    @Environment(\.colorScheme) private var scheme
+
+    private var dark: Bool { scheme == .dark }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            FestivalAtmosphereBackdrop(
+                theme: occasion.theme,
+                mode: .card,
+                dark: dark
+            )
+            .frame(width: 78, height: 66)
+            .clipShape(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .stroke(
+                        occasion.theme.accent(dark: dark).opacity(0.20),
+                        lineWidth: 0.6
+                    )
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 5) {
+                    Text(occasion.badge)
+                        .font(.system(size: 10.5, weight: .semibold))
+                        .foregroundStyle(
+                            occasion.theme.accent(dark: dark)
+                        )
+                    Text(occasion.dateText)
+                        .font(.system(size: 10.5, weight: .medium))
+                        .foregroundStyle(C.time)
+                        .monospacedDigit()
+                }
+                Text(occasion.title)
+                    .font(systemTextFont(
+                        16,
+                        .semibold,
+                        relativeTo: .headline
+                    ))
+                    .foregroundStyle(C.label)
+                    .lineLimit(1)
+                Text(occasion.message)
+                    .font(systemTextFont(
+                        11.5,
+                        .regular,
+                        relativeTo: .caption
+                    ))
+                    .foregroundStyle(C.subLabel)
+                    .lineLimit(2)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(10)
+        .background {
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .fill(occasion.theme.cardSurface(dark: dark))
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .stroke(
+                    occasion.theme.accent(dark: dark).opacity(0.14),
+                    lineWidth: 0.6
+                )
+        }
+        .shadow(
+            color: Color.black.opacity(dark ? 0.20 : 0.06),
+            radius: 10,
+            y: 4
+        )
+    }
+}

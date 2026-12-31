@@ -195,6 +195,7 @@ private struct MeLineIcon: View {
 
 struct MeView: View {
     @ObservedObject private var lang = LangStore.shared
+    @StateObject private var festival = FestivalCenter.shared
     @State private var showMyQR = false
     @EnvironmentObject var app: AppState
     @State private var path = NavigationPath()
@@ -206,9 +207,50 @@ struct MeView: View {
     @ObservedObject private var member = MemberStore.shared
 
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var festivalGreeting: FestivalOccasion?
+
+    private var festivalOccasion: FestivalOccasion? {
+        guard let current = festival.current,
+              current.theme.isSignatureHoliday else {
+            return nil
+        }
+        return current
+    }
 
     private var meCanvas: Color {
-        scheme == .dark ? Color(hex: 0x151517) : C.luminousCanvas
+        if let occasion = festivalOccasion {
+            return occasion.theme.canvas(dark: scheme == .dark)
+        }
+        scheme == .dark ? Color(hex: 0x101012) : C.luminousCanvas
+    }
+
+    @ViewBuilder
+    private var meCardBackground: some View {
+        if let occasion = festivalOccasion {
+            ZStack {
+                occasion.theme.cardSurface(dark: scheme == .dark)
+                LinearGradient(
+                    colors: [
+                        occasion.theme.accent(dark: scheme == .dark)
+                            .opacity(scheme == .dark ? 0.10 : 0.055),
+                        Color.clear
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            }
+        } else {
+            C.meCardBg
+        }
+    }
+
+    private var meCardStroke: Color {
+        if let occasion = festivalOccasion {
+            return occasion.theme.accent(dark: scheme == .dark)
+                .opacity(scheme == .dark ? 0.24 : 0.16)
+        }
+        return C.hairline.opacity(scheme == .dark ? 0.56 : 0.72)
     }
 
     @State private var teenOn = false
@@ -235,7 +277,34 @@ struct MeView: View {
             .padding(.top, L.safeTop + 12)
             .padding(.bottom, L.tabH + L.safeBottom + 28)
         }
-        .background(meCanvas.ignoresSafeArea())
+        .background {
+            ZStack(alignment: .top) {
+                meCanvas
+                if let occasion = festivalOccasion {
+                    FestivalAtmosphereBackdrop(
+                        theme: occasion.theme,
+                        mode: .me,
+                        dark: scheme == .dark
+                    )
+                    .frame(height: 380)
+                    .mask {
+                        LinearGradient(
+                            stops: [
+                                .init(color: .white, location: 0),
+                                .init(color: .white.opacity(0.78), location: 0.46),
+                                .init(color: .white.opacity(0.16), location: 0.82),
+                                .init(color: .clear, location: 1)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    }
+                    .opacity(scheme == .dark ? 0.56 : 0.66)
+                    .allowsHitTesting(false)
+                }
+            }
+            .ignoresSafeArea()
+        }
         .ignoresSafeArea(edges: [.top, .bottom])
         .refreshable {
             if let user = try? await API.shared.me() {
@@ -255,6 +324,9 @@ struct MeView: View {
     @ViewBuilder
     private var currentMeRows: some View {
         mePageHeader
+        if let occasion = festivalOccasion {
+            FestivalBlessingCard(occasion: occasion)
+        }
         meProfileCard
         ForEach(grouped.indices, id: \.self) { gi in
             meGroupCard(grouped[gi])
@@ -389,14 +461,14 @@ struct MeView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(C.meCardBg)
+            .background(meCardBackground)
             .clipShape(
                 RoundedRectangle(cornerRadius: 22, style: .continuous)
             )
             .overlay {
                 RoundedRectangle(cornerRadius: 22, style: .continuous)
                     .stroke(
-                        C.hairline.opacity(scheme == .dark ? 0.56 : 0.72),
+                        meCardStroke,
                         lineWidth: 0.6
                     )
             }
@@ -431,14 +503,14 @@ struct MeView: View {
                     }
                 }
             }
-            .background(C.meCardBg)
+            .background(meCardBackground)
             .clipShape(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
             )
             .overlay {
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .stroke(
-                        C.hairline.opacity(scheme == .dark ? 0.56 : 0.72),
+                        meCardStroke,
                         lineWidth: 0.55
                     )
             }
@@ -478,14 +550,14 @@ struct MeView: View {
                     colors: MeVisual.green
                 )
             }
-            .background(C.meCardBg)
+            .background(meCardBackground)
             .clipShape(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
             )
             .overlay {
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .stroke(
-                        C.hairline.opacity(scheme == .dark ? 0.56 : 0.72),
+                        meCardStroke,
                         lineWidth: 0.55
                     )
             }
@@ -717,6 +789,28 @@ struct MeView: View {
             }
         }
 
+        .overlay {
+            if let greeting = festivalGreeting {
+                FestivalGreetingOverlay(
+                    occasion: greeting,
+                    onClose: {
+                        withAnimation(
+                            reduceMotion
+                                ? nil
+                                : .easeOut(duration: 0.22)
+                        ) {
+                            festivalGreeting = nil
+                        }
+                    }
+                )
+            }
+        }
+        .animation(
+            reduceMotion
+                ? nil
+                : .spring(response: 0.42, dampingFraction: 0.88),
+            value: festivalGreeting
+        )
         .onReceive(Realtime.shared.$event) { ev in
             guard ev.tick > 0 else { return }
             if ev.user != nil || ev.type == "profile" {
@@ -737,6 +831,20 @@ struct MeView: View {
             await MemberStore.shared.refresh()
 
             if let t = try? await API.shared.teen() { teenOn = t.enabled == true }
+        }
+        .task(
+            id: "\(app.me?.id ?? "guest")|\(festival.current?.id ?? "none")"
+        ) {
+            festival.refresh()
+            festivalGreeting = {
+                guard let current = festival.current,
+                      current.theme.isSignatureHoliday else {
+                    return nil
+                }
+                return festival.claimGreeting(
+                    accountID: app.me?.id ?? "guest"
+                )
+            }()
         }
     }
 
@@ -761,7 +869,33 @@ struct MeView: View {
             .padding(.top, 10)
             .padding(.bottom, L.tabH + L.safeBottom + 20)
         }
-        .background(meCanvas.ignoresSafeArea())
+        .background {
+            ZStack(alignment: .top) {
+                meCanvas
+                if let occasion = festivalOccasion {
+                    FestivalAtmosphereBackdrop(
+                        theme: occasion.theme,
+                        mode: .me,
+                        dark: scheme == .dark
+                    )
+                    .frame(height: 330)
+                    .mask {
+                        LinearGradient(
+                            colors: [
+                                .white,
+                                .white.opacity(0.24),
+                                .clear
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    }
+                    .opacity(scheme == .dark ? 0.52 : 0.62)
+                    .allowsHitTesting(false)
+                }
+            }
+            .ignoresSafeArea()
+        }
         .navigationTitle(Tr("我的"))
         .navigationBarTitleDisplayMode(.inline)
         .refreshable {
@@ -793,6 +927,9 @@ struct MeView: View {
 
     private var landscapeProfileColumn: some View {
         VStack(spacing: 12) {
+            if let occasion = festivalOccasion {
+                FestivalBlessingCard(occasion: occasion)
+            }
             legacyGlassProfileCard
             meQRCodeCard
         }
@@ -819,14 +956,14 @@ struct MeView: View {
             }
             .padding(.horizontal, 14)
             .frame(height: 52)
-            .background(C.meCardBg)
+            .background(meCardBackground)
             .clipShape(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
             )
             .overlay {
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .stroke(
-                        C.hairline.opacity(scheme == .dark ? 0.56 : 0.72),
+                        meCardStroke,
                         lineWidth: 0.55
                     )
             }
@@ -894,7 +1031,7 @@ struct MeView: View {
                     }
                 }
             }
-            .background(C.meCardBg)
+            .background(meCardBackground)
             .clipShape(
                 RoundedRectangle(
                     cornerRadius: 18,
@@ -907,7 +1044,7 @@ struct MeView: View {
                     style: .continuous
                 )
                 .stroke(
-                    C.hairline.opacity(scheme == .dark ? 0.56 : 0.72),
+                    meCardStroke,
                     lineWidth: 0.55
                 )
             }
@@ -952,7 +1089,7 @@ struct MeView: View {
                 }
                 .buttonStyle(.plain)
             }
-            .background(C.meCardBg)
+            .background(meCardBackground)
             .clipShape(
                 RoundedRectangle(
                     cornerRadius: 18,
@@ -965,7 +1102,7 @@ struct MeView: View {
                     style: .continuous
                 )
                 .stroke(
-                    C.hairline.opacity(scheme == .dark ? 0.56 : 0.72),
+                    meCardStroke,
                     lineWidth: 0.55
                 )
             }
@@ -1404,7 +1541,12 @@ struct MeView: View {
                     cornerRadius: XDesign.Radius.sheet,
                     style: .continuous
                 )
-                    .fill(C.meCardBg.opacity(0.42))
+                    .fill(
+                        festivalOccasion?.theme
+                            .accent(dark: scheme == .dark)
+                            .opacity(scheme == .dark ? 0.14 : 0.075)
+                            ?? C.meCardBg.opacity(0.42)
+                    )
             }
         }
         .clipShape(

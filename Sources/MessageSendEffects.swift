@@ -87,6 +87,43 @@ enum MessageSendEffectSelection: Equatable {
         return false
     }
 
+    var storageKey: String? {
+        switch self {
+        case .none:
+            return nil
+        case .screen(let effect):
+            return "screen.\(effect.rawValue)"
+        case .fullscreenText:
+            return "fullscreenText"
+        case .bubble(let effect):
+            return "bubble.\(effect.rawValue)"
+        }
+    }
+
+    init?(storageKey: String) {
+        if storageKey == "fullscreenText" {
+            self = .fullscreenText
+            return
+        }
+        if storageKey.hasPrefix("screen.") {
+            let raw = String(storageKey.dropFirst("screen.".count))
+            guard let effect = StickerFullscreenEffect(rawValue: raw) else {
+                return nil
+            }
+            self = .screen(effect)
+            return
+        }
+        if storageKey.hasPrefix("bubble.") {
+            let raw = String(storageKey.dropFirst("bubble.".count))
+            guard let effect = BubbleSendEffect(rawValue: raw) else {
+                return nil
+            }
+            self = .bubble(effect)
+            return
+        }
+        return nil
+    }
+
     var title: String {
         switch self {
         case .none:
@@ -111,6 +148,58 @@ enum MessageSendEffectSelection: Equatable {
         case .bubble(let effect):
             return effect.symbol
         }
+    }
+}
+
+enum MessageSendEffectStore {
+    private static let defaultsKey = "chris.message.sendEffects.v1"
+    private static let lock = NSLock()
+
+    static func remember(_ selection: MessageSendEffectSelection,
+                         chatId: String,
+                         messageId: String) {
+        guard !chatId.isEmpty, !messageId.isEmpty,
+              let raw = selection.storageKey else { return }
+        lock.lock()
+        defer { lock.unlock() }
+        var rows = UserDefaults.standard.dictionary(
+            forKey: defaultsKey
+        ) as? [String: String] ?? [:]
+        rows[key(chatId: chatId, messageId: messageId)] = raw
+        if rows.count > 4_096 {
+            rows = Dictionary(
+                uniqueKeysWithValues: rows.suffix(3_072)
+            )
+        }
+        UserDefaults.standard.set(rows, forKey: defaultsKey)
+    }
+
+    static func selection(chatId: String,
+                          messageId: String) -> MessageSendEffectSelection? {
+        guard !chatId.isEmpty, !messageId.isEmpty else { return nil }
+        lock.lock()
+        let raw = (
+            UserDefaults.standard.dictionary(
+                forKey: defaultsKey
+            ) as? [String: String]
+        )?[key(chatId: chatId, messageId: messageId)]
+        lock.unlock()
+        return raw.flatMap(MessageSendEffectSelection.init(storageKey:))
+    }
+
+    static func remove(chatId: String, messageId: String) {
+        guard !chatId.isEmpty, !messageId.isEmpty else { return }
+        lock.lock()
+        defer { lock.unlock() }
+        var rows = UserDefaults.standard.dictionary(
+            forKey: defaultsKey
+        ) as? [String: String] ?? [:]
+        rows.removeValue(forKey: key(chatId: chatId, messageId: messageId))
+        UserDefaults.standard.set(rows, forKey: defaultsKey)
+    }
+
+    private static func key(chatId: String, messageId: String) -> String {
+        chatId + "|" + messageId
     }
 }
 
@@ -1042,8 +1131,8 @@ private struct SendEffectThumbnailArtwork: View {
                 y: size.height * item.1 + float
             )
             let bodySize = CGSize(
-                width: size.width * (index == 1 ? 0.23 : 0.19),
-                height: size.height * (index == 1 ? 0.40 : 0.34)
+                width: size.width * (index == 1 ? 0.235 : 0.195),
+                height: size.height * (index == 1 ? 0.42 : 0.36)
             )
             let body = CGRect(
                 x: center.x - bodySize.width / 2,
@@ -1052,34 +1141,108 @@ private struct SendEffectThumbnailArtwork: View {
                 height: bodySize.height
             )
             let color = Color(hex: item.2)
+            let bodyPath = previewBalloonPath(in: body)
+
             context.drawLayer { layer in
                 layer.addFilter(.blur(radius: 5))
                 layer.fill(
-                    Path(ellipseIn: body.insetBy(dx: -3, dy: -3)),
-                    with: .color(color.opacity(0.42))
+                    bodyPath,
+                    with: .color(color.opacity(0.38))
                 )
             }
+
             context.fill(
-                Path(ellipseIn: body),
+                bodyPath,
                 with: .linearGradient(
                     Gradient(colors: [
-                        color.opacity(0.96),
-                        color.opacity(0.78),
-                        Color(hex: 0x281A52).opacity(0.78)
+                        Color.white.opacity(0.46),
+                        color.opacity(0.98),
+                        color.opacity(0.68),
+                        Color(hex: 0x1A1234).opacity(0.86)
                     ]),
                     startPoint: CGPoint(x: body.minX, y: body.minY),
                     endPoint: CGPoint(x: body.maxX, y: body.maxY)
                 )
             )
+
+            context.drawLayer { layer in
+                layer.clip(to: bodyPath)
+                layer.fill(
+                    Path(ellipseIn: CGRect(
+                        x: body.minX + body.width * 0.08,
+                        y: body.minY + body.height * 0.04,
+                        width: body.width * 0.70,
+                        height: body.height * 0.60
+                    )),
+                    with: .radialGradient(
+                        Gradient(colors: [
+                            Color.white.opacity(0.62),
+                            Color.white.opacity(0.16),
+                            Color.clear
+                        ]),
+                        center: CGPoint(
+                            x: body.minX + body.width * 0.34,
+                            y: body.minY + body.height * 0.28
+                        ),
+                        startRadius: 0,
+                        endRadius: body.width * 0.56
+                    )
+                )
+                layer.fill(
+                    Path(ellipseIn: CGRect(
+                        x: body.midX - body.width * 0.20,
+                        y: body.maxY - body.height * 0.27,
+                        width: body.width * 0.46,
+                        height: body.height * 0.20
+                    )),
+                    with: .radialGradient(
+                        Gradient(colors: [
+                            Color.white.opacity(0.29),
+                            Color.clear
+                        ]),
+                        center: CGPoint(
+                            x: body.midX + body.width * 0.02,
+                            y: body.maxY - body.height * 0.17
+                        ),
+                        startRadius: 0,
+                        endRadius: body.width * 0.31
+                    )
+                )
+            }
+
+            context.stroke(
+                bodyPath,
+                with: .linearGradient(
+                    Gradient(colors: [
+                        Color.white.opacity(0.50),
+                        color.opacity(0.26),
+                        Color.black.opacity(0.34)
+                    ]),
+                    startPoint: CGPoint(x: body.minX, y: body.minY),
+                    endPoint: CGPoint(x: body.maxX, y: body.maxY)
+                ),
+                lineWidth: 0.8
+            )
+
             context.fill(
                 Path(ellipseIn: CGRect(
                     x: body.minX + body.width * 0.20,
-                    y: body.minY + body.height * 0.16,
-                    width: body.width * 0.22,
+                    y: body.minY + body.height * 0.13,
+                    width: body.width * 0.18,
                     height: body.height * 0.30
                 )),
-                with: .color(Color.white.opacity(0.42))
+                with: .color(Color.white.opacity(0.40))
             )
+            context.fill(
+                Path(ellipseIn: CGRect(
+                    x: body.minX + body.width * 0.30,
+                    y: body.minY + body.height * 0.17,
+                    width: body.width * 0.055,
+                    height: body.height * 0.13
+                )),
+                with: .color(Color.white.opacity(0.58))
+            )
+
             var knot = Path()
             knot.move(to: CGPoint(
                 x: body.midX - 2.2,
@@ -1095,6 +1258,12 @@ private struct SendEffectThumbnailArtwork: View {
             ))
             knot.closeSubpath()
             context.fill(knot, with: .color(color.opacity(0.88)))
+            context.stroke(
+                knot,
+                with: .color(Color.white.opacity(0.24)),
+                lineWidth: 0.55
+            )
+
             var string = Path()
             string.move(to: CGPoint(x: body.midX, y: body.maxY + 3))
             string.addCurve(
@@ -1113,8 +1282,25 @@ private struct SendEffectThumbnailArtwork: View {
             )
             context.stroke(
                 string,
-                with: .color(Color.white.opacity(0.40)),
-                lineWidth: 0.75
+                with: .color(Color.black.opacity(0.18)),
+                lineWidth: 1.3
+            )
+            context.stroke(
+                string,
+                with: .color(Color.white.opacity(0.46)),
+                lineWidth: 0.65
+            )
+
+            let reflected = string.applying(
+                CGAffineTransform(
+                    translationX: index.isMultiple(of: 2) ? 1.2 : -1.2,
+                    y: 0
+                )
+            )
+            context.stroke(
+                reflected,
+                with: .color(Color.white.opacity(0.22)),
+                lineWidth: 0.48
             )
         }
         drawSparkle(
@@ -1123,6 +1309,57 @@ private struct SendEffectThumbnailArtwork: View {
             side: 5.5,
             color: Color.white.opacity(0.82)
         )
+    }
+
+    private func previewBalloonPath(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.midX, y: rect.maxY))
+        path.addCurve(
+            to: CGPoint(x: rect.minX, y: rect.minY + rect.height * 0.43),
+            control1: CGPoint(
+                x: rect.minX + rect.width * 0.24,
+                y: rect.maxY - rect.height * 0.02
+            ),
+            control2: CGPoint(
+                x: rect.minX,
+                y: rect.minY + rect.height * 0.70
+            )
+        )
+        path.addCurve(
+            to: CGPoint(x: rect.midX, y: rect.minY),
+            control1: CGPoint(
+                x: rect.minX,
+                y: rect.minY + rect.height * 0.16
+            ),
+            control2: CGPoint(
+                x: rect.minX + rect.width * 0.30,
+                y: rect.minY
+            )
+        )
+        path.addCurve(
+            to: CGPoint(x: rect.maxX, y: rect.minY + rect.height * 0.43),
+            control1: CGPoint(
+                x: rect.maxX - rect.width * 0.30,
+                y: rect.minY
+            ),
+            control2: CGPoint(
+                x: rect.maxX,
+                y: rect.minY + rect.height * 0.16
+            )
+        )
+        path.addCurve(
+            to: CGPoint(x: rect.midX, y: rect.maxY),
+            control1: CGPoint(
+                x: rect.maxX,
+                y: rect.minY + rect.height * 0.70
+            ),
+            control2: CGPoint(
+                x: rect.maxX - rect.width * 0.24,
+                y: rect.maxY - rect.height * 0.02
+            )
+        )
+        path.closeSubpath()
+        return path
     }
 
     private func drawConfetti(
@@ -1269,69 +1506,95 @@ private struct SendEffectThumbnailArtwork: View {
         _ context: inout GraphicsContext,
         in size: CGSize
     ) {
-        let mainCenter = CGPoint(
-            x: size.width * 0.50,
-            y: size.height * 0.53
+        let pulse = 0.985 + 0.022 * sin(phase * .pi * 4)
+        let heartHeight = min(
+            size.height * 0.72,
+            size.width * 0.70
+        ) * pulse
+        let heartWidth = heartHeight * 240 / 280
+        let heartRect = CGRect(
+            x: size.width * 0.50 - heartWidth / 2,
+            y: size.height * 0.51 - heartHeight / 2,
+            width: heartWidth,
+            height: heartHeight
         )
-        let pulse = 1 + 0.05 * sin(phase * .pi * 2)
-        let main = heartPath(
-            center: mainCenter,
-            side: size.height * 0.42 * pulse
-        )
+
         context.drawLayer { layer in
-            layer.addFilter(.blur(radius: 7))
+            layer.addFilter(.blur(radius: 12))
             layer.fill(
-                main,
-                with: .color(Color(hex: 0xFF477A).opacity(0.46))
-            )
-        }
-        context.fill(
-            main,
-            with: .linearGradient(
-                Gradient(colors: [
-                    Color(hex: 0xFF9CB9),
-                    Color(hex: 0xFF4D7B),
-                    Color(hex: 0xB52B78)
-                ]),
-                startPoint: CGPoint(
-                    x: mainCenter.x - size.width * 0.16,
-                    y: mainCenter.y - size.height * 0.18
+                Path(
+                    ellipseIn: heartRect.insetBy(
+                        dx: -heartWidth * 0.10,
+                        dy: -heartHeight * 0.10
+                    )
                 ),
-                endPoint: CGPoint(
-                    x: mainCenter.x + size.width * 0.16,
-                    y: mainCenter.y + size.height * 0.20
-                )
-            )
-        )
-        let small: [(CGFloat, CGFloat, CGFloat)] = [
-            (0.20, 0.34, 0.15),
-            (0.80, 0.34, 0.13),
-            (0.24, 0.70, 0.10),
-            (0.78, 0.72, 0.12)
-        ]
-        for (index, item) in small.enumerated() {
-            let drift = sin(phase * .pi * 2 + CGFloat(index)) * 1.8
-            let path = heartPath(
-                center: CGPoint(
-                    x: size.width * item.0 + drift,
-                    y: size.height * item.1
-                ),
-                side: size.height * item.2
-            )
-            context.fill(
-                path,
                 with: .color(
-                    index.isMultiple(of: 2)
-                        ? Color(hex: 0xFF85AA).opacity(0.78)
-                        : Color(hex: 0xFFB2CB).opacity(0.60)
+                    Color(hex: 0xFF4D78).opacity(0.34)
                 )
             )
         }
+
+        let resolvedHeart = context.resolve(
+            Image(uiImage: AnatomicalHeartArt.image)
+        )
+        context.draw(resolvedHeart, in: heartRect)
+
+        context.drawLayer { layer in
+            layer.clip(to: AnatomicalHeartArt.path(in: heartRect))
+            for index in 0..<16 {
+                let seed = CGFloat(index)
+                let rise = (
+                    phase * 1.55
+                        + seed / 16
+                ).truncatingRemainder(dividingBy: 1)
+                let x = heartRect.midX
+                    + sin(rise * .pi * 4.2 + seed * 0.73)
+                    * heartRect.width * 0.22
+                let y = heartRect.maxY
+                    - rise * heartRect.height * 0.92
+                let side = heartRect.width
+                    * (0.028 + 0.012 * (0.5 + 0.5 * sin(seed * 1.7)))
+                let mote = heartPath(
+                    center: CGPoint(x: x, y: y),
+                    side: side
+                )
+                let warm = index.isMultiple(of: 3)
+                layer.fill(
+                    mote,
+                    with: .color(
+                        (warm
+                         ? Color(hex: 0xFFE4A8)
+                         : Color(hex: 0xFFB2CC))
+                            .opacity(
+                                Double(
+                                    0.38
+                                        + 0.34
+                                        * (0.5 + 0.5
+                                           * sin(seed + phase * 8))
+                                )
+                            )
+                    )
+                )
+            }
+        }
+
         drawSparkle(
             &context,
-            center: CGPoint(x: size.width * 0.82, y: size.height * 0.22),
-            side: 5.5,
+            center: CGPoint(
+                x: heartRect.maxX - heartRect.width * 0.04,
+                y: heartRect.minY + heartRect.height * 0.12
+            ),
+            side: 5,
             color: Color.white.opacity(0.78)
+        )
+        drawSparkle(
+            &context,
+            center: CGPoint(
+                x: heartRect.minX + heartRect.width * 0.10,
+                y: heartRect.minY + heartRect.height * 0.28
+            ),
+            side: 3.4,
+            color: Color(hex: 0xFFD8E5).opacity(0.72)
         )
     }
 
@@ -2180,18 +2443,82 @@ private struct SendEffectPreviewArtwork: View {
                     let x = 38 + CGFloat((index * 47) % 280)
                         + sin(drift * .pi * 2 + f) * 9
                     let y = size.height + 34 - drift * (size.height + 70)
-                    let rect = CGRect(x: x - 12, y: y - 17, width: 24, height: 31)
-                    context.fill(
-                        Path(ellipseIn: rect),
-                        with: .color(colors[index % colors.count].opacity(0.78))
+                    let bump: CGFloat = index.isMultiple(of: 3)
+                        ? 1.10
+                        : 1.0
+                    let rect = CGRect(
+                        x: x - 12 * bump,
+                        y: y - 16 * bump,
+                        width: 24 * bump,
+                        height: 30 * bump
                     )
+                    let color = colors[index % colors.count]
+                    let body = Path(ellipseIn: rect)
+                    context.drawLayer { layer in
+                        layer.addFilter(.blur(radius: 4))
+                        layer.fill(
+                            body,
+                            with: .color(color.opacity(0.34))
+                        )
+                    }
+                    context.fill(
+                        body,
+                        with: .linearGradient(
+                            Gradient(colors: [
+                                Color.white.opacity(0.48),
+                                color.opacity(0.96),
+                                color.opacity(0.62),
+                                Color(hex: 0x1A1234).opacity(0.82)
+                            ]),
+                            startPoint: CGPoint(
+                                x: rect.minX,
+                                y: rect.minY
+                            ),
+                            endPoint: CGPoint(
+                                x: rect.maxX,
+                                y: rect.maxY
+                            )
+                        )
+                    )
+                    context.fill(
+                        Path(ellipseIn: CGRect(
+                            x: rect.minX + rect.width * 0.20,
+                            y: rect.minY + rect.height * 0.13,
+                            width: rect.width * 0.18,
+                            height: rect.height * 0.30
+                        )),
+                        with: .color(Color.white.opacity(0.52))
+                    )
+                    context.stroke(
+                        body,
+                        with: .color(Color.white.opacity(0.20)),
+                        lineWidth: 0.65
+                    )
+
+                    var knot = Path()
+                    knot.move(to: CGPoint(x: rect.midX - 1.8, y: rect.maxY))
+                    knot.addLine(to: CGPoint(x: rect.midX + 1.8, y: rect.maxY))
+                    knot.addLine(to: CGPoint(x: rect.midX, y: rect.maxY + 3.2))
+                    knot.closeSubpath()
+                    context.fill(knot, with: .color(color.opacity(0.86)))
+
                     var string = Path()
-                    string.move(to: CGPoint(x: x, y: y + 14))
-                    string.addLine(to: CGPoint(x: x + 2, y: y + 34))
+                    string.move(to: CGPoint(x: rect.midX, y: rect.maxY + 3))
+                    string.addCurve(
+                        to: CGPoint(x: rect.midX + (index.isMultiple(of: 2) ? -3 : 3),
+                                    y: min(size.height, rect.maxY + 17)),
+                        control1: CGPoint(x: rect.midX + 3, y: rect.maxY + 8),
+                        control2: CGPoint(x: rect.midX - 2, y: rect.maxY + 12)
+                    )
                     context.stroke(
                         string,
-                        with: .color(Color.white.opacity(0.28)),
-                        lineWidth: 0.8
+                        with: .color(Color.black.opacity(0.18)),
+                        lineWidth: 1.1
+                    )
+                    context.stroke(
+                        string,
+                        with: .color(Color.white.opacity(0.42)),
+                        lineWidth: 0.55
                     )
                 }
             case .screen(.confetti):
@@ -2286,22 +2613,71 @@ private struct SendEffectPreviewArtwork: View {
                     }
                 }
             case .screen(.hearts):
-                let heart = context.resolve(Image(systemName: "heart.fill"))
-                for index in 0..<10 {
-                    let f = CGFloat(index)
-                    let drift = (phase + f * 0.11)
-                        .truncatingRemainder(dividingBy: 1)
-                    let x = 40 + CGFloat((index * 53) % 270)
-                        + sin(drift * .pi * 2 + f) * 8
-                    let y = size.height + 12 - drift * (size.height + 30)
-                    context.opacity = 0.84 * (1 - abs(drift - 0.5) * 1.2)
-                    context.draw(
-                        heart,
-                        at: CGPoint(x: x, y: y),
-                        anchor: .center
+                let pulse = 0.985 + 0.022 * sin(phase * .pi * 4)
+                let heartHeight = min(
+                    size.height * 0.72,
+                    size.width * 0.70
+                ) * pulse
+                let heartWidth = heartHeight * 240 / 280
+                let heartRect = CGRect(
+                    x: center.x - heartWidth / 2,
+                    y: center.y - heartHeight / 2,
+                    width: heartWidth,
+                    height: heartHeight
+                )
+                context.drawLayer { layer in
+                    layer.addFilter(.blur(radius: 11))
+                    layer.fill(
+                        Path(
+                            ellipseIn: heartRect.insetBy(
+                                dx: -heartWidth * 0.10,
+                                dy: -heartHeight * 0.10
+                            )
+                        ),
+                        with: .color(Color(hex: 0xFF4D78).opacity(0.34))
                     )
                 }
-                context.opacity = 1
+                let resolvedHeart = context.resolve(
+                    Image(uiImage: AnatomicalHeartArt.image)
+                )
+                context.draw(resolvedHeart, in: heartRect)
+                context.drawLayer { layer in
+                    layer.clip(to: AnatomicalHeartArt.path(in: heartRect))
+                    for index in 0..<14 {
+                        let seed = CGFloat(index)
+                        let rise = (
+                            phase * 1.55 + seed / 14
+                        ).truncatingRemainder(dividingBy: 1)
+                        let x = heartRect.midX
+                            + sin(rise * .pi * 4.2 + seed * 0.73)
+                            * heartRect.width * 0.22
+                        let y = heartRect.maxY
+                            - rise * heartRect.height * 0.92
+                        let side = heartRect.width
+                            * (0.028 + 0.012
+                               * (0.5 + 0.5 * sin(seed * 1.7)))
+                        let mote = heartPath(
+                            center: CGPoint(x: x, y: y),
+                            side: side
+                        )
+                        layer.fill(
+                            mote,
+                            with: .color(
+                                (index.isMultiple(of: 3)
+                                 ? Color(hex: 0xFFE4A8)
+                                 : Color(hex: 0xFFB2CC))
+                                    .opacity(
+                                        Double(
+                                            0.38
+                                                + 0.34
+                                                * (0.5 + 0.5
+                                                   * sin(seed + phase * 8))
+                                        )
+                                    )
+                            )
+                        )
+                    }
+                }
             case .screen(.lasers):
                 let edges = [
                     CGPoint(x: 0, y: 16),

@@ -40,8 +40,8 @@ require(
     "the Me page must render through the iMessage grouped page builder",
 )
 require(
-    "scheme == .dark ? Color(hex: 0x151517) : C.luminousCanvas" in ME,
-    "the Me page dark canvas must use the requested conversation background",
+    "scheme == .dark ? Color(hex: 0x101012) : C.luminousCanvas" in ME,
+    "the Me page dark canvas must match the #101012 conversation background",
 )
 require(
     "ScrollView(.vertical, showsIndicators: false)" in ME

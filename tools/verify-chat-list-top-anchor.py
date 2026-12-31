@@ -47,7 +47,8 @@ require(
     and "private func applyAppearance()" in NATIVE
     and "gradientLayer.frame = thumbFrame" in NATIVE
     and "darkSurface ?? UIColor(hex: 0x151517)" in NATIVE
-    and "darkSurface: UIColor(hex: 0x101012)" in CHATS
+    and "darkSurface: UIColor(festivalChatsRowFill)" in CHATS
+    and "festivalOccasion?.theme.rowSurface(dark: chatsIsDark)" in CHATS
     and "UIColor.black.withAlphaComponent(0.28)" in NATIVE
     and "gradientLayer.borderWidth = 0" in NATIVE
     and "layer.shadowOpacity = 0" in NATIVE
@@ -62,8 +63,10 @@ require(
     "match the dark canvas colour, and widen while long-pressed",
 )
 require(
-    '.id("\\(app.me?.id ?? "")-\\(chatFilter)")' in CHATS,
-    "chat lists must reset scroll identity when the active account changes",
+    '.id(\n                    "\\(app.me?.id ?? "")-\\(chatFilter)-'
+    '\\(festivalOccasion?.id ?? "standard")"\n                )' in CHATS,
+    "chat lists must reset scroll identity when the account or festival "
+    "surface changes",
 )
 require(
     "let snapshot = hasInitializedChatCache ? cachedSnapshot : chatSnapshot()" in CHATS

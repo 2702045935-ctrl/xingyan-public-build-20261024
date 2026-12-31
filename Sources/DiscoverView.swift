@@ -404,7 +404,7 @@ struct DiscoverView: View {
 
     private var worldCanvas: Color {
         AppCanvas.isDark(appearance: app.appearance, scheme: scheme)
-            ? C.chatRowBg
+            ? Color(hex: 0x101012)
             : C.luminousCanvas
     }
 

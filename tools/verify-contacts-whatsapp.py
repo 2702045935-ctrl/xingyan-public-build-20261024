@@ -105,8 +105,8 @@ require(
 require(
     "private var usesDarkContacts: Bool" in VIEW
     and "AppCanvas.isDark(appearance: app.appearance, scheme: scheme)" in VIEW
-    and "usesDarkContacts ? C.chatRowBg : C.chatsRowBg" in VIEW
-    and "usesDarkContacts ? C.searchBg : Color(hex: 0xEEF0F4)" in VIEW
+    and "usesDarkContacts ? Color(hex: 0x101012) : C.chatsRowBg" in VIEW
+    and "usesDarkContacts ? Color(hex: 0x101012) : Color(hex: 0xEEF0F4)" in VIEW
     and "usesDarkContacts ? C.label : Color(uiColor: .label)" in VIEW
     and "usesDarkContacts ? C.subLabel : Color(uiColor: .secondaryLabel)" in VIEW,
     "contacts must use the same dark row surface as conversations",
@@ -159,8 +159,8 @@ require(
     "flat rounded tile without simulated gradients or glow",
 )
 require(
-    "usesDarkContacts ? C.chatRowBg : C.chatsRowBg" in VIEW
-    and "usesDarkContacts ? C.searchBg : Color(hex: 0xEEF0F4)" in VIEW
+    "usesDarkContacts ? Color(hex: 0x101012) : C.chatsRowBg" in VIEW
+    and "usesDarkContacts ? Color(hex: 0x101012) : Color(hex: 0xEEF0F4)" in VIEW
     and "usesDarkContacts ? C.hairline.opacity(0.38) : Color.black.opacity(0.055)"
     in VIEW
     and ".tracking(0.35)" in VIEW

@@ -41,7 +41,7 @@ require(
     and 'worldListSectionHeader(Tr("内容与现场"))' in WORLD
     and 'worldListSectionHeader(Tr("发现"))' in WORLD
     and 'worldListSectionHeader(Tr("服务与工具"))' in WORLD
-    and "portraitWorldContent\n            .background(C.pageBg)" in WORLD
+    and "portraitWorldContent\n            .background(worldCanvas)" in WORLD
     and "if isLandscapeViewport {" not in WORLD
     and ".navigationDestination(for: StarWorldRoute.self)" in WORLD
     and ".navigationDestination(item: $route)" not in WORLD

@@ -451,6 +451,15 @@ struct StarWorldSystemView: View {
     @State private var bottleTotal = 0
     @State private var loadingPreviews = false
 
+    private var worldCanvas: Color {
+        AppCanvas.isDark(
+            appearance: app.appearance,
+            scheme: scheme
+        )
+            ? Color(hex: 0x101012)
+            : C.pageBg
+    }
+
     private let contentRoutes: [StarWorldRoute] = [
         .channels, .live, .news, .games, .music
     ]
@@ -464,8 +473,8 @@ struct StarWorldSystemView: View {
     var body: some View {
         NavigationStack(path: $navigationPath) {
             portraitWorldContent
-            .background(C.pageBg)
-            .background(C.pageBg.ignoresSafeArea())
+            .background(worldCanvas)
+            .background(worldCanvas.ignoresSafeArea())
             .navigationTitle(Tr("世界"))
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
@@ -603,7 +612,7 @@ struct StarWorldSystemView: View {
         .listStyle(.insetGrouped)
         .environment(\.defaultMinListRowHeight, 52)
         .scrollContentBackground(.hidden)
-        .background(C.pageBg.ignoresSafeArea())
+        .background(worldCanvas.ignoresSafeArea())
     }
 
     private func worldListSectionHeader(_ title: String) -> some View {

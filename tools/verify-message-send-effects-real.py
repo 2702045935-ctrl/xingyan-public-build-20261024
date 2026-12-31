@@ -19,6 +19,9 @@ EFFECT = (ROOT / "Sources" / "StickerEffectOverlay.swift").read_text(
 HANDWRITING = (ROOT / "Sources" / "MessageHandwriting.swift").read_text(
     encoding="utf-8"
 )
+HEART = (ROOT / "Sources" / "AnatomicalHeartArt.swift").read_text(
+    encoding="utf-8"
+)
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -163,6 +166,35 @@ require(
     "the plus drawer must open a native smooth-stroke handwriting/doodle "
     "canvas with a full preset spectrum plus a system custom color picker, "
     "pen/highlighter/eraser tools, undo/redo/clear and real render-to-send output",
+)
+require(
+    "enum AnatomicalHeartArt" in HEART
+    and "static let image: UIImage" in HEART
+    and "static let cgImage: CGImage" in HEART
+    and "static let loveMoteImage: CGImage" in HEART
+    and "static func uiPath(in rect: CGRect) -> UIBezierPath" in HEART
+    and "private static func drawVessels(" in HEART
+    and "private static func drawBody(" in HEART
+    and "heartLayer.contents = AnatomicalHeartArt.cgImage" in EFFECT
+    and "silhouetteMask.path = AnatomicalHeartArt.uiPath(" in EFFECT
+    and "loveEmitter.mask = silhouetteMask" in EFFECT
+    and "Image(uiImage: AnatomicalHeartArt.image)" in SEND
+    and "layer.clip(to: AnatomicalHeartArt.path(in: heartRect))" in SEND,
+    "the replayable heart effect must use one bespoke anatomical heart with "
+    "a silhouette-masked stream of rising affection particles",
+)
+require(
+    "enum MessageSendEffectStore" in SEND
+    and "var storageKey: String?" in SEND
+    and "init?(storageKey: String)" in SEND
+    and "func replayableSendEffect(" in CHAT
+    and 'key: "replay"' in CHAT
+    and 'case "replay":' in CHAT
+    and "carryForwardSendEffect(" in CHAT
+    and "MessageSendEffectStore.remember(" in CHAT
+    and "playSelectedSendEffect(" in CHAT,
+    "an explicitly sent effect must survive confirmation and be replayable "
+    "from the message menu without resending the message",
 )
 require(
     "python3 tools/verify-message-send-effects-real.py" in WORKFLOW,

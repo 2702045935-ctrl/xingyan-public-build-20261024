@@ -1794,6 +1794,7 @@ enum L10n {
         "搜一搜": "Search",
         "附近": "Nearby",
         "同城": "Local",
+        "重播": "Replay",
         "星联世界": "Xinglian World",
         "休息": "Resting",
         "元气满满": "Energetic",

@@ -96,6 +96,31 @@ require(
     "with bounded birth",
 )
 require(
+    "format.scale = 3" in EFFECT
+    and "format.preferredRange = .extended" in EFFECT
+    and "let deep = mixed(color, toward: .black, amount: 0.48)" in EFFECT
+    and "if let specular = CGGradient(" in EFFECT
+    and "if let caustic = CGGradient(" in EFFECT
+    and "let reflectedString = UIBezierPath()" in EFFECT
+    and "private func previewBalloonPath(in rect: CGRect) -> Path" in SEND_EFFECTS
+    and "let reflected = string.applying(" in SEND_EFFECTS
+    and "context.fill(knot, with: .color(color.opacity(0.88)))" in SEND_EFFECTS,
+    "balloons must use high-resolution curved artwork with layered specular "
+    "reflection, edge light, caustic translucency, knots and doubled strings "
+    "in both the live stage and SwiftUI previews",
+)
+require(
+    "private func playHearts(token: UUID)" in EFFECT
+    and "AnatomicalHeartArt.cgImage" in EFFECT
+    and "AnatomicalHeartArt.loveMoteImage" in EFFECT
+    and "loveEmitter.mask = silhouetteMask" in EFFECT
+    and "heartbeat.keyTimes =" in EFFECT
+    and "private func drawHearts(" in SEND_EFFECTS
+    and "AnatomicalHeartArt.path(in: heartRect)" in SEND_EFFECTS,
+    "the hearts effect must pulse one anatomical heart and animate love "
+    "particles upward from inside its real silhouette",
+)
+require(
     "enum XingyanEmojiArtwork" in ARTWORK
     and "static func isClassic(_ glyph: String) -> Bool" in ARTWORK
     and "ClassicEmojiSet.all.map" in ARTWORK

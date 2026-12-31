@@ -284,6 +284,8 @@ jobs:
           python3 tools/verify-video-publish-douyin.py
           python3 tools/verify-sticker-message-state.py
           python3 tools/verify-sticker-fullscreen-effects.py
+          python3 tools/verify-festival-system.py
+          python3 tools/verify-root-dark-canvas-parity.py
           python3 tools/verify-pat-starlight-link.py
           python3 tools/verify-works-douyin.py
           python3 tools/verify-works-delete.py

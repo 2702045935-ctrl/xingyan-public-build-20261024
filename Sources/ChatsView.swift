@@ -1360,6 +1360,7 @@ struct ChatsView: View {
     @ObservedObject private var officialAccounts = OfficialAccountStore.shared
 
     @ObservedObject private var eyes = EyesStore.shared
+    @StateObject private var festival = FestivalCenter.shared
     @EnvironmentObject var app: AppState
 
     @Environment(\.colorScheme) private var scheme
@@ -1382,6 +1383,14 @@ struct ChatsView: View {
     private var chatsCardRadius: CGFloat { max(16, UIConfig.num("chatsOrbitRadius", 22)) }
     private var chatsIsDark: Bool {
         AppCanvas.isDark(appearance: app.appearance, scheme: scheme)
+    }
+    private var festivalOccasion: FestivalOccasion? {
+        guard !StressChatWindow.isActive,
+              let current = festival.current,
+              current.theme.isSignatureHoliday else {
+            return nil
+        }
+        return current
     }
     private var chatsPageFill: Color {
         chatsIsDark
@@ -1432,8 +1441,33 @@ struct ChatsView: View {
     private var chatsSearchInk: Color {
         chatsIsDark ? Color(hex: 0x8E8E96) : Color(hex: 0x8B8B91)
     }
+    private var festivalChatsRowFill: Color {
+        festivalOccasion?.theme.rowSurface(dark: chatsIsDark)
+            ?? chatsRowFill
+    }
+    private var festivalChatsRule: Color {
+        festivalOccasion?.theme.conversationDivider(dark: chatsIsDark)
+            ?? chatsRule
+    }
+    private var festivalChatsSearchFill: Color {
+        guard let occasion = festivalOccasion else {
+            return chatsSearchFill
+        }
+        return occasion.theme.cardSurface(dark: chatsIsDark)
+            .opacity(chatsIsDark ? 0.88 : 0.94)
+    }
+    private var festivalChatsSearchBorder: Color {
+        festivalOccasion?.theme.accent(dark: chatsIsDark)
+            .opacity(chatsIsDark ? 0.20 : 0.14)
+            ?? chatsSearchBorder
+    }
+    private var festivalChatsSearchInk: Color {
+        festivalOccasion?.theme.secondary(dark: chatsIsDark)
+            .opacity(chatsIsDark ? 0.82 : 0.76)
+            ?? chatsSearchInk
+    }
     private var chatsCardFill: Color {
-        chatsRowFill
+        festivalChatsRowFill
     }
 
     @State private var chatTopScrolled: CGFloat = 0
@@ -1443,6 +1477,7 @@ struct ChatsView: View {
     @State private var conversationTurbulenceTick = 0
     @State private var headerFlashState: ChatHeaderState? = nil
     @State private var headerFlashTask: Task<Void, Never>?
+    @State private var festivalGreeting: FestivalOccasion?
 
     @State private var pullDown: CGFloat = 0
     @State private var floorDragActive = false
@@ -2381,10 +2416,10 @@ struct ChatsView: View {
             HStack(spacing: 7) {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 16, weight: .medium))
-                    .foregroundStyle(chatsSearchInk)
+                    .foregroundStyle(festivalChatsSearchInk)
                 Text(Tr("搜索"))
                     .font(pfStyled(size: 15, weight: .regular))
-                    .foregroundStyle(chatsSearchInk)
+                    .foregroundStyle(festivalChatsSearchInk)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 12)
@@ -2392,10 +2427,10 @@ struct ChatsView: View {
             .frame(height: 36)
             .background {
                 RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .fill(chatsSearchFill)
+                    .fill(festivalChatsSearchFill)
                     .overlay {
                         RoundedRectangle(cornerRadius: 9, style: .continuous)
-                            .stroke(chatsSearchBorder, lineWidth: 0.5)
+                            .stroke(festivalChatsSearchBorder, lineWidth: 0.5)
                     }
             }
             .contentShape(Rectangle())
@@ -2413,6 +2448,35 @@ struct ChatsView: View {
             chatsHeaderBackdropFill
                 .frame(height: L.safeTop + chatsHeaderH + chatsSearchH + 16)
             Spacer(minLength: 0)
+        }
+        .overlay(alignment: .top) {
+            if let occasion = festivalOccasion {
+                ZStack {
+                    occasion.theme.headerGradient(dark: chatsIsDark)
+                    FestivalAtmosphereBackdrop(
+                        theme: occasion.theme,
+                        mode: .conversation,
+                        dark: chatsIsDark
+                    )
+                    .opacity(chatsIsDark ? 0.56 : 0.68)
+                }
+                .frame(
+                    height: L.safeTop + chatsHeaderH + chatsSearchH + 246
+                )
+                .mask {
+                    LinearGradient(
+                        stops: [
+                            .init(color: .white, location: 0),
+                            .init(color: .white.opacity(0.82), location: 0.42),
+                            .init(color: .white.opacity(0.20), location: 0.78),
+                            .init(color: .clear, location: 1)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                }
+                .allowsHitTesting(false)
+            }
         }
         .ignoresSafeArea(edges: .top)
         .allowsHitTesting(false)
@@ -2971,11 +3035,11 @@ struct ChatsView: View {
                 .padding(.leading, ChatListVisual.rowLeading)
                 .padding(.trailing, ChatListVisual.trailing)
                 .frame(height: ChatListVisual.rowHeight)
-                .background(chatsRowFill)
+                .background(festivalChatsRowFill)
                 .contentShape(Rectangle())
                 .overlay(alignment: .bottom) {
                     Rectangle()
-                        .fill(chatsRule)
+                        .fill(festivalChatsRule)
                         .frame(height: 0.5)
                         .padding(.leading, ChatListVisual.dividerLeading)
                 }
@@ -3081,11 +3145,11 @@ struct ChatsView: View {
             .padding(.leading, ChatListVisual.rowLeading)
             .padding(.trailing, ChatListVisual.trailing)
             .frame(height: ChatListVisual.rowHeight)
-            .background(chatsRowFill)
+            .background(festivalChatsRowFill)
             .contentShape(Rectangle())
             .overlay(alignment: .bottom) {
                 Rectangle()
-                    .fill(chatsRule)
+                    .fill(festivalChatsRule)
                     .frame(height: 0.5)
                     .padding(.leading, ChatListVisual.dividerLeading)
             }
@@ -3242,11 +3306,11 @@ struct ChatsView: View {
                 .padding(.leading, ChatListVisual.rowLeading)
                 .padding(.trailing, ChatListVisual.trailing)
                 .frame(height: payOfficialConversationRowHeight)
-                .background(chatsRowFill)
+                .background(festivalChatsRowFill)
                 .contentShape(Rectangle())
                 .overlay(alignment: .bottom) {
                 Rectangle()
-                    .fill(chatsRule)
+                    .fill(festivalChatsRule)
                     .frame(height: 0.5)
                     .padding(.leading, ChatListVisual.dividerLeading)
                 }
@@ -3351,11 +3415,11 @@ struct ChatsView: View {
                 .padding(.leading, ChatListVisual.rowLeading)
                 .padding(.trailing, ChatListVisual.trailing)
                 .frame(height: ChatListVisual.rowHeight)
-                .background(chatsRowFill)
+                .background(festivalChatsRowFill)
                 .contentShape(Rectangle())
                 .overlay(alignment: .bottom) {
                     Rectangle()
-                        .fill(chatsRule)
+                        .fill(festivalChatsRule)
                         .frame(height: 0.5)
                         .padding(.leading, ChatListVisual.dividerLeading)
                 }
@@ -3810,7 +3874,7 @@ struct ChatsView: View {
         .frame(maxWidth: chatsContentMaxWidth)
         .frame(maxWidth: .infinity)
         .frame(height: pinnedStripHeight)
-        .background(chatsRowFill)
+        .background(festivalChatsRowFill)
     }
 
     private func livePinnedConversationChats(_ fallback: [Chat]) -> [Chat] {
@@ -4040,7 +4104,7 @@ struct ChatsView: View {
         if chat.unreadCount > 0 || chat.flagged == true {
             UnreadDot(
                 size: ChatBadgeMetrics.dot,
-                border: chatsRowFill
+                border: festivalChatsRowFill
             )
                 .offset(x: 1, y: -1)
         }
@@ -4172,6 +4236,7 @@ struct ChatsView: View {
         }
 
         let isDark = chatsIsDark
+        let festivalTheme = festivalOccasion?.theme
         let titleColor: UIColor = isDark ? UIColor(hex: 0xFAFAFC) : .label
         let previewColor = showsMusicPreview
             ? UIColor(hex: isDark ? 0x42D98B : 0x1F8F5F)
@@ -4182,7 +4247,7 @@ struct ChatsView: View {
         let timeColor = isDark
             ? UIColor(hex: 0x4D4D50)
             : .secondaryLabel
-        return NativeChatRowConfiguration(
+        var configuration = NativeChatRowConfiguration(
             title: resolvedTitle,
             titleColor: titleColor,
             isLight: !isDark,
@@ -4236,6 +4301,28 @@ struct ChatsView: View {
             isPinned: chat.pinned == true,
             lastMessageIsMine: chat.lastMessage?.senderId == app.me?.id
         )
+        if let theme = festivalTheme {
+            configuration.titleColor = UIColor(
+                theme.conversationTitle(dark: isDark)
+            )
+            if !showsMusicPreview {
+                configuration.previewColor = UIColor(
+                    theme.conversationPreview(dark: isDark)
+                )
+            }
+            configuration.timeColor = UIColor(
+                theme.conversationTime(dark: isDark)
+            )
+            let festivalRow = UIColor(
+                theme.rowSurface(dark: isDark)
+            )
+            configuration.rowBackground = festivalRow
+            configuration.dividerColor = UIColor(
+                theme.conversationDivider(dark: isDark)
+            )
+            configuration.badgeRing = festivalRow
+        }
+        return configuration
     }
 
     private func officialRowDisplayName(
@@ -4466,11 +4553,13 @@ struct ChatsView: View {
                     onReorder: { orderedEntryIDs in
                         commitConversationRowReorder(orderedEntryIDs)
                     },
-                    darkSurface: UIColor(hex: 0x101012)
+                    darkSurface: UIColor(festivalChatsRowFill)
                 ) { entry in
                     nativeChatEntry(entry)
                 }
-                .id("\(app.me?.id ?? "")-\(chatFilter)")
+                .id(
+                    "\(app.me?.id ?? "")-\(chatFilter)-\(festivalOccasion?.id ?? "standard")"
+                )
                 .ignoresSafeArea(edges: .top)
                 .background(Color.clear)
 
@@ -4617,6 +4706,28 @@ struct ChatsView: View {
                 MiniPlayerBall()
                     .zIndex(260)
             }
+            .overlay {
+                if let greeting = festivalGreeting {
+                    FestivalGreetingOverlay(
+                        occasion: greeting,
+                        onClose: {
+                            withAnimation(
+                                reduceMotion
+                                    ? nil
+                                    : .easeOut(duration: 0.22)
+                            ) {
+                                festivalGreeting = nil
+                            }
+                        }
+                    )
+                }
+            }
+            .animation(
+                reduceMotion
+                    ? nil
+                    : .spring(response: 0.42, dampingFraction: 0.88),
+                value: festivalGreeting
+            )
 
             .onChange(of: path.count) { n in
                 if n == 0 {
@@ -4859,6 +4970,21 @@ struct ChatsView: View {
                 conversationTurbulenceTick &+= 1
             }
         }
+        .task(
+            id: "\(app.me?.id ?? "guest")|\(festival.current?.id ?? "none")"
+        ) {
+            festival.refresh()
+            festivalGreeting = {
+                guard !StressChatWindow.isActive,
+                      let current = festival.current,
+                      current.theme.isSignatureHoliday else {
+                    return nil
+                }
+                return festival.claimGreeting(
+                    accountID: app.me?.id ?? "guest"
+                )
+            }()
+        }
         .task(id: app.me?.id ?? "") {
             officialAccounts.activateAccountScope(
                 app.me?.username ?? ""
@@ -5067,7 +5193,7 @@ struct ChatsView: View {
                     .foregroundStyle(.white)
                     .frame(width: 21, height: 21)
                     .background(Circle().fill(Color(uiColor: .systemBlue)))
-                    .overlay(Circle().stroke(chatsRowFill, lineWidth: 2))
+                    .overlay(Circle().stroke(festivalChatsRowFill, lineWidth: 2))
                     .offset(x: 23, y: 23)
             }
             .frame(width: 76, height: 76)
@@ -5123,7 +5249,7 @@ struct ChatsView: View {
         }
         .frame(maxWidth: .infinity)
         .frame(height: 248)
-        .background(chatsRowFill)
+        .background(festivalChatsRowFill)
         .accessibilityElement(children: .combine)
     }
 
@@ -5147,7 +5273,7 @@ struct ChatsView: View {
         }
         .frame(maxWidth: .infinity)
         .frame(height: 96)
-        .background(chatsRowFill)
+        .background(festivalChatsRowFill)
         .accessibilityElement(children: .combine)
     }
 

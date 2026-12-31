@@ -108,7 +108,7 @@ require(
 )
 require(
     "private var portraitWorldContent: some View" in WORLD
-    and "portraitWorldContent\n            .background(C.pageBg)" in WORLD
+    and "portraitWorldContent\n            .background(worldCanvas)" in WORLD
     and ".navigationBarTitleDisplayMode(.large)" in WORLD
     and "if isLandscapeViewport {" not in WORLD,
     "the world hub must keep the same native large-title grouped list in "

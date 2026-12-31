@@ -2420,6 +2420,22 @@ struct ChatDetailView: View {
         return String(t.prefix(40))
     }
 
+    private func replayableSendEffect(
+        for message: Message
+    ) -> MessageSendEffectSelection? {
+        guard !message.isRecalled else { return nil }
+        let identifiers = [message.clientId ?? "", message.id]
+        for identifier in identifiers where !identifier.isEmpty {
+            if let selection = MessageSendEffectStore.selection(
+                chatId: chat.id,
+                messageId: identifier
+            ), !selection.isNone {
+                return selection
+            }
+        }
+        return nil
+    }
+
     private func actions(for m: Message) -> [MsgAction] {
         if m.isRecalled {
             var recalledActions: [MsgAction] = []
@@ -2447,6 +2463,16 @@ struct ChatDetailView: View {
             MsgAction(key: "copy", label: "复制", icon: "doc.on.doc"),
             MsgAction(key: "forward", label: "转发", icon: "arrowshape.turn.up.right")
         ]
+        if replayableSendEffect(for: m) != nil {
+            list.insert(
+                MsgAction(
+                    key: "replay",
+                    label: "重播",
+                    icon: "play.circle"
+                ),
+                at: 0
+            )
+        }
         if fullScreenTextBody(m) != nil {
             list.insert(
                 MsgAction(
@@ -2521,6 +2547,16 @@ struct ChatDetailView: View {
 
     private func run(_ a: MsgAction, on m: Message) {
         switch a.key {
+        case "replay":
+            guard let selection = replayableSendEffect(for: m) else {
+                return
+            }
+            SystemHaptics.soft()
+            playSelectedSendEffect(
+                selection,
+                content: m.body,
+                itemID: nativeMessageItemID(m)
+            )
         case "asr":
             transcribeMessage(m)
         case "speak":
@@ -11359,6 +11395,11 @@ struct ChatDetailView: View {
         }
         let pending = PendingMsg(id: UUID().uuidString, kind: kind, content: content,
                                  mentions: mentions, quoteJSON: qJSON)
+        MessageSendEffectStore.remember(
+            sendEffect,
+            chatId: chat.id,
+            messageId: pending.id
+        )
         nativeMessageController.prepareForOutgoingTailAppend(
             following: nativePendingItemID(pending.id)
         )
@@ -11687,6 +11728,10 @@ struct ChatDetailView: View {
             }
             do {
                 if let message = try await sendPendingMessageWithRetry(p) {
+                    carryForwardSendEffect(
+                        from: p.id,
+                        to: message
+                    )
                     /* 先把本地发送占位撤掉，再落入服务端确认气泡。
                        两步在同一个 MainActor 事务里完成，避免同一条消息短暂出现两张气泡。 */
                     var commit = Transaction(animation: nil)
@@ -11770,6 +11815,28 @@ struct ChatDetailView: View {
         }
         if let lastError { throw lastError }
         return nil
+    }
+
+    private func carryForwardSendEffect(
+        from pendingID: String,
+        to message: Message
+    ) {
+        guard let selection = MessageSendEffectStore.selection(
+            chatId: chat.id,
+            messageId: pendingID
+        ), !selection.isNone else { return }
+        MessageSendEffectStore.remember(
+            selection,
+            chatId: chat.id,
+            messageId: message.id
+        )
+        if let clientId = message.clientId, !clientId.isEmpty {
+            MessageSendEffectStore.remember(
+                selection,
+                chatId: chat.id,
+                messageId: clientId
+            )
+        }
     }
 
     private func startPendingMediaSend(_ pending: PendingMsg,
