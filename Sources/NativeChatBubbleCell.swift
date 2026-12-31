@@ -306,8 +306,12 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private let selectionHitView = UIView()
     private let replyHint = UIImageView()
     private let reactionBack = UIView()
+    private let reactionLobeOuter = CAShapeLayer()
+    private let reactionLobeInner = CAShapeLayer()
+    private let reactionBurst = CAShapeLayer()
     private let reactionPill = UIView()
     private let reactionLabel = UILabel()
+    private var reactionAnimationGeneration = 0
     private let iconView = UIImageView()
     private let groupInviteAvatarView = NativeChatAvatarView()
     private let groupInviteInviterAvatarView = UIImageView()
@@ -540,10 +544,24 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         reactionBack.isHidden = true
         reactionBack.isUserInteractionEnabled = false
         reactionBack.backgroundColor = .clear
+        reactionBack.layer.shadowColor = UIColor.black.cgColor
+        reactionBack.layer.shadowOpacity = 0.14
+        reactionBack.layer.shadowRadius = 5
+        reactionBack.layer.shadowOffset = CGSize(width: 0, height: 2)
+        reactionLobeOuter.lineWidth = 0.75
+        reactionLobeInner.lineWidth = 0.5
+        reactionBurst.fillColor = UIColor.clear.cgColor
+        reactionBurst.strokeColor = UIColor.white
+            .withAlphaComponent(0.42).cgColor
+        reactionBurst.lineWidth = 1.2
+        reactionBurst.lineCap = .round
+        reactionBack.layer.addSublayer(reactionLobeOuter)
+        reactionBack.layer.addSublayer(reactionLobeInner)
+        reactionBack.layer.addSublayer(reactionBurst)
         reactionPill.isHidden = true
         reactionPill.isUserInteractionEnabled = false
         reactionPill.backgroundColor = UIColor(hex: 0xF7F7FA)
-        reactionPill.layer.cornerRadius = 15
+        reactionPill.layer.cornerRadius = 16
         reactionPill.layer.cornerCurve = .continuous
         reactionPill.layer.borderWidth = 0.75
         reactionPill.layer.borderColor = UIColor.black
@@ -552,7 +570,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         reactionPill.layer.shadowOpacity = 0.16
         reactionPill.layer.shadowRadius = 5
         reactionPill.layer.shadowOffset = CGSize(width: 0, height: 2)
-        reactionLabel.font = .systemFont(ofSize: 18.5)
+        reactionLabel.font = .systemFont(ofSize: 19.5)
         reactionLabel.textAlignment = .center
         reactionLabel.text = "❤️"
         reactionLabel.adjustsFontSizeToFitWidth = true
@@ -886,10 +904,23 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         bubbleView.transform = .identity
         bubbleView.alpha = 1
         replyHint.alpha = 0
+        reactionAnimationGeneration &+= 1
         reactionBack.isHidden = true
         reactionBack.transform = .identity
+        reactionBack.alpha = 1
+        reactionBack.layer.removeAllAnimations()
+        reactionLobeOuter.removeAllAnimations()
+        reactionLobeInner.removeAllAnimations()
+        reactionBurst.removeAllAnimations()
+        reactionBurst.isHidden = true
+        reactionBurst.opacity = 0
         reactionPill.isHidden = true
         reactionPill.transform = .identity
+        reactionPill.alpha = 1
+        reactionPill.layer.removeAllAnimations()
+        reactionLabel.transform = .identity
+        reactionLabel.alpha = 1
+        reactionLabel.layer.removeAllAnimations()
         bubbleView.layer.removeAllAnimations()
         model = nil
         imageToken = UUID()
@@ -1535,18 +1566,17 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             && model.style == .text
         bubbleView.transform = .identity
         replyHint.alpha = 0
-        reactionBack.isHidden = true
-        reactionPill.isHidden = model.reaction.isEmpty
+        let hasReaction = !model.reaction.isEmpty
+        reactionBack.isHidden = !hasReaction
+        reactionBack.alpha = 1
+        reactionPill.isHidden = !hasReaction
+        reactionPill.alpha = 1
         reactionLabel.text = model.reaction
-        reactionPill.backgroundColor = dark
-            ? UIColor(hex: 0x2C2C2E)
-            : UIColor(hex: 0xF7F7FA)
-        reactionPill.layer.borderColor = (
-            dark
-                ? UIColor.white.withAlphaComponent(0.18)
-                : UIColor.black.withAlphaComponent(0.065)
-        ).cgColor
-        reactionPill.layer.shadowOpacity = dark ? 0.36 : 0.14
+        reactionLabel.alpha = 1
+        reactionLabel.transform = .identity
+        reactionBurst.isHidden = true
+        reactionBurst.opacity = 0
+        applyReactionAppearance(dark: dark)
         statusLabel.text = model.failed
             ? (model.failureText.isEmpty ? Tr("发送失败 · 长按重试") : model.failureText)
             : model.deliveryText
@@ -2283,7 +2313,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             height: hintSide
         )
         if !model.reaction.isEmpty {
-            let pillSize = CGSize(width: 30, height: 30)
+            let pillSize = CGSize(width: 32, height: 32)
             let groupWidth: CGFloat = pillSize.width
             let maxGroupX = max(
                 2,
@@ -2293,18 +2323,65 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 ? layout.bubbleFrame.minX - 8
                 : layout.bubbleFrame.maxX - groupWidth + 8
             let groupX = max(2, min(maxGroupX, rawGroupX))
-            let groupY = max(1, layout.bubbleFrame.minY - 15)
-            reactionBack.frame = .zero
+            let groupY = max(1, layout.bubbleFrame.minY - 16)
+            let attachmentWidth: CGFloat = 14
             reactionPill.frame = CGRect(
                 x: groupX,
                 y: groupY,
                 width: pillSize.width,
                 height: pillSize.height
             )
+            reactionBack.frame = CGRect(
+                x: model.mine
+                    ? groupX
+                    : groupX - attachmentWidth,
+                y: groupY,
+                width: pillSize.width + attachmentWidth,
+                height: pillSize.height + 12
+            )
+            let outerX: CGFloat = model.mine ? 21 : 11
+            let innerX: CGFloat = model.mine ? 28 : 9
+            reactionLobeOuter.path = UIBezierPath(
+                ovalIn: CGRect(
+                    x: outerX,
+                    y: 27,
+                    width: 14,
+                    height: 14
+                )
+            ).cgPath
+            reactionLobeInner.path = UIBezierPath(
+                ovalIn: CGRect(
+                    x: innerX,
+                    y: 33,
+                    width: 9,
+                    height: 9
+                )
+            ).cgPath
+            reactionBurst.bounds = CGRect(
+                x: 0,
+                y: 0,
+                width: 48,
+                height: 48
+            )
+            reactionBurst.position = CGPoint(
+                x: reactionPill.frame.midX - reactionBack.frame.minX,
+                y: reactionPill.frame.midY - reactionBack.frame.minY
+            )
+            reactionBurst.path = UIBezierPath(
+                ovalIn: reactionBurst.bounds.insetBy(
+                    dx: 5,
+                    dy: 5
+                )
+            ).cgPath
             reactionLabel.frame = reactionPill.bounds.insetBy(
                 dx: 1,
                 dy: 1
             )
+        } else {
+            reactionBack.frame = .zero
+            reactionPill.frame = .zero
+            reactionBurst.isHidden = true
+            reactionBurst.opacity = 0
         }
         statusLabel.frame = layout.statusFrame
         asrLabel.frame = layout.asrFrame
@@ -4410,35 +4487,227 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         applySelectionVisual(selected: selected, animated: true)
     }
 
+    private func applyReactionAppearance(dark: Bool) {
+        let surface = dark
+            ? UIColor(hex: 0x2C2C2E)
+            : UIColor(hex: 0xF7F7FA)
+        let border = (
+            dark
+                ? UIColor.white.withAlphaComponent(0.18)
+                : UIColor.black.withAlphaComponent(0.065)
+        ).cgColor
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        reactionPill.backgroundColor = surface
+        reactionPill.layer.borderColor = border
+        reactionPill.layer.shadowOpacity = dark ? 0.28 : 0.12
+        reactionLobeOuter.fillColor = surface.cgColor
+        reactionLobeInner.fillColor = surface.cgColor
+        reactionLobeOuter.strokeColor = border
+        reactionLobeInner.strokeColor = border
+        reactionBack.layer.shadowOpacity = dark ? 0.38 : 0.16
+        reactionBurst.strokeColor = (
+            dark
+                ? UIColor.white.withAlphaComponent(0.54)
+                : UIColor(hex: 0x0A84FF).withAlphaComponent(0.30)
+        ).cgColor
+        CATransaction.commit()
+    }
+
     func updateReaction(_ reaction: String) {
         let previous = model?.reaction ?? ""
         let wasEmpty = previous.isEmpty
+        let changed = previous != reaction
+        let direction: CGFloat = model?.mine == true ? 1 : -1
+        reactionAnimationGeneration &+= 1
+        let generation = reactionAnimationGeneration
         model?.reaction = reaction
         reactionLabel.text = reaction
-        reactionBack.isHidden = true
-        reactionPill.isHidden = reaction.isEmpty
+        reactionBack.layer.removeAllAnimations()
+        reactionPill.layer.removeAllAnimations()
+        reactionLabel.layer.removeAllAnimations()
+        reactionBurst.removeAllAnimations()
+        bubbleView.layer.removeAnimation(
+            forKey: "xingyan.reaction.bubble-bounce"
+        )
+
         guard !reaction.isEmpty else {
-            reactionBack.transform = .identity
-            reactionPill.transform = .identity
+            guard changed, !UIAccessibility.isReduceMotionEnabled else {
+                reactionBack.isHidden = true
+                reactionBack.alpha = 1
+                reactionBack.transform = .identity
+                reactionPill.isHidden = true
+                reactionPill.alpha = 1
+                reactionPill.transform = .identity
+                reactionLabel.alpha = 1
+                reactionLabel.transform = .identity
+                reactionBurst.isHidden = true
+                reactionBurst.opacity = 0
+                return
+            }
+            let collapse = CGAffineTransform(
+                scaleX: 0.54,
+                y: 0.54
+            ).translatedBy(
+                x: direction * 4,
+                y: 4
+            )
+            UIView.animate(
+                withDuration: 0.17,
+                delay: 0,
+                options: [
+                    .allowUserInteraction,
+                    .beginFromCurrentState,
+                    .curveEaseIn
+                ]
+            ) {
+                self.reactionBack.transform = collapse
+                self.reactionBack.alpha = 0
+                self.reactionPill.transform = collapse
+                self.reactionPill.alpha = 0
+                self.reactionLabel.transform = CGAffineTransform(
+                    scaleX: 0.48,
+                    y: 0.48
+                )
+                self.reactionLabel.alpha = 0
+                self.reactionBurst.isHidden = true
+                self.reactionBurst.opacity = 0
+            } completion: { _ in
+                guard generation == self.reactionAnimationGeneration,
+                      self.model?.reaction.isEmpty == true else {
+                    return
+                }
+                self.reactionBack.isHidden = true
+                self.reactionBack.alpha = 1
+                self.reactionBack.transform = .identity
+                self.reactionPill.isHidden = true
+                self.reactionPill.alpha = 1
+                self.reactionPill.transform = .identity
+                self.reactionLabel.alpha = 1
+                self.reactionLabel.transform = .identity
+            }
             return
         }
+
+        reactionBack.isHidden = false
+        reactionBack.alpha = 1
+        reactionBack.transform = .identity
+        reactionPill.isHidden = false
+        reactionPill.alpha = 1
+        reactionPill.transform = .identity
+        reactionLabel.alpha = 1
+        reactionLabel.transform = .identity
+        reactionBurst.isHidden = true
+        reactionBurst.opacity = 0
         setNeedsLayout()
-        if (wasEmpty || previous != reaction),
-           !UIAccessibility.isReduceMotionEnabled {
-            let start = CGAffineTransform(scaleX: 0.70, y: 0.70)
-                .rotated(by: -0.055)
-            reactionPill.transform = start
-            reactionBack.transform = start
-            UIView.animate(
-                withDuration: 0.34,
-                delay: 0,
-                usingSpringWithDamping: 0.58,
-                initialSpringVelocity: 0.56,
-                options: [.allowUserInteraction, .beginFromCurrentState]
-            ) {
-                self.reactionPill.transform = .identity
-                self.reactionBack.transform = .identity
+        layoutIfNeeded()
+
+        guard changed else { return }
+        guard !UIAccessibility.isReduceMotionEnabled else {
+            return
+        }
+
+        let pillowStart = CGAffineTransform(
+            scaleX: 0.54,
+            y: 0.54
+        ).translatedBy(
+            x: direction * 6,
+            y: 5
+        )
+        reactionBack.transform = CGAffineTransform(
+            scaleX: 0.64,
+            y: 0.64
+        ).translatedBy(
+            x: direction * 3,
+            y: 4
+        )
+        reactionPill.transform = pillowStart
+        reactionBack.alpha = 0
+        reactionPill.alpha = 0
+        reactionLabel.alpha = 0.25
+        reactionLabel.transform = CGAffineTransform(
+            scaleX: 0.42,
+            y: 0.42
+        ).rotated(by: direction * -0.16)
+
+        reactionBurst.isHidden = false
+        let burstOpacity = CAKeyframeAnimation(keyPath: "opacity")
+        burstOpacity.values = [0, 0.92, 0]
+        burstOpacity.keyTimes = [0, 0.18, 1]
+        burstOpacity.duration = 0.46
+        burstOpacity.timingFunctions = [
+            CAMediaTimingFunction(name: .easeOut),
+            CAMediaTimingFunction(name: .easeOut)
+        ]
+        let burstScale = CAKeyframeAnimation(keyPath: "transform.scale")
+        burstScale.values = [0.58, 1.20, 1.58]
+        burstScale.keyTimes = [0, 0.34, 1]
+        burstScale.duration = 0.46
+        burstScale.timingFunctions = [
+            CAMediaTimingFunction(name: .easeOut),
+            CAMediaTimingFunction(name: .easeOut)
+        ]
+        let burstGroup = CAAnimationGroup()
+        burstGroup.animations = [burstOpacity, burstScale]
+        burstGroup.duration = 0.46
+        burstGroup.isRemovedOnCompletion = true
+        reactionBurst.add(burstGroup, forKey: "xingyan.reaction.burst")
+
+        if wasEmpty || changed {
+            let bubbleBounce = CAKeyframeAnimation(
+                keyPath: "transform"
+            )
+            let press = CATransform3DMakeScale(0.988, 0.974, 1)
+            let release = CATransform3DConcat(
+                CATransform3DMakeScale(1.012, 1.018, 1),
+                CATransform3DMakeTranslation(
+                    direction * 1.1,
+                    0.4,
+                    0
+                )
+            )
+            bubbleBounce.values = [
+                NSValue(caTransform3D: CATransform3DIdentity),
+                NSValue(caTransform3D: press),
+                NSValue(caTransform3D: release),
+                NSValue(caTransform3D: CATransform3DIdentity)
+            ]
+            bubbleBounce.keyTimes = [0, 0.20, 0.58, 1]
+            bubbleBounce.duration = 0.44
+            bubbleBounce.timingFunctions = [
+                CAMediaTimingFunction(name: .easeInEaseOut),
+                CAMediaTimingFunction(name: .easeOut),
+                CAMediaTimingFunction(name: .easeInEaseOut)
+            ]
+            bubbleView.layer.add(
+                bubbleBounce,
+                forKey: "xingyan.reaction.bubble-bounce"
+            )
+        }
+
+        UIView.animate(
+            withDuration: 0.44,
+            delay: 0,
+            usingSpringWithDamping: 0.56,
+            initialSpringVelocity: 0.72,
+            options: [
+                .allowUserInteraction,
+                .beginFromCurrentState
+            ]
+        ) {
+            self.reactionBack.transform = .identity
+            self.reactionBack.alpha = 1
+            self.reactionPill.transform = .identity
+            self.reactionPill.alpha = 1
+            self.reactionLabel.transform = .identity
+            self.reactionLabel.alpha = 1
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.48) {
+            guard generation == self.reactionAnimationGeneration else {
+                return
             }
+            self.reactionBurst.isHidden = true
+            self.reactionBurst.opacity = 0
         }
     }
 

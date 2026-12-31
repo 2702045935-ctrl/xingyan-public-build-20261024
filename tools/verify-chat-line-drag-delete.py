@@ -161,13 +161,26 @@ require(
     and "private func handleDoubleTap()" in CELL
     and "func updateReaction(_ reaction: String)" in CELL
     and "private let reactionBack = UIView()" in CELL
+    and "private let reactionLobeOuter = CAShapeLayer()" in CELL
+    and "private let reactionLobeInner = CAShapeLayer()" in CELL
+    and "private let reactionBurst = CAShapeLayer()" in CELL
+    and "private var reactionAnimationGeneration = 0" in CELL
     and "reactionPill" in CELL
     and "reactionBack.frame = .zero" in CELL
     and "reactionBack.isHidden = true" in CELL
-    and "let pillSize = CGSize(width: 30, height: 30)" in CELL
-    and "reactionPill.layer.cornerRadius = 15" in CELL
-    and "reactionLabel.font = .systemFont(ofSize: 18.5)" in CELL
-    and "CGAffineTransform(scaleX: 0.70, y: 0.70)" in CELL
+    and "let pillSize = CGSize(width: 32, height: 32)" in CELL
+    and "reactionPill.layer.cornerRadius = 16" in CELL
+    and "reactionLabel.font = .systemFont(ofSize: 19.5)" in CELL
+    and "reactionLobeOuter.path = UIBezierPath(" in CELL
+    and "reactionLobeInner.path = UIBezierPath(" in CELL
+    and "let burstOpacity = CAKeyframeAnimation(keyPath: \"opacity\")" in CELL
+    and "let burstScale = CAKeyframeAnimation(keyPath: \"transform.scale\")" in CELL
+    and "let bubbleBounce = CAKeyframeAnimation(" in CELL
+    and '"xingyan.reaction.bubble-bounce"' in CELL
+    and "let collapse = CGAffineTransform(" in CELL
+    and "reactionAnimationGeneration &+= 1" in CELL
+    and "guard generation == self.reactionAnimationGeneration" in CELL
+    and "func applyReactionAppearance(dark: Bool)" in CELL
     and "@State private var messageReactions: [String: String] = [:]" in CHAT
     and "private func toggleReaction(_ message: Message)" in CHAT
     and "private func setReaction(" in CHAT
@@ -192,9 +205,10 @@ require(
     and "func updateReaction(id: String, reaction: String)" in TIMELINE
     and "reflectReaction(id: id, reaction: reaction)" in TIMELINE,
     "LINE parity interactions must include native right-swipe quote reply, "
-    "double-tap heart reaction, an expandable eighteen-choice iMessage "
-    "tapback bar and "
-    "persisted reaction state without touching the message history kernel",
+    "double-tap heart reaction, a two-lobe iMessage tapback bubble with "
+    "generation-safe spring attach, burst, bubble compression and collapse "
+    "animations, an expandable eighteen-choice picker and persisted reaction "
+    "state without touching the message history kernel",
 )
 
 print("chat-line-drag-delete: passed")
