@@ -75,8 +75,11 @@ struct ChatLandscapeAuxiliaryPane: View {
         return DeviceAdaptiveMetrics.padRailTopInset(
             safeTop: L.safeTop
         )
-            + DeviceAdaptiveMetrics.padRailHeight
-            + 8
+            + DeviceAdaptiveMetrics.padRailHeight(
+                viewportHeight: L.height,
+                safeTop: L.safeTop
+            )
+            + DeviceAdaptiveMetrics.sideReturnGap
     }
 
     private var backButtonLeadingInset: CGFloat {

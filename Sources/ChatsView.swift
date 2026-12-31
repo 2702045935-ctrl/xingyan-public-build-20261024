@@ -2106,7 +2106,8 @@ struct ChatsView: View {
     }
 
     private func shouldUseLandscapeSplit(_ size: CGSize) -> Bool {
-        size.width > size.height && size.width >= 500
+        (size.width > size.height && size.width >= 500)
+            || DeviceAdaptiveCapabilities.isBookPhoneViewport(size)
     }
 
     private static let landscapeSplitRatioKey =
@@ -5227,8 +5228,22 @@ struct ChatsView: View {
                             }
                             .ignoresSafeArea(edges: .top)
                         }
-                        .opacity(navFadeForFloor)
-                        .allowsHitTesting(!floorUp)
+                        .opacity(
+                            navFadeForFloor
+                                * (landscape && chatTopScrolled > 0
+                                    ? 0
+                                    : 1)
+                        )
+                        .allowsHitTesting(
+                            !floorUp
+                                && !(landscape && chatTopScrolled > 0)
+                        )
+                        .animation(
+                            reduceMotion
+                                ? nil
+                                : .easeOut(duration: 0.18),
+                            value: chatTopScrolled
+                        )
 
                     Spacer(minLength: 0)
                 }
@@ -5251,8 +5266,22 @@ struct ChatsView: View {
                         .allowsHitTesting(false)
                 }
                 .ignoresSafeArea(edges: .top)
-                .opacity(navFadeForFloor)
-                .allowsHitTesting(!floorUp)
+                .opacity(
+                    navFadeForFloor
+                        * (landscape && chatTopScrolled > 0
+                            ? 0
+                            : 1)
+                )
+                .allowsHitTesting(
+                    !floorUp
+                        && !(landscape && chatTopScrolled > 0)
+                )
+                .animation(
+                    reduceMotion
+                        ? nil
+                        : .easeOut(duration: 0.18),
+                    value: chatTopScrolled
+                )
                 .zIndex(3)
 
             }

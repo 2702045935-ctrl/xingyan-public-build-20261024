@@ -44,7 +44,9 @@ world_landscape = WORLD[
 ]
 require(
     "GeometryReader { proxy in" in WORLD
-    and "if proxy.size.width > proxy.size.height {" in WORLD
+    and "let wideBookLayout =" in WORLD
+    and "DeviceAdaptiveCapabilities.isBookPhoneViewport(" in WORLD
+    and "if wideBookLayout {" in WORLD
     and "landscapeWorldContent" in WORLD
     and "portraitWorldContent" in WORLD
     and "HStack(spacing: 0)" in world_landscape
@@ -64,7 +66,9 @@ require(
 )
 
 require(
-    "GeometryReader { proxy in\n            let landscape = proxy.size.width > proxy.size.height"
+    "let landscape =\n"
+        "                proxy.size.width > proxy.size.height\n"
+        "                || DeviceAdaptiveCapabilities.isBookPhoneViewport("
     in GAMES
     and "if landscape {\n                    landscapeGameContent\n"
         "                } else {\n                    portraitGameContent\n"

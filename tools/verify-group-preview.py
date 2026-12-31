@@ -72,9 +72,9 @@ require(
     and 'title + "，" + groupMemberCountCopy(groupCount)' in DETAIL
     and "Text(title)" in header
     and "systemTextFont(" in header
-    and "17," in header
+    and "15," in header
     and ".semibold" in header
-    and "relativeTo: .headline" in header
+    and "relativeTo: .subheadline" in header
     and "Text(messagesChatSubtitle)" not in header
     and 'Text("（\\(groupCount)）")' not in DETAIL
     and "title: displayTitle" in header,

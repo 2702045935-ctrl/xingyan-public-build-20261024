@@ -118,6 +118,8 @@ require(
     and "private var usesPadNavigation: Bool" in MAIN
     and "rootViewportSize.width > rootViewportSize.height" in MAIN
     and "rootViewportSize.width >= 600" in MAIN
+    and "DeviceAdaptiveCapabilities.isBookPhoneViewport(" in MAIN
+    and "!isPad && min(size.width, size.height) >= 600" in DEVICE_NAV
     and "GeometryReader { proxy in\n            eventShell" in MAIN
     and ".onChange(of: proxy.size)" in MAIN
     and "rootViewportSize = size" in MAIN
@@ -131,7 +133,10 @@ require(
 )
 require(
     "static let padRailWidth: CGFloat = 76" in DEVICE_NAV
-    and "static let padRailHeight: CGFloat" in DEVICE_NAV
+    and "static func padRailButtonHeight(" in DEVICE_NAV
+    and "static func padRailHeight(" in DEVICE_NAV
+    and "viewportHeight - fixed" in DEVICE_NAV
+    and "available / 5" in DEVICE_NAV
     and "NativeMediaGlassSurface(" in DEVICE_NAV
     and "veilStrength: 0.14" in DEVICE_NAV
     and "cornerRadius: 28" in DEVICE_NAV
@@ -156,7 +161,9 @@ require(
     and "case belowSideNavigation" in CHAT_DEFERRED
     and "backButtonPlacement: ChatLandscapeBackButtonPlacement =\n"
         "            .belowSideNavigation" in CHAT_DEFERRED
-    and "DeviceAdaptiveMetrics.padRailHeight" in CHAT_DEFERRED
+    and "DeviceAdaptiveMetrics.padRailHeight(" in CHAT_DEFERRED
+    and "viewportHeight: L.height" in CHAT_DEFERRED
+    and "DeviceAdaptiveMetrics.sideReturnGap" in CHAT_DEFERRED
     and "DeviceAdaptiveMetrics.padRailTopInset(" in CHAT_DEFERRED
     and "L.width >= 600" in CHAT_DEFERRED
     and "backButtonLeadingInset" in CHAT_DEFERRED
@@ -208,7 +215,12 @@ require(
 require(
     "private var portraitWorldContent: some View" in WORLD
     and "private var landscapeWorldContent: some View" in WORLD
-    and "if proxy.size.width > proxy.size.height {\n"
+    and "let wideBookLayout =\n"
+    "                    proxy.size.width > proxy.size.height\n"
+    "                    || DeviceAdaptiveCapabilities.isBookPhoneViewport(\n"
+    "                        proxy.size\n"
+    "                    )" in WORLD
+    and "if wideBookLayout {\n"
     "                        landscapeWorldContent\n"
     "                    } else {\n"
     "                        portraitWorldContent\n"
@@ -219,8 +231,9 @@ require(
     ]
     and ".navigationBarTitleDisplayMode(.large)" in WORLD
     and "worldBackdrop.ignoresSafeArea()" in WORLD,
-    "the world hub must keep its native large-title list in portrait and "
-    "use two independent equal-width scroll panes in landscape",
+    "the world hub must keep its native large-title list on regular phones "
+    "and use two equal-width panes on phone landscape or an unfolded Duo "
+    "book viewport in either orientation",
 )
 require(
     "NavigationStack(path: $path) {\n            nativeMeList" in ME
@@ -322,6 +335,7 @@ require(
     and "private var landscapeSplitRatio =" in CHATS
     and "private func shouldUseLandscapeSplit(_ size: CGSize) -> Bool" in CHATS
     and "size.width > size.height && size.width >= 500" in CHATS
+    and "DeviceAdaptiveCapabilities.isBookPhoneViewport(size)" in CHATS
     and "splitVisible ? landscapeRightWidth : 0" in CHATS
     and "auxiliaryWidth: landscapeLeftWidth" in CHATS
     and "width: landscapeRightWidth" in CHATS
@@ -335,9 +349,10 @@ require(
     and "ChatLandscapeAuxiliaryPane(" in CHATS
     and "landscapePresentationRouter.dismiss(" in CHATS
     and "左侧选择会话，右侧继续聊天" in CHATS,
-    "landscape conversations must use a resizable 38–62 percent native split: "
-    "conversation list on the left and the active chat pane on the right, "
-    "with persisted divider ratio and no timeline kernel replacement",
+    "book-fold large screens in either orientation and phone landscape must "
+    "use the same resizable 38–62 percent native split: conversation list on "
+    "the left and active chat on the right, with persisted divider ratio and "
+    "no timeline kernel replacement",
 )
 require(
     "NavigationStack(path: $path) {\n"
@@ -529,6 +544,29 @@ require(
     "landscape conversation search must leave the top list rail and become "
     "one bottom-floating native system-glass search capsule over the left "
     "pane, clear of the dock and with matching bottom scroll clearance",
+)
+require(
+    "@State private var chatHeaderScrolling = false" in CHAT
+    and "L.width > L.height && chatHeaderScrolling" in CHAT
+    and "chartHeaderScrolling" not in CHAT
+    and "chatHeaderScrolling = scrolling" in CHAT
+    and ".allowsHitTesting(\n"
+        "                !(L.width > L.height && chatHeaderScrolling)\n"
+        "            )" in CHAT,
+    "all landscape chat header controls, including back, video and centered "
+    "identity, must fade and stop hit-testing together while the timeline is "
+    "scrolling, then return on rest while portrait remains unchanged",
+)
+require(
+    "navFadeForFloor\n"
+        "                                * (landscape && chatTopScrolled > 0\n"
+        "                                    ? 0\n"
+        "                                    : 1)" in CHATS
+    and "!(landscape && chatTopScrolled > 0)" in CHATS
+    and "value: chatTopScrolled" in CHATS,
+    "the landscape conversation list header and filter bar must fade as one "
+    "chrome layer after scrolling and restore at the top without replacing "
+    "the native virtualized list",
 )
 require(
     "python3 tools/verify-chat-landscape.py" in WORKFLOW,

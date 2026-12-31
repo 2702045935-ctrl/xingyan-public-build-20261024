@@ -323,11 +323,15 @@ struct ChatPhotoAlbumGrid: View {
     @ObservedObject var store: RecentPhotoStore
     let onPick: (UIImage) -> Void
     let onOpenLibrary: () -> Void
+    var onPickMany: (([UIImage]) -> Void)? = nil
     var topInset: CGFloat = 2
     var bottomInset: CGFloat = 12
     var showsLibraryTile = true
 
     @State private var loadingId = ""
+    @State private var selectionMode = false
+    @State private var selectedIDs: [String] = []
+    @State private var processingSelection = false
     private let spacing: CGFloat = 1
     private let cornerRadius: CGFloat = 0
     private let horizontalPadding: CGFloat = 1
@@ -335,7 +339,10 @@ struct ChatPhotoAlbumGrid: View {
     var body: some View {
         GeometryReader { proxy in
             let metrics = gridMetrics(width: proxy.size.width)
-            ScrollView(.vertical, showsIndicators: false) {
+            VStack(spacing: 0) {
+                photoLibraryControls
+
+                ScrollView(.vertical, showsIndicators: false) {
                 if store.isLoading && store.assets.isEmpty {
                     LazyVGrid(
                         columns: metrics.columns,
@@ -387,6 +394,7 @@ struct ChatPhotoAlbumGrid: View {
                     .padding(.top, topInset)
                     .padding(.bottom, bottomInset)
                 }
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -412,6 +420,10 @@ struct ChatPhotoAlbumGrid: View {
         metrics: (columns: [GridItem], side: CGFloat)
     ) -> some View {
         Button {
+            if selectionMode {
+                toggleSelection(asset)
+                return
+            }
             guard loadingId.isEmpty else { return }
             loadingId = asset.localIdentifier
             Task {
@@ -463,6 +475,15 @@ struct ChatPhotoAlbumGrid: View {
                     .padding(5)
                     .allowsHitTesting(false)
                 }
+                if selectionMode {
+                    selectionBadge(for: asset)
+                        .frame(
+                            maxWidth: .infinity,
+                            maxHeight: .infinity,
+                            alignment: .topTrailing
+                        )
+                        .padding(5)
+                }
                 if loadingId == asset.localIdentifier {
                     RoundedRectangle(
                         cornerRadius: cornerRadius,
@@ -487,10 +508,198 @@ struct ChatPhotoAlbumGrid: View {
         .buttonStyle(XDesignPressStyle(scale: 0.96))
         .accessibilityLabel(Tr("照片"))
         .accessibilityValue(
-            asset.mediaSubtypes.contains(.photoLive)
-                ? Tr("实况照片")
-                : ""
+            accessibilityValue(for: asset)
         )
+    }
+
+    private var photoLibraryControls: some View {
+        HStack(spacing: 10) {
+            if selectionMode {
+                Button(Tr("取消")) {
+                    selectedIDs.removeAll()
+                    selectionMode = false
+                }
+                .font(systemTextFont(
+                    15,
+                    .regular,
+                    relativeTo: .body
+                ))
+                .foregroundStyle(C.label)
+
+                Spacer(minLength: 0)
+
+                Text(
+                    selectedIDs.isEmpty
+                        ? Tr("选择照片")
+                        : "\(Tr("已选择")) \(selectedIDs.count) \(Tr("张"))"
+                )
+                .font(systemTextFont(
+                    12.5,
+                    .medium,
+                    relativeTo: .footnote
+                ))
+                .foregroundStyle(C.subLabel)
+                .monospacedDigit()
+
+                Spacer(minLength: 0)
+
+                Button {
+                    commitSelection()
+                } label: {
+                    Text(Tr("添加"))
+                        .font(systemTextFont(
+                            14,
+                            .semibold,
+                            relativeTo: .subheadline
+                        ))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 13)
+                        .frame(height: 30)
+                        .background(
+                            Color(uiColor: .systemBlue).opacity(
+                                selectedIDs.isEmpty ? 0.34 : 1
+                            ),
+                            in: Capsule()
+                        )
+                }
+                .buttonStyle(XDesignPressStyle(scale: 0.94))
+                .disabled(selectedIDs.isEmpty || processingSelection)
+            } else {
+                Button(action: onOpenLibrary) {
+                    HStack(spacing: 4) {
+                        Text(Tr("最近项目"))
+                        Image(systemName: "chevron.down")
+                            .font(.system(
+                                size: 10,
+                                weight: .bold
+                            ))
+                    }
+                    .font(systemTextFont(
+                        15,
+                        .semibold,
+                        relativeTo: .body
+                    ))
+                    .foregroundStyle(C.label)
+                }
+                .buttonStyle(XDesignPressStyle(scale: 0.96))
+                .accessibilityLabel(Tr("打开系统相册"))
+
+                Spacer(minLength: 0)
+
+                if processingSelection {
+                    ProgressView()
+                        .controlSize(.small)
+                } else if onPickMany != nil {
+                    Button(Tr("选择")) {
+                        selectionMode = true
+                        SystemHaptics.selection()
+                    }
+                    .font(systemTextFont(
+                        15,
+                        .regular,
+                        relativeTo: .body
+                    ))
+                    .foregroundStyle(
+                        Color(uiColor: .systemBlue)
+                    )
+                    .buttonStyle(XDesignPressStyle(scale: 0.95))
+                }
+            }
+        }
+        .padding(.horizontal, 14)
+        .frame(height: 40)
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(C.hairline.opacity(0.28))
+                .frame(height: 0.5)
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    private func toggleSelection(_ asset: PHAsset) {
+        let id = asset.localIdentifier
+        if let index = selectedIDs.firstIndex(of: id) {
+            selectedIDs.remove(at: index)
+        } else if selectedIDs.count < 9 {
+            selectedIDs.append(id)
+        } else {
+            SystemHaptics.warning()
+            return
+        }
+        SystemHaptics.selection()
+    }
+
+    @ViewBuilder
+    private func selectionBadge(for asset: PHAsset) -> some View {
+        let order = selectedIDs.firstIndex(
+            of: asset.localIdentifier
+        )
+        ZStack {
+            Circle()
+                .fill(
+                    order == nil
+                        ? Color.black.opacity(0.18)
+                        : Color(uiColor: .systemBlue)
+                )
+            Circle()
+                .strokeBorder(
+                    Color.white.opacity(order == nil ? 0.92 : 1),
+                    lineWidth: 1.5
+                )
+            if let order {
+                Text("\(order + 1)")
+                    .font(.system(
+                        size: 11,
+                        weight: .bold
+                    ))
+                    .foregroundStyle(.white)
+                    .monospacedDigit()
+            }
+        }
+        .frame(width: 24, height: 24)
+        .shadow(
+            color: Color.black.opacity(0.22),
+            radius: 3,
+            y: 1
+        )
+        .allowsHitTesting(false)
+    }
+
+    private func accessibilityValue(for asset: PHAsset) -> String {
+        let live = asset.mediaSubtypes.contains(.photoLive)
+        if selectionMode,
+           let index = selectedIDs.firstIndex(
+               of: asset.localIdentifier
+           ) {
+            let order = "\(Tr("已选择")) \(index + 1)"
+            return live ? order + "，" + Tr("实况照片") : order
+        }
+        return live ? Tr("实况照片") : ""
+    }
+
+    private func commitSelection() {
+        guard !processingSelection,
+              !selectedIDs.isEmpty,
+              let onPickMany else { return }
+        processingSelection = true
+        let ordered = selectedIDs.compactMap { id in
+            store.assets.first { $0.localIdentifier == id }
+        }
+        Task { @MainActor in
+            var images: [UIImage] = []
+            images.reserveCapacity(ordered.count)
+            for asset in ordered {
+                if let image = await store.preview(for: asset) {
+                    images.append(image)
+                }
+            }
+            processingSelection = false
+            if !images.isEmpty {
+                selectedIDs.removeAll()
+                selectionMode = false
+                onPickMany(images)
+            }
+        }
     }
 
     private var photoEmptyState: some View {

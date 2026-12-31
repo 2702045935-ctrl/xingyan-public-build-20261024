@@ -3,22 +3,67 @@ import UIKit
 
 enum DeviceAdaptiveMetrics {
     static let padRailWidth: CGFloat = 76
-    static let padRailButtonHeight: CGFloat = 52
+    static let padRailButtonHeightMax: CGFloat = 52
+    static let padRailButtonHeightMin: CGFloat = 44
     static let padRailButtonSpacing: CGFloat = 4
     static let padRailPadding: CGFloat = 6
-    static let padRailHeight: CGFloat =
-        padRailButtonHeight * 5
-        + padRailButtonSpacing * 4
-        + padRailPadding * 2
+    static let sideReturnHeight: CGFloat = 40
+    static let sideReturnGap: CGFloat = 8
+    static let sideAccessoryBottomGap: CGFloat = 6
 
     static func padRailTopInset(safeTop: CGFloat) -> CGFloat {
         max(10, safeTop + 8)
+    }
+
+    /// iPhone Duo and older short landscape phones must keep all five dock
+    /// destinations plus the return control inside the live viewport.
+    static func padRailButtonHeight(
+        viewportHeight: CGFloat,
+        safeTop: CGFloat
+    ) -> CGFloat {
+        let fixed =
+            padRailTopInset(safeTop: safeTop)
+            + sideReturnHeight
+            + sideReturnGap
+            + sideAccessoryBottomGap
+            + padRailButtonSpacing * 4
+            + padRailPadding * 2
+        let available = max(
+            0,
+            viewportHeight - fixed
+        )
+        return min(
+            padRailButtonHeightMax,
+            max(
+                padRailButtonHeightMin,
+                available / 5
+            )
+        )
+    }
+
+    static func padRailHeight(
+        viewportHeight: CGFloat,
+        safeTop: CGFloat
+    ) -> CGFloat {
+        padRailButtonHeight(
+            viewportHeight: viewportHeight,
+            safeTop: safeTop
+        ) * 5
+            + padRailButtonSpacing * 4
+            + padRailPadding * 2
     }
 }
 
 enum DeviceAdaptiveCapabilities {
     static var isPad: Bool {
         UIDevice.current.userInterfaceIdiom == .pad
+    }
+
+    /// Only an unfolded book-style iPhone grows both viewport dimensions past
+    /// the tablet rail breakpoint while still reporting the phone idiom.
+    /// Regular iPhones keep their existing portrait and landscape layouts.
+    static func isBookPhoneViewport(_ size: CGSize) -> Bool {
+        !isPad && min(size.width, size.height) >= 600
     }
 }
 
@@ -303,7 +348,10 @@ struct DeviceNavigationRail: View {
             }
             .frame(maxWidth: .infinity)
             .frame(
-                height: DeviceAdaptiveMetrics.padRailButtonHeight
+                height: DeviceAdaptiveMetrics.padRailButtonHeight(
+                    viewportHeight: L.height,
+                    safeTop: L.safeTop
+                )
             )
             .background {
                 if selected {

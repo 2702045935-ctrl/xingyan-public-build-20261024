@@ -128,6 +128,9 @@ struct MainTabView: View {
             && horizontalSizeClass == .regular)
             || (rootViewportSize.width > rootViewportSize.height
                 && rootViewportSize.width >= 600)
+            || DeviceAdaptiveCapabilities.isBookPhoneViewport(
+                rootViewportSize
+            )
     }
 
     private func synchronizeRootViewport(_ size: CGSize) {

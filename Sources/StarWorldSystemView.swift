@@ -504,8 +504,13 @@ struct StarWorldSystemView: View {
     var body: some View {
         NavigationStack(path: $navigationPath) {
             GeometryReader { proxy in
+                let wideBookLayout =
+                    proxy.size.width > proxy.size.height
+                    || DeviceAdaptiveCapabilities.isBookPhoneViewport(
+                        proxy.size
+                    )
                 Group {
-                    if proxy.size.width > proxy.size.height {
+                    if wideBookLayout {
                         landscapeWorldContent
                     } else {
                         portraitWorldContent

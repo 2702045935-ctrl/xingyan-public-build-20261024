@@ -135,6 +135,19 @@ require(
 require(
     "struct ChatPhotoAlbumGrid: View" in RECENT
     and "var showsLibraryTile = true" in RECENT
+    and "var onPickMany: (([UIImage]) -> Void)?" in RECENT
+    and "@State private var selectionMode = false" in RECENT
+    and "private var photoLibraryControls: some View" in RECENT
+    and 'Text(Tr("最近项目"))' in RECENT
+    and 'Button(Tr("选择"))' in RECENT
+    and 'Text(Tr("添加"))' in RECENT
+    and "private func selectionBadge(for asset: PHAsset)" in RECENT
+    and "private func commitSelection()" in RECENT
+    and "onPickMany: onPickPhotos" in HOST
+    and "onPickPhotos: onPickPhotos" in HOST
+    and "case pickPhotos([UIImage])" in CHAT
+    and "case .pickPhotos(let images):" in CHAT
+    and "stageDraftImages(images)" in CHAT
     and "let count = min(6, max(4, Int(floor(usable / 96))))" in RECENT
     and "GridItem(\n"
         "                .fixed(side)," in RECENT

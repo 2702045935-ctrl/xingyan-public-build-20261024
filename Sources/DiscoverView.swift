@@ -4302,7 +4302,10 @@ struct MomentsView: View {
                 momentsBackground.ignoresSafeArea()
             }
 
-            if proxy.size.width > proxy.size.height {
+            if proxy.size.width > proxy.size.height
+                || DeviceAdaptiveCapabilities.isBookPhoneViewport(
+                    proxy.size
+                ) {
                 landscapeMomentsTimeline
             } else {
                 momentsTimeline
@@ -7105,7 +7108,11 @@ struct MomentsView: View {
     }
 
     private var navBar: some View {
-        let landscape = L.width > L.height
+        let landscape =
+            L.width > L.height
+            || DeviceAdaptiveCapabilities.isBookPhoneViewport(
+                CGSize(width: L.width, height: L.height)
+            )
         return VStack(spacing: 0) {
             momentsNavigationControls
                 .padding(.leading, L.safeLeft)

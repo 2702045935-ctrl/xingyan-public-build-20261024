@@ -102,12 +102,14 @@ require(
 )
 require(
     "private var messagesChatHeader: some View" in CHAT
-    and "return ZStack(alignment: .top)" in CHAT
+    and "return ZStack(alignment: .center)" in CHAT
     and "messagesChatAvatar" in CHAT
+    and "messagesIdentityGlass(" in CHAT
     and "ChatHeaderGlassGroup" not in CHAT
     and "NativeFrostedHeaderMaterial(chrome: prominent)" not in CHAT,
-    "chat chrome must use direct Messages controls without duplicate glass "
-    "capsules; the media viewer keeps its own native glass surfaces",
+    "portrait chat chrome must keep direct Messages controls while only the "
+    "name beneath the large avatar uses one native glass capsule; the media "
+    "viewer keeps its own native glass surfaces",
 )
 require(
     "@State private var chromeVisible = false" in CORE

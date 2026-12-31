@@ -27,7 +27,7 @@ require(
     and "private struct ChatHeaderGlassGroup" not in CHAT
     and "NativeFrostedHeaderMaterial(chrome: prominent)" not in CHAT
     and "private var messagesChatHeader: some View" in CHAT
-    and "return ZStack(alignment: .top)" in CHAT
+    and "return ZStack(alignment: .center)" in CHAT
     and "messagesChatAvatar" in CHAT
     and "NativeGlassActionButton(" in CHAT
     and "NativeGlassHostingButton(" in CHAT
@@ -107,7 +107,7 @@ header = CHAT.split("private var messagesChatHeader: some View", 1)[1].split(
     "private var chatTopNavigation: AnyView", 1
 )[0]
 require(
-    "return ZStack(alignment: .top)" in header
+    "return ZStack(alignment: .center)" in header
     and "messagesChatAvatar" in header
     and "if let badge = leftUnreadBadge" in header
     and "adaptiveTopAccent" in header
@@ -119,21 +119,23 @@ require(
     and header.count("NativeGlassActionButton(") >= 2
     and 'symbol: "video"' in header
     and "NativeGlassHostingButton(" in header
-    and "showsGlassBackground: true" in header
-    and "glassInset: 1" in header
+    and "showsGlassBackground: true" not in header
+    and "glassInset: 1" not in header
     and 'Image(systemName: "video")' not in header
     and "if isPeerTyping" in header
     and "ChatHeaderMoreGlyph(ink: adaptiveTopInk)" not in header
-    and "messagesIdentityGlass(" not in header
+    and "messagesIdentityGlass(" in header
+    and "messagesChatAvatar(size: 42)" in header
+    and ".frame(height: 27)" in header
     and "Text(messagesChatSubtitle)" not in header
     and "ChatHeaderGlassGroup" not in header
     and "ChatHeaderNavigationLayout" not in CHAT
     and "HStack(spacing: 0)" in header
     and "Spacer(minLength: 0)" in header
     and "leftUnreadBadge" in header,
-    "the native iOS 27 Messages header must use UIKit glass back/video "
-    "controls and one native hosted system-glass identity capsule with "
-    "avatar, 17pt name and typing status",
+    "the native iOS 27 Messages portrait header must keep UIKit glass "
+    "back/video controls while centering a 42pt avatar above one separate "
+    "interactive system-glass name capsule with typing status",
 )
 require(
     "python3 tools/verify-chat-chrome-contrast.py" in WORKFLOW,

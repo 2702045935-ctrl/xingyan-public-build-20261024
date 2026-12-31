@@ -1485,6 +1485,7 @@ private enum PendingPlusDrawerAction {
     case item(PlusItem)
     case longPress(PlusItem)
     case pickPhoto(UIImage)
+    case pickPhotos([UIImage])
     case openLibrary
 }
 
@@ -3461,6 +3462,7 @@ struct ChatDetailView: View {
 
     @State private var unreadHere = 0
     @State private var userScrolledSinceEntry = false
+    @State private var chatHeaderScrolling = false
     @State private var unreadMessageIds: Set<String> = []
     @State private var exitConsumed = false
 
@@ -3871,7 +3873,7 @@ struct ChatDetailView: View {
             ? title + "，" + groupMemberCountCopy(groupCount)
             : title
 
-        return ZStack(alignment: .top) {
+        return ZStack(alignment: .center) {
             HStack(spacing: 0) {
                 if let back = navBackAction {
                     HStack(spacing: 0) {
@@ -3923,13 +3925,11 @@ struct ChatDetailView: View {
             NativeGlassHostingButton(
                 title: displayTitle,
                 tint: UIColor(adaptiveTopInk),
-                pressHighlight: UIColor(hex: 0x5AC8FF),
+                pressHighlight: nil,
                 maxWidth: min(
                     ChatChromeMetrics.headerCenterMaxWidth,
                     max(120, L.width - 136)
                 ),
-                showsGlassBackground: true,
-                glassInset: 1,
                 action: {
                     if isGroup {
                         showGroupInfo = true
@@ -3938,19 +3938,31 @@ struct ChatDetailView: View {
                     }
                 }
             ) {
-                HStack(spacing: 7) {
-                    messagesChatAvatar
-                        .frame(
-                            width: ChatChromeMetrics.headerAvatar,
-                            height: ChatChromeMetrics.headerAvatar
+                VStack(spacing: 4) {
+                    messagesChatAvatar(size: 42)
+                        .overlay {
+                            Circle()
+                                .stroke(
+                                    Color.white.opacity(
+                                        scheme == .dark ? 0.18 : 0.62
+                                    ),
+                                    lineWidth: 0.7
+                                )
+                        }
+                        .shadow(
+                            color: Color.black.opacity(
+                                scheme == .dark ? 0.26 : 0.12
+                            ),
+                            radius: 8,
+                            y: 3
                         )
 
-                    VStack(alignment: .leading, spacing: 1) {
+                    HStack(spacing: 5) {
                         Text(title)
                             .font(systemTextFont(
-                                17,
+                                15,
                                 .semibold,
-                                relativeTo: .headline
+                                relativeTo: .subheadline
                             ))
                             .foregroundStyle(adaptiveTopInk)
                             .lineLimit(1)
@@ -3959,24 +3971,35 @@ struct ChatDetailView: View {
                             .allowsTightening(true)
 
                         if isPeerTyping {
-                            chatTypingIndicator
-                                .transition(.opacity
-                                    .combined(with: .move(edge: .top)))
+                            Circle()
+                                .fill(
+                                    adaptiveTopAccent.opacity(0.88)
+                                )
+                                .frame(width: 6, height: 6)
                         }
                     }
+                    .padding(.horizontal, 12)
+                    .frame(height: 27)
+                    .background {
+                        messagesIdentityGlass(
+                            shape: AnyShape(
+                                Capsule(style: .continuous)
+                            )
+                        )
+                    }
+                    .contentShape(
+                        Capsule(style: .continuous)
+                    )
                 }
-                .padding(.leading, 5)
-                .padding(.trailing, 12)
-                .frame(height: 42)
+                .padding(.top, 2)
+                .padding(.bottom, 3)
                 .frame(
                     maxWidth: min(
                         ChatChromeMetrics.headerCenterMaxWidth,
                         max(120, L.width - 136)
                     )
                 )
-                .contentShape(Capsule(style: .continuous))
             }
-            .frame(height: 42)
         }
         .frame(maxWidth: .infinity)
         .frame(
@@ -4998,6 +5021,20 @@ struct ChatDetailView: View {
             VStack(spacing: 0) {
                 chatTopNavigation
             }
+            .opacity(
+                L.width > L.height && chatHeaderScrolling
+                    ? 0
+                    : 1
+            )
+            .allowsHitTesting(
+                !(L.width > L.height && chatHeaderScrolling)
+            )
+            .animation(
+                reduceMotion
+                    ? nil
+                    : .easeOut(duration: 0.18),
+                value: chatHeaderScrolling
+            )
             .background {
                 if L.width <= L.height {
                     NativeUltraThinFrostedSurface(showsEdge: false)
@@ -6410,6 +6447,9 @@ struct ChatDetailView: View {
                 ChatScrollHandle.shared.scroll = scrollView
             },
             onScrollStateChange: { scrolling in
+                if chatHeaderScrolling != scrolling {
+                    chatHeaderScrolling = scrolling
+                }
                 if scrolling {
                     userScrolledSinceEntry = true
                     if actionMessage != nil {
@@ -10585,6 +10625,10 @@ struct ChatDetailView: View {
                 pendingPlusDrawerAction = .pickPhoto(image)
                 closeComposerPlusDrawer(runPending: true)
             },
+            onPickPhotos: { images in
+                pendingPlusDrawerAction = .pickPhotos(images)
+                closeComposerPlusDrawer(runPending: true)
+            },
             onOpenLibrary: {
                 pendingPlusDrawerAction = .openLibrary
                 closeComposerPlusDrawer(runPending: true)
@@ -10820,6 +10864,8 @@ struct ChatDetailView: View {
             }
         case .pickPhoto(let image):
             stageDraftImages([image])
+        case .pickPhotos(let images):
+            stageDraftImages(images)
         case .openLibrary:
             showPhoto = true
         }

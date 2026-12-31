@@ -42,7 +42,8 @@ require(
     and 'worldListSectionHeader(Tr("发现"))' in WORLD
     and 'worldListSectionHeader(Tr("服务与工具"))' in WORLD
     and "landscapeWorldContent" in WORLD
-    and "if proxy.size.width > proxy.size.height {\n"
+    and "let wideBookLayout =" in WORLD
+    and "if wideBookLayout {\n"
     "                        landscapeWorldContent\n"
     "                    } else {\n"
     "                        portraitWorldContent\n"

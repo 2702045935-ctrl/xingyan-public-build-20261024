@@ -159,18 +159,19 @@ require(
     and "tint: UIColor(adaptiveTopAccent)" in header_block
     and "pressHighlight: UIColor(hex: 0x5AC8FF)" in header_block
     and "NativeGlassHostingButton(" in header_block
-    and "showsGlassBackground: true" in header_block
-    and "glassInset: 1" in header_block
+    and "showsGlassBackground: true" not in header_block
+    and "glassInset: 1" not in header_block
     and 'Image(systemName: "video")' not in header_block
     and "minHeight: ChatChromeMetrics.messagesHeaderMinHeight,\n"
         "            alignment: .center" in header_block
-    and "HStack(spacing: 7)" in header_block
-    and "messagesChatAvatar" in header_block
-    and "messagesIdentityGlass(" not in header_block,
-    "the Messages header must be one native 44pt navigation row with a "
-    "UIKit interactive glass back control, symmetric native video control "
-    "with a native context menu, and one native hosted center identity "
-    "control backed by system glass rather than SwiftUI-faked buttons",
+    and "messagesChatAvatar(size: 42)" in header_block
+    and "HStack(spacing: 5)" in header_block
+    and ".frame(height: 27)" in header_block
+    and "messagesIdentityGlass(" in header_block
+    and "chatTypingIndicator" not in header_block,
+    "the portrait Messages header must use a large centered iMessage avatar "
+    "with the title in one separate interactive glass capsule below it, "
+    "while keeping native back and video controls and context-menu actions",
 )
 require(
     "? ChatTheme.bubbleMine\n"
