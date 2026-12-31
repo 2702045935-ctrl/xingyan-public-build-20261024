@@ -539,28 +539,20 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         replyHint.isUserInteractionEnabled = false
         reactionBack.isHidden = true
         reactionBack.isUserInteractionEnabled = false
-        reactionBack.backgroundColor = UIColor.secondarySystemGroupedBackground
-        reactionBack.layer.cornerRadius = 11.5
-        reactionBack.layer.cornerCurve = .continuous
-        reactionBack.layer.borderWidth = 0.65
-        reactionBack.layer.borderColor = UIColor.separator
-            .withAlphaComponent(0.24).cgColor
-        reactionBack.layer.shadowColor = UIColor.black.cgColor
-        reactionBack.layer.shadowOpacity = 0.16
-        reactionBack.layer.shadowRadius = 3
-        reactionBack.layer.shadowOffset = CGSize(width: 0, height: 1.5)
+        reactionBack.backgroundColor = .clear
         reactionPill.isHidden = true
         reactionPill.isUserInteractionEnabled = false
-        reactionPill.backgroundColor = UIColor.secondarySystemGroupedBackground
-        reactionPill.layer.cornerRadius = 13
+        reactionPill.backgroundColor = UIColor(hex: 0xF7F7FA)
+        reactionPill.layer.cornerRadius = 15
         reactionPill.layer.cornerCurve = .continuous
-        reactionPill.layer.borderWidth = 0.7
-        reactionPill.layer.borderColor = UIColor.separator.withAlphaComponent(0.28).cgColor
+        reactionPill.layer.borderWidth = 0.75
+        reactionPill.layer.borderColor = UIColor.black
+            .withAlphaComponent(0.07).cgColor
         reactionPill.layer.shadowColor = UIColor.black.cgColor
-        reactionPill.layer.shadowOpacity = 0.18
-        reactionPill.layer.shadowRadius = 4
-        reactionPill.layer.shadowOffset = CGSize(width: 0, height: 1.5)
-        reactionLabel.font = .systemFont(ofSize: 16.5)
+        reactionPill.layer.shadowOpacity = 0.16
+        reactionPill.layer.shadowRadius = 5
+        reactionPill.layer.shadowOffset = CGSize(width: 0, height: 2)
+        reactionLabel.font = .systemFont(ofSize: 18.5)
         reactionLabel.textAlignment = .center
         reactionLabel.text = "❤️"
         reactionLabel.adjustsFontSizeToFitWidth = true
@@ -1601,27 +1593,18 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             && model.style == .text
         bubbleView.transform = .identity
         replyHint.alpha = 0
-        reactionBack.isHidden = model.reaction.isEmpty
+        reactionBack.isHidden = true
         reactionPill.isHidden = model.reaction.isEmpty
         reactionLabel.text = model.reaction
-        reactionBack.backgroundColor = dark
-            ? UIColor(hex: 0x3A3A3C)
-            : UIColor(hex: 0xE5E5EA)
         reactionPill.backgroundColor = dark
-            ? UIColor(hex: 0x48484A)
-            : UIColor(hex: 0xFAFAFC)
-        reactionBack.layer.borderColor = (
-            dark
-                ? UIColor.white.withAlphaComponent(0.10)
-                : UIColor.black.withAlphaComponent(0.075)
-        ).cgColor
+            ? UIColor(hex: 0x2C2C2E)
+            : UIColor(hex: 0xF7F7FA)
         reactionPill.layer.borderColor = (
             dark
-                ? UIColor.white.withAlphaComponent(0.16)
-                : UIColor.black.withAlphaComponent(0.085)
+                ? UIColor.white.withAlphaComponent(0.18)
+                : UIColor.black.withAlphaComponent(0.065)
         ).cgColor
-        reactionBack.layer.shadowOpacity = dark ? 0.34 : 0.14
-        reactionPill.layer.shadowOpacity = dark ? 0.38 : 0.17
+        reactionPill.layer.shadowOpacity = dark ? 0.36 : 0.14
         statusLabel.text = model.failed
             ? (model.failureText.isEmpty ? Tr("发送失败 · 长按重试") : model.failureText)
             : model.deliveryText
@@ -2358,46 +2341,28 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             height: hintSide
         )
         if !model.reaction.isEmpty {
-            let pillSize = CGSize(width: 34, height: 27)
-            let backSize = CGSize(width: 25, height: 23)
-            let groupWidth: CGFloat = 43
+            let pillSize = CGSize(width: 30, height: 30)
+            let groupWidth: CGFloat = pillSize.width
             let maxGroupX = max(
                 2,
                 contentView.bounds.width - groupWidth - 2
             )
             let rawGroupX = model.mine
-                ? layout.bubbleFrame.minX - 7
-                : layout.bubbleFrame.maxX - groupWidth + 7
+                ? layout.bubbleFrame.minX - 8
+                : layout.bubbleFrame.maxX - groupWidth + 8
             let groupX = max(2, min(maxGroupX, rawGroupX))
-            let groupY = max(1, layout.bubbleFrame.minY - 12)
-            if model.mine {
-                reactionBack.frame = CGRect(
-                    x: groupX,
-                    y: groupY + 7,
-                    width: backSize.width,
-                    height: backSize.height
-                )
-                reactionPill.frame = CGRect(
-                    x: groupX + 9,
-                    y: groupY,
-                    width: pillSize.width,
-                    height: pillSize.height
-                )
-            } else {
-                reactionPill.frame = CGRect(
-                    x: groupX,
-                    y: groupY,
-                    width: pillSize.width,
-                    height: pillSize.height
-                )
-                reactionBack.frame = CGRect(
-                    x: groupX + 10,
-                    y: groupY + 7,
-                    width: backSize.width,
-                    height: backSize.height
-                )
-            }
-            reactionLabel.frame = reactionPill.bounds
+            let groupY = max(1, layout.bubbleFrame.minY - 15)
+            reactionBack.frame = .zero
+            reactionPill.frame = CGRect(
+                x: groupX,
+                y: groupY,
+                width: pillSize.width,
+                height: pillSize.height
+            )
+            reactionLabel.frame = reactionPill.bounds.insetBy(
+                dx: 1,
+                dy: 1
+            )
         }
         statusLabel.frame = layout.statusFrame
         asrLabel.frame = layout.asrFrame
@@ -4508,7 +4473,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         let wasEmpty = previous.isEmpty
         model?.reaction = reaction
         reactionLabel.text = reaction
-        reactionBack.isHidden = reaction.isEmpty
+        reactionBack.isHidden = true
         reactionPill.isHidden = reaction.isEmpty
         guard !reaction.isEmpty else {
             reactionBack.transform = .identity

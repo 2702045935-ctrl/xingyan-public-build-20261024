@@ -2138,12 +2138,11 @@ struct ChatDetailView: View {
                                     if current == emoji {
                                         Circle()
                                             .fill(
-                                                Color(uiColor: .systemBlue)
-                                                    .opacity(
-                                                        scheme == .dark
-                                                            ? 0.24
-                                                            : 0.14
-                                                    )
+                                                Color.primary.opacity(
+                                                    scheme == .dark
+                                                        ? 0.22
+                                                        : 0.09
+                                                )
                                             )
                                             .frame(
                                                 width: 35,
@@ -2156,7 +2155,7 @@ struct ChatDetailView: View {
                                 if current == emoji {
                                     Circle()
                                         .strokeBorder(
-                                            Color(uiColor: .systemBlue)
+                                            Color.primary
                                                 .opacity(0.32),
                                             lineWidth: 1
                                         )
