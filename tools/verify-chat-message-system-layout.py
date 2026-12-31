@@ -131,7 +131,7 @@ require(
     "private struct ChatHeaderButtonStyle: ButtonStyle" in CHAT
     and "? ink.opacity(0.09)" in CHAT
     and "opacity(configuration.isPressed ? 0.72 : 1)" in CHAT
-    and "ChatHeaderButtonStyle(ink: adaptiveTopInk)" in CHAT
+    and "ChatHeaderButtonStyle(ink: adaptiveTopAccent)" in CHAT
     and ".scaleEffect(\n"
         "                configuration.isPressed && !reduceMotion ? 0.95 : 1\n"
         "            )" in CHAT[

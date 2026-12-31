@@ -3947,16 +3947,23 @@ struct ChatDetailView: View {
                 }
                 .padding(.leading, 5)
                 .padding(.trailing, 12)
-                .frame(height: ChatChromeMetrics.headerControl)
+                .frame(height: 42)
                 .frame(
                     maxWidth: min(
                         ChatChromeMetrics.headerCenterMaxWidth,
                         max(120, L.width - 136)
                     )
                 )
-                .contentShape(Rectangle())
+                .background {
+                    messagesIdentityGlass(
+                        shape: AnyShape(
+                            Capsule(style: .continuous)
+                        )
+                    )
+                }
+                .contentShape(Capsule(style: .continuous))
             }
-            .buttonStyle(ChatHeaderButtonStyle(ink: adaptiveTopInk))
+            .buttonStyle(XDesignPressStyle(scale: 0.94))
             .accessibilityLabel(displayTitle)
         }
         .frame(maxWidth: .infinity)
@@ -4067,12 +4074,8 @@ struct ChatDetailView: View {
                             height: ChatChromeMetrics.headerControl
                         )
                         .background {
-                            NativeMediaGlassSurface(
-                                shape: AnyShape(Circle()),
-                                interactive: true,
-                                showsEdge: true,
-                                clear: true,
-                                tint: nil
+                            messagesIdentityGlass(
+                                shape: AnyShape(Circle())
                             )
                         }
                         .contentShape(Circle())
@@ -4168,14 +4171,10 @@ struct ChatDetailView: View {
                     )
                 )
                 .background {
-                    NativeMediaGlassSurface(
+                    messagesIdentityGlass(
                         shape: AnyShape(
                             Capsule(style: .continuous)
-                        ),
-                        interactive: true,
-                        showsEdge: true,
-                        clear: true,
-                        tint: nil
+                        )
                     )
                 }
                 .contentShape(Capsule(style: .continuous))
@@ -4191,6 +4190,18 @@ struct ChatDetailView: View {
         .environment(
             \.colorScheme,
             ChatTheme.usesClearGlass ? .light : scheme
+        )
+    }
+
+    private func messagesIdentityGlass(
+        shape: AnyShape
+    ) -> some View {
+        NativeMediaGlassSurface(
+            shape: shape,
+            interactive: true,
+            showsEdge: true,
+            clear: true,
+            tint: nil
         )
     }
 

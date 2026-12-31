@@ -120,7 +120,10 @@ require(
     and "showsEdge: true" in header
     and "if isPeerTyping" in header
     and "ChatHeaderMoreGlyph(ink: adaptiveTopInk)" not in header
-    and "shape: AnyShape(Capsule(style: .continuous))" not in header
+    and "messagesIdentityGlass(" in header
+    and "shape: AnyShape(\n"
+        "                            Capsule(style: .continuous)\n"
+        "                        )" in header
     and "Text(messagesChatSubtitle)" not in header
     and "ChatHeaderGlassGroup" not in header
     and "ChatHeaderNavigationLayout" not in CHAT
@@ -128,7 +131,8 @@ require(
     and "Spacer(minLength: 0)" in header
     and "leftUnreadBadge" in header,
     "the native iOS 27 Messages header must use glass back/video controls "
-    "and a clean centered avatar plus 17pt name with no extra capsule",
+    "and one centered interactive glass identity capsule with avatar, "
+    "17pt name and typing status",
 )
 require(
     "python3 tools/verify-chat-chrome-contrast.py" in WORKFLOW,
