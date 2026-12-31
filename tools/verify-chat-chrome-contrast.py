@@ -63,13 +63,16 @@ require(
     and "return AnyView(messagesChatHeader)" in CHAT
     and "ChatTheme.usesClearGlass ? .light : scheme" in CHAT
     and ".background {\n"
-        "                NativeUltraThinFrostedSurface(showsEdge: false)\n"
-        "                    .ignoresSafeArea(edges: .top)\n"
+        "                if L.width <= L.height {\n"
+        "                    NativeUltraThinFrostedSurface(showsEdge: false)\n"
+        "                        .ignoresSafeArea(edges: .top)\n"
+        "                }\n"
         "            }" in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" in CHAT
     and "ChatFrostedEdgeMask(edge: .bottom" not in CHAT,
-    "the chat page must route to the native Messages-style header with no "
-    "full-width edge mask",
+    "the chat page must route to the native Messages-style header without a "
+    "full-width edge mask; portrait keeps its light glass rail while "
+    "landscape uses compact glass controls only",
 )
 require(
     "private var wallpaperAppearanceScheme: ColorScheme?" in CHAT

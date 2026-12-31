@@ -309,6 +309,32 @@ require(
     "composer panel on the right",
 )
 require(
+    "if L.width > L.height {\n"
+        "            return AnyView(landscapeMessagesChatHeader)" in CHAT
+    and "private var landscapeMessagesChatHeader: some View" in CHAT
+    and "NativeGlassActionButton(" in CHAT[
+        CHAT.index("private var landscapeMessagesChatHeader"):
+        CHAT.index("private var chatNavigationTitle")
+    ]
+    and "NativeMediaGlassSurface(" in CHAT[
+        CHAT.index("private var landscapeMessagesChatHeader"):
+        CHAT.index("private var chatNavigationTitle")
+    ]
+    and "interactive: true" in CHAT[
+        CHAT.index("private var landscapeMessagesChatHeader"):
+        CHAT.index("private var chatNavigationTitle")
+    ]
+    and "Capsule(style: .continuous)" in CHAT[
+        CHAT.index("private var landscapeMessagesChatHeader"):
+        CHAT.index("private var chatNavigationTitle")
+    ]
+    and "if L.width <= L.height {\n"
+        "                    NativeUltraThinFrostedSurface(showsEdge: false)" in CHAT,
+    "landscape chat detail must use compact iMessage glass toolbar controls "
+    "with interactive native glass back/video/identity controls and no "
+    "full-width portrait header material",
+)
+require(
     "python3 tools/verify-chat-landscape.py" in WORKFLOW,
     "chat landscape adaptation regression must stay in the iOS gate",
 )

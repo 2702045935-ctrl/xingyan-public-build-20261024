@@ -3946,7 +3946,190 @@ struct ChatDetailView: View {
                 }
             )
         }
+        if L.width > L.height {
+            return AnyView(landscapeMessagesChatHeader)
+        }
         return AnyView(messagesChatHeader)
+    }
+
+    private var landscapeMessagesChatHeader: some View {
+        let cleanedTitle = navTitle.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        let title = cleanedTitle.isEmpty ? Tr("会话") : cleanedTitle
+        let groupCount = isGroup && liveGroupMemberCount > 0
+            && !loadingAllGroupHistory ? liveGroupMemberCount : 0
+        let displayTitle = groupCount > 0
+            ? title + "，" + groupMemberCountCopy(groupCount)
+            : title
+
+        return ZStack(alignment: .center) {
+            HStack(spacing: 0) {
+                if let back = navBackAction {
+                    HStack(spacing: 0) {
+                        NativeGlassActionButton(
+                            title: Tr("返回"),
+                            symbol: "chevron.left",
+                            tint: UIColor(adaptiveTopAccent),
+                            pressHighlight: UIColor(hex: 0x5AC8FF),
+                            action: back
+                        )
+                        .frame(
+                            width: ChatChromeMetrics.headerControl,
+                            height: ChatChromeMetrics.headerControl
+                        )
+
+                        if let badge = leftUnreadBadge {
+                            badge
+                        }
+                    }
+                } else {
+                    Color.clear.frame(
+                        width: ChatChromeMetrics.headerControl,
+                        height: ChatChromeMetrics.headerControl
+                    )
+                }
+
+                Spacer(minLength: 0)
+
+                Button {
+                    if !peerIsBlockedByMe {
+                        startRealCall(video: true)
+                    }
+                } label: {
+                    Image(systemName: "video")
+                        .font(.system(size: 17.5, weight: .semibold))
+                        .foregroundStyle(adaptiveTopAccent)
+                        .frame(
+                            width: ChatChromeMetrics.headerControl,
+                            height: ChatChromeMetrics.headerControl
+                        )
+                        .background {
+                            NativeMediaGlassSurface(
+                                shape: AnyShape(Circle()),
+                                interactive: true,
+                                showsEdge: true,
+                                clear: true,
+                                tint: nil
+                            )
+                        }
+                        .contentShape(Circle())
+                }
+                .buttonStyle(XDesignPressStyle(scale: 0.94))
+                .accessibilityLabel(Tr("视频通话"))
+                .contextMenu {
+                    if !peerIsBlockedByMe {
+                        Button {
+                            startRealCall(video: false)
+                        } label: {
+                            Label(Tr("语音通话"), systemImage: "phone")
+                        }
+                    }
+                    Button {
+                        if isGroup {
+                            showGroupInfo = true
+                        } else {
+                            showChatInfo = true
+                        }
+                    } label: {
+                        Label(Tr("会话信息"), systemImage: "info.circle")
+                    }
+                    if isGroup && !groupAnnouncement.isEmpty {
+                        Button {
+                            announcePage = groupAnnouncementDocument
+                            showAnnouncePage = true
+                        } label: {
+                            Label(Tr("群公告"), systemImage: "megaphone")
+                        }
+                    }
+                    Button {
+                        showChatFavorites = true
+                    } label: {
+                        Label(Tr("收藏"), systemImage: "bookmark")
+                    }
+                    if isStarWorld {
+                        Button {
+                            withAnimation(.easeInOut(duration: 0.18)) {
+                                newsMode.toggle()
+                            }
+                        } label: {
+                            Label(
+                                Tr("世界"),
+                                systemImage: "globe.asia.australia"
+                            )
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 6)
+            .frame(height: ChatChromeMetrics.headerControl)
+
+            Button {
+                if isGroup {
+                    showGroupInfo = true
+                } else {
+                    showChatInfo = true
+                }
+            } label: {
+                HStack(spacing: 7) {
+                    messagesChatAvatar
+
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(title)
+                            .font(systemTextFont(
+                                16.5,
+                                .semibold,
+                                relativeTo: .headline
+                            ))
+                            .foregroundStyle(adaptiveTopInk)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                            .minimumScaleFactor(0.86)
+
+                        if isPeerTyping {
+                            chatTypingIndicator
+                                .transition(
+                                    .opacity.combined(
+                                        with: .move(edge: .top)
+                                    )
+                                )
+                        }
+                    }
+                }
+                .padding(.leading, 8)
+                .padding(.trailing, 14)
+                .frame(height: 42)
+                .frame(
+                    maxWidth: min(
+                        ChatChromeMetrics.headerCenterMaxWidth,
+                        max(132, L.width * 0.28)
+                    )
+                )
+                .background {
+                    NativeMediaGlassSurface(
+                        shape: AnyShape(
+                            Capsule(style: .continuous)
+                        ),
+                        interactive: true,
+                        showsEdge: true,
+                        clear: true,
+                        tint: nil
+                    )
+                }
+                .contentShape(Capsule(style: .continuous))
+            }
+            .buttonStyle(XDesignPressStyle(scale: 0.94))
+            .accessibilityLabel(displayTitle)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(
+            minHeight: ChatChromeMetrics.messagesHeaderMinHeight,
+            alignment: .center
+        )
+        .environment(
+            \.colorScheme,
+            ChatTheme.usesClearGlass ? .light : scheme
+        )
     }
 
     private var chatNavigationTitle: AnyView {
@@ -4800,8 +4983,10 @@ struct ChatDetailView: View {
                 chatTopNavigation
             }
             .background {
-                NativeUltraThinFrostedSurface(showsEdge: false)
-                    .ignoresSafeArea(edges: .top)
+                if L.width <= L.height {
+                    NativeUltraThinFrostedSurface(showsEdge: false)
+                        .ignoresSafeArea(edges: .top)
+                }
             }
             if isGroup && !selectMode && !groupAnnouncement.isEmpty
                 && dismissedAnnouncementSignature != groupAnnouncementSignature {
