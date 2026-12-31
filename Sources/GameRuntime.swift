@@ -215,10 +215,7 @@ enum GameRuntimeJavaScript {
             'html.chris-game-fullscreen-stage .stage,',
             'html.chris-game-fullscreen-stage .game-stage{width:100vw!important;',
             'height:100vh!important;max-width:none!important;',
-            'max-height:none!important}',
-            'html.chris-game-fullscreen-stage canvas{width:100vw!important;',
-            'height:100vh!important;max-width:none!important;',
-            'max-height:none!important;object-fit:fill!important}'
+            'max-height:none!important}'
           ].join('');
           (document.head || document.documentElement).appendChild(style);
         }
