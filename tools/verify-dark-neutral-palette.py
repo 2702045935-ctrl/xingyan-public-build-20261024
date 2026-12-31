@@ -98,9 +98,15 @@ require(
 )
 require(
     "private var momentsIsDark: Bool {\n        AppCanvas.isDark(" in DISCOVER
-    and "private var momentsBackground: Color {\n        C.momentsBg\n    }" in DISCOVER
+    and "private var momentsBackground: Color {\n"
+        "        if !isNearbyIslandFeed, let occasion = festivalOccasion {\n"
+        "            return occasion.theme.canvas(dark: momentsIsDark)\n"
+        "        }\n"
+        "        return C.momentsBg\n"
+        "    }" in DISCOVER
     and "backgroundColor = UIColor(C.momentsBg)" in MOMENT_ROW
     and "contentView.backgroundColor = UIColor(C.momentsBg)" in MOMENT_ROW
+    and "feedSurfaceOverride ?? UIColor(C.momentsBg)" in MOMENT_ROW
     and "momentsBackground.ignoresSafeArea()" in DISCOVER
     and "(isNearbyIslandFeed ? Color.clear : momentsBackground)"
         "\n                .ignoresSafeArea(edges: .horizontal)" in DISCOVER
@@ -113,7 +119,9 @@ require(
         "                )" in DISCOVER,
     "the standard moments canvas, feed and scroll mask must share the "
     "deeper #151517 dark surface while the explicit nearby island scope "
-    "uses its own ocean scene; landscape omits only the portrait top mask",
+    "uses its own ocean scene; active festival themes may replace the "
+    "standard canvas and feed surface; landscape omits only the portrait "
+    "top mask",
 )
 require(
     "private var rootTabBackdrop: Color" in MAIN_TAB

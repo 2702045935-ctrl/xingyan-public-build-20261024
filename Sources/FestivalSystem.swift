@@ -94,7 +94,11 @@ extension FestivalKind {
         case .doubleNinth:
             return festivalCopy("秋山晚照与暖褐 · 会话页与我的页", "Autumn light and warm brown · Chats and Me", "Осенний свет · Чаты и профиль")
         case .winter:
-            return festivalCopy("整季飘雪与冰蓝雾光 · 主页和聊天页", "All-season snow and icy blue light · Main pages and Chats", "Зимний снег и ледяной свет · Главные экраны и чаты")
+            return festivalCopy(
+                "深蓝夜雪与月光银辉 · 主页和聊天页",
+                "Moonlit snowfall and deep blue night · Main pages and Chats",
+                "Лунный снег и глубокая синяя ночь · Главные экраны и чаты"
+            )
         case .christmas:
             return festivalCopy("夜雪与香槟金 · 会话页与我的页", "Night snow and champagne gold · Chats and Me", "Ночной снег и шампань · Чаты и профиль")
         }
@@ -390,6 +394,8 @@ struct FestivalTheme {
             return Color(hex: dark ? 0xFCF7F9 : 0x21171B)
         case .christmas:
             return Color(hex: dark ? 0xF5FAF7 : 0x17201B)
+        case .winter:
+            return Color(hex: 0xF3F8FF)
         default:
             return C.label
         }
@@ -403,6 +409,8 @@ struct FestivalTheme {
             return Color(hex: dark ? 0xD4B0BC : 0x86596A)
         case .christmas:
             return Color(hex: dark ? 0xAEC8BC : 0x5D7067)
+        case .winter:
+            return Color(hex: 0xA5BDD6)
         default:
             return C.subLabel
         }
@@ -416,6 +424,8 @@ struct FestivalTheme {
             return Color(hex: dark ? 0xA47C89 : 0x875E6D)
         case .christmas:
             return Color(hex: dark ? 0x789287 : 0x66786F)
+        case .winter:
+            return Color(hex: 0x7891AB)
         default:
             return C.time
         }
@@ -429,6 +439,8 @@ struct FestivalTheme {
             return Color(hex: dark ? 0x34262C : 0xF0DDE4)
         case .christmas:
             return Color(hex: dark ? 0x26372F : 0xE0EBE4)
+        case .winter:
+            return Color(hex: 0x21344B)
         default:
             return C.hairline
         }
@@ -673,17 +685,17 @@ struct FestivalTheme {
         case .winter:
             return FestivalTheme(
                 kind: kind,
-                canvasLight: 0xEDF4F9, canvasDark: 0x0A1118,
-                rowLight: 0xF7FAFD, rowDark: 0x0F1821,
-                cardLight: 0xFFFFFF, cardDark: 0x141E29,
-                headerLightA: 0xC9DCEB, headerLightB: 0xF7FAFD,
-                headerDarkA: 0x172938, headerDarkB: 0x0A1118,
-                washLightA: 0xD4E6F3, washLightB: 0xB4CFE2,
-                washLightC: 0x7F9FB6,
-                washDarkA: 0x2A465A, washDarkB: 0x182B3A,
-                washDarkC: 0x0A1118,
-                accentLight: 0x3F6983, accentDark: 0xA8CEE4,
-                secondaryLight: 0x6F8DA2, secondaryDark: 0x7FA7C0,
+                canvasLight: 0x081321, canvasDark: 0x050A12,
+                rowLight: 0x101C2B, rowDark: 0x0C131E,
+                cardLight: 0x172637, cardDark: 0x111C2A,
+                headerLightA: 0x1D3654, headerLightB: 0x081321,
+                headerDarkA: 0x172E49, headerDarkB: 0x050A12,
+                washLightA: 0x294F7E, washLightB: 0x172D49,
+                washLightC: 0x07101C,
+                washDarkA: 0x24456E, washDarkB: 0x13243B,
+                washDarkC: 0x050A12,
+                accentLight: 0x88C4EF, accentDark: 0xA8D4F6,
+                secondaryLight: 0xA0BBD5, secondaryDark: 0x7F9FC0,
                 mood: .winter
             )
         case .christmas:
@@ -1060,6 +1072,142 @@ private struct FestivalWinterKingdomArtwork: View {
             let width = size.width
             let height = size.height
 
+            // A restrained lunar field makes winter read as a clear, deep
+            // night rather than a pale daytime snow illustration.
+            for index in 0..<28 {
+                let seed = CGFloat(index)
+                let x = width * (
+                    CGFloat((index * 43 + 11) % 97) / 97
+                )
+                let y = height * (
+                    0.035 + CGFloat((index * 29 + 7) % 34) / 100
+                )
+                let twinkle = 0.72
+                    + CGFloat((index * 7) % 4) * 0.08
+                let radius = (0.46 + CGFloat(index % 4) * 0.16)
+                    * twinkle
+                context.fill(
+                    Path(
+                        ellipseIn: CGRect(
+                            x: x - radius,
+                            y: y - radius,
+                            width: radius * 2,
+                            height: radius * 2
+                        )
+                    ),
+                    with: .color(
+                        Color(hex: 0xEAF6FF).opacity(
+                            dark
+                                ? Double(0.40 * twinkle)
+                                : Double(0.18 * twinkle)
+                        )
+                    )
+                )
+                if index.isMultiple(of: 7) {
+                    let arm = radius * 2.8
+                    var glint = Path()
+                    glint.move(
+                        to: CGPoint(x: x - arm, y: y)
+                    )
+                    glint.addLine(
+                        to: CGPoint(x: x + arm, y: y)
+                    )
+                    glint.move(
+                        to: CGPoint(x: x, y: y - arm)
+                    )
+                    glint.addLine(
+                        to: CGPoint(x: x, y: y + arm)
+                    )
+                    context.stroke(
+                        glint,
+                        with: .color(
+                            Color(hex: 0xEAF6FF).opacity(
+                                dark ? 0.30 : 0.12
+                            )
+                        ),
+                        lineWidth: 0.52
+                    )
+                }
+            }
+
+            let moonRadius = min(28, max(19, width * 0.056))
+            let moonCenter = CGPoint(
+                x: width * 0.82,
+                y: height * 0.115
+            )
+            let moonRect = CGRect(
+                x: moonCenter.x - moonRadius,
+                y: moonCenter.y - moonRadius,
+                width: moonRadius * 2,
+                height: moonRadius * 2
+            )
+            context.fill(
+                Path(
+                    ellipseIn: moonRect.insetBy(
+                        dx: -moonRadius * 3.8,
+                        dy: -moonRadius * 3.8
+                    )
+                ),
+                with: .radialGradient(
+                    Gradient(colors: [
+                        Color(hex: 0xD9F0FF)
+                            .opacity(dark ? 0.22 : 0.12),
+                        Color(hex: 0x6FA8DB)
+                            .opacity(dark ? 0.09 : 0.05),
+                        .clear
+                    ]),
+                    center: moonCenter,
+                    startRadius: moonRadius * 0.5,
+                    endRadius: moonRadius * 4.8
+                )
+            )
+            context.drawLayer { layer in
+                layer.clip(to: Path(ellipseIn: moonRect))
+                layer.fill(
+                    Path(ellipseIn: moonRect),
+                    with: .linearGradient(
+                        Gradient(colors: [
+                            Color(hex: 0xF5FBFF)
+                                .opacity(dark ? 0.76 : 0.46),
+                            Color(hex: 0xA7C8E7)
+                                .opacity(dark ? 0.58 : 0.34)
+                        ]),
+                        startPoint: CGPoint(
+                            x: moonRect.minX,
+                            y: moonRect.minY
+                        ),
+                        endPoint: CGPoint(
+                            x: moonRect.maxX,
+                            y: moonRect.maxY
+                        )
+                    )
+                )
+                let shadeCenter = CGPoint(
+                    x: moonCenter.x + moonRadius * 0.42,
+                    y: moonCenter.y + moonRadius * 0.24
+                )
+                layer.fill(
+                    Path(
+                        ellipseIn: CGRect(
+                            x: shadeCenter.x - moonRadius * 1.12,
+                            y: shadeCenter.y - moonRadius * 1.12,
+                            width: moonRadius * 2.24,
+                            height: moonRadius * 2.24
+                        )
+                    ),
+                    with: .radialGradient(
+                        Gradient(colors: [
+                            Color(hex: 0x07111E)
+                                .opacity(dark ? 0.50 : 0.22),
+                            .clear
+                        ]),
+                        center: shadeCenter,
+                        startRadius: 0,
+                        endRadius: moonRadius * 1.28
+                    )
+                )
+            }
+
             for band in 0..<3 {
                 let y = height * (0.105 + CGFloat(band) * 0.035)
                 var aurora = Path()
@@ -1100,7 +1248,7 @@ private struct FestivalWinterKingdomArtwork: View {
                         Color(hex: dark ? 0x8BC4DD : 0xFFFFFF)
                             .opacity(
                                 dark
-                                    ? 0.055
+                                    ? 0.035
                                     : 0.15
                             )
                     ),
@@ -1149,9 +1297,9 @@ private struct FestivalWinterKingdomArtwork: View {
                 with: .linearGradient(
                     Gradient(colors: [
                         Color(hex: dark ? 0x7CA7BF : 0xFFFFFF)
-                            .opacity(dark ? 0.11 : 0.54),
+                            .opacity(dark ? 0.13 : 0.54),
                         Color(hex: dark ? 0x456B82 : 0xBDD5E4)
-                            .opacity(dark ? 0.08 : 0.24)
+                            .opacity(dark ? 0.09 : 0.24)
                     ]),
                     startPoint: CGPoint(x: 0, y: height * 0.14),
                     endPoint: CGPoint(x: 0, y: height * 0.36)
@@ -1256,7 +1404,7 @@ private struct FestivalWinterKingdomArtwork: View {
                     ),
                     with: .color(
                         lightColor.opacity(
-                            dark ? 0.44 : 0.28
+                            dark ? 0.54 : 0.28
                         )
                     )
                 )
@@ -1306,9 +1454,9 @@ private struct FestivalWinterKingdomArtwork: View {
                 with: .linearGradient(
                     Gradient(colors: [
                         Color(hex: dark ? 0xBCD8E8 : 0xFFFFFF)
-                            .opacity(dark ? 0.065 : 0.54),
+                            .opacity(dark ? 0.12 : 0.54),
                         Color(hex: dark ? 0x7CA5BD : 0xD2E4EF)
-                            .opacity(dark ? 0.03 : 0.24)
+                            .opacity(dark ? 0.055 : 0.24)
                     ]),
                     startPoint: CGPoint(x: 0, y: height * 0.86),
                     endPoint: CGPoint(x: 0, y: height)
@@ -1328,10 +1476,10 @@ private struct FestivalWinterFrostTexture: View {
             ZStack {
                 RadialGradient(
                     colors: [
-                        Color(hex: dark ? 0xB9D8EB : 0xFFFFFF)
-                            .opacity(dark ? 0.16 : 0.38),
-                        Color(hex: 0x8FB5CF)
-                            .opacity(dark ? 0.08 : 0.10),
+                        Color(hex: dark ? 0x9ED3FF : 0xFFFFFF)
+                            .opacity(dark ? 0.19 : 0.38),
+                        Color(hex: dark ? 0x315C8A : 0x8FB5CF)
+                            .opacity(dark ? 0.11 : 0.10),
                         .clear
                     ],
                     center: .topTrailing,
@@ -1344,7 +1492,7 @@ private struct FestivalWinterFrostTexture: View {
 
                 LinearGradient(
                     colors: [
-                        Color.white.opacity(dark ? 0.07 : 0.24),
+                        Color.white.opacity(dark ? 0.025 : 0.24),
                         .clear
                     ],
                     startPoint: .top,
@@ -1359,8 +1507,8 @@ private struct FestivalWinterFrostTexture: View {
                 LinearGradient(
                     colors: [
                         .clear,
-                        Color(hex: dark ? 0x7FA9C4 : 0xB8D0E0)
-                            .opacity(dark ? 0.10 : 0.16)
+                        Color(hex: dark ? 0x1A3658 : 0xB8D0E0)
+                            .opacity(dark ? 0.24 : 0.16)
                     ],
                     startPoint: .top,
                     endPoint: .bottom
@@ -1413,7 +1561,7 @@ private struct FestivalWinterFrostTexture: View {
                             with: .color(
                                 Color.white.opacity(
                                     dark
-                                        ? 0.055
+                                        ? 0.07
                                         : 0.14
                                 )
                             ),
@@ -2222,7 +2370,9 @@ struct FestivalAtmosphereBackdrop: View {
         size: CGSize,
         phase: CGFloat
     ) {
-        let count = mode == .conversation ? 8 : 12
+        // 14 soft mid-ground flakes in chat and 20 on the larger canvas keep
+        // the night snowfall rich without turning the 15fps pass into noise.
+        let count = mode == .conversation ? 14 : 20
         for index in 0..<count {
             let seed = CGFloat(index)
             let fall = (
@@ -2236,9 +2386,9 @@ struct FestivalAtmosphereBackdrop: View {
             )
                 + sin(
                     fall * .pi * 2 + seed * 0.72
-                ) * (5 + seed.truncatingRemainder(dividingBy: 7))
+                ) * (7 + seed.truncatingRemainder(dividingBy: 9))
             let y = size.height * (-0.12 + fall * 1.24)
-            let side = (0.75 + CGFloat(index % 4) * 0.34)
+            let side = (0.82 + CGFloat(index % 4) * 0.38)
                 * depth
             context.fill(
                 Path(
@@ -2252,10 +2402,10 @@ struct FestivalAtmosphereBackdrop: View {
                 with: .radialGradient(
                     Gradient(colors: [
                         Color(hex: 0xF8FCFF).opacity(
-                            Double(0.24 * depth)
+                            Double(0.48 * depth)
                         ),
                         Color(hex: 0xBFD8E8).opacity(
-                            Double(0.10 * depth)
+                            Double(0.22 * depth)
                         ),
                         Color.clear
                     ]),
@@ -2362,7 +2512,7 @@ struct FestivalAtmosphereBackdrop: View {
 
 struct FestivalSnowOverlay: View {
     var dark: Bool
-    var count: Int = 10
+    var count: Int = 16
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.surfaceMotionActive) private var surfaceMotionActive
@@ -2434,13 +2584,13 @@ struct FestivalSnowOverlay: View {
                             Gradient(colors: [
                                 Color.white.opacity(
                                     Double(
-                                        (dark ? 0.36 : 0.56) * depth
+                                        (dark ? 0.58 : 0.64) * depth
                                     )
                                 ),
-                                Color(hex: dark ? 0xB9D9EF : 0xE7F2FA)
+                                Color(hex: dark ? 0xA8D4F6 : 0xE7F2FA)
                                     .opacity(
                                         Double(
-                                            (dark ? 0.16 : 0.26) * depth
+                                            (dark ? 0.26 : 0.32) * depth
                                         )
                                     ),
                                 Color.clear
@@ -2477,7 +2627,7 @@ struct FestivalSnowOverlay: View {
                                 crystal,
                                 with: .color(
                                     Color.white.opacity(
-                                        dark ? 0.18 : 0.24
+                                        dark ? 0.26 : 0.30
                                     )
                                 ),
                                 lineWidth: 0.42
@@ -2551,7 +2701,9 @@ struct FestivalGreetingOverlay: View {
     @State private var cardPresented = false
     @State private var foilSweep: CGFloat = -1.05
 
-    private var dark: Bool { scheme == .dark }
+    private var dark: Bool {
+        scheme == .dark || occasion.kind == .winter
+    }
 
     private var foilBorder: LinearGradient {
         LinearGradient(
@@ -3062,7 +3214,9 @@ struct FestivalBlessingCard: View {
 
     @Environment(\.colorScheme) private var scheme
 
-    private var dark: Bool { scheme == .dark }
+    private var dark: Bool {
+        scheme == .dark || occasion.kind == .winter
+    }
 
     private var foilBorder: LinearGradient {
         LinearGradient(

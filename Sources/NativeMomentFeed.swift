@@ -108,6 +108,9 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
     let moments: [Moment]
     let revision: Int
     let dark: Bool
+    var feedSurface: UIColor? = nil
+    var socialSurface: UIColor? = nil
+    var feedDivider: UIColor? = nil
     let mineOnly: Bool
     let dayKey: String
     let headerHeight: CGFloat
@@ -134,6 +137,9 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             moments: moments,
             revision: revision,
             dark: dark,
+            feedSurface: feedSurface,
+            socialSurface: socialSurface,
+            feedDivider: feedDivider,
             mineOnly: mineOnly,
             dayKey: dayKey,
             headerHeight: headerHeight,
@@ -224,8 +230,14 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             coordinator?.requestNextPage()
         }
         context.coordinator.install(in: table)
-        context.coordinator.updateDepthBlurAppearance(dark: dark)
-        context.coordinator.updateBottomBlurAppearance(dark: dark)
+        context.coordinator.updateDepthBlurAppearance(
+            dark: dark,
+            surface: feedSurface
+        )
+        context.coordinator.updateBottomBlurAppearance(
+            dark: dark,
+            surface: feedSurface
+        )
         context.coordinator.layoutHeader(in: table, pull: 0)
         context.coordinator.applyIfNeeded(
             moments: moments,
@@ -263,8 +275,19 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         controller.tableView.overrideUserInterfaceStyle = interfaceStyle
         controller.tableView.indicatorStyle = dark ? .white : .black
         coordinator.headerHost?.overrideUserInterfaceStyle = interfaceStyle
-        coordinator.updateDepthBlurAppearance(dark: dark)
-        coordinator.updateBottomBlurAppearance(dark: dark)
+        coordinator.updateSurfaceStyle(
+            feedSurface: feedSurface,
+            socialSurface: socialSurface,
+            divider: feedDivider
+        )
+        coordinator.updateDepthBlurAppearance(
+            dark: dark,
+            surface: feedSurface
+        )
+        coordinator.updateBottomBlurAppearance(
+            dark: dark,
+            surface: feedSurface
+        )
         coordinator.header = header
         coordinator.dayLabel = dayLabel
         coordinator.onScrollActive = onScrollActive
@@ -344,6 +367,10 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         var onVisibleMomentChange: ((Moment) -> Void)?
         var emptyStateText: String?
         var requestEnd: (() -> Void)?
+        var feedSurface: UIColor?
+        var socialSurface: UIColor?
+        var feedDivider: UIColor?
+        private var surfaceStyleSignature = ""
         private let sizingCell = NativeMomentRowCell(
             style: .default,
             reuseIdentifier: nil
@@ -412,6 +439,9 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
         init(moments: [Moment],
              revision: Int,
              dark: Bool,
+             feedSurface: UIColor?,
+             socialSurface: UIColor?,
+             feedDivider: UIColor?,
              mineOnly: Bool,
              dayKey: String,
              headerHeight: CGFloat,
@@ -436,6 +466,9 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             _ = dark
             _ = mineOnly
             _ = dayKey
+            self.feedSurface = feedSurface
+            self.socialSurface = socialSurface
+            self.feedDivider = feedDivider
             let normalizedHeaderHeight = max(1, headerHeight)
             self.baseHeaderHeight = normalizedHeaderHeight
             self.headerHeight = normalizedHeaderHeight
@@ -554,6 +587,9 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                     cell.configure(
                         item: item,
                         actions: self.actions(for: tableView),
+                        feedSurface: self.feedSurface,
+                        socialSurface: self.socialSurface,
+                        divider: self.feedDivider,
                         stressText: item.isFirst ? self.stressText : nil,
                         footerText: item.isLast ? self.footerText : nil,
                         footerWaiting: item.isLast && self.footerWaiting,
@@ -985,6 +1021,9 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                 cell.configure(
                     item: item,
                     actions: actions(for: tableView),
+                    feedSurface: feedSurface,
+                    socialSurface: socialSurface,
+                    divider: feedDivider,
                     stressText: item.isFirst ? stressText : nil,
                     footerText: item.isLast ? footerText : nil,
                     footerWaiting: item.isLast && footerWaiting,
@@ -1202,9 +1241,39 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
             layoutDepthBlur(in: table, pull: extra)
         }
 
-        func updateDepthBlurAppearance(dark: Bool) {
+        func updateSurfaceStyle(
+            feedSurface: UIColor?,
+            socialSurface: UIColor?,
+            divider: UIColor?
+        ) {
+            let signature = [
+                feedSurface?.description ?? "",
+                socialSurface?.description ?? "",
+                divider?.description ?? ""
+            ].joined(separator: "|")
+            self.feedSurface = feedSurface
+            self.socialSurface = socialSurface
+            self.feedDivider = divider
+            guard signature != surfaceStyleSignature else { return }
+            surfaceStyleSignature = signature
+            table?.visibleCells
+                .compactMap { $0 as? NativeMomentRowCell }
+                .forEach {
+                    $0.updateFeedSurfaceStyle(
+                        feedSurface: feedSurface,
+                        socialSurface: socialSurface,
+                        divider: divider
+                    )
+                }
+        }
+
+        func updateDepthBlurAppearance(
+            dark: Bool,
+            surface: UIColor? = nil
+        ) {
             guard let depthBlurView else { return }
             let reduced = UIAccessibility.isReduceTransparencyEnabled
+            let fill = surface ?? UIColor(C.momentsBg)
             depthBlurView.apply(
                 effect: reduced
                     ? nil
@@ -1212,14 +1281,18 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                         ? .systemUltraThinMaterialDark
                         : .systemUltraThinMaterialLight),
                 fill: reduced
-                    ? UIColor(C.momentsBg).withAlphaComponent(0.82)
+                    ? fill.withAlphaComponent(0.82)
                     : .clear
             )
         }
 
-        func updateBottomBlurAppearance(dark: Bool) {
+        func updateBottomBlurAppearance(
+            dark: Bool,
+            surface: UIColor? = nil
+        ) {
             guard let bottomBlurView else { return }
             let reduced = UIAccessibility.isReduceTransparencyEnabled
+            let fill = surface ?? UIColor(C.momentsBg)
             bottomBlurView.apply(
                 effect: reduced
                     ? nil
@@ -1227,7 +1300,7 @@ struct NativeMomentFeed<Header: View>: UIViewControllerRepresentable {
                         ? .systemUltraThinMaterialDark
                         : .systemUltraThinMaterialLight),
                 fill: reduced
-                    ? UIColor(C.momentsBg).withAlphaComponent(0.64)
+                    ? fill.withAlphaComponent(0.64)
                     : .clear
             )
         }

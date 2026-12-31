@@ -17,7 +17,17 @@ private enum NativeTabGlyph {
         static let smallNode: CGFloat = 1.7
     }
 
-    static func image(index: Int, selected: Bool) -> UIImage? {
+    static func image(
+        index: Int,
+        selected: Bool,
+        dark: Bool = false
+    ) -> UIImage? {
+        if index == 0 {
+            return NativeTabBubbleArtwork.image(
+                selected: selected,
+                dark: dark
+            )
+        }
         guard let name = symbolName(index: index, selected: selected) else {
             return nil
         }
@@ -35,7 +45,7 @@ private enum NativeTabGlyph {
     private static func symbolName(index: Int, selected: Bool) -> String? {
         switch index {
         case 0:
-            return selected ? "message.fill" : "message"
+            return nil
         case 1:
             return selected ? "person.2.fill" : "person.2"
         case 2:
@@ -454,6 +464,198 @@ private enum NativeTabGlyph {
     }
 }
 
+/// The first dock tab uses a small dimensional glass bubble instead of a flat
+/// template glyph. Both states are rendered at native scale so the selected
+/// blue bubble keeps the same restrained Apple-like finish in light and dark.
+private enum NativeTabBubbleArtwork {
+    static func image(selected: Bool, dark: Bool) -> UIImage {
+        let side = max(20, L.tabIcon)
+        let size = CGSize(width: side, height: side)
+        let format = UIGraphicsImageRendererFormat.default()
+        format.opaque = false
+        format.scale = UIScreen.main.scale
+        return UIGraphicsImageRenderer(
+            size: size,
+            format: format
+        ).image { renderer in
+            let context = renderer.cgContext
+            let scale = side / 24
+            context.scaleBy(x: scale, y: scale)
+
+            let path = bubblePath()
+            let top: UIColor
+            let middle: UIColor
+            let bottom: UIColor
+            let depth: UIColor
+            if selected {
+                top = UIColor(hex: 0x86E1FF)
+                middle = UIColor(hex: 0x289DFF)
+                bottom = UIColor(hex: 0x0068E8)
+                depth = UIColor(hex: 0x0044B8)
+            } else if dark {
+                top = UIColor(hex: 0x9DAFC2).withAlphaComponent(0.94)
+                middle = UIColor(hex: 0x66788B).withAlphaComponent(0.92)
+                bottom = UIColor(hex: 0x465565).withAlphaComponent(0.90)
+                depth = UIColor(hex: 0x1C2835)
+            } else {
+                top = UIColor(hex: 0xAAB5C1).withAlphaComponent(0.94)
+                middle = UIColor(hex: 0x74808D).withAlphaComponent(0.92)
+                bottom = UIColor(hex: 0x56616D).withAlphaComponent(0.90)
+                depth = UIColor(hex: 0x303A45)
+            }
+
+            context.saveGState()
+            context.setShadow(
+                offset: CGSize(width: 0, height: selected ? 1.15 : 0.8),
+                blur: selected ? 3.2 : 2.2,
+                color: (
+                    selected
+                        ? UIColor(hex: 0x0058D8)
+                            .withAlphaComponent(dark ? 0.40 : 0.30)
+                        : UIColor.black.withAlphaComponent(dark ? 0.34 : 0.20)
+                ).cgColor
+            )
+            context.addPath(path.cgPath)
+            context.setFillColor(bottom.cgColor)
+            context.fillPath()
+            context.restoreGState()
+
+            context.saveGState()
+            context.addPath(path.cgPath)
+            context.clip()
+            let space = CGColorSpaceCreateDeviceRGB()
+            let body = CGGradient(
+                colorsSpace: space,
+                colors: [
+                    top.cgColor,
+                    middle.cgColor,
+                    bottom.cgColor
+                ] as CFArray,
+                locations: [0, 0.52, 1]
+            )
+            if let body {
+                context.drawLinearGradient(
+                    body,
+                    start: CGPoint(x: 5.2, y: 2.7),
+                    end: CGPoint(x: 19.2, y: 20.7),
+                    options: []
+                )
+            }
+
+            let shade = CGGradient(
+                colorsSpace: space,
+                colors: [
+                    UIColor.clear.cgColor,
+                    depth.withAlphaComponent(selected ? 0.34 : 0.28).cgColor
+                ] as CFArray,
+                locations: [0, 1]
+            )
+            if let shade {
+                context.drawLinearGradient(
+                    shade,
+                    start: CGPoint(x: 12, y: 11.2),
+                    end: CGPoint(x: 14, y: 21.2),
+                    options: []
+                )
+            }
+
+            let glossRect = CGRect(
+                x: 5.2,
+                y: 3.45,
+                width: 13.8,
+                height: 6.5
+            )
+            let gloss = CGGradient(
+                colorsSpace: space,
+                colors: [
+                    UIColor.white.withAlphaComponent(
+                        selected ? 0.62 : 0.42
+                    ).cgColor,
+                    UIColor.white.withAlphaComponent(0.08).cgColor,
+                    UIColor.clear.cgColor
+                ] as CFArray,
+                locations: [0, 0.56, 1]
+            )
+            if let gloss {
+                context.saveGState()
+                context.addEllipse(in: glossRect)
+                context.clip()
+                context.drawLinearGradient(
+                    gloss,
+                    start: CGPoint(x: 8, y: 3.4),
+                    end: CGPoint(x: 16, y: 10.2),
+                    options: []
+                )
+                context.restoreGState()
+            }
+
+            context.addPath(path.cgPath)
+            context.setStrokeColor(
+                UIColor.white.withAlphaComponent(
+                    selected ? 0.52 : 0.30
+                ).cgColor
+            )
+            context.setLineWidth(0.9)
+            context.strokePath()
+
+            let glint = CGGradient(
+                colorsSpace: space,
+                colors: [
+                    UIColor.white.withAlphaComponent(
+                        selected ? 0.82 : 0.54
+                    ).cgColor,
+                    UIColor.clear.cgColor
+                ] as CFArray,
+                locations: [0, 1]
+            )
+            if let glint {
+                context.drawRadialGradient(
+                    glint,
+                    startCenter: CGPoint(x: 7.4, y: 5.5),
+                    startRadius: 0,
+                    endCenter: CGPoint(x: 8.2, y: 6.1),
+                    endRadius: 3.4,
+                    options: []
+                )
+            }
+            context.restoreGState()
+        }.withRenderingMode(.alwaysOriginal)
+    }
+
+    private static func bubblePath() -> UIBezierPath {
+        let bubble = UIBezierPath()
+        bubble.move(to: CGPoint(x: 7.4, y: 3.2))
+        bubble.addLine(to: CGPoint(x: 17.5, y: 3.2))
+        bubble.addCurve(
+            to: CGPoint(x: 22.4, y: 8.1),
+            controlPoint1: CGPoint(x: 20.2, y: 3.2),
+            controlPoint2: CGPoint(x: 22.4, y: 5.4)
+        )
+        bubble.addLine(to: CGPoint(x: 22.4, y: 13.4))
+        bubble.addCurve(
+            to: CGPoint(x: 17.5, y: 18.2),
+            controlPoint1: CGPoint(x: 22.4, y: 16.0),
+            controlPoint2: CGPoint(x: 20.1, y: 18.2)
+        )
+        bubble.addLine(to: CGPoint(x: 9.7, y: 18.2))
+        bubble.addLine(to: CGPoint(x: 5.0, y: 21.1))
+        bubble.addLine(to: CGPoint(x: 6.0, y: 18.2))
+        bubble.addCurve(
+            to: CGPoint(x: 2.5, y: 13.7),
+            controlPoint1: CGPoint(x: 3.8, y: 18.2),
+            controlPoint2: CGPoint(x: 2.5, y: 16.2)
+        )
+        bubble.addLine(to: CGPoint(x: 2.5, y: 8.1))
+        bubble.addCurve(
+            to: CGPoint(x: 7.4, y: 3.2),
+            controlPoint1: CGPoint(x: 2.5, y: 5.4),
+            controlPoint2: CGPoint(x: 4.9, y: 3.2)
+        )
+        bubble.close()
+        return bubble
+    }
+}
+
 private final class CompactDotTabBar: UITabBar, UIGestureRecognizerDelegate {
     var clearsNativeBackdrop = false {
         didSet { updateNativeBackdropVisibility() }
@@ -514,10 +716,25 @@ private final class CompactDotTabBar: UITabBar, UIGestureRecognizerDelegate {
 
     private func updateNativeBackdropVisibility() {
         /* 原生 TabBar 背板负责系统玻璃，不覆盖图标内容。 */
+        layer.cornerRadius = max(0, min(bounds.width, bounds.height) / 2)
+        layer.cornerCurve = .continuous
+        layer.masksToBounds = true
+        layer.backgroundColor = UIColor.clear.cgColor
+        backgroundColor = .clear
+        isOpaque = false
         for child in subviews {
             let typeName = String(describing: type(of: child))
             guard typeName.contains("BarBackground") else { continue }
-            child.isHidden = clearsNativeBackdrop
+            if clearsNativeBackdrop {
+                child.isHidden = true
+                continue
+            }
+            /* Keep the iOS 26 glass effect, but remove any legacy opaque
+               backing subview that produced a rectangular tray underneath
+               the floating capsule. */
+            child.backgroundColor = .clear
+            child.isOpaque = false
+            child.layer.backgroundColor = UIColor.clear.cgColor
         }
     }
 
@@ -1008,21 +1225,20 @@ struct SolidNativeTabBar: View {
     }
 
     private func icon(_ index: Int, selected: Bool) -> UIImage {
-        if index == 0 {
-            let name = selected ? "message.fill" : "message"
-            return UIImage(systemName: name)?
-                .withRenderingMode(.alwaysTemplate)
-                ?? UIImage()
-        }
         if index == 4, !avatarPath.isEmpty,
            let avatar = avatarLoader.image(for: avatarPath) {
             return NativeTabGlyph.circularAvatar(avatar, selected: selected)
         }
-        return NativeTabGlyph.image(index: index, selected: selected) ?? UIImage()
+        return NativeTabGlyph.image(
+            index: index,
+            selected: selected,
+            dark: scheme == .dark
+        ) ?? UIImage()
     }
 
     private func tabGlyph(_ index: Int, selected: Bool) -> some View {
-        let usesOriginalArtwork = index == 4 && hasAvatarImage
+        let usesOriginalArtwork = index == 0
+            || (index == 4 && hasAvatarImage)
         return Image(uiImage: icon(index, selected: selected))
             .renderingMode(usesOriginalArtwork ? .original : .template)
             .foregroundStyle(selected
@@ -1189,6 +1405,18 @@ struct NativeTabBar: UIViewRepresentable {
     private func applyColors(_ bar: UITabBar) {
         bar.overrideUserInterfaceStyle = scheme == .dark ? .dark : .light
         bar.tintColor = UIColor(NativeTabBarVisual.selectedInk)
+        if let items = bar.items, items.count == 5 {
+            items[0].image = NativeTabGlyph.image(
+                index: 0,
+                selected: false,
+                dark: scheme == .dark
+            )
+            items[0].selectedImage = NativeTabGlyph.image(
+                index: 0,
+                selected: true,
+                dark: scheme == .dark
+            )
+        }
 
         let normalTitle: [NSAttributedString.Key: Any] = [
             .font: XDesign.uiFont(.tab)

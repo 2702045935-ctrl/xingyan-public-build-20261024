@@ -170,8 +170,8 @@ def save(image: Image.Image, name: str) -> None:
 
 
 def main() -> None:
-    light = compose("#4CAEFF", "#0058D8", "#76D5FF", 74)
-    dark = compose("#1B5BA6", "#020D20", "#2C8CEB", 54)
+    light = compose("#5BCBFF", "#1675FF", "#A4EAFF", 78)
+    dark = compose("#2469B8", "#031029", "#4AA6FF", 58)
     tinted = light.convert("L").convert("RGBA")
 
     save(light, "app-icon-liquid-glass-1024.png")

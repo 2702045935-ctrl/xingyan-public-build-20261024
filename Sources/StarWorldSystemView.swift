@@ -457,6 +457,7 @@ struct StarWorldSystemView: View {
             appearance: app.appearance,
             scheme: scheme
         )
+            || festivalOccasion?.kind == .winter
     }
 
     private var festivalOccasion: FestivalOccasion? {
@@ -519,7 +520,7 @@ struct StarWorldSystemView: View {
                 if festivalOccasion?.kind == .winter {
                     FestivalSnowOverlay(
                         dark: worldIsDark,
-                        count: 10
+                        count: 18
                     )
                     .ignoresSafeArea()
                 }
@@ -596,6 +597,7 @@ struct StarWorldSystemView: View {
                 refreshRecentGamePreview()
             }
         }
+        .environment(\.colorScheme, worldIsDark ? .dark : scheme)
         .tint(OrbitTheme.jadeDeep)
         .onAppear {
             seedCachedPreviews()

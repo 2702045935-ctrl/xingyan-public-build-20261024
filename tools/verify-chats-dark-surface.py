@@ -16,7 +16,11 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "AppCanvas.isDark(appearance: app.appearance, scheme: scheme)" in CHATS
-    and "private var chatsPageFill: Color {\n        chatsIsDark\n"
+    and "private var chatsPageFill: Color {\n"
+        "        if let occasion = festivalOccasion {\n"
+        "            return occasion.theme.canvas(dark: chatsIsDark)\n"
+        "        }\n"
+        "        return chatsIsDark\n"
         "            ? Color(hex: 0x101012)" in CHATS
     and "private var chatsTopFill: Color" in CHATS
     and "chatsIsDark ? Color(hex: 0x101012) : C.chatsRowBg" in CHATS

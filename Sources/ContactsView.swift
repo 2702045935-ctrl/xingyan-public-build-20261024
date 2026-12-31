@@ -257,6 +257,7 @@ struct ContactsView: View {
     }
     private var usesDarkContacts: Bool {
         AppCanvas.isDark(appearance: app.appearance, scheme: scheme)
+            || festivalOccasion?.kind == .winter
     }
     private var festivalOccasion: FestivalOccasion? {
         festival.current
@@ -765,7 +766,7 @@ private var funcs: [(String, String, Color, String)] {
                         )
                         FestivalSnowOverlay(
                             dark: usesDarkContacts,
-                            count: 10
+                            count: 18
                         )
                     }
                 }
@@ -826,6 +827,10 @@ private var funcs: [(String, String, Color, String)] {
                 }
             }
         }
+        .environment(
+            \.colorScheme,
+            usesDarkContacts ? .dark : scheme
+        )
 
         .fullScreenCover(isPresented: $showScan) {
             ScannerView { text in handleScanned(text, app: app) }

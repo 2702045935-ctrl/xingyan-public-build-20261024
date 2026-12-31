@@ -11,10 +11,14 @@ SOLID = NATIVE[
     NATIVE.index("struct NativeTabBar", NATIVE.index("struct SolidNativeTabBar"))
 ]
 GLYPH = NATIVE[
-    NATIVE.index("static func image(index: Int, selected: Bool)"):
+    NATIVE.index("static func image("):
     NATIVE.index("private static func conversation", NATIVE.index(
-        "static func image(index: Int, selected: Bool)"
+        "static func image("
     ))
+]
+BUBBLE = NATIVE[
+    NATIVE.index("private enum NativeTabBubbleArtwork"):
+    NATIVE.index("private final class CompactDotTabBar")
 ]
 DOCK_START = MAIN.index("SolidNativeTabBar(selection: Binding(")
 DOCK = MAIN[
@@ -90,20 +94,36 @@ require(
     and "bar.scrollEdgeAppearance = appearance" in ios26_block
     and "bar.backgroundColor = .clear" in ios26_block
     and "bar.isOpaque = false" in ios26_block
-    and "bar.isTranslucent = true" in ios26_block,
+    and "bar.isTranslucent = true" in ios26_block
+    and "layer.cornerRadius = max(0, min(bounds.width, bounds.height) / 2)" in NATIVE
+    and "layer.masksToBounds = true" in NATIVE
+    and "child.backgroundColor = .clear\n"
+        "            child.isOpaque = false\n"
+        "            child.layer.backgroundColor = UIColor.clear.cgColor" in NATIVE,
     "iOS 26 must keep the system-drawn Liquid Glass pill while clearing "
-    "UIKit's full-width bar background so scrolling content shows through",
+    "UIKit's full-width bar background and opaque support tray so only the "
+    "rounded floating glass capsule is visible over scrolling content",
 )
 require(
     "private enum NativeTabGlyph" in NATIVE
-    and 'return selected ? "message.fill" : "message"' in GLYPH
+    and "private enum NativeTabBubbleArtwork" in NATIVE
+    and "NativeTabBubbleArtwork.image(" in GLYPH
+    and "UIGraphicsImageRenderer(" in BUBBLE
+    and "let body = CGGradient(" in BUBBLE
+    and "let gloss = CGGradient(" in BUBBLE
+    and "context.drawRadialGradient(" in BUBBLE
+    and "UIColor(hex: 0x86E1FF)" in BUBBLE
+    and "UIColor(hex: 0x289DFF)" in BUBBLE
+    and "UIColor(hex: 0x0068E8)" in BUBBLE
+    and ".withRenderingMode(.alwaysOriginal)" in BUBBLE
     and 'return selected ? "person.2.fill" : "person.2"' in GLYPH
     and 'return selected ? "play.rectangle.fill" : "play.rectangle"' in GLYPH
     and 'return selected ? "globe.americas.fill" : "globe.americas"' in GLYPH
     and 'return selected\n                ? "person.crop.circle.fill"\n'
         '                : "person.crop.circle"' in GLYPH
     and "withRenderingMode(.alwaysTemplate)" in GLYPH
-    and "let usesOriginalArtwork = index == 4 && hasAvatarImage" in SOLID
+    and "let usesOriginalArtwork = index == 0\n"
+        "            || (index == 4 && hasAvatarImage)" in SOLID
     and "UIGraphicsImageRenderer" not in GLYPH
     and "UIBezierPath" not in GLYPH
     and "private struct SelectedChatMouths" not in NATIVE
@@ -113,8 +133,11 @@ require(
     and ".blendMode(.destinationOut)" not in SOLID
     and ".offset(y: -7)" not in SOLID
     and "ring.lineWidth" not in SOLID,
-    "all five dock icons must use native SF Symbol outline/fill pairs with "
-    "template tinting, while only the real profile avatar may use artwork",
+    "the first Messages dock glyph must use a native scale dimensional glass "
+    "bubble with bright-blue selected body, depth shade, specular gloss and "
+    "original rendering; tabs two through five keep native SF Symbol "
+    "outline/fill pairs with template tinting, while only the real profile "
+    "avatar may replace the profile glyph",
 )
 require(
     'static var tabIcon: CGFloat { o("tabIcon", 24) }'

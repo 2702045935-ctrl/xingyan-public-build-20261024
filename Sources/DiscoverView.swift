@@ -3981,9 +3981,10 @@ struct MomentsView: View {
 
     @ObservedObject private var lang = LangStore.shared
     @ObservedObject private var cityStore = DDCity.shared
+    @StateObject private var festival = FestivalCenter.shared
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorScheme) private var systemScheme
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -3995,6 +3996,14 @@ struct MomentsView: View {
         MomentsView.storedLandscapeMomentSplitRatio()
 
     private var feedUserId: String? { mineOnly ? app.me?.id : target?.id }
+
+    private var festivalOccasion: FestivalOccasion? {
+        festival.current
+    }
+
+    private var scheme: ColorScheme {
+        festivalOccasion?.kind == .winter ? .dark : systemScheme
+    }
 
     private var isPublicMomentFeed: Bool {
         target == nil && !mineOnly
@@ -4239,14 +4248,36 @@ struct MomentsView: View {
 
     var body: some View {
         momentsPresented
+            .environment(\.colorScheme, scheme)
     }
 
     private var momentsIsDark: Bool {
         AppCanvas.isDark(appearance: app.appearance, scheme: scheme)
+            || festivalOccasion?.kind == .winter
     }
 
     private var momentsBackground: Color {
-        C.momentsBg
+        if !isNearbyIslandFeed, let occasion = festivalOccasion {
+            return occasion.theme.canvas(dark: momentsIsDark)
+        }
+        return C.momentsBg
+    }
+
+    private var festivalMomentFeedSurface: UIColor? {
+        guard let occasion = festivalOccasion else { return nil }
+        return UIColor(occasion.theme.rowSurface(dark: momentsIsDark))
+    }
+
+    private var festivalMomentSocialSurface: UIColor? {
+        guard let occasion = festivalOccasion else { return nil }
+        return UIColor(occasion.theme.cardSurface(dark: momentsIsDark))
+    }
+
+    private var festivalMomentDivider: UIColor? {
+        guard let occasion = festivalOccasion else { return nil }
+        return UIColor(
+            occasion.theme.conversationDivider(dark: momentsIsDark)
+        )
     }
 
     private var momentsCanvas: some View {
@@ -4256,6 +4287,17 @@ struct MomentsView: View {
             if isNearbyIslandFeed {
                 NearbyIslandBackdrop(dark: momentsIsDark)
                     .ignoresSafeArea()
+            } else if let occasion = festivalOccasion {
+                ZStack {
+                    momentsBackground
+                    FestivalAtmosphereBackdrop(
+                        theme: occasion.theme,
+                        mode: .conversation,
+                        dark: momentsIsDark
+                    )
+                    .opacity(momentsIsDark ? 0.68 : 0.74)
+                }
+                .ignoresSafeArea()
             } else {
                 momentsBackground.ignoresSafeArea()
             }
@@ -4272,6 +4314,16 @@ struct MomentsView: View {
                     .allowsHitTesting(false)
                     .transition(.opacity)
                     .zIndex(20)
+            }
+
+            if festivalOccasion?.kind == .winter {
+                FestivalSnowOverlay(
+                    dark: momentsIsDark,
+                    count: 18
+                )
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+                .zIndex(12)
             }
 
             navBar
@@ -5008,9 +5060,12 @@ struct MomentsView: View {
         return NativeMomentFeed(
             moments: displayedMoments,
             revision: momentFeedRevision,
-            dark: scheme == .dark,
+            dark: momentsIsDark,
+            feedSurface: festivalMomentFeedSurface,
+            socialSurface: festivalMomentSocialSurface,
+            feedDivider: festivalMomentDivider,
             mineOnly: mineOnly,
-            dayKey: "\(Lang.code)-\(scheme)-\(app.contacts.count)-\(isNearbyIslandFeed ? "island" : "standard")-\(momentCurrentCity)",
+            dayKey: "\(Lang.code)-\(scheme)-\(festivalOccasion?.id ?? "standard")-\(app.contacts.count)-\(isNearbyIslandFeed ? "island" : "standard")-\(momentCurrentCity)",
             headerHeight: feedHeaderHeight
                 + (landscape ? 0 : (coverLocked ? coverLockPull : 0)),
             collapseOffset: collapseOffset,

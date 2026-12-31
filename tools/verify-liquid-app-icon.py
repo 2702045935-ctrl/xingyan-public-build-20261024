@@ -62,16 +62,16 @@ require(
     "the build must consume committed liquid-glass rasters and produce an Icon Composer package",
 )
 require(
-    'compose("#4CAEFF", "#0058D8", "#76D5FF", 74)' in ASSET_BUILD
-    and 'compose("#1B5BA6", "#020D20", "#2C8CEB", 54)' in ASSET_BUILD
+    'compose("#5BCBFF", "#1675FF", "#A4EAFF", 78)' in ASSET_BUILD
+    and 'compose("#2469B8", "#031029", "#4AA6FF", 58)' in ASSET_BUILD
     and "#20312B" not in ASSET_BUILD
     and "#101A17" not in ASSET_BUILD
-    and 'p3("#4CAEFF")' in PACKAGE_BUILD
-    and 'p3("#0058D8")' in PACKAGE_BUILD
-    and 'p3("#1B5BA6")' in PACKAGE_BUILD
-    and 'p3("#020D20")' in PACKAGE_BUILD
-    and "top: tuple[int, int, int] = (76, 174, 255)" in GENERATOR
-    and "bottom: tuple[int, int, int] = (0, 88, 216)" in GENERATOR
+    and 'p3("#5BCBFF")' in PACKAGE_BUILD
+    and 'p3("#1675FF")' in PACKAGE_BUILD
+    and 'p3("#2469B8")' in PACKAGE_BUILD
+    and 'p3("#031029")' in PACKAGE_BUILD
+    and "top: tuple[int, int, int] = (91, 203, 255)" in GENERATOR
+    and "bottom: tuple[int, int, int] = (22, 117, 255)" in GENERATOR
     and "orbit_halo = Image.new" in GENERATOR
     and "orbit_core = Image.new" in GENERATOR
     and "glass_glow = Image.new" in GENERATOR
@@ -158,7 +158,7 @@ with tempfile.TemporaryDirectory() as temp:
     group = manifest["groups"][0]
     require(
         manifest.get("fill", {}).get("linear-gradient")
-        == [p3("#4CAEFF"), p3("#0058D8")],
+        == [p3("#5BCBFF"), p3("#1675FF")],
         "the light Liquid Glass icon fill must run from vivid sky blue to "
         "Apple blue",
     )
@@ -173,7 +173,7 @@ with tempfile.TemporaryDirectory() as temp:
     )
     require(
         dark_fill.get("linear-gradient")
-        == [p3("#1B5BA6"), p3("#020D20")],
+        == [p3("#2469B8"), p3("#031029")],
         "the dark Liquid Glass icon fill must remain a deep readable blue",
     )
     require(

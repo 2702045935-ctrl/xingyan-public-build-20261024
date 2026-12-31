@@ -157,8 +157,8 @@ def add_vignette(image: Image.Image) -> Image.Image:
 
 
 def _legacy_build_icon(
-    top: tuple[int, int, int] = (76, 174, 255),
-    bottom: tuple[int, int, int] = (0, 88, 216),
+    top: tuple[int, int, int] = (91, 203, 255),
+    bottom: tuple[int, int, int] = (22, 117, 255),
 ) -> Image.Image:
     background = diagonal_gradient(
         SIZE,
@@ -736,8 +736,8 @@ def build_liquid_layers() -> tuple[
 
 
 def build_icon(
-    top: tuple[int, int, int] = (76, 174, 255),
-    bottom: tuple[int, int, int] = (0, 88, 216),
+    top: tuple[int, int, int] = (91, 203, 255),
+    bottom: tuple[int, int, int] = (22, 117, 255),
     layers: tuple[
         Image.Image,
         Image.Image,

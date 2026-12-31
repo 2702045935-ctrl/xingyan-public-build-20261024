@@ -12,9 +12,9 @@ FEED = (ROOT / "Modules" / "VideoFeature" / "FeedView.swift").read_text(
     encoding="utf-8"
 )
 GLYPH = BAR[
-    BAR.index("static func image(index: Int, selected: Bool)"):
+    BAR.index("static func image("):
     BAR.index("private static func conversation", BAR.index(
-        "static func image(index: Int, selected: Bool)"
+        "static func image("
     ))
 ]
 

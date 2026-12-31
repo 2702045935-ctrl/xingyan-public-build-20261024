@@ -20,6 +20,19 @@ CONTACTS = (ROOT / "Sources" / "ContactsView.swift").read_text(
 WORLD = (ROOT / "Sources" / "StarWorldSystemView.swift").read_text(
     encoding="utf-8"
 )
+MOMENTS_FILE = (ROOT / "Sources" / "DiscoverView.swift").read_text(
+    encoding="utf-8"
+)
+MOMENTS_VIEW = MOMENTS_FILE[
+    MOMENTS_FILE.index("struct MomentsView"):
+    MOMENTS_FILE.index("struct MomentGroup")
+]
+FEED = (ROOT / "Sources" / "NativeMomentFeed.swift").read_text(
+    encoding="utf-8"
+)
+ROW = (ROOT / "Sources" / "NativeMomentRowCell.swift").read_text(
+    encoding="utf-8"
+)
 MAIN_TAB = (ROOT / "Sources" / "MainTab.swift").read_text(
     encoding="utf-8"
 )
@@ -51,7 +64,8 @@ require(
     "if month == 12 || month == 1 || month == 2" in FESTIVAL
     and "festivalYear: month <= 2 ? year - 1 : year" in FESTIVAL
     and "kind: kind,\n"
-        "                canvasLight: 0xEDF4F9, canvasDark: 0x0A1118" in FESTIVAL
+        "                canvasLight: 0x081321, canvasDark: 0x050A12" in FESTIVAL
+    and "深蓝夜雪与月光银辉 · 主页和聊天页" in FESTIVAL
     and "mood: .winter" in FESTIVAL
     and "private struct FestivalWinterKingdomArtwork: View" in FESTIVAL
     and "private struct FestivalWinterFrostTexture: View" in FESTIVAL
@@ -61,29 +75,98 @@ require(
     and "snowDrift.addCurve(" in FESTIVAL
     and "Color(hex: 0xF4D7A5)" in FESTIVAL
     and "filament.addCurve(" in FESTIVAL
+    and "for index in 0..<28" in FESTIVAL
+    and "let moonRadius = min(28, max(19, width * 0.056))" in FESTIVAL
+    and "layer.clip(to: Path(ellipseIn: moonRect))" in FESTIVAL
     and "private func drawWinterSnow(" in FESTIVAL
-    and "let count = mode == .conversation ? 8 : 12" in FESTIVAL
+    and "let count = mode == .conversation ? 14 : 20" in FESTIVAL
     and "struct FestivalSnowOverlay: View" in FESTIVAL
+    and "var count: Int = 16" in FESTIVAL
     and "minimumInterval: 1 / 12" in FESTIVAL
     and "paused: animationsPaused" in FESTIVAL
     and "Color(hex: 0x6D8A9E)" in FESTIVAL
-    and "Color(hex: dark ? 0xB9D9EF : 0xE7F2FA)" in FESTIVAL
+    and "Color(hex: dark ? 0xA8D4F6 : 0xE7F2FA)" in FESTIVAL
     and "index.isMultiple(of: 4)" in FESTIVAL
     and "occasion.kind == .winter" in CHATS
     and "festivalOccasion?.kind == .winter" in CHATS
     and "FestivalSnowOverlay(" in CHATS
-    and "count: 10" in CHATS
+    and "count: 18" in CHATS
     and "festivalOccasion?.kind == .winter" in CHAT_DETAIL
     and "FestivalSnowOverlay(" in CHAT_DETAIL
-    and "count: 8" in CHAT_DETAIL
+    and "count: 14" in CHAT_DETAIL
     and "festivalOccasion?.kind == .winter" in CONTACTS
     and "FestivalSnowOverlay(" in CONTACTS
     and "festivalOccasion?.kind == .winter" in WORLD
     and "FestivalSnowOverlay(" in WORLD
     and "festivalOccasion?.kind == .winter" in ME
     and "FestivalSnowOverlay(" in ME,
-    "winter must run as one full-season cool snow theme with restrained "
-    "foreground depth layers on every main surface and active chat page",
+    "winter must run as one full-season deep-blue moonlit snow theme with "
+    "layered stars, moon, brighter snowfall, and retained GPU-light depth "
+    "layers on every main surface and active chat page",
+)
+require(
+    "festivalOccasion?.kind == .winter" in CHATS[
+        CHATS.index("private var chatsIsDark"):
+        CHATS.index("private var festivalOccasion")
+    ]
+    and r".environment(\.colorScheme, chatsIsDark ? .dark : scheme)" in CHATS
+    and "festivalOccasion?.kind == .winter" in CONTACTS[
+        CONTACTS.index("private var usesDarkContacts"):
+        CONTACTS.index("private var festivalOccasion")
+    ]
+    and ".environment(\n"
+        "            \\.colorScheme,\n"
+        "            usesDarkContacts ? .dark : scheme\n"
+        "        )" in CONTACTS
+    and "festivalOccasion?.kind == .winter" in WORLD[
+        WORLD.index("private var worldIsDark"):
+        WORLD.index("private var festivalOccasion")
+    ]
+    and r".environment(\.colorScheme, worldIsDark ? .dark : scheme)" in WORLD
+    and "if festivalOccasion?.kind == .winter {\n"
+        "            return .dark\n"
+        "        }" in CHAT_DETAIL
+    and "festivalOccasion?.kind == .winter ? .dark : systemScheme" in ME
+    and r".environment(\.colorScheme, scheme)" in ME[
+        ME.index("var body: some View"):
+        ME.index("private func landscapeMeList")
+    ]
+    and "dark: dark || current.kind == .winter" in MAIN_TAB
+    and r".environment(\.colorScheme, effectiveScheme)" in MAIN_TAB,
+    "winter must force one coherent night hierarchy across the conversation "
+    "list, open chat, Contacts, World, Me and root dock instead of drawing "
+    "dark snow art underneath light surfaces",
+)
+require(
+    "@StateObject private var festival = FestivalCenter.shared"
+    in MOMENTS_VIEW
+    and "private var festivalOccasion: FestivalOccasion?" in MOMENTS_VIEW
+    and "festivalOccasion?.kind == .winter ? .dark : systemScheme"
+    in MOMENTS_VIEW
+    and "var body: some View {\n"
+        "        momentsPresented\n"
+        "            .environment(\\.colorScheme, scheme)\n"
+        "    }" in MOMENTS_VIEW
+    and "festivalOccasion?.kind == .winter" in MOMENTS_VIEW[
+        MOMENTS_VIEW.index("private var momentsIsDark"):
+        MOMENTS_VIEW.index("private var momentsBackground")
+    ]
+    and "FestivalAtmosphereBackdrop(" in MOMENTS_VIEW
+    and "FestivalSnowOverlay(" in MOMENTS_VIEW
+    and "count: 18" in MOMENTS_VIEW
+    and "dark: momentsIsDark," in MOMENTS_VIEW
+    and "feedSurface: festivalMomentFeedSurface" in MOMENTS_VIEW
+    and "socialSurface: festivalMomentSocialSurface" in MOMENTS_VIEW
+    and "feedDivider: festivalMomentDivider" in MOMENTS_VIEW
+    and "var feedSurface: UIColor? = nil" in FEED
+    and "func updateSurfaceStyle(" in FEED
+    and "feedSurfaceOverride ?? UIColor(C.momentsBg)" in ROW
+    and "socialSurfaceOverride ?? NativeMomentSocialMetrics.surface" in ROW
+    and "dividerOverride ?? UIColor(C.hairline)" in ROW
+    and "func updateFeedSurfaceStyle(" in ROW,
+    "Moments must inherit the active festival and winter night canvas, "
+    "moonlit snow, feed surfaces, social cards and dividers without "
+    "changing the native virtualized UITableView feed kernel",
 )
 require(
     'private let seenKey = "chris.festival.seen.v1"' in FESTIVAL
@@ -115,6 +198,15 @@ require(
     and "Color(hex: 0xE32932)" in FESTIVAL
     and "Color(hex: 0xFFF2D0)" in FESTIVAL
     and "Color(hex: 0xF4D7A5)" in FESTIVAL
+    and "case .winter:\n            return Color(hex: 0xF3F8FF)"
+    in FESTIVAL
+    and "case .winter:\n            return Color(hex: 0xA5BDD6)"
+    in FESTIVAL
+    and "case .winter:\n            return Color(hex: 0x7891AB)"
+    in FESTIVAL
+    and FESTIVAL.count(
+        "scheme == .dark || occasion.kind == .winter"
+    ) == 2
     and "minimumInterval: 1 / 15" in FESTIVAL
     and "paused: animationsPaused" in FESTIVAL
     and "reduceMotion || !surfaceMotionActive" in FESTIVAL
@@ -255,7 +347,9 @@ require(
 require(
     "@StateObject private var festival = FestivalCenter.shared" in MAIN_TAB
     and "if tab != 2, let current = festival.current" in MAIN_TAB
-    and "return current.theme.canvas(dark: dark)" in MAIN_TAB
+    and "return current.theme.canvas(\n"
+        "                dark: dark || current.kind == .winter\n"
+        "            )" in MAIN_TAB
     and "? Color(hex: 0x151517)\n                : Color(hex: 0x101012)" in MAIN_TAB,
     "the floating dock gap and root backdrop must use the active main-page "
     "festival canvas and the conversation dark surface instead of a black tray",

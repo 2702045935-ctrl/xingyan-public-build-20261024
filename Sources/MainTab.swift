@@ -62,6 +62,13 @@ struct MainTabView: View {
         unreadTotal == 0 && app.chats.contains { $0.muted == true && ($0.unread ?? 0) > 0 }
     }
 
+    private var effectiveScheme: ColorScheme {
+        if tab != 2, festival.current?.kind == .winter {
+            return .dark
+        }
+        return scheme
+    }
+
     private var tabAvatarPath: String {
         let current = app.me?.avatarPath ?? ""
         return current.isEmpty ? app.lastAvatar : current
@@ -77,7 +84,9 @@ struct MainTabView: View {
             scheme: scheme
         )
         if tab != 2, let current = festival.current {
-            return current.theme.canvas(dark: dark)
+            return current.theme.canvas(
+                dark: dark || current.kind == .winter
+            )
         }
         if dark {
             return tab == 2
@@ -754,6 +763,7 @@ struct MainTabView: View {
                     synchronizeRootViewport(size)
                 }
         }
+        .environment(\.colorScheme, effectiveScheme)
     }
 }
 

@@ -39,7 +39,11 @@ require(
     and TAB.count("onVideoPreview?(true)") >= 2
     and TAB.count("onVideoPreview?(false)") >= 2
     and "selection = index" in TAB
-    and "return NativeTabGlyph.image(index: index, selected: selected)" in TAB,
+    and "return NativeTabGlyph.image(\n"
+        "            index: index,\n"
+        "            selected: selected,\n"
+        "            dark: scheme == .dark\n"
+        "        ) ?? UIImage()" in TAB,
     "the video glyph must stay native on both dock runtimes while long press "
     "shows and hides the preview",
 )

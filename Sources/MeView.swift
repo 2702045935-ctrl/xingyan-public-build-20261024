@@ -206,7 +206,7 @@ struct MeView: View {
 
     @ObservedObject private var member = MemberStore.shared
 
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorScheme) private var systemScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var festivalGreeting: FestivalOccasion?
 
@@ -215,6 +215,10 @@ struct MeView: View {
             return nil
         }
         return current
+    }
+
+    private var scheme: ColorScheme {
+        festivalOccasion?.kind == .winter ? .dark : systemScheme
     }
 
     private var meCanvas: Color {
@@ -800,7 +804,7 @@ struct MeView: View {
                     )
                     FestivalSnowOverlay(
                         dark: scheme == .dark,
-                        count: 10
+                        count: 18
                     )
                 }
             }
@@ -865,6 +869,7 @@ struct MeView: View {
                 )
             }()
         }
+        .environment(\.colorScheme, scheme)
     }
 
     /// iPad 式横屏：左侧固定个人资料，右侧把原生分组均衡排成两列。

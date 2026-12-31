@@ -54,6 +54,9 @@ require(
 )
 require(
     "private var scheme: ColorScheme {\n"
+    "        if festivalOccasion?.kind == .winter {\n"
+    "            return .dark\n"
+    "        }\n"
     "        wallpaperAppearanceScheme ?? resolvedSystemScheme\n"
     "    }" in CHAT
     and "private var resolvedSystemScheme: ColorScheme" in CHAT

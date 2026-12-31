@@ -1305,6 +1305,9 @@ final class NativeMomentRowCell: UITableViewCell {
     private var configuredLayoutWidth: CGFloat = 0
     private var installedMediaSignature = ""
     private var islandTheme = false
+    private var feedSurfaceOverride: UIColor?
+    private var socialSurfaceOverride: UIColor?
+    private var dividerOverride: UIColor?
 
     private var themedDark: Bool {
         traitCollection.userInterfaceStyle == .dark
@@ -1396,6 +1399,9 @@ final class NativeMomentRowCell: UITableViewCell {
 
     func configure(item: NativeMomentFeedItem,
                    actions: NativeMomentActions,
+                   feedSurface: UIColor? = nil,
+                   socialSurface: UIColor? = nil,
+                   divider: UIColor? = nil,
                    stressText: String?,
                    footerText: String?,
                    footerWaiting: Bool,
@@ -1409,6 +1415,9 @@ final class NativeMomentRowCell: UITableViewCell {
         self.actions = actions
         self.bodyExpanded = bodyExpanded
         self.islandTheme = actions.islandTheme
+        self.feedSurfaceOverride = feedSurface
+        self.socialSurfaceOverride = socialSurface
+        self.dividerOverride = divider
         self.onToggleBodyExpanded = onToggleBodyExpanded
         let sameMoment = previousMomentID == item.moment.id
         if !sameMoment {
@@ -1461,7 +1470,7 @@ final class NativeMomentRowCell: UITableViewCell {
         let dark = themedDark
         let surface = islandTheme
             ? UIColor(NearbyIslandPalette.feedSurface(dark))
-            : UIColor(C.momentsBg)
+            : (feedSurfaceOverride ?? UIColor(C.momentsBg))
         backgroundColor = surface
         contentView.backgroundColor = surface
         cardHost.backgroundColor = surface
@@ -1472,13 +1481,13 @@ final class NativeMomentRowCell: UITableViewCell {
 
         let socialSurface = islandTheme
             ? UIColor(NearbyIslandPalette.socialSurface(dark))
-            : NativeMomentSocialMetrics.surface
+            : (socialSurfaceOverride ?? NativeMomentSocialMetrics.surface)
         socialView.backgroundColor = socialSurface
         likeAvatarViews.forEach { $0.setRingColor(socialSurface) }
 
         let line = islandTheme
             ? UIColor(NearbyIslandPalette.divider(dark))
-            : UIColor(C.hairline)
+            : (dividerOverride ?? UIColor(C.hairline))
         rowDivider.backgroundColor = line.withAlphaComponent(
             NativeMomentTimelineMetrics.dividerAlpha
         )
@@ -1490,6 +1499,22 @@ final class NativeMomentRowCell: UITableViewCell {
         likeSummaryLabel.textColor = themedSecondaryInk
             .withAlphaComponent(0.88)
         socialCommentsLabel.textColor = themedPrimaryInk
+    }
+
+    func updateFeedSurfaceStyle(
+        feedSurface: UIColor?,
+        socialSurface: UIColor?,
+        divider: UIColor?
+    ) {
+        guard feedSurfaceOverride != feedSurface
+                || socialSurfaceOverride != socialSurface
+                || dividerOverride != divider else {
+            return
+        }
+        feedSurfaceOverride = feedSurface
+        socialSurfaceOverride = socialSurface
+        dividerOverride = divider
+        applyVisualTheme()
     }
 
     func setBodyExpanded(_ expanded: Bool) {

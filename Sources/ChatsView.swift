@@ -425,6 +425,7 @@ struct ChatRow: View, Equatable {
 
     private var chatsIsDark: Bool {
         AppCanvas.isDark(appearance: app.appearance, scheme: scheme)
+            || festivalOccasion?.kind == .winter
     }
 
     static func == (lhs: ChatRow, rhs: ChatRow) -> Bool {
@@ -1240,6 +1241,97 @@ private struct LandscapePinnedSelectionObserver<Content: View>: View {
     }
 }
 
+/// Tight, below-avatar light pool used by Messages pinned contacts.
+/// Unlike a generic outer glow, the energy stays under the glass rim: a
+/// compact cobalt bloom, a cool-white lip reflection and a narrow blue edge.
+private struct PinnedAvatarMoonGlow: View {
+    let dark: Bool
+    let selected: Bool
+
+    var body: some View {
+        ZStack {
+            Ellipse()
+                .fill(
+                    RadialGradient(
+                        colors: [
+                            Color(hex: 0x4CAEFF).opacity(
+                                dark
+                                    ? (selected ? 0.54 : 0.42)
+                                    : (selected ? 0.18 : 0.12)
+                            ),
+                            Color(hex: 0x0A84FF).opacity(
+                                dark
+                                    ? (selected ? 0.25 : 0.18)
+                                    : 0.05
+                            ),
+                            .clear
+                        ],
+                        center: .center,
+                        startRadius: 1,
+                        endRadius: selected ? 33 : 29
+                    )
+                )
+                .frame(
+                    width: selected ? 72 : 66,
+                    height: selected ? 26 : 22
+                )
+                .offset(y: 23)
+                .blendMode(dark ? .screen : .normal)
+
+            Capsule(style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            .clear,
+                            Color(hex: 0xD8F3FF).opacity(
+                                dark
+                                    ? (selected ? 0.80 : 0.62)
+                                    : 0.28
+                            ),
+                            Color(hex: 0x62B9FF).opacity(
+                                dark
+                                    ? (selected ? 0.72 : 0.54)
+                                    : 0.18
+                            ),
+                            .clear
+                        ],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                )
+                .frame(
+                    width: selected ? 46 : 40,
+                    height: selected ? 4.2 : 3.6
+                )
+                .offset(y: 25)
+                .blendMode(.screen)
+
+            Capsule(style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            .clear,
+                            Color(hex: 0x2D8FFF).opacity(
+                                dark ? (selected ? 0.48 : 0.34) : 0.10
+                            ),
+                            .clear
+                        ],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                )
+                .frame(
+                    width: selected ? 38 : 32,
+                    height: 2
+                )
+                .offset(y: 20)
+                .blendMode(dark ? .screen : .normal)
+        }
+        .frame(width: 72, height: 72)
+        .allowsHitTesting(false)
+    }
+}
+
 private struct NativeChatEntry: Identifiable, Equatable {
     enum Kind: Equatable {
         case top
@@ -1406,12 +1498,18 @@ struct ChatsView: View {
         return current
     }
     private var chatsPageFill: Color {
-        chatsIsDark
+        if let occasion = festivalOccasion {
+            return occasion.theme.canvas(dark: chatsIsDark)
+        }
+        return chatsIsDark
             ? Color(hex: 0x101012)
             : AppCanvas.color(appearance: app.appearance, scheme: scheme)
     }
     private var chatsTopFill: Color {
-        chatsIsDark ? Color(hex: 0x101012) : C.chatsRowBg
+        if let occasion = festivalOccasion {
+            return occasion.theme.canvas(dark: chatsIsDark)
+        }
+        return chatsIsDark ? Color(hex: 0x101012) : C.chatsRowBg
     }
     private var chatsChromeFill: Color {
         chatsIsDark ? Color(hex: 0x101012) : chatsTopFill
@@ -4238,7 +4336,11 @@ struct ChatsView: View {
         selected: Bool
     ) -> some View {
         VStack(spacing: 4) {
-            pinnedConversationAvatarBadge(chat, title: title)
+            pinnedConversationAvatarBadge(
+                chat,
+                title: title,
+                selected: selected
+            )
                 .overlay {
                     if selected {
                         Circle()
@@ -4308,32 +4410,16 @@ struct ChatsView: View {
 
     private func pinnedConversationAvatarBadge(
         _ chat: Chat,
-        title: String
+        title: String,
+        selected: Bool
     ) -> some View {
         let dark = chatsIsDark
         return ZStack(alignment: .topTrailing) {
             ZStack {
-                if dark {
-                    Circle()
-                        .fill(
-                            RadialGradient(
-                                colors: [
-                                    Color(hex: 0xD5EEFF)
-                                        .opacity(0.20),
-                                    ChatNotificationVisual.color
-                                        .opacity(0.12),
-                                    Color.clear
-                                ],
-                                center: .bottom,
-                                startRadius: 5,
-                                endRadius: 48
-                            )
-                        )
-                        .frame(width: 96, height: 76)
-                        .offset(y: 18)
-                        .blendMode(.screen)
-                        .allowsHitTesting(false)
-                }
+                PinnedAvatarMoonGlow(
+                    dark: dark,
+                    selected: selected
+                )
 
                 Circle()
                     .fill(
@@ -4355,10 +4441,12 @@ struct ChatsView: View {
                     )
                     .shadow(
                         color: dark
-                            ? Color(hex: 0x3A98FF).opacity(0.24)
+                            ? Color(hex: 0x258CFF).opacity(
+                                selected ? 0.28 : 0.18
+                            )
                             : Color.clear,
-                        radius: 12,
-                        y: 8
+                        radius: 6,
+                        y: 5
                     )
 
                 Circle()
@@ -4379,6 +4467,31 @@ struct ChatsView: View {
                 pinnedConversationAvatar(chat, title: title)
                     .frame(width: 60, height: 60)
                     .clipShape(Circle())
+                    .overlay(alignment: .bottom) {
+                        Capsule(style: .continuous)
+                            .fill(
+                                LinearGradient(
+                                    colors: [
+                                        .clear,
+                                        Color(hex: 0xD5F1FF).opacity(
+                                            dark
+                                                ? (selected ? 0.44 : 0.32)
+                                                : 0.18
+                                        ),
+                                        .clear
+                                    ],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                )
+                            )
+                            .frame(
+                                width: selected ? 42 : 36,
+                                height: 3
+                            )
+                            .offset(y: -2)
+                            .blendMode(dark ? .screen : .normal)
+                            .allowsHitTesting(false)
+                    }
                     .overlay {
                         Circle()
                             .strokeBorder(
@@ -4425,25 +4538,6 @@ struct ChatsView: View {
                     .offset(y: -1.4)
                     .allowsHitTesting(false)
 
-                if dark {
-                    Capsule(style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [
-                                    .clear,
-                                    Color(hex: 0xBDE5FF)
-                                        .opacity(0.38),
-                                    .clear
-                                ],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                        )
-                        .frame(width: 42, height: 1.6)
-                        .offset(y: 28)
-                        .blendMode(.screen)
-                        .allowsHitTesting(false)
-                }
             }
             .frame(width: 68, height: 68)
 
@@ -4974,7 +5068,7 @@ struct ChatsView: View {
                 if festivalOccasion?.kind == .winter {
                     FestivalSnowOverlay(
                         dark: chatsIsDark,
-                        count: 10
+                        count: 18
                     )
                     .ignoresSafeArea()
                     .zIndex(2)
@@ -5433,6 +5527,7 @@ struct ChatsView: View {
                 }
             }
         }
+        .environment(\.colorScheme, chatsIsDark ? .dark : scheme)
 
     }
 

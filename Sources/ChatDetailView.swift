@@ -2012,6 +2012,9 @@ struct ChatDetailView: View {
             : .light
     }
     private var scheme: ColorScheme {
+        if festivalOccasion?.kind == .winter {
+            return .dark
+        }
         wallpaperAppearanceScheme ?? resolvedSystemScheme
     }
     @State private var chatTypographyRevision = 0
@@ -5045,7 +5048,7 @@ struct ChatDetailView: View {
             if festivalOccasion?.kind == .winter {
                 FestivalSnowOverlay(
                     dark: scheme == .dark,
-                    count: 8
+                    count: 14
                 )
                 .ignoresSafeArea()
                 .zIndex(54)
