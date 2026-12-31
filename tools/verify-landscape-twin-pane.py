@@ -104,6 +104,15 @@ require(
         "                * landscapeMomentSplitRatio" in moments_landscape
     and "landscapeMomentProfileRail(width: railWidth)"
     in moments_landscape
+    and ".frame(\n                            width: railWidth,\n"
+        "                            alignment: .top\n"
+        "                        )\n"
+        "                        .frame(\n"
+        "                            maxHeight: .infinity,\n"
+        "                            alignment: .top\n"
+        "                        )" in moments_landscape
+    and "width: railWidth,\n"
+        "                            maxHeight:" not in moments_landscape
     and "momentNativeFeed(landscape: true)" in moments_landscape
     and "momentsLandscapeDivider(" in moments_landscape
     and "DragGesture(" in moments_landscape,

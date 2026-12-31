@@ -4866,6 +4866,9 @@ struct MomentsView: View {
                     landscapeMomentProfileRail(width: railWidth)
                         .frame(
                             width: railWidth,
+                            alignment: .top
+                        )
+                        .frame(
                             maxHeight: .infinity,
                             alignment: .top
                         )
