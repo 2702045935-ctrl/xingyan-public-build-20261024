@@ -1941,7 +1941,7 @@ struct ChatsView: View {
     }
 
     private func shouldUseLandscapeSplit(_ size: CGSize) -> Bool {
-        size.width > size.height && size.width >= 500
+        size.width > size.height && size.width >= 600
     }
 
     private func syncLandscapeSplit(_ active: Bool) {

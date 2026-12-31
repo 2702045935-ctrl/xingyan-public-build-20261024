@@ -100,9 +100,8 @@ struct MainTabView: View {
     }
 
     private var usesPadNavigation: Bool {
-        (DeviceAdaptiveCapabilities.isPad
-            && horizontalSizeClass == .regular)
-            || (L.width > L.height && L.width >= 600)
+        DeviceAdaptiveCapabilities.isPad
+            && horizontalSizeClass == .regular
     }
 
     private var rootPadNavigationVisible: Bool {
