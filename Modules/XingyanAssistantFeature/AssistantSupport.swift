@@ -32,12 +32,12 @@ enum C {
         })
     }
 
-    static let pageBg = dynamic(0xF2F2F7, 0x191919)
+    static let pageBg = dynamic(0xF8F8FA, 0x101012)
     static let cardBg = dynamic(0xFFFFFF, 0x1C1C1E)
-    static let fieldBg = dynamic(0xE9E9EE, 0x2C2C2E)
+    static let fieldBg = dynamic(0xECECF1, 0x252527)
     static let label = dynamic(0x17191C, 0xFFFFFF)
     static let subLabel = dynamic(0x72767D, 0x8E8E93)
-    static let hairline = dynamic(0xE2E2E7, 0x2C2C2E)
+    static let hairline = dynamic(0xDFDFE5, 0x343438)
 }
 
 private let xaEnglish: [String: String] = [
@@ -100,6 +100,105 @@ struct XDesignPressStyle: ButtonStyle {
                 .easeOut(duration: 0.10),
                 value: configuration.isPressed
             )
+    }
+}
+
+struct XiaoxingGlassMaterial: UIViewRepresentable {
+    var interactive = false
+    var clear = false
+    var tint: UIColor? = nil
+
+    @Environment(\.colorScheme) private var scheme
+    @Environment(
+        \.accessibilityReduceTransparency
+    ) private var reduceTransparency
+
+    func makeUIView(context: Context) -> UIVisualEffectView {
+        let view = UIVisualEffectView(effect: nil)
+        view.isUserInteractionEnabled = false
+        updateUIView(view, context: context)
+        return view
+    }
+
+    func updateUIView(
+        _ view: UIVisualEffectView,
+        context: Context
+    ) {
+        if !reduceTransparency, #available(iOS 26.0, *) {
+            let glass = UIGlassEffect(
+                style: clear ? .clear : .regular
+            )
+            glass.isInteractive = interactive
+            glass.tintColor = tint
+            view.effect = glass
+            return
+        }
+        view.effect = UIBlurEffect(
+            style: reduceTransparency
+                ? .systemChromeMaterial
+                : (scheme == .dark
+                   ? .systemUltraThinMaterialDark
+                   : .systemUltraThinMaterialLight)
+        )
+    }
+}
+
+struct XiaoxingGlassSurface: View {
+    var interactive = false
+    var clear = false
+    var tint: UIColor? = nil
+
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        XiaoxingGlassMaterial(
+            interactive: interactive,
+            clear: clear,
+            tint: tint
+        )
+        .overlay {
+            LinearGradient(
+                colors: [
+                    Color.white.opacity(
+                        scheme == .dark ? 0.045 : 0.22
+                    ),
+                    Color.clear,
+                    Color.black.opacity(
+                        scheme == .dark ? 0.10 : 0.018
+                    )
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            .allowsHitTesting(false)
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+extension View {
+    @ViewBuilder
+    func xiaoxingGlass<S: InsettableShape>(
+        in shape: S,
+        interactive: Bool = false,
+        clear: Bool = false,
+        tint: UIColor? = nil
+    ) -> some View {
+        self
+            .background {
+                XiaoxingGlassSurface(
+                    interactive: interactive,
+                    clear: clear,
+                    tint: tint
+                )
+            }
+            .clipShape(shape)
+            .overlay {
+                shape.strokeBorder(
+                    Color.white.opacity(0.45),
+                    lineWidth: 0.55
+                )
+            }
     }
 }
 

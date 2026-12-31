@@ -187,5 +187,28 @@ require(
     "python3 tools/verify-xiaoxing-assistant.py" in WORKFLOW,
     "Xiaoxing Assistant UI regression must run in the iOS gate",
 )
+require(
+    "static let pageBg = dynamic(0xF8F8FA, 0x101012)" in VIEW
+    and "struct XiaoxingGlassMaterial: UIViewRepresentable" in VIEW
+    and "let glass = UIGlassEffect(" in VIEW
+    and "struct XiaoxingGlassSurface: View" in VIEW
+    and "func xiaoxingGlass<" in VIEW
+    and "private var topBar" in VIEW
+    and "RadialGradient(\n                        colors: [\n                            Color(hex: 0x9BD4FF)"
+    in VIEW
+    and "XiaoxingGlassSurface(\n                    tint: UIColor(accent)"
+    in VIEW
+    and "XiaoxingGlassSurface(clear: true)\n                    .ignoresSafeArea()"
+    in VIEW
+    and "XiaoxingGlassSurface(\n                        clear: true,\n                        tint: UIColor(accent)"
+    in VIEW
+    and "XiaoxingGlassSurface(interactive: true)\n                            .clipShape(Circle())"
+    in VIEW
+    and ".xiaoxingGlass(\n                            in: Circle(),\n                            interactive: true\n                        )"
+    in VIEW,
+    "Xiaoxing must use an iOS 27 Liquid Glass hierarchy for the orb, "
+    "navigation controls, glass bubbles, floating composer, tool cards and "
+    "history drawer with a restrained native fallback",
+)
 
 print("xiaoxing-assistant: passed")

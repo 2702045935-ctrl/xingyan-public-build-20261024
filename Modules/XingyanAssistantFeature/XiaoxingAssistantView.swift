@@ -126,11 +126,25 @@ struct XiaoxingOrbMark: View {
         ZStack {
             Circle()
                 .fill(
+                    RadialGradient(
+                        colors: [
+                            Color(hex: 0x9BD4FF),
+                            Color(hex: 0x526EFF),
+                            Color(hex: 0x4338B9),
+                            Color(hex: 0x211B6B)
+                        ],
+                        center: UnitPoint(x: 0.30, y: 0.22),
+                        startRadius: 1,
+                        endRadius: size * 0.72
+                    )
+                )
+            Circle()
+                .fill(
                     LinearGradient(
                         colors: [
-                            Color(hex: 0x67A3FF),
-                            Color(hex: 0x596BFF),
-                            Color(hex: 0x855CFF)
+                            Color.white.opacity(0.34),
+                            Color.clear,
+                            Color.black.opacity(0.16)
                         ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
@@ -138,23 +152,49 @@ struct XiaoxingOrbMark: View {
                 )
             Circle()
                 .strokeBorder(
-                    Color.white.opacity(0.34),
-                    lineWidth: max(0.6, size * 0.022)
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(0.88),
+                            Color.white.opacity(0.18),
+                            Color(hex: 0x8ED8FF).opacity(0.48)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: max(0.7, size * 0.025)
                 )
                 .padding(max(1, size * 0.045))
             Image(systemName: "sparkles")
                 .font(.system(
-                    size: size * 0.43,
+                    size: size * 0.39,
                     weight: .semibold
                 ))
                 .foregroundStyle(.white)
                 .symbolRenderingMode(.monochrome)
+                .shadow(
+                    color: Color(hex: 0xA8E4FF).opacity(0.54),
+                    radius: size * 0.07
+                )
+            Circle()
+                .fill(
+                    RadialGradient(
+                        colors: [
+                            Color.white.opacity(0.58),
+                            Color.clear
+                        ],
+                        center: .topLeading,
+                        startRadius: 0,
+                        endRadius: size * 0.28
+                    )
+                )
+                .padding(size * 0.14)
+                .blendMode(.screen)
         }
         .frame(width: size, height: size)
         .shadow(
-            color: Color(hex: 0x5268FF).opacity(0.20),
-            radius: size * 0.18,
-            y: size * 0.06
+            color: Color(hex: 0x3548D8).opacity(0.22),
+            radius: size * 0.16,
+            y: size * 0.055
         )
         .accessibilityHidden(true)
     }
@@ -479,6 +519,12 @@ public struct XiaoxingAssistantView: View {
                         relativeTo: .caption2
                     ))
                     .foregroundStyle(C.subLabel)
+                    .overlay(alignment: .leading) {
+                        Circle()
+                            .fill(Color(hex: 0x34C98A))
+                            .frame(width: 5, height: 5)
+                            .offset(x: -10)
+                    }
             }
             .accessibilityElement(children: .combine)
 
@@ -491,6 +537,10 @@ public struct XiaoxingAssistantView: View {
                         .foregroundStyle(C.label)
                         .frame(width: 42, height: 42)
                         .contentShape(Circle())
+                        .xiaoxingGlass(
+                            in: Circle(),
+                            interactive: true
+                        )
                 }
                 .buttonStyle(XDesignPressStyle(scale: 0.94))
                 .accessibilityLabel(Tr("返回"))
@@ -505,6 +555,10 @@ public struct XiaoxingAssistantView: View {
                         .foregroundStyle(C.label)
                         .frame(width: 42, height: 42)
                         .contentShape(Circle())
+                        .xiaoxingGlass(
+                            in: Circle(),
+                            interactive: true
+                        )
                 }
                 .buttonStyle(XDesignPressStyle(scale: 0.94))
                 .accessibilityLabel(Tr("历史对话"))
@@ -517,6 +571,10 @@ public struct XiaoxingAssistantView: View {
                         .foregroundStyle(C.label)
                         .frame(width: 42, height: 42)
                         .contentShape(Circle())
+                        .xiaoxingGlass(
+                            in: Circle(),
+                            interactive: true
+                        )
                 }
                 .buttonStyle(XDesignPressStyle(scale: 0.94))
                 .accessibilityLabel(Tr("新对话"))
@@ -661,15 +719,18 @@ public struct XiaoxingAssistantView: View {
                     .symbolRenderingMode(.monochrome)
                     .foregroundStyle(capability.tint)
                     .frame(width: 48, height: 48)
-                    .background(
-                        capability.tint.opacity(
-                            scheme == .dark ? 0.20 : 0.10
-                        ),
-                        in: RoundedRectangle(
+                    .background {
+                        XiaoxingGlassSurface(
+                            interactive: true,
+                            tint: UIColor(capability.tint)
+                        )
+                        .clipShape(
+                            RoundedRectangle(
                             cornerRadius: 16,
                             style: .continuous
+                            )
                         )
-                    )
+                    }
                     .overlay {
                         RoundedRectangle(
                             cornerRadius: 16,
@@ -734,10 +795,16 @@ public struct XiaoxingAssistantView: View {
                 alignment: .topLeading
             )
             .background(
-                C.cardBg,
-                in: RoundedRectangle(
-                    cornerRadius: 18,
-                    style: .continuous
+                XiaoxingGlassSurface(
+                    interactive: true,
+                    clear: true,
+                    tint: UIColor(accent)
+                )
+                .clipShape(
+                    RoundedRectangle(
+                        cornerRadius: 18,
+                        style: .continuous
+                    )
                 )
             )
             .overlay {
@@ -1193,16 +1260,28 @@ public struct XiaoxingAssistantView: View {
                 alignment: .leading
             )
             .frame(maxHeight: .infinity)
-            .background(C.pageBg.ignoresSafeArea())
+            .background {
+                XiaoxingGlassSurface(clear: true)
+                    .ignoresSafeArea()
+            }
+            .clipShape(
+                UnevenRoundedRectangle(
+                    topLeadingRadius: 0,
+                    bottomLeadingRadius: 0,
+                    bottomTrailingRadius: 30,
+                    topTrailingRadius: 30,
+                    style: .continuous
+                )
+            )
             .overlay(alignment: .trailing) {
                 Rectangle()
-                    .fill(C.hairline.opacity(0.8))
+                    .fill(Color.white.opacity(0.20))
                     .frame(width: 0.5)
             }
             .shadow(
-                color: Color.black.opacity(0.16),
-                radius: 20,
-                x: 8
+                color: Color.black.opacity(0.12),
+                radius: 18,
+                x: 6
             )
             .transition(.move(edge: .leading))
         }
@@ -1834,7 +1913,10 @@ private struct XiaoxingComposerView: View {
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(C.label)
                             .frame(width: 34, height: 34)
-                            .background(C.fieldBg, in: Circle())
+                            .xiaoxingGlass(
+                                in: Circle(),
+                                interactive: true
+                            )
                     }
                     .buttonStyle(XDesignPressStyle(scale: 0.94))
                     .accessibilityLabel(Tr("添加内容"))
@@ -1863,6 +1945,10 @@ private struct XiaoxingComposerView: View {
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(C.label)
                             .frame(width: 34, height: 34)
+                            .xiaoxingGlass(
+                                in: Circle(),
+                                interactive: true
+                            )
                     }
                     .buttonStyle(XDesignPressStyle(scale: 0.94))
                     .accessibilityLabel(Tr("语音输入"))
@@ -1878,43 +1964,56 @@ private struct XiaoxingComposerView: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
-            .background(
-                C.cardBg,
-                in: RoundedRectangle(
-                    cornerRadius: 24,
-                    style: .continuous
+            .background {
+                XiaoxingGlassSurface(
+                    tint: UIColor(accent).withAlphaComponent(0.18)
                 )
-            )
+                .clipShape(
+                    RoundedRectangle(
+                        cornerRadius: 28,
+                        style: .continuous
+                    )
+                )
+            }
             .overlay {
                 RoundedRectangle(
-                    cornerRadius: 24,
+                    cornerRadius: 28,
                     style: .continuous
                 )
                 .stroke(
-                    C.hairline.opacity(scheme == .dark ? 0.62 : 0.78),
-                    lineWidth: 0.6
+                    Color.white.opacity(
+                        scheme == .dark ? 0.16 : 0.64
+                    ),
+                    lineWidth: 0.55
                 )
             }
-            .shadow(
-                color: Color.black.opacity(
-                    scheme == .dark ? 0.22 : 0.055
-                ),
-                radius: 14,
-                y: 5
-            )
             .padding(.horizontal, 12)
-            .padding(.top, 8)
+            .padding(.top, 6)
             .padding(.bottom, 10)
 
             Text(Tr("本地界面预览 · 暂未接入智能体"))
                 .font(.system(size: 10.5, weight: .regular))
                 .foregroundStyle(C.subLabel.opacity(0.78))
+                .padding(.horizontal, 10)
+                .frame(height: 22)
+                .xiaoxingGlass(
+                    in: Capsule(style: .continuous),
+                    clear: true
+                )
                 .padding(.bottom, 7)
         }
-        .background(
-            C.pageBg.opacity(0.96)
-                .ignoresSafeArea(edges: .bottom)
-        )
+        .background {
+            LinearGradient(
+                colors: [
+                    C.pageBg.opacity(0),
+                    C.pageBg.opacity(0.90),
+                    C.pageBg
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea(edges: .bottom)
+        }
         .onChange(of: draft?.id) { _ in
             guard let draft else { return }
             bridge.setText(draft.text, focus: true)
@@ -2124,13 +2223,18 @@ private struct XiaoxingToolSheet: View {
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(tint)
                     .frame(width: 42, height: 42)
-                    .background(
-                        tint.opacity(0.12),
-                        in: RoundedRectangle(
-                            cornerRadius: 13,
-                            style: .continuous
+                    .background {
+                        XiaoxingGlassSurface(
+                            interactive: true,
+                            tint: UIColor(tint)
                         )
-                    )
+                        .clipShape(
+                            RoundedRectangle(
+                                cornerRadius: 13,
+                                style: .continuous
+                            )
+                        )
+                    }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .font(systemTextFont(
@@ -2150,19 +2254,25 @@ private struct XiaoxingToolSheet: View {
             .padding(.horizontal, 10)
             .frame(maxWidth: .infinity)
             .frame(height: 68)
-            .background(
-                C.cardBg,
-                in: RoundedRectangle(
-                    cornerRadius: 17,
-                    style: .continuous
+            .background {
+                XiaoxingGlassSurface(
+                    interactive: true,
+                    clear: true,
+                    tint: UIColor(tint)
                 )
-            )
+                .clipShape(
+                    RoundedRectangle(
+                        cornerRadius: 17,
+                        style: .continuous
+                    )
+                )
+            }
             .overlay {
                 RoundedRectangle(
                     cornerRadius: 17,
                     style: .continuous
                 )
-                .stroke(C.hairline.opacity(0.72), lineWidth: 0.55)
+                .stroke(Color.white.opacity(0.46), lineWidth: 0.55)
             }
         }
         .buttonStyle(XDesignPressStyle(scale: 0.97))

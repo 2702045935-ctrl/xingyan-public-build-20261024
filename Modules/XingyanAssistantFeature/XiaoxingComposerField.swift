@@ -380,12 +380,48 @@ struct XiaoxingComposerSendButton: View {
                 waitingReply || canSend ? Color.white : C.subLabel
             )
             .frame(width: 36, height: 36)
-            .background(
-                waitingReply
-                    ? accent
-                    : (canSend ? accent : C.fieldBg),
-                in: Circle()
-            )
+            .background {
+                ZStack {
+                    if waitingReply || canSend {
+                        Circle()
+                            .fill(
+                                LinearGradient(
+                                    colors: [
+                                        Color(hex: 0x6AB5FF),
+                                        Color(hex: 0x4F7DFF),
+                                        Color(hex: 0x5A4FE0)
+                                    ],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
+                        Circle()
+                            .fill(
+                                RadialGradient(
+                                    colors: [
+                                        Color.white.opacity(0.44),
+                                        Color.clear
+                                    ],
+                                    center: .topLeading,
+                                    startRadius: 0,
+                                    endRadius: 22
+                                )
+                            )
+                    } else {
+                        XiaoxingGlassSurface(interactive: true)
+                            .clipShape(Circle())
+                    }
+                }
+            }
+            .overlay {
+                Circle()
+                    .stroke(
+                        Color.white.opacity(
+                            waitingReply || canSend ? 0.28 : 0.42
+                        ),
+                        lineWidth: 0.55
+                    )
+            }
         }
         .buttonStyle(XDesignPressStyle(scale: 0.94))
         .disabled(!waitingReply && !canSend)

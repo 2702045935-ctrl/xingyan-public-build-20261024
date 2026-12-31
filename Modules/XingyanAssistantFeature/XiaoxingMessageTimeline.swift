@@ -189,13 +189,18 @@ private struct XiaoxingTimelineRow: View {
             .padding(.horizontal, 14)
             .frame(height: 40)
             .background(
-                C.cardBg,
-                in: Capsule(style: .continuous)
+                XiaoxingGlassSurface(
+                    clear: true,
+                    tint: UIColor(accent)
+                )
+                .clipShape(Capsule(style: .continuous))
             )
             .overlay {
                 Capsule(style: .continuous)
                     .stroke(
-                        C.hairline.opacity(0.7),
+                        Color.white.opacity(
+                            scheme == .dark ? 0.12 : 0.46
+                        ),
                         lineWidth: 0.55
                     )
             }
@@ -271,7 +276,11 @@ private struct XiaoxingTimelineRow: View {
             .padding(.vertical, 10)
             .background(
                 LinearGradient(
-                    colors: [accent, accentEnd],
+                    colors: [
+                        Color(hex: 0x62B4FF),
+                        Color(hex: 0x4F7BFF),
+                        Color(hex: 0x5A4FE0)
+                    ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 ),
@@ -283,6 +292,19 @@ private struct XiaoxingTimelineRow: View {
                     style: .continuous
                 )
             )
+            .overlay {
+                UnevenRoundedRectangle(
+                    topLeadingRadius: 20,
+                    bottomLeadingRadius: 20,
+                    bottomTrailingRadius: 6,
+                    topTrailingRadius: 20,
+                    style: .continuous
+                )
+                .stroke(
+                    Color.white.opacity(0.22),
+                    lineWidth: 0.55
+                )
+            }
 
             Text(Self.shortTime(entry.at))
                 .font(.system(size: 10.5, weight: .regular))
@@ -339,16 +361,21 @@ private struct XiaoxingTimelineRow: View {
                 .textSelection(.enabled)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 11)
-                .background(
-                    C.cardBg,
-                    in: UnevenRoundedRectangle(
+                .background {
+                    XiaoxingGlassSurface(
+                        clear: true,
+                        tint: UIColor(accent)
+                    )
+                    .clipShape(
+                        UnevenRoundedRectangle(
                         topLeadingRadius: 6,
                         bottomLeadingRadius: 20,
                         bottomTrailingRadius: 20,
                         topTrailingRadius: 20,
                         style: .continuous
+                        )
                     )
-                )
+                }
                 .overlay {
                     UnevenRoundedRectangle(
                         topLeadingRadius: 6,
@@ -358,7 +385,9 @@ private struct XiaoxingTimelineRow: View {
                         style: .continuous
                     )
                     .stroke(
-                        C.hairline.opacity(scheme == .dark ? 0.58 : 0.72),
+                        Color.white.opacity(
+                            scheme == .dark ? 0.12 : 0.46
+                        ),
                         lineWidth: 0.55
                     )
                 }
