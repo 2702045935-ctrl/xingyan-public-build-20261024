@@ -164,14 +164,13 @@ require(
 )
 require(
     "let selectedInk = dark" in DISCOVER
-    and "UIColor(hex: 0xE2BA43)" in DISCOVER
-    and "UIColor(hex: 0xF7D45A)" in DISCOVER
+    and "let accent = UIColor.systemBlue" in DISCOVER
     and "let focus = min(1, max(0, 1 - distance))" in DISCOVER
     and "let pillWidth = max(66, textSize.width + 24)" in DISCOVER
-    and "UIColor(hex: 0xF7F3E8)" in DISCOVER
-    and "UIColor(white: 1, alpha: 0.075)" in DISCOVER,
-    "the time compass must keep yellow only on the active focus while the "
-    "date pill stays neutral and readable in both appearances",
+    and "accent.withAlphaComponent(dark ? 0.20 : 0.12)" in DISCOVER
+    and "accent.withAlphaComponent(dark ? 0.42 : 0.30)" in DISCOVER,
+    "the iOS 27 Moments time compass must use one adaptive system-blue "
+    "focus and matching glass selection pill in both appearances",
 )
 require(
     "python3 tools/verify-moment-interactions.py" in WORKFLOW,

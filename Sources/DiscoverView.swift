@@ -2217,9 +2217,7 @@ private final class MomentTimeCompassControl: UIControl {
         let selectedInk = dark
             ? UIColor.white.withAlphaComponent(0.96)
             : UIColor(hex: 0x22211F)
-        let accent = dark
-            ? UIColor(hex: 0xF7D45A)
-            : UIColor(hex: 0xE2BA43)
+        let accent = UIColor.systemBlue
         func rgba(_ color: UIColor) -> (CGFloat, CGFloat, CGFloat, CGFloat) {
             var r: CGFloat = 0
             var g: CGFloat = 0
@@ -2291,14 +2289,12 @@ private final class MomentTimeCompassControl: UIControl {
             cornerRadius: pill.height / 2
         )
         context.setFillColor(
-            (dark
-             ? UIColor(white: 1, alpha: 0.075)
-             : UIColor(hex: 0xF7F3E8).withAlphaComponent(0.94)).cgColor
+            accent.withAlphaComponent(dark ? 0.20 : 0.12).cgColor
         )
         context.addPath(path.cgPath)
         context.fillPath()
-        context.setStrokeColor(accent.withAlphaComponent(dark ? 0.28 : 0.24).cgColor)
-        context.setLineWidth(0.6)
+        context.setStrokeColor(accent.withAlphaComponent(dark ? 0.42 : 0.30).cgColor)
+        context.setLineWidth(0.75)
         context.addPath(path.cgPath)
         context.strokePath()
         text.draw(
@@ -6350,11 +6346,23 @@ struct MomentsView: View {
                     FlexIcon(custom: IconOverrides.custom("nav.back"),
                              size: 20, color: solid ? C.label : .white,
                              symbol: "chevron.left", weight: .medium)
-                        .frame(width: 56, height: L.navH)
-                        .shadow(color: solid ? .clear : Color.black.opacity(0.55), radius: 2, x: 0, y: 1)
-                        .contentShape(Rectangle())
+                        .frame(width: 40, height: 40)
+                        .background {
+                            NativeMediaGlassSurface(
+                                shape: AnyShape(Circle()),
+                                interactive: true,
+                                showsEdge: true,
+                                clear: true,
+                                tint: solid
+                                    ? nil
+                                    : Color.black.opacity(0.18),
+                                veilStrength: 0.16
+                            )
+                        }
+                        .contentShape(Circle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(XDesignPressStyle(scale: 0.94))
+                .frame(width: 44, height: 44)
 
                 Spacer(minLength: 0)
 
@@ -6365,10 +6373,22 @@ struct MomentsView: View {
                             ? momentsNoticeAccent
                             : (solid ? C.label : .white)
                     )
-                    .frame(width: 40, height: 44)
-                    .contentShape(Rectangle())
+                    .frame(width: 38, height: 38)
+                    .background {
+                        NativeMediaGlassSurface(
+                            shape: AnyShape(Circle()),
+                            interactive: true,
+                            showsEdge: true,
+                            clear: true,
+                            tint: solid
+                                ? nil
+                                : Color.black.opacity(0.18),
+                            veilStrength: 0.16
+                        )
+                    }
+                    .contentShape(Circle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(XDesignPressStyle(scale: 0.94))
                 .accessibilityLabel(Tr("生活圈互动"))
                 .accessibilityValue(
                     momentNoticeAlertActive
@@ -6414,28 +6434,24 @@ struct MomentsView: View {
                     .frame(height: 28)
                     .background {
                         if selected {
-                            Capsule(style: .continuous)
-                                .fill(
-                                    solid
-                                        ? C.cardBg.opacity(
-                                            scheme == .dark ? 0.94 : 0.98
-                                        )
-                                        : Color.black.opacity(0.24)
-                                )
-                                .overlay {
+                            NativeMediaGlassSurface(
+                                shape: AnyShape(
                                     Capsule(style: .continuous)
-                                        .strokeBorder(
-                                            solid
-                                                ? C.hairline.opacity(0.70)
-                                                : Color.white.opacity(0.24),
-                                            lineWidth: 0.55
-                                        )
-                                }
+                                ),
+                                interactive: true,
+                                showsEdge: true,
+                                clear: true,
+                                tint: Color(uiColor: .systemBlue)
+                                    .opacity(
+                                        scheme == .dark ? 0.20 : 0.12
+                                    ),
+                                veilStrength: 0.18
+                            )
                         }
                     }
                     .contentShape(Capsule(style: .continuous))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(XDesignPressStyle(scale: 0.95))
                 .accessibilityLabel(
                     Text(scope == .friends ? Tr("朋友动态") : Tr("附近海边动态"))
                 )
@@ -6443,20 +6459,28 @@ struct MomentsView: View {
             }
         }
         .padding(2)
-        .background(
-            Capsule(style: .continuous)
-                .fill(
-                    solid
-                        ? C.fieldBg.opacity(scheme == .dark ? 0.78 : 0.88)
-                        : Color.black.opacity(0.38)
-                )
-        )
+        .background {
+            NativeMediaGlassSurface(
+                shape: AnyShape(
+                    Capsule(style: .continuous)
+                ),
+                interactive: false,
+                showsEdge: true,
+                clear: true,
+                tint: solid
+                    ? nil
+                    : Color.black.opacity(0.16),
+                veilStrength: 0.18
+            )
+        }
         .overlay {
             Capsule(style: .continuous)
                 .strokeBorder(
-                    solid
-                        ? C.hairline.opacity(0.58)
-                        : Color.white.opacity(0.18),
+                    Color.white.opacity(
+                        solid
+                            ? (scheme == .dark ? 0.08 : 0.44)
+                            : 0.18
+                    ),
                     lineWidth: 0.55
                 )
         }

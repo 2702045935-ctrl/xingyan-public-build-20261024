@@ -51,8 +51,16 @@ struct ContactCardWechat: View {
     @State private var followingUser = false
     @State private var socialActionBusy = false
 
-    private var pageBg: Color { C.pageBg }
-    private var cardBg: Color { C.cardBg }
+    private var pageBg: Color {
+        scheme == .dark
+            ? Color(hex: 0x000000)
+            : Color(uiColor: .systemGroupedBackground)
+    }
+    private var cardBg: Color {
+        scheme == .dark
+            ? Color(hex: 0x1C1C1E)
+            : Color(uiColor: .systemBackground)
+    }
     private var ink: Color { C.label }
     private var gray: Color { C.subLabel }
     private var hair: Color { C.hairline }
@@ -120,7 +128,24 @@ struct ContactCardWechat: View {
     }
 
     private var contactBackdrop: some View {
-        pageBg.ignoresSafeArea()
+        ZStack {
+            pageBg
+            LinearGradient(
+                colors: scheme == .dark
+                    ? [
+                        Color(hex: 0x1C1C1E),
+                        Color.black.opacity(0.0)
+                    ]
+                    : [
+                        Color.white.opacity(0.90),
+                        Color(uiColor: .systemGroupedBackground)
+                            .opacity(0.0)
+                    ],
+                startPoint: .top,
+                endPoint: .center
+            )
+        }
+        .ignoresSafeArea()
     }
 
     private var cardSurface: some View {
@@ -200,38 +225,49 @@ struct ContactCardWechat: View {
                 onAvatar()
             } label: {
                 ZStack {
-                    Circle()
-                        .fill(
-                            LinearGradient(
-                                colors: [
-                                    Color(uiColor: .systemBlue).opacity(
-                                        scheme == .dark ? 0.13 : 0.072
-                                    ),
-                                    Color(uiColor: .systemTeal).opacity(
-                                        scheme == .dark ? 0.085 : 0.045
-                                    ),
-                                    Color.clear
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
+                    NativeMediaGlassSurface(
+                        shape: AnyShape(Circle()),
+                        interactive: true,
+                        showsEdge: true,
+                        clear: true,
+                        tint: scheme == .dark
+                            ? Color.black.opacity(0.18)
+                            : Color.white.opacity(0.10),
+                        veilStrength: 0.16
+                    )
+                    .frame(width: 154, height: 154)
+                    .overlay {
+                        Circle()
+                            .strokeBorder(
+                                LinearGradient(
+                                    colors: [
+                                        Color.white.opacity(
+                                            scheme == .dark ? 0.30 : 0.84
+                                        ),
+                                        Color.white.opacity(
+                                            scheme == .dark ? 0.06 : 0.22
+                                        )
+                                    ],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                ),
+                                lineWidth: 0.9
                             )
-                        )
-                        .frame(width: 154, height: 154)
+                    }
+                    .shadow(
+                        color: Color.black.opacity(
+                            scheme == .dark ? 0.32 : 0.12
+                        ),
+                        radius: 18,
+                        y: 8
+                    )
 
                     Circle()
                         .strokeBorder(
-                            LinearGradient(
-                                colors: [
-                                    Color.white.opacity(
-                                        scheme == .dark ? 0.18 : 0.86
-                                    ),
-                                    Color(uiColor: .systemBlue).opacity(0.10),
-                                    Color.clear
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
+                            Color.white.opacity(
+                                scheme == .dark ? 0.14 : 0.44
                             ),
-                            lineWidth: 0.8
+                            lineWidth: 0.7
                         )
                         .frame(width: 128, height: 128)
 

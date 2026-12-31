@@ -184,10 +184,20 @@ require(
     "photo strip",
 )
 require(
-    "private var pageBg: Color { C.pageBg }" in PROFILE
-    and "private var cardBg: Color { C.cardBg }" in PROFILE
-    and "private var contactBackdrop: some View {\n        pageBg.ignoresSafeArea()\n    }"
-    in PROFILE
+    "private var pageBg: Color {\n"
+        "        scheme == .dark\n"
+        "            ? Color(hex: 0x000000)\n"
+        "            : Color(uiColor: .systemGroupedBackground)" in PROFILE
+    and "private var cardBg: Color {\n"
+        "        scheme == .dark\n"
+        "            ? Color(hex: 0x1C1C1E)\n"
+        "            : Color(uiColor: .systemBackground)" in PROFILE
+    and "NativeMediaGlassSurface(\n"
+        "                        shape: AnyShape(Circle())," in PROFILE
+    and "private var contactBackdrop: some View {" in PROFILE
+    and "Color(hex: 0x1C1C1E),\n"
+        "                        Color.black.opacity(0.0)" in PROFILE
+    and "Color.white.opacity(0.90)" in PROFILE
     and "RoundedRectangle(cornerRadius: cardRadius, style: .continuous)\n            .fill(cardBg)"
     in PROFILE
     and "title: Tr(isSelf ? \"个人名片\" : \"星言身份\")" in PROFILE
@@ -199,8 +209,9 @@ require(
     in PROFILE
     and "private var momentsRow: some View" in PROFILE
     and "private var buttons: some View" in PROFILE,
-    "self and contact identities must share one Apple contact hero, native "
-    "section hierarchy and adaptive action set",
+    "self and contact identities must share the iMessage black/system-grouped "
+    "background hierarchy, one real UIGlassEffect contact-avatar lens and "
+    "adaptive native action set",
 )
 require(
     all(
