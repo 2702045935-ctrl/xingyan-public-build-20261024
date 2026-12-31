@@ -51,21 +51,31 @@ require(
     "if month == 12 || month == 1 || month == 2" in FESTIVAL
     and "festivalYear: month <= 2 ? year - 1 : year" in FESTIVAL
     and "kind: kind,\n"
-        "                canvasLight: 0xF2F7FB, canvasDark: 0x0E141B" in FESTIVAL
+        "                canvasLight: 0xEDF4F9, canvasDark: 0x0A1118" in FESTIVAL
     and "mood: .winter" in FESTIVAL
+    and "private struct FestivalWinterKingdomArtwork: View" in FESTIVAL
+    and "private struct FestivalWinterFrostTexture: View" in FESTIVAL
+    and "FestivalWinterFrostTexture(dark: dark)" in FESTIVAL
+    and "includeWinterScene: mode != .card" in FESTIVAL
+    and "farRidge.closeSubpath()" in FESTIVAL
+    and "snowDrift.addCurve(" in FESTIVAL
+    and "Color(hex: 0xF4D7A5)" in FESTIVAL
+    and "filament.addCurve(" in FESTIVAL
     and "private func drawWinterSnow(" in FESTIVAL
+    and "let count = mode == .conversation ? 8 : 12" in FESTIVAL
     and "struct FestivalSnowOverlay: View" in FESTIVAL
     and "minimumInterval: 1 / 12" in FESTIVAL
     and "paused: animationsPaused" in FESTIVAL
     and "Color(hex: 0x6D8A9E)" in FESTIVAL
     and "Color(hex: dark ? 0xB9D9EF : 0xE7F2FA)" in FESTIVAL
+    and "index.isMultiple(of: 4)" in FESTIVAL
     and "occasion.kind == .winter" in CHATS
     and "festivalOccasion?.kind == .winter" in CHATS
     and "FestivalSnowOverlay(" in CHATS
-    and "count: 8" in CHATS
+    and "count: 10" in CHATS
     and "festivalOccasion?.kind == .winter" in CHAT_DETAIL
     and "FestivalSnowOverlay(" in CHAT_DETAIL
-    and "count: 6" in CHAT_DETAIL
+    and "count: 8" in CHAT_DETAIL
     and "festivalOccasion?.kind == .winter" in CONTACTS
     and "FestivalSnowOverlay(" in CONTACTS
     and "festivalOccasion?.kind == .winter" in WORLD

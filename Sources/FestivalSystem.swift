@@ -665,17 +665,17 @@ struct FestivalTheme {
         case .winter:
             return FestivalTheme(
                 kind: kind,
-                canvasLight: 0xF2F7FB, canvasDark: 0x0E141B,
-                rowLight: 0xF9FBFD, rowDark: 0x121A22,
-                cardLight: 0xFFFFFF, cardDark: 0x17212B,
-                headerLightA: 0xD9E8F3, headerLightB: 0xF8FBFE,
-                headerDarkA: 0x1A2A37, headerDarkB: 0x0E141B,
-                washLightA: 0xD9EAF5, washLightB: 0xBDD3E2,
-                washLightC: 0x89A7BC,
-                washDarkA: 0x284151, washDarkB: 0x1B2D3A,
-                washDarkC: 0x0E141B,
-                accentLight: 0x4E7389, accentDark: 0x9DB9CD,
-                secondaryLight: 0x7895A8, secondaryDark: 0xB9CEDD,
+                canvasLight: 0xEDF4F9, canvasDark: 0x0A1118,
+                rowLight: 0xF7FAFD, rowDark: 0x0F1821,
+                cardLight: 0xFFFFFF, cardDark: 0x141E29,
+                headerLightA: 0xC9DCEB, headerLightB: 0xF7FAFD,
+                headerDarkA: 0x172938, headerDarkB: 0x0A1118,
+                washLightA: 0xD4E6F3, washLightB: 0xB4CFE2,
+                washLightC: 0x7F9FB6,
+                washDarkA: 0x2A465A, washDarkB: 0x182B3A,
+                washDarkC: 0x0A1118,
+                accentLight: 0x3F6983, accentDark: 0xA8CEE4,
+                secondaryLight: 0x6F8DA2, secondaryDark: 0x7FA7C0,
                 mood: .winter
             )
         case .christmas:
@@ -969,6 +969,7 @@ enum FestivalSurfaceMode {
 private struct FestivalAtmosphereBase: View {
     let theme: FestivalTheme
     let dark: Bool
+    var includeWinterScene = false
 
     var body: some View {
         GeometryReader { proxy in
@@ -1026,9 +1027,396 @@ private struct FestivalAtmosphereBase: View {
                     startRadius: extent * 0.18,
                     endRadius: extent * 0.78
                 )
+
+                if theme.kind == .winter {
+                    FestivalWinterFrostTexture(dark: dark)
+                    if includeWinterScene {
+                        FestivalWinterKingdomArtwork(
+                            dark: dark
+                        )
+                    }
+                }
             }
         }
         .clipped()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+private struct FestivalWinterKingdomArtwork: View {
+    let dark: Bool
+
+    var body: some View {
+        Canvas { context, size in
+            let width = size.width
+            let height = size.height
+
+            for band in 0..<3 {
+                let y = height * (0.105 + CGFloat(band) * 0.035)
+                var aurora = Path()
+                aurora.move(
+                    to: CGPoint(x: -width * 0.08, y: y)
+                )
+                aurora.addCurve(
+                    to: CGPoint(
+                        x: width * 0.54,
+                        y: y + height * 0.035
+                    ),
+                    control1: CGPoint(
+                        x: width * 0.16,
+                        y: y - height * 0.07
+                    ),
+                    control2: CGPoint(
+                        x: width * 0.34,
+                        y: y + height * 0.08
+                    )
+                )
+                aurora.addCurve(
+                    to: CGPoint(
+                        x: width * 1.08,
+                        y: y - height * 0.01
+                    ),
+                    control1: CGPoint(
+                        x: width * 0.72,
+                        y: y - height * 0.07
+                    ),
+                    control2: CGPoint(
+                        x: width * 0.90,
+                        y: y + height * 0.045
+                    )
+                )
+                context.stroke(
+                    aurora,
+                    with: .color(
+                        Color(hex: dark ? 0x8BC4DD : 0xFFFFFF)
+                            .opacity(
+                                dark
+                                    ? 0.055
+                                    : 0.15
+                            )
+                    ),
+                    lineWidth: dark ? 18 : 24
+                )
+            }
+
+            var farRidge = Path()
+            farRidge.move(to: CGPoint(x: 0, y: height * 0.31))
+            farRidge.addLine(
+                to: CGPoint(x: width * 0.08, y: height * 0.20)
+            )
+            farRidge.addLine(
+                to: CGPoint(x: width * 0.17, y: height * 0.27)
+            )
+            farRidge.addLine(
+                to: CGPoint(x: width * 0.29, y: height * 0.145)
+            )
+            farRidge.addLine(
+                to: CGPoint(x: width * 0.40, y: height * 0.255)
+            )
+            farRidge.addLine(
+                to: CGPoint(x: width * 0.54, y: height * 0.18)
+            )
+            farRidge.addLine(
+                to: CGPoint(x: width * 0.66, y: height * 0.285)
+            )
+            farRidge.addLine(
+                to: CGPoint(x: width * 0.80, y: height * 0.16)
+            )
+            farRidge.addLine(
+                to: CGPoint(x: width * 0.91, y: height * 0.255)
+            )
+            farRidge.addLine(
+                to: CGPoint(x: width, y: height * 0.21)
+            )
+            farRidge.addLine(
+                to: CGPoint(x: width, y: height * 0.36)
+            )
+            farRidge.addLine(
+                to: CGPoint(x: 0, y: height * 0.36)
+            )
+            farRidge.closeSubpath()
+            context.fill(
+                farRidge,
+                with: .linearGradient(
+                    Gradient(colors: [
+                        Color(hex: dark ? 0x7CA7BF : 0xFFFFFF)
+                            .opacity(dark ? 0.11 : 0.54),
+                        Color(hex: dark ? 0x456B82 : 0xBDD5E4)
+                            .opacity(dark ? 0.08 : 0.24)
+                    ]),
+                    startPoint: CGPoint(x: 0, y: height * 0.14),
+                    endPoint: CGPoint(x: 0, y: height * 0.36)
+                )
+            )
+
+            let baseY = height * 0.255
+            let castleColor = Color(
+                hex: dark ? 0xA6C9DC : 0x6F97AF
+            )
+            let castleOpacity = dark ? 0.16 : 0.17
+            let centerX = width * 0.77
+            context.fill(
+                Path(
+                    CGRect(
+                        x: centerX - 15,
+                        y: baseY - 54,
+                        width: 30,
+                        height: 54
+                    )
+                ),
+                with: .color(castleColor.opacity(castleOpacity))
+            )
+            var crown = Path()
+            crown.move(
+                to: CGPoint(x: centerX - 20, y: baseY - 52)
+            )
+            crown.addLine(
+                to: CGPoint(x: centerX, y: baseY - 82)
+            )
+            crown.addLine(
+                to: CGPoint(x: centerX + 20, y: baseY - 52)
+            )
+            crown.closeSubpath()
+            context.fill(
+                crown,
+                with: .color(
+                    castleColor.opacity(castleOpacity + 0.03)
+                )
+            )
+
+            for side in [-1.0, 1.0] {
+                let towerX = centerX + CGFloat(side) * 28
+                let towerHeight = CGFloat(side < 0 ? 38 : 44)
+                context.fill(
+                    Path(
+                        CGRect(
+                            x: towerX - 8,
+                            y: baseY - towerHeight,
+                            width: 16,
+                            height: towerHeight
+                        )
+                    ),
+                    with: .color(
+                        castleColor.opacity(castleOpacity)
+                    )
+                )
+                var roof = Path()
+                roof.move(
+                    to: CGPoint(
+                        x: towerX - 11,
+                        y: baseY - towerHeight + 2
+                    )
+                )
+                roof.addLine(
+                    to: CGPoint(
+                        x: towerX,
+                        y: baseY - towerHeight - 20
+                    )
+                )
+                roof.addLine(
+                    to: CGPoint(
+                        x: towerX + 11,
+                        y: baseY - towerHeight + 2
+                    )
+                )
+                roof.closeSubpath()
+                context.fill(
+                    roof,
+                    with: .color(
+                        castleColor.opacity(
+                            castleOpacity + 0.02
+                        )
+                    )
+                )
+            }
+
+            let lightColor = Color(hex: 0xF4D7A5)
+            for index in 0..<5 {
+                let x = centerX
+                    + CGFloat(index - 2) * 10
+                let y = baseY
+                    - CGFloat(18 + (index % 2) * 15)
+                context.fill(
+                    Path(
+                        ellipseIn: CGRect(
+                            x: x - 2.1,
+                            y: y - 3.2,
+                            width: 4.2,
+                            height: 6.4
+                        )
+                    ),
+                    with: .color(
+                        lightColor.opacity(
+                            dark ? 0.44 : 0.28
+                        )
+                    )
+                )
+            }
+
+            var snowDrift = Path()
+            snowDrift.move(
+                to: CGPoint(x: 0, y: height)
+            )
+            snowDrift.addLine(
+                to: CGPoint(x: 0, y: height * 0.91)
+            )
+            snowDrift.addCurve(
+                to: CGPoint(
+                    x: width * 0.52,
+                    y: height * 0.94
+                ),
+                control1: CGPoint(
+                    x: width * 0.16,
+                    y: height * 0.84
+                ),
+                control2: CGPoint(
+                    x: width * 0.34,
+                    y: height * 0.97
+                )
+            )
+            snowDrift.addCurve(
+                to: CGPoint(
+                    x: width,
+                    y: height * 0.90
+                ),
+                control1: CGPoint(
+                    x: width * 0.70,
+                    y: height * 0.91
+                ),
+                control2: CGPoint(
+                    x: width * 0.88,
+                    y: height * 0.86
+                )
+            )
+            snowDrift.addLine(
+                to: CGPoint(x: width, y: height)
+            )
+            snowDrift.closeSubpath()
+            context.fill(
+                snowDrift,
+                with: .linearGradient(
+                    Gradient(colors: [
+                        Color(hex: dark ? 0xBCD8E8 : 0xFFFFFF)
+                            .opacity(dark ? 0.065 : 0.54),
+                        Color(hex: dark ? 0x7CA5BD : 0xD2E4EF)
+                            .opacity(dark ? 0.03 : 0.24)
+                    ]),
+                    startPoint: CGPoint(x: 0, y: height * 0.86),
+                    endPoint: CGPoint(x: 0, y: height)
+                )
+            )
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+private struct FestivalWinterFrostTexture: View {
+    let dark: Bool
+
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack {
+                RadialGradient(
+                    colors: [
+                        Color(hex: dark ? 0xB9D8EB : 0xFFFFFF)
+                            .opacity(dark ? 0.16 : 0.38),
+                        Color(hex: 0x8FB5CF)
+                            .opacity(dark ? 0.08 : 0.10),
+                        .clear
+                    ],
+                    center: .topTrailing,
+                    startRadius: 0,
+                    endRadius: max(
+                        proxy.size.width,
+                        proxy.size.height
+                    ) * 0.58
+                )
+
+                LinearGradient(
+                    colors: [
+                        Color.white.opacity(dark ? 0.07 : 0.24),
+                        .clear
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: proxy.size.height * 0.34)
+                .frame(
+                    maxHeight: .infinity,
+                    alignment: .top
+                )
+
+                LinearGradient(
+                    colors: [
+                        .clear,
+                        Color(hex: dark ? 0x7FA9C4 : 0xB8D0E0)
+                            .opacity(dark ? 0.10 : 0.16)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: proxy.size.height * 0.28)
+                .frame(
+                    maxHeight: .infinity,
+                    alignment: .bottom
+                )
+
+                Canvas { context, size in
+                    for index in 0..<18 {
+                        let fromLeft = index.isMultiple(of: 2)
+                        let progress = CGFloat(
+                            (index * 29 + 7) % 97
+                        ) / 100
+                        let edgeSpan = size.width * 0.34
+                        let startX = fromLeft
+                            ? edgeSpan * progress
+                            : size.width - edgeSpan * progress
+                        let startY = CGFloat(
+                            (index * 13 + 3) % 28
+                        ) - 4
+                        let length = 15
+                            + CGFloat((index * 7) % 23)
+                        let direction: CGFloat = fromLeft ? 1 : -1
+                        var filament = Path()
+                        filament.move(
+                            to: CGPoint(x: startX, y: startY)
+                        )
+                        filament.addCurve(
+                            to: CGPoint(
+                                x: startX
+                                    + direction * length * 0.92,
+                                y: startY + length
+                            ),
+                            control1: CGPoint(
+                                x: startX
+                                    + direction * length * 0.18,
+                                y: startY + length * 0.34
+                            ),
+                            control2: CGPoint(
+                                x: startX
+                                    + direction * length * 0.68,
+                                y: startY + length * 0.62
+                            )
+                        )
+                        context.stroke(
+                            filament,
+                            with: .color(
+                                Color.white.opacity(
+                                    dark
+                                        ? 0.055
+                                        : 0.14
+                                )
+                            ),
+                            lineWidth: index.isMultiple(of: 3)
+                                ? 0.65
+                                : 0.42
+                        )
+                    }
+                }
+            }
+        }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -1048,7 +1436,11 @@ struct FestivalAtmosphereBackdrop: View {
 
     var body: some View {
         ZStack {
-            FestivalAtmosphereBase(theme: theme, dark: dark)
+            FestivalAtmosphereBase(
+                theme: theme,
+                dark: dark,
+                includeWinterScene: mode != .card
+            )
             TimelineView(
                 .animation(
                     minimumInterval: 1 / 15,
@@ -1775,7 +2167,7 @@ struct FestivalAtmosphereBackdrop: View {
         size: CGSize,
         phase: CGFloat
     ) {
-        let count = mode == .conversation ? 6 : 9
+        let count = mode == .conversation ? 8 : 12
         for index in 0..<count {
             let seed = CGFloat(index)
             let fall = (
@@ -1915,7 +2307,7 @@ struct FestivalAtmosphereBackdrop: View {
 
 struct FestivalSnowOverlay: View {
     var dark: Bool
-    var count: Int = 8
+    var count: Int = 10
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.surfaceMotionActive) private var surfaceMotionActive
@@ -2003,6 +2395,40 @@ struct FestivalSnowOverlay: View {
                             endRadius: side * 2.35
                         )
                     )
+
+                    if index.isMultiple(of: 4) {
+                        let arm = side * 2.6
+                        for ray in 0..<3 {
+                            let angle = CGFloat(ray) * .pi / 3
+                                + phase
+                                    * CGFloat(index + 1)
+                                    * 0.22
+                            let dx = cos(angle) * arm
+                            let dy = sin(angle) * arm
+                            var crystal = Path()
+                            crystal.move(
+                                to: CGPoint(
+                                    x: x - dx,
+                                    y: y - dy
+                                )
+                            )
+                            crystal.addLine(
+                                to: CGPoint(
+                                    x: x + dx,
+                                    y: y + dy
+                                )
+                            )
+                            context.stroke(
+                                crystal,
+                                with: .color(
+                                    Color.white.opacity(
+                                        dark ? 0.18 : 0.24
+                                    )
+                                ),
+                                lineWidth: 0.42
+                            )
+                        }
+                    }
 
                 }
             }

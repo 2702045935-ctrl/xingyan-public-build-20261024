@@ -4922,6 +4922,15 @@ struct ChatsView: View {
                                    value: floorUp)
                 }
 
+                if festivalOccasion?.kind == .winter {
+                    FestivalSnowOverlay(
+                        dark: chatsIsDark,
+                        count: 10
+                    )
+                    .ignoresSafeArea()
+                    .zIndex(2)
+                }
+
                 VStack(spacing: 0) {
                     chatTopHeader
                         .background {
@@ -4973,15 +4982,6 @@ struct ChatsView: View {
 
             }
 
-            .overlay {
-                if festivalOccasion?.kind == .winter {
-                    FestivalSnowOverlay(
-                        dark: chatsIsDark,
-                        count: 8
-                    )
-                    .ignoresSafeArea()
-                }
-            }
             .background(chatsPageBackground)
             .fullScreenCover(isPresented: $showSearch) {
                 SearchPage(onOpenChat: { c in

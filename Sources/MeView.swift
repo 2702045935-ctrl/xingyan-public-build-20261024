@@ -794,11 +794,15 @@ struct MeView: View {
 
         .overlay {
             if festivalOccasion?.kind == .winter {
-                FestivalSnowOverlay(
-                    dark: scheme == .dark,
-                    count: 8
-                )
-                .ignoresSafeArea()
+                VStack(spacing: 0) {
+                    Color.clear.frame(
+                        height: L.safeTop + 44
+                    )
+                    FestivalSnowOverlay(
+                        dark: scheme == .dark,
+                        count: 10
+                    )
+                }
             }
         }
         .overlay {

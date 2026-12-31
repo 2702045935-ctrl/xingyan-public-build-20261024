@@ -758,11 +758,16 @@ private var funcs: [(String, String, Color, String)] {
             .background(contactsBackdrop.ignoresSafeArea())
             .overlay {
                 if festivalOccasion?.kind == .winter {
-                    FestivalSnowOverlay(
-                        dark: usesDarkContacts,
-                        count: 8
-                    )
-                    .ignoresSafeArea()
+                    VStack(spacing: 0) {
+                        Color.clear.frame(
+                            height: L.safeTop
+                                + contactsHeaderHeight
+                        )
+                        FestivalSnowOverlay(
+                            dark: usesDarkContacts,
+                            count: 10
+                        )
+                    }
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
