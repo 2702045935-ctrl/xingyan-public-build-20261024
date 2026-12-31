@@ -1977,15 +1977,20 @@ struct MallNativeView: View {
                 }
             }
             if tab == 0 {
-                searchBox
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(store.mallName).font(pf(12.5, .semibold))
+                HStack(alignment: .lastTextBaseline, spacing: 8) {
+                    Text(store.mallName)
+                        .font(pf(27, .bold))
                         .foregroundColor(DDColor.ink)
-                    Text(store.mallSlogan).font(pf(11))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.78)
+                    Spacer(minLength: 8)
+                    Text(store.mallSlogan)
+                        .font(pf(12, .medium))
                         .foregroundColor(DDColor.sub)
-                    Spacer(minLength: 0)
+                        .lineLimit(1)
                 }
                 .padding(.horizontal, 4)
+                searchBox
             }
         }
         .padding(.horizontal, 14)

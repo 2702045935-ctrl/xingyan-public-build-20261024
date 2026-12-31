@@ -161,7 +161,9 @@ require(
     and "SystemHaptics.soft()" in MALL
     and "SystemHaptics.medium()" in MALL
     and "private var detailToolBackground: some View" in MALL
-    and "private var searchBox: some View" in MALL,
+    and "private var searchBox: some View" in MALL
+    and "Text(store.mallName)" in MALL
+    and ".font(pf(27, .bold))" in MALL,
     "the iOS 27 mall shell must use neutral frosted chrome, blue primary "
     "actions, native press responses and haptics without reviving the red "
     "legacy storefront header",
