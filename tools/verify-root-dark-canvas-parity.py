@@ -80,7 +80,7 @@ require(
     "        if let occasion = festivalOccasion {\n"
     "            return occasion.theme.canvas(dark: scheme == .dark)\n"
     "        }\n"
-    "        scheme == .dark ? Color(hex: 0x101012) : C.luminousCanvas\n"
+    "        return scheme == .dark ? Color(hex: 0x101012) : C.luminousCanvas\n"
     "    }" in ME
     and "meCanvas" in ME
     and ".background {" in ME,
