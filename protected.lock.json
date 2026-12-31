@@ -3,13 +3,13 @@
   "files": [
     {
       "path": "Sources/ChatDetailView.swift",
-      "size": 738889,
-      "sha256": "e3939d19c715768ee1eb00644e69ef799ffaa830338a9c3f2b941226d20eec52"
+      "size": 733293,
+      "sha256": "0a07227e45e13ee8dd10eb73a71493af47a73dbcfc9d44487217e7c3b9db01a3"
     },
     {
       "path": "Sources/ChatDeferred.swift",
-      "size": 6335,
-      "sha256": "af451c2cdf38ca2dae06f8c9935f06f71d5500c8b9a42c01b154c6b666a302ed"
+      "size": 7440,
+      "sha256": "995839cae74387273cd2e24d5ce185148db15bf461435dde3ec12f4fd09262ec"
     },
     {
       "path": "Sources/ScrollProbe.swift",

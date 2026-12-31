@@ -4066,30 +4066,10 @@ struct ChatDetailView: View {
 
         return ZStack(alignment: .center) {
             HStack(spacing: 0) {
-                if let back = navBackAction {
-                    HStack(spacing: 0) {
-                        NativeGlassActionButton(
-                            title: Tr("返回"),
-                            symbol: "chevron.left",
-                            tint: UIColor(adaptiveTopAccent),
-                            pressHighlight: UIColor(hex: 0x5AC8FF),
-                            action: back
-                        )
-                        .frame(
-                            width: ChatChromeMetrics.headerControl,
-                            height: ChatChromeMetrics.headerControl
-                        )
-
-                        if let badge = leftUnreadBadge {
-                            badge
-                        }
-                    }
-                } else {
-                    Color.clear.frame(
-                        width: ChatChromeMetrics.headerControl,
-                        height: ChatChromeMetrics.headerControl
-                    )
-                }
+                Color.clear.frame(
+                    width: ChatChromeMetrics.headerControl,
+                    height: ChatChromeMetrics.headerControl
+                )
 
                 Spacer(minLength: 0)
 
@@ -4880,85 +4860,53 @@ struct ChatDetailView: View {
                 .zIndex(60)
             }
 
-            if !atBottomNow && !(isStarWorld && newsMode) && !showPlusDrawer {
+            if !atBottomNow,
+               !(isStarWorld && newsMode),
+               !showPlusDrawer,
+               chatUnreadJumpCount > 0 {
                 VStack {
                     Spacer(minLength: 0)
                     HStack {
                         Spacer(minLength: 0)
-                        VStack(spacing: 0) {
-                            Button {
-                                UISelectionFeedbackGenerator().selectionChanged()
-                                userScrolledSinceEntry = true
-                                jumpToFirstUnread()
-                            } label: {
-                                Image(systemName: "chevron.up")
-                                    .font(.system(
-                                        size: 15,
-                                        weight: .semibold
-                                    ))
-                                    .symbolRenderingMode(.hierarchical)
-                                    .foregroundStyle(C.label)
-                                    .frame(
-                                        width: chatJumpWidth,
-                                        height: chatJumpSegmentHeight
-                                    )
-                                    .contentShape(Rectangle())
-                            }
-                            .buttonStyle(XDesignPressStyle())
-                            .xHitExpansion(
-                                (ChatChromeMetrics.hitTarget
-                                    - chatJumpWidth) / 2
-                            )
-                            .accessibilityLabel(
-                                chatUnreadJumpCount > 0
-                                    ? "\(Tr("未读消息")) \(UnreadBadgeText.value(chatUnreadJumpCount))，\(Tr("跳到最早未读消息"))"
-                                    : Tr("向上翻一屏")
-                            )
-
-                            if messages.last != nil {
-                                Rectangle()
-                                    .fill(C.hairline.opacity(
-                                        scheme == .dark ? 0.75 : 0.62
-                                    ))
-                                    .frame(
-                                        width: max(22, chatJumpWidth - 18),
-                                        height: 0.5
-                                    )
-                                    .accessibilityHidden(true)
-
-                                Button {
-                                    UISelectionFeedbackGenerator()
-                                        .selectionChanged()
-                                    scrollToLatestConversation()
-                                } label: {
+                        Button {
+                            UISelectionFeedbackGenerator()
+                                .selectionChanged()
+                            userScrolledSinceEntry = true
+                            scrollToLatestConversation()
+                        } label: {
+                            VStack(spacing: 2) {
+                                VStack(spacing: -4.5) {
                                     Image(systemName: "chevron.down")
-                                        .font(.system(
-                                            size: 15,
-                                            weight: .semibold
-                                        ))
-                                        .symbolRenderingMode(.hierarchical)
-                                        .foregroundStyle(C.label)
-                                        .frame(
-                                            width: chatJumpWidth,
-                                            height: chatJumpSegmentHeight
-                                        )
-                                        .contentShape(Rectangle())
+                                    Image(systemName: "chevron.down")
                                 }
-                                .buttonStyle(XDesignPressStyle())
-                                .xHitExpansion(
-                                    (ChatChromeMetrics.hitTarget
-                                        - chatJumpWidth) / 2
+                                .font(.system(
+                                    size: 13.5,
+                                    weight: .bold
+                                ))
+                                .symbolRenderingMode(.hierarchical)
+                                .foregroundStyle(C.label)
+
+                                Text(
+                                    "\(Tr("未读消息")) \(chatUnreadJumpCount)"
                                 )
-                                .accessibilityLabel(
-                                    chatUnreadJumpCount > 0
-                                        ? "\(chatUnreadJumpCount) \(Tr("条新消息"))"
-                                        : Tr("回到最新消息")
-                                )
+                                .font(systemTextFont(
+                                    10.5,
+                                    .semibold,
+                                    relativeTo: .caption2
+                                ))
+                                .monospacedDigit()
+                                .foregroundStyle(C.label)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.72)
                             }
+                            .padding(.horizontal, 10)
+                            .frame(width: 74, height: 60)
+                            .contentShape(Capsule())
                         }
+                        .buttonStyle(XDesignPressStyle(scale: 0.94))
                         .background {
                             NativeMediaGlassSurface(
-                                shape: AnyShape(chatJumpWallShape),
+                                shape: AnyShape(Capsule()),
                                 interactive: true,
                                 showsEdge: true,
                                 clear: true,
@@ -4966,58 +4914,37 @@ struct ChatDetailView: View {
                                 liquid: true
                             )
                         }
-                        .clipShape(chatJumpWallShape)
-                        .overlay(alignment: .topLeading) {
-                            if chatUnreadJumpCount > 0 {
-                                Text(UnreadBadgeText.value(
-                                    chatUnreadJumpCount
-                                ))
-                                    .font(systemTextFont(
-                                        9.5,
-                                        .semibold,
-                                        relativeTo: .caption2
-                                    ))
-                                    .monospacedDigit()
-                                    .foregroundStyle(.white)
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.72)
-                                    .padding(
-                                        .horizontal,
-                                        chatUnreadJumpCount > 9 ? 5 : 0
-                                    )
-                                    .frame(minWidth: 18, minHeight: 18)
-                                    .background(
-                                        Capsule().fill(
-                                            ChatNotificationVisual.gradient
-                                        )
-                                    )
-                                    .overlay {
-                                        Capsule().stroke(
-                                            C.cardBg,
-                                            lineWidth: ChatBadgeMetrics.ring
-                                        )
-                                    }
-                                    .shadow(
-                                        color: Color.black.opacity(0.14),
-                                        radius: 3,
-                                        y: 1
-                                    )
-                                    .offset(x: -7, y: -7)
-                                    .contentTransition(.opacity)
-                                    .accessibilityHidden(true)
-                            }
+                        .clipShape(Capsule())
+                        .overlay {
+                            Capsule()
+                                .strokeBorder(
+                                    Color.white.opacity(
+                                        scheme == .dark ? 0.18 : 0.72
+                                    ),
+                                    lineWidth: 0.65
+                                )
                         }
+                        .shadow(
+                            color: Color.black.opacity(
+                                scheme == .dark ? 0.32 : 0.14
+                            ),
+                            radius: 14,
+                            y: 7
+                        )
                         .animation(
                             reduceMotion
                                 ? nil
                                 : .interactiveSpring(
-                                    response: 0.28,
-                                    dampingFraction: 0.84
+                                    response: 0.30,
+                                    dampingFraction: 0.78
                                 ),
-                            value: chatUnreadJumpCount > 0
+                            value: chatUnreadJumpCount
                         )
-                        .padding(.trailing, chatJumpTrailingInset)
+                        .padding(.trailing, max(10, L.safeRight + 10))
                         .padding(.bottom, chatFloatingControlBottomInset)
+                        .accessibilityLabel(
+                            "\(Tr("未读消息")) \(chatUnreadJumpCount)，\(Tr("回到最新消息"))"
+                        )
                     }
                 }
                 .zIndex(55)
@@ -8484,37 +8411,6 @@ struct ChatDetailView: View {
 
     }
 
-    private func jumpToFirstUnread() {
-        userScrolledSinceEntry = true
-        seedUnreadMessageIDsIfNeeded()
-        let first = unreadMessageIds.compactMap { id -> (Int, String)? in
-            guard let index = msgIndex[id] else { return nil }
-            return (index, id)
-        }
-        .min { $0.0 < $1.0 }
-
-        if let first,
-           messages.indices.contains(first.0) {
-            let moved = nativeMessageController.scrollToID(
-                nativeMessageItemID(messages[first.0]),
-                at: .centeredVertically,
-                animated: true
-            )
-            if moved { return }
-        }
-
-        guard let scroll = ChatScrollHandle.shared.scroll else { return }
-        let minimumY = -scroll.adjustedContentInset.top
-        let target = max(
-            minimumY,
-            scroll.contentOffset.y - max(220, scroll.bounds.height * 0.78)
-        )
-        scroll.setContentOffset(
-            CGPoint(x: scroll.contentOffset.x, y: target),
-            animated: true
-        )
-    }
-
     private func scrollToLatestConversation() {
         userScrolledSinceEntry = true
         if nativeMessageController.scrollToBottom(animated: true) {
@@ -10542,50 +10438,16 @@ struct ChatDetailView: View {
     }
 
     private var chatFloatingControlBottomInset: CGFloat {
-        min(
-            max(56, chatComposerOverlayHeight + 12),
-            chatJumpMaxBottomInset
+        let desired = max(56, chatComposerOverlayHeight + 12)
+        let maximum = max(
+            12,
+            L.height - chatHeaderOverlayHeight - 72
         )
+        return min(desired, maximum)
     }
 
     private var chatUnreadJumpCount: Int {
         max(unreadHere, unreadMessageIds.count)
-    }
-
-    private var chatJumpWidth: CGFloat {
-        L.width > L.height ? 40 : 44
-    }
-
-    private var chatJumpSegmentHeight: CGFloat {
-        L.width > L.height ? 32 : 38
-    }
-
-    private var chatJumpTrailingInset: CGFloat {
-        if L.width > L.height {
-            return max(8, L.safeRight - 28)
-        }
-        return L.safeRight
-    }
-
-    private var chatJumpMaxBottomInset: CGFloat {
-        let topClearance = chatHeaderOverlayHeight
-            + (L.width > L.height ? 12 : 24)
-        let controlHeight = chatJumpSegmentHeight * 2 + 0.5
-        return max(
-            12,
-            L.height - topClearance - controlHeight
-        )
-    }
-
-    private var chatJumpWallShape: UnevenRoundedRectangle {
-        let radius: CGFloat = L.width > L.height ? 18 : 22
-        return UnevenRoundedRectangle(
-            topLeadingRadius: radius,
-            bottomLeadingRadius: radius,
-            bottomTrailingRadius: 0,
-            topTrailingRadius: 0,
-            style: .continuous
-        )
     }
 
     private var composerInputHeight: CGFloat {
@@ -10904,6 +10766,11 @@ struct ChatDetailView: View {
     }
 
     private var plusDrawerRestingHeight: CGFloat {
+        if containedInLandscapePane {
+            let available = max(1, L.height - L.safeTop)
+            let preferred = min(360, max(260, L.height * 0.70))
+            return min(available, preferred)
+        }
         let available = max(300, L.height - L.safeTop - 72)
         return min(available, max(246, L.height * 0.30))
     }
@@ -10913,6 +10780,12 @@ struct ChatDetailView: View {
     }
 
     private var plusDrawerExpandedHeight: CGFloat {
+        if containedInLandscapePane {
+            return max(
+                plusDrawerRestingHeight,
+                L.height - L.safeTop
+            )
+        }
         let chrome = L.safeTop
             + max(44, chatHeaderOverlayHeight)
             + ChatComposerMetrics.textFieldMinHeight
@@ -10932,7 +10805,8 @@ struct ChatDetailView: View {
             landscapePresentationRouter.present(
                 id: plusDrawerPresentationID,
                 content: AnyView(plusDrawerOverlay),
-                showsBackButton: true
+                showsBackButton: true,
+                backButtonPlacement: .belowSideNavigation
             ) {
                 showPlusDrawer = false
                 plusButtonDragging = false

@@ -1,9 +1,15 @@
 import SwiftUI
 
+enum ChatLandscapeBackButtonPlacement: Equatable {
+    case topLeading
+    case belowSideNavigation
+}
+
 struct ChatLandscapePresentation: Identifiable {
     let id: UUID
     let content: AnyView
     let showsBackButton: Bool
+    let backButtonPlacement: ChatLandscapeBackButtonPlacement
     let onClose: () -> Void
 }
 
@@ -14,6 +20,7 @@ final class ChatLandscapePresentationRouter: ObservableObject {
         id: UUID,
         content: AnyView,
         showsBackButton: Bool,
+        backButtonPlacement: ChatLandscapeBackButtonPlacement = .topLeading,
         onClose: @escaping () -> Void
     ) {
         if presentation?.id == id { return }
@@ -21,6 +28,7 @@ final class ChatLandscapePresentationRouter: ObservableObject {
             id: id,
             content: content,
             showsBackButton: showsBackButton,
+            backButtonPlacement: backButtonPlacement,
             onClose: onClose
         )
     }
@@ -63,13 +71,39 @@ struct ChatLandscapeAuxiliaryPane: View {
                         .contentShape(Circle())
                 }
                 .buttonStyle(XDesignPressStyle(scale: 0.90))
-                .padding(.leading, max(10, L.safeLeft + 8))
-                .padding(.top, max(8, L.safeTop + 5))
+                .padding(.leading, backButtonLeadingInset)
+                .padding(.top, backButtonTopInset)
                 .zIndex(3)
                 .accessibilityLabel(Tr("返回会话列表"))
             }
         }
         .background(Color(uiColor: .systemBackground).ignoresSafeArea())
+    }
+
+    private var usesSideNavigation: Bool {
+        presentation.backButtonPlacement == .belowSideNavigation
+            && L.width > L.height
+            && L.width >= 600
+    }
+
+    private var backButtonTopInset: CGFloat {
+        guard usesSideNavigation else {
+            return max(8, L.safeTop + 5)
+        }
+        return DeviceAdaptiveMetrics.padRailTopInset(
+            safeTop: L.safeTop
+        )
+            + DeviceAdaptiveMetrics.padRailHeight
+            + 8
+    }
+
+    private var backButtonLeadingInset: CGFloat {
+        guard usesSideNavigation else {
+            return max(10, L.safeLeft + 8)
+        }
+        /* The phone landscape side dock is a 62pt glass capsule. Keep the
+           return control centered on that same optical axis. */
+        return max(0, L.safeLeft + 11)
     }
 }
 

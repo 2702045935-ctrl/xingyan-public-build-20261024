@@ -122,9 +122,13 @@ require(
     and "ComposerPlusDrawerLiftModifier(" in CHAT
     and "motion: plusDrawerMotion" in CHAT
     and "safeBottom: L.safeBottom" in CHAT
-    and "&& !showPlusDrawer" in CHAT
+    and "guard !composerInputLocked, !showPlusDrawer else { return }" in CHAT
+    and "if showPlusDrawer, !containedInLandscapePane" in CHAT
     and "chatHeaderOverlayHeight" in CHAT[CHAT.index("private var plusDrawerExpandedHeight"):CHAT.index("private func presentComposerPlusDrawer")]
     and "max(246, L.height * 0.30)" in CHAT
+    and "let preferred = min(360, max(260, L.height * 0.70))" in CHAT
+    and "L.height - L.safeTop" in CHAT[CHAT.index("private var plusDrawerExpandedHeight"):CHAT.index("private func presentComposerPlusDrawer")]
+    and "backButtonPlacement: .belowSideNavigation" in CHAT
     and ".zIndex(0)" in CHAT
     and ".zIndex(1)" in CHAT,
     "both tapping plus and pulling upward from the plus button must draw "

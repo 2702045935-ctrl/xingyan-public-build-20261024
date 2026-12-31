@@ -166,19 +166,37 @@ struct NativeGlassActionButton: UIViewRepresentable {
         button.menuItems = []
         button.setContextMenuActions(contextActions)
         button.normalTint = tint
-        button.setPressHighlight(pressHighlight)
-        var configuration = UIButton.Configuration.plain()
-        configuration.contentInsets = .zero
-        configuration.image = NativeNavMenuGlyph.image(for: symbol)
-        configuration.baseForegroundColor = button.isHighlighted
-            ? pressHighlight
-            : tint
-        configuration.preferredSymbolConfigurationForImage =
-            UIImage.SymbolConfiguration(pointSize: 20, weight: .medium)
-        button.configuration = configuration
+        let image = NativeNavMenuGlyph.image(for: symbol)
+        if #available(iOS 26.0, *) {
+            button.setPressHighlight(nil)
+            var configuration = UIButton.Configuration.glass()
+            configuration.image = image
+            configuration.baseForegroundColor = tint
+            configuration.preferredSymbolConfigurationForImage =
+                UIImage.SymbolConfiguration(
+                    pointSize: 20,
+                    weight: .medium
+                )
+            button.configuration = configuration
+            button.setGlassBackground(false)
+        } else {
+            button.setPressHighlight(pressHighlight)
+            var configuration = UIButton.Configuration.plain()
+            configuration.contentInsets = .zero
+            configuration.image = image
+            configuration.baseForegroundColor = button.isHighlighted
+                ? pressHighlight
+                : tint
+            configuration.preferredSymbolConfigurationForImage =
+                UIImage.SymbolConfiguration(
+                    pointSize: 20,
+                    weight: .medium
+                )
+            button.configuration = configuration
+            button.setGlassBackground(true)
+        }
         button.accessibilityLabel = title
         button.accessibilityHint = nil
-        button.setGlassBackground(true)
     }
 
 }
@@ -237,13 +255,21 @@ struct NativeGlassHostingButton<Label: View>: UIViewRepresentable {
         button.menuItems = []
         button.setContextMenuActions([])
         button.normalTint = tint
-        button.setPressHighlight(pressHighlight)
         button.setGlassInset(glassInset)
-        button.setGlassBackground(showsGlassBackground)
-        var configuration = UIButton.Configuration.plain()
-        configuration.contentInsets = .zero
-        configuration.baseForegroundColor = tint
-        button.configuration = configuration
+        if #available(iOS 26.0, *), showsGlassBackground {
+            button.setPressHighlight(nil)
+            var configuration = UIButton.Configuration.glass()
+            configuration.baseForegroundColor = tint
+            button.configuration = configuration
+            button.setGlassBackground(false)
+        } else {
+            button.setPressHighlight(pressHighlight)
+            var configuration = UIButton.Configuration.plain()
+            configuration.contentInsets = .zero
+            configuration.baseForegroundColor = tint
+            button.configuration = configuration
+            button.setGlassBackground(showsGlassBackground)
+        }
         button.accessibilityLabel = title
         button.accessibilityHint = nil
         button.setHostedContent(

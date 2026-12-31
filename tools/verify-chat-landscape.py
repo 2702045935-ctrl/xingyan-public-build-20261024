@@ -7,6 +7,9 @@ CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
 APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
 MAIN = (ROOT / "Sources" / "MainTab.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+CHAT_DEFERRED = (ROOT / "Sources" / "ChatDeferred.swift").read_text(
+    encoding="utf-8"
+)
 PANELS = (ROOT / "Sources" / "Panels.swift").read_text(encoding="utf-8")
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
 DEVICE_NAV = (
@@ -119,10 +122,11 @@ require(
 )
 require(
     "static let padRailWidth: CGFloat = 76" in DEVICE_NAV
+    and "static let padRailHeight: CGFloat" in DEVICE_NAV
     and "NativeMediaGlassSurface(" in DEVICE_NAV
     and "veilStrength: 0.14" in DEVICE_NAV
     and "cornerRadius: 28" in DEVICE_NAV
-    and "padding(.top, max(10, L.safeTop + 8))" in DEVICE_NAV
+    and "DeviceAdaptiveMetrics.padRailTopInset(" in DEVICE_NAV
     and "alignment: .topLeading" in DEVICE_NAV
     and "radius: 14" in DEVICE_NAV
     and "Color(hex: 0xF7F7FA)" in DEVICE_NAV
@@ -137,6 +141,19 @@ require(
     "the landscape side navigation must be the compact floating URBar glass "
     "capsule instead of an opaque full-height sidebar, with a luminous "
     "selected light-glass layer and clear active/inactive ink hierarchy",
+)
+require(
+    "enum ChatLandscapeBackButtonPlacement" in CHAT_DEFERRED
+    and "case belowSideNavigation" in CHAT_DEFERRED
+    and "DeviceAdaptiveMetrics.padRailHeight" in CHAT_DEFERRED
+    and "DeviceAdaptiveMetrics.padRailTopInset(" in CHAT_DEFERRED
+    and "L.width >= 600" in CHAT_DEFERRED
+    and "backButtonLeadingInset" in CHAT_DEFERRED
+    and "backButtonTopInset" in CHAT_DEFERRED
+    and "backButtonPlacement: .belowSideNavigation" in CHAT,
+    "the landscape plus drawer return control must stay below the floating "
+    "side URBar and centered on its optical axis while other landscape panes "
+    "retain their existing top-leading back button",
 )
 require(
     "@State private var landscapeRequesterID = UUID().uuidString" in CHAT
@@ -394,7 +411,15 @@ require(
     and CHAT[
         CHAT.index("private var landscapeMessagesChatHeader"):
         CHAT.index("private var chatNavigationTitle")
-    ].count("NativeGlassActionButton(") >= 2
+    ].count("NativeGlassActionButton(") == 1
+    and 'symbol: "chevron.left"' not in CHAT[
+        CHAT.index("private var landscapeMessagesChatHeader"):
+        CHAT.index("private var chatNavigationTitle")
+    ]
+    and "if let back = navBackAction" not in CHAT[
+        CHAT.index("private var landscapeMessagesChatHeader"):
+        CHAT.index("private var chatNavigationTitle")
+    ]
     and "NativeGlassHostingButton(" in CHAT[
         CHAT.index("private var landscapeMessagesChatHeader"):
         CHAT.index("private var chatNavigationTitle")
@@ -431,8 +456,8 @@ require(
         "                    NativeUltraThinFrostedSurface(showsEdge: false)" in CHAT,
     "landscape chat detail must use compact iMessage glass toolbar controls "
     "with a large centered avatar, a separate glass name capsule below it, "
-    "interactive native glass back/video controls and no full-width "
-    "portrait header material",
+    "one native video control, no redundant landscape back button and no "
+    "full-width portrait header material",
 )
 require(
     "private var usesFloatingLandscapeSearch: Bool" in CHATS

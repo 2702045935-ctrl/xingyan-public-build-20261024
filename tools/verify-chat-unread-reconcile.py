@@ -132,10 +132,13 @@ require(
     and "@State private var userScrolledSinceEntry = false" in CHAT
     and "if userScrolledSinceEntry," in CHAT
     and "if next, userScrolledSinceEntry" in CHAT
-    and "jumpToFirstUnread()" in CHAT
-    and "private func jumpToFirstUnread()" in CHAT
+    and "scrollToLatestConversation()" in CHAT
+    and "private func scrollToLatestConversation()" in CHAT
+    and "chatUnreadJumpCount > 0" in CHAT
+    and "private var chatUnreadJumpCount: Int" in CHAT
     and "clearVisibleUnreadProgress()" in CHAT,
-    "visible item ranges and both arrow controls must drive unread consumption",
+    "visible item ranges must drive unread state while the single "
+    "two-down-arrow pill jumps to the latest message and count",
 )
 require(
     "@Published private(set) var networkAvailable = true" in REALTIME

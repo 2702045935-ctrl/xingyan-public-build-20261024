@@ -63,6 +63,13 @@ require(
     and 'forKey: "xingyan.nav.droplet-ripple"' in NAV_PLUS
     and "struct NativeGlassHostingButton<Label: View>: UIViewRepresentable"
     in NAV_PLUS
+    and "if #available(iOS 26.0, *) {\n"
+        "            button.setPressHighlight(nil)\n"
+        "            var configuration = UIButton.Configuration.glass()" in NAV_PLUS
+    and "if #available(iOS 26.0, *), showsGlassBackground {\n"
+        "            button.setPressHighlight(nil)\n"
+        "            var configuration = UIButton.Configuration.glass()" in NAV_PLUS
+    and "button.setGlassBackground(false)" in NAV_PLUS
     and "hostedContentView?.frame = bounds" in NAV_PLUS
     and "func contextMenuInteraction(" in NAV_PLUS
     and "configurationForMenuAtLocation location: CGPoint" in NAV_PLUS

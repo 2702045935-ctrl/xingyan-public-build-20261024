@@ -3,6 +3,17 @@ import UIKit
 
 enum DeviceAdaptiveMetrics {
     static let padRailWidth: CGFloat = 76
+    static let padRailButtonHeight: CGFloat = 52
+    static let padRailButtonSpacing: CGFloat = 4
+    static let padRailPadding: CGFloat = 6
+    static let padRailHeight: CGFloat =
+        padRailButtonHeight * 5
+        + padRailButtonSpacing * 4
+        + padRailPadding * 2
+
+    static func padRailTopInset(safeTop: CGFloat) -> CGFloat {
+        max(10, safeTop + 8)
+    }
 }
 
 enum DeviceAdaptiveCapabilities {
@@ -74,12 +85,12 @@ struct DeviceNavigationRail: View {
     }
 
     var body: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: DeviceAdaptiveMetrics.padRailButtonSpacing) {
             ForEach(Array(items.enumerated()), id: \.offset) { index, item in
                 railButton(index: index, item: item)
             }
         }
-        .padding(6)
+        .padding(DeviceAdaptiveMetrics.padRailPadding)
         .frame(width: 62)
         .background {
             NativeMediaGlassSurface(
@@ -119,7 +130,12 @@ struct DeviceNavigationRail: View {
             radius: 14,
             y: 7
         )
-        .padding(.top, max(10, L.safeTop + 8))
+        .padding(
+            .top,
+            DeviceAdaptiveMetrics.padRailTopInset(
+                safeTop: L.safeTop
+            )
+        )
         .frame(
             maxWidth: .infinity,
             maxHeight: .infinity,
@@ -242,7 +258,9 @@ struct DeviceNavigationRail: View {
                     .minimumScaleFactor(0.82)
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 52)
+            .frame(
+                height: DeviceAdaptiveMetrics.padRailButtonHeight
+            )
             .background {
                 if selected {
                     RoundedRectangle(
