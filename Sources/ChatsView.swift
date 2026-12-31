@@ -1144,16 +1144,64 @@ extension Notification.Name {
 }
 
 private struct ChatChromeIconPressStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     func makeBody(configuration: Configuration) -> some View {
+        let pressed = configuration.isPressed
+        let droplet = pressed && !reduceMotion
+        let response = droplet ? 0.13 : 0.44
+        let damping = droplet ? 0.80 : 0.43
         configuration.label
             .background {
                 Circle()
-                    .fill(Color.primary.opacity(configuration.isPressed ? 0.06 : 0))
+                    .fill(Color.primary.opacity(pressed ? 0.06 : 0))
             }
-            .xPressFeedback(
-                configuration.isPressed,
-                scale: 0.94,
-                opacity: 0.92
+            .overlay {
+                ZStack {
+                    Circle()
+                        .fill(
+                            RadialGradient(
+                                colors: [
+                                    Color.white.opacity(0.34),
+                                    Color(hex: 0x9BDFFF).opacity(0.14),
+                                    .clear
+                                ],
+                                center: .top,
+                                startRadius: 0,
+                                endRadius: 24
+                            )
+                        )
+                        .opacity(droplet ? 1 : 0)
+                    Circle()
+                        .strokeBorder(
+                            Color.white.opacity(droplet ? 0.30 : 0),
+                            lineWidth: 0.8
+                        )
+                        .scaleEffect(droplet ? 0.95 : 1.08)
+                }
+                .allowsHitTesting(false)
+                .animation(
+                    .easeOut(
+                        duration: droplet ? 0.08 : 0.26
+                    )
+                    .delay(droplet ? 0 : 0.035),
+                    value: pressed
+                )
+            }
+            .scaleEffect(
+                x: droplet ? 0.955 : 1,
+                y: droplet ? 0.82 : 1,
+                anchor: .bottom
+            )
+            .offset(y: droplet ? 0.85 : 0)
+            .opacity(pressed ? 0.92 : 1)
+            .animation(
+                .spring(
+                    response: response,
+                    dampingFraction: damping,
+                    blendDuration: 0.02
+                ),
+                value: pressed
             )
     }
 }

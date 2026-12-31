@@ -131,7 +131,7 @@ require(
     "private struct ChatHeaderButtonStyle: ButtonStyle" in CHAT
     and "? ink.opacity(0.09)" in CHAT
     and "opacity(configuration.isPressed ? 0.72 : 1)" in CHAT
-    and "ChatHeaderButtonStyle(ink: adaptiveTopAccent)" in CHAT
+    and "ChatHeaderButtonStyle(ink: badgeInk)" in CHAT
     and ".scaleEffect(\n"
         "                configuration.isPressed && !reduceMotion ? 0.95 : 1\n"
         "            )" in CHAT[
@@ -152,20 +152,25 @@ header_block = CHAT[
 require(
     "static let messagesHeaderMinHeight: CGFloat = 44" in CHAT
     and "NativeGlassActionButton(" in header_block
+    and header_block.count("NativeGlassActionButton(") >= 2
     and 'symbol: "chevron.left"' in header_block
+    and 'symbol: "video"' in header_block
+    and "contextActions: chatVideoMenuActions" in header_block
     and "tint: UIColor(adaptiveTopAccent)" in header_block
     and "pressHighlight: UIColor(hex: 0x5AC8FF)" in header_block
-    and 'Image(systemName: "video")\n'
-        "                        .font(.system(size: 17, weight: .semibold))"
-    in header_block
+    and "NativeGlassHostingButton(" in header_block
+    and "showsGlassBackground: true" in header_block
+    and "glassInset: 1" in header_block
+    and 'Image(systemName: "video")' not in header_block
     and "minHeight: ChatChromeMetrics.messagesHeaderMinHeight,\n"
         "            alignment: .center" in header_block
     and "HStack(spacing: 7)" in header_block
     and "messagesChatAvatar" in header_block
-    and "NativeUltraThinFrostedSurface(" in header_block,
+    and "messagesIdentityGlass(" not in header_block,
     "the Messages header must be one native 44pt navigation row with a "
-    "UIKit interactive glass back control, symmetric video control, 26pt identity avatar, 17pt title "
-    "and a vertically centered typing subtitle",
+    "UIKit interactive glass back control, symmetric native video control "
+    "with a native context menu, and one native hosted center identity "
+    "control backed by system glass rather than SwiftUI-faked buttons",
 )
 require(
     "? ChatTheme.bubbleMine\n"

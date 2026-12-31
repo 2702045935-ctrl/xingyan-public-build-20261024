@@ -113,7 +113,7 @@ require(
     and "if let badge = leftUnreadBadge" in CHAT
     and "NativeGlassActionButton(" in CHAT
     and 'symbol: "chevron.left"' in CHAT
-    and "foregroundStyle(adaptiveTopAccent)" in CHAT
+    and "tint: UIColor(adaptiveTopAccent)" in CHAT
     and "badge" in CHAT[
         CHAT.index("private var messagesChatHeader: some View"):
         CHAT.index("private var chatTopNavigation: AnyView")

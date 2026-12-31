@@ -3788,6 +3788,69 @@ struct ChatDetailView: View {
         return (user.avatarPath ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    private var chatVideoMenuActions: [NativeNavMenuAction] {
+        var items: [NativeNavMenuAction] = []
+        if !peerIsBlockedByMe {
+            items.append(
+                NativeNavMenuAction(
+                    id: "voice-call",
+                    title: Tr("语音通话"),
+                    symbol: "phone"
+                ) {
+                    startRealCall(video: false)
+                }
+            )
+        }
+        items.append(
+            NativeNavMenuAction(
+                id: "chat-info",
+                title: Tr("会话信息"),
+                symbol: "info.circle"
+            ) {
+                if isGroup {
+                    showGroupInfo = true
+                } else {
+                    showChatInfo = true
+                }
+            }
+        )
+        if isGroup && !groupAnnouncement.isEmpty {
+            items.append(
+                NativeNavMenuAction(
+                    id: "group-announcement",
+                    title: Tr("群公告"),
+                    symbol: "megaphone"
+                ) {
+                    announcePage = groupAnnouncementDocument
+                    showAnnouncePage = true
+                }
+            )
+        }
+        items.append(
+            NativeNavMenuAction(
+                id: "chat-favorites",
+                title: Tr("收藏"),
+                symbol: "bookmark"
+            ) {
+                showChatFavorites = true
+            }
+        )
+        if isStarWorld {
+            items.append(
+                NativeNavMenuAction(
+                    id: "world-switch",
+                    title: Tr("世界"),
+                    symbol: "globe.asia.australia"
+                ) {
+                    withAnimation(.easeInOut(duration: 0.18)) {
+                        newsMode.toggle()
+                    }
+                }
+            )
+        }
+        return items
+    }
+
     private var messagesChatAvatar: some View {
         messagesChatAvatar(
             size: ChatChromeMetrics.headerAvatar
@@ -3857,77 +3920,44 @@ struct ChatDetailView: View {
 
                 Spacer(minLength: 0)
 
-                Button {
-                    if !peerIsBlockedByMe {
-                        startRealCall(video: true)
-                    }
-                } label: {
-                    Image(systemName: "video")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(adaptiveTopAccent)
-                        .frame(
-                            width: ChatChromeMetrics.headerControl,
-                            height: ChatChromeMetrics.headerControl
-                        )
-                        .background {
-                            NativeUltraThinFrostedSurface(
-                                shape: AnyShape(Circle()),
-                                showsEdge: true
-                            )
+                NativeGlassActionButton(
+                    title: Tr("视频通话"),
+                    symbol: "video",
+                    tint: UIColor(adaptiveTopAccent),
+                    pressHighlight: UIColor(hex: 0x5AC8FF),
+                    action: {
+                        if !peerIsBlockedByMe {
+                            startRealCall(video: true)
                         }
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(
-                    ChatHeaderButtonStyle(ink: adaptiveTopAccent)
+                    },
+                    contextActions: chatVideoMenuActions
                 )
-                .clipShape(Circle())
-                .accessibilityLabel(Tr("视频通话"))
-                .contextMenu {
-                    if !peerIsBlockedByMe {
-                        Button {
-                            startRealCall(video: false)
-                        } label: {
-                            Label(Tr("语音通话"), systemImage: "phone")
-                        }
-                    }
-                    Button {
-                        if isGroup { showGroupInfo = true } else { showChatInfo = true }
-                    } label: {
-                        Label(Tr("会话信息"), systemImage: "info.circle")
-                    }
-                    if isGroup && !groupAnnouncement.isEmpty {
-                        Button {
-                            announcePage = groupAnnouncementDocument
-                            showAnnouncePage = true
-                        } label: {
-                            Label(Tr("群公告"), systemImage: "megaphone")
-                        }
-                    }
-                    Button {
-                        showChatFavorites = true
-                    } label: {
-                        Label(Tr("收藏"), systemImage: "bookmark")
-                    }
-                    if isStarWorld {
-                        Button {
-                            withAnimation(.easeInOut(duration: 0.18)) {
-                                newsMode.toggle()
-                            }
-                        } label: {
-                            Label(
-                                Tr("世界"),
-                                systemImage: "globe.asia.australia"
-                            )
-                        }
-                    }
-                }
+                .frame(
+                    width: ChatChromeMetrics.headerControl,
+                    height: ChatChromeMetrics.headerControl
+                )
             }
             .padding(.horizontal, ChatChromeMetrics.headerHorizontalInset)
             .frame(height: ChatChromeMetrics.headerControl)
 
-            Button {
-                if isGroup { showGroupInfo = true } else { showChatInfo = true }
-            } label: {
+            NativeGlassHostingButton(
+                title: displayTitle,
+                tint: UIColor(adaptiveTopInk),
+                pressHighlight: UIColor(hex: 0x5AC8FF),
+                maxWidth: min(
+                    ChatChromeMetrics.headerCenterMaxWidth,
+                    max(120, L.width - 136)
+                ),
+                showsGlassBackground: true,
+                glassInset: 1,
+                action: {
+                    if isGroup {
+                        showGroupInfo = true
+                    } else {
+                        showChatInfo = true
+                    }
+                }
+            ) {
                 HStack(spacing: 7) {
                     messagesChatAvatar
                         .frame(
@@ -3964,17 +3994,9 @@ struct ChatDetailView: View {
                         max(120, L.width - 136)
                     )
                 )
-                .background {
-                    messagesIdentityGlass(
-                        shape: AnyShape(
-                            Capsule(style: .continuous)
-                        )
-                    )
-                }
                 .contentShape(Capsule(style: .continuous))
             }
-            .buttonStyle(XDesignPressStyle(scale: 0.94))
-            .accessibilityLabel(displayTitle)
+            .frame(height: 42)
         }
         .frame(maxWidth: .infinity)
         .frame(
@@ -4071,81 +4093,39 @@ struct ChatDetailView: View {
 
                 Spacer(minLength: 0)
 
-                Button {
-                    if !peerIsBlockedByMe {
-                        startRealCall(video: true)
-                    }
-                } label: {
-                    Image(systemName: "video")
-                        .font(.system(size: 17.5, weight: .semibold))
-                        .foregroundStyle(adaptiveTopAccent)
-                        .frame(
-                            width: ChatChromeMetrics.headerControl,
-                            height: ChatChromeMetrics.headerControl
-                        )
-                        .background {
-                            messagesIdentityGlass(
-                                shape: AnyShape(Circle())
-                            )
+                NativeGlassActionButton(
+                    title: Tr("视频通话"),
+                    symbol: "video",
+                    tint: UIColor(adaptiveTopAccent),
+                    pressHighlight: UIColor(hex: 0x5AC8FF),
+                    action: {
+                        if !peerIsBlockedByMe {
+                            startRealCall(video: true)
                         }
-                        .contentShape(Circle())
-                }
-                .buttonStyle(XDesignPressStyle(scale: 0.94))
-                .accessibilityLabel(Tr("视频通话"))
-                .contextMenu {
-                    if !peerIsBlockedByMe {
-                        Button {
-                            startRealCall(video: false)
-                        } label: {
-                            Label(Tr("语音通话"), systemImage: "phone")
-                        }
-                    }
-                    Button {
-                        if isGroup {
-                            showGroupInfo = true
-                        } else {
-                            showChatInfo = true
-                        }
-                    } label: {
-                        Label(Tr("会话信息"), systemImage: "info.circle")
-                    }
-                    if isGroup && !groupAnnouncement.isEmpty {
-                        Button {
-                            announcePage = groupAnnouncementDocument
-                            showAnnouncePage = true
-                        } label: {
-                            Label(Tr("群公告"), systemImage: "megaphone")
-                        }
-                    }
-                    Button {
-                        showChatFavorites = true
-                    } label: {
-                        Label(Tr("收藏"), systemImage: "bookmark")
-                    }
-                    if isStarWorld {
-                        Button {
-                            withAnimation(.easeInOut(duration: 0.18)) {
-                                newsMode.toggle()
-                            }
-                        } label: {
-                            Label(
-                                Tr("世界"),
-                                systemImage: "globe.asia.australia"
-                            )
-                        }
-                    }
-                }
+                    },
+                    contextActions: chatVideoMenuActions
+                )
+                .frame(
+                    width: ChatChromeMetrics.headerControl,
+                    height: ChatChromeMetrics.headerControl
+                )
             }
             .padding(.horizontal, 6)
             .frame(height: ChatChromeMetrics.headerControl)
 
-            Button {
-                if isGroup {
-                    showGroupInfo = true
-                } else {
-                    showChatInfo = true
+            NativeGlassHostingButton(
+                title: displayTitle,
+                tint: UIColor(adaptiveTopInk),
+                pressHighlight: nil,
+                maxWidth: max(132, L.width * 0.28),
+                action: {
+                    if isGroup {
+                        showGroupInfo = true
+                    } else {
+                        showChatInfo = true
+                    }
                 }
-            } label: {
+            ) {
                 VStack(spacing: 4) {
                     messagesChatAvatar(size: 42)
                         .overlay {
@@ -4207,8 +4187,6 @@ struct ChatDetailView: View {
                     )
                 )
             }
-            .buttonStyle(XDesignPressStyle(scale: 0.94))
-            .accessibilityLabel(displayTitle)
         }
         .frame(maxWidth: .infinity)
         .frame(

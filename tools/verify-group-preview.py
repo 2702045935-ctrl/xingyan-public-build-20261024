@@ -77,7 +77,7 @@ require(
     and "relativeTo: .headline" in header
     and "Text(messagesChatSubtitle)" not in header
     and 'Text("（\\(groupCount)）")' not in DETAIL
-    and ".accessibilityLabel(displayTitle)" in header,
+    and "title: displayTitle" in header,
     "iMessage conversation rows must leave group counts, official badges and "
     "extra member marks out of the clean title hierarchy",
 )

@@ -391,6 +391,18 @@ require(
         CHAT.index("private var landscapeMessagesChatHeader"):
         CHAT.index("private var chatNavigationTitle")
     ]
+    and CHAT[
+        CHAT.index("private var landscapeMessagesChatHeader"):
+        CHAT.index("private var chatNavigationTitle")
+    ].count("NativeGlassActionButton(") >= 2
+    and "NativeGlassHostingButton(" in CHAT[
+        CHAT.index("private var landscapeMessagesChatHeader"):
+        CHAT.index("private var chatNavigationTitle")
+    ]
+    and "pressHighlight: nil" in CHAT[
+        CHAT.index("private var landscapeMessagesChatHeader"):
+        CHAT.index("private var chatNavigationTitle")
+    ]
     and "NativeMediaGlassSurface(" in CHAT[
         CHAT.index("private var landscapeMessagesChatHeader"):
         CHAT.index("private var chatNavigationTitle")
