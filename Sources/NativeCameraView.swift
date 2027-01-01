@@ -755,10 +755,14 @@ struct NativeCameraView: View {
         }
         .onChange(of: camera.capturedPhoto) { image in
             guard let image else { return }
+            camera.stop()
             selectedPhotoData = camera.capturedPhotoData
             selectedImage = image
             camera.capturedPhoto = nil
             camera.capturedPhotoData = nil
+            DispatchQueue.main.async {
+                showPhotoEditor = true
+            }
         }
         .onChange(of: camera.capturedVideo) { url in
             guard let url else { return }

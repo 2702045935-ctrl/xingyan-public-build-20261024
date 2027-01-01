@@ -96,7 +96,7 @@ func normalizedChatBackground(_ path: String) -> String {
 }
 
 func defaultChatCanvasColor() -> Color {
-    Color.dyn(0xFFFFFF, 0x151517)
+    Color.dyn(0xFFFFFF, 0x000000)
 }
 
 func worldAndMeCanvasColor() -> Color {
@@ -120,7 +120,7 @@ func serverChatBackgroundRef(_ path: String) -> String {
 func chatBackgroundSolidColor(_ path: String) -> Color? {
     switch normalizedChatBackground(path) {
     case "solid:white": return .white
-    case "solid:black": return Color(hex: 0x151517)
+    case "solid:black": return Color(hex: 0x000000)
     default:
         let clean = normalizedChatBackground(path)
         guard clean.hasPrefix("solid:#") else { return nil }
@@ -134,7 +134,7 @@ func chatBackgroundSolidColor(_ path: String) -> Color? {
 func renderedChatBackgroundSolidColor(_ path: String, dark: Bool) -> Color? {
     switch normalizedChatBackground(path) {
     case "solid:white", "solid:black":
-        return dark ? Color(hex: 0x151517) : Color(hex: 0xFFFFFF)
+        return dark ? Color(hex: 0x000000) : Color(hex: 0xFFFFFF)
     default:
         return chatBackgroundSolidColor(path)
     }

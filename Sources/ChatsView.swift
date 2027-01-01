@@ -1331,6 +1331,18 @@ struct ChatsView: View {
             }
         }
 
+        var indicatorState: ChatConnectionIndicatorState {
+            switch self {
+            case .connecting: return .connecting
+            case .collecting: return .collecting
+            case .refreshing: return .refreshing
+            case .updating: return .updating
+            case .offline: return .offline
+            case .live: return .live
+            case .updated: return .updated
+            }
+        }
+
         var orbitDuration: Double {
             switch self {
             case .connecting: return 1.45
@@ -2388,12 +2400,14 @@ struct ChatsView: View {
 
     private var chatHeaderTint: Color {
         switch chatHeaderState {
-        case .live, .updated:
+        case .live:
             return Color(uiColor: .systemGreen)
+        case .updated:
+            return Color(uiColor: .systemBlue)
         case .offline:
             return Color(uiColor: .systemRed)
         case .connecting, .collecting, .refreshing, .updating:
-            return ChatListVisual.previewInk
+            return Color(uiColor: .systemBlue)
         }
     }
 
@@ -2401,7 +2415,7 @@ struct ChatsView: View {
         Button {
             chatHeaderAction()
         } label: {
-            HStack(spacing: 8) {
+            HStack(spacing: 9) {
                 ZStack(alignment: .leading) {
                     Text(chatHeaderState.title)
                         .font(systemTextFont(
@@ -2427,22 +2441,18 @@ struct ChatsView: View {
                         )
                 }
 
-                ZStack {
-                    if chatHeaderState.isWorking {
-                        ChatConnectionOrbit(
-                            tint: chatHeaderTint,
-                            duration: chatHeaderState.orbitDuration
-                        )
-                            .frame(width: 16, height: 16)
-                            .transition(.opacity.combined(with: .scale(scale: 0.82)))
-                    } else {
-                        Circle()
-                            .fill(chatHeaderTint)
-                            .frame(width: 8, height: 8)
-                            .transition(.opacity.combined(with: .scale(scale: 0.72)))
-                    }
-                }
-                .frame(width: 16, height: 16)
+                ChatConnectionOrbit(
+                    state: chatHeaderState.indicatorState,
+                    tint: chatHeaderTint,
+                    duration: chatHeaderState.orbitDuration
+                )
+                .id(chatHeaderState)
+                .frame(width: 26, height: 26)
+                .transition(
+                    .opacity.combined(
+                        with: .scale(scale: 0.72, anchor: .center)
+                    )
+                )
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
@@ -2732,7 +2742,13 @@ struct ChatsView: View {
         .frame(maxWidth: .infinity)
         .frame(height: chatsHeaderH)
         .animation(
-            .easeOut(duration: 0.16),
+            reduceMotion
+                ? nil
+                : .interactiveSpring(
+                    response: 0.42,
+                    dampingFraction: 0.86,
+                    blendDuration: 0.04
+                ),
             value: chatHeaderShowsStatusTitle
         )
         .animation(.easeOut(duration: 0.16), value: chatHeaderState)

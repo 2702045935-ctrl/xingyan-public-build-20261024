@@ -220,6 +220,10 @@ require(
     "composer-clearance rows must reserve height without painting two empty "
     "system-message capsules over the wallpaper",
 )
+jump_start = CHAT.index(
+    "if !atBottomNow && !(isStarWorld && newsMode)"
+)
+JUMP = CHAT[jump_start:CHAT.index(".zIndex(55)", jump_start)]
 require(
     "private func jumpToFirstUnread()" in CHAT
     and "let moved = nativeMessageController.scrollToID(" in CHAT
@@ -227,49 +231,26 @@ require(
     and "private func scrollToLatestConversation()" in CHAT
     and "if nativeMessageController.scrollToBottom(animated: true)" in CHAT
     and "scroll.contentSize.height - scroll.bounds.height" in CHAT
-    and "private var chatJumpWallShape: UnevenRoundedRectangle" in CHAT
-    and "L.width > L.height ? 32 : 38" in CHAT
-    and "L.width > L.height ? 40 : 44" in CHAT
-    and "let radius: CGFloat = L.width > L.height ? 18 : 22" in CHAT
-    and "topLeadingRadius: radius" in CHAT
-    and "bottomLeadingRadius: radius" in CHAT
-    and "bottomTrailingRadius: 0" in CHAT
+    and "private var chatJumpPillHeight: CGFloat" in CHAT
+    and "L.width > L.height ? 48 : 56" in CHAT
     and "private var chatJumpMaxBottomInset: CGFloat" in CHAT
     and "private var chatJumpTrailingInset: CGFloat" in CHAT
-    and 'Image(systemName: "chevron.up")' in CHAT
-    and 'Image(systemName: "chevron.down")' in CHAT
-    and "height: chatJumpSegmentHeight" in CHAT
-    and "ChatChromeMetrics.hitTarget" in CHAT
-    and 'Image(systemName: "chevron.up")\n'
-        "                                    .font(.system(\n"
-        "                                        size: 15,\n"
-        "                                        weight: .semibold\n"
-        "                                    ))"
-    in CHAT
-    and 'Image(systemName: "chevron.down")\n'
-        "                                        .font(.system(\n"
-        "                                            size: 15,\n"
-        "                                            weight: .semibold\n"
-        "                                        ))"
-    in CHAT
-    and ".overlay(alignment: .topLeading)" in CHAT
-    and "ChatNotificationVisual.gradient" in CHAT
-    and "NativeMediaGlassSurface(\n"
-        "                                shape: AnyShape(chatJumpWallShape),\n"
-        "                                interactive: true,\n"
-        "                                showsEdge: true,\n"
-        "                                clear: true,\n"
-        "                                tint: nil,\n"
-        "                                liquid: true\n"
-        "                            )" in CHAT
-    and "tint: scheme == .dark\n"
-        "                                    ? Color.black.opacity(0.36)\n"
-        "                                    : nil" not in CHAT
-    and ".padding(.trailing, chatJumpTrailingInset)" in CHAT
-    and "chatJumpWallShape" in CHAT,
-    "chat up/down controls must use one compact wall-hugging native Liquid "
-    "Glass half capsule with a 22pt rounded edge, centered 15pt semibold "
-    "chevrons and an attached Messages-style unread badge",
+    and 'Image(systemName: "chevron.down")' in JUMP
+    and JUMP.count('Image(systemName: "chevron.down")') == 2
+    and "chevron.up" not in JUMP
+    and "NativeMediaGlassSurface(" in JUMP
+    and "Capsule(style: .continuous)" in JUMP
+    and "chatUnreadJumpCount > 0" in JUMP
+    and 'Tr("未读消息")' in JUMP
+    and 'Tr("回到最新消息")' in JUMP
+    and "jumpToFirstUnread()" in JUMP
+    and "scrollToLatestConversation()" in JUMP
+    and ".padding(.trailing, chatJumpTrailingInset)" in JUMP
+    and ".padding(.bottom, chatFloatingControlBottomInset)" in JUMP
+    and "chatJumpWallShape" not in CHAT,
+    "the chat jump control must be one floating native glass capsule with "
+    "two same-direction down chevrons and an unread-count caption instead "
+    "of stacked up/down buttons",
 )
 require(
     "struct ComposerQSmileGlyph: View" in GLYPH

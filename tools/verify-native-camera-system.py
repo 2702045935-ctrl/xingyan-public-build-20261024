@@ -60,6 +60,10 @@ require(
     and "UISelectionFeedbackGenerator().selectionChanged()" in CAMERA,
     "the camera must keep the system preview, playback and tactile behaviours",
 )
+capture_callback = CAMERA[
+    CAMERA.index(".onChange(of: camera.capturedPhoto)"):
+    CAMERA.index(".onChange(of: camera.capturedVideo)")
+]
 require(
     "AVVideoCodecType.jpeg" in CAMERA
     and "CGImageSourceCreateThumbnailAtIndex(" in CAMERA
@@ -71,6 +75,11 @@ require(
     and "onPick: (UIImage, Data)" in CAMERA
     and "reviewActions(allowsEditing: true)" in CAMERA
     and "showPhotoEditor = true" in CAMERA
+    and "camera.stop()" in capture_callback
+    and "selectedImage = image" in capture_callback
+    and "DispatchQueue.main.async {\n"
+        "                showPhotoEditor = true\n"
+        "            }" in capture_callback
     and "PhotoEditorView(image: image)" in CAMERA
     and "selectedPhotoData = output.jpegData(" in CAMERA
     and "sendNativeCameraPhoto" in CHAT
@@ -79,9 +88,10 @@ require(
     and "sendRecordedVideo(url)" in CHAT
     and "sendMedia(.video(url, nil), live: false, original: true)" in CHAT
     and "skipServerTranscode: true" in CHAT,
-    "captured photos must open the same native photo editor as library picks, "
-    "then retain the edited image and upload data; videos retain playback "
-    "and original upload behaviour",
+    "captured photos must automatically launch the same native Photos-style "
+    "editor as library picks, while keeping the manual Edit entry, retaining "
+    "the edited image and upload data; videos retain playback and original "
+    "upload behaviour",
 )
 require(
     "private enum PhotoEditorVisual" in EDITOR
@@ -90,9 +100,13 @@ require(
     and 'Text(exporting ? Tr("照片处理中…") : Tr("完成"))' in EDITOR
     and "minimumDuration: 0.08" in EDITOR
     and 'accessibilityHint(Tr("按住查看原图"))' in EDITOR
-    and ".fill(.ultraThinMaterial)" in EDITOR
+    and "NativeMediaGlassSurface(" in EDITOR
+    and "shape: AnyShape(Rectangle())" in EDITOR
+    and "clear: true" in EDITOR
+    and "liquid: true" in EDITOR
     and "Slider(value: value, in: range)\n                .tint(PhotoEditorVisual.accent)"
     in EDITOR
+    and ".interactiveSpring(" in EDITOR
     and "XDesignPressStyle(" in EDITOR
     and "SystemHaptics.selection()" in EDITOR
     and "SystemHaptics.medium()" in EDITOR
@@ -101,7 +115,8 @@ require(
     and "C.green" not in EDITOR,
     "the captured-photo editor must use the native Photos hierarchy: "
     "immersive black canvas, cancel/done top bar, press-and-hold original "
-    "comparison, yellow tool selection, material tray and native sliders",
+    "comparison, yellow tool selection, real iOS 27 Liquid Glass tray, "
+    "native spring selection and native sliders",
 )
 require(
     "MediaSendSheet" in MEDIA

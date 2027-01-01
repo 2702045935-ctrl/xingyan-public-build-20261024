@@ -104,9 +104,31 @@ require(
 )
 require(
     "private struct SendEffectThumbnailArtwork: View" in SEND
-    and "SendEffectThumbnailArtwork(" in SEND
     and "private func drawSpotlight(" in SEND
     and "private func drawConfetti(" in SEND
+    and "struct StickerEffectStageRepresentable: UIViewRepresentable"
+    in EFFECT
+    and "private struct SendEffectLivePreview: View" in SEND
+    and "private func portraitContent(" in SEND
+    and "private func landscapeContent(" in SEND
+    and "private func pickerGlassFill(" in SEND
+    and "NativeMediaGlassSurface(" in SEND
+    and "matchedGeometryEffect(" in SEND
+    and "let replayToken: Int" in SEND
+    and "private var playbackKey: String" in SEND
+    and "StickerEffectStageRepresentable(\n"
+        "                                playback: playback" in SEND
+    and "BubbleSendEffectOverlay(\n"
+        "                                playback: playback,\n"
+        "                                preview: true" in SEND
+    and "FullscreenTextEffectStage(" in SEND
+    and "private struct FullscreenTextEffectStage: View" in SEND
+    and "playbackOwnerKey == key" in SEND
+    and "scheduleReplay(for: key)" in SEND
+    and "previewReplayToken &+= 1" in SEND
+    and "playback.playsFeedback = false" in SEND
+    and "var playsFeedback: Bool = true" in EFFECT
+    and "allowsFeedback = playback.playsFeedback" in EFFECT
     and "private struct DanmakuMarqueeField: UIViewRepresentable" in SEND
     and "private final class DanmakuMarqueeView: UIView" in SEND
     and 'forKey: "danmaku.marquee"' in SEND
@@ -119,9 +141,11 @@ require(
     and "private func addSpotlightCone(" in EFFECT
     and "private func addSpotlightLamp(" in EFFECT
     and "private func spotlightFlickerValues(" in EFFECT,
-    "the effect picker, full-screen text, confetti and stage spotlight "
-    "must use rich miniature scenes, true danmaku marquee rows, a real "
-    "bubble flight-to-burst sequence and layered native stage flicker",
+    "the effect showcase must use native system glass, a portrait/landscape "
+    "responsive iMessage-style chooser, and one live preview backed by the "
+    "same stage engines used for sending: StickerEffectStageRepresentable, "
+    "BubbleSendEffectOverlay and FullscreenTextEffectStage, with automatic "
+    "and manual replay",
 )
 require(
     "final class HandwritingCanvasView: UIView" in HANDWRITING

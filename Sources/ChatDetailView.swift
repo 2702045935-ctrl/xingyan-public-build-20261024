@@ -4894,136 +4894,114 @@ struct ChatDetailView: View {
                     Spacer(minLength: 0)
                     HStack {
                         Spacer(minLength: 0)
-                        VStack(spacing: 0) {
-                            Button {
-                                UISelectionFeedbackGenerator().selectionChanged()
-                                userScrolledSinceEntry = true
+                        Button {
+                            UISelectionFeedbackGenerator().selectionChanged()
+                            userScrolledSinceEntry = true
+                            if chatUnreadJumpCount > 0 {
                                 jumpToFirstUnread()
-                            } label: {
-                                Image(systemName: "chevron.up")
-                                    .font(.system(
-                                        size: 15,
-                                        weight: .semibold
-                                    ))
-                                    .symbolRenderingMode(.hierarchical)
-                                    .foregroundStyle(C.label)
-                                    .frame(
-                                        width: chatJumpWidth,
-                                        height: chatJumpSegmentHeight
-                                    )
-                                    .contentShape(Rectangle())
+                            } else {
+                                scrollToLatestConversation()
                             }
-                            .buttonStyle(XDesignPressStyle())
-                            .xHitExpansion(
-                                (ChatChromeMetrics.hitTarget
-                                    - chatJumpWidth) / 2
-                            )
-                            .accessibilityLabel(
-                                chatUnreadJumpCount > 0
-                                    ? "\(Tr("未读消息")) \(UnreadBadgeText.value(chatUnreadJumpCount))，\(Tr("跳到最早未读消息"))"
-                                    : Tr("向上翻一屏")
-                            )
-
-                            if messages.last != nil {
-                                Rectangle()
-                                    .fill(C.hairline.opacity(
-                                        scheme == .dark ? 0.75 : 0.62
-                                    ))
-                                    .frame(
-                                        width: max(22, chatJumpWidth - 18),
-                                        height: 0.5
-                                    )
-                                    .accessibilityHidden(true)
-
-                                Button {
-                                    UISelectionFeedbackGenerator()
-                                        .selectionChanged()
-                                    scrollToLatestConversation()
-                                } label: {
+                        } label: {
+                            VStack(spacing: 4) {
+                                HStack(spacing: 1) {
                                     Image(systemName: "chevron.down")
-                                        .font(.system(
-                                            size: 15,
-                                            weight: .semibold
-                                        ))
-                                        .symbolRenderingMode(.hierarchical)
-                                        .foregroundStyle(C.label)
-                                        .frame(
-                                            width: chatJumpWidth,
-                                            height: chatJumpSegmentHeight
-                                        )
-                                        .contentShape(Rectangle())
+                                    Image(systemName: "chevron.down")
                                 }
-                                .buttonStyle(XDesignPressStyle())
-                                .xHitExpansion(
-                                    (ChatChromeMetrics.hitTarget
-                                        - chatJumpWidth) / 2
-                                )
-                                .accessibilityLabel(
+                                .font(.system(
+                                    size: 12.5,
+                                    weight: .bold
+                                ))
+                                .symbolRenderingMode(.hierarchical)
+
+                                Text(
                                     chatUnreadJumpCount > 0
-                                        ? "\(chatUnreadJumpCount) \(Tr("条新消息"))"
+                                        ? "\(Tr("未读消息")) \(UnreadBadgeText.value(chatUnreadJumpCount))"
                                         : Tr("回到最新消息")
                                 )
+                                .font(systemTextFont(
+                                    chatUnreadJumpCount > 0
+                                        ? 12
+                                        : 11.5,
+                                    .semibold,
+                                    relativeTo: .caption1
+                                ))
+                                .monospacedDigit()
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.76)
+                                .contentTransition(.opacity)
                             }
-                        }
-                        .background {
-                            NativeMediaGlassSurface(
-                                shape: AnyShape(chatJumpWallShape),
-                                interactive: true,
-                                showsEdge: true,
-                                clear: true,
-                                tint: nil,
-                                liquid: true
+                            .foregroundStyle(
+                                chatUnreadJumpCount > 0
+                                    ? Color.white
+                                    : C.label
+                            )
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 8)
+                            .frame(
+                                minWidth: 76,
+                                minHeight: chatJumpPillHeight
+                            )
+                            .background {
+                                ZStack {
+                                    Capsule(style: .continuous)
+                                        .fill(
+                                            chatUnreadJumpCount > 0
+                                                ? Color(
+                                                    uiColor: .systemBlue
+                                                )
+                                                : Color.dyn(
+                                                    0xFFFFFF,
+                                                    0x1B1D22
+                                                ).opacity(0.78)
+                                        )
+                                    NativeMediaGlassSurface(
+                                        shape: AnyShape(
+                                            Capsule(
+                                                style: .continuous
+                                            )
+                                        ),
+                                        interactive: true,
+                                        showsEdge: true,
+                                        clear: true,
+                                        tint: chatUnreadJumpCount > 0
+                                            ? Color(
+                                                uiColor: .systemBlue
+                                            )
+                                            : nil,
+                                        liquid: true
+                                    )
+                                }
+                            }
+                            .clipShape(
+                                Capsule(style: .continuous)
+                            )
+                            .shadow(
+                                color: chatUnreadJumpCount > 0
+                                    ? Color(uiColor: .systemBlue)
+                                        .opacity(0.30)
+                                    : Color.black.opacity(0.18),
+                                radius: 12,
+                                y: 6
+                            )
+                            .contentShape(
+                                Capsule(style: .continuous)
                             )
                         }
-                        .clipShape(chatJumpWallShape)
-                        .overlay(alignment: .topLeading) {
-                            if chatUnreadJumpCount > 0 {
-                                Text(UnreadBadgeText.value(
-                                    chatUnreadJumpCount
-                                ))
-                                    .font(systemTextFont(
-                                        9.5,
-                                        .semibold,
-                                        relativeTo: .caption2
-                                    ))
-                                    .monospacedDigit()
-                                    .foregroundStyle(.white)
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.72)
-                                    .padding(
-                                        .horizontal,
-                                        chatUnreadJumpCount > 9 ? 5 : 0
-                                    )
-                                    .frame(minWidth: 18, minHeight: 18)
-                                    .background(
-                                        Capsule().fill(
-                                            ChatNotificationVisual.gradient
-                                        )
-                                    )
-                                    .overlay {
-                                        Capsule().stroke(
-                                            C.cardBg,
-                                            lineWidth: ChatBadgeMetrics.ring
-                                        )
-                                    }
-                                    .shadow(
-                                        color: Color.black.opacity(0.14),
-                                        radius: 3,
-                                        y: 1
-                                    )
-                                    .offset(x: -7, y: -7)
-                                    .contentTransition(.opacity)
-                                    .accessibilityHidden(true)
-                            }
-                        }
+                        .buttonStyle(XDesignPressStyle())
+                        .accessibilityLabel(
+                            chatUnreadJumpCount > 0
+                                ? "\(Tr("未读消息")) \(UnreadBadgeText.value(chatUnreadJumpCount))，\(Tr("跳到最早未读消息"))"
+                                : Tr("回到最新消息")
+                        )
                         .animation(
                             reduceMotion
                                 ? nil
                                 : .interactiveSpring(
-                                    response: 0.28,
-                                    dampingFraction: 0.84
+                                    response: 0.34,
+                                    dampingFraction: 0.78
                                 ),
-                            value: chatUnreadJumpCount > 0
+                            value: chatUnreadJumpCount
                         )
                         .padding(.trailing, chatJumpTrailingInset)
                         .padding(.bottom, chatFloatingControlBottomInset)
@@ -10629,12 +10607,8 @@ struct ChatDetailView: View {
         max(unreadHere, unreadMessageIds.count)
     }
 
-    private var chatJumpWidth: CGFloat {
-        L.width > L.height ? 40 : 44
-    }
-
-    private var chatJumpSegmentHeight: CGFloat {
-        L.width > L.height ? 32 : 38
+    private var chatJumpPillHeight: CGFloat {
+        L.width > L.height ? 48 : 56
     }
 
     private var chatJumpTrailingInset: CGFloat {
@@ -10647,21 +10621,10 @@ struct ChatDetailView: View {
     private var chatJumpMaxBottomInset: CGFloat {
         let topClearance = chatHeaderOverlayHeight
             + (L.width > L.height ? 12 : 24)
-        let controlHeight = chatJumpSegmentHeight * 2 + 0.5
+        let controlHeight = chatJumpPillHeight
         return max(
             12,
             L.height - topClearance - controlHeight
-        )
-    }
-
-    private var chatJumpWallShape: UnevenRoundedRectangle {
-        let radius: CGFloat = L.width > L.height ? 18 : 22
-        return UnevenRoundedRectangle(
-            topLeadingRadius: radius,
-            bottomLeadingRadius: radius,
-            bottomTrailingRadius: 0,
-            topTrailingRadius: 0,
-            style: .continuous
         )
     }
 

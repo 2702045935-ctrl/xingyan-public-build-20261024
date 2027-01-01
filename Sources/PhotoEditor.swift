@@ -5,7 +5,6 @@ import CoreImage
 private enum PhotoEditorVisual {
     static let accent = Color(hex: 0xFFD60A)
     static let mutedInk = Color.white.opacity(0.68)
-    static let trayFill = Color.black.opacity(0.74)
 }
 
 enum PhotoEditPreset: String, CaseIterable, Identifiable {
@@ -344,17 +343,17 @@ struct PhotoEditorView: View {
             .padding(.bottom, max(8, L.safeBottom))
         }
         .background {
-            ZStack {
+            NativeMediaGlassSurface(
+                shape: AnyShape(Rectangle()),
+                interactive: false,
+                showsEdge: false,
+                clear: true,
+                liquid: true
+            )
+            .overlay(alignment: .top) {
                 Rectangle()
-                    .fill(.ultraThinMaterial)
-                LinearGradient(
-                    colors: [
-                        PhotoEditorVisual.trayFill,
-                        Color.black.opacity(0.88)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
+                    .fill(Color.white.opacity(0.09))
+                    .frame(height: 0.5)
             }
         }
     }
@@ -440,7 +439,15 @@ struct PhotoEditorView: View {
     private func modeButton(_ item: PhotoEditorMode) -> some View {
         Button {
             SystemHaptics.selection()
-            withAnimation(.easeOut(duration: 0.16)) { mode = item }
+            withAnimation(
+                .interactiveSpring(
+                    response: 0.30,
+                    dampingFraction: 0.80,
+                    blendDuration: 0.04
+                )
+            ) {
+                mode = item
+            }
         } label: {
             VStack(spacing: 3) {
                 Image(systemName: item.symbol)

@@ -760,6 +760,7 @@ struct StickerEffectPlayback: Identifiable, Equatable {
     let origin: CGPoint?
     var text: String = ""
     var bubbleFrame: CGRect? = nil
+    var playsFeedback: Bool = true
 
     init(effect: StickerFullscreenEffect, origin: CGPoint? = nil) {
         self.effect = effect
@@ -811,7 +812,7 @@ struct StickerEffectOverlay: View {
     }
 }
 
-private struct StickerEffectStageRepresentable: UIViewRepresentable {
+struct StickerEffectStageRepresentable: UIViewRepresentable {
     let playback: StickerEffectPlayback
     let onFinished: (UUID) -> Void
 
@@ -1670,6 +1671,7 @@ private final class StickerEffectStageView: UIView {
     private var currentToken: UUID?
     private var currentEffect: StickerFullscreenEffect?
     private var currentText = ""
+    private var allowsFeedback = true
     private var effectLayers: [CALayer] = []
     private var emitterLayouts: [EmitterLayout] = []
     private var scheduled: [DispatchWorkItem] = []
@@ -1725,6 +1727,7 @@ private final class StickerEffectStageView: UIView {
         clearVisuals()
         currentToken = token
         currentText = playback.text
+        allowsFeedback = playback.playsFeedback
         self.onFinished = onFinished
         if let effect = playback.effect {
             currentEffect = effect
@@ -1816,6 +1819,30 @@ private final class StickerEffectStageView: UIView {
             deadline: .now() + delay,
             execute: item
         )
+    }
+
+    private enum HapticKind {
+        case light
+        case soft
+        case medium
+        case selection
+        case success
+    }
+
+    private func playHaptic(_ kind: HapticKind) {
+        guard allowsFeedback else { return }
+        switch kind {
+        case .light:
+            SystemHaptics.light()
+        case .soft:
+            SystemHaptics.soft()
+        case .medium:
+            SystemHaptics.medium()
+        case .selection:
+            SystemHaptics.selection()
+        case .success:
+            SystemHaptics.success()
+        }
     }
 
     private func addLayer(_ layer: CALayer) {
@@ -1977,9 +2004,11 @@ private final class StickerEffectStageView: UIView {
         bomb.add(fade, forKey: "bomb.jump.fade")
         addLayer(bomb)
 
-        let light = UIImpactFeedbackGenerator(style: .light)
-        light.prepare()
-        light.impactOccurred(intensity: 0.72)
+        if allowsFeedback {
+            let light = UIImpactFeedbackGenerator(style: .light)
+            light.prepare()
+            light.impactOccurred(intensity: 0.72)
+        }
     }
 
     private func playBomb(token: UUID, origin: CGPoint? = nil) {
@@ -2181,16 +2210,18 @@ private final class StickerEffectStageView: UIView {
         shakeY.timingFunction = CAMediaTimingFunction(name: .easeOut)
         layer.add(shakeY, forKey: "sticker.shake.y")
 
-        let heavy = UIImpactFeedbackGenerator(style: .heavy)
-        heavy.prepare()
-        heavy.impactOccurred(intensity: 1)
-        schedule(after: 0.14, token: token) {
-            let rigid = UIImpactFeedbackGenerator(style: .rigid)
-            rigid.prepare()
-            rigid.impactOccurred(intensity: 0.88)
-        }
-        schedule(after: 0.30, token: token) {
-            SystemHaptics.medium()
+        if allowsFeedback {
+            let heavy = UIImpactFeedbackGenerator(style: .heavy)
+            heavy.prepare()
+            heavy.impactOccurred(intensity: 1)
+            schedule(after: 0.14, token: token) {
+                let rigid = UIImpactFeedbackGenerator(style: .rigid)
+                rigid.prepare()
+                rigid.impactOccurred(intensity: 0.88)
+            }
+            schedule(after: 0.30, token: token) { [weak self] in
+                self?.playHaptic(.medium)
+            }
         }
     }
 
@@ -2270,7 +2301,7 @@ private final class StickerEffectStageView: UIView {
                 )
             }
         }
-        SystemHaptics.light()
+        playHaptic(.light)
     }
 
     private func launchFireworkRocket(
@@ -2535,7 +2566,7 @@ private final class StickerEffectStageView: UIView {
         schedule(after: 0.12, token: token) {
             emitter.birthRate = 0
         }
-        SystemHaptics.soft()
+        playHaptic(.soft)
     }
 
     private func playEcho(token: UUID, origin: CGPoint?) {
@@ -2621,7 +2652,7 @@ private final class StickerEffectStageView: UIView {
         coreGroup.isRemovedOnCompletion = false
         core.add(coreGroup, forKey: "echo.core")
         addLayer(core)
-        SystemHaptics.soft()
+        playHaptic(.soft)
     }
 
     private func makeEffectMessageBubble(text: String) -> UIImage {
@@ -2973,14 +3004,15 @@ private final class StickerEffectStageView: UIView {
             emitter.birthRate = 0
         }
 
-        SystemHaptics.light()
-        schedule(after: 0.16, token: token) {
+        playHaptic(.light)
+        schedule(after: 0.16, token: token) { [weak self] in
+            guard let self, self.allowsFeedback else { return }
             UIImpactFeedbackGenerator(style: .medium).impactOccurred(
                 intensity: 0.68
             )
         }
-        schedule(after: 0.52, token: token) {
-            UISelectionFeedbackGenerator().selectionChanged()
+        schedule(after: 0.52, token: token) { [weak self] in
+            self?.playHaptic(.selection)
         }
     }
 
@@ -3290,12 +3322,14 @@ private final class StickerEffectStageView: UIView {
                 )
             }
         }
-        schedule(after: 0.10, token: token) {
-            UISelectionFeedbackGenerator().selectionChanged()
+        schedule(after: 0.10, token: token) { [weak self] in
+            self?.playHaptic(.selection)
         }
-        let impact = UIImpactFeedbackGenerator(style: .heavy)
-        impact.prepare()
-        impact.impactOccurred(intensity: 0.88)
+        if allowsFeedback {
+            let impact = UIImpactFeedbackGenerator(style: .heavy)
+            impact.prepare()
+            impact.impactOccurred(intensity: 0.88)
+        }
     }
 
     private func addLaserBeam(
@@ -3622,7 +3656,7 @@ private final class StickerEffectStageView: UIView {
         bubble.add(flightGroup, forKey: "confetti.bubble.flight")
         addLayer(bubble)
 
-        SystemHaptics.soft()
+        playHaptic(.soft)
         schedule(after: flight - 0.05, token: token) { [weak self] in
             guard let self else { return }
             self.burstConfetti(
@@ -3630,6 +3664,7 @@ private final class StickerEffectStageView: UIView {
                 token: token,
                 density: 1
             )
+            guard self.allowsFeedback else { return }
             let medium = UIImpactFeedbackGenerator(style: .medium)
             medium.prepare()
             medium.impactOccurred(intensity: 0.78)
@@ -3653,7 +3688,7 @@ private final class StickerEffectStageView: UIView {
                 )
             }
         }
-        SystemHaptics.light()
+        playHaptic(.light)
     }
 
     private func burstConfetti(
@@ -4072,10 +4107,10 @@ private final class StickerEffectStageView: UIView {
             loveEmitter.birthRate = 0
         }
         schedule(after: 0.12, token: token) {
-            SystemHaptics.medium()
+            self.playHaptic(.medium)
         }
         schedule(after: 0.66, token: token) {
-            SystemHaptics.soft()
+            self.playHaptic(.soft)
         }
     }
 
@@ -4121,7 +4156,7 @@ private final class StickerEffectStageView: UIView {
         schedule(after: 1.15, token: token) {
             emitter.birthRate = 0
         }
-        SystemHaptics.soft()
+        playHaptic(.soft)
     }
 
     private func playBalloons(token: UUID) {
@@ -4261,9 +4296,9 @@ private final class StickerEffectStageView: UIView {
         }
 
         schedule(after: 0.18, token: token) {
-            UISelectionFeedbackGenerator().selectionChanged()
+            self.playHaptic(.selection)
         }
-        SystemHaptics.soft()
+        playHaptic(.soft)
     }
 
     private func playStars(token: UUID) {
@@ -4340,9 +4375,9 @@ private final class StickerEffectStageView: UIView {
         schedule(after: 0.16, token: token) {
             emitter.birthRate = 0
         }
-        SystemHaptics.light()
+        playHaptic(.light)
         schedule(after: 0.08, token: token) {
-            SystemHaptics.soft()
+            self.playHaptic(.soft)
         }
     }
 
@@ -4461,9 +4496,9 @@ private final class StickerEffectStageView: UIView {
             self.schedule(after: 0.17, token: token) {
                 emitter.birthRate = 0
             }
-            SystemHaptics.success()
+            self.playHaptic(.success)
         }
-        SystemHaptics.light()
+        playHaptic(.light)
     }
 
     private func makeGiftBoxLayer() -> CALayer {
@@ -4592,7 +4627,7 @@ private final class StickerEffectStageView: UIView {
         schedule(after: 1.15, token: token) {
             emitter.birthRate = 0
         }
-        SystemHaptics.selection()
+        playHaptic(.selection)
     }
 
     private func playRainbow(token: UUID) {
@@ -4689,7 +4724,7 @@ private final class StickerEffectStageView: UIView {
         schedule(after: 0.72, token: token) {
             emitter.birthRate = 0
         }
-        SystemHaptics.soft()
+        playHaptic(.soft)
     }
 
     private func playSnow(token: UUID) {
@@ -4733,7 +4768,7 @@ private final class StickerEffectStageView: UIView {
         schedule(after: 1.75, token: token) {
             emitter.birthRate = 0
         }
-        SystemHaptics.soft()
+        playHaptic(.soft)
     }
 
     private func playMusic(token: UUID) {
@@ -4778,9 +4813,9 @@ private final class StickerEffectStageView: UIView {
         schedule(after: 1.35, token: token) {
             emitter.birthRate = 0
         }
-        SystemHaptics.selection()
+        playHaptic(.selection)
         schedule(after: 0.24, token: token) {
-            SystemHaptics.soft()
+            self.playHaptic(.soft)
         }
     }
 
@@ -4979,9 +5014,9 @@ private final class StickerEffectStageView: UIView {
 
         addSideFire(isLeft: true, token: token)
         addSideFire(isLeft: false, token: token)
-        SystemHaptics.light()
+        playHaptic(.light)
         schedule(after: 0.18, token: token) {
-            SystemHaptics.medium()
+            self.playHaptic(.medium)
         }
     }
 
@@ -5461,50 +5496,52 @@ private final class StickerEffectStageView: UIView {
         }
         switch effect.motion {
         case .lightning:
-            let strike = UIImpactFeedbackGenerator(style: .rigid)
-            strike.prepare()
-            strike.impactOccurred(intensity: 1)
+            if allowsFeedback {
+                let strike = UIImpactFeedbackGenerator(style: .rigid)
+                strike.prepare()
+                strike.impactOccurred(intensity: 1)
+            }
             schedule(after: 0.08, token: token) {
-                SystemHaptics.medium()
+                self.playHaptic(.medium)
             }
             schedule(after: 0.24, token: token) {
-                SystemHaptics.soft()
+                self.playHaptic(.soft)
             }
         case .pulse:
-            SystemHaptics.soft()
+            playHaptic(.soft)
             schedule(after: 0.18, token: token) {
-                SystemHaptics.light()
+                self.playHaptic(.light)
             }
             schedule(after: 0.42, token: token) {
-                SystemHaptics.soft()
+                self.playHaptic(.soft)
             }
         case .tremble, .press, .pop, .slash, .drop, .bounce:
-            SystemHaptics.soft()
+            playHaptic(.soft)
             schedule(after: 0.10, token: token) {
-                SystemHaptics.medium()
+                self.playHaptic(.medium)
             }
             schedule(after: 0.24, token: token) {
-                SystemHaptics.light()
+                self.playHaptic(.light)
             }
         case .sink:
-            SystemHaptics.soft()
+            playHaptic(.soft)
         case .heartbreak:
-            SystemHaptics.soft()
+            playHaptic(.soft)
             schedule(after: 0.22, token: token) {
-                SystemHaptics.light()
+                self.playHaptic(.light)
             }
         case .cold:
-            SystemHaptics.soft()
+            playHaptic(.soft)
             schedule(after: 0.14, token: token) {
-                SystemHaptics.light()
+                self.playHaptic(.light)
             }
             schedule(after: 0.30, token: token) {
-                SystemHaptics.soft()
+                self.playHaptic(.soft)
             }
         default:
-            SystemHaptics.soft()
+            playHaptic(.soft)
             schedule(after: 0.18, token: token) {
-                SystemHaptics.light()
+                self.playHaptic(.light)
             }
         }
     }

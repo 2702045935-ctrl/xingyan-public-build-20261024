@@ -151,6 +151,163 @@ enum MessageSendEffectSelection: Equatable {
     }
 }
 
+extension MessageSendEffectSelection {
+    var showcaseAccent: Color {
+        switch self {
+        case .screen(.echo): return Color(hex: 0x3B9DFF)
+        case .screen(.spotlight): return Color(hex: 0x72A7D8)
+        case .screen(.balloons): return Color(hex: 0xFF5B88)
+        case .screen(.confetti): return Color(hex: 0xF4A321)
+        case .screen(.hearts): return Color(hex: 0xFF3C6E)
+        case .screen(.lasers): return Color(hex: 0x28C8E8)
+        case .screen(.firework): return Color(hex: 0xF28C28)
+        case .fullscreenText: return Color(hex: 0x7C6CFF)
+        case .bubble(.slam): return Color(hex: 0x4B8DFF)
+        case .bubble(.loud): return Color(hex: 0x2F8BFF)
+        case .bubble(.gentle): return Color(hex: 0x71B0D9)
+        case .bubble(.invisibleInk): return Color(hex: 0x7D8EA3)
+        case .screen, .none: return Color(uiColor: .systemBlue)
+        }
+    }
+
+    var showcaseSubtitle: String {
+        switch self {
+        case .none:
+            return sendEffectCopy(
+                "直接发送消息",
+                "Send without an effect",
+                "Отправить без эффекта"
+            )
+        case .screen(.echo):
+            return sendEffectCopy(
+                "消息回响，一圈圈荡开",
+                "Your message echoes outward",
+                "Сообщение расходится эхом"
+            )
+        case .screen(.spotlight):
+            return sendEffectCopy(
+                "一束光落在消息上",
+                "A spotlight lands on your message",
+                "Луч прожектора освещает сообщение"
+            )
+        case .screen(.balloons):
+            return sendEffectCopy(
+                "彩色气球缓缓升起",
+                "Colorful balloons rise and drift",
+                "Цветные шары поднимаются вверх"
+            )
+        case .screen(.confetti):
+            return sendEffectCopy(
+                "礼花从消息中迸发",
+                "Confetti bursts from your message",
+                "Конфетти взрывается из сообщения"
+            )
+        case .screen(.hearts):
+            return sendEffectCopy(
+                "满满爱意涌向屏幕",
+                "Hearts rise across the screen",
+                "Сердца поднимаются по экрану"
+            )
+        case .screen(.lasers):
+            return sendEffectCopy(
+                "霓虹激光划过整屏",
+                "Lasers sweep across the screen",
+                "Лазеры проносятся по экрану"
+            )
+        case .screen(.firework):
+            return sendEffectCopy(
+                "多轮烟花在夜空绽放",
+                "Multi-volley fireworks fill the sky",
+                "Несколько залпов фейерверка"
+            )
+        case .screen(.stars):
+            return sendEffectCopy(
+                "星光在屏幕上闪烁",
+                "Starlight shimmers across the screen",
+                "Звёзды мерцают по экрану"
+            )
+        case .screen(.petals):
+            return sendEffectCopy(
+                "花瓣随风缓缓飘落",
+                "Petals drift gently across the screen",
+                "Лепестки плавно кружатся"
+            )
+        case .screen(.rainbow):
+            return sendEffectCopy(
+                "彩虹划过整片天空",
+                "A rainbow arcs across the sky",
+                "Радуга проходит по небу"
+            )
+        case .screen(.gift):
+            return sendEffectCopy(
+                "礼物盒在消息中打开",
+                "A gift opens around your message",
+                "Подарок раскрывается вокруг сообщения"
+            )
+        case .screen(.bubbles):
+            return sendEffectCopy(
+                "透明气泡轻盈上浮",
+                "Crystal bubbles float upward",
+                "Прозрачные пузыри поднимаются"
+            )
+        case .screen(.snow):
+            return sendEffectCopy(
+                "雪花安静地落满屏幕",
+                "Snow settles softly across the screen",
+                "Снег тихо ложится на экран"
+            )
+        case .screen(.music):
+            return sendEffectCopy(
+                "音符随旋律流动",
+                "Music notes flow with the melody",
+                "Ноты плывут вместе с мелодией"
+            )
+        case .screen(.fire):
+            return sendEffectCopy(
+                "火焰沿屏幕两侧升腾",
+                "Flames rise along both edges",
+                "Пламя поднимается по краям"
+            )
+        case .screen(.bomb):
+            return sendEffectCopy(
+                "礼炮爆开，碎片四散",
+                "A burst scatters fragments outward",
+                "Залп разбрасывает частицы"
+            )
+        case .fullscreenText:
+            return sendEffectCopy(
+                "文字像弹幕铺满屏幕",
+                "Your words fill the screen",
+                "Текст заполняет весь экран"
+            )
+        case .bubble(.slam):
+            return sendEffectCopy(
+                "消息从上方重击落下",
+                "Your bubble slams into place",
+                "Пузырь резко падает на место"
+            )
+        case .bubble(.loud):
+            return sendEffectCopy(
+                "气泡随声波连续震动",
+                "Your bubble pulses with sound",
+                "Пузырь пульсирует от звука"
+            )
+        case .bubble(.gentle):
+            return sendEffectCopy(
+                "轻轻漂浮，柔和掠过",
+                "A soft float with a gentle drift",
+                "Мягкое плавное покачивание"
+            )
+        case .bubble(.invisibleInk):
+            return sendEffectCopy(
+                "轻扫后逐渐显影",
+                "Content reveals like invisible ink",
+                "Скрытый текст постепенно проявляется"
+            )
+        }
+    }
+}
+
 enum MessageSendEffectStore {
     private static let defaultsKey = "chris.message.sendEffects.v1"
     private static let lock = NSLock()
@@ -356,7 +513,10 @@ struct MessageSendEffectPicker: View {
     let previewText: String
     let onCancel: () -> Void
     let onSend: () -> Void
-    @State private var previewPhase: CGFloat = 0
+
+    @Environment(\.colorScheme) private var scheme
+    @Namespace private var tabSelectionNS
+    @State private var previewReplayToken = 0
 
     private var options: [MessageSendEffectSelection] {
         switch tab {
@@ -371,90 +531,49 @@ struct MessageSendEffectPicker: View {
         }
     }
 
+    private var resolvedPreviewText: String {
+        previewText.isEmpty
+            ? sendEffectCopy(
+                "今晚一起看烟花",
+                "Watch the fireworks tonight",
+                "Давай посмотрим фейерверк"
+            )
+            : previewText
+    }
+
     var body: some View {
         ZStack {
-            ZStack {
-                NativeUltraThinFrostedSurface(
-                    shape: AnyShape(Rectangle()),
-                    showsEdge: false
-                )
-                Color.dyn(0xF3F3F7, 0x0A0A0C)
-                    .opacity(0.88)
-            }
+            pickerBackdrop
                 .ignoresSafeArea()
 
-            VStack(spacing: 0) {
-                HStack(spacing: 8) {
-                    Button(action: onCancel) {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(C.label)
-                            .frame(width: 44, height: 44)
-                            .background(
-                                Circle().fill(Color.primary.opacity(0.075))
-                            )
+            GeometryReader { proxy in
+                let landscape =
+                    proxy.size.width > proxy.size.height * 1.18
+                    && proxy.size.height < 560
+                VStack(spacing: 0) {
+                    pickerTopBar
+
+                    if landscape {
+                        landscapeContent(proxy)
+                    } else {
+                        portraitContent(proxy)
                     }
-                    .buttonStyle(XDesignPressStyle())
-                    .accessibilityLabel(Tr("关闭"))
-
-                    Spacer(minLength: 0)
-                    tabSelector
-                    Spacer(minLength: 0)
-
-                    Color.clear
-                        .frame(width: 44, height: 44)
                 }
-                .padding(.horizontal, 16)
                 .padding(.top, max(8, L.safeTop))
-
-                Spacer(minLength: 10)
-
-                previewCard
-                    .padding(.horizontal, 20)
-
-                Spacer(minLength: 16)
-
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 11) {
-                        ForEach(Array(options.enumerated()), id: \.offset) {
-                            _, option in
-                            effectChip(option)
-                        }
-                    }
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 4)
-                }
-
-                Button(action: onSend) {
-                    Text(sendEffectCopy(
-                        "发送效果",
-                        "Send with Effect",
-                        "Отправить с эффектом"
-                    ))
-                        .font(systemTextFont(
-                            17,
-                            .semibold,
-                            relativeTo: .headline
-                        ))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 50)
-                        .background(
-                            Capsule().fill(Color(uiColor: .systemBlue))
-                        )
-                }
-                .buttonStyle(XDesignPressStyle())
-                .accessibilityLabel(sendEffectCopy(
-                    "发送效果",
-                    "Send with Effect",
-                    "Отправить с эффектом"
-                ))
-                .padding(.horizontal, 20)
-                .padding(.top, 18)
-                .padding(.bottom, max(18, L.safeBottom + 14))
+                .padding(.bottom, max(12, L.safeBottom + 10))
             }
         }
-        .transition(.opacity)
+        .transition(
+            .asymmetric(
+                insertion: .opacity
+                    .combined(with: .scale(
+                        scale: 0.97,
+                        anchor: .bottom
+                    ))
+                    .combined(with: .offset(y: 22)),
+                removal: .opacity.combined(with: .scale(scale: 0.985))
+            )
+        )
         .zIndex(8)
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .onAppear {
@@ -467,13 +586,143 @@ struct MessageSendEffectPicker: View {
         }
     }
 
+    private var pickerBackdrop: some View {
+        ZStack {
+            NativeUltraThinFrostedSurface(
+                shape: AnyShape(Rectangle()),
+                showsEdge: false
+            )
+            Color.dyn(0xF3F3F8, 0x07080B)
+            .opacity(scheme == .dark ? 0.94 : 0.90)
+
+            RadialGradient(
+                colors: [
+                    selection.showcaseAccent.opacity(
+                        scheme == .dark ? 0.24 : 0.17
+                    ),
+                    selection.showcaseAccent.opacity(
+                        scheme == .dark ? 0.07 : 0.05
+                    ),
+                    Color.clear
+                ],
+                center: .top,
+                startRadius: 0,
+                endRadius: 560
+            )
+
+            LinearGradient(
+                colors: [
+                    Color.white.opacity(scheme == .dark ? 0.025 : 0.18),
+                    Color.clear,
+                    Color.black.opacity(scheme == .dark ? 0.24 : 0.08)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        }
+        .animation(
+            .easeInOut(duration: 0.42),
+            value: selection
+        )
+    }
+
+    private var pickerTopBar: some View {
+        HStack(spacing: 12) {
+            Button {
+                UISelectionFeedbackGenerator().selectionChanged()
+                onCancel()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(C.label)
+                    .frame(width: 44, height: 44)
+                    .background {
+                        pickerGlassFill(
+                            shape: AnyShape(Circle()),
+                            base: Color.primary.opacity(
+                                scheme == .dark ? 0.10 : 0.05
+                            ),
+                            interactive: true
+                        )
+                    }
+            }
+            .buttonStyle(XDesignPressStyle())
+            .accessibilityLabel(Tr("关闭"))
+
+            Spacer(minLength: 8)
+            tabSelector
+            Spacer(minLength: 8)
+
+            Color.clear
+                .frame(width: 44, height: 44)
+        }
+        .padding(.horizontal, 16)
+        .frame(height: 48)
+    }
+
+    private func portraitContent(
+        _ proxy: GeometryProxy
+    ) -> some View {
+        let previewHeight = min(
+            332,
+            max(212, proxy.size.height * 0.34)
+        )
+        return VStack(spacing: 0) {
+            previewCard(height: previewHeight)
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
+
+            effectCaption
+                .padding(.horizontal, 24)
+                .padding(.top, 14)
+
+            Spacer(minLength: 10)
+
+            effectRail(compact: false)
+
+            sendButton
+                .padding(.horizontal, 20)
+                .padding(.top, 16)
+        }
+    }
+
+    private func landscapeContent(
+        _ proxy: GeometryProxy
+    ) -> some View {
+        HStack(alignment: .center, spacing: 18) {
+            previewCard(height: nil)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            VStack(spacing: 0) {
+                effectCaption
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Spacer(minLength: 10)
+                effectRail(compact: true)
+                Spacer(minLength: 10)
+                sendButton
+            }
+            .frame(width: min(390, max(300, proxy.size.width * 0.44)))
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 10)
+    }
+
     private var tabSelector: some View {
         HStack(spacing: 2) {
             ForEach(MessageSendEffectTab.allCases) { item in
                 Button {
                     UISelectionFeedbackGenerator().selectionChanged()
-                    tab = item
-                    selection = item.defaultSelection
+                    withAnimation(
+                        .interactiveSpring(
+                            response: 0.32,
+                            dampingFraction: 0.78,
+                            blendDuration: 0.04
+                        )
+                    ) {
+                        tab = item
+                        selection = item.defaultSelection
+                        previewReplayToken &+= 1
+                    }
                 } label: {
                     Text(item.title)
                         .font(systemTextFont(
@@ -482,234 +731,357 @@ struct MessageSendEffectPicker: View {
                             relativeTo: .subheadline
                         ))
                         .foregroundStyle(tab == item ? C.label : C.subLabel)
-                        .frame(width: 86, height: 32)
-                        .background(
-                            Capsule().fill(
-                                tab == item
-                                    ? Color.dyn(0xFFFFFF, 0x2E2E32)
-                                    : Color.clear
-                            )
-                        )
+                        .frame(width: 84, height: 34)
+                        .background {
+                            if tab == item {
+                                Capsule()
+                                    .fill(
+                                        scheme == .dark
+                                            ? Color.white.opacity(0.17)
+                                            : Color.white.opacity(0.94)
+                                    )
+                                    .overlay {
+                                        Capsule().stroke(
+                                            Color.white.opacity(
+                                                scheme == .dark
+                                                    ? 0.13
+                                                    : 0.72
+                                            ),
+                                            lineWidth: 0.6
+                                        )
+                                    }
+                                    .shadow(
+                                        color: Color.black.opacity(
+                                            scheme == .dark ? 0.24 : 0.10
+                                        ),
+                                        radius: 7,
+                                        y: 3
+                                    )
+                                    .matchedGeometryEffect(
+                                        id: "send-effect-tab-selection",
+                                        in: tabSelectionNS
+                                    )
+                            }
+                        }
                 }
                 .buttonStyle(XDesignPressStyle())
                 .accessibilityAddTraits(tab == item ? .isSelected : [])
             }
         }
         .padding(3)
-        .background(Capsule().fill(Color.primary.opacity(0.075)))
+        .background {
+            NativeMediaGlassSurface(
+                shape: AnyShape(Capsule(style: .continuous)),
+                interactive: true,
+                showsEdge: true,
+                clear: false
+            )
+        }
     }
 
-    private var previewCard: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 30, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            Color(hex: 0x202838),
-                            Color(hex: 0x111724),
-                            Color(hex: 0x070A10)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
+    @ViewBuilder
+    private func previewCard(height: CGFloat?) -> some View {
+        let shape = RoundedRectangle(
+            cornerRadius: 34,
+            style: .continuous
+        )
+        let card = ZStack {
+            shape.fill(Color(hex: 0x080A0F))
+
             RadialGradient(
                 colors: [
-                    Color.white.opacity(0.13),
-                    Color(hex: 0x65B8FF).opacity(0.12),
-                    Color(hex: 0x7D70FF).opacity(0.06),
+                    selection.showcaseAccent.opacity(0.22),
+                    selection.showcaseAccent.opacity(0.055),
                     Color.clear
                 ],
                 center: .top,
-                startRadius: 8,
-                endRadius: 230
+                startRadius: 0,
+                endRadius: 310
             )
-            .clipShape(
-                RoundedRectangle(cornerRadius: 30, style: .continuous)
-            )
-            LinearGradient(
-                colors: [
-                    Color.white.opacity(0.09),
-                    Color.clear,
-                    Color.black.opacity(0.24)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .clipShape(
-                RoundedRectangle(cornerRadius: 30, style: .continuous)
-            )
+            .clipShape(shape)
+
             SendEffectLivePreview(
                 selection: selection,
-                text: previewText.isEmpty
-                    ? sendEffectCopy(
-                        "今晚一起看烟花",
-                        "Watch the fireworks tonight",
-                        "Давай посмотрим фейерверк"
-                    )
-                    : previewText,
-                phase: previewPhase
+                text: resolvedPreviewText,
+                replayToken: previewReplayToken
+            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .clipShape(shape)
+        .overlay {
+            shape.strokeBorder(
+                Color.white.opacity(0.14),
+                lineWidth: 0.75
             )
         }
-        .frame(height: 220)
-        .clipShape(
-            RoundedRectangle(cornerRadius: 30, style: .continuous)
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: 30, style: .continuous)
-                .strokeBorder(
-                    LinearGradient(
-                        colors: [
-                            Color.white.opacity(0.24),
-                            Color.white.opacity(0.07),
-                            Color.black.opacity(0.24)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 0.8
-                )
+        .overlay(alignment: .bottomTrailing) {
+            Button {
+                UISelectionFeedbackGenerator().selectionChanged()
+                previewReplayToken &+= 1
+            } label: {
+                Image(systemName: "arrow.counterclockwise")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 40, height: 40)
+                    .background {
+                        pickerGlassFill(
+                            shape: AnyShape(Circle()),
+                            base: Color.black.opacity(0.28),
+                            interactive: true
+                        )
+                    }
+            }
+            .buttonStyle(XDesignPressStyle())
+            .accessibilityLabel(sendEffectCopy(
+                "重播预览",
+                "Replay preview",
+                "Повторить предпросмотр"
+            ))
+            .padding(12)
         }
         .shadow(
-            color: Color.black.opacity(0.24),
-            radius: 22,
-            y: 12
+            color: Color.black.opacity(scheme == .dark ? 0.46 : 0.24),
+            radius: 24,
+            y: 14
         )
-        .task(id: selection) {
-            previewPhase = 0
-            try? await Task.sleep(nanoseconds: 24_000_000)
-            guard !Task.isCancelled else { return }
-            withAnimation(
-                .easeInOut(duration: 0.94)
-                    .repeatForever(autoreverses: true)
-            ) {
-                previewPhase = 1
-            }
+
+        if let height {
+            card.frame(height: height)
+        } else {
+            card.frame(maxHeight: .infinity)
         }
     }
 
     private func effectChip(
-        _ option: MessageSendEffectSelection
+        _ option: MessageSendEffectSelection,
+        compact: Bool
     ) -> some View {
         let selected = option == selection
+        let tileSize: CGFloat = compact ? 58 : 66
+        let itemWidth: CGFloat = compact ? 78 : 88
+        let accent = option.showcaseAccent
         return Button {
             UISelectionFeedbackGenerator().selectionChanged()
-            selection = option
+            withAnimation(
+                .interactiveSpring(
+                    response: 0.30,
+                    dampingFraction: 0.76,
+                    blendDuration: 0.04
+                )
+            ) {
+                selection = option
+                previewReplayToken &+= 1
+            }
         } label: {
             VStack(spacing: 7) {
-                optionThumbnail(option)
-                    .frame(width: 78, height: 58)
-                    .background(
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .fill(
-                                selected
-                                    ? Color(uiColor: .systemBlue).opacity(0.14)
-                                    : Color.primary.opacity(0.05)
+                ZStack {
+                    Circle().fill(
+                        selected
+                            ? accent.opacity(
+                                scheme == .dark ? 0.56 : 0.72
                             )
+                            : Color.dyn(
+                                0xFFFFFF,
+                                0x1E2027
+                            ).opacity(scheme == .dark ? 0.86 : 0.72)
                     )
-                    .clipShape(
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+
+                    NativeMediaGlassSurface(
+                        shape: AnyShape(Circle()),
+                        interactive: true,
+                        showsEdge: true,
+                        clear: true
                     )
-                    .overlay {
-                        RoundedRectangle(
-                            cornerRadius: 16,
-                            style: .continuous
+
+                    Image(systemName: option.symbol)
+                        .font(.system(
+                            size: compact ? 20 : 23,
+                            weight: .semibold
+                        ))
+                        .symbolRenderingMode(.hierarchical)
+                        .foregroundStyle(
+                            selected ? Color.white : accent
                         )
-                        .stroke(
-                            selected
-                                ? Color(uiColor: .systemBlue).opacity(0.88)
-                                : Color.white.opacity(0.18),
-                            lineWidth: selected ? 1.8 : 0.65
-                        )
+                }
+                .frame(width: tileSize, height: tileSize)
+                .overlay {
+                    if selected {
+                        Circle()
+                            .strokeBorder(
+                                Color.white.opacity(0.82),
+                                lineWidth: 1.2
+                            )
+                            .padding(2.5)
                     }
-                    .shadow(
-                        color: selected
-                            ? Color(uiColor: .systemBlue).opacity(0.28)
-                            : Color.black.opacity(0.12),
-                        radius: selected ? 10 : 5,
-                        y: selected ? 5 : 3
-                    )
-                    .scaleEffect(selected ? 1.025 : 1)
-                    .animation(
-                        .interactiveSpring(
-                            response: 0.28,
-                            dampingFraction: 0.76
+                }
+                .shadow(
+                    color: selected
+                        ? accent.opacity(0.46)
+                        : Color.black.opacity(
+                            scheme == .dark ? 0.22 : 0.10
                         ),
-                        value: selected
-                    )
+                    radius: selected ? 12 : 6,
+                    y: selected ? 6 : 3
+                )
+                .scaleEffect(selected ? 1.06 : 1)
+                .animation(
+                    .interactiveSpring(
+                        response: 0.28,
+                        dampingFraction: 0.74
+                    ),
+                    value: selected
+                )
 
                 Text(option.title)
                     .font(systemTextFont(
-                        12,
+                        compact ? 11 : 12,
                         selected ? .semibold : .medium,
                         relativeTo: .caption1
                     ))
                     .foregroundStyle(selected ? C.label : C.subLabel)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.78)
-                    .frame(width: 88)
+                    .minimumScaleFactor(0.72)
+                    .frame(width: itemWidth)
             }
-            .frame(width: 88)
+            .frame(width: itemWidth)
             .padding(.vertical, 4)
             .contentShape(Rectangle())
         }
         .buttonStyle(XDesignPressStyle())
         .accessibilityLabel(option.title)
+        .accessibilityValue(option.showcaseSubtitle)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
-    @ViewBuilder
-    private func optionThumbnail(
-        _ option: MessageSendEffectSelection
-    ) -> some View {
-        if option == .fullscreenText {
-            ZStack {
-                LinearGradient(
-                    colors: [
-                        Color(hex: 0x293149),
-                        Color(hex: 0x101422),
-                        Color(hex: 0x07090F)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-                VStack(spacing: -4) {
-                    Text("Aa")
-                        .font(.system(
-                            size: 24,
-                            weight: .black,
-                            design: .rounded
-                        ))
-                        .foregroundStyle(
-                            LinearGradient(
-                                colors: [
-                                    .white,
-                                    Color(hex: 0x9FD7FF),
-                                    Color(hex: 0x9C8CFF)
-                                ],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                        )
-                        .shadow(
-                            color: Color(hex: 0x6DC5FF).opacity(0.6),
-                            radius: 8
-                        )
-                    Text(sendEffectCopy("满屏弹幕", "Wall", "Поток"))
-                        .font(.system(size: 7.5, weight: .bold))
-                        .tracking(0.6)
-                        .foregroundStyle(Color.white.opacity(0.66))
+    private func effectRail(compact: Bool) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: compact ? 7 : 10) {
+                ForEach(Array(options.enumerated()), id: \.offset) {
+                    _, option in
+                    effectChip(option, compact: compact)
                 }
             }
-        } else if option.isNone {
-            Image(systemName: "xmark")
-                .font(.system(size: 17, weight: .semibold))
+            .padding(.horizontal, 16)
+            .padding(.vertical, 5)
+        }
+    }
+
+    private var effectCaption: some View {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(selection.title)
+                    .font(systemTextFont(
+                        21,
+                        .bold,
+                        relativeTo: .title3
+                    ))
+                    .tracking(-0.28)
+                    .foregroundStyle(C.label)
+                    .lineLimit(1)
+
+                Text(selection.showcaseSubtitle)
+                    .font(systemTextFont(
+                        13,
+                        .medium,
+                        relativeTo: .subheadline
+                    ))
+                    .foregroundStyle(C.subLabel)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.76)
+            }
+
+            Spacer(minLength: 8)
+
+            HStack(spacing: 5) {
+                Circle()
+                    .fill(Color(uiColor: .systemGreen))
+                    .frame(width: 5, height: 5)
+                Text(sendEffectCopy(
+                    "实时预览",
+                    "Live",
+                    "Вживую"
+                ))
+                .font(systemTextFont(
+                    10.5,
+                    .semibold,
+                    relativeTo: .caption2
+                ))
                 .foregroundStyle(C.subLabel)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else {
-            SendEffectThumbnailArtwork(
-                selection: option,
-                phase: option == selection ? previewPhase : 0.68
+            }
+            .padding(.horizontal, 9)
+            .padding(.vertical, 6)
+            .background {
+                NativeMediaGlassSurface(
+                    shape: AnyShape(Capsule()),
+                    interactive: false,
+                    showsEdge: true,
+                    clear: true
+                )
+            }
+        }
+    }
+
+    private var sendButton: some View {
+        Button {
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred(
+                intensity: 0.78
+            )
+            onSend()
+        } label: {
+            HStack(spacing: 8) {
+                Text(sendEffectCopy(
+                    "发送效果",
+                    "Send with Effect",
+                    "Отправить с эффектом"
+                ))
+                Image(systemName: "arrow.up")
+                    .font(.system(size: 15, weight: .bold))
+            }
+            .font(systemTextFont(
+                17,
+                .semibold,
+                relativeTo: .headline
+            ))
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity)
+            .frame(height: 52)
+            .background {
+                ZStack {
+                    Capsule().fill(Color(uiColor: .systemBlue))
+                    NativeMediaGlassSurface(
+                        shape: AnyShape(Capsule(style: .continuous)),
+                        interactive: true,
+                        showsEdge: true,
+                        clear: true
+                    )
+                }
+            }
+            .shadow(
+                color: Color(uiColor: .systemBlue).opacity(0.34),
+                radius: 15,
+                y: 8
+            )
+        }
+        .buttonStyle(XDesignPressStyle())
+        .accessibilityLabel(sendEffectCopy(
+            "发送效果",
+            "Send with Effect",
+            "Отправить с эффектом"
+        ))
+    }
+
+    private func pickerGlassFill(
+        shape: AnyShape,
+        base: Color,
+        interactive: Bool
+    ) -> some View {
+        ZStack {
+            shape.fill(base)
+            NativeMediaGlassSurface(
+                shape: shape,
+                interactive: interactive,
+                showsEdge: true,
+                clear: true
             )
         }
     }
@@ -2306,55 +2678,81 @@ private struct SendEffectThumbnailArtwork: View {
 private struct SendEffectLivePreview: View {
     let selection: MessageSendEffectSelection
     let text: String
-    let phase: CGFloat
+    let replayToken: Int
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var playbackRevision = UUID()
+    @State private var playbackOwnerKey = ""
+    @State private var stickerPlayback: StickerEffectPlayback?
+    @State private var bubblePlayback: BubbleSendEffectPlayback?
+    @State private var fullscreenTextPlayback:
+        FullscreenTextEffectPlayback?
+    @State private var textEntered = false
+    @State private var textExited = false
+    @State private var replayTask: Task<Void, Never>?
+
+    private var playbackKey: String {
+        [
+            selection.storageKey ?? "none",
+            String(replayToken),
+            text,
+            playbackRevision.uuidString
+        ].joined(separator: "|")
+    }
 
     var body: some View {
+        let key = playbackKey
         GeometryReader { proxy in
             ZStack {
-                if selection == .fullscreenText {
-                    Text(text)
-                        .font(systemTextFont(
-                            29,
-                            .bold,
-                            relativeTo: .title1
-                        ))
-                        .tracking(-0.03)
-                        .foregroundStyle(
-                            LinearGradient(
-                                colors: [
-                                    .white,
-                                    Color(hex: 0xE5F4FF),
-                                    .white
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
+                if playbackOwnerKey == key {
+                    switch selection {
+                    case .screen:
+                        if let playback = stickerPlayback {
+                            StickerEffectStageRepresentable(
+                                playback: playback
+                            ) { _ in
+                                scheduleReplay(for: key)
+                            }
+                            .frame(
+                                width: proxy.size.width,
+                                height: proxy.size.height
                             )
-                        )
-                        .shadow(
-                            color: Color(hex: 0x66BDFF).opacity(0.46),
-                            radius: 14
-                        )
-                        .multilineTextAlignment(.center)
-                        .lineLimit(3)
-                        .minimumScaleFactor(0.46)
-                        .scaleEffect(0.94 + 0.08 * phase)
-                        .opacity(0.86 + 0.14 * phase)
-                        .padding(.horizontal, 28)
-                } else if selection.isNone {
-                    EffectMessageBubble(text: text)
-                        .opacity(0.94)
+                            .clipped()
+                        }
+                    case .fullscreenText:
+                        if let playback = fullscreenTextPlayback {
+                            FullscreenTextEffectStage(
+                                playback: playback,
+                                entered: textEntered,
+                                exited: textExited,
+                                animated: !reduceMotion
+                            )
+                            .frame(
+                                width: proxy.size.width,
+                                height: proxy.size.height
+                            )
+                            .clipped()
+                        }
+                    case .bubble:
+                        if let playback = bubblePlayback {
+                            BubbleSendEffectOverlay(
+                                playback: playback,
+                                preview: true
+                            ) { _ in
+                                scheduleReplay(for: key)
+                            }
+                            .frame(
+                                width: proxy.size.width,
+                                height: proxy.size.height
+                            )
+                            .clipped()
+                        }
+                    case .none:
+                        EffectMessageBubble(text: text)
+                            .opacity(0.94)
+                    }
                 } else {
-                    SendEffectPreviewArtwork(
-                        selection: selection,
-                        phase: phase
-                    )
-                    .frame(
-                        width: proxy.size.width,
-                        height: proxy.size.height
-                    )
-                    .clipped()
-
-                    bubble
+                    Color.clear
                 }
             }
             .frame(
@@ -2362,113 +2760,90 @@ private struct SendEffectLivePreview: View {
                 height: proxy.size.height
             )
         }
-        .frame(height: 220)
-    }
-
-    @ViewBuilder
-    private var bubble: some View {
-        let style = bubbleStyle
-        EffectMessageBubble(text: text)
-            .scaleEffect(style.scale)
-            .offset(y: style.y)
-            .rotationEffect(.degrees(style.rotation))
-            .blur(radius: style.blur)
-            .opacity(style.opacity)
-            .shadow(
-                color: Color(uiColor: .systemBlue).opacity(style.glow),
-                radius: style.glowRadius,
-                y: 4
-            )
-    }
-
-    private var bubbleStyle: (
-        scale: CGFloat,
-        y: CGFloat,
-        rotation: Double,
-        blur: CGFloat,
-        opacity: Double,
-        glow: Double,
-        glowRadius: CGFloat
-    ) {
-        switch selection {
-        case .screen(.confetti):
-            let rise = max(0, min(1, phase / 0.56))
-            let easedRise = 1 - pow(1 - rise, 3)
-            let burst = max(0, min(1, (phase - 0.56) / 0.44))
-            return (
-                rise < 1 ? 0.90 + easedRise * 0.16 : max(0.12, 1.06 * (1 - burst * 1.35)),
-                42 - easedRise * 104 - burst * 8,
-                sin(phase * .pi * 3.2) * 2.8,
-                0,
-                rise < 1 ? 1 : max(0, 1 - burst * 2.6),
-                0.34 * (1 - burst * 0.65),
-                22
-            )
-        case .screen(.spotlight):
-            let pulse = 0.72 + 0.28 * abs(sin(phase * .pi * 4.2))
-            return (
-                0.97 + 0.035 * sin(phase * .pi * 2),
-                -4 + 5 * phase,
-                sin(phase * .pi * 1.2) * 0.55,
-                0,
-                1,
-                Double(0.44 * pulse),
-                26
-            )
-        case .screen:
-            return (
-                0.98 + 0.03 * phase,
-                2 - 4 * phase,
-                0,
-                0,
-                1,
-                0.20,
-                8
-            )
-        case .bubble(.slam):
-            return (
-                0.86 + 0.18 * phase,
-                -30 + 27 * phase,
-                0,
-                0,
-                1,
-                0.36,
-                18
-            )
-        case .bubble(.loud):
-            return (
-                0.96 + 0.20 * phase,
-                -2,
-                0,
-                0,
-                1,
-                0.42,
-                24
-            )
-        case .bubble(.gentle):
-            return (
-                0.98 + 0.04 * phase,
-                8 - 20 * phase,
-                -1.8 + 3.4 * phase,
-                0,
-                1,
-                0.30,
-                22
-            )
-        case .bubble(.invisibleInk):
-            return (
-                1,
-                0,
-                0,
-                10 * phase,
-                1,
-                0.12,
-                8
-            )
-        case .fullscreenText, .none:
-            return (1, 0, 0, 0, 1, 0, 0)
+        .task(id: key) {
+            await preparePlayback(for: key)
+        }
+        .onDisappear {
+            replayTask?.cancel()
+            replayTask = nil
         }
     }
+
+    @MainActor
+    private func preparePlayback(for key: String) async {
+        replayTask?.cancel()
+        replayTask = nil
+        playbackOwnerKey = ""
+        stickerPlayback = nil
+        bubblePlayback = nil
+        fullscreenTextPlayback = nil
+        textEntered = false
+        textExited = false
+
+        await Task.yield()
+        guard !Task.isCancelled, playbackKey == key else { return }
+
+        switch selection {
+        case .screen(let effect):
+            var playback = StickerEffectPlayback(effect: effect)
+            playback.text = text
+            playback.playsFeedback = false
+            stickerPlayback = playback
+            playbackOwnerKey = key
+        case .bubble(let effect):
+            bubblePlayback = BubbleSendEffectPlayback(
+                id: UUID(),
+                effect: effect,
+                frame: nil,
+                text: text
+            )
+            playbackOwnerKey = key
+        case .fullscreenText:
+            let playback = FullscreenTextEffectPlayback(text: text)
+            fullscreenTextPlayback = playback
+            playbackOwnerKey = key
+            try? await Task.sleep(nanoseconds: 18_000_000)
+            guard !Task.isCancelled, playbackKey == key else { return }
+            if reduceMotion {
+                textEntered = true
+            } else {
+                withAnimation(
+                    .interactiveSpring(
+                        response: 0.46,
+                        dampingFraction: 0.76,
+                        blendDuration: 0.04
+                    )
+                ) {
+                    textEntered = true
+                }
+            }
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            guard !Task.isCancelled, playbackKey == key else { return }
+            if reduceMotion {
+                textExited = true
+            } else {
+                withAnimation(.easeIn(duration: 0.34)) {
+                    textExited = true
+                }
+            }
+            try? await Task.sleep(nanoseconds: 360_000_000)
+            guard !Task.isCancelled, playbackKey == key else { return }
+            scheduleReplay(for: key)
+        case .none:
+            playbackOwnerKey = key
+        }
+    }
+
+    private func scheduleReplay(for key: String) {
+        guard !reduceMotion else { return }
+        replayTask?.cancel()
+        replayTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 420_000_000)
+            guard !Task.isCancelled, playbackKey == key else { return }
+            playbackRevision = UUID()
+        }
+    }
+
 }
 
 private struct SendEffectPreviewArtwork: View {
@@ -2980,6 +3355,48 @@ struct FullscreenTextEffectOverlay: View {
     @State private var exited = false
 
     var body: some View {
+        FullscreenTextEffectStage(
+            playback: playback,
+            entered: entered,
+            exited: exited,
+            animated: !reduceMotion
+        )
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .task(id: playback.id) {
+            entered = false
+            exited = false
+            try? await Task.sleep(nanoseconds: 18_000_000)
+            guard !Task.isCancelled else { return }
+            withAnimation(
+                .interactiveSpring(
+                    response: 0.46,
+                    dampingFraction: 0.76,
+                    blendDuration: 0.04
+                )
+            ) {
+                entered = true
+            }
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeIn(duration: 0.34)) {
+                exited = true
+            }
+            try? await Task.sleep(nanoseconds: 360_000_000)
+            guard !Task.isCancelled else { return }
+            onFinished(playback.id)
+        }
+    }
+}
+
+private struct FullscreenTextEffectStage: View {
+    let playback: FullscreenTextEffectPlayback
+    let entered: Bool
+    let exited: Bool
+    let animated: Bool
+
+    var body: some View {
         GeometryReader { proxy in
             let globalOrigin = proxy.frame(in: .global).origin
             let start = playback.origin.map {
@@ -2999,7 +3416,6 @@ struct FullscreenTextEffectOverlay: View {
                 Color.black.opacity(
                     entered && !exited ? 0.74 : 0
                 )
-                    .ignoresSafeArea()
 
                 RadialGradient(
                     colors: [
@@ -3025,7 +3441,7 @@ struct FullscreenTextEffectOverlay: View {
                             "Сообщения"
                         )
                         : playback.text,
-                    animated: !reduceMotion
+                    animated: animated
                 )
                 .frame(
                     width: proxy.size.width,
@@ -3088,32 +3504,6 @@ struct FullscreenTextEffectOverlay: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .clipped()
-        }
-        .ignoresSafeArea()
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-        .task(id: playback.id) {
-            entered = false
-            exited = false
-            try? await Task.sleep(nanoseconds: 18_000_000)
-            guard !Task.isCancelled else { return }
-            withAnimation(
-                .interactiveSpring(
-                    response: 0.46,
-                    dampingFraction: 0.76,
-                    blendDuration: 0.04
-                )
-            ) {
-                entered = true
-            }
-            try? await Task.sleep(nanoseconds: 1_500_000_000)
-            guard !Task.isCancelled else { return }
-            withAnimation(.easeIn(duration: 0.34)) {
-                exited = true
-            }
-            try? await Task.sleep(nanoseconds: 360_000_000)
-            guard !Task.isCancelled else { return }
-            onFinished(playback.id)
         }
     }
 }
@@ -3365,11 +3755,22 @@ private struct BubbleEffectPose {
 
 struct BubbleSendEffectOverlay: View {
     let playback: BubbleSendEffectPlayback
+    let preview: Bool
     let onFinished: (UUID) -> Void
 
     @State private var primed = false
     @State private var started = false
     @State private var startDate = Date()
+
+    init(
+        playback: BubbleSendEffectPlayback,
+        preview: Bool = false,
+        onFinished: @escaping (UUID) -> Void
+    ) {
+        self.playback = playback
+        self.preview = preview
+        self.onFinished = onFinished
+    }
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: false)) {
@@ -3388,11 +3789,16 @@ struct BubbleSendEffectOverlay: View {
                 )
                 let pose = bubblePose(progress)
                 let reveal = bubbleReveal(progress)
+                let motionScale: CGFloat = preview
+                    ? min(1, max(0.38, proxy.size.height / 460))
+                    : 1
 
                 ZStack {
                     Color.black
                         .opacity(backdropOpacity(progress))
-                        .ignoresSafeArea()
+                        .ignoresSafeArea(
+                            edges: preview ? Edge.Set() : .all
+                        )
 
                     bubbleParticles(
                         frame: target,
@@ -3412,7 +3818,10 @@ struct BubbleSendEffectOverlay: View {
                     .frame(width: target.width, height: target.height)
                     .scaleEffect(pose.scale)
                     .rotationEffect(.degrees(pose.rotation))
-                    .offset(x: pose.offsetX, y: pose.offsetY)
+                    .offset(
+                        x: pose.offsetX * motionScale,
+                        y: pose.offsetY * motionScale
+                    )
                     .blur(radius: pose.blur)
                     .opacity(pose.opacity * (primed ? 1 : 0.82))
                     .shadow(
@@ -3440,7 +3849,7 @@ struct BubbleSendEffectOverlay: View {
                 )
             }
         }
-        .ignoresSafeArea()
+        .ignoresSafeArea(edges: preview ? Edge.Set() : .all)
         .allowsHitTesting(false)
         .task(id: playback.id) {
             started = false
@@ -3449,13 +3858,15 @@ struct BubbleSendEffectOverlay: View {
             try? await Task.sleep(nanoseconds: 18_000_000)
             guard !Task.isCancelled else { return }
             started = true
-            triggerHaptic()
+            if !preview {
+                triggerHaptic()
+            }
             withAnimation(
                 .spring(response: 0.34, dampingFraction: 0.74)
             ) {
                 primed = true
             }
-            if playback.effect == .slam {
+            if playback.effect == .slam && !preview {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
                     let rigid = UIImpactFeedbackGenerator(style: .rigid)
                     rigid.prepare()
@@ -3485,6 +3896,16 @@ struct BubbleSendEffectOverlay: View {
             return CGRect(
                 x: converted.midX - width / 2,
                 y: converted.midY - height / 2,
+                width: width,
+                height: height
+            )
+        }
+        if preview {
+            let width = min(204, max(124, proxy.size.width - 54))
+            let height: CGFloat = 58
+            return CGRect(
+                x: (proxy.size.width - width) / 2,
+                y: proxy.size.height * 0.58 - height / 2,
                 width: width,
                 height: height
             )

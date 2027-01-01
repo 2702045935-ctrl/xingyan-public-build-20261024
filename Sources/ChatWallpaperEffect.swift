@@ -469,7 +469,7 @@ struct ChatThemeBackdrop: View {
 
     private func whatsappScene(size: CGSize) -> some View {
         Rectangle()
-            .fill(dark ? Color(hex: 0x151517) : Color(hex: 0xFFFFFF))
+            .fill(dark ? Color(hex: 0x000000) : Color(hex: 0xFFFFFF))
             .frame(width: size.width, height: size.height)
     }
 

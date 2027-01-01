@@ -17,6 +17,7 @@ PANELS = SOURCE_FILES["Sources/Panels.swift"]
 THEMES = SOURCE_FILES["Sources/ChatThemes.swift"]
 NATIVE_BUBBLE = SOURCE_FILES["Sources/NativeChatBubbleCell.swift"]
 COMPOSER = SOURCE_FILES["Sources/ChatComposerField.swift"]
+PHOTO_EDITOR = SOURCE_FILES["Sources/PhotoEditor.swift"]
 MUSIC_SUPPORT = SOURCE_FILES["Modules/MusicFeature/MusicFeatureSupport.swift"]
 VIDEO_SUPPORT = SOURCE_FILES["Modules/VideoFeature/VideoFeatureSupport.swift"]
 ASSISTANT_SUPPORT = SOURCE_FILES[
@@ -67,16 +68,23 @@ require(
     and "liquid: true" in DISCOVER
     and "liquid: true" in CHAT
     and "liquid: true" in NATIVE_BUBBLE
+    and "liquid: true" in PHOTO_EDITOR
     and "private func landscapeFloatingSearch(" in CHATS
     and CHATS.count("NativeMediaGlassSurface(") == 1
     and CHATS.count("liquid: true") == 1
-    and "shape: AnyShape(chatJumpWallShape)" in CHAT
-    and "liquid: true\n                            )\n                        }\n                        .clipShape(chatJumpWallShape)"
-    in CHAT
-    and SOURCES.count("liquid: true") == 7
+    and "NativeMediaGlassSurface(\n"
+        "                                        shape: AnyShape(\n"
+        "                                            Capsule(\n"
+        "                                                style: .continuous\n"
+        "                                            )\n"
+        "                                        )," in CHAT
+    and "tint: chatUnreadJumpCount > 0" in CHAT
+    and "liquid: true" in CHAT
+    and SOURCES.count("liquid: true") == 8
     and "NativeUltraThinFrostedSurface(" in PANELS,
-    "only the mall capsule, Moments publish, clear chat bubbles and the "
-    "compact chat-jump half capsule, plus the landscape-only iMessage "
+    "only the mall capsule, Moments publish, clear chat bubbles, the "
+    "single chat-jump capsule, the iOS 27 Photos editor tray, plus the "
+    "landscape-only iMessage "
     "floating search field, may opt into Liquid Glass; other chat chrome "
     "keeps its shared iOS 27 glass wrapper",
 )
