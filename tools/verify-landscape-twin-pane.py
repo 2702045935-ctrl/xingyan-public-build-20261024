@@ -47,16 +47,45 @@ require(
     and "if proxy.size.width > proxy.size.height {" in WORLD
     and "landscapeWorldContent" in WORLD
     and "portraitWorldContent" in WORLD
+    and "GeometryReader { proxy in" in world_landscape
+    and "let leftWidth = available\n"
+        "                * landscapeWorldSplitRatio" in world_landscape
+    and "let rightWidth = max(1, available - leftWidth)"
+    in world_landscape
     and "HStack(spacing: 0)" in world_landscape
     and world_landscape.count("ScrollView(.vertical, showsIndicators: false)") == 2
-    and world_landscape.count(".frame(maxWidth: .infinity, maxHeight: .infinity)") == 2
+    and "width: leftWidth,\n"
+        "                        height: proxy.size.height" in world_landscape
+    and "width: rightWidth,\n"
+        "                        height: proxy.size.height" in world_landscape
     and ".padding(.leading, 18)" in world_landscape
     and ".padding(.trailing, 18)" in world_landscape
     and "L.safeRight + 18" not in world_landscape
     and ".ignoresSafeArea(edges: .trailing)" in world_landscape
+    and "landscapeWorldRoutes" in world_landscape
+    and "worldRankedLink(" in world_landscape
+    and "landscapeWorldRankedSection" not in WORLD
+    and "worldGroupRule" not in WORLD
+    and 'String(format: "%02d", rank)' in WORLD
+    and "private func worldRankedLink(" in WORLD
+    and "private func worldRankedRow(" in WORLD
+    and "private static let landscapeWorldSplitRatioKey" in WORLD
+    and "min(0.62, max(0.38, value))" in WORLD
+    and "landscapeWorldDivider(" in world_landscape
+    and "DragGesture(" in world_landscape
+    and "setLandscapeWorldSplitRatio(" in world_landscape
+    and "world-landscape-split" in world_landscape
+    and "landscapeWorldSplitRatio = next" in WORLD
+    and "UserDefaults.standard.set(" in WORLD
+    and "@State private var landscapeWorldDragging = false" in WORLD
+    and "landscapeWorldDragging ? 1.08 : 1" in WORLD
+    and "UIImpactFeedbackGenerator(style: .soft)" in WORLD
+    and ".interactiveSpring(" in WORLD
+    and "accessibilityAdjustableAction" in world_landscape
     and ".frame(width: 0.5)" in world_landscape,
     "World must switch from its native portrait list to two independent "
-    "equal-width landscape scroll panes",
+    "landscape scroll panes with a native draggable, persisted 38–62 split, "
+    "while the right pane stays one flat ranked app directory without groups",
 )
 
 require(

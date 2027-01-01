@@ -27,6 +27,7 @@ TAB = SOURCE_FILES["Sources/NativeTabBar.swift"]
 ICONS = SOURCE_FILES["Sources/Icons.swift"]
 MALL = SOURCE_FILES["Sources/MallNative.swift"]
 DISCOVER = SOURCE_FILES["Sources/DiscoverView.swift"]
+WORLD = SOURCE_FILES["Sources/StarWorldSystemView.swift"]
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
     encoding="utf-8"
 )
@@ -69,6 +70,7 @@ require(
     and "liquid: true" in CHAT
     and "liquid: true" in NATIVE_BUBBLE
     and "liquid: true" in PHOTO_EDITOR
+    and "liquid: true" in WORLD
     and "private func landscapeFloatingSearch(" in CHATS
     and CHATS.count("NativeMediaGlassSurface(") == 1
     and CHATS.count("liquid: true") == 1
@@ -80,11 +82,11 @@ require(
         "                                        )," in CHAT
     and "tint: chatUnreadJumpCount > 0" in CHAT
     and "liquid: true" in CHAT
-    and SOURCES.count("liquid: true") == 8
+    and SOURCES.count("liquid: true") == 9
     and "NativeUltraThinFrostedSurface(" in PANELS,
     "only the mall capsule, Moments publish, clear chat bubbles, the "
-    "single chat-jump capsule, the iOS 27 Photos editor tray, plus the "
-    "landscape-only iMessage "
+    "single chat-jump capsule, the iOS 27 Photos editor tray, the "
+    "landscape World split handle, plus the landscape-only iMessage "
     "floating search field, may opt into Liquid Glass; other chat chrome "
     "keeps its shared iOS 27 glass wrapper",
 )

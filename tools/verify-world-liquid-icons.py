@@ -67,11 +67,14 @@ require(
     and "private func worldListLink(_ item: StarWorldRoute)" in WORLD
     and "private func worldListRow(_ item: StarWorldRoute)" in WORLD
     and "worldListLink(item)" in WORLD
-    and "NativeMediaGlassSurface" not in WORLD
+    and WORLD.count("NativeMediaGlassSurface(") == 1
+    and "private func landscapeWorldDivider(" in WORLD
+    and "landscapeWorldDivider(" in WORLD
     and "circular: item == .music" not in WORLD
     and "spinning: item == .music" not in WORLD,
-    "the world page must use one native iOS 27 inset-grouped list in every "
-    "orientation with the same monochrome system icon language",
+    "the world page must keep its native inset-grouped portrait list, use "
+    "monochrome system icons in the landscape ranked directory and reserve "
+    "the only Liquid Glass surface for the draggable landscape divider",
 )
 require(
     WORLD.count("if item == .music {") >= 2

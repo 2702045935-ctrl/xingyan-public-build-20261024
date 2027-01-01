@@ -123,9 +123,11 @@ require(
     and "look?.articles" in WORLD
     and "nearby?.people" in WORLD
     and "bottleTotal: bottleTotal" in WORLD
-    and "showsBottleBadge: true" in WORLD,
+    and "showsBottleBadge: false" in WORLD
+    and "if item == .bottle, bottleTotal > 0" in WORLD,
     "every World entry must render a real-content thumbnail preview in the "
-    "portrait list and landscape grid, with native search and bottle previews",
+    "portrait list and landscape ranked app directory, with native search "
+    "and bottle previews plus one readable trailing unread badge",
 )
 require(
     "private var currentMomentPreviewImage: String" in WORLD

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import XingyanMusicFeature
 import XingyanVideoFeature
 
@@ -456,6 +457,46 @@ struct StarWorldSystemView: View {
     @State private var momentPreviewPager: PhotoPager.Item?
     @State private var bottleTotal = 0
     @State private var loadingPreviews = false
+    @State private var landscapeWorldSplitRatio =
+        StarWorldSystemView.storedLandscapeWorldSplitRatio()
+    @State private var landscapeWorldDragging = false
+
+    private static let landscapeWorldSplitRatioKey =
+        "chris.world.landscapeSplitRatio.v1"
+
+    private static func storedLandscapeWorldSplitRatio() -> CGFloat {
+        let defaults = UserDefaults.standard
+        guard defaults.object(
+            forKey: landscapeWorldSplitRatioKey
+        ) != nil else { return 0.5 }
+        return clampedLandscapeWorldSplitRatio(
+            CGFloat(defaults.double(
+                forKey: landscapeWorldSplitRatioKey
+            ))
+        )
+    }
+
+    private static func clampedLandscapeWorldSplitRatio(
+        _ value: CGFloat
+    ) -> CGFloat {
+        min(0.62, max(0.38, value))
+    }
+
+    private func setLandscapeWorldSplitRatio(
+        _ value: CGFloat,
+        persist: Bool
+    ) {
+        let next = Self.clampedLandscapeWorldSplitRatio(value)
+        if abs(next - landscapeWorldSplitRatio) > 0.0005 {
+            landscapeWorldSplitRatio = next
+        }
+        if persist {
+            UserDefaults.standard.set(
+                Double(next),
+                forKey: Self.landscapeWorldSplitRatioKey
+            )
+        }
+    }
 
     private var usesLandscapeRailBack: Bool {
         deviceNavigationTab != nil
@@ -620,8 +661,8 @@ struct StarWorldSystemView: View {
         MusicSheet.shared.open(track)
     }
 
-    private var landscapeWorldColumns: [GridItem] {
-        [GridItem(.adaptive(minimum: 70, maximum: 108), spacing: 8)]
+    private var landscapeWorldRoutes: [StarWorldRoute] {
+        contentRoutes + discoveryRoutes + serviceRoutes
     }
 
     /// 全屏统一使用原生 inset-grouped 列表，不额外覆盖系统分组间距。
@@ -763,66 +804,211 @@ struct StarWorldSystemView: View {
         .accessibilityLabel(item.title + "，" + previewSubtitle(item))
     }
 
-    /// 横屏采用严格 50/50 分栏：左侧动态入口，右侧探索目录。
+    /// 横屏默认 50/50 分栏，可使用原生手势拖动并持久化左右比例。
     private var landscapeWorldContent: some View {
-        HStack(spacing: 0) {
-            ScrollView(.vertical, showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 10) {
-                    worldSectionTitle(
-                        Tr("动态"),
-                        horizontalPadding: 0
-                    )
-                    landscapeMomentsCard
-                }
-                .padding(.leading, 18)
-                .padding(.trailing, 10)
-                .padding(.top, 8)
-                .padding(.bottom, max(22, L.safeBottom + 16))
-                .frame(maxWidth: .infinity, alignment: .topLeading)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-            ScrollView(.vertical, showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 10) {
-                    worldSectionTitle(
-                        Tr("探索"),
-                        horizontalPadding: 0
-                    )
-                    StarWorldGroupSurface {
-                        VStack(spacing: 0) {
-                            landscapeWorldGridSection(
-                                title: Tr("内容与现场"),
-                                routes: contentRoutes
+        GeometryReader { proxy in
+            let available = max(1, proxy.size.width)
+            let leftWidth = available
+                * landscapeWorldSplitRatio
+            let rightWidth = max(1, available - leftWidth)
+            ZStack(alignment: .topLeading) {
+                HStack(spacing: 0) {
+                    ScrollView(.vertical, showsIndicators: false) {
+                        VStack(alignment: .leading, spacing: 10) {
+                            worldSectionTitle(
+                                Tr("动态"),
+                                horizontalPadding: 0
                             )
-                            worldGroupRule
-                            landscapeWorldGridSection(
-                                title: Tr("发现"),
-                                routes: discoveryRoutes
-                            )
-                            worldGroupRule
-                            landscapeWorldGridSection(
-                                title: Tr("服务与工具"),
-                                routes: serviceRoutes
-                            )
+                            landscapeMomentsCard
                         }
+                        .padding(.leading, 18)
+                        .padding(.trailing, 10)
+                        .padding(.top, 8)
+                        .padding(.bottom, max(22, L.safeBottom + 16))
+                        .frame(
+                            maxWidth: .infinity,
+                            alignment: .topLeading
+                        )
                     }
+                    .frame(
+                        width: leftWidth,
+                        height: proxy.size.height
+                    )
+
+                    ScrollView(.vertical, showsIndicators: false) {
+                        VStack(alignment: .leading, spacing: 10) {
+                            worldSectionTitle(
+                                Tr("探索"),
+                                horizontalPadding: 0
+                            )
+                            StarWorldGroupSurface {
+                                VStack(spacing: 0) {
+                                    ForEach(
+                                        Array(
+                                            landscapeWorldRoutes
+                                                .enumerated()
+                                        ),
+                                        id: \.offset
+                                    ) { index, item in
+                                        worldRankedLink(
+                                            item,
+                                            rank: index + 1
+                                        )
+                                        if index + 1 < landscapeWorldRoutes.count {
+                                            Rectangle()
+                                                .fill(C.hairline)
+                                                .frame(height: 0.5)
+                                                .padding(.leading, 82)
+                                                .accessibilityHidden(true)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        .padding(.leading, 10)
+                        .padding(.trailing, 18)
+                        .padding(.top, 8)
+                        .padding(.bottom, max(22, L.safeBottom + 16))
+                        .frame(
+                            maxWidth: .infinity,
+                            alignment: .topLeading
+                        )
+                    }
+                    .frame(
+                        width: rightWidth,
+                        height: proxy.size.height
+                    )
                 }
-                .padding(.leading, 10)
-                .padding(.trailing, 18)
-                .padding(.top, 8)
-                .padding(.bottom, max(22, L.safeBottom + 16))
-                .frame(maxWidth: .infinity, alignment: .topLeading)
+                .frame(
+                    width: available,
+                    height: proxy.size.height,
+                    alignment: .topLeading
+                )
+                .clipped()
+
+                landscapeWorldDivider(
+                    at: leftWidth,
+                    width: available,
+                    height: proxy.size.height
+                )
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .coordinateSpace(name: "world-landscape-split")
         }
-        .overlay {
+        .background(worldBackdrop.ignoresSafeArea())
+        .ignoresSafeArea(edges: .trailing)
+    }
+
+    private func landscapeWorldDivider(
+        at x: CGFloat,
+        width: CGFloat,
+        height: CGFloat
+    ) -> some View {
+        ZStack {
             Rectangle()
                 .fill(C.hairline.opacity(0.72))
                 .frame(width: 0.5)
                 .allowsHitTesting(false)
+
+            NativeMediaGlassSurface(
+                shape: AnyShape(Capsule(style: .continuous)),
+                interactive: true,
+                showsEdge: true,
+                clear: true,
+                liquid: true
+            )
+            .frame(width: 10, height: 44)
+            .overlay {
+                ZStack {
+                    Capsule(style: .continuous)
+                        .stroke(
+                            Color.white.opacity(
+                                scheme == .dark ? 0.16 : 0.62
+                            ),
+                            lineWidth: 0.55
+                        )
+                    Capsule(style: .continuous)
+                        .fill(
+                            Color.primary.opacity(
+                                scheme == .dark ? 0.34 : 0.22
+                            )
+                        )
+                        .frame(width: 1.5, height: 14)
+                }
+            }
+            .shadow(
+                color: Color.black.opacity(
+                    scheme == .dark ? 0.24 : 0.10
+                ),
+                radius: 7,
+                y: 3
+            )
+            .scaleEffect(landscapeWorldDragging ? 1.08 : 1)
+            .animation(
+                .interactiveSpring(
+                    response: 0.24,
+                    dampingFraction: 0.74,
+                    blendDuration: 0.03
+                ),
+                value: landscapeWorldDragging
+            )
+            .allowsHitTesting(false)
+
+            Color.clear
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(
+                        minimumDistance: 1,
+                        coordinateSpace: .named(
+                            "world-landscape-split"
+                        )
+                    )
+                    .onChanged { value in
+                        guard width > 1 else { return }
+                        if !landscapeWorldDragging {
+                            landscapeWorldDragging = true
+                            UIImpactFeedbackGenerator(style: .soft)
+                                .impactOccurred(intensity: 0.42)
+                        }
+                        setLandscapeWorldSplitRatio(
+                            value.location.x / width,
+                            persist: false
+                        )
+                    }
+                    .onEnded { value in
+                        guard width > 1 else { return }
+                        landscapeWorldDragging = false
+                        SystemHaptics.selection()
+                        setLandscapeWorldSplitRatio(
+                            value.location.x / width,
+                            persist: true
+                        )
+                    }
+                )
         }
-        .background(worldBackdrop.ignoresSafeArea())
-        .ignoresSafeArea(edges: .trailing)
+        .frame(width: 28, height: max(1, height))
+        .position(x: x, y: height / 2)
+        .zIndex(30)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Tr("调整世界页横屏左右分栏"))
+        .accessibilityValue(
+            "\(Int((landscapeWorldSplitRatio * 100).rounded()))%"
+        )
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment:
+                setLandscapeWorldSplitRatio(
+                    landscapeWorldSplitRatio + 0.04,
+                    persist: true
+                )
+            case .decrement:
+                setLandscapeWorldSplitRatio(
+                    landscapeWorldSplitRatio - 0.04,
+                    persist: true
+                )
+            @unknown default:
+                break
+            }
+        }
     }
 
     private var landscapeMomentsCard: some View {
@@ -936,26 +1122,117 @@ struct StarWorldSystemView: View {
         }
     }
 
-    private func landscapeWorldGridSection(
-        title: String,
-        routes: [StarWorldRoute]
+    private func worldRankedLink(
+        _ item: StarWorldRoute,
+        rank: Int
     ) -> some View {
-        VStack(alignment: .leading, spacing: 11) {
-            Text(title)
-                .font(systemTextFont(13, .semibold, relativeTo: .subheadline))
-                .foregroundStyle(C.subLabel)
-                .tracking(0.14)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityAddTraits(.isHeader)
-
-            LazyVGrid(columns: landscapeWorldColumns, spacing: 11) {
-                ForEach(routes) { item in
-                    worldGridLink(item)
+        Group {
+            if item == .music {
+                NavigationLink {
+                    ListenView()
+                        .environmentObject(app)
+                } label: {
+                    worldRankedRow(item, rank: rank)
+                }
+            } else {
+                NavigationLink(value: item) {
+                    worldRankedRow(item, rank: rank)
                 }
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
+        .buttonStyle(XDesignPressStyle(scale: 0.985))
+    }
+
+    private func worldRankedRow(
+        _ item: StarWorldRoute,
+        rank: Int
+    ) -> some View {
+        let badgeText: String? = {
+            if item == .bottle, bottleTotal > 0 {
+                return UnreadBadgeText.value(bottleTotal)
+            }
+            if item == .moments, !app.moments.isEmpty {
+                return UnreadBadgeText.value(app.moments.count)
+            }
+            return nil
+        }()
+        return HStack(spacing: 11) {
+            Text(String(format: "%02d", rank))
+                .font(.system(
+                    size: 12.5,
+                    weight: .semibold,
+                    design: .monospaced
+                ))
+                .foregroundStyle(C.subLabel)
+                .frame(width: 22, alignment: .leading)
+
+            StarWorldRowPreview(
+                item: item,
+                paths: worldRowPreviewPaths(item),
+                bottleTotal: bottleTotal,
+                playing: item == .music && musicPlayer.playing,
+                width: 44,
+                height: 44,
+                cornerRadius: 11,
+                showsBottleBadge: false
+            )
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.title)
+                    .font(systemTextFont(
+                        15.5,
+                        .semibold,
+                        relativeTo: .body
+                    ))
+                    .foregroundStyle(C.label)
+                    .lineLimit(1)
+                Text(previewSubtitle(item))
+                    .font(systemTextFont(
+                        12.5,
+                        .regular,
+                        relativeTo: .footnote
+                    ))
+                    .foregroundStyle(C.subLabel)
+                    .lineLimit(1)
+            }
+
+            Spacer(minLength: 8)
+
+            if let badgeText {
+                Text(badgeText)
+                    .font(systemTextFont(
+                        11.5,
+                        .semibold,
+                        relativeTo: .caption1
+                    ))
+                    .foregroundStyle(.white)
+                    .monospacedDigit()
+                    .padding(
+                        .horizontal,
+                        badgeText.count > 1 ? 6 : 0
+                    )
+                    .frame(
+                        minWidth: ChatBadgeMetrics.minSide,
+                        minHeight: ChatBadgeMetrics.minSide
+                    )
+                    .background(
+                        Capsule().fill(
+                            ChatNotificationVisual.gradient
+                        )
+                    )
+            }
+
+            Image(systemName: "chevron.right")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(C.subLabel.opacity(0.72))
+        }
+        .padding(.horizontal, 14)
+        .frame(minHeight: 60)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(
+            "\(rank)，\(item.title)，\(previewSubtitle(item))"
+        )
     }
 
     private func worldSectionTitle(
@@ -1042,58 +1319,6 @@ struct StarWorldSystemView: View {
             .frame(minHeight: 76)
             .contentShape(Rectangle())
         }
-    }
-
-    private var worldGroupRule: some View {
-        Rectangle()
-            .fill(C.hairline)
-            .frame(height: 0.5)
-            .padding(.horizontal, 18)
-    }
-
-    @ViewBuilder
-    private func worldGridLink(_ item: StarWorldRoute) -> some View {
-        if item == .music {
-            NavigationLink {
-                ListenView()
-                    .environmentObject(app)
-            } label: {
-                worldGridTile(item)
-            }
-            .buttonStyle(XDesignPressStyle(scale: 0.95))
-        } else {
-            NavigationLink(value: item) {
-                worldGridTile(item)
-            }
-            .buttonStyle(XDesignPressStyle(scale: 0.95))
-        }
-    }
-
-    private func worldGridTile(_ item: StarWorldRoute) -> some View {
-        VStack(spacing: 8) {
-            StarWorldRowPreview(
-                item: item,
-                paths: worldRowPreviewPaths(item),
-                bottleTotal: bottleTotal,
-                playing: item == .music && musicPlayer.playing,
-                width: 52,
-                height: 52,
-                cornerRadius: 13,
-                showsBottleBadge: true
-            )
-
-            Text(item.title)
-                .font(systemTextFont(12.5, .medium, relativeTo: .caption1))
-                .foregroundStyle(C.label)
-                .lineLimit(1)
-                .minimumScaleFactor(0.78)
-                .frame(maxWidth: .infinity)
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: 78, alignment: .top)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(item.title + "，" + previewSubtitle(item))
     }
 
     private var momentSummary: String {
