@@ -106,28 +106,25 @@ require(
     and "transmitted_cobalt = radial_light(" in GENERATOR
     and "inner_rim_mask = ImageChops.subtract(" in GENERATOR
     and "spectral_bounce = radial_light(" in GENERATOR
-    and "(13, 105, 224)" in GENERATOR
-    and "(122, 198, 255)" in GENERATOR
-    and "(0, 42, 170)" in GENERATOR
-    and "(10, 116, 255)" in GENERATOR
-    and "(76, 202, 255)" in GENERATOR
+    and "(238, 248, 255)" in GENERATOR
+    and "(126, 178, 236)" in GENERATOR
+    and "(204, 236, 255)" in GENERATOR
+    and "(222, 246, 255)" in GENERATOR
+    and "(142, 216, 255)" in GENERATOR
     and "(92, 202, 255)" in GENERATOR
-    and "(92, 235, 255)" in GENERATOR
-    and "(132, 112, 255)" in GENERATOR
-    and "(255, 126, 205)" in GENERATOR
-    and "(148, 118, 255)" in GENERATOR
-    and "(255, 135, 231)" not in GENERATOR
-    and "(184, 132, 255)" not in GENERATOR
+    and "prism_aqua =" not in GENERATOR
+    and "prism_violet =" not in GENERATOR
+    and "prism_rose =" not in GENERATOR
+    and "violet_rim =" not in GENERATOR
     and "(2, 32, 142)" in ASSET_BUILD
     and "(143, 228, 255)" not in ASSET_BUILD
     and "(64, 170, 255)" in ASSET_BUILD
     and "(38, 9, 98)" not in ASSET_BUILD
     and "(216, 182, 255)" not in ASSET_BUILD
     and "(255, 196, 248)" not in ASSET_BUILD,
-    "the Liquid Glass main star must keep a translucent ice-to-cobalt body, "
-    "lower caustic, inner meniscus shadow, strong projection and crisp "
-    "specular rim while adding restrained aqua, violet and rose dispersion "
-    "inside one coherent colored-glass material",
+    "the Liquid Glass main star must stay white and translucent, with only "
+    "restrained icy-blue rim refraction, lower caustic, inner meniscus "
+    "shadow and crisp white speculars instead of colored dispersion",
 )
 require(
     "def radial_bloom(" in ASSET_BUILD

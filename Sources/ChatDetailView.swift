@@ -423,7 +423,7 @@ private enum ChatChromeMetrics {
     static let headerControl: CGFloat = 44
     static let headerHorizontalInset: CGFloat = 8
     static let headerCenterMaxWidth: CGFloat = 220
-    static let headerAvatar: CGFloat = 40
+    static let headerAvatar: CGFloat = 48
     static let messagesHeaderMinHeight: CGFloat = 44
     static let floatingControl: CGFloat = 44
     static let floatingSegmentHeight: CGFloat = 44
@@ -1960,6 +1960,8 @@ struct ChatDetailView: View {
 
     @State private var actionMessage: Message?
     @State private var actionPreviewImage: UIImage?
+    @State private var translationRequest:
+        NativeMessageTranslationRequest?
     @State private var forwardItems: [ForwardItem] = []
     @State private var showForward = false
     @State private var forwardBuilding = false
@@ -2098,6 +2100,7 @@ struct ChatDetailView: View {
         previewImage: UIImage? = nil
     ) {
         if selectMode { toggleSelect(m); return }
+        translationRequest = nil
         withAnimation(
             reduceMotion
                 ? nil
@@ -2671,6 +2674,14 @@ struct ChatDetailView: View {
             list.append(MsgAction(key: "share", label: "分享", icon: "square.and.arrow.up"))
         }
 
+        if !translatableText(m).isEmpty {
+            list.append(MsgAction(
+                key: "translate",
+                label: "翻译",
+                icon: "translate"
+            ))
+        }
+
         if readableText(m).isEmpty == false {
             list.append(MsgAction(key: "speak", label: "朗读", icon: "speaker.wave.2"))
         }
@@ -2696,6 +2707,56 @@ struct ChatDetailView: View {
         switch m.kindName {
         case "text", "link": return m.body
         default: return ""
+        }
+    }
+
+    private func translatableText(_ m: Message) -> String {
+        guard !m.isRecalled else { return "" }
+        let direct = readableText(m).trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        if !direct.isEmpty { return direct }
+        if m.kindName == "audio" {
+            return (asrCache[m.id] ?? "").trimmingCharacters(
+                in: .whitespacesAndNewlines
+            )
+        }
+        return ""
+    }
+
+    private func startMessageTranslation(_ m: Message) {
+        let text = translatableText(m)
+        guard !text.isEmpty else {
+            app.show(Tr("这条消息没有可翻译的文字"))
+            return
+        }
+        panel = .none
+        focused = false
+        SystemHaptics.light()
+        let next = NativeMessageTranslationRequest(
+            messageID: m.id,
+            text: text
+        )
+        withAnimation(
+            reduceMotion
+                ? nil
+                : .spring(
+                    response: 0.38,
+                    dampingFraction: 0.86,
+                    blendDuration: 0.04
+                )
+        ) {
+            translationRequest = next
+        }
+    }
+
+    private func dismissMessageTranslation() {
+        withAnimation(
+            reduceMotion
+                ? nil
+                : .easeOut(duration: 0.20)
+        ) {
+            translationRequest = nil
         }
     }
 
@@ -2751,6 +2812,8 @@ struct ChatDetailView: View {
             app.show(Tr("已复制"))
         case "fulltext":
             _ = openFullScreenText(m)
+        case "translate":
+            startMessageTranslation(m)
         case "forward":
             guard let item = forwardItem(for: m) else {
                 app.show(Tr("这条消息无法转发"))
@@ -2830,6 +2893,7 @@ struct ChatDetailView: View {
         showMultiForwardChoice = false
         actionMessage = nil
         actionPreviewImage = nil
+        translationRequest = nil
         DispatchQueue.main.async {
             nativeMessageController.setSelectionMode(false)
         }
@@ -3413,6 +3477,7 @@ struct ChatDetailView: View {
     @State private var pendingMediaPreviews: [String: [UIImage]] = [:]
     @State private var chatHeaderOverlayHeight: CGFloat =
         ChatChromeMetrics.messagesHeaderMinHeight
+    @State private var chatHeaderBlurProgress: Double = 0
     @State private var chatListScrolling = false
     @State private var landscapeRequesterID = UUID().uuidString
     @State private var chatComposerOverlayHeight: CGFloat = 74
@@ -3715,8 +3780,8 @@ struct ChatDetailView: View {
                         NativeGlassActionButton(
                             title: Tr("返回"),
                             symbol: "chevron.left",
-                            tint: UIColor(adaptiveTopAccent),
-                            pressHighlight: UIColor(hex: 0x5AC8FF),
+                            tint: UIColor(adaptiveTopInk),
+                            pressHighlight: UIColor(adaptiveTopInk),
                             action: back
                         )
                         .frame(
@@ -3955,8 +4020,8 @@ struct ChatDetailView: View {
                         NativeGlassActionButton(
                             title: Tr("返回"),
                             symbol: "chevron.left",
-                            tint: UIColor(adaptiveTopAccent),
-                            pressHighlight: UIColor(hex: 0x5AC8FF),
+                            tint: UIColor(adaptiveTopInk),
+                            pressHighlight: UIColor(adaptiveTopInk),
                             action: back
                         )
                         .frame(
@@ -4053,7 +4118,9 @@ struct ChatDetailView: View {
                 }
             } label: {
                 VStack(spacing: 4) {
-                    messagesChatAvatar(size: 42)
+                    messagesChatAvatar(
+                        size: ChatChromeMetrics.headerAvatar
+                    )
                         .overlay {
                             Circle()
                                 .stroke(
@@ -4474,9 +4541,7 @@ struct ChatDetailView: View {
     }
 
     private var adaptiveTopAccent: Color {
-        topBarUsesLightInk
-            ? Color(hex: 0x0A84FF)
-            : Color(hex: 0x007AFF)
+        adaptiveTopInk
     }
 
     private var adaptiveTopOutline: Color {
@@ -5037,7 +5102,10 @@ struct ChatDetailView: View {
             }
             .background {
                 if L.width <= L.height {
-                    NativeUltraThinFrostedSurface(showsEdge: false)
+                    NativeTopBlurMask(
+                        active: chatHeaderBlurProgress > 0.001,
+                        progress: CGFloat(chatHeaderBlurProgress)
+                    )
                         .ignoresSafeArea(edges: .top)
                 }
             }
@@ -5575,6 +5643,16 @@ struct ChatDetailView: View {
                 }
             }
             .zIndex(30)
+        }
+        .overlay {
+            if let translationRequest {
+                NativeMessageTranslationOverlay(
+                    request: translationRequest,
+                    onClose: dismissMessageTranslation
+                )
+                .transition(.opacity)
+                .zIndex(35)
+            }
         }
     }
 
@@ -6455,6 +6533,26 @@ struct ChatDetailView: View {
         nativeMessageList
     }
 
+    private func updateChatHeaderBlurProgress(
+        _ offset: CGFloat
+    ) {
+        let inset = max(
+            0,
+            ChatScrollHandle.shared.scroll?
+                .adjustedContentInset.top ?? 0
+        )
+        let distance = max(0, offset + inset)
+        let fadeDistance = max(
+            56,
+            min(96, chatHeaderOverlayHeight)
+        )
+        let linear = min(1, max(0, distance / fadeDistance))
+        let eased = linear * linear * (3 - 2 * linear)
+        if abs(chatHeaderBlurProgress - eased) > 0.004 {
+            chatHeaderBlurProgress = eased
+        }
+    }
+
     /* Small conversations do not need the history prefetch/pinning kernel. On
        content that is only slightly taller (or shorter) than the viewport, the
        bottom offset can clamp repeatedly while content-size observers try to
@@ -6479,6 +6577,9 @@ struct ChatDetailView: View {
                     if actionMessage != nil {
                         actionMessage = nil
                         actionPreviewImage = nil
+                    }
+                    if translationRequest != nil {
+                        translationRequest = nil
                     }
                     deferredAutomaticTailPin = false
                     if atBottom { atBottom = false }
@@ -6507,6 +6608,9 @@ struct ChatDetailView: View {
                     frameCaptureTick &+= 1
                 }
             },
+            onScrollOffset: { offset in
+                updateChatHeaderBlurProgress(offset)
+            },
             onVisibleRange: { firstID, lastID in
                 trackVisibleUnreadProgress(firstID: firstID, lastID: lastID)
                 preheatChatRows(firstID: firstID, lastID: lastID)
@@ -6514,6 +6618,11 @@ struct ChatDetailView: View {
             onApproachingStart: { autoLoadOlder() },
             onApproachingEnd: { autoLoadNewer() },
             onSizeChange: {
+                if let scroll = ChatScrollHandle.shared.scroll {
+                    updateChatHeaderBlurProgress(
+                        scroll.contentOffset.y
+                    )
+                }
                 let compensated = ChatScrollHandle.shared.compensatePendingPrepend()
                 if initialOpenSettling {
                     return

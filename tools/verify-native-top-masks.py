@@ -82,13 +82,12 @@ require(
     and ".systemThinMaterialLight" in NAV
     and "CAGradientLayer" in NAV
     and "blurView.effect = nil" in NAV
-    and "blurView.effect = UIBlurEffect(\n"
-        "                style: dark\n"
-        "                    ? .systemUltraThinMaterialDark\n"
-        "                    : .systemThinMaterialLight\n"
-        "            )" in NAV
+    and "blurView.effect = UIBlurEffect(" in NAV
     and "blurView.overrideUserInterfaceStyle = dark ? .dark : .light" in NAV
     and "private var appliedActive: Bool?" in NAV
+    and "private var appliedProgress: CGFloat?" in NAV
+    and "var progress: CGFloat? = nil" in NAV
+    and "blurView.alpha = nextProgress" in NAV
     and "blurView.alpha = 0" in NAV
     and "layer.mask = fadeMask" in NAV
     and "NativeTopBlurMask().ignoresSafeArea" not in CHATS,

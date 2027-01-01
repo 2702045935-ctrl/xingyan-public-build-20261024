@@ -404,14 +404,12 @@ def build_star_eyes() -> Image.Image:
 
     eye_light = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     eye_light_draw = ImageDraw.Draw(eye_light)
-    eye_light_draw.rounded_rectangle(
-        (943, 962, 960, 998),
-        radius=8,
+    eye_light_draw.ellipse(
+        (941, 960, 962, 1000),
         fill=(214, 248, 255, 224),
     )
-    eye_light_draw.rounded_rectangle(
-        (1051, 968, 1067, 1002),
-        radius=8,
+    eye_light_draw.ellipse(
+        (1049, 966, 1068, 1002),
         fill=(214, 248, 255, 214),
     )
     eye_light = eye_light.filter(ImageFilter.GaussianBlur(1.25))
@@ -568,10 +566,10 @@ def build_liquid_layers() -> tuple[
     star_colour = diagonal_gradient(
         star_size,
         (255, 255, 255),
-        (122, 198, 255),
+        (238, 248, 255),
     ).convert("RGBA")
     star_colour.putalpha(
-        star_mask_image.point(lambda value: int(value * 0.86))
+        star_mask_image.point(lambda value: int(value * 0.94))
     )
 
     shade_strength = linear_field(
@@ -583,8 +581,8 @@ def build_liquid_layers() -> tuple[
     )
     lower_shade = colored_mask(
         ImageChops.multiply(star_mask_image, shade_strength),
-        (0, 42, 170),
-        0.72,
+        (126, 178, 236),
+        0.16,
     )
     star_colour = Image.alpha_composite(star_colour, lower_shade)
 
@@ -592,8 +590,8 @@ def build_liquid_layers() -> tuple[
         star_size,
         (0.58, 0.62),
         0.40,
-        (10, 116, 255),
-        124,
+        (204, 236, 255),
+        68,
     )
     transmitted_cobalt.putalpha(
         ImageChops.multiply(
@@ -606,60 +604,12 @@ def build_liquid_layers() -> tuple[
         transmitted_cobalt,
     )
 
-    # Controlled chromatic dispersion inside the glass body. The fixed
-    # aqua/cobalt/violet/rose family reads as colored refraction rather than
-    # a striped rainbow or a flat multi-color sticker.
-    prism_aqua = radial_light(
-        star_size,
-        (0.27, 0.24),
-        0.38,
-        (92, 235, 255),
-        106,
-    )
-    prism_aqua.putalpha(
-        ImageChops.multiply(
-            prism_aqua.getchannel("A"),
-            star_mask_image,
-        )
-    )
-    star_colour = Image.alpha_composite(star_colour, prism_aqua)
-
-    prism_violet = radial_light(
-        star_size,
-        (0.76, 0.43),
-        0.42,
-        (132, 112, 255),
-        118,
-    )
-    prism_violet.putalpha(
-        ImageChops.multiply(
-            prism_violet.getchannel("A"),
-            star_mask_image,
-        )
-    )
-    star_colour = Image.alpha_composite(star_colour, prism_violet)
-
-    prism_rose = radial_light(
-        star_size,
-        (0.62, 0.78),
-        0.27,
-        (255, 126, 205),
-        62,
-    )
-    prism_rose.putalpha(
-        ImageChops.multiply(
-            prism_rose.getchannel("A"),
-            star_mask_image,
-        )
-    )
-    star_colour = Image.alpha_composite(star_colour, prism_rose)
-
     caustic_light = radial_light(
         star_size,
         (0.36, 0.28),
         0.30,
         (255, 255, 255),
-        178,
+        188,
     )
     caustic_light.putalpha(
         ImageChops.multiply(
@@ -691,8 +641,8 @@ def build_liquid_layers() -> tuple[
         star_size,
         (0.60, 0.67),
         0.22,
-        (124, 225, 255),
-        128,
+        (222, 246, 255),
+        112,
     )
     lower_caustic.putalpha(
         ImageChops.multiply(
@@ -719,8 +669,8 @@ def build_liquid_layers() -> tuple[
             inner_rim_mask,
             ImageOps.invert(rim_strength),
         ),
-        (0, 18, 92),
-        0.82,
+        (0, 74, 174),
+        0.30,
     )
     star_colour = Image.alpha_composite(
         star_colour,
@@ -736,19 +686,10 @@ def build_liquid_layers() -> tuple[
             rim_mask,
             ImageOps.invert(rim_strength),
         ),
-        (76, 202, 255),
-        0.74,
+        (142, 216, 255),
+        0.48,
     )
     star_colour = Image.alpha_composite(star_colour, cool_rim)
-    violet_rim = colored_mask(
-        ImageChops.multiply(
-            rim_mask,
-            ImageOps.invert(rim_strength),
-        ),
-        (148, 118, 255),
-        0.42,
-    )
-    star_colour = Image.alpha_composite(star_colour, violet_rim)
     star_colour = Image.alpha_composite(star_colour, bright_rim)
     star = star_colour.resize(
         (SIZE, SIZE),

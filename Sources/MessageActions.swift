@@ -141,7 +141,7 @@ struct MsgMenuBox: View {
             return Color(uiColor: .systemBlue)
         case "react":
             return Color(hex: 0xFF4D7A)
-        case "speak", "asr":
+        case "translate", "speak", "asr":
             return Color(hex: 0x4A9EFF)
         case "fav":
             return Color(hex: 0xE6A23C)

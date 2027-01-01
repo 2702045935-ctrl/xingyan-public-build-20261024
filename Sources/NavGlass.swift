@@ -587,6 +587,7 @@ final class NativeTopBlurMaskView: UIView {
     private var appliedDark: Bool?
     private var appliedReducedTransparency: Bool?
     private var appliedActive: Bool?
+    private var appliedProgress: CGFloat?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -616,17 +617,30 @@ final class NativeTopBlurMaskView: UIView {
         fatalError("init(coder:) has not been implemented")
     }
 
-    func apply(dark: Bool, reduceTransparency: Bool, active: Bool) {
+    func apply(
+        dark: Bool,
+        reduceTransparency: Bool,
+        active: Bool,
+        progress: CGFloat? = nil
+    ) {
+        let nextProgress = min(
+            1,
+            max(0, progress ?? (active ? 1 : 0))
+        )
         guard appliedDark != dark
                 || appliedReducedTransparency != reduceTransparency
-                || appliedActive != active else {
+                || appliedActive != active
+                || abs((appliedProgress ?? -1) - nextProgress) > 0.002 else {
             return
         }
+        let animated = progress == nil && appliedDark != nil
+        let previousProgress = appliedProgress
         let canAnimate = appliedDark != nil
             && appliedReducedTransparency == reduceTransparency
         appliedDark = dark
         appliedReducedTransparency = reduceTransparency
         appliedActive = active
+        appliedProgress = nextProgress
         if reduceTransparency {
             blurView.effect = nil
             blurView.alpha = 0
@@ -638,28 +652,33 @@ final class NativeTopBlurMaskView: UIView {
         tintView.backgroundColor = dark
             ? UIColor(hex: 0x101012).withAlphaComponent(0.36)
             : .clear
-        tintView.alpha = 1
-        if active {
+        tintView.alpha = nextProgress
+        if nextProgress > 0.001 {
             // Use the thinnest dark system material so rolling content still
             // blurs while the lunar 151517 header does not gain a grey veil.
-            blurView.effect = UIBlurEffect(
-                style: dark
-                    ? .systemUltraThinMaterialDark
-                    : .systemThinMaterialLight
-            )
-            if canAnimate {
-                blurView.alpha = 0
+            if blurView.effect == nil {
+                blurView.effect = UIBlurEffect(
+                    style: dark
+                        ? .systemUltraThinMaterialDark
+                        : .systemThinMaterialLight
+                )
+            }
+            if animated, canAnimate {
+                blurView.alpha = previousProgress ?? 0
                 UIView.animate(
                     withDuration: 0.16,
                     delay: 0,
                     options: [.allowUserInteraction, .beginFromCurrentState]
                 ) {
-                    self.blurView.alpha = 1
+                    self.blurView.alpha = nextProgress
                 }
             } else {
-                blurView.alpha = 1
+                CATransaction.begin()
+                CATransaction.setDisableActions(true)
+                blurView.alpha = nextProgress
+                CATransaction.commit()
             }
-        } else if canAnimate {
+        } else if animated, canAnimate {
             UIView.animate(
                 withDuration: 0.14,
                 delay: 0,
@@ -667,7 +686,7 @@ final class NativeTopBlurMaskView: UIView {
             ) {
                 self.blurView.alpha = 0
             } completion: { _ in
-                guard self.appliedActive == false else { return }
+                guard self.appliedProgress == 0 else { return }
                 self.blurView.effect = nil
             }
         } else {
@@ -692,6 +711,7 @@ final class NativeTopBlurMaskView: UIView {
 /// the feathered native material.
 struct NativeTopBlurMask: UIViewRepresentable {
     var active: Bool
+    var progress: CGFloat? = nil
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -701,7 +721,8 @@ struct NativeTopBlurMask: UIViewRepresentable {
         view.apply(
             dark: scheme == .dark,
             reduceTransparency: reduceTransparency,
-            active: active
+            active: active,
+            progress: progress
         )
         return view
     }
@@ -710,7 +731,8 @@ struct NativeTopBlurMask: UIViewRepresentable {
         view.apply(
             dark: scheme == .dark,
             reduceTransparency: reduceTransparency,
-            active: active
+            active: active,
+            progress: progress
         )
     }
 }

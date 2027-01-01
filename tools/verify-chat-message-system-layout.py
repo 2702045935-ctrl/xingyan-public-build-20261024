@@ -4,6 +4,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+TRANSLATION = (
+    ROOT / "Sources" / "NativeMessageTranslation.swift"
+).read_text(encoding="utf-8")
 BUBBLE = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(encoding="utf-8")
 GLYPH = (ROOT / "Sources" / "ComposerQSmileGlyph.swift").read_text(encoding="utf-8")
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(
@@ -153,8 +156,11 @@ require(
     "static let messagesHeaderMinHeight: CGFloat = 44" in CHAT
     and "NativeGlassActionButton(" in header_block
     and 'symbol: "chevron.left"' in header_block
-    and "tint: UIColor(adaptiveTopAccent)" in header_block
-    and "pressHighlight: UIColor(hex: 0x5AC8FF)" in header_block
+    and "tint: UIColor(adaptiveTopInk)" in header_block
+    and "pressHighlight: UIColor(adaptiveTopInk)" in header_block
+    and "private var adaptiveTopAccent: Color {\n"
+        "        adaptiveTopInk\n"
+        "    }" in CHAT
     and 'Image(systemName: "video")\n'
         "                        .font(.system(size: 17, weight: .semibold))"
     in header_block
@@ -168,8 +174,8 @@ require(
     and "HStack(spacing: 5)" in header_block
     and "Text(title)" in header_block
     and "NativeUltraThinFrostedSurface(" in header_block,
-    "the Messages header must keep one native navigation row with UIKit "
-    "interactive glass back and video controls while centering a 40pt "
+    "the Messages header must keep one native navigation row with monochrome "
+    "interactive glass back and video controls while centering a 48pt "
     "identity portrait above a separate Liquid Glass name capsule",
 )
 require(
@@ -181,6 +187,29 @@ require(
     and ".fill(C.cardBg)" in CHAT,
     "message surfaces must stay opaque and stable across wallpaper and theme "
     "changes, with received bubbles using the shared clean flat system fill",
+)
+require(
+    "case \"translate\":" in CHAT
+    and "startMessageTranslation(_ m: Message)" in CHAT
+    and "NativeMessageTranslationOverlay(" in CHAT
+    and "import Translation" in TRANSLATION
+    and "case english = \"en\"" in TRANSLATION
+    and "case french = \"fr\"" in TRANSLATION
+    and "case japanese = \"ja\"" in TRANSLATION
+    and "TranslationSession.Configuration(" in TRANSLATION
+    and ".translationTask(configuration)" in TRANSLATION
+    and "session.prepareTranslation()" in TRANSLATION
+    and "session.translate(" in TRANSLATION
+    and "API.shared.scanTranslate(" in TRANSLATION
+    and "NativeMediaGlassSurface(" in TRANSLATION
+    and "private var messagesChatHeader: some View" in CHAT
+    and "static let headerAvatar: CGFloat = 48" in CHAT
+    and "NativeTopBlurMask(" in CHAT
+    and "progress: CGFloat(chatHeaderBlurProgress)" in CHAT,
+    "chat long-press translation must use Apple Translation on iOS 18+, "
+    "support English, French and Japanese with a native glass result panel "
+    "and dynamic replay, while the Messages header keeps a 48pt avatar and "
+    "progressive blur through the top safe area",
 )
 require(
     "var isLayoutSpacer: Bool" in BUBBLE

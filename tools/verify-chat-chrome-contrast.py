@@ -64,15 +64,18 @@ require(
     and "ChatTheme.usesClearGlass ? .light : scheme" in CHAT
     and ".background {\n"
         "                if L.width <= L.height {\n"
-        "                    NativeUltraThinFrostedSurface(showsEdge: false)\n"
+        "                    NativeTopBlurMask(\n"
+        "                        active: chatHeaderBlurProgress > 0.001,\n"
+        "                        progress: CGFloat(chatHeaderBlurProgress)\n"
+        "                    )\n"
         "                        .ignoresSafeArea(edges: .top)\n"
         "                }\n"
         "            }" in CHAT
     and ".toolbar(.hidden, for: .navigationBar)" in CHAT
     and "ChatFrostedEdgeMask(edge: .bottom" not in CHAT,
-    "the chat page must route to the native Messages-style header without a "
-    "full-width edge mask; portrait keeps its light glass rail while "
-    "landscape uses compact glass controls only",
+    "the chat page must route to the native Messages-style header with a "
+    "progressive scroll-driven blur that reaches the top safe area in "
+    "portrait while landscape keeps compact glass controls only",
 )
 require(
     "private var wallpaperAppearanceScheme: ColorScheme?" in CHAT
@@ -130,8 +133,8 @@ require(
     and "HStack(spacing: 0)" in header
     and "Spacer(minLength: 0)" in header
     and "leftUnreadBadge" in header,
-    "the native iOS 27 Messages header must use glass back/video controls "
-    "and one centered 40pt portrait above a separate interactive glass "
+    "the native iOS 27 Messages header must use monochrome glass back/video "
+    "controls and one centered 48pt portrait above a separate interactive glass "
     "name capsule with 15pt name and typing state",
 )
 require(

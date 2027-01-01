@@ -491,7 +491,9 @@ require(
         CHAT.index("private var landscapeMessagesChatHeader"):
         CHAT.index("private var chatNavigationTitle")
     ]
-    and "messagesChatAvatar(size: 42)" in CHAT[
+    and "messagesChatAvatar(\n"
+        "                        size: ChatChromeMetrics.headerAvatar\n"
+        "                    )" in CHAT[
         CHAT.index("private var landscapeMessagesChatHeader"):
         CHAT.index("private var chatNavigationTitle")
     ]
@@ -504,7 +506,10 @@ require(
         CHAT.index("private var chatNavigationTitle")
     ]
     and "if L.width <= L.height {\n"
-        "                    NativeUltraThinFrostedSurface(showsEdge: false)" in CHAT,
+        "                    NativeTopBlurMask(\n"
+        "                        active: chatHeaderBlurProgress > 0.001,\n"
+        "                        progress: CGFloat(chatHeaderBlurProgress)\n"
+        "                    )" in CHAT,
     "landscape chat detail must use compact iMessage glass toolbar controls "
     "with a large centered avatar, a separate glass name capsule below it, "
     "interactive native glass back/video controls and no full-width "

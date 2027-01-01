@@ -26,10 +26,13 @@ require(
     and "messagesChatAvatar" in DETAIL
     and "foregroundStyle(adaptiveTopAccent)" in DETAIL
     and "Image(systemName: \"video\")" in DETAIL
+    and "NativeTopBlurMask(" in DETAIL
+    and "chatHeaderBlurProgress" in DETAIL
     and "ChatTopGlassBackdrop" not in DETAIL
     and "ChatImmersiveEdgeMask" not in DETAIL,
     "the Messages-style chat header must keep direct native controls on the "
-    "transparent conversation canvas without a full-bar material or mask",
+    "transparent conversation canvas with a scroll-driven progressive blur "
+    "that reaches through the top safe area",
 )
 require(
     "NativeTopGlassMask" in NAV
