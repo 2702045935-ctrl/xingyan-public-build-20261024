@@ -362,13 +362,13 @@ def build_star_eyes() -> Image.Image:
     eye_mask = Image.new("L", (SIZE, SIZE), 0)
     eye_draw = ImageDraw.Draw(eye_mask)
     eye_draw.rounded_rectangle(
-        (950, 966, 1000, 1042),
-        radius=25,
+        (928, 946, 1012, 1056),
+        radius=42,
         fill=255,
     )
     eye_draw.rounded_rectangle(
-        (1048, 970, 1096, 1042),
-        radius=24,
+        (1036, 950, 1118, 1056),
+        radius=41,
         fill=255,
     )
 
@@ -388,21 +388,21 @@ def build_star_eyes() -> Image.Image:
     eye_light = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     eye_light_draw = ImageDraw.Draw(eye_light)
     eye_light_draw.rounded_rectangle(
-        (961, 978, 974, 1008),
-        radius=6,
+        (943, 962, 960, 998),
+        radius=8,
         fill=(214, 248, 255, 224),
     )
     eye_light_draw.rounded_rectangle(
-        (1057, 982, 1069, 1010),
-        radius=6,
+        (1051, 968, 1067, 1002),
+        radius=8,
         fill=(214, 248, 255, 214),
     )
     eye_light_draw.ellipse(
-        (983, 1003, 994, 1014),
+        (986, 1003, 1001, 1018),
         fill=(137, 228, 255, 170),
     )
     eye_light_draw.ellipse(
-        (1078, 1005, 1089, 1016),
+        (1085, 1007, 1099, 1021),
         fill=(137, 228, 255, 162),
     )
     eyes = Image.alpha_composite(eyes, eye_light)
@@ -410,11 +410,11 @@ def build_star_eyes() -> Image.Image:
     eye_bounce = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     eye_bounce_draw = ImageDraw.Draw(eye_bounce)
     eye_bounce_draw.ellipse(
-        (961, 1021, 1000, 1041),
+        (944, 1024, 996, 1048),
         fill=(56, 183, 255, 84),
     )
     eye_bounce_draw.ellipse(
-        (1058, 1023, 1096, 1041),
+        (1052, 1027, 1102, 1048),
         fill=(56, 183, 255, 78),
     )
     eye_bounce.putalpha(
