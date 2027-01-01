@@ -2646,8 +2646,7 @@ struct ChatsView: View {
                     symbol: "square.and.pencil",
                     tint: UIColor(chatTopControlInk),
                     items: chatComposeMenuItems,
-                    showsGlassBackground: true,
-                    pressHighlight: UIColor(hex: 0x5AC8FF)
+                    showsGlassBackground: true
                 )
                 .frame(width: 44, height: 44)
 

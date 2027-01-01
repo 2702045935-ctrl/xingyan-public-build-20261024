@@ -17,10 +17,11 @@ require(
     and 'symbol: "square.and.pencil"' in VIEW
     and "tint: UIColor(chatTopControlInk)" in VIEW
     and "showsGlassBackground: true" in VIEW
-    and "pressHighlight: UIColor(hex: 0x5AC8FF)" in VIEW
+    and "pressHighlight: UIColor(hex: 0x5AC8FF)" not in VIEW
     and ".navPlusOverlay($plusMenu" not in VIEW,
-    "the chats top-right action must use the interactive native glass "
-    "menu button with bright press feedback",
+    "the chats top-right action must use the neutral interactive native "
+    "glass menu button and rely on the system glass response instead of a "
+    "custom blue press highlight",
 )
 require(
     "struct NativeNavMenuButton: UIViewRepresentable" in NAV_PLUS

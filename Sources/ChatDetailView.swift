@@ -1620,65 +1620,6 @@ private struct ComposerStandaloneGlassButtonStyle: ButtonStyle {
     }
 }
 
-/// A restrained native-glass finish that only appears while the attachment
-/// control is pressed or its drawer is moving. The resting control stays a
-/// pure system-glass circle.
-private struct ComposerPlusGlassFinish: View {
-    @ObservedObject var motion: PlusDrawerMotionModel
-    let restingHeight: CGFloat
-    let active: Bool
-    let pressed: Bool
-    let accent: Color
-    let dark: Bool
-
-    private var progress: CGFloat {
-        let drawer = active
-            ? min(1, max(0, motion.height / max(1, restingHeight)))
-            : 0
-        return min(1, max(drawer, pressed ? 0.56 : 0))
-    }
-
-    var body: some View {
-        let reveal = progress
-        ZStack {
-            Circle()
-                .fill(
-                    RadialGradient(
-                        colors: [
-                            Color.white.opacity(
-                                (dark ? 0.18 : 0.34) * Double(reveal)
-                            ),
-                            Color.clear
-                        ],
-                        center: UnitPoint(x: 0.28, y: 0.16),
-                        startRadius: 0,
-                        endRadius: 24
-                    )
-                )
-            Circle()
-                .stroke(
-                    LinearGradient(
-                        colors: [
-                            Color.white.opacity(
-                                (dark ? 0.30 : 0.62) * Double(reveal)
-                            ),
-                            Color.white.opacity(0),
-                            accent.opacity(0.24 * Double(reveal))
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    style: StrokeStyle(lineWidth: 0.85, lineCap: .round)
-                )
-                .padding(1.4)
-        }
-        .opacity(Double(min(1, reveal * 1.18)))
-        .compositingGroup()
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}
-
 /// Keeps the floating composer attached to the native drawer's visible top
 /// edge. Only this modifier observes high-frequency height changes, so the
 /// conversation canvas does not rebuild while the drawer moves.
@@ -11033,20 +10974,10 @@ struct ChatDetailView: View {
                     height: ChatComposerMetrics.plusControlSide
                 )
                 .background {
-                    ZStack {
-                        ChatEmojiPanelMaterial(
-                            shape: AnyShape(Circle()),
-                            interactive: true
-                        )
-                        ComposerPlusGlassFinish(
-                            motion: plusDrawerMotion,
-                            restingHeight: plusDrawerRestingHeight,
-                            active: showPlusDrawer,
-                            pressed: plusControlPressed,
-                            accent: adaptiveTopAccent,
-                            dark: scheme == .dark
-                        )
-                    }
+                    ChatEmojiPanelMaterial(
+                        shape: AnyShape(Circle()),
+                        interactive: true
+                    )
                 }
                 .clipShape(Circle())
                 .contentShape(Circle())

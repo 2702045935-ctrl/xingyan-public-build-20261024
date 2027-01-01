@@ -250,28 +250,23 @@ require(
     and "app.plusButton" not in plus_icon
     and "NativePlusPullGestureSurface(" in plus_button
     and "allowsHitTesting(false)" in plus_button
-    and "ChatEmojiPanelMaterial(" in plus_button,
+    and "ChatEmojiPanelMaterial(" in plus_button
+    and "ComposerPlusGlassFinish" not in plus_button
+    and "RadialGradient(" not in plus_button
+    and "LinearGradient(" not in plus_button,
     "the standalone plus glyph must use the native SF Symbol plus with a "
-    "native pull gesture surface over the shared glass material",
+    "native pull gesture surface over the real interactive glass material "
+    "with no custom radial gloss, gradient rim or fake highlight",
 )
-plus_finish_start = CHAT.index("private struct ComposerPlusGlassFinish")
-plus_finish_end = CHAT.index("private struct ChatHeaderButtonStyle", plus_finish_start)
-plus_finish = CHAT[plus_finish_start:plus_finish_end]
 require(
-    "ComposerPlusGlassFinish(" in plus_button
-    and "@ObservedObject var motion: PlusDrawerMotionModel" in plus_finish
-    and "RadialGradient(" in plus_finish
-    and "LinearGradient(" in plus_finish
-    and ".padding(1.4)" in plus_finish
-    and "AngularGradient(" not in plus_finish
-    and "allowsHitTesting(false)" in plus_finish
+    "private struct ComposerPlusGlassFinish" not in CHAT
     and "private var plusDrawerCommitThreshold: CGFloat" in CHAT
     and "plusPullThresholdReached" in CHAT
     and "UIImpactFeedbackGenerator(style: .light)" in CHAT
     and "impactOccurred(intensity: 0.72)" in CHAT,
-    "the standalone plus must gain only a native glass rim and specular "
-    "finish that follows drawer motion, never at rest, with one threshold "
-    "haptic during pull",
+    "the standalone plus must use only the real system glass interaction "
+    "and native drawer spring, with one threshold haptic during pull and "
+    "no simulated highlight layer",
 )
 require(
     "return .systemFont(ofSize: scaled, weight: .regular)" in FIELD
