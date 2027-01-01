@@ -93,9 +93,10 @@ require(
     and "RoundedRectangle(cornerRadius: 9, style: .continuous)" in CHATS
     and ".frame(height: 36)" in CHATS
     and ".padding(.horizontal, 12)" in CHATS
-    and "NativeMediaGlassSurface(" not in CHATS,
-    "conversation search must keep the existing hierarchy in the standard "
-    "WeChat-style rounded field",
+    and "private func landscapeFloatingSearch(" in CHATS
+    and CHATS.count("NativeMediaGlassSurface(") == 1,
+    "portrait conversation search must keep the standard rounded field while "
+    "the landscape-only iMessage floating search is the sole glass surface",
 )
 require(
     '"\\(chatsIsDark)-\\(scheme)-\\(Lang.code)' in CHATS

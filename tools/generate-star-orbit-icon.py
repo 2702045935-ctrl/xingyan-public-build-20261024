@@ -151,14 +151,14 @@ def star_mask(size: int, outer: float, inner: float) -> Image.Image:
 def add_vignette(image: Image.Image) -> Image.Image:
     radial = Image.radial_gradient("L").resize((SIZE, SIZE), Image.Resampling.BICUBIC)
     edge_alpha = ImageOps.invert(radial).point(lambda value: int(value * 0.14))
-    shade = Image.new("RGBA", (SIZE, SIZE), (0, 42, 120, 255))
+    shade = Image.new("RGBA", (SIZE, SIZE), (35, 8, 94, 255))
     shade.putalpha(edge_alpha)
     return Image.alpha_composite(image, shade)
 
 
 def _legacy_build_icon(
-    top: tuple[int, int, int] = (91, 203, 255),
-    bottom: tuple[int, int, int] = (22, 117, 255),
+    top: tuple[int, int, int] = (214, 138, 255),
+    bottom: tuple[int, int, int] = (116, 48, 255),
 ) -> Image.Image:
     background = diagonal_gradient(
         SIZE,
@@ -256,7 +256,7 @@ def _legacy_build_icon(
     ImageDraw.Draw(rim).rounded_rectangle(
         (4, 4, SIZE - 5, SIZE - 5),
         radius=446,
-        outline=(240, 250, 255, 38),
+        outline=(255, 232, 255, 42),
         width=5,
     )
     return Image.alpha_composite(background, rim).convert("RGB")
@@ -372,10 +372,10 @@ def build_liquid_layers() -> tuple[
     orbit = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     orbit = Image.alpha_composite(
         orbit,
-        colored_mask(orbit_soft, (65, 187, 255), 0.40),
+        colored_mask(orbit_soft, (208, 132, 255), 0.40),
     )
     orbit_shadow = ImageChops.offset(
-        colored_mask(orbit_mask.filter(ImageFilter.GaussianBlur(14)), (0, 28, 92), 0.42),
+        colored_mask(orbit_mask.filter(ImageFilter.GaussianBlur(14)), (42, 5, 92), 0.42),
         8,
         22,
     )
@@ -385,7 +385,7 @@ def build_liquid_layers() -> tuple[
     orbit_refraction_draw = ImageDraw.Draw(orbit_refraction)
     orbit_refraction_draw.ellipse(
         (338, 716, 1710, 1332),
-        outline=(226, 248, 255, 78),
+        outline=(247, 229, 255, 82),
         width=34,
     )
     orbit_refraction = orbit_refraction.filter(ImageFilter.GaussianBlur(9))
@@ -395,12 +395,12 @@ def build_liquid_layers() -> tuple[
     orbit_core_draw = ImageDraw.Draw(orbit_core)
     orbit_core_draw.ellipse(
         orbit_box,
-        outline=(247, 253, 255, 224),
+        outline=(255, 247, 255, 228),
         width=11,
     )
     orbit_core_draw.ellipse(
         (344, 722, 1704, 1326),
-        outline=(151, 227, 255, 92),
+        outline=(224, 174, 255, 96),
         width=3,
     )
     orbit_core = orbit_core.filter(ImageFilter.GaussianBlur(0.55))
@@ -412,7 +412,7 @@ def build_liquid_layers() -> tuple[
         (420, 760, 1628, 1302),
         198,
         292,
-        fill=(255, 222, 155, 108),
+        fill=(255, 182, 239, 108),
         width=32,
     )
     warm_halo = warm_halo.filter(ImageFilter.GaussianBlur(13))
@@ -421,7 +421,7 @@ def build_liquid_layers() -> tuple[
         (420, 760, 1628, 1302),
         198,
         292,
-        fill=(255, 239, 196, 235),
+        fill=(255, 226, 250, 235),
         width=11,
     )
     orbit = Image.alpha_composite(orbit, warm_halo)
@@ -433,7 +433,7 @@ def build_liquid_layers() -> tuple[
     orbit_channel_draw = ImageDraw.Draw(orbit_channel)
     orbit_channel_draw.ellipse(
         (338, 716, 1710, 1332),
-        outline=(0, 48, 144, 128),
+        outline=(52, 12, 110, 128),
         width=8,
     )
     orbit_channel = orbit_channel.filter(ImageFilter.GaussianBlur(2.2))
@@ -461,7 +461,7 @@ def build_liquid_layers() -> tuple[
     star_colour = diagonal_gradient(
         star_size,
         (255, 255, 255),
-        (190, 228, 255),
+        (206, 154, 255),
     ).convert("RGBA")
     star_colour.putalpha(
         star_mask_image.point(lambda value: int(value * 0.92))
@@ -476,7 +476,7 @@ def build_liquid_layers() -> tuple[
     )
     lower_shade = colored_mask(
         ImageChops.multiply(star_mask_image, shade_strength),
-        (0, 55, 148),
+        (62, 18, 144),
         0.62,
     )
     star_colour = Image.alpha_composite(star_colour, lower_shade)
@@ -485,7 +485,7 @@ def build_liquid_layers() -> tuple[
         star_size,
         (0.58, 0.62),
         0.36,
-        (18, 132, 255),
+        (139, 66, 255),
         96,
     )
     transmitted_cobalt.putalpha(
@@ -520,7 +520,7 @@ def build_liquid_layers() -> tuple[
         (310, 410, 1280, 1240),
         188,
         272,
-        fill=(229, 248, 255, 105),
+        fill=(255, 240, 255, 118),
         width=44,
     )
     inner_sweep = inner_sweep.filter(ImageFilter.GaussianBlur(18))
@@ -549,7 +549,7 @@ def build_liquid_layers() -> tuple[
             inner_rim_mask,
             ImageOps.invert(rim_strength),
         ),
-        (0, 27, 104),
+        (48, 10, 118),
         0.72,
     )
     star_colour = Image.alpha_composite(
@@ -566,7 +566,7 @@ def build_liquid_layers() -> tuple[
             rim_mask,
             ImageOps.invert(rim_strength),
         ),
-        (66, 186, 255),
+        (203, 128, 255),
         0.62,
     )
     star_colour = Image.alpha_composite(star_colour, cool_rim)
@@ -578,7 +578,7 @@ def build_liquid_layers() -> tuple[
 
     shadow = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     shadow.paste(
-        (0, 15, 58, 142),
+        (22, 4, 58, 142),
         (0, 0),
         star.getchannel("A"),
     )
@@ -586,7 +586,7 @@ def build_liquid_layers() -> tuple[
     shadow = ImageChops.offset(shadow, 8, 32)
     contact = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     contact.paste(
-        (0, 8, 36, 102),
+        (15, 2, 38, 102),
         (0, 0),
         star.getchannel("A"),
     )
@@ -597,7 +597,7 @@ def build_liquid_layers() -> tuple[
         SIZE,
         (0.60, 0.68),
         0.36,
-        (72, 202, 255),
+        (255, 135, 231),
         74,
     )
     spectral_bounce.putalpha(
@@ -640,8 +640,8 @@ def build_liquid_layers() -> tuple[
     )
     eye_colour = diagonal_gradient(
         SIZE,
-        (13, 105, 224),
-        (1, 23, 82),
+        (72, 28, 166),
+        (22, 7, 64),
     ).convert("RGBA")
     eye_colour.putalpha(eye_mask)
     accents = Image.alpha_composite(accents, eye_colour)
@@ -650,12 +650,12 @@ def build_liquid_layers() -> tuple[
     eye_light_draw.rounded_rectangle(
         (963, 979, 974, 1006),
         radius=5,
-        fill=(188, 241, 255, 194),
+        fill=(255, 226, 255, 194),
     )
     eye_light_draw.rounded_rectangle(
         (1059, 979, 1070, 1006),
         radius=5,
-        fill=(188, 241, 255, 194),
+        fill=(255, 226, 255, 194),
     )
     accents = Image.alpha_composite(accents, eye_light)
 
@@ -663,11 +663,11 @@ def build_liquid_layers() -> tuple[
     eye_bounce_draw = ImageDraw.Draw(eye_bounce)
     eye_bounce_draw.ellipse(
         (964, 1021, 998, 1039),
-        fill=(56, 183, 255, 72),
+        fill=(213, 126, 255, 72),
     )
     eye_bounce_draw.ellipse(
         (1060, 1021, 1094, 1039),
-        fill=(56, 183, 255, 72),
+        fill=(213, 126, 255, 72),
     )
     eye_bounce.putalpha(
         ImageChops.multiply(
@@ -688,7 +688,7 @@ def build_liquid_layers() -> tuple[
     glint_halo_draw = ImageDraw.Draw(glint_halo)
     glint_halo_draw.ellipse(
         (1486, 478, 1626, 618),
-        outline=(213, 244, 255, 92),
+        outline=(255, 226, 255, 92),
         width=8,
     )
     glint_halo = glint_halo.filter(ImageFilter.GaussianBlur(5))
@@ -699,7 +699,7 @@ def build_liquid_layers() -> tuple[
         SIZE,
         (0.251, 0.704),
         0.028,
-        (211, 248, 255),
+        (255, 236, 255),
         245,
     )
     accents = Image.alpha_composite(accents, speck)
@@ -736,8 +736,8 @@ def build_liquid_layers() -> tuple[
 
 
 def build_icon(
-    top: tuple[int, int, int] = (91, 203, 255),
-    bottom: tuple[int, int, int] = (22, 117, 255),
+    top: tuple[int, int, int] = (214, 138, 255),
+    bottom: tuple[int, int, int] = (116, 48, 255),
     layers: tuple[
         Image.Image,
         Image.Image,
@@ -757,7 +757,7 @@ def build_icon(
             SIZE,
             (0.23, 0.16),
             0.62,
-            (117, 216, 255),
+            (234, 190, 255),
             92,
         ),
     )
@@ -767,7 +767,7 @@ def build_icon(
             SIZE,
             (0.82, 0.80),
             0.52,
-            (2, 49, 161),
+            (55, 16, 145),
             64,
         ),
     )
@@ -785,7 +785,7 @@ def build_icon(
     ImageDraw.Draw(rim).rounded_rectangle(
         (4, 4, SIZE - 5, SIZE - 5),
         radius=446,
-        outline=(240, 250, 255, 34),
+        outline=(252, 232, 255, 38),
         width=5,
     )
     return Image.alpha_composite(background, rim).convert("RGB")

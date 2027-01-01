@@ -168,13 +168,14 @@ require(
     "and a vertically centered typing subtitle",
 )
 require(
-    "? ChatTheme.bubbleMine\n"
-        "                            : ChatTheme.bubbleOther" in CHAT
+    "shape.fill(ChatTheme.bubbleMine)" in CHAT
+    and "shape.fill(ChatTheme.bubbleOther)" in CHAT
     and "bubbleGloss" not in CHAT
     and "bubbleShade" not in CHAT
     and "bubbleIridescent" not in CHAT
     and ".fill(C.cardBg)" in CHAT,
-    "message surfaces must stay opaque and stable across wallpaper and theme changes",
+    "message surfaces must stay opaque and stable across wallpaper and theme "
+    "changes, with received bubbles using the shared clean flat system fill",
 )
 require(
     "var isLayoutSpacer: Bool" in BUBBLE

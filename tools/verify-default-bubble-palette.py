@@ -21,27 +21,29 @@ def require(condition: bool, message: str) -> None:
 
 require(
     "var mine: Color { Color.dyn(0x007AFF, 0x0A84FF) }" in THEMES
-    and "var other: Color { Color.dyn(0xE9E9EB, 0x222222) }" in THEMES
-    and "var otherTop: Color { Color.dyn(0xF1F1F3, 0x29292B) }" in THEMES
-    and "var otherBottom: Color { Color.dyn(0xE5E5E8, 0x1F1F21) }" in THEMES
-    and "var otherInk: Color { Color.dyn(0x000000, 0xEDF1EE) }" in THEMES
-    and "var otherSecondaryInk: Color { Color.dyn(0x8E8E93, 0xB0B3B8) }" in THEMES
+    and "var other: Color { Color.dyn(0xE9E9EB, 0x26262A) }" in THEMES
+    and "var otherTop:" not in THEMES
+    and "var otherBottom:" not in THEMES
+    and "var otherInk: Color { Color.dyn(0x000000, 0xF5F5F7) }" in THEMES
+    and "var otherSecondaryInk: Color { Color.dyn(0x8E8E93, 0xB3B3B8) }" in THEMES
     and "var bubbleBorder: Color { Color.dyn(0x8E9198, 0xA0A3A8) }" in THEMES,
     "the default sent bubble must use high-bright Apple blue in both "
-    "appearances while the reply bubble stays clean neutral white",
+    "appearances while the reply bubble uses clean iMessage neutral tones",
 )
 require(
-    "struct BubbleRimShape: Shape" in CHAT
-    and "ChatTheme.bubbleOtherTop" in CHAT
-    and "ChatTheme.bubbleOtherBottom" in CHAT
-    and "Color.white.opacity(dark ? 0.085 : 0.68)" in CHAT
-    and "private let bubbleGradientLayer = CAGradientLayer()" in NATIVE_BUBBLE
-    and "private let bubbleRimLayer = CAShapeLayer()" in NATIVE_BUBBLE
-    and "otherMaterialBubble" in NATIVE_BUBBLE
-    and "UIColor(ChatTheme.bubbleOtherTop)" in NATIVE_BUBBLE
-    and "withAlphaComponent(dark ? 0.085 : 0.68)" in NATIVE_BUBBLE,
-    "received bubbles must share a restrained vertical tone, crisp inner "
-    "rim and native depth without changing the capsule silhouette",
+    "struct BubbleRimShape: Shape" not in CHAT
+    and "ChatTheme.bubbleOtherTop" not in CHAT
+    and "ChatTheme.bubbleOtherBottom" not in CHAT
+    and "bubbleGradientLayer" not in NATIVE_BUBBLE
+    and "bubbleRimLayer" not in NATIVE_BUBBLE
+    and "otherMaterialBubble" not in NATIVE_BUBBLE
+    and "Color.white.opacity(dark ? 0.085 : 0.68)" not in CHAT
+    and "withAlphaComponent(dark ? 0.085 : 0.68)" not in NATIVE_BUBBLE
+    and "shape.fill(ChatTheme.bubbleOther)" in CHAT
+    and "? (model.mine ? (dark ? 0.20 : 0.10) : 0)"
+    in NATIVE_BUBBLE,
+    "received bubbles must be one clean flat system fill without a gradient, "
+    "white rim, duplicate border or visible shadow",
 )
 require(
     'UIConfig.color("bubbleMineColor", 0x007AFF, 0x0A84FF)' in CORE
@@ -68,8 +70,7 @@ require(
     "inner edge and a path-backed subtle shadow in native and SwiftUI rows",
 )
 require(
-    "? ChatTheme.bubbleMine\n"
-        "                            : ChatTheme.bubbleOther" in CHAT
+    "shape.fill(ChatTheme.bubbleMine)" in CHAT
     and "BubbleFill(mine: mine, tail: showTail, glass: false)" in CHAT
     and "let shape = BubbleShape(\n"
         "                    mine: mine,\n"
@@ -80,7 +81,8 @@ require(
         "        ).path(in: rect)" in CHAT
     and "Color.white.opacity(dark ? 0.12 : 0.10)" in CHAT
     and ".blendMode(.softLight)" in CHAT
-    and "Color.black.opacity(dark ? 0.22 : 0.065)" in CHAT,
+    and "Color(uiColor: .systemBlue)\n"
+        "                            .opacity(dark ? 0.22 : 0.14)" in CHAT,
     "SwiftUI bubbles must consume high-bright iMessage colors, continuous "
     "whole-bubble corners without tails, restrained top light and native shadow",
 )

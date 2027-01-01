@@ -11,6 +11,7 @@ SOURCE_FILES = {
 SOURCES = "\n".join(SOURCE_FILES.values())
 MUSIC = SOURCE_FILES["Modules/MusicFeature/MusicShare.swift"]
 CHAT = SOURCE_FILES["Sources/ChatDetailView.swift"]
+CHATS = SOURCE_FILES["Sources/ChatsView.swift"]
 NAV = SOURCE_FILES["Sources/NavGlass.swift"]
 PANELS = SOURCE_FILES["Sources/Panels.swift"]
 THEMES = SOURCE_FILES["Sources/ChatThemes.swift"]
@@ -66,14 +67,18 @@ require(
     and "liquid: true" in DISCOVER
     and "liquid: true" in CHAT
     and "liquid: true" in NATIVE_BUBBLE
+    and "private func landscapeFloatingSearch(" in CHATS
+    and CHATS.count("NativeMediaGlassSurface(") == 1
+    and CHATS.count("liquid: true") == 1
     and "shape: AnyShape(chatJumpWallShape)" in CHAT
     and "liquid: true\n                            )\n                        }\n                        .clipShape(chatJumpWallShape)"
     in CHAT
-    and SOURCES.count("liquid: true") == 6
+    and SOURCES.count("liquid: true") == 7
     and "NativeUltraThinFrostedSurface(" in PANELS,
     "only the mall capsule, Moments publish, clear chat bubbles and the "
-    "compact chat-jump half capsule may opt into Liquid Glass; other chat "
-    "chrome keeps its shared iOS 27 glass wrapper",
+    "compact chat-jump half capsule, plus the landscape-only iMessage "
+    "floating search field, may opt into Liquid Glass; other chat chrome "
+    "keeps its shared iOS 27 glass wrapper",
 )
 require(
     "struct NativeFrostedHeaderMaterial" in NAV

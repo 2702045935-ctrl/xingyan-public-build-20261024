@@ -282,8 +282,6 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private let nameLabel = NativeInsetLabel()
     private let bubbleView = UIView()
     private let bubbleLayer = CAShapeLayer()
-    private let bubbleGradientLayer = CAGradientLayer()
-    private let bubbleRimLayer = CAShapeLayer()
     private let bubbleGlassView = UIVisualEffectView(effect: nil)
     private let quoteContainer = UIView()
     private let quoteAccent = UIView()
@@ -459,19 +457,6 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         bubbleGlassView.clipsToBounds = true
         bubbleView.addSubview(bubbleGlassView)
         bubbleView.layer.addSublayer(bubbleLayer)
-        bubbleGradientLayer.isHidden = true
-        bubbleGradientLayer.cornerCurve = .continuous
-        bubbleGradientLayer.masksToBounds = true
-        bubbleGradientLayer.startPoint = CGPoint(x: 0.5, y: 0)
-        bubbleGradientLayer.endPoint = CGPoint(x: 0.5, y: 1)
-        bubbleGradientLayer.locations = [0, 0.46, 1]
-        bubbleView.layer.insertSublayer(
-            bubbleGradientLayer,
-            below: bubbleLayer
-        )
-        bubbleRimLayer.isHidden = true
-        bubbleRimLayer.fillColor = UIColor.clear.cgColor
-        bubbleView.layer.addSublayer(bubbleRimLayer)
         bubbleView.clipsToBounds = false
         quoteContainer.clipsToBounds = true
         quoteContainer.layer.cornerRadius = 12
@@ -2400,13 +2385,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         bubbleLayer.frame = bubbleView.bounds
         let glassActive = ChatTheme.usesClearGlass && bubbleShowsGlass
         let dark = traitCollection.userInterfaceStyle == .dark
-        let otherMaterialBubble = !glassActive
-            && !model.mine
-            && (model.style == .text || model.style == .audio)
         bubbleGlassView.isHidden = !glassActive
-        if otherMaterialBubble {
-            bubbleLayer.fillColor = UIColor.clear.cgColor
-        } else if glassActive {
+        if glassActive {
             bubbleLayer.fillColor = UIColor.clear.cgColor
         } else if model.style == .media && model.galleryPaths.count > 1 {
             bubbleLayer.fillColor = UIColor.clear.cgColor
@@ -2427,9 +2407,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             ? UIColor.black.withAlphaComponent(0.05)
             : (model.mine
                 ? UIColor.white.withAlphaComponent(dark ? 0.14 : 0.12)
-                : (dark
-                    ? UIColor(hex: 0xA0A3A8).withAlphaComponent(0.10)
-                    : UIColor.black.withAlphaComponent(0.075)))
+                : .clear)
         bubbleLayer.strokeColor = model.style == .pat
             ? UIColor.clear.cgColor
             : (model.style == .card
@@ -2474,33 +2452,6 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             ).path(in: bubbleView.bounds).cgPath
         )
         bubbleLayer.path = path.cgPath
-        bubbleGradientLayer.isHidden = !otherMaterialBubble
-        bubbleRimLayer.isHidden = !otherMaterialBubble
-        if otherMaterialBubble {
-            let bubbleRadius = min(
-                radius,
-                bubbleView.bounds.height / 2
-            )
-            bubbleGradientLayer.frame = bubbleView.bounds
-            bubbleGradientLayer.cornerRadius = bubbleRadius
-            bubbleGradientLayer.colors = [
-                UIColor(ChatTheme.bubbleOtherTop)
-                    .resolvedColor(with: traitCollection).cgColor,
-                UIColor(ChatTheme.bubbleOther)
-                    .resolvedColor(with: traitCollection).cgColor,
-                UIColor(ChatTheme.bubbleOtherBottom)
-                    .resolvedColor(with: traitCollection).cgColor
-            ]
-            let inset = bubbleView.bounds.insetBy(dx: 0.75, dy: 0.75)
-            bubbleRimLayer.frame = bubbleView.bounds
-            bubbleRimLayer.path = RoundedRectangle(
-                cornerRadius: max(0, bubbleRadius - 0.75),
-                style: .continuous
-            ).path(in: inset).cgPath
-            bubbleRimLayer.strokeColor = UIColor.white
-                .withAlphaComponent(dark ? 0.085 : 0.68).cgColor
-            bubbleRimLayer.lineWidth = 0.65
-        }
         let materialBubble = !glassActive
             && (model.style == .text
                 || model.style == .audio
@@ -2508,9 +2459,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         bubbleView.layer.shadowPath = path.cgPath
         bubbleView.layer.shadowColor = UIColor.black.cgColor
         bubbleView.layer.shadowOpacity = materialBubble
-            ? (model.mine
-                ? (dark ? 0.20 : 0.10)
-                : (dark ? 0.22 : 0.065))
+            ? (model.mine ? (dark ? 0.20 : 0.10) : 0)
             : 0
         bubbleView.layer.shadowRadius = 2.2
         bubbleView.layer.shadowOffset = CGSize(width: 0, height: 1)

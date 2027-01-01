@@ -52,6 +52,7 @@ private final class NativeFloatingChatResizeHandleView:
 
         grip.translatesAutoresizingMaskIntoConstraints = false
         grip.isUserInteractionEnabled = false
+        grip.isHidden = true
         grip.layer.cornerCurve = .continuous
         grip.layer.cornerRadius = 2.5
         grip.backgroundColor = UIColor.secondaryLabel.withAlphaComponent(0.30)
@@ -164,7 +165,7 @@ struct FloatingChatPiP: View {
                     if app.floatingChatExpanded {
                         expanded(chat: chat, in: proxy)
                     } else {
-                        minimized(chat: chat, in: proxy)
+                        Color.clear
                     }
                 }
             }
@@ -319,7 +320,7 @@ struct FloatingChatPiP: View {
             }
             UIImpactFeedbackGenerator(style: .soft)
                 .impactOccurred(intensity: 0.72)
-            app.minimizeFloatingChat()
+            app.closeFloatingChat()
             return
         }
         let projectedHeight = baseHeight - projectedTranslation

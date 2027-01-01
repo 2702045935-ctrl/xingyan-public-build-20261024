@@ -65,12 +65,11 @@ require(
 )
 require(
     "app.floatingChatExpanded = true" in FLOATING
-    and "app.minimizeFloatingChat()" in FLOATING
+    and "app.minimizeFloatingChat()" not in FLOATING
     and "app.closeFloatingChat()" in FLOATING
-    and "highPriorityGesture(" in FLOATING
-    and "storedX" in FLOATING
-    and "storedY" in FLOATING,
-    "the minimized avatar must restore, move and close without a system PiP controller",
+    and "                    } else {\n"
+        "                        Color.clear" in FLOATING,
+    "notification PiP must never collapse into a second floating mini window",
 )
 require(
     "floatingChatExpanded = true\n        floatingChat = chat" in APP
@@ -119,16 +118,17 @@ require(
     and "let shouldMinimize = releasedHeight < metrics.minimum - 80" in FLOATING
     and "expandedToFull = shouldFull" in FLOATING
     and "splitFraction = Double(" in FLOATING
-    and "app.minimizeFloatingChat()" in FLOATING
+    and "app.closeFloatingChat()" in FLOATING
     and "grip.widthAnchor.constraint(equalToConstant: 38)" in FLOATING
     and "grip.heightAnchor.constraint(equalToConstant: 5)" in FLOATING
+    and "grip.isHidden = true" in FLOATING
     and 'Tr("调整悬浮会话高度")' in FLOATING
     and "override func accessibilityIncrement()" in FLOATING
     and "override func accessibilityDecrement()" in FLOATING,
-    "notification PiP must bind continuous top/bottom resizing to a native "
-    "UIKit UIPanGestureRecognizer with velocity projection, full-width hit "
-    "area, haptics and accessibility so the embedded chat scroll cannot steal "
-    "the gesture",
+    "notification PiP must keep continuous top/bottom resizing on a native "
+    "UIPanGestureRecognizer with velocity projection, full-width hit area, "
+    "haptics and accessibility, while hiding the visible grip so the sheet "
+    "still drags without showing a control handle",
 )
 require(
     "private func resetSplitForPresentation()" in FLOATING

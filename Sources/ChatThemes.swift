@@ -8,13 +8,11 @@ enum ChatAppearancePreset: String, Equatable {
     var canvas: Color { Color.dyn(0xFFFFFF, 0x151517) }
     var panel: Color { Color.dyn(0xF2F2F7, 0x1C1C1E) }
     var mine: Color { Color.dyn(0x007AFF, 0x0A84FF) }
-    var other: Color { Color.dyn(0xE9E9EB, 0x222222) }
-    var otherTop: Color { Color.dyn(0xF1F1F3, 0x29292B) }
-    var otherBottom: Color { Color.dyn(0xE5E5E8, 0x1F1F21) }
+    var other: Color { Color.dyn(0xE9E9EB, 0x26262A) }
     var mineInk: Color { Color.dyn(0xFFFFFF, 0xFFFFFF) }
     var mineSecondaryInk: Color { Color.dyn(0xEAF4FF, 0xEAF4FF) }
-    var otherInk: Color { Color.dyn(0x000000, 0xEDF1EE) }
-    var otherSecondaryInk: Color { Color.dyn(0x8E8E93, 0xB0B3B8) }
+    var otherInk: Color { Color.dyn(0x000000, 0xF5F5F7) }
+    var otherSecondaryInk: Color { Color.dyn(0x8E8E93, 0xB3B3B8) }
     var panelInk: Color { Color.dyn(0x000000, 0xE7ECE8) }
     var panelSecondaryInk: Color { Color.dyn(0x8E8E93, 0x9EA7A2) }
     var bubbleBorder: Color { Color.dyn(0x8E9198, 0xA0A3A8) }

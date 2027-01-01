@@ -62,22 +62,22 @@ require(
     "the build must consume committed liquid-glass rasters and produce an Icon Composer package",
 )
 require(
-    'compose("#5BCBFF", "#1675FF", "#A4EAFF", 78)' in ASSET_BUILD
-    and 'compose("#2469B8", "#031029", "#4AA6FF", 58)' in ASSET_BUILD
+    'compose("#D68AFF", "#7430FF", "#F1D8FF", 84)' in ASSET_BUILD
+    and 'compose("#7438D8", "#230C5E", "#B477FF", 64)' in ASSET_BUILD
     and "#20312B" not in ASSET_BUILD
     and "#101A17" not in ASSET_BUILD
-    and 'p3("#5BCBFF")' in PACKAGE_BUILD
-    and 'p3("#1675FF")' in PACKAGE_BUILD
-    and 'p3("#2469B8")' in PACKAGE_BUILD
-    and 'p3("#031029")' in PACKAGE_BUILD
-    and "top: tuple[int, int, int] = (91, 203, 255)" in GENERATOR
-    and "bottom: tuple[int, int, int] = (22, 117, 255)" in GENERATOR
+    and 'p3("#D68AFF")' in PACKAGE_BUILD
+    and 'p3("#7430FF")' in PACKAGE_BUILD
+    and 'p3("#7438D8")' in PACKAGE_BUILD
+    and 'p3("#230C5E")' in PACKAGE_BUILD
+    and "top: tuple[int, int, int] = (214, 138, 255)" in GENERATOR
+    and "bottom: tuple[int, int, int] = (116, 48, 255)" in GENERATOR
     and "orbit_halo = Image.new" in GENERATOR
     and "orbit_core = Image.new" in GENERATOR
     and "glass_glow = Image.new" in GENERATOR
     and "ImageFilter.GaussianBlur(34)" in GENERATOR,
-    "the Liquid Glass app icon must use the approved Apple-blue light and "
-    "dark backgrounds instead of the retired green canvas",
+    "the Liquid Glass app icon must use the approved high-luminance violet "
+    "light and dark backgrounds instead of the retired blue/green canvases",
 )
 require(
     "def linear_field(" in GENERATOR
@@ -96,16 +96,25 @@ require(
     and "spectral_bounce = radial_light(" in GENERATOR
     and "eye_bounce = Image.new" in GENERATOR
     and "ImageFilter.GaussianBlur(18)" in GENERATOR
-    and "glint_mask = star_mask(glint_size, 64, 18)" in GENERATOR,
+    and "glint_mask = star_mask(glint_size, 64, 18)" in GENERATOR
+    and "(72, 202, 255)" not in GENERATOR
+    and "(13, 105, 224)" not in GENERATOR
+    and "(255, 135, 231)" in GENERATOR
+    and "(72, 28, 166)" in GENERATOR
+    and "(2, 36, 132)" not in ASSET_BUILD
+    and "(143, 228, 255)" not in ASSET_BUILD
+    and "(255, 196, 248)" in ASSET_BUILD
+    and "fill=(65, 15, 126," in ASSET_BUILD,
     "the Liquid Glass layers must keep directional edge refraction, "
     "thick orbit channel and specular rail, transmitted cobalt body depth, "
     "inner meniscus shadow, spectral bounce, inner caustics, front arc "
-    "occlusion and crisp glass highlights",
+    "occlusion and crisp glass highlights, with every refraction accent "
+    "staying inside the high-luminance violet system",
 )
 require(
     "def radial_bloom(" in ASSET_BUILD
-    and "outline=(0, 34, 116, 58)" in ASSET_BUILD
-    and "fill=(218, 244, 255, min(255, alpha + 52))" in ASSET_BUILD
+    and "outline=(48, 8, 112, 58)" in ASSET_BUILD
+    and "fill=(247, 224, 255, min(255, alpha + 52))" in ASSET_BUILD
     and "start=207," in ASSET_BUILD
     and "arc(" in ASSET_BUILD,
     "the flattened Home Screen icon must carry the same lit rim, inner "
@@ -158,9 +167,9 @@ with tempfile.TemporaryDirectory() as temp:
     group = manifest["groups"][0]
     require(
         manifest.get("fill", {}).get("linear-gradient")
-        == [p3("#5BCBFF"), p3("#1675FF")],
-        "the light Liquid Glass icon fill must run from vivid sky blue to "
-        "Apple blue",
+        == [p3("#D68AFF"), p3("#7430FF")],
+        "the light Liquid Glass icon fill must run from bright orchid violet "
+        "to electric purple",
     )
     specializations = manifest.get("fill-specializations", [])
     dark_fill = next(
@@ -173,8 +182,8 @@ with tempfile.TemporaryDirectory() as temp:
     )
     require(
         dark_fill.get("linear-gradient")
-        == [p3("#2469B8"), p3("#031029")],
-        "the dark Liquid Glass icon fill must remain a deep readable blue",
+        == [p3("#7438D8"), p3("#230C5E")],
+        "the dark Liquid Glass icon fill must remain a deep readable violet",
     )
     require(
         group.get("lighting") == "individual"

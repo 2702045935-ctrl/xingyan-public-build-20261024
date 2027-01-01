@@ -98,18 +98,6 @@ private struct IMessageThinkingBubble: View {
                 }
                 .accessibilityHidden(true)
             }
-            .overlay {
-                bubbleShape
-                    .stroke(
-                        ChatTheme.bubbleBorder,
-                        lineWidth: 0.75
-                    )
-            }
-            .shadow(
-                color: Color.black.opacity(0.12),
-                radius: 7,
-                y: 2
-            )
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Tr("对方正在输入"))
     }
@@ -169,14 +157,12 @@ enum ChatTheme {
         preset.mine
     }
     static var bubbleOther: Color { preset.other }
-    static var bubbleOtherTop: Color { preset.otherTop }
-    static var bubbleOtherBottom: Color { preset.otherBottom }
     static var bubbleBorder: Color { preset.bubbleBorder }
     static var bubbleSheen: Color { preset.bubbleSheen }
     static var ink: Color {
         usesClearGlass
             ? Color(hex: 0x0A0B0C)
-            : Color.dyn(0x000000, 0xEDF1EE)
+            : Color.dyn(0x000000, 0xF5F5F7)
     }
     static var mineInk: Color { preset.mineInk }
     static var secondary: Color {
@@ -619,7 +605,7 @@ private final class NativeChatTextCell: UICollectionViewCell {
         bubbleLayer.strokeColor = UIColor(
             presentation.mine
                 ? ChatTheme.bubbleSheen.opacity(0.10)
-                : ChatTheme.bubbleBorder.opacity(0.20)
+                : .clear
         ).cgColor
         bubbleLayer.lineWidth = 0.5
         avatarView.configure(
@@ -1338,27 +1324,6 @@ struct BubbleShape: Shape {
     }
 }
 
-private struct BubbleRimShape: Shape {
-    let mine: Bool
-    var radius: CGFloat = 8
-    var tail: Bool = true
-    var pill: Bool = false
-    var inset: CGFloat = 0.75
-
-    func path(in rect: CGRect) -> Path {
-        let insetRect = rect.insetBy(dx: inset, dy: inset)
-        let r = min(
-            pill ? min(insetRect.height / 2, 18) : radius,
-            insetRect.height / 2,
-            insetRect.width / 2
-        )
-        return RoundedRectangle(
-            cornerRadius: max(0, r),
-            style: .continuous
-        ).path(in: insetRect)
-    }
-}
-
 private struct BubbleUsesLightInkKey: EnvironmentKey {
     static let defaultValue: Bool? = nil
 }
@@ -1412,13 +1377,9 @@ struct BubbleFill: View {
                     pill: pill
                 )
                 let dark = scheme == .dark
-                ZStack {
-                    shape.fill(
-                        mine
-                            ? ChatTheme.bubbleMine
-                            : ChatTheme.bubbleOther
-                    )
-                    if mine {
+                if mine {
+                    ZStack {
+                        shape.fill(ChatTheme.bubbleMine)
                         shape.fill(
                             LinearGradient(
                                 colors: [
@@ -1435,44 +1396,17 @@ struct BubbleFill: View {
                             Color.white.opacity(dark ? 0.14 : 0.12),
                             lineWidth: 0.5
                         )
-                    } else {
-                        shape.fill(
-                            LinearGradient(
-                                colors: [
-                                    ChatTheme.bubbleOtherTop,
-                                    ChatTheme.bubbleOther,
-                                    ChatTheme.bubbleOtherBottom
-                                ],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                        )
-                        BubbleRimShape(
-                            mine: mine,
-                            tail: tail,
-                            pill: pill
-                        )
-                        .stroke(
-                            Color.white.opacity(dark ? 0.085 : 0.68),
-                            lineWidth: 0.65
-                        )
-                        shape.stroke(
-                            ChatTheme.bubbleBorder.opacity(
-                                dark ? 0.10 : 0.075
-                            ),
-                            lineWidth: 0.5
-                        )
                     }
+                    .compositingGroup()
+                    .shadow(
+                        color: Color(uiColor: .systemBlue)
+                            .opacity(dark ? 0.22 : 0.14),
+                        radius: 2.2,
+                        y: 1
+                    )
+                } else {
+                    shape.fill(ChatTheme.bubbleOther)
                 }
-                .compositingGroup()
-                .shadow(
-                    color: mine
-                        ? Color(uiColor: .systemBlue)
-                            .opacity(dark ? 0.22 : 0.14)
-                        : Color.black.opacity(dark ? 0.22 : 0.065),
-                    radius: 2.2,
-                    y: 1
-                )
             }
         }
         .allowsHitTesting(false)

@@ -69,15 +69,15 @@ def background(top: str, bottom: str, glow: str) -> Image.Image:
         canvas,
         (0.82, 0.84),
         0.54,
-        (2, 36, 132),
+        (38, 9, 98),
         0.36,
     )
     canvas = radial_bloom(
         canvas,
         (0.45, 0.40),
         0.40,
-        (143, 228, 255),
-        0.14,
+        (255, 196, 248),
+        0.12,
     )
 
     radial = Image.radial_gradient("L").resize(
@@ -102,27 +102,27 @@ def glass_rim(image: Image.Image, alpha: int) -> Image.Image:
     draw.rounded_rectangle(
         (inset, inset, SIZE - inset, SIZE - inset),
         radius=212,
-        outline=(0, 34, 116, 58),
+        outline=(48, 8, 112, 58),
         width=7,
     )
     draw.rounded_rectangle(
         (inset + 3, inset + 3, SIZE - inset - 3, SIZE - inset - 3),
         radius=209,
-        outline=(235, 249, 255, alpha),
+        outline=(250, 232, 255, alpha),
         width=4,
     )
     draw.arc(
         (31, 24, SIZE - 31, SIZE - 67),
         start=200,
         end=320,
-        fill=(218, 244, 255, min(255, alpha + 52)),
+        fill=(247, 224, 255, min(255, alpha + 52)),
         width=9,
     )
     draw.arc(
         (48, 42, SIZE - 48, SIZE - 54),
         start=27,
         end=145,
-        fill=(0, 52, 154, min(255, alpha + 5)),
+        fill=(65, 15, 126, min(255, alpha + 5)),
         width=5,
     )
     overlay = overlay.filter(ImageFilter.GaussianBlur(0.8))
@@ -170,8 +170,8 @@ def save(image: Image.Image, name: str) -> None:
 
 
 def main() -> None:
-    light = compose("#5BCBFF", "#1675FF", "#A4EAFF", 78)
-    dark = compose("#2469B8", "#031029", "#4AA6FF", 58)
+    light = compose("#D68AFF", "#7430FF", "#F1D8FF", 84)
+    dark = compose("#7438D8", "#230C5E", "#B477FF", 64)
     tinted = light.convert("L").convert("RGBA")
 
     save(light, "app-icon-liquid-glass-1024.png")

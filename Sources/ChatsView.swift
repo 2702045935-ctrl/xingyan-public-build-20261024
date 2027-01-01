@@ -4855,9 +4855,15 @@ struct ChatsView: View {
 
     var body: some View {
         let snapshot = hasInitializedChatCache ? cachedSnapshot : chatSnapshot()
-        let entries = hasInitializedChatCache
+        let rawEntries = hasInitializedChatCache
             ? cachedChatEntries
             : nativeChatEntries(snapshot)
+        let entries =
+            L.width > L.height
+                && landscapeSplitActive
+                && !StressChatWindow.isActive
+            ? rawEntries.filter { $0.id != "search" }
+            : rawEntries
         let entriesRevision = hasInitializedChatCache
             ? cachedChatEntriesRevision
             : 0
@@ -5417,6 +5423,15 @@ struct ChatsView: View {
                         width: proxy.size.width,
                         height: proxy.size.height
                     )
+                    landscapeFloatingSearch(
+                        width: landscapeLeftWidth
+                    )
+                    .frame(
+                        width: proxy.size.width,
+                        height: proxy.size.height,
+                        alignment: .bottomLeading
+                    )
+                    .zIndex(6)
                 }
             }
             .coordinateSpace(name: "chat-landscape-split")
@@ -5434,6 +5449,62 @@ struct ChatsView: View {
             }
         }
 
+    }
+
+    private func landscapeFloatingSearch(
+        width: CGFloat
+    ) -> some View {
+        Button {
+            UISelectionFeedbackGenerator().selectionChanged()
+            showSearch = true
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 16.5, weight: .semibold))
+                    .foregroundStyle(festivalChatsSearchInk)
+                Text(Tr("搜索"))
+                    .font(pfStyled(size: 15))
+                    .foregroundStyle(festivalChatsSearchInk)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 15)
+            .frame(
+                width: max(120, width - 24),
+                height: 42,
+                alignment: .leading
+            )
+            .background {
+                NativeMediaGlassSurface(
+                    shape: AnyShape(Capsule(style: .continuous)),
+                    interactive: true,
+                    showsEdge: true,
+                    clear: true,
+                    tint: nil,
+                    liquid: true
+                )
+            }
+            .overlay {
+                Capsule(style: .continuous)
+                    .strokeBorder(
+                        Color.white.opacity(
+                            chatsIsDark ? 0.18 : 0.72
+                        ),
+                        lineWidth: 0.65
+                    )
+            }
+            .contentShape(Capsule(style: .continuous))
+        }
+        .buttonStyle(XDesignPressStyle(scale: 0.97))
+        .shadow(
+            color: Color.black.opacity(
+                chatsIsDark ? 0.32 : 0.14
+            ),
+            radius: 16,
+            y: 8
+        )
+        .padding(.leading, 12)
+        .padding(.bottom, max(8, L.safeBottom + 8))
+        .accessibilityLabel(Tr("搜索"))
     }
 
     private func refreshPayOfficialPreview() async {
