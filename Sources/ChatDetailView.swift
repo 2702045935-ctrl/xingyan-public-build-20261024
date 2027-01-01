@@ -1592,8 +1592,14 @@ private struct ComposerIconButtonStyle: ButtonStyle {
                 scale: 0.96,
                 opacity: 0.76
             )
-            .animation(.easeOut(duration: 0.14),
-                       value: active)
+            .animation(
+                .interactiveSpring(
+                    response: 0.30,
+                    dampingFraction: 0.78,
+                    blendDuration: 0.04
+                ),
+                value: active
+            )
     }
 }
 
@@ -11480,8 +11486,16 @@ struct ChatDetailView: View {
             .padding(.trailing, composerPlusDrawerInset)
             .padding(.top, ChatComposerMetrics.outerVerticalPadding)
             .padding(.bottom, ChatComposerMetrics.outerVerticalPadding)
-            .animation(.easeOut(duration: 0.16),
-                       value: composerIsEmpty)
+            .animation(
+                reduceMotion
+                    ? nil
+                    : .interactiveSpring(
+                        response: 0.32,
+                        dampingFraction: 0.76,
+                        blendDuration: 0.04
+                    ),
+                value: composerIsEmpty
+            )
             .animation(
                 reduceMotion
                     ? nil

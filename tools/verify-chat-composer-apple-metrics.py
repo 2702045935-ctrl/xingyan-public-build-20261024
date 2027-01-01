@@ -133,6 +133,10 @@ composer_body = CHAT[
     CHAT.index("private var activeComposer"):
     CHAT.index("private var composerPanelSurface")
 ]
+icon_control_style = CHAT[
+    CHAT.index("private struct ComposerIconButtonStyle"):
+    CHAT.index("private struct ComposerStandaloneGlassButtonStyle")
+]
 require(
     "ChatEmojiPanelMaterial(" in composer_body
     and "shape: AnyShape(composerDockShape)" in composer_body
@@ -156,6 +160,15 @@ require(
     and "composerDockShape.stroke(" not in composer_body,
     "the text capsule and Apple-blue send control must keep the shared iOS 27 "
     "glass language while emoji and voice controls stand in their own glass frames",
+)
+require(
+    ".interactiveSpring(" in icon_control_style
+    and ".easeOut(duration: 0.14)" not in icon_control_style
+    and "value: composerIsEmpty" in composer_body
+    and "value: composerIsEmpty" in CHAT
+    and "response: 0.32" in composer_body,
+    "emoji/voice active-state morphs and send-control appearance retraction "
+    "must use native interruptible springs instead of linear easing",
 )
 require(
     '"private var lightGlassSheen: LinearGradient"' not in PANELS
