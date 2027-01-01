@@ -63,27 +63,27 @@ def background(top: str, bottom: str, glow: str) -> Image.Image:
         (0.27, 0.17),
         0.56,
         rgb(glow),
-        0.32,
+        0.28,
     )
     canvas = radial_bloom(
         canvas,
         (0.82, 0.84),
         0.54,
-        (2, 36, 132),
-        0.36,
+        (2, 32, 142),
+        0.38,
     )
     canvas = radial_bloom(
         canvas,
         (0.45, 0.40),
         0.40,
-        (132, 212, 255),
-        0.12,
+        (64, 170, 255),
+        0.10,
     )
 
     radial = Image.radial_gradient("L").resize(
         (SIZE, SIZE), Image.Resampling.BICUBIC
     )
-    vignette = radial.point(lambda value: int(value * 0.24))
+    vignette = radial.point(lambda value: int(value * 0.22))
     canvas = Image.composite(
         Image.new("RGB", (SIZE, SIZE), (0, 0, 0)),
         canvas,
@@ -121,8 +121,8 @@ def save(image: Image.Image, name: str) -> None:
 
 
 def main() -> None:
-    light = compose("#5AB8FF", "#0A6CFF", "#D6EEFF", 84)
-    dark = compose("#1464D8", "#06306F", "#70B8FF", 64)
+    light = compose("#168BFF", "#0043CF", "#74C8FF", 84)
+    dark = compose("#0E68F2", "#04358F", "#5DBBFF", 64)
     tinted = light.convert("L").convert("RGBA")
 
     save(light, "app-icon-liquid-glass-1024.png")

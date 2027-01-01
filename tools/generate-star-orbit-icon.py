@@ -461,32 +461,32 @@ def build_liquid_layers() -> tuple[
     star_colour = diagonal_gradient(
         star_size,
         (255, 255, 255),
-        (190, 228, 255),
+        (122, 198, 255),
     ).convert("RGBA")
     star_colour.putalpha(
-        star_mask_image.point(lambda value: int(value * 0.92))
+        star_mask_image.point(lambda value: int(value * 0.86))
     )
 
     shade_strength = linear_field(
         star_size,
         4,
-        150,
+        174,
         start=(0.22, 0.08),
         end=(0.90, 0.98),
     )
     lower_shade = colored_mask(
         ImageChops.multiply(star_mask_image, shade_strength),
-        (0, 55, 148),
-        0.62,
+        (0, 42, 170),
+        0.72,
     )
     star_colour = Image.alpha_composite(star_colour, lower_shade)
 
     transmitted_cobalt = radial_light(
         star_size,
         (0.58, 0.62),
-        0.36,
-        (18, 132, 255),
-        96,
+        0.40,
+        (10, 116, 255),
+        124,
     )
     transmitted_cobalt.putalpha(
         ImageChops.multiply(
@@ -502,9 +502,9 @@ def build_liquid_layers() -> tuple[
     caustic_light = radial_light(
         star_size,
         (0.36, 0.28),
-        0.34,
+        0.30,
         (255, 255, 255),
-        146,
+        178,
     )
     caustic_light.putalpha(
         ImageChops.multiply(
@@ -520,7 +520,7 @@ def build_liquid_layers() -> tuple[
         (310, 410, 1280, 1240),
         188,
         272,
-        fill=(229, 248, 255, 118),
+        fill=(236, 250, 255, 154),
         width=44,
     )
     inner_sweep = inner_sweep.filter(ImageFilter.GaussianBlur(18))
@@ -531,6 +531,21 @@ def build_liquid_layers() -> tuple[
         )
     )
     star_colour = Image.alpha_composite(star_colour, inner_sweep)
+
+    lower_caustic = radial_light(
+        star_size,
+        (0.60, 0.67),
+        0.22,
+        (124, 225, 255),
+        128,
+    )
+    lower_caustic.putalpha(
+        ImageChops.multiply(
+            lower_caustic.getchannel("A"),
+            erode(star_mask_image, passes=1),
+        )
+    )
+    star_colour = Image.alpha_composite(star_colour, lower_caustic)
 
     rim_mask = mask_ring(star_mask_image, passes=4)
     rim_strength = linear_field(
@@ -549,8 +564,8 @@ def build_liquid_layers() -> tuple[
             inner_rim_mask,
             ImageOps.invert(rim_strength),
         ),
-        (0, 27, 104),
-        0.72,
+        (0, 18, 92),
+        0.82,
     )
     star_colour = Image.alpha_composite(
         star_colour,
@@ -566,8 +581,8 @@ def build_liquid_layers() -> tuple[
             rim_mask,
             ImageOps.invert(rim_strength),
         ),
-        (66, 186, 255),
-        0.62,
+        (76, 202, 255),
+        0.74,
     )
     star_colour = Image.alpha_composite(star_colour, cool_rim)
     star_colour = Image.alpha_composite(star_colour, bright_rim)
@@ -578,7 +593,7 @@ def build_liquid_layers() -> tuple[
 
     shadow = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     shadow.paste(
-        (0, 15, 58, 142),
+        (0, 12, 62, 178),
         (0, 0),
         star.getchannel("A"),
     )
@@ -586,7 +601,7 @@ def build_liquid_layers() -> tuple[
     shadow = ImageChops.offset(shadow, 8, 32)
     contact = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     contact.paste(
-        (0, 8, 36, 102),
+        (0, 6, 42, 132),
         (0, 0),
         star.getchannel("A"),
     )
@@ -597,14 +612,14 @@ def build_liquid_layers() -> tuple[
         SIZE,
         (0.60, 0.68),
         0.36,
-        (120, 208, 255),
-        74,
+        (92, 202, 255),
+        106,
     )
     spectral_bounce.putalpha(
         ImageChops.multiply(
             spectral_bounce.getchannel("A"),
             ImageOps.invert(star.getchannel("A")).point(
-                lambda value: int(value * 0.68)
+                lambda value: int(value * 0.78)
             ),
         )
     )
@@ -736,8 +751,8 @@ def build_liquid_layers() -> tuple[
 
 
 def build_icon(
-    top: tuple[int, int, int] = (90, 184, 255),
-    bottom: tuple[int, int, int] = (10, 108, 255),
+    top: tuple[int, int, int] = (22, 139, 255),
+    bottom: tuple[int, int, int] = (0, 67, 207),
     layers: tuple[
         Image.Image,
         Image.Image,
@@ -757,8 +772,8 @@ def build_icon(
             SIZE,
             (0.23, 0.16),
             0.62,
-            (180, 232, 255),
-            92,
+            (126, 220, 255),
+            86,
         ),
     )
     background = Image.alpha_composite(
@@ -767,8 +782,8 @@ def build_icon(
             SIZE,
             (0.82, 0.80),
             0.52,
-            (2, 36, 132),
-            64,
+            (2, 30, 140),
+            72,
         ),
     )
 
