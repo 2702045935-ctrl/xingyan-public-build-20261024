@@ -249,26 +249,41 @@ require(
 )
 require(
     "static let pageBg = dynamic(0xF8F8FA, 0x101012)" in VIEW
+    and "static let accent = dynamic(0x007AFF, 0x0A84FF)" in VIEW
+    and "static let glassStroke = dynamic(0xD2D2D7, 0x3A3A3C)" in VIEW
+    and "private let accent = C.accent" in VIEW
     and "struct XiaoxingGlassMaterial: UIViewRepresentable" in VIEW
     and "let glass = UIGlassEffect(" in VIEW
     and "struct XiaoxingGlassSurface: View" in VIEW
     and "func xiaoxingGlass<" in VIEW
     and "private var topBar" in VIEW
-    and "RadialGradient(\n                        colors: [\n                            Color(hex: 0x9BD4FF)"
-    in VIEW
-    and "XiaoxingGlassSurface(\n                    tint: UIColor(accent)"
-    in VIEW
+    and "RadialGradient(" not in VIEW
+    and "accentEnd" not in VIEW
+    and "Color(hex: 0x5668FF)" not in VIEW
+    and "Color(hex: 0x855CFF)" not in VIEW
+    and "Color(hex: 0xF08A3C)" not in VIEW
+    and "Color(hex: 0xE05E9E)" not in VIEW
+    and "struct XiaoxingOrbMark: View" in VIEW
+    and "Circle()\n                .fill(C.cardBg)" in VIEW
     and "XiaoxingGlassSurface(clear: true)\n                    .ignoresSafeArea()"
     in VIEW
-    and "XiaoxingGlassSurface(\n                        clear: true,\n                        tint: UIColor(accent)"
-    in VIEW
-    and "XiaoxingGlassSurface(interactive: true)\n                            .clipShape(Circle())"
+    and "XiaoxingGlassSurface(\n"
+        "                            interactive: true,\n"
+        "                            clear: true"
     in VIEW
     and ".xiaoxingGlass(\n                            in: Circle(),\n                            interactive: true\n                        )"
-    in VIEW,
-    "Xiaoxing must use an iOS 27 Liquid Glass hierarchy for the orb, "
-    "navigation controls, glass bubbles, floating composer, tool cards and "
-    "history drawer with a restrained native fallback",
+    in VIEW
+    and "C.glassStroke.opacity(0.72)" in VIEW
+    and "private func dismissKeyboard()" in VIEW
+    and "UIResponder.resignFirstResponder" in VIEW
+    and ".simultaneousGesture(" in VIEW
+    and "dismissKeyboardFromConversation" in VIEW
+    and "dismissKeyboardTap.cancelsTouchesInView = false" in VIEW
+    and "shouldRecognizeSimultaneouslyWith" in VIEW,
+    "Xiaoxing must keep the native iOS 27 Liquid Glass material while "
+    "using one restrained system-blue accent, neutral canvas, neutral "
+    "bubbles and cards, and no rainbow gradients or purple bloom; blank "
+    "conversation taps must resign the native composer keyboard",
 )
 
 print("xiaoxing-assistant: passed")

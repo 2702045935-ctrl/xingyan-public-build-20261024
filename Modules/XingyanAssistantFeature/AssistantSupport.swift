@@ -58,6 +58,8 @@ enum C {
     static let label = dynamic(0x17191C, 0xFFFFFF)
     static let subLabel = dynamic(0x72767D, 0x8E8E93)
     static let hairline = dynamic(0xDFDFE5, 0x343438)
+    static let accent = dynamic(0x007AFF, 0x0A84FF)
+    static let glassStroke = dynamic(0xD2D2D7, 0x3A3A3C)
 }
 
 private let xaEnglish: [String: String] = [
@@ -233,30 +235,12 @@ struct XiaoxingGlassSurface: View {
     var clear = false
     var tint: UIColor? = nil
 
-    @Environment(\.colorScheme) private var scheme
-
     var body: some View {
         XiaoxingGlassMaterial(
             interactive: interactive,
             clear: clear,
             tint: tint
         )
-        .overlay {
-            LinearGradient(
-                colors: [
-                    Color.white.opacity(
-                        scheme == .dark ? 0.045 : 0.22
-                    ),
-                    Color.clear,
-                    Color.black.opacity(
-                        scheme == .dark ? 0.10 : 0.018
-                    )
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-            .allowsHitTesting(false)
-        }
         .allowsHitTesting(false)
     }
 }
@@ -280,8 +264,8 @@ extension View {
             .clipShape(shape)
             .overlay {
                 shape.strokeBorder(
-                    Color.white.opacity(0.45),
-                    lineWidth: 0.55
+                    C.glassStroke.opacity(0.72),
+                    lineWidth: 0.5
                 )
             }
     }

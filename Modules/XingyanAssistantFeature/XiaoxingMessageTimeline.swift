@@ -11,7 +11,8 @@ struct XiaoxingTimelineItem: Identifiable, Equatable {
     let isTyping: Bool
 }
 
-final class XiaoxingTimelineHostController: UIViewController {
+final class XiaoxingTimelineHostController: UIViewController,
+    UIGestureRecognizerDelegate {
     let collectionController: UICollectionViewController
 
     init(layout: UICollectionViewLayout) {
@@ -42,7 +43,26 @@ final class XiaoxingTimelineHostController: UIViewController {
             collection.topAnchor.constraint(equalTo: view.topAnchor),
             collection.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
+        let dismissKeyboardTap = UITapGestureRecognizer(
+            target: self,
+            action: #selector(dismissKeyboardFromConversation)
+        )
+        dismissKeyboardTap.cancelsTouchesInView = false
+        dismissKeyboardTap.delegate = self
+        collection.addGestureRecognizer(dismissKeyboardTap)
         collectionController.didMove(toParent: self)
+    }
+
+    @objc private func dismissKeyboardFromConversation() {
+        view.window?.endEditing(true)
+    }
+
+    func gestureRecognizer(
+        _ gestureRecognizer: UIGestureRecognizer,
+        shouldRecognizeSimultaneouslyWith otherGestureRecognizer:
+            UIGestureRecognizer
+    ) -> Bool {
+        true
     }
 }
 
@@ -147,8 +167,7 @@ private struct XiaoxingTimelineRow: View {
     let onRead: (UUID) -> Void
     let onShare: (UUID) -> Void
 
-    private let accent = Color(hex: 0x5668FF)
-    private let accentEnd = Color(hex: 0x855CFF)
+    private let accent = C.accent
 
     var body: some View {
         Group {
@@ -190,18 +209,15 @@ private struct XiaoxingTimelineRow: View {
             .frame(height: 40)
             .background(
                 XiaoxingGlassSurface(
-                    clear: true,
-                    tint: UIColor(accent)
+                    clear: true
                 )
                 .clipShape(Capsule(style: .continuous))
             )
             .overlay {
                 Capsule(style: .continuous)
                     .stroke(
-                        Color.white.opacity(
-                            scheme == .dark ? 0.12 : 0.46
-                        ),
-                        lineWidth: 0.55
+                        C.glassStroke.opacity(0.72),
+                        lineWidth: 0.5
                     )
             }
             Spacer(minLength: 0)
@@ -231,16 +247,6 @@ private struct XiaoxingTimelineRow: View {
                                     style: .continuous
                                 )
                             )
-                            .overlay {
-                                RoundedRectangle(
-                                    cornerRadius: 15,
-                                    style: .continuous
-                                )
-                                .stroke(
-                                    Color.white.opacity(0.30),
-                                    lineWidth: 0.6
-                                )
-                            }
                     } else {
                         HStack(spacing: 6) {
                             Image(systemName: "paperclip")
@@ -275,15 +281,7 @@ private struct XiaoxingTimelineRow: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
             .background(
-                LinearGradient(
-                    colors: [
-                        Color(hex: 0x62B4FF),
-                        Color(hex: 0x4F7BFF),
-                        Color(hex: 0x5A4FE0)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ),
+                C.accent,
                 in: UnevenRoundedRectangle(
                     topLeadingRadius: 20,
                     bottomLeadingRadius: 20,
@@ -292,19 +290,6 @@ private struct XiaoxingTimelineRow: View {
                     style: .continuous
                 )
             )
-            .overlay {
-                UnevenRoundedRectangle(
-                    topLeadingRadius: 20,
-                    bottomLeadingRadius: 20,
-                    bottomTrailingRadius: 6,
-                    topTrailingRadius: 20,
-                    style: .continuous
-                )
-                .stroke(
-                    Color.white.opacity(0.22),
-                    lineWidth: 0.55
-                )
-            }
 
             Text(Self.shortTime(entry.at))
                 .font(.system(size: 10.5, weight: .regular))
@@ -363,8 +348,7 @@ private struct XiaoxingTimelineRow: View {
                 .padding(.vertical, 11)
                 .background {
                     XiaoxingGlassSurface(
-                        clear: true,
-                        tint: UIColor(accent)
+                        clear: true
                     )
                     .clipShape(
                         UnevenRoundedRectangle(
@@ -385,10 +369,8 @@ private struct XiaoxingTimelineRow: View {
                         style: .continuous
                     )
                     .stroke(
-                        Color.white.opacity(
-                            scheme == .dark ? 0.12 : 0.46
-                        ),
-                        lineWidth: 0.55
+                        C.glassStroke.opacity(0.72),
+                        lineWidth: 0.5
                     )
                 }
 

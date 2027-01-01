@@ -353,8 +353,6 @@ struct XiaoxingComposerSendButton: View {
     let onStop: () -> Void
     let onSend: () -> Void
 
-    private let accent = Color(hex: 0x5668FF)
-
     private var canSend: Bool {
         bridge.hasContent || hasAttachment
     }
@@ -384,31 +382,12 @@ struct XiaoxingComposerSendButton: View {
                 ZStack {
                     if waitingReply || canSend {
                         Circle()
-                            .fill(
-                                LinearGradient(
-                                    colors: [
-                                        Color(hex: 0x6AB5FF),
-                                        Color(hex: 0x4F7DFF),
-                                        Color(hex: 0x5A4FE0)
-                                    ],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
-                        Circle()
-                            .fill(
-                                RadialGradient(
-                                    colors: [
-                                        Color.white.opacity(0.44),
-                                        Color.clear
-                                    ],
-                                    center: .topLeading,
-                                    startRadius: 0,
-                                    endRadius: 22
-                                )
-                            )
+                            .fill(C.accent)
                     } else {
-                        XiaoxingGlassSurface(interactive: true)
+                        XiaoxingGlassSurface(
+                            interactive: true,
+                            clear: true
+                        )
                             .clipShape(Circle())
                     }
                 }
@@ -416,10 +395,10 @@ struct XiaoxingComposerSendButton: View {
             .overlay {
                 Circle()
                     .stroke(
-                        Color.white.opacity(
-                            waitingReply || canSend ? 0.28 : 0.42
-                        ),
-                        lineWidth: 0.55
+                        waitingReply || canSend
+                            ? Color.white.opacity(0.16)
+                            : C.glassStroke.opacity(0.72),
+                        lineWidth: 0.5
                     )
             }
         }
