@@ -4592,6 +4592,12 @@ struct ChatDetailView: View {
             : Color(uiColor: .secondaryLabel)
     }
 
+    private var composerFloatingShadow: Color {
+        composerUsesLightInk
+            ? Color.black.opacity(0.32)
+            : Color.black.opacity(0.14)
+    }
+
     private var composerPlaceholderInk: Color {
         composerUsesLightInk
             ? composerUtilityInk.opacity(0.58)
@@ -11072,6 +11078,12 @@ struct ChatDetailView: View {
                     )
                 }
                 .clipShape(Circle())
+                .shadow(
+                    color: composerFloatingShadow,
+                    radius: 12,
+                    x: 0,
+                    y: 5
+                )
                 .contentShape(Circle())
         }
         .buttonStyle(
@@ -11567,6 +11579,12 @@ struct ChatDetailView: View {
                     )
                 }
                 .clipShape(composerDockShape)
+                .shadow(
+                    color: composerFloatingShadow,
+                    radius: 14,
+                    x: 0,
+                    y: 6
+                )
             }
             .padding(.horizontal, ChatComposerMetrics.outerHorizontalPadding)
             .padding(.trailing, composerPlusDrawerInset)

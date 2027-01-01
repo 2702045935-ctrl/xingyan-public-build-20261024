@@ -162,6 +162,26 @@ require(
     "glass language while emoji and voice controls stand in their own glass frames",
 )
 require(
+    "private var composerFloatingShadow: Color" in CHAT
+    and "composerUsesLightInk\n"
+        "            ? Color.black.opacity(0.32)\n"
+        "            : Color.black.opacity(0.14)" in CHAT
+    and "shadow(\n"
+        "                    color: composerFloatingShadow,\n"
+        "                    radius: 14,\n"
+        "                    x: 0,\n"
+        "                    y: 6\n"
+        "                )" in composer_body
+    and "shadow(\n"
+        "                    color: composerFloatingShadow,\n"
+        "                    radius: 12,\n"
+        "                    x: 0,\n"
+        "                    y: 5\n"
+        "                )" in CHAT,
+    "the standalone plus and input capsule must visibly float above the "
+    "conversation with restrained adaptive elevation under their real glass",
+)
+require(
     ".interactiveSpring(" in icon_control_style
     and ".easeOut(duration: 0.14)" not in icon_control_style
     and "value: composerIsEmpty" in composer_body
