@@ -4872,6 +4872,8 @@ struct ChatsView: View {
             let splitVisible = landscape
                 && landscapeSplitActive
                 && !hasLandscapeAuxiliaryDestination
+            let showsLandscapeSearch = splitVisible
+                && landscapePresentationRouter.presentation == nil
             let landscapeLeftWidth =
                 proxy.size.width * landscapeSplitRatio
             let landscapeRightWidth = max(
@@ -5423,15 +5425,17 @@ struct ChatsView: View {
                         width: proxy.size.width,
                         height: proxy.size.height
                     )
-                    landscapeFloatingSearch(
-                        width: landscapeLeftWidth
-                    )
-                    .frame(
-                        width: proxy.size.width,
-                        height: proxy.size.height,
-                        alignment: .bottomLeading
-                    )
-                    .zIndex(6)
+                    if showsLandscapeSearch {
+                        landscapeFloatingSearch(
+                            width: landscapeLeftWidth
+                        )
+                        .frame(
+                            width: proxy.size.width,
+                            height: proxy.size.height,
+                            alignment: .bottomLeading
+                        )
+                        .zIndex(6)
+                    }
                 }
             }
             .coordinateSpace(name: "chat-landscape-split")
@@ -5458,19 +5462,19 @@ struct ChatsView: View {
             UISelectionFeedbackGenerator().selectionChanged()
             showSearch = true
         } label: {
-            HStack(spacing: 8) {
+            HStack(spacing: 7) {
                 Image(systemName: "magnifyingglass")
-                    .font(.system(size: 16.5, weight: .semibold))
-                    .foregroundStyle(festivalChatsSearchInk)
+                    .font(.system(size: 15.5, weight: .semibold))
+                    .foregroundStyle(C.label.opacity(0.72))
                 Text(Tr("搜索"))
-                    .font(pfStyled(size: 15))
-                    .foregroundStyle(festivalChatsSearchInk)
+                    .font(.system(size: 16, weight: .regular))
+                    .foregroundStyle(C.label.opacity(0.72))
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 15)
+            .padding(.horizontal, 14)
             .frame(
                 width: max(120, width - 24),
-                height: 42,
+                height: 44,
                 alignment: .leading
             )
             .background {
@@ -5483,25 +5487,9 @@ struct ChatsView: View {
                     liquid: true
                 )
             }
-            .overlay {
-                Capsule(style: .continuous)
-                    .strokeBorder(
-                        Color.white.opacity(
-                            chatsIsDark ? 0.18 : 0.72
-                        ),
-                        lineWidth: 0.65
-                    )
-            }
             .contentShape(Capsule(style: .continuous))
         }
         .buttonStyle(XDesignPressStyle(scale: 0.97))
-        .shadow(
-            color: Color.black.opacity(
-                chatsIsDark ? 0.32 : 0.14
-            ),
-            radius: 16,
-            y: 8
-        )
         .padding(.leading, 12)
         .padding(.bottom, max(8, L.safeBottom + 8))
         .accessibilityLabel(Tr("搜索"))

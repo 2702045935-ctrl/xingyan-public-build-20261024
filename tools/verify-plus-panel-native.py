@@ -69,7 +69,8 @@ require(
     and "private func resistedHeight(" in HOST
     and "projected < resting * 0.44" in HOST
     and "target = expanded" in HOST
-    and "let radius = min(30, clamped / 2)" in HOST
+    and "let fillsTop = clamped >= view.bounds.height - 1" in HOST
+    and "let radius: CGFloat = fillsTop ? 0 : min(30, clamped / 2)" in HOST
     and "hosting.view.autoresizingMask = [.flexibleWidth]" in HOST
     and "abs(hosting.view.frame.height - neededHeight) > 0.5" in HOST
     and "PHPickerViewController" not in NATIVE_PLUS
@@ -125,11 +126,16 @@ require(
     and "&& !showPlusDrawer" in CHAT
     and "chatHeaderOverlayHeight" in CHAT[CHAT.index("private var plusDrawerExpandedHeight"):CHAT.index("private func presentComposerPlusDrawer")]
     and "max(246, L.height * 0.30)" in CHAT
+    and "if L.width > L.height {\n"
+        "            return max(plusDrawerRestingHeight, L.height)\n"
+        "        }" in CHAT
     and ".zIndex(0)" in CHAT
     and ".zIndex(1)" in CHAT,
     "both tapping plus and pulling upward from the plus button must draw "
     "the same compact drawer directly below the floating composer while "
-    "lifting the input dock with it and leaving room for the header at full height",
+    "lifting the input dock with it and leaving room for the header at full "
+    "height; landscape must allow the left-pane drawer to reach the top edge "
+    "with flat corners",
 )
 require(
     "struct ChatPhotoAlbumGrid: View" in RECENT

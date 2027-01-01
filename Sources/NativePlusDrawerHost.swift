@@ -654,7 +654,8 @@ final class NativePlusDrawerHostController: UIViewController,
                 height: neededHeight
             )
         }
-        let radius = min(30, clamped / 2)
+        let fillsTop = clamped >= view.bounds.height - 1
+        let radius: CGFloat = fillsTop ? 0 : min(30, clamped / 2)
         drawerView.layer.cornerRadius = radius
         shadowView.layer.cornerRadius = radius
         shadowView.layer.shadowPath = UIBezierPath(
@@ -663,7 +664,9 @@ final class NativePlusDrawerHostController: UIViewController,
             cornerRadii: CGSize(width: radius, height: radius)
         ).cgPath
         let reveal = min(1, max(0, clamped / max(1, restingHeight)))
-        shadowView.layer.shadowOpacity = Float(0.12 * reveal)
+        shadowView.layer.shadowOpacity = fillsTop
+            ? 0
+            : Float(0.12 * reveal)
         if publish {
             motion.height = clamped
         }

@@ -9,6 +9,10 @@ MAIN = (ROOT / "Sources" / "MainTab.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 PANELS = (ROOT / "Sources" / "Panels.swift").read_text(encoding="utf-8")
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
+LANDSCAPE_SEARCH = CHATS[
+    CHATS.index("private func landscapeFloatingSearch("):
+    CHATS.index("private func refreshPayOfficialPreview")
+]
 DEVICE_NAV = (
     ROOT / "Sources" / "DeviceAdaptiveNavigation.swift"
 ).read_text(encoding="utf-8")
@@ -292,6 +296,23 @@ require(
     "the conversation NavigationStack root must be type-erased before "
     "SwiftUI captures its modifier stack; otherwise launch can overflow "
     "Swift generic metadata decoding on iOS 27",
+)
+require(
+    "let showsLandscapeSearch = splitVisible\n"
+        "                && landscapePresentationRouter.presentation == nil"
+    in CHATS
+    and "if showsLandscapeSearch {" in CHATS
+    and "private func landscapeFloatingSearch(" in CHATS
+    and "height: 44" in LANDSCAPE_SEARCH
+    and "NativeMediaGlassSurface(" in LANDSCAPE_SEARCH
+    and "liquid: true" in LANDSCAPE_SEARCH
+    and ".overlay {" not in LANDSCAPE_SEARCH
+    and ".shadow(" not in LANDSCAPE_SEARCH
+    and ".strokeBorder(" not in LANDSCAPE_SEARCH,
+    "the iOS 27 landscape floating search capsule must use the native liquid "
+    "glass surface with no custom border or shadow, and show only on the "
+    "conversation root while no landscape presentation, drawer, emoji panel "
+    "or auxiliary destination covers the left pane",
 )
 require(
     "if !landscape {\n                    chatsHeaderBackdrop\n                }"

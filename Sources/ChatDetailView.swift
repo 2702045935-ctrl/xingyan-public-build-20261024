@@ -10866,6 +10866,9 @@ struct ChatDetailView: View {
     }
 
     private var plusDrawerExpandedHeight: CGFloat {
+        if L.width > L.height {
+            return max(plusDrawerRestingHeight, L.height)
+        }
         let chrome = L.safeTop
             + max(44, chatHeaderOverlayHeight)
             + ChatComposerMetrics.textFieldMinHeight
