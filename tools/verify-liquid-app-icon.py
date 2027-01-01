@@ -78,7 +78,11 @@ require(
     and "bottom: tuple[int, int, int] = (0, 82, 217)" in GENERATOR
     and 'clear_layer = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))'
     in GENERATOR
-    and "icon = build_icon(layers=(clear_layer, shadow, star, clear_layer))"
+    and "def build_star_eyes() -> Image.Image:" in GENERATOR
+    and "eye_draw.rounded_rectangle(" in GENERATOR
+    and "fill=(214, 248, 255, 224)" in GENERATOR
+    and "fill=(56, 183, 255, 84)" in GENERATOR
+    and "icon = build_icon(layers=(clear_layer, shadow, star, eyes))"
     in GENERATOR
     and "app-icon-liquid-orbit-1024.png" not in ASSET_BUILD
     and "app-icon-liquid-accents-1024.png" not in ASSET_BUILD,
@@ -132,6 +136,7 @@ for name in (
     "app-icon-liquid-glass-base-1024.png",
     "app-icon-liquid-star-shadow-1024.png",
     "app-icon-liquid-star-1024.png",
+    "app-icon-liquid-star-eyes-1024.png",
 ):
     data = (ROOT / name).read_bytes()
     require(data.startswith(b"\x89PNG\r\n\x1a\n"), f"{name} must be PNG")
@@ -205,19 +210,19 @@ with tempfile.TemporaryDirectory() as temp:
         "the shared icon material must stay liquid, refractive and translucent",
     )
     require(
-        len(group.get("layers", [])) == 3
+        len(group.get("layers", [])) == 4
         and manifest.get("fill-specializations", [])[0].get("appearance") == "dark"
         and manifest.get("fill-specializations", [])[1].get("appearance") == "tinted",
         "the icon must package the full-bleed tinted glass base, main star "
-        "shadow and main star glass body, with dark and tinted background "
-        "specializations",
+        "shadow, main star glass body and liquid star eyes, with dark and "
+        "tinted background specializations",
     )
     require(
         {layer.get("name") for layer in group.get("layers", [])}
-        == {"Tinted Glass Base", "Star Shadow", "Star Body"},
-        "the app icon must not contain orbit, decorative detail, eyes or "
-        "additional accent layers; only the seamless tinted glass base and "
-        "main star may be packaged",
+        == {"Tinted Glass Base", "Star Shadow", "Star Body", "Star Eyes"},
+        "the app icon must not contain orbit, decorative detail or "
+        "additional accent layers beyond the two expressive liquid eyes on "
+        "the seamless tinted glass base and main star",
     )
     require(
         any(
@@ -227,6 +232,15 @@ with tempfile.TemporaryDirectory() as temp:
         ),
         "the full-bleed background layer must use the same native Liquid "
         "Glass material as the Contacts add button",
+    )
+    require(
+        any(
+            layer.get("name") == "Star Eyes"
+            and layer.get("glass") is True
+            for layer in group.get("layers", [])
+        ),
+        "the two star eyes must use native Liquid Glass material with "
+        "specular and lower transmitted highlights",
     )
     for layer in group["layers"]:
         require(

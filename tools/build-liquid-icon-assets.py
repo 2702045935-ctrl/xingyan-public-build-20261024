@@ -143,12 +143,14 @@ def main() -> None:
     light = compose_from_base(
         light_base,
         "app-icon-liquid-star-shadow-1024.png",
-        "app-icon-liquid-star-1024.png"
+        "app-icon-liquid-star-1024.png",
+        "app-icon-liquid-star-eyes-1024.png"
     )
     dark = compose_from_base(
         dark_base,
         "app-icon-liquid-star-shadow-1024.png",
-        "app-icon-liquid-star-1024.png"
+        "app-icon-liquid-star-1024.png",
+        "app-icon-liquid-star-eyes-1024.png"
     )
     tinted = light.convert("L").convert("RGBA")
 

@@ -357,6 +357,90 @@ def _legacy_build_liquid_layers() -> tuple[
     return downsample(orbit), downsample(shadow), downsample(star), downsample(accents)
 
 
+def build_star_eyes() -> Image.Image:
+    """Two asymmetric glassy eyes with cold specular and lower transmission."""
+    eye_mask = Image.new("L", (SIZE, SIZE), 0)
+    eye_draw = ImageDraw.Draw(eye_mask)
+    eye_draw.rounded_rectangle(
+        (950, 966, 1000, 1042),
+        radius=25,
+        fill=255,
+    )
+    eye_draw.rounded_rectangle(
+        (1048, 970, 1096, 1042),
+        radius=24,
+        fill=255,
+    )
+
+    eye_lens = diagonal_gradient(
+        SIZE,
+        (13, 105, 224),
+        (1, 22, 80),
+    ).convert("RGBA")
+    eye_lens.putalpha(eye_mask)
+    eyes = colored_mask(
+        eye_mask.filter(ImageFilter.GaussianBlur(10)),
+        (46, 162, 255),
+        0.18,
+    )
+    eyes = Image.alpha_composite(eyes, eye_lens)
+
+    eye_light = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    eye_light_draw = ImageDraw.Draw(eye_light)
+    eye_light_draw.rounded_rectangle(
+        (961, 978, 974, 1008),
+        radius=6,
+        fill=(214, 248, 255, 224),
+    )
+    eye_light_draw.rounded_rectangle(
+        (1057, 982, 1069, 1010),
+        radius=6,
+        fill=(214, 248, 255, 214),
+    )
+    eye_light_draw.ellipse(
+        (983, 1003, 994, 1014),
+        fill=(137, 228, 255, 170),
+    )
+    eye_light_draw.ellipse(
+        (1078, 1005, 1089, 1016),
+        fill=(137, 228, 255, 162),
+    )
+    eyes = Image.alpha_composite(eyes, eye_light)
+
+    eye_bounce = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    eye_bounce_draw = ImageDraw.Draw(eye_bounce)
+    eye_bounce_draw.ellipse(
+        (961, 1021, 1000, 1041),
+        fill=(56, 183, 255, 84),
+    )
+    eye_bounce_draw.ellipse(
+        (1058, 1023, 1096, 1041),
+        fill=(56, 183, 255, 78),
+    )
+    eye_bounce.putalpha(
+        ImageChops.multiply(
+            eye_bounce.getchannel("A"),
+            eye_mask,
+        )
+    )
+    eyes = Image.alpha_composite(eyes, eye_bounce)
+
+    eye_rim = ImageChops.multiply(
+        mask_ring(eye_mask, passes=2),
+        linear_field(
+            SIZE,
+            12,
+            96,
+            start=(0.14, 0.02),
+            end=(0.88, 0.98),
+        ),
+    )
+    return Image.alpha_composite(
+        eyes,
+        colored_mask(eye_rim, (132, 232, 255), 0.42),
+    )
+
+
 def build_liquid_layers() -> tuple[
     Image.Image,
     Image.Image,
@@ -641,56 +725,7 @@ def build_liquid_layers() -> tuple[
     )
     accents = Image.alpha_composite(accents, glass_glow)
 
-    eye_mask = Image.new("L", (SIZE, SIZE), 0)
-    eye_draw = ImageDraw.Draw(eye_mask)
-    eye_draw.rounded_rectangle(
-        (954, 970, 998, 1044),
-        radius=22,
-        fill=255,
-    )
-    eye_draw.rounded_rectangle(
-        (1050, 970, 1094, 1044),
-        radius=22,
-        fill=255,
-    )
-    eye_colour = diagonal_gradient(
-        SIZE,
-        (13, 105, 224),
-        (1, 23, 82),
-    ).convert("RGBA")
-    eye_colour.putalpha(eye_mask)
-    accents = Image.alpha_composite(accents, eye_colour)
-    eye_light = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
-    eye_light_draw = ImageDraw.Draw(eye_light)
-    eye_light_draw.rounded_rectangle(
-        (963, 979, 974, 1006),
-        radius=5,
-        fill=(188, 241, 255, 194),
-    )
-    eye_light_draw.rounded_rectangle(
-        (1059, 979, 1070, 1006),
-        radius=5,
-        fill=(188, 241, 255, 194),
-    )
-    accents = Image.alpha_composite(accents, eye_light)
-
-    eye_bounce = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
-    eye_bounce_draw = ImageDraw.Draw(eye_bounce)
-    eye_bounce_draw.ellipse(
-        (964, 1021, 998, 1039),
-        fill=(56, 183, 255, 72),
-    )
-    eye_bounce_draw.ellipse(
-        (1060, 1021, 1094, 1039),
-        fill=(56, 183, 255, 72),
-    )
-    eye_bounce.putalpha(
-        ImageChops.multiply(
-            eye_bounce.getchannel("A"),
-            eye_mask,
-        )
-    )
-    accents = Image.alpha_composite(accents, eye_bounce)
+    accents = Image.alpha_composite(accents, build_star_eyes())
 
     glint_size = 148
     glint_mask = star_mask(glint_size, 64, 18)
@@ -801,7 +836,11 @@ def build_icon(
 def main() -> None:
     orbit, shadow, star, accents = build_liquid_layers()
     clear_layer = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
-    icon = build_icon(layers=(clear_layer, shadow, star, clear_layer))
+    eyes = build_star_eyes().resize(
+        (1024, 1024),
+        Image.Resampling.LANCZOS,
+    )
+    icon = build_icon(layers=(clear_layer, shadow, star, eyes))
     icon.resize((1024, 1024), Image.Resampling.LANCZOS).save(
         ROOT / "app-icon-starorbit-1024.png",
         optimize=True,
@@ -818,6 +857,7 @@ def main() -> None:
     orbit.save(ROOT / "app-icon-liquid-orbit-1024.png", optimize=True)
     shadow.save(ROOT / "app-icon-liquid-star-shadow-1024.png", optimize=True)
     star.save(ROOT / "app-icon-liquid-star-1024.png", optimize=True)
+    eyes.save(ROOT / "app-icon-liquid-star-eyes-1024.png", optimize=True)
     accents.save(ROOT / "app-icon-liquid-accents-1024.png", optimize=True)
 
 

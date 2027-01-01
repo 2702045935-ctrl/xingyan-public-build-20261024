@@ -47,6 +47,7 @@ def main() -> None:
         ("app-icon-liquid-glass-base-1024.png", "00-glass-base.png", "Tinted Glass Base", True),
         ("app-icon-liquid-star-shadow-1024.png", "01-star-shadow.png", "Star Shadow", False),
         ("app-icon-liquid-star-1024.png", "02-star-body.png", "Star Body", True),
+        ("app-icon-liquid-star-eyes-1024.png", "03-star-eyes.png", "Star Eyes", True),
     ]
     icon_layers = []
     for source_name, asset_name, layer_name, glass in layers:
