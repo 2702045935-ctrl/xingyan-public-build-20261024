@@ -79,7 +79,12 @@ require(
     and 'clear_layer = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))'
     in GENERATOR
     and "def build_star_eyes() -> Image.Image:" in GENERATOR
-    and "eye_draw.rounded_rectangle(" in GENERATOR
+    and "def liquid_eye_mask(" in GENERATOR
+    and "eye_mask = liquid_eye_mask(" in GENERATOR
+    and "eye_light = eye_light.filter(ImageFilter.GaussianBlur(1.25))"
+    in GENERATOR
+    and "eye_bounce = eye_bounce.filter(ImageFilter.GaussianBlur(2.0))"
+    in GENERATOR
     and "fill=(214, 248, 255, 224)" in GENERATOR
     and "fill=(56, 183, 255, 84)" in GENERATOR
     and "icon = build_icon(layers=(clear_layer, shadow, star, eyes))"

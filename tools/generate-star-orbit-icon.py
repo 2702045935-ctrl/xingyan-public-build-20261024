@@ -74,6 +74,28 @@ def mask_ring(mask: Image.Image, passes: int = 4) -> Image.Image:
     return ImageChops.subtract(mask, erode(mask, passes=passes))
 
 
+def liquid_eye_mask(
+    size: int,
+    specs: tuple[tuple[float, float, float, float, float, float], ...],
+) -> Image.Image:
+    """Soft-edged superellipse lenses with subtle opposing tilt."""
+    y, x = np.mgrid[0:size, 0:size]
+    alpha = np.zeros((size, size), dtype=np.float32)
+    for cx, cy, rx, ry, power, angle in specs:
+        radians = np.deg2rad(angle)
+        dx = x - cx
+        dy = y - cy
+        local_x = dx * np.cos(radians) + dy * np.sin(radians)
+        local_y = -dx * np.sin(radians) + dy * np.cos(radians)
+        distance = (
+            np.abs(local_x / rx) ** power
+            + np.abs(local_y / ry) ** power
+        )
+        coverage = np.clip((1.0 - distance) * 34.0, 0.0, 1.0) * 255.0
+        alpha = np.maximum(alpha, coverage)
+    return Image.fromarray(alpha.astype(np.uint8), "L")
+
+
 def radial_light(
     size: int,
     center: tuple[float, float],
@@ -359,17 +381,12 @@ def _legacy_build_liquid_layers() -> tuple[
 
 def build_star_eyes() -> Image.Image:
     """Two asymmetric glassy eyes with cold specular and lower transmission."""
-    eye_mask = Image.new("L", (SIZE, SIZE), 0)
-    eye_draw = ImageDraw.Draw(eye_mask)
-    eye_draw.rounded_rectangle(
-        (928, 946, 1012, 1056),
-        radius=42,
-        fill=255,
-    )
-    eye_draw.rounded_rectangle(
-        (1036, 950, 1118, 1056),
-        radius=41,
-        fill=255,
+    eye_mask = liquid_eye_mask(
+        SIZE,
+        (
+            (970.0, 1001.0, 42.0, 55.0, 2.35, -4.0),
+            (1077.0, 1003.0, 41.0, 53.0, 2.45, 3.0),
+        ),
     )
 
     eye_lens = diagonal_gradient(
@@ -397,15 +414,20 @@ def build_star_eyes() -> Image.Image:
         radius=8,
         fill=(214, 248, 255, 214),
     )
-    eye_light_draw.ellipse(
-        (986, 1003, 1001, 1018),
-        fill=(137, 228, 255, 170),
-    )
-    eye_light_draw.ellipse(
-        (1085, 1007, 1099, 1021),
-        fill=(137, 228, 255, 162),
-    )
+    eye_light = eye_light.filter(ImageFilter.GaussianBlur(1.25))
     eyes = Image.alpha_composite(eyes, eye_light)
+
+    eye_spark = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    eye_spark_draw = ImageDraw.Draw(eye_spark)
+    eye_spark_draw.ellipse(
+        (986, 1003, 1001, 1018),
+        fill=(161, 236, 255, 190),
+    )
+    eye_spark_draw.ellipse(
+        (1085, 1007, 1099, 1021),
+        fill=(161, 236, 255, 182),
+    )
+    eyes = Image.alpha_composite(eyes, eye_spark)
 
     eye_bounce = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     eye_bounce_draw = ImageDraw.Draw(eye_bounce)
@@ -423,6 +445,7 @@ def build_star_eyes() -> Image.Image:
             eye_mask,
         )
     )
+    eye_bounce = eye_bounce.filter(ImageFilter.GaussianBlur(2.0))
     eyes = Image.alpha_composite(eyes, eye_bounce)
 
     eye_rim = ImageChops.multiply(
