@@ -69,14 +69,14 @@ def background(top: str, bottom: str, glow: str) -> Image.Image:
         canvas,
         (0.82, 0.84),
         0.54,
-        (38, 9, 98),
+        (2, 36, 132),
         0.36,
     )
     canvas = radial_bloom(
         canvas,
         (0.45, 0.40),
         0.40,
-        (216, 182, 255),
+        (132, 212, 255),
         0.12,
     )
 
@@ -121,8 +121,8 @@ def save(image: Image.Image, name: str) -> None:
 
 
 def main() -> None:
-    light = compose("#D68AFF", "#7430FF", "#F1D8FF", 84)
-    dark = compose("#7438D8", "#230C5E", "#B477FF", 64)
+    light = compose("#5AB8FF", "#0A6CFF", "#D6EEFF", 84)
+    dark = compose("#1464D8", "#06306F", "#70B8FF", 64)
     tinted = light.convert("L").convert("RGBA")
 
     save(light, "app-icon-liquid-glass-1024.png")

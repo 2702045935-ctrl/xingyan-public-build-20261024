@@ -66,25 +66,25 @@ require(
     "the build must consume committed liquid-glass rasters and produce an Icon Composer package",
 )
 require(
-    'compose("#D68AFF", "#7430FF", "#F1D8FF", 84)' in ASSET_BUILD
-    and 'compose("#7438D8", "#230C5E", "#B477FF", 64)' in ASSET_BUILD
+    'compose("#5AB8FF", "#0A6CFF", "#D6EEFF", 84)' in ASSET_BUILD
+    and 'compose("#1464D8", "#06306F", "#70B8FF", 64)' in ASSET_BUILD
     and "#20312B" not in ASSET_BUILD
     and "#101A17" not in ASSET_BUILD
-    and 'p3("#D68AFF")' in PACKAGE_BUILD
-    and 'p3("#7430FF")' in PACKAGE_BUILD
-    and 'p3("#7438D8")' in PACKAGE_BUILD
-    and 'p3("#230C5E")' in PACKAGE_BUILD
-    and "top: tuple[int, int, int] = (214, 138, 255)" in GENERATOR
-    and "bottom: tuple[int, int, int] = (116, 48, 255)" in GENERATOR
+    and 'p3("#5AB8FF")' in PACKAGE_BUILD
+    and 'p3("#0A6CFF")' in PACKAGE_BUILD
+    and 'p3("#1464D8")' in PACKAGE_BUILD
+    and 'p3("#06306F")' in PACKAGE_BUILD
+    and "top: tuple[int, int, int] = (90, 184, 255)" in GENERATOR
+    and "bottom: tuple[int, int, int] = (10, 108, 255)" in GENERATOR
     and 'clear_layer = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))'
     in GENERATOR
     and "icon = build_icon(layers=(clear_layer, shadow, star, clear_layer))"
     in GENERATOR
     and "app-icon-liquid-orbit-1024.png" not in ASSET_BUILD
     and "app-icon-liquid-accents-1024.png" not in ASSET_BUILD,
-    "the Liquid Glass app icon must use the approved high-luminance violet "
-    "light and dark backgrounds with one clean dimensional main star instead "
-    "of orbit rings, decorative accents or retired blue/green canvases",
+    "the Liquid Glass app icon must use a clean high-luminance Apple-blue "
+    "light and deep Apple-blue dark background with one dimensional main "
+    "star instead of orbit rings, decorative accents or green canvases",
 )
 require(
     "def linear_field(" in GENERATOR
@@ -96,19 +96,22 @@ require(
     and "transmitted_cobalt = radial_light(" in GENERATOR
     and "inner_rim_mask = ImageChops.subtract(" in GENERATOR
     and "spectral_bounce = radial_light(" in GENERATOR
-    and "(72, 202, 255)" not in GENERATOR
-    and "(13, 105, 224)" not in GENERATOR
-    and "(184, 132, 255)" in GENERATOR
+    and "(13, 105, 224)" in GENERATOR
+    and "(18, 132, 255)" in GENERATOR
+    and "(190, 228, 255)" in GENERATOR
+    and "(0, 55, 148)" in GENERATOR
     and "(255, 135, 231)" not in GENERATOR
-    and "(72, 28, 166)" in GENERATOR
-    and "(2, 36, 132)" not in ASSET_BUILD
+    and "(184, 132, 255)" not in GENERATOR
+    and "(2, 36, 132)" in ASSET_BUILD
     and "(143, 228, 255)" not in ASSET_BUILD
-    and "(216, 182, 255)" in ASSET_BUILD
+    and "(132, 212, 255)" in ASSET_BUILD
+    and "(38, 9, 98)" not in ASSET_BUILD
+    and "(216, 182, 255)" not in ASSET_BUILD
     and "(255, 196, 248)" not in ASSET_BUILD,
-    "the Liquid Glass main star must keep transmitted violet body depth, "
+    "the Liquid Glass main star must keep transmitted blue-glass body depth, "
     "inner meniscus shadow, caustics and crisp glass highlights while the "
-    "canvas stays inside one clean violet system without pink, cyan or "
-    "rainbow accents",
+    "canvas stays inside one clean Apple-blue system without pink, orange "
+    "or rainbow accents",
 )
 require(
     "def radial_bloom(" in ASSET_BUILD
@@ -166,9 +169,9 @@ with tempfile.TemporaryDirectory() as temp:
     group = manifest["groups"][0]
     require(
         manifest.get("fill", {}).get("linear-gradient")
-        == [p3("#D68AFF"), p3("#7430FF")],
-        "the light Liquid Glass icon fill must run from bright orchid violet "
-        "to electric purple",
+        == [p3("#5AB8FF"), p3("#0A6CFF")],
+        "the light Liquid Glass icon fill must run from bright Apple blue "
+        "to saturated Apple blue",
     )
     specializations = manifest.get("fill-specializations", [])
     dark_fill = next(
@@ -181,8 +184,8 @@ with tempfile.TemporaryDirectory() as temp:
     )
     require(
         dark_fill.get("linear-gradient")
-        == [p3("#7438D8"), p3("#230C5E")],
-        "the dark Liquid Glass icon fill must remain a deep readable violet",
+        == [p3("#1464D8"), p3("#06306F")],
+        "the dark Liquid Glass icon fill must remain a deep readable Apple blue",
     )
     require(
         group.get("lighting") == "individual"
