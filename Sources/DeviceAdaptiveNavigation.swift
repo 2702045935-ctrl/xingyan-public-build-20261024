@@ -11,6 +11,24 @@ enum DeviceAdaptiveCapabilities {
     }
 }
 
+@MainActor
+final class DeviceLandscapeReturnCenter: ObservableObject {
+    static let shared = DeviceLandscapeReturnCenter()
+
+    @Published private(set) var action: (() -> Void)?
+    private var owner = UUID()
+
+    func set(owner: UUID, action: @escaping () -> Void) {
+        self.owner = owner
+        self.action = action
+    }
+
+    func clear(owner: UUID) {
+        guard self.owner == owner else { return }
+        action = nil
+    }
+}
+
 /// Regular-width iPad navigation uses a compact system rail instead of the
 /// floating iPhone dock. The chat list, chat detail, composer and scroll
 /// kernels are deliberately hosted unchanged inside the remaining content
@@ -24,6 +42,8 @@ struct DeviceNavigationRail: View {
     let onSelect: (Int) -> Void
 
     @Environment(\.colorScheme) private var scheme
+    @ObservedObject private var returnCenter =
+        DeviceLandscapeReturnCenter.shared
 
     private struct Item {
         let symbol: String
@@ -78,6 +98,20 @@ struct DeviceNavigationRail: View {
             ForEach(Array(items.enumerated()), id: \.offset) { index, item in
                 railButton(index: index, item: item)
             }
+
+            if selection == 0, let back = returnCenter.action {
+                Rectangle()
+                    .fill(
+                        scheme == .dark
+                            ? Color.white.opacity(0.10)
+                            : Color.black.opacity(0.08)
+                    )
+                    .frame(width: 32, height: 0.5)
+                    .padding(.vertical, 2)
+                    .accessibilityHidden(true)
+
+                railBackButton(action: back)
+            }
         }
         .padding(6)
         .frame(width: 62)
@@ -126,6 +160,50 @@ struct DeviceNavigationRail: View {
             alignment: .topLeading
         )
         .accessibilityElement(children: .contain)
+    }
+
+    private func railBackButton(
+        action: @escaping () -> Void
+    ) -> some View {
+        Button {
+            SystemHaptics.selection()
+            action()
+        } label: {
+            VStack(spacing: 3) {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 19, weight: .semibold))
+                    .symbolRenderingMode(.monochrome)
+                    .foregroundStyle(activeInk)
+                    .frame(width: 28, height: 28)
+
+                Text(Tr("返回"))
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(activeInk)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.82)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 52)
+            .background {
+                RoundedRectangle(
+                    cornerRadius: 16,
+                    style: .continuous
+                )
+                .fill(selectionFill)
+                .overlay {
+                    RoundedRectangle(
+                        cornerRadius: 16,
+                        style: .continuous
+                    )
+                    .stroke(selectionStroke, lineWidth: 0.7)
+                }
+            }
+            .contentShape(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+            )
+        }
+        .buttonStyle(DeviceNavigationRailPressStyle())
+        .accessibilityLabel(Tr("返回"))
     }
 
     private func railButton(index: Int, item: Item) -> some View {

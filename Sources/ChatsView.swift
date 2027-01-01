@@ -1529,6 +1529,7 @@ struct ChatsView: View {
         ChatLandscapePresentationRouter()
     @StateObject private var landscapeSelection =
         ChatLandscapeSelectionModel()
+    @State private var landscapeReturnOwner = UUID()
     @State private var stressAutoOpened = false
     @State private var stressWindowStart = 0
     @State private var stressLoadedCount = StressChatWindow.initialWindow
@@ -2038,6 +2039,91 @@ struct ChatsView: View {
         landscapeSplitChat = nil
         updateLandscapeSelection(nil)
         chatRouteStack.removeAll()
+        syncLandscapeReturnDock()
+    }
+
+    private var landscapeUsesSideRail: Bool {
+        L.width > L.height
+            && (DeviceAdaptiveCapabilities.isPad || L.width >= 600)
+    }
+
+    private var landscapeReturnSignature: String {
+        [
+            landscapeSplitActive ? "1" : "0",
+            landscapeSplitChat?.id ?? "",
+            landscapePresentationRouter.presentation?.id.uuidString ?? "",
+            String(path.count),
+            showOA ? "1" : "0",
+            showOAList ? "1" : "0",
+            showOfficialConversation ? "1" : "0",
+            showPayOfficial ? "1" : "0",
+            showWeatherConversation ? "1" : "0"
+        ].joined(separator: "|")
+    }
+
+    private func syncLandscapeReturnDock() {
+        let center = DeviceLandscapeReturnCenter.shared
+        guard landscapeUsesSideRail, landscapeSplitActive else {
+            center.clear(owner: landscapeReturnOwner)
+            return
+        }
+
+        if let presentation =
+            landscapePresentationRouter.presentation {
+            let router = landscapePresentationRouter
+            center.set(owner: landscapeReturnOwner) {
+                router.dismiss(id: presentation.id)
+            }
+            return
+        }
+
+        if !path.isEmpty {
+            center.set(owner: landscapeReturnOwner) {
+                path.removeLast()
+            }
+            return
+        }
+
+        if showOA {
+            center.set(owner: landscapeReturnOwner) {
+                showOA = false
+            }
+            return
+        }
+        if showOAList {
+            center.set(owner: landscapeReturnOwner) {
+                showOAList = false
+            }
+            return
+        }
+        if showOfficialConversation {
+            center.set(owner: landscapeReturnOwner) {
+                showOfficialConversation = false
+            }
+            return
+        }
+        if showPayOfficial {
+            center.set(owner: landscapeReturnOwner) {
+                showPayOfficial = false
+            }
+            return
+        }
+        if showWeatherConversation {
+            center.set(owner: landscapeReturnOwner) {
+                showWeatherConversation = false
+            }
+            return
+        }
+
+        if let chat = landscapeSplitChat {
+            center.set(owner: landscapeReturnOwner) {
+                guard landscapeSplitChat?.id == chat.id else { return }
+                clearLandscapeSplitSelection()
+            }
+            return
+        }
+
+        center.clear(owner: landscapeReturnOwner)
     }
 
     private func updateLandscapeSelection(_ chatID: String?) {
@@ -2110,7 +2196,8 @@ struct ChatsView: View {
             if let presentation =
                 landscapePresentationRouter.presentation {
                 ChatLandscapeAuxiliaryPane(
-                    presentation: presentation
+                    presentation: presentation,
+                    showsBackButton: !landscapeUsesSideRail
                 ) {
                     landscapePresentationRouter.dismiss(
                         id: presentation.id
@@ -5441,6 +5528,7 @@ struct ChatsView: View {
             .coordinateSpace(name: "chat-landscape-split")
             .onAppear {
                 syncLandscapeSplit(landscape)
+                syncLandscapeReturnDock()
             }
             .onChange(of: landscape) { active in
                 withAnimation(
@@ -5450,6 +5538,15 @@ struct ChatsView: View {
                 ) {
                     syncLandscapeSplit(active)
                 }
+                syncLandscapeReturnDock()
+            }
+            .onChange(of: landscapeReturnSignature) { _ in
+                syncLandscapeReturnDock()
+            }
+            .onDisappear {
+                DeviceLandscapeReturnCenter.shared.clear(
+                    owner: landscapeReturnOwner
+                )
             }
         }
 

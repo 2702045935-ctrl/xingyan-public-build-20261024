@@ -3465,6 +3465,7 @@ struct ChatDetailView: View {
     @State private var pendingMediaPreviews: [String: [UIImage]] = [:]
     @State private var chatHeaderOverlayHeight: CGFloat =
         ChatChromeMetrics.messagesHeaderMinHeight
+    @State private var chatListScrolling = false
     @State private var landscapeRequesterID = UUID().uuidString
     @State private var chatComposerOverlayHeight: CGFloat = 74
     @State private var chatComposerOverlayFrame: CGRect = .zero
@@ -3975,7 +3976,8 @@ struct ChatDetailView: View {
 
         return ZStack(alignment: .center) {
             HStack(spacing: 0) {
-                if let back = navBackAction {
+                if let back = navBackAction,
+                   !landscapeUsesSideReturn {
                     HStack(spacing: 0) {
                         NativeGlassActionButton(
                             title: Tr("返回"),
@@ -4294,6 +4296,17 @@ struct ChatDetailView: View {
     private var navBackAction: (() -> Void)? {
         guard !selectMode else { return nil }
         return consumeExit
+    }
+
+    private var landscapeUsesSideReturn: Bool {
+        containedInLandscapePane
+            && (DeviceAdaptiveCapabilities.isPad || L.width >= 600)
+    }
+
+    private var landscapeTopChromeHidden: Bool {
+        L.width > L.height
+            && chatListScrolling
+            && !selectMode
     }
 
     private func consumeExit() {
@@ -5258,6 +5271,19 @@ struct ChatDetailView: View {
                 .buttonStyle(XDesignPressStyle())
             }
             })
+            .opacity(landscapeTopChromeHidden ? 0 : 1)
+            .scaleEffect(
+                landscapeTopChromeHidden ? 0.985 : 1,
+                anchor: .top
+            )
+            .offset(y: landscapeTopChromeHidden ? -4 : 0)
+            .allowsHitTesting(!landscapeTopChromeHidden)
+            .animation(
+                reduceMotion
+                    ? nil
+                    : .easeOut(duration: 0.16),
+                value: landscapeTopChromeHidden
+            )
             .background {
                 GeometryReader { proxy in
                     Color.clear.preference(
@@ -6459,6 +6485,9 @@ struct ChatDetailView: View {
                 ChatScrollHandle.shared.scroll = scrollView
             },
             onScrollStateChange: { scrolling in
+                if chatListScrolling != scrolling {
+                    chatListScrolling = scrolling
+                }
                 if scrolling {
                     userScrolledSinceEntry = true
                     if actionMessage != nil {

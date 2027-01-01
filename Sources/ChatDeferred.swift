@@ -35,6 +35,7 @@ final class ChatLandscapePresentationRouter: ObservableObject {
 
 struct ChatLandscapeAuxiliaryPane: View {
     let presentation: ChatLandscapePresentation
+    var showsBackButton = true
     let onClose: () -> Void
 
     var body: some View {
@@ -42,7 +43,7 @@ struct ChatLandscapeAuxiliaryPane: View {
             presentation.content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            if presentation.showsBackButton {
+            if presentation.showsBackButton && showsBackButton {
                 Button {
                     UISelectionFeedbackGenerator().selectionChanged()
                     onClose()

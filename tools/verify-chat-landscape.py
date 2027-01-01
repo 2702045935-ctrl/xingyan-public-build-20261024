@@ -7,6 +7,9 @@ CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
 APP = (ROOT / "Sources" / "App.swift").read_text(encoding="utf-8")
 MAIN = (ROOT / "Sources" / "MainTab.swift").read_text(encoding="utf-8")
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
+CHAT_DEFERRED = (ROOT / "Sources" / "ChatDeferred.swift").read_text(
+    encoding="utf-8"
+)
 PANELS = (ROOT / "Sources" / "Panels.swift").read_text(encoding="utf-8")
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
 LANDSCAPE_SEARCH = CHATS[
@@ -120,6 +123,38 @@ require(
     "glass navigation rail while preserving the native content kernels; "
     "the root must track its live viewport so rotating back to portrait "
     "immediately restores the bottom URBar",
+)
+require(
+    "final class DeviceLandscapeReturnCenter" in DEVICE_NAV
+    and "@Published private(set) var action: (() -> Void)?" in DEVICE_NAV
+    and "if selection == 0, let back = returnCenter.action" in DEVICE_NAV
+    and "private func railBackButton(" in DEVICE_NAV
+    and "Image(systemName: \"chevron.left\")" in DEVICE_NAV
+    and 'Text(Tr("返回"))' in DEVICE_NAV
+    and "private func syncLandscapeReturnDock()" in CHATS
+    and "private var landscapeReturnSignature: String" in CHATS
+    and "showsBackButton: !landscapeUsesSideRail" in CHATS
+    and "var showsBackButton = true" in CHAT_DEFERRED
+    and "presentation.showsBackButton && showsBackButton" in CHAT_DEFERRED
+    and "private var landscapeUsesSideReturn: Bool" in CHAT
+    and "!landscapeUsesSideReturn" in CHAT,
+    "in landscape with the floating side rail, the single shared back "
+    "control must sit below the five navigation items for the active chat, "
+    "plus drawer and auxiliary chat presentations instead of floating at "
+    "the top of each pane",
+)
+require(
+    "@State private var chatListScrolling = false" in CHAT
+    and "if chatListScrolling != scrolling" in CHAT
+    and "private var landscapeTopChromeHidden: Bool" in CHAT
+    and "L.width > L.height\n"
+        "            && chatListScrolling\n"
+        "            && !selectMode" in CHAT
+    and ".opacity(landscapeTopChromeHidden ? 0 : 1)" in CHAT
+    and ".allowsHitTesting(!landscapeTopChromeHidden)" in CHAT,
+    "all landscape chat top chrome, including banners and controls, must "
+    "fade fully out while the native message timeline is scrolling and "
+    "restore only after scroll motion ends",
 )
 require(
     "static let padRailWidth: CGFloat = 76" in DEVICE_NAV
