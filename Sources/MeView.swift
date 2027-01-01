@@ -24,6 +24,13 @@ private enum MeVisual {
     }
 }
 
+private enum MeGroupMetrics {
+    static let rowHeight: CGFloat = 56
+    static let cornerRadius: CGFloat = 12
+    static let dividerInset: CGFloat = 56
+    static let horizontalPadding: CGFloat = 16
+}
+
 private struct NotesBookGlyph: View {
     let size: CGFloat
 
@@ -225,7 +232,9 @@ struct MeView: View {
         if let occasion = festivalOccasion {
             return occasion.theme.canvas(dark: scheme == .dark)
         }
-        return scheme == .dark ? Color(hex: 0x101012) : C.luminousCanvas
+        return scheme == .dark
+            ? Color(hex: 0x101012)
+            : Color(hex: 0xF2F2F7)
     }
 
     @ViewBuilder
@@ -499,7 +508,6 @@ struct MeView: View {
     private func meGroupCard(_ items: [DiscoverItem]) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             meSectionHeader(meSectionTitle(items))
-                .padding(.horizontal, 4)
             VStack(spacing: 0) {
                 ForEach(
                     Array(items.enumerated()),
@@ -507,21 +515,17 @@ struct MeView: View {
                 ) { index, item in
                     meGroupRow(item)
                     if index < items.count - 1 {
-                        HairLine(inset: 54)
+                        HairLine(inset: MeGroupMetrics.dividerInset)
                     }
                 }
             }
             .background(meCardBackground)
             .clipShape(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                RoundedRectangle(
+                    cornerRadius: MeGroupMetrics.cornerRadius,
+                    style: .continuous
+                )
             )
-            .overlay {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(
-                        meCardStroke,
-                        lineWidth: 0.55
-                    )
-            }
         }
     }
 
@@ -532,8 +536,8 @@ struct MeView: View {
                 Spacer(minLength: 0)
                 meChevron
             }
-            .padding(.horizontal, 14)
-            .frame(height: 52)
+            .padding(.horizontal, MeGroupMetrics.horizontalPadding)
+            .frame(height: MeGroupMetrics.rowHeight)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -542,7 +546,6 @@ struct MeView: View {
     private var meManageCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             meSectionHeader(Tr("管理"))
-                .padding(.horizontal, 4)
             VStack(spacing: 0) {
                 meManageRow(
                     value: "manage",
@@ -550,7 +553,7 @@ struct MeView: View {
                     symbol: "person.2.badge.gearshape.fill",
                     colors: MeVisual.violet
                 )
-                HairLine(inset: 54)
+                HairLine(inset: MeGroupMetrics.dividerInset)
                 meManageRow(
                     value: "faces",
                     title: Tr("人脸比对"),
@@ -560,15 +563,11 @@ struct MeView: View {
             }
             .background(meCardBackground)
             .clipShape(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                RoundedRectangle(
+                    cornerRadius: MeGroupMetrics.cornerRadius,
+                    style: .continuous
+                )
             )
-            .overlay {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(
-                        meCardStroke,
-                        lineWidth: 0.55
-                    )
-            }
         }
     }
 
@@ -588,8 +587,8 @@ struct MeView: View {
                 Spacer(minLength: 0)
                 meChevron
             }
-            .padding(.horizontal, 14)
-            .frame(height: 52)
+            .padding(.horizontal, MeGroupMetrics.horizontalPadding)
+            .frame(height: MeGroupMetrics.rowHeight)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -597,7 +596,7 @@ struct MeView: View {
 
     private func meSectionHeader(_ title: String) -> some View {
         Text(title)
-            .font(systemTextFont(13, .semibold, relativeTo: .footnote))
+            .font(systemTextFont(13, .medium, relativeTo: .footnote))
             .foregroundStyle(.secondary)
             .textCase(nil)
     }
@@ -634,13 +633,12 @@ struct MeView: View {
         symbol: String,
         colors: [Color]
     ) -> some View {
-        Label {
+        HStack(spacing: 12) {
+            MeLineIcon(symbol: symbol, colors: colors)
             Text(title)
                 .font(systemTextFont(17, .regular, relativeTo: .body))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
-        } icon: {
-            MeLineIcon(symbol: symbol, colors: colors)
         }
     }
 
@@ -980,19 +978,15 @@ struct MeView: View {
                 Spacer(minLength: 0)
                 meChevron
             }
-            .padding(.horizontal, 14)
-            .frame(height: 52)
+            .padding(.horizontal, MeGroupMetrics.horizontalPadding)
+            .frame(height: MeGroupMetrics.rowHeight)
             .background(meCardBackground)
             .clipShape(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                RoundedRectangle(
+                    cornerRadius: MeGroupMetrics.cornerRadius,
+                    style: .continuous
+                )
             )
-            .overlay {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(
-                        meCardStroke,
-                        lineWidth: 0.55
-                    )
-            }
             .contentShape(Rectangle())
         }
         .buttonStyle(XDesignPressStyle(scale: 0.985))
@@ -1033,7 +1027,6 @@ struct MeView: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             meSectionHeader(meSectionTitle(items))
-                .padding(.horizontal, 4)
 
             VStack(spacing: 0) {
                 ForEach(
@@ -1046,41 +1039,33 @@ struct MeView: View {
                             Spacer(minLength: 0)
                             meChevron
                         }
-                            .padding(.horizontal, 14)
-                            .frame(height: 52)
+                            .padding(
+                                .horizontal,
+                                MeGroupMetrics.horizontalPadding
+                            )
+                            .frame(height: MeGroupMetrics.rowHeight)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
 
                     if index < items.count - 1 {
-                        HairLine(inset: 54)
+                        HairLine(inset: MeGroupMetrics.dividerInset)
                     }
                 }
             }
             .background(meCardBackground)
             .clipShape(
                 RoundedRectangle(
-                    cornerRadius: 18,
+                    cornerRadius: MeGroupMetrics.cornerRadius,
                     style: .continuous
                 )
             )
-            .overlay {
-                RoundedRectangle(
-                    cornerRadius: 18,
-                    style: .continuous
-                )
-                .stroke(
-                    meCardStroke,
-                    lineWidth: 0.55
-                )
-            }
         }
     }
 
     private var landscapeManageCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             meSectionHeader(Tr("管理"))
-                .padding(.horizontal, 4)
 
             VStack(spacing: 0) {
                 NavigationLink(value: "manage") {
@@ -1093,12 +1078,12 @@ struct MeView: View {
                         Spacer(minLength: 0)
                         meChevron
                     }
-                    .padding(.horizontal, 14)
-                    .frame(height: 52)
+                    .padding(.horizontal, MeGroupMetrics.horizontalPadding)
+                    .frame(height: MeGroupMetrics.rowHeight)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                HairLine(inset: 54)
+                HairLine(inset: MeGroupMetrics.dividerInset)
                 NavigationLink(value: "faces") {
                     HStack(spacing: 12) {
                         nativeSettingsIconRow(
@@ -1109,8 +1094,8 @@ struct MeView: View {
                         Spacer(minLength: 0)
                         meChevron
                     }
-                    .padding(.horizontal, 14)
-                    .frame(height: 52)
+                    .padding(.horizontal, MeGroupMetrics.horizontalPadding)
+                    .frame(height: MeGroupMetrics.rowHeight)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -1118,20 +1103,10 @@ struct MeView: View {
             .background(meCardBackground)
             .clipShape(
                 RoundedRectangle(
-                    cornerRadius: 18,
+                    cornerRadius: MeGroupMetrics.cornerRadius,
                     style: .continuous
                 )
             )
-            .overlay {
-                RoundedRectangle(
-                    cornerRadius: 18,
-                    style: .continuous
-                )
-                .stroke(
-                    meCardStroke,
-                    lineWidth: 0.55
-                )
-            }
         }
     }
 

@@ -40,8 +40,11 @@ require(
     "the Me page must render through the iMessage grouped page builder",
 )
 require(
-    "scheme == .dark ? Color(hex: 0x101012) : C.luminousCanvas" in ME,
-    "the Me page dark canvas must match the #101012 conversation background",
+    "return scheme == .dark\n"
+    "            ? Color(hex: 0x101012)\n"
+    "            : Color(hex: 0xF2F2F7)" in ME,
+    "the Me page must use #101012 in dark mode and WhatsApp's grouped "
+    "#F2F2F7 canvas in light mode",
 )
 require(
     "ScrollView(.vertical, showsIndicators: false)" in ME

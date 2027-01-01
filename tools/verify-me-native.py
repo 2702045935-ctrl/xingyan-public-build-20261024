@@ -39,9 +39,18 @@ require(
     and "private func meGroupCard" in ME
     and "private func meGroupRow" in ME
     and "private var meManageCard" in ME
-    and "HairLine(inset: 54)" in ME
+    and "private enum MeGroupMetrics" in ME
+    and "static let rowHeight: CGFloat = 56" in ME
+    and "static let cornerRadius: CGFloat = 12" in ME
+    and "static let dividerInset: CGFloat = 56" in ME
+    and "static let horizontalPadding: CGFloat = 16" in ME
+    and "HairLine(inset: MeGroupMetrics.dividerInset)" in ME
+    and ".frame(height: MeGroupMetrics.rowHeight)" in ME
+    and ".padding(.horizontal, MeGroupMetrics.horizontalPadding)" in ME
+    and ME.count("cornerRadius: MeGroupMetrics.cornerRadius") >= 4
     and "private var meChevron" in ME,
-    "the Me page must use the iMessage account card and grouped-card hierarchy",
+    "the Me page must use a WhatsApp-style grouped-card hierarchy: 12pt "
+    "continuous cards, 56pt rows, 16pt row inset and text-aligned dividers",
 )
 require(
     "path.append(\"profile\")" in ME

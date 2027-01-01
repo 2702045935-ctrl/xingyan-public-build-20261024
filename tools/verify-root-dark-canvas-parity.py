@@ -80,11 +80,14 @@ require(
     "        if let occasion = festivalOccasion {\n"
     "            return occasion.theme.canvas(dark: scheme == .dark)\n"
     "        }\n"
-    "        return scheme == .dark ? Color(hex: 0x101012) : C.luminousCanvas\n"
+    "        return scheme == .dark\n"
+    "            ? Color(hex: 0x101012)\n"
+    "            : Color(hex: 0xF2F2F7)\n"
     "    }" in ME
     and "meCanvas" in ME
     and ".background {" in ME,
-    "the Me page must use #101012 in dark mode outside festival skins",
+    "the Me page must use #101012 in dark mode outside festival skins while "
+    "the light grouped page uses WhatsApp's #F2F2F7 canvas",
 )
 require(
     "python3 tools/verify-root-dark-canvas-parity.py" in WORKFLOW,

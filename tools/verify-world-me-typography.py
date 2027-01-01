@@ -27,13 +27,14 @@ require(
     "17/15/13 native type hierarchy",
 )
 require(
-    "systemTextFont(13, .semibold, relativeTo: .footnote)" in ME
+    "systemTextFont(13, .medium, relativeTo: .footnote)" in ME
     and "systemTextFont(17, .regular, relativeTo: .body)" in ME
     and "private var mePageHeader" in ME
     and "private var meProfileCard" in ME
     and "relativeTo: .title3" in ME
     and "systemTextFont(34, .bold, relativeTo: .largeTitle)" in ME,
-    "me rows, sections and account text must use the iOS 27 hierarchy",
+    "me rows and account text must keep the 17pt body/34pt title hierarchy "
+    "while WhatsApp-style section labels use restrained 13pt medium ink",
 )
 require(
     "python3 tools/verify-world-me-typography.py" in WORKFLOW,
