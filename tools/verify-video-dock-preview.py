@@ -41,8 +41,7 @@ require(
     and "selection = index" in TAB
     and "return NativeTabGlyph.image(\n"
         "            index: index,\n"
-        "            selected: selected,\n"
-        "            dark: scheme == .dark\n"
+        "            selected: selected\n"
         "        ) ?? UIImage()" in TAB,
     "the video glyph must stay native on both dock runtimes while long press "
     "shows and hides the preview",

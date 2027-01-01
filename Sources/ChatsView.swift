@@ -1439,7 +1439,7 @@ struct ChatsView: View {
         )
     }
     private var chatsRule: Color {
-        chatsIsDark ? Color(hex: 0x242427) : Color.clear
+        chatsIsDark ? Color(hex: 0x242427) : ChatListVisual.rule
     }
     private var chatsSearchFill: Color {
         chatsIsDark
@@ -4624,7 +4624,7 @@ struct ChatsView: View {
             dividerColor: isDark
                 ? UIColor(hex: 0x242427)
                 : .separator,
-            showsDivider: isDark,
+            showsDivider: true,
             badgeRing: rowBg,
             chatId: chat.id,
             avatarPaths: avatarPaths,

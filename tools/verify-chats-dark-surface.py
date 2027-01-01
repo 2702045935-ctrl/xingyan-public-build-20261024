@@ -55,13 +55,14 @@ require(
     "rows use the unified white surface",
 )
 require(
-    "showsDivider: isDark" in CHATS
+    "showsDivider: true" in CHATS
     and "dividerColor: isDark\n                ? UIColor(hex: 0x242427)" in CHATS
+    and "chatsIsDark ? Color(hex: 0x242427) : ChatListVisual.rule" in CHATS
     and "chatsRule ?" not in CHATS
     and ".fill(isDark ? Color.clear : ChatListVisual.rule)" not in CHATS
     and "static let dividerLeading: CGFloat = 78" in ROW,
-    "light chat rows stay clean without separators while dark rows keep "
-    "the restored 78pt-grid divider",
+    "light and dark chat rows must both keep the restored 78pt-grid divider "
+    "with the native neutral separator tone in light mode",
 )
 require(
     'divider.isHidden = !configuration.showsDivider' in ROW,

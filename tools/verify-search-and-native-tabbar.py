@@ -103,13 +103,12 @@ require(
     'return selected ? "globe.americas.fill" : "globe.americas"' in TAB
     and "UIImage(\n            systemName: name," in TAB
     and "withRenderingMode(.alwaysTemplate)" in TAB
-    and "let usesOriginalArtwork = index == 0\n"
-        "            || (index == 4 && hasAvatarImage)" in TAB
-    and "NativeTabBubbleArtwork.image(" in TAB
+    and 'let name = selected ? "message.fill" : "message"' in SOLID
+    and "let usesOriginalArtwork = index == 4 && hasAvatarImage" in SOLID
+    and "NativeTabBubbleArtwork" not in TAB
     and "index == 3 ? .alwaysOriginal : .alwaysTemplate" not in TAB,
-    "the World tab must use the native iOS globe SF Symbol pair and template "
-    "tinting while only the first dimensional bubble and real profile avatar "
-    "use original artwork",
+    "the World and Messages tabs must use native SF Symbol outline/fill pairs "
+    "with template tinting while only the real profile avatar uses original artwork",
 )
 require(
     "private let unreadDot = UIView()" in ROW

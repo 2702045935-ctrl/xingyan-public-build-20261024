@@ -16,10 +16,6 @@ GLYPH = NATIVE[
         "static func image("
     ))
 ]
-BUBBLE = NATIVE[
-    NATIVE.index("private enum NativeTabBubbleArtwork"):
-    NATIVE.index("private final class CompactDotTabBar")
-]
 DOCK_START = MAIN.index("SolidNativeTabBar(selection: Binding(")
 DOCK = MAIN[
     DOCK_START:
@@ -106,28 +102,20 @@ require(
 )
 require(
     "private enum NativeTabGlyph" in NATIVE
-    and "private enum NativeTabBubbleArtwork" in NATIVE
-    and "NativeTabBubbleArtwork.image(" in GLYPH
-    and "UIGraphicsImageRenderer(" in BUBBLE
-    and "let body = CGGradient(" in BUBBLE
-    and "let gloss = CGGradient(" in BUBBLE
-    and "context.drawRadialGradient(" in BUBBLE
-    and "bubble.move(to: CGPoint(x: 12.2, y: 2.8))" in BUBBLE
-    and "to: CGPoint(x: 22.4, y: 9.0)" in BUBBLE
-    and "controlPoint1: CGPoint(x: 17.7, y: 2.8)" in BUBBLE
-    and "bubble.addLine(to: CGPoint(x: 17.5, y: 3.2))" not in BUBBLE
-    and "UIColor(hex: 0x86E1FF)" in BUBBLE
-    and "UIColor(hex: 0x289DFF)" in BUBBLE
-    and "UIColor(hex: 0x0068E8)" in BUBBLE
-    and ".withRenderingMode(.alwaysOriginal)" in BUBBLE
+    and "private enum NativeTabBubbleArtwork" not in NATIVE
+    and "NativeTabBubbleArtwork.image(" not in NATIVE
+    and 'return selected ? "message.fill" : "message"' in GLYPH
+    and 'let name = selected ? "message.fill" : "message"' in SOLID
+    and 'UIImage(systemName: "message")' in NATIVE
+    and 'UIImage(systemName: "message.fill")' in NATIVE
+    and "withRenderingMode(.alwaysTemplate)" in GLYPH
     and 'return selected ? "person.2.fill" : "person.2"' in GLYPH
     and 'return selected ? "play.rectangle.fill" : "play.rectangle"' in GLYPH
     and 'return selected ? "globe.americas.fill" : "globe.americas"' in GLYPH
     and 'return selected\n                ? "person.crop.circle.fill"\n'
         '                : "person.crop.circle"' in GLYPH
     and "withRenderingMode(.alwaysTemplate)" in GLYPH
-    and "let usesOriginalArtwork = index == 0\n"
-        "            || (index == 4 && hasAvatarImage)" in SOLID
+    and "let usesOriginalArtwork = index == 4 && hasAvatarImage" in SOLID
     and "UIGraphicsImageRenderer" not in GLYPH
     and "UIBezierPath" not in GLYPH
     and "private struct SelectedChatMouths" not in NATIVE
@@ -137,11 +125,10 @@ require(
     and ".blendMode(.destinationOut)" not in SOLID
     and ".offset(y: -7)" not in SOLID
     and "ring.lineWidth" not in SOLID,
-    "the first Messages dock glyph must use a native scale dimensional glass "
-    "bubble with a genuinely round dome head, bright-blue selected body, depth shade, specular gloss and "
-    "original rendering; tabs two through five keep native SF Symbol "
-    "outline/fill pairs with template tinting, while only the real profile "
-    "avatar may replace the profile glyph",
+    "the first Messages dock glyph must use the standard SF Symbol "
+    "message/message.fill pair with template tinting instead of custom "
+    "dimensional artwork; tabs two through five keep their native symbol "
+    "pairs, while only the real profile avatar may replace the profile glyph",
 )
 require(
     'static var tabIcon: CGFloat { o("tabIcon", 24) }'
