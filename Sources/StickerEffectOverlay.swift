@@ -1659,7 +1659,7 @@ private enum StickerBalloonArt {
     }
 }
 
-private final class StickerEffectStageView: UIView {
+final class StickerEffectStageView: UIView {
     private struct EmitterLayout {
         let layer: CAEmitterLayer
         let x: CGFloat

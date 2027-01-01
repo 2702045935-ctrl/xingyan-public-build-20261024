@@ -78,6 +78,9 @@ require(
         DISCOVER.index("private struct MomentNoticeEyes: View"):
         DISCOVER.index("private struct MomentNoticePeekCard: View")
     ]
+    and "return ZStack {\n"
+        "            RoundedRectangle(cornerRadius: 5.0, style: .continuous)"
+    in DISCOVER
     and "playArrivalBounce()" in DISCOVER
     and "private var momentNoticeAlertActive: Bool" in DISCOVER
     and "momentNoticeState.isUnread" in DISCOVER

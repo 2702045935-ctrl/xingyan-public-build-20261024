@@ -2567,7 +2567,7 @@ private struct MomentNoticeEyes: View {
         let energy = state.isUnread
             ? tint
             : Color(hex: schemeIsDark ? 0x9DDCFF : 0x4E87E8)
-        ZStack {
+        return ZStack {
             RoundedRectangle(cornerRadius: 5.0, style: .continuous)
                 .fill(
                     LinearGradient(

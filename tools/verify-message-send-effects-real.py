@@ -108,6 +108,7 @@ require(
     and "private func drawConfetti(" in SEND
     and "struct StickerEffectStageRepresentable: UIViewRepresentable"
     in EFFECT
+    and "final class StickerEffectStageView: UIView" in EFFECT
     and "private struct SendEffectLivePreview: View" in SEND
     and "private func portraitContent(" in SEND
     and "private func landscapeContent(" in SEND
