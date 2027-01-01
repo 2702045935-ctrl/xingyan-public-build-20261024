@@ -239,6 +239,101 @@ enum GameRuntimeJavaScript {
         );
       };
 
+      let fittedStage = null;
+
+      const restoreFittedStage = () => {
+        if (!fittedStage) return;
+        fittedStage.style.transform =
+          fittedStage.dataset.chrisFitBase || '';
+        delete fittedStage.dataset.chrisFitBase;
+        delete fittedStage.dataset.chrisFit;
+        fittedStage = null;
+      };
+
+      const fitOverflowingStage = () => {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        if (vw < 2 || vh < 2 ||
+            !document.documentElement.classList.contains(
+              'chris-game-fullscreen-stage'
+            )) return;
+        restoreFittedStage();
+        const selectors = [
+          '#app',
+          '#game',
+          '#game-root',
+          '#gameRoot',
+          '.game-root',
+          '.game-container',
+          '.game-stage',
+          '.stage',
+          '#unity-container',
+          '.canvas-container',
+          '#canvas-container'
+        ].join(',');
+        const candidates = Array.from(
+          document.querySelectorAll(selectors)
+        );
+        if (document.body) {
+          for (const child of Array.from(document.body.children)) {
+            if (child.tagName !== 'SCRIPT' &&
+                child.tagName !== 'STYLE' &&
+                child.tagName !== 'LINK') {
+              candidates.push(child);
+            }
+          }
+        }
+        let target = null;
+        let largestArea = 0;
+        for (const element of candidates) {
+          const style = getComputedStyle(element);
+          if (style.display === 'none' ||
+              style.visibility === 'hidden' ||
+              (style.transform && style.transform !== 'none')) {
+            continue;
+          }
+          const rect = element.getBoundingClientRect();
+          if (rect.width < 40 || rect.height < 40) continue;
+          const area = rect.width * rect.height;
+          if (area > largestArea) {
+            largestArea = area;
+            target = element;
+          }
+        }
+        if (!target) return;
+        const rect = target.getBoundingClientRect();
+        const contentWidth = Math.max(
+          rect.width,
+          Number(target.scrollWidth) || 0
+        );
+        const contentHeight = Math.max(
+          rect.height,
+          Number(target.scrollHeight) || 0
+        );
+        if (contentWidth <= vw + 1 && contentHeight <= vh + 1) return;
+        const scale = Math.min(
+          vw / contentWidth,
+          vh / contentHeight,
+          1
+        );
+        if (!Number.isFinite(scale) || scale >= 0.999) return;
+        const fittedWidth = contentWidth * scale;
+        const fittedHeight = contentHeight * scale;
+        const offsetX = (vw - fittedWidth) / 2 - rect.left;
+        const offsetY = (vh - fittedHeight) / 2 - rect.top;
+        target.dataset.chrisFit = '1';
+        target.dataset.chrisFitBase = target.style.transform || '';
+        target.style.transformOrigin = 'top left';
+        target.style.transform =
+          'translate(' + offsetX + 'px,' + offsetY + 'px) scale(' +
+          scale + ')';
+        fittedStage = target;
+      };
+
+      window.__chrisGameFitStage = () => {
+        window.requestAnimationFrame(fitOverflowingStage);
+      };
+
       window.__chrisGameViewportSync = () => {
         syncMeta();
         window.__chrisGameFullscreenStage();
@@ -252,6 +347,7 @@ enum GameRuntimeJavaScript {
           if (window.visualViewport) {
             window.visualViewport.dispatchEvent(new Event('resize'));
           }
+          window.__chrisGameFitStage();
         });
       };
 
@@ -262,7 +358,17 @@ enum GameRuntimeJavaScript {
         { passive: true }
       );
       window.__chrisGameViewportSync();
-      document.addEventListener('DOMContentLoaded', syncMeta, { once: true });
+      document.addEventListener('DOMContentLoaded', () => {
+        syncMeta();
+        window.__chrisGameViewportSync();
+        setTimeout(window.__chrisGameFitStage, 160);
+        setTimeout(window.__chrisGameFitStage, 720);
+        setTimeout(window.__chrisGameFitStage, 1600);
+      }, { once: true });
+      window.addEventListener('load', () => {
+        window.__chrisGameFitStage();
+        setTimeout(window.__chrisGameFitStage, 320);
+      }, { once: true });
     })();
     """
 

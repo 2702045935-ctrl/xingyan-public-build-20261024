@@ -1634,6 +1634,10 @@ struct GameWebPage: View {
         return s
     }
 
+    private var gameWebSafeAreaEdges: Edge.Set {
+        L.width > L.height ? [.horizontal, .top] : .all
+    }
+
     private var previewChrome: some View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
@@ -1782,7 +1786,7 @@ struct GameWebPage: View {
                 }
             }
 
-            .ignoresSafeArea()
+            .ignoresSafeArea(edges: gameWebSafeAreaEdges)
 
             if chromeVisible {
                 miniCapsule

@@ -94,6 +94,14 @@ require(
     and "WKContentRuleListStore" in RUNTIME
     and '"url-filter": "^http://"' in RUNTIME
     and "GameRuntimeSecurity.install(on:" in GAMES
+    and "private var gameWebSafeAreaEdges: Edge.Set" in GAMES
+    and "L.width > L.height ? [.horizontal, .top] : .all" in GAMES
+    and ".ignoresSafeArea(edges: gameWebSafeAreaEdges)" in GAMES
+    and "restoreFittedStage" in RUNTIME
+    and "fitOverflowingStage" in RUNTIME
+    and "window.__chrisGameFitStage" in RUNTIME
+    and "target.dataset.chrisFit = '1'" in RUNTIME
+    and "target.style.transformOrigin = 'top left'" in RUNTIME
     and "final class RankBridge: NSObject, WKScriptMessageHandler,\n                        WKNavigationDelegate, WKUIDelegate" in (
         ROOT / "Sources" / "FriendRank.swift"
     ).read_text(encoding="utf-8")
@@ -115,7 +123,9 @@ require(
     and "let game = gameID" in (
         ROOT / "Sources" / "FriendRank.swift"
     ).read_text(encoding="utf-8"),
-    "direct web games must support fullscreen, popups and media permissions",
+    "direct web games must support fullscreen, popups and media permissions, "
+    "while phone landscape respects the bottom home-indicator safe area and "
+    "proportionally fits legacy fixed-size stages inside the visible viewport",
 )
 rank_source = (ROOT / "Sources" / "FriendRank.swift").read_text(encoding="utf-8")
 require(
