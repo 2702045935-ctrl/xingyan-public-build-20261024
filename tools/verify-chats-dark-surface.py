@@ -60,6 +60,12 @@ require(
     and "chatsIsDark ? Color(hex: 0x242427) : ChatListVisual.rule" in CHATS
     and "chatsRule ?" not in CHATS
     and ".fill(isDark ? Color.clear : ChatListVisual.rule)" not in CHATS
+    and "static let rule = Color(UIColor { trait in\n"
+        "        trait.userInterfaceStyle == .dark\n"
+        "            ? UIColor(hex: 0x202022)\n"
+        "            : UIColor.separator\n"
+        "    })" in CHATS
+    and "UIColor.separator.withAlphaComponent(0.58)" not in CHATS
     and "static let dividerLeading: CGFloat = 78" in ROW,
     "light and dark chat rows must both keep the restored 78pt-grid divider "
     "with the native neutral separator tone in light mode",

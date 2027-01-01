@@ -32,7 +32,7 @@ private enum ChatListVisual {
     static let rule = Color(UIColor { trait in
         trait.userInterfaceStyle == .dark
             ? UIColor(hex: 0x202022)
-            : UIColor.separator.withAlphaComponent(0.58)
+            : UIColor.separator
     })
     static let badgeRing = Color.dyn(0xFFFFFF, 0x000000)
     static let chipInk = Color.dyn(0x62666D, 0xAEAEB2)
