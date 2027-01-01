@@ -597,7 +597,7 @@ def build_liquid_layers() -> tuple[
         SIZE,
         (0.60, 0.68),
         0.36,
-        (255, 135, 231),
+        (184, 132, 255),
         74,
     )
     spectral_bounce.putalpha(
@@ -780,20 +780,13 @@ def build_icon(
     )
     for layer in source:
         background = Image.alpha_composite(background, layer)
-
-    rim = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
-    ImageDraw.Draw(rim).rounded_rectangle(
-        (4, 4, SIZE - 5, SIZE - 5),
-        radius=446,
-        outline=(252, 232, 255, 38),
-        width=5,
-    )
-    return Image.alpha_composite(background, rim).convert("RGB")
+    return background.convert("RGB")
 
 
 def main() -> None:
     orbit, shadow, star, accents = build_liquid_layers()
-    icon = build_icon(layers=(orbit, shadow, star, accents))
+    clear_layer = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    icon = build_icon(layers=(clear_layer, shadow, star, clear_layer))
     icon.resize((1024, 1024), Image.Resampling.LANCZOS).save(
         ROOT / "app-icon-starorbit-1024.png",
         optimize=True,

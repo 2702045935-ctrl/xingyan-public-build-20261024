@@ -76,7 +76,7 @@ def background(top: str, bottom: str, glow: str) -> Image.Image:
         canvas,
         (0.45, 0.40),
         0.40,
-        (255, 196, 248),
+        (216, 182, 255),
         0.12,
     )
 
@@ -95,64 +95,15 @@ def background(top: str, bottom: str, glow: str) -> Image.Image:
     return canvas.convert("RGBA")
 
 
-def glass_rim(image: Image.Image, alpha: int) -> Image.Image:
-    overlay = Image.new("RGBA", image.size, (0, 0, 0, 0))
-    draw = ImageDraw.Draw(overlay)
-    inset = 18
-    draw.rounded_rectangle(
-        (inset, inset, SIZE - inset, SIZE - inset),
-        radius=212,
-        outline=(48, 8, 112, 58),
-        width=7,
-    )
-    draw.rounded_rectangle(
-        (inset + 3, inset + 3, SIZE - inset - 3, SIZE - inset - 3),
-        radius=209,
-        outline=(250, 232, 255, alpha),
-        width=4,
-    )
-    draw.arc(
-        (31, 24, SIZE - 31, SIZE - 67),
-        start=200,
-        end=320,
-        fill=(247, 224, 255, min(255, alpha + 52)),
-        width=9,
-    )
-    draw.arc(
-        (48, 42, SIZE - 48, SIZE - 54),
-        start=27,
-        end=145,
-        fill=(65, 15, 126, min(255, alpha + 5)),
-        width=5,
-    )
-    overlay = overlay.filter(ImageFilter.GaussianBlur(0.8))
-    inner_glint = Image.new("RGBA", image.size, (0, 0, 0, 0))
-    inner_draw = ImageDraw.Draw(inner_glint)
-    inner_draw.arc(
-        (37, 31, SIZE - 37, SIZE - 79),
-        start=207,
-        end=286,
-        fill=(255, 255, 255, min(255, alpha + 78)),
-        width=3,
-    )
-    inner_glint = inner_glint.filter(ImageFilter.GaussianBlur(1.2))
-    overlay = Image.alpha_composite(overlay, inner_glint)
-    return Image.alpha_composite(image, overlay.filter(
-        ImageFilter.GaussianBlur(0.35)
-    ))
-
-
 def compose(top: str, bottom: str, glow: str, rim_alpha: int) -> Image.Image:
     canvas = background(top, bottom, glow)
     for name in (
-        "app-icon-liquid-orbit-1024.png",
         "app-icon-liquid-star-shadow-1024.png",
         "app-icon-liquid-star-1024.png",
-        "app-icon-liquid-accents-1024.png",
     ):
         layer = Image.open(ROOT / name).convert("RGBA")
         canvas = Image.alpha_composite(canvas, layer)
-    return glass_rim(canvas, rim_alpha)
+    return canvas
 
 
 def backup(path: Path) -> None:

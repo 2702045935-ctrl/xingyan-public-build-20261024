@@ -22,6 +22,10 @@ GENERATOR = (ROOT / "tools" / "generate-star-orbit-icon.py").read_text(
     encoding="utf-8"
 )
 INFO = (ROOT / "Info.plist").read_text(encoding="utf-8")
+ICON_BUILDER = GENERATOR[
+    GENERATOR.index("def build_icon("):
+    GENERATOR.index("def main()")
+]
 
 
 def require(condition: bool, message: str) -> None:
@@ -72,60 +76,55 @@ require(
     and 'p3("#230C5E")' in PACKAGE_BUILD
     and "top: tuple[int, int, int] = (214, 138, 255)" in GENERATOR
     and "bottom: tuple[int, int, int] = (116, 48, 255)" in GENERATOR
-    and "orbit_halo = Image.new" in GENERATOR
-    and "orbit_core = Image.new" in GENERATOR
-    and "glass_glow = Image.new" in GENERATOR
-    and "ImageFilter.GaussianBlur(34)" in GENERATOR,
+    and 'clear_layer = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))'
+    in GENERATOR
+    and "icon = build_icon(layers=(clear_layer, shadow, star, clear_layer))"
+    in GENERATOR
+    and "app-icon-liquid-orbit-1024.png" not in ASSET_BUILD
+    and "app-icon-liquid-accents-1024.png" not in ASSET_BUILD,
     "the Liquid Glass app icon must use the approved high-luminance violet "
-    "light and dark backgrounds instead of the retired blue/green canvases",
+    "light and dark backgrounds with one clean dimensional main star instead "
+    "of orbit rings, decorative accents or retired blue/green canvases",
 )
 require(
     "def linear_field(" in GENERATOR
     and "def radial_light(" in GENERATOR
     and "def mask_ring(" in GENERATOR
-    and "orbit_refraction = Image.new" in GENERATOR
-    and "warm_halo = Image.new" in GENERATOR
     and "shade_strength = linear_field(" in GENERATOR
     and "caustic_light = radial_light(" in GENERATOR
     and "rim_mask = mask_ring(" in GENERATOR
-    and "front_arc = Image.new" in GENERATOR
-    and "orbit_channel = Image.new" in GENERATOR
-    and "orbit_specular = Image.new" in GENERATOR
     and "transmitted_cobalt = radial_light(" in GENERATOR
     and "inner_rim_mask = ImageChops.subtract(" in GENERATOR
     and "spectral_bounce = radial_light(" in GENERATOR
-    and "eye_bounce = Image.new" in GENERATOR
-    and "ImageFilter.GaussianBlur(18)" in GENERATOR
-    and "glint_mask = star_mask(glint_size, 64, 18)" in GENERATOR
     and "(72, 202, 255)" not in GENERATOR
     and "(13, 105, 224)" not in GENERATOR
-    and "(255, 135, 231)" in GENERATOR
+    and "(184, 132, 255)" in GENERATOR
+    and "(255, 135, 231)" not in GENERATOR
     and "(72, 28, 166)" in GENERATOR
     and "(2, 36, 132)" not in ASSET_BUILD
     and "(143, 228, 255)" not in ASSET_BUILD
-    and "(255, 196, 248)" in ASSET_BUILD
-    and "fill=(65, 15, 126," in ASSET_BUILD,
-    "the Liquid Glass layers must keep directional edge refraction, "
-    "thick orbit channel and specular rail, transmitted cobalt body depth, "
-    "inner meniscus shadow, spectral bounce, inner caustics, front arc "
-    "occlusion and crisp glass highlights, with every refraction accent "
-    "staying inside the high-luminance violet system",
+    and "(216, 182, 255)" in ASSET_BUILD
+    and "(255, 196, 248)" not in ASSET_BUILD,
+    "the Liquid Glass main star must keep transmitted violet body depth, "
+    "inner meniscus shadow, caustics and crisp glass highlights while the "
+    "canvas stays inside one clean violet system without pink, cyan or "
+    "rainbow accents",
 )
 require(
     "def radial_bloom(" in ASSET_BUILD
-    and "outline=(48, 8, 112, 58)" in ASSET_BUILD
-    and "fill=(247, 224, 255, min(255, alpha + 52))" in ASSET_BUILD
-    and "start=207," in ASSET_BUILD
-    and "arc(" in ASSET_BUILD,
-    "the flattened Home Screen icon must carry the same lit rim, inner "
-    "specular glint, deep directional edge and layered atmospheric bloom "
-    "as the Icon Composer material",
+    and "def glass_rim(" not in ASSET_BUILD
+    and "return glass_rim(" not in ASSET_BUILD
+    and "outline=(48, 8, 112, 58)" not in ASSET_BUILD
+    and "ImageDraw.Draw(rim)" not in ICON_BUILDER
+    and "rounded_rectangle(" not in ICON_BUILDER
+    and 'return background.convert("RGB")' in ICON_BUILDER,
+    "the flattened Home Screen icon and layered package must keep one "
+    "seamless liquid-glass canvas without an orbit square, inset border, "
+    "glass surround rim or extra decorative frame",
 )
 for name in (
-    "app-icon-liquid-orbit-1024.png",
     "app-icon-liquid-star-shadow-1024.png",
     "app-icon-liquid-star-1024.png",
-    "app-icon-liquid-accents-1024.png",
 ):
     data = (ROOT / name).read_bytes()
     require(data.startswith(b"\x89PNG\r\n\x1a\n"), f"{name} must be PNG")
@@ -197,10 +196,17 @@ with tempfile.TemporaryDirectory() as temp:
         "the shared icon material must stay liquid, refractive and translucent",
     )
     require(
-        len(group.get("layers", [])) == 4
+        len(group.get("layers", [])) == 2
         and manifest.get("fill-specializations", [])[0].get("appearance") == "dark"
         and manifest.get("fill-specializations", [])[1].get("appearance") == "tinted",
-        "orbit, floating star shadow, star body, detail, dark and tinted variants must be packaged",
+        "only the main star shadow and main star glass body may be packaged, "
+        "with dark and tinted background specializations",
+    )
+    require(
+        {layer.get("name") for layer in group.get("layers", [])}
+        == {"Star Shadow", "Star Body"},
+        "the app icon must not contain orbit, decorative detail, eyes or "
+        "additional accent layers",
     )
     for layer in group["layers"]:
         require(

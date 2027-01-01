@@ -44,10 +44,8 @@ def main() -> None:
     assets.mkdir(parents=True)
 
     layers = [
-        ("app-icon-liquid-orbit-1024.png", "01-orbit.png", "Orbit", True),
-        ("app-icon-liquid-star-shadow-1024.png", "02-star-shadow.png", "Star Shadow", False),
-        ("app-icon-liquid-star-1024.png", "03-star-body.png", "Star Body", True),
-        ("app-icon-liquid-accents-1024.png", "04-star-detail.png", "Star Detail", False),
+        ("app-icon-liquid-star-shadow-1024.png", "01-star-shadow.png", "Star Shadow", False),
+        ("app-icon-liquid-star-1024.png", "02-star-body.png", "Star Body", True),
     ]
     icon_layers = []
     for source_name, asset_name, layer_name, glass in layers:
@@ -83,7 +81,7 @@ def main() -> None:
         "groups": [
             {
                 # Icon Composer stores its layer array front-to-back.
-                "name": "Star Orbit",
+                "name": "Main Star",
                 "layers": list(reversed(icon_layers)),
                 "lighting": "individual",
                 "specular": True,
