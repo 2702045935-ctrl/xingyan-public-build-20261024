@@ -50,6 +50,10 @@ require(
     and "HStack(spacing: 0)" in world_landscape
     and world_landscape.count("ScrollView(.vertical, showsIndicators: false)") == 2
     and world_landscape.count(".frame(maxWidth: .infinity, maxHeight: .infinity)") == 2
+    and ".padding(.leading, 18)" in world_landscape
+    and ".padding(.trailing, 18)" in world_landscape
+    and "L.safeRight + 18" not in world_landscape
+    and ".ignoresSafeArea(edges: .trailing)" in world_landscape
     and ".frame(width: 0.5)" in world_landscape,
     "World must switch from its native portrait list to two independent "
     "equal-width landscape scroll panes",
@@ -115,9 +119,10 @@ require(
     and "width: feedWidth,\n"
         "                            height: proxy.size.height," in moments_landscape
     and "momentsLandscapeDivider(" in moments_landscape
+    and ".ignoresSafeArea(edges: .trailing)" in moments_landscape
     and "DragGesture(" in moments_landscape,
     "Moments must combine a draggable, persisted 38–62 profile rail with "
-    "the native feed on landscape",
+    "the native feed on landscape and let the feed extend to the trailing edge",
 )
 
 me_landscape = ME[

@@ -5186,6 +5186,7 @@ struct MomentsView: View {
             )
         }
         .background(momentsBackground.ignoresSafeArea())
+        .ignoresSafeArea(edges: .trailing)
     }
 
     private func momentsLandscapeDivider(

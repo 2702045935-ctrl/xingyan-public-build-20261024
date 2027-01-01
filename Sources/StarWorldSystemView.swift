@@ -419,6 +419,10 @@ private struct StarWorldGroupSurface<Content: View>: View {
 
     var body: some View {
         content
+            .frame(
+                maxWidth: .infinity,
+                alignment: .topLeading
+            )
             .background(shape.fill(C.cardBg))
             .clipShape(shape)
             .overlay {
@@ -770,7 +774,7 @@ struct StarWorldSystemView: View {
                     )
                     landscapeMomentsCard
                 }
-                .padding(.leading, max(18, L.safeLeft + 18))
+                .padding(.leading, 18)
                 .padding(.trailing, 10)
                 .padding(.top, 8)
                 .padding(.bottom, max(22, L.safeBottom + 16))
@@ -804,7 +808,7 @@ struct StarWorldSystemView: View {
                     }
                 }
                 .padding(.leading, 10)
-                .padding(.trailing, max(18, L.safeRight + 18))
+                .padding(.trailing, 18)
                 .padding(.top, 8)
                 .padding(.bottom, max(22, L.safeBottom + 16))
                 .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -818,6 +822,7 @@ struct StarWorldSystemView: View {
                 .allowsHitTesting(false)
         }
         .background(worldBackdrop.ignoresSafeArea())
+        .ignoresSafeArea(edges: .trailing)
     }
 
     private var landscapeMomentsCard: some View {

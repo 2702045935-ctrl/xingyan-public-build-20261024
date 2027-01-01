@@ -307,15 +307,17 @@ require(
     and "let safe = window?.safeAreaInsets ?? .zero" in STRESS_CONTACTS
     and "labelLeadingConstraint?.constant = 16 + max(0, safe.left)" in STRESS_CONTACTS
     and "labelTrailingConstraint?.constant = -12 - max(0, safe.right)" in STRESS_CONTACTS
-    and ".padding(.leading, max(18, L.safeLeft + 18))" in WORLD
-    and ".padding(.trailing, max(18, L.safeRight + 18))" in WORLD
+    and ".padding(.leading, 18)" in WORLD
+    and ".padding(.trailing, 18)" in WORLD
+    and ".padding(.trailing, max(18, L.safeRight + 18))" not in WORLD
     and ".padding(.leading, max(18, L.safeLeft + 18))" in ME
     and ".padding(.trailing, max(18, L.safeRight + 18))" in ME
     and ".padding(.leading, L.safeLeft)" in DISCOVER
     and ".padding(.trailing, L.safeRight)" in DISCOVER
     and "solid ? 1 : 0" in DISCOVER,
-    "non-conversation landscape pages must keep live safe-area insets while "
-    "the restored conversation layout keeps its December 16 fixed grid",
+    "the world landscape panes must fill the root shell that already owns "
+    "the rail and safe-area offsets, while Me keeps its live safe-area "
+    "insets and the restored conversation layout keeps its December 16 grid",
 )
 require(
     "let full = L.height" in CHATS
