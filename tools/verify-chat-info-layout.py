@@ -61,11 +61,22 @@ require(
     "ChatInfoLayout.heroAvatarSize" in INFO
     and "ChatInfoLayout.heroAvatarRadius" in INFO
     and "Image(systemName: \"qrcode\")" in INFO
-    and "HStack(spacing: 12)" in INFO
+    and "private var headCard" in INFO
+    and "private var peerCard" in INFO
+    and "ZStack(alignment: .topTrailing)" in INFO
+    and "VStack(spacing: 10)" in INFO
+    and "22,\n                            .semibold" in INFO
+    and "multilineTextAlignment(.center)" in INFO
+    and "NativeUltraThinFrostedSurface(\n"
+        "                                shape: AnyShape(Circle()),\n"
+        "                                showsEdge: true" in INFO
+    and "NativeUltraThinFrostedSurface(\n"
+        "                        shape: AnyShape(Circle()),\n"
+        "                        showsEdge: true" in INFO
     and "GroupAvatarMosaic(" in INFO
     and "sphereIntensity: 0" in INFO,
-    "group and direct identity headers must share one compact flat avatar "
-    "geometry without spherical gloss",
+    "group and direct identity headers must use one centered iOS 27 identity "
+    "hero, compact flat avatar geometry and native frosted icon controls",
 )
 require(
     INFO.count(".padding(.horizontal, ChatInfoLayout.pageInset)") >= 16

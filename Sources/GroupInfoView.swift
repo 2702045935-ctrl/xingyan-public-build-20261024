@@ -1056,43 +1056,44 @@ struct GroupInfoView: View {
 
     private var headCard: some View {
         VStack(spacing: 14) {
-            HStack(spacing: 12) {
-                InfoSignalAvatar(
-                    size: ChatInfoLayout.heroAvatarSize,
-                    radius: ChatInfoLayout.heroAvatarRadius,
-                    online: groupHasOnlineMember
-                ) {
-                    let avatarPath = (chat.avatar ?? "")
-                        .trimmingCharacters(in: .whitespacesAndNewlines)
-                    if avatarPath.isEmpty
-                        || avatarPath.contains("/uploads/group-") {
-                        GroupAvatarMosaic(
-                            chatId: chat.id,
-                            memberIds: chat.memberIds ?? members.map(\.id),
-                            size: ChatInfoLayout.heroAvatarSize,
-                            radius: ChatInfoLayout.heroAvatarRadius,
-                            sphereIntensity: 0
-                        )
-                    } else {
-                        Avatar(
-                            path: avatarPath,
-                            size: ChatInfoLayout.heroAvatarSize,
-                            radius: ChatInfoLayout.heroAvatarRadius,
-                            group: true
-                        )
+            ZStack(alignment: .topTrailing) {
+                VStack(spacing: 10) {
+                    InfoSignalAvatar(
+                        size: ChatInfoLayout.heroAvatarSize,
+                        radius: ChatInfoLayout.heroAvatarRadius,
+                        online: groupHasOnlineMember
+                    ) {
+                        let avatarPath = (chat.avatar ?? "")
+                            .trimmingCharacters(in: .whitespacesAndNewlines)
+                        if avatarPath.isEmpty
+                            || avatarPath.contains("/uploads/group-") {
+                            GroupAvatarMosaic(
+                                chatId: chat.id,
+                                memberIds: chat.memberIds ?? members.map(\.id),
+                                size: ChatInfoLayout.heroAvatarSize,
+                                radius: ChatInfoLayout.heroAvatarRadius,
+                                sphereIntensity: 0
+                            )
+                        } else {
+                            Avatar(
+                                path: avatarPath,
+                                size: ChatInfoLayout.heroAvatarSize,
+                                radius: ChatInfoLayout.heroAvatarRadius,
+                                group: true
+                            )
+                        }
                     }
-                }
 
-                VStack(alignment: .leading, spacing: 5) {
                     Text(liveChat.name)
                         .font(systemTextFont(
-                            20,
+                            22,
                             .semibold,
                             relativeTo: .title3
                         ))
                         .tracking(-0.02)
                         .foregroundColor(C.label)
                         .lineLimit(2)
+                        .multilineTextAlignment(.center)
 
                     Text(memberLine)
                         .font(systemTextFont(
@@ -1103,9 +1104,8 @@ struct GroupInfoView: View {
                         .foregroundColor(C.subLabel)
                         .monospacedDigit()
                         .lineLimit(2)
+                        .multilineTextAlignment(.center)
                 }
-
-                Spacer(minLength: 8)
 
                 Button {
                     showQR = true
@@ -1114,11 +1114,10 @@ struct GroupInfoView: View {
                         .font(.system(size: 16, weight: .medium))
                         .foregroundColor(C.label)
                         .frame(width: 38, height: 38)
-                        .background(Color.primary.opacity(0.055), in: Circle())
-                        .overlay {
-                            Circle().stroke(
-                                C.hairline.opacity(0.55),
-                                lineWidth: 0.55
+                        .background {
+                            NativeUltraThinFrostedSurface(
+                                shape: AnyShape(Circle()),
+                                showsEdge: true
                             )
                         }
                         .contentShape(Circle())
@@ -2701,7 +2700,7 @@ struct DirectChatInfoView: View {
             Button {
                 if peer != nil { showCard = true }
             } label: {
-                HStack(spacing: 12) {
+                VStack(spacing: 10) {
                     InfoSignalAvatar(
                         size: ChatInfoLayout.heroAvatarSize,
                         radius: ChatInfoLayout.heroAvatarRadius,
@@ -2715,32 +2714,35 @@ struct DirectChatInfoView: View {
                         )
                     }
 
-                    VStack(alignment: .leading, spacing: 6) {
+                    VStack(spacing: 5) {
                         Text(peer?.name ?? chat.name)
                             .font(systemTextFont(
-                                20,
+                                22,
                                 .semibold,
                                 relativeTo: .title3
                             ))
                             .tracking(-0.02)
                             .foregroundColor(C.label)
-                            .lineLimit(1)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.center)
                         if let un = peer?.username, !un.isEmpty {
                             Text(Tr("星言号") + "：" + un)
-                                .font(pf(12.5))
+                                .font(systemTextFont(
+                                    13,
+                                    .regular,
+                                    relativeTo: .footnote
+                                ))
                                 .foregroundColor(C.subLabel)
                                 .lineLimit(1)
                                 .copyOnLongPress(un) { app.show($0) }
                         }
                     }
-                    Spacer(minLength: 0)
-                    if peer != nil {
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundColor(C.subLabel.opacity(0.65))
-                    }
                 }
-                .contentShape(Rectangle())
+                .frame(maxWidth: .infinity)
+                .contentShape(RoundedRectangle(
+                    cornerRadius: 16,
+                    style: .continuous
+                ))
             }
             .buttonStyle(MenuPressStyle())
             .disabled(peer == nil)
@@ -2775,7 +2777,7 @@ struct DirectChatInfoView: View {
             }
         }
         .padding(.horizontal, ChatInfoLayout.contentInset)
-        .padding(.vertical, 14)
+        .padding(.vertical, 18)
         .background {
             InfoConsoleSurface()
         }
@@ -3499,10 +3501,14 @@ private struct InfoConsoleButton: View {
         Button(action: action) {
             VStack(spacing: 6) {
                 ZStack {
+                    NativeUltraThinFrostedSurface(
+                        shape: AnyShape(Circle()),
+                        showsEdge: true
+                    )
                     Circle()
                         .fill(
                             Color(uiColor: .systemBlue).opacity(
-                                scheme == .dark ? 0.18 : 0.11
+                                scheme == .dark ? 0.16 : 0.08
                             )
                         )
                     Image(systemName: symbol)
