@@ -761,6 +761,7 @@ private struct EmojiPanelGlyphPose: Equatable {
     var scaleX: CGFloat = 1
     var scaleY: CGFloat = 1
     var rotation: CGFloat = 0
+    var pitch: CGFloat = 0
     var flip: CGFloat = 0
     var offsetX: CGFloat = 0
     var offsetY: CGFloat = 0
@@ -775,6 +776,259 @@ private struct EmojiPanelGlyphStep {
     let animation: Animation
 }
 
+/// A small motion-specific trail behind the pressed emoji. It never replaces
+/// the semantic 3D choreography; it only leaves one readable gesture trace:
+/// a blade cut, a lightning fold, a ground ripple, an orbit or a snow crystal.
+private struct EmojiPanelMotionTrail: View {
+    let motion: StickerEmojiEffect.Motion
+    let trigger: Int
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var progress: CGFloat = 0
+    @State private var active = true
+
+    var body: some View {
+        EmojiPanelMotionTrace(motion: motion)
+            .stroke(
+                Color(uiColor: motion.accentColor)
+                    .opacity(active ? 0 : 0.82),
+                style: StrokeStyle(
+                    lineWidth: motion == .lightning || motion == .slash
+                        ? 1.55
+                        : 1.15,
+                    lineCap: .round,
+                    lineJoin: .round
+                )
+            )
+            .frame(width: 52, height: 52)
+            .scaleEffect(
+                0.72
+                    + progress * (0.28 + motion.impactStrength * 0.14)
+            )
+            .shadow(
+                color: Color(uiColor: motion.accentColor)
+                    .opacity(active ? 0 : 0.46),
+                radius: 5
+            )
+            .allowsHitTesting(false)
+            .onChange(of: trigger) { oldValue, newValue in
+                guard newValue > oldValue else { return }
+                play()
+            }
+    }
+
+    private func play() {
+        guard !reduceMotion else {
+            active = true
+            return
+        }
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            progress = 0
+            active = false
+        }
+        DispatchQueue.main.async {
+            withAnimation(
+                .easeOut(
+                    duration: 0.52 - Double(motion.impactStrength) * 0.10
+                )
+            ) {
+                progress = 1
+                active = true
+            }
+        }
+    }
+}
+
+private struct EmojiPanelMotionTrace: Shape {
+    let motion: StickerEmojiEffect.Motion
+
+    func path(in rect: CGRect) -> Path {
+        let w = rect.width
+        let h = rect.height
+        var path = Path()
+        switch motion {
+        case .bounce:
+            path.addEllipse(
+                in: CGRect(x: w * 0.20, y: h * 0.74, width: w * 0.60, height: h * 0.15)
+            )
+            path.move(to: CGPoint(x: w * 0.50, y: h * 0.14))
+            path.addLine(to: CGPoint(x: w * 0.43, y: h * 0.28))
+            path.move(to: CGPoint(x: w * 0.50, y: h * 0.14))
+            path.addLine(to: CGPoint(x: w * 0.57, y: h * 0.28))
+        case .pulse:
+            path.addEllipse(in: rect.insetBy(dx: w * 0.23, dy: h * 0.23))
+            path.addEllipse(in: rect.insetBy(dx: w * 0.36, dy: h * 0.36))
+        case .press:
+            for index in 0..<7 {
+                let x = w * (0.20 + CGFloat(index) * 0.10)
+                path.move(to: CGPoint(x: x, y: h * 0.64))
+                path.addLine(to: CGPoint(x: x, y: h * 0.84))
+            }
+        case .swing:
+            path.move(to: CGPoint(x: w * 0.13, y: h * 0.74))
+            path.addQuadCurve(
+                to: CGPoint(x: w * 0.87, y: h * 0.74),
+                control: CGPoint(x: w * 0.50, y: h * 0.03)
+            )
+        case .glide:
+            for index in 0..<3 {
+                let y = h * (0.34 + CGFloat(index) * 0.16)
+                path.move(to: CGPoint(x: w * 0.12, y: y))
+                path.addLine(to: CGPoint(x: w * 0.88, y: y))
+            }
+        case .drift:
+            for index in 0..<3 {
+                let x = w * (0.24 + CGFloat(index) * 0.25)
+                let y = h * (0.70 - CGFloat(index) * 0.15)
+                path.addEllipse(
+                    in: CGRect(x: x - 1.8, y: y - 1.8, width: 3.6, height: 3.6)
+                )
+            }
+        case .drop:
+            path.addEllipse(
+                in: CGRect(x: w * 0.15, y: h * 0.68, width: w * 0.70, height: h * 0.22)
+            )
+            path.move(to: CGPoint(x: w * 0.50, y: h * 0.10))
+            path.addLine(to: CGPoint(x: w * 0.50, y: h * 0.42))
+        case .sparkle:
+            for angle in [0.0, Double.pi / 2] {
+                path.move(to: CGPoint(
+                    x: w * 0.50 + CGFloat(cos(angle)) * w * 0.30,
+                    y: h * 0.50 + CGFloat(sin(angle)) * h * 0.30
+                ))
+                path.addLine(to: CGPoint(
+                    x: w * 0.50 - CGFloat(cos(angle)) * w * 0.30,
+                    y: h * 0.50 - CGFloat(sin(angle)) * h * 0.30
+                ))
+            }
+        case .flip:
+            path.addEllipse(
+                in: CGRect(x: w * 0.19, y: h * 0.17, width: w * 0.62, height: h * 0.66)
+            )
+            path.move(to: CGPoint(x: w * 0.50, y: h * 0.08))
+            path.addLine(to: CGPoint(x: w * 0.50, y: h * 0.92))
+        case .spin:
+            path.addArc(
+                center: CGPoint(x: w * 0.5, y: h * 0.5),
+                radius: w * 0.34,
+                startAngle: .degrees(-150),
+                endAngle: .degrees(-20),
+                clockwise: false
+            )
+            path.addArc(
+                center: CGPoint(x: w * 0.5, y: h * 0.5),
+                radius: w * 0.34,
+                startAngle: .degrees(35),
+                endAngle: .degrees(165),
+                clockwise: false
+            )
+        case .tremble:
+            let yParts: [CGFloat] = [0.25, 0.75]
+            for yPart in yParts {
+                path.move(to: CGPoint(x: w * 0.16, y: h * yPart))
+                path.addLine(to: CGPoint(x: w * 0.30, y: h * (yPart - 0.10)))
+                path.addLine(to: CGPoint(x: w * 0.43, y: h * (yPart + 0.08)))
+                path.addLine(to: CGPoint(x: w * 0.58, y: h * (yPart - 0.08)))
+                path.addLine(to: CGPoint(x: w * 0.72, y: h * (yPart + 0.10)))
+                path.addLine(to: CGPoint(x: w * 0.86, y: h * yPart))
+            }
+        case .sink:
+            for index in 0..<2 {
+                let inset = CGFloat(index) * w * 0.10
+                path.addEllipse(
+                    in: CGRect(
+                        x: w * 0.18 + inset,
+                        y: h * 0.67 + inset * 0.12,
+                        width: w * 0.64 - inset * 2,
+                        height: h * 0.16 - inset * 0.12
+                    )
+                )
+            }
+        case .pop:
+            for index in 0..<8 {
+                let angle = Double(index) * .pi / 4
+                path.move(to: CGPoint(
+                    x: w * 0.50 + CGFloat(cos(angle)) * w * 0.24,
+                    y: h * 0.50 + CGFloat(sin(angle)) * h * 0.24
+                ))
+                path.addLine(to: CGPoint(
+                    x: w * 0.50 + CGFloat(cos(angle)) * w * 0.46,
+                    y: h * 0.50 + CGFloat(sin(angle)) * h * 0.46
+                ))
+            }
+        case .lunar:
+            path.addEllipse(
+                in: CGRect(x: w * 0.10, y: h * 0.28, width: w * 0.80, height: h * 0.44)
+            )
+            path.addEllipse(
+                in: CGRect(x: w * 0.42, y: h * 0.42, width: w * 0.16, height: h * 0.16)
+            )
+        case .solar:
+            for index in 0..<10 {
+                let angle = Double(index) * .pi * 2 / 10
+                path.move(to: CGPoint(
+                    x: w * 0.50 + CGFloat(cos(angle)) * w * 0.27,
+                    y: h * 0.50 + CGFloat(sin(angle)) * h * 0.27
+                ))
+                path.addLine(to: CGPoint(
+                    x: w * 0.50 + CGFloat(cos(angle)) * w
+                        * (index.isMultiple(of: 2) ? 0.46 : 0.40),
+                    y: h * 0.50 + CGFloat(sin(angle)) * h
+                        * (index.isMultiple(of: 2) ? 0.46 : 0.40)
+                ))
+            }
+        case .slash:
+            path.move(to: CGPoint(x: w * 0.08, y: h * 0.80))
+            path.addQuadCurve(
+                to: CGPoint(x: w * 0.92, y: h * 0.18),
+                control: CGPoint(x: w * 0.46, y: h * 0.43)
+            )
+            path.move(to: CGPoint(x: w * 0.18, y: h * 0.88))
+            path.addLine(to: CGPoint(x: w * 0.82, y: h * 0.30))
+        case .heartbreak:
+            path.move(to: CGPoint(x: w * 0.54, y: h * 0.08))
+            path.addLine(to: CGPoint(x: w * 0.46, y: h * 0.29))
+            path.addLine(to: CGPoint(x: w * 0.58, y: h * 0.48))
+            path.addLine(to: CGPoint(x: w * 0.45, y: h * 0.68))
+            path.addLine(to: CGPoint(x: w * 0.52, y: h * 0.92))
+        case .cold:
+            for index in 0..<6 {
+                let angle = Double(index) * .pi / 3
+                let center = CGPoint(x: w * 0.5, y: h * 0.5)
+                let tip = CGPoint(
+                    x: center.x + CGFloat(cos(angle)) * w * 0.40,
+                    y: center.y + CGFloat(sin(angle)) * h * 0.40
+                )
+                path.move(to: center)
+                path.addLine(to: tip)
+                let branch = CGPoint(
+                    x: center.x + CGFloat(cos(angle)) * w * 0.29,
+                    y: center.y + CGFloat(sin(angle)) * h * 0.29
+                )
+                for delta in [-0.65, 0.65] {
+                    path.move(to: branch)
+                    path.addLine(to: CGPoint(
+                        x: branch.x + CGFloat(cos(angle + delta)) * w * 0.10,
+                        y: branch.y + CGFloat(sin(angle + delta)) * h * 0.10
+                    ))
+                }
+            }
+        case .lightning:
+            path.move(to: CGPoint(x: w * 0.34, y: h * 0.02))
+            path.addLine(to: CGPoint(x: w * 0.57, y: h * 0.24))
+            path.addLine(to: CGPoint(x: w * 0.43, y: h * 0.42))
+            path.addLine(to: CGPoint(x: w * 0.62, y: h * 0.60))
+            path.addLine(to: CGPoint(x: w * 0.46, y: h * 0.98))
+            path.move(to: CGPoint(x: w * 0.53, y: h * 0.33))
+            path.addLine(to: CGPoint(x: w * 0.80, y: h * 0.46))
+            path.addLine(to: CGPoint(x: w * 0.68, y: h * 0.65))
+        }
+        return path
+    }
+}
+
 private struct EmojiPanelGlyphTile: View {
     let glyph: String
     let dimension: CGFloat
@@ -783,9 +1037,15 @@ private struct EmojiPanelGlyphTile: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var pose = EmojiPanelGlyphPose.identity
     @State private var motionTask: Task<Void, Never>?
+    @State private var traceTrigger = 0
+
+    private var motion: StickerEmojiEffect.Motion {
+        StickerEmojiEffect.detect(in: glyph)?.motion ?? .bounce
+    }
 
     var body: some View {
         Button {
+            traceTrigger &+= 1
             onTap()
             playSemanticMotion()
         } label: {
@@ -808,11 +1068,22 @@ private struct EmojiPanelGlyphTile: View {
             }
             .frame(maxWidth: .infinity)
             .frame(height: dimension + 8)
+            .background {
+                EmojiPanelMotionTrail(
+                    motion: motion,
+                    trigger: traceTrigger
+                )
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(EmojiPanelTilePressStyle())
         .scaleEffect(x: pose.scaleX, y: pose.scaleY)
         .rotationEffect(.radians(pose.rotation))
+        .rotation3DEffect(
+            .degrees(pose.pitch),
+            axis: (x: 1, y: 0, z: 0),
+            perspective: 0.55
+        )
         .rotation3DEffect(
             .degrees(pose.flip),
             axis: (x: 0, y: 1, z: 0),
@@ -835,7 +1106,6 @@ private struct EmojiPanelGlyphTile: View {
             return
         }
 
-        let motion = StickerEmojiEffect.detect(in: glyph)?.motion ?? .bounce
         let plan = Self.plan(for: motion)
         var transaction = Transaction()
         transaction.disablesAnimations = true
@@ -855,6 +1125,652 @@ private struct EmojiPanelGlyphTile: View {
     }
 
     private static func plan(
+        for motion: StickerEmojiEffect.Motion
+    ) -> (start: EmojiPanelGlyphPose, steps: [EmojiPanelGlyphStep]) {
+        let launch = Animation.spring(response: 0.17, dampingFraction: 0.54)
+        let impact = Animation.spring(response: 0.22, dampingFraction: 0.66)
+        let rebound = Animation.spring(response: 0.24, dampingFraction: 0.78)
+        let settle = Animation.spring(response: 0.32, dampingFraction: 0.86)
+        let quick = Animation.easeOut(duration: 0.12)
+
+        func step(
+            _ delay: UInt64,
+            _ pose: EmojiPanelGlyphPose,
+            _ animation: Animation
+        ) -> EmojiPanelGlyphStep {
+            EmojiPanelGlyphStep(
+                delay: delay,
+                pose: pose,
+                animation: animation
+            )
+        }
+
+        func fourBeat(
+            _ start: EmojiPanelGlyphPose,
+            _ rise: EmojiPanelGlyphPose,
+            _ hit: EmojiPanelGlyphPose,
+            _ recoil: EmojiPanelGlyphPose,
+            settleDelay: UInt64 = 96_000_000
+        ) -> (start: EmojiPanelGlyphPose, steps: [EmojiPanelGlyphStep]) {
+            (
+                start,
+                [
+                    step(18_000_000, rise, launch),
+                    step(94_000_000, hit, impact),
+                    step(80_000_000, recoil, rebound),
+                    step(settleDelay, .identity, settle)
+                ]
+            )
+        }
+
+        switch motion {
+        case .bounce:
+            return fourBeat(
+                EmojiPanelGlyphPose(
+                    scaleX: 0.86, scaleY: 0.78, pitch: 14, offsetY: 3
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 1.02, scaleY: 1.11, pitch: -10, offsetY: -7
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 1.08, scaleY: 0.92, pitch: 8, offsetY: 1
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 0.985, scaleY: 1.02, pitch: -3, offsetY: -2
+                )
+            )
+        case .pulse:
+            return fourBeat(
+                EmojiPanelGlyphPose(
+                    scaleX: 0.85, scaleY: 0.85, pitch: -5
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 1.12, scaleY: 0.98, pitch: 5, flip: -8
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 0.95, scaleY: 1.02, pitch: -3, flip: 5
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 1.06, scaleY: 1.03, pitch: 3, offsetY: -4
+                )
+            )
+        case .press:
+            return fourBeat(
+                EmojiPanelGlyphPose(
+                    scaleX: 1.02, scaleY: 0.78, pitch: 9, offsetY: 1
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 1.12, scaleY: 1.09, pitch: -13, offsetY: -3
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 0.96, scaleY: 0.99, pitch: 7
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 1.04, scaleY: 1.04, pitch: -3, offsetY: -1
+                )
+            )
+        case .swing:
+            return fourBeat(
+                EmojiPanelGlyphPose(
+                    scaleX: 0.94,
+                    scaleY: 0.94,
+                    rotation: -0.20,
+                    pitch: -12,
+                    flip: -9
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 1.05,
+                    scaleY: 1.05,
+                    rotation: 0.16,
+                    pitch: 8,
+                    flip: 15
+                ),
+                EmojiPanelGlyphPose(
+                    rotation: -0.10,
+                    pitch: -5,
+                    flip: -10
+                ),
+                EmojiPanelGlyphPose(
+                    rotation: 0.04,
+                    pitch: 2,
+                    flip: 4
+                )
+            )
+        case .glide:
+            return fourBeat(
+                EmojiPanelGlyphPose(
+                    scaleX: 0.90,
+                    scaleY: 0.90,
+                    rotation: -0.12,
+                    pitch: 8,
+                    flip: -22,
+                    offsetX: -7,
+                    offsetY: 3
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 1.06,
+                    scaleY: 1.05,
+                    rotation: -0.05,
+                    pitch: -10,
+                    flip: 16,
+                    offsetX: 6,
+                    offsetY: -5
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 0.985,
+                    scaleY: 0.985,
+                    rotation: 0.035,
+                    pitch: 4,
+                    flip: -8,
+                    offsetX: -3,
+                    offsetY: -2
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 1.01,
+                    scaleY: 1.01,
+                    pitch: -1,
+                    flip: 2
+                )
+            )
+        case .drift:
+            return fourBeat(
+                EmojiPanelGlyphPose(
+                    scaleX: 0.90,
+                    scaleY: 0.90,
+                    rotation: -0.06,
+                    pitch: 10,
+                    flip: -13,
+                    offsetY: 4
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 1.04,
+                    scaleY: 1.04,
+                    rotation: 0.05,
+                    pitch: -8,
+                    flip: 14,
+                    offsetY: -6
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 0.985,
+                    scaleY: 0.985,
+                    rotation: -0.025,
+                    pitch: 5,
+                    flip: -6,
+                    offsetY: -3
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 1.01,
+                    scaleY: 1.01,
+                    pitch: -2,
+                    flip: 2
+                )
+            )
+        case .drop:
+            return fourBeat(
+                EmojiPanelGlyphPose(
+                    scaleX: 0.94, scaleY: 1.08, pitch: -14, offsetY: -7
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 1.10, scaleY: 0.80, pitch: 13, offsetY: 2
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 0.96, scaleY: 1.09, pitch: -8, offsetY: -4
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 0.99, scaleY: 0.985, pitch: 2, offsetY: 1
+                )
+            )
+        case .sparkle:
+            return fourBeat(
+                EmojiPanelGlyphPose(
+                    scaleX: 0.78,
+                    scaleY: 0.78,
+                    rotation: -0.15,
+                    pitch: -10,
+                    flip: -28
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 1.12,
+                    scaleY: 1.12,
+                    rotation: 0.10,
+                    pitch: 8,
+                    flip: 30
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 0.94,
+                    scaleY: 0.94,
+                    rotation: -0.04,
+                    pitch: -4,
+                    flip: -12
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 1.05,
+                    scaleY: 1.05,
+                    rotation: 0.02,
+                    pitch: 2,
+                    flip: 6
+                )
+            )
+        case .flip:
+            return (
+                EmojiPanelGlyphPose(
+                    scaleX: 0.90, scaleY: 0.90, pitch: 10, flip: -28
+                ),
+                [
+                    step(
+                        18_000_000,
+                        EmojiPanelGlyphPose(
+                            scaleX: 1.08,
+                            scaleY: 1.08,
+                            pitch: -14,
+                            flip: 76
+                        ),
+                        launch
+                    ),
+                    step(
+                        92_000_000,
+                        EmojiPanelGlyphPose(
+                            scaleX: 0.96,
+                            scaleY: 0.96,
+                            pitch: 10,
+                            flip: 188
+                        ),
+                        impact
+                    ),
+                    step(
+                        88_000_000,
+                        EmojiPanelGlyphPose(
+                            scaleX: 1.02,
+                            scaleY: 1.02,
+                            pitch: -4,
+                            flip: 320
+                        ),
+                        rebound
+                    ),
+                    step(
+                        100_000_000,
+                        EmojiPanelGlyphPose(flip: 360),
+                        settle
+                    )
+                ]
+            )
+        case .spin:
+            return (
+                EmojiPanelGlyphPose(
+                    scaleX: 0.90,
+                    scaleY: 0.90,
+                    rotation: -0.36,
+                    pitch: 12,
+                    flip: -12
+                ),
+                [
+                    step(
+                        18_000_000,
+                        EmojiPanelGlyphPose(
+                            scaleX: 1.08,
+                            scaleY: 1.08,
+                            rotation: 1.08,
+                            pitch: -8,
+                            flip: 12
+                        ),
+                        launch
+                    ),
+                    step(
+                        98_000_000,
+                        EmojiPanelGlyphPose(
+                            scaleX: 1.02,
+                            scaleY: 1.02,
+                            rotation: 3.08,
+                            pitch: 10,
+                            flip: -8
+                        ),
+                        impact
+                    ),
+                    step(
+                        108_000_000,
+                        EmojiPanelGlyphPose(
+                            scaleX: 0.985,
+                            scaleY: 0.985,
+                            rotation: 5.10,
+                            pitch: -4,
+                            flip: 4
+                        ),
+                        rebound
+                    ),
+                    step(
+                        118_000_000,
+                        EmojiPanelGlyphPose(rotation: .pi * 2),
+                        settle
+                    )
+                ]
+            )
+        case .tremble:
+            return (
+                EmojiPanelGlyphPose(
+                    rotation: -0.04,
+                    pitch: -4,
+                    flip: -5,
+                    offsetX: -3
+                ),
+                [
+                    step(
+                        16_000_000,
+                        EmojiPanelGlyphPose(
+                            rotation: 0.06,
+                            pitch: 5,
+                            flip: 5,
+                            offsetX: 4
+                        ),
+                        quick
+                    ),
+                    step(
+                        48_000_000,
+                        EmojiPanelGlyphPose(
+                            scaleX: 1.04,
+                            scaleY: 1.04,
+                            rotation: -0.05,
+                            pitch: -4,
+                            flip: -4,
+                            offsetX: -3
+                        ),
+                        quick
+                    ),
+                    step(
+                        48_000_000,
+                        EmojiPanelGlyphPose(
+                            rotation: 0.04,
+                            pitch: 3,
+                            flip: 3,
+                            offsetX: 2
+                        ),
+                        quick
+                    ),
+                    step(
+                        52_000_000,
+                        EmojiPanelGlyphPose(
+                            rotation: -0.025,
+                            pitch: -2,
+                            flip: -2,
+                            offsetX: -1
+                        ),
+                        quick
+                    ),
+                    step(84_000_000, .identity, settle)
+                ]
+            )
+        case .sink:
+            return fourBeat(
+                EmojiPanelGlyphPose(
+                    scaleX: 0.94, scaleY: 0.94, pitch: -18, offsetY: -4
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 1.04, scaleY: 1.04, pitch: 8
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 0.93,
+                    scaleY: 0.93,
+                    pitch: 25,
+                    flip: -10,
+                    offsetY: 8,
+                    opacity: 0.78
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 0.97,
+                    scaleY: 0.97,
+                    pitch: 12,
+                    flip: -4,
+                    offsetY: 4,
+                    opacity: 0.90
+                ),
+                settleDelay: 110_000_000
+            )
+        case .pop:
+            return fourBeat(
+                EmojiPanelGlyphPose(
+                    scaleX: 0.68, scaleY: 0.82, pitch: -8, offsetY: 1
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 1.18,
+                    scaleY: 1.18,
+                    pitch: 10,
+                    flip: 10,
+                    offsetY: -5
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 0.92,
+                    scaleY: 0.92,
+                    pitch: -6,
+                    flip: -7
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 1.07,
+                    scaleY: 1.07,
+                    pitch: 3,
+                    flip: 3,
+                    offsetY: -2
+                ),
+                settleDelay: 104_000_000
+            )
+        case .lunar:
+            return fourBeat(
+                EmojiPanelGlyphPose(
+                    scaleX: 0.92,
+                    scaleY: 0.92,
+                    rotation: -0.16,
+                    pitch: -14,
+                    flip: -16,
+                    offsetY: 3
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 1.05,
+                    scaleY: 1.05,
+                    rotation: 0.10,
+                    pitch: 10,
+                    flip: 16,
+                    offsetY: -5
+                ),
+                EmojiPanelGlyphPose(
+                    rotation: -0.04,
+                    pitch: -6,
+                    flip: -8,
+                    offsetY: -9
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 1.02,
+                    scaleY: 1.02,
+                    rotation: 0.02,
+                    pitch: 3,
+                    flip: 4,
+                    offsetY: -4
+                ),
+                settleDelay: 112_000_000
+            )
+        case .solar:
+            return fourBeat(
+                EmojiPanelGlyphPose(
+                    scaleX: 0.88,
+                    scaleY: 0.88,
+                    rotation: -0.16,
+                    pitch: -10,
+                    flip: -18
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 1.12,
+                    scaleY: 1.12,
+                    rotation: 0.16,
+                    pitch: 10,
+                    flip: 18,
+                    offsetY: -3
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 0.97,
+                    scaleY: 0.97,
+                    rotation: -0.06,
+                    pitch: -4,
+                    flip: -8
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 1.05,
+                    scaleY: 1.05,
+                    rotation: 0.04,
+                    pitch: 2,
+                    flip: 4,
+                    offsetY: -4
+                ),
+                settleDelay: 108_000_000
+            )
+        case .slash:
+            return fourBeat(
+                EmojiPanelGlyphPose(
+                    scaleX: 0.90,
+                    scaleY: 0.90,
+                    rotation: -0.75,
+                    pitch: -18,
+                    flip: -28,
+                    offsetX: -6,
+                    offsetY: 4
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 1.08,
+                    scaleY: 1.08,
+                    rotation: 0.50,
+                    pitch: 16,
+                    flip: 22,
+                    offsetY: -4
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 0.97,
+                    scaleY: 0.97,
+                    rotation: -0.18,
+                    pitch: -8,
+                    flip: -12
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 1.02,
+                    scaleY: 1.02,
+                    rotation: 0.06,
+                    pitch: 3,
+                    flip: 4
+                )
+            )
+        case .heartbreak:
+            return fourBeat(
+                EmojiPanelGlyphPose(
+                    rotation: -0.08,
+                    pitch: -10,
+                    flip: -8,
+                    offsetX: -3
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 1.05,
+                    scaleY: 1.05,
+                    rotation: 0.08,
+                    pitch: 8,
+                    flip: 8,
+                    offsetY: -3
+                ),
+                EmojiPanelGlyphPose(
+                    rotation: -0.06,
+                    pitch: -12,
+                    flip: -22,
+                    offsetY: 4
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 0.96,
+                    scaleY: 0.96,
+                    rotation: 0.06,
+                    pitch: 15,
+                    flip: -32,
+                    offsetY: 9,
+                    opacity: 0.76
+                ),
+                settleDelay: 120_000_000
+            )
+        case .cold:
+            return (
+                EmojiPanelGlyphPose(
+                    scaleX: 0.94,
+                    scaleY: 0.94,
+                    rotation: -0.04,
+                    pitch: -6,
+                    flip: -5,
+                    offsetX: -2
+                ),
+                [
+                    step(
+                        16_000_000,
+                        EmojiPanelGlyphPose(
+                            scaleX: 1.06,
+                            scaleY: 1.06,
+                            rotation: 0.04,
+                            pitch: 6,
+                            flip: 5,
+                            offsetX: 2
+                        ),
+                        launch
+                    ),
+                    step(
+                        56_000_000,
+                        EmojiPanelGlyphPose(
+                            rotation: -0.03,
+                            pitch: -4,
+                            flip: -3,
+                            offsetX: -1
+                        ),
+                        quick
+                    ),
+                    step(
+                        56_000_000,
+                        EmojiPanelGlyphPose(
+                            rotation: 0.02,
+                            pitch: 3,
+                            flip: 2,
+                            offsetX: 1
+                        ),
+                        quick
+                    ),
+                    step(98_000_000, .identity, settle)
+                ]
+            )
+        case .lightning:
+            return fourBeat(
+                EmojiPanelGlyphPose(
+                    scaleX: 0.76,
+                    scaleY: 0.76,
+                    rotation: -0.08,
+                    pitch: 26,
+                    flip: -4
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 1.18,
+                    scaleY: 1.18,
+                    rotation: 0.07,
+                    pitch: -16,
+                    flip: 14,
+                    offsetY: -7
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 0.92,
+                    scaleY: 0.92,
+                    rotation: -0.05,
+                    pitch: 18,
+                    flip: -18,
+                    offsetY: 2
+                ),
+                EmojiPanelGlyphPose(
+                    scaleX: 1.05,
+                    scaleY: 1.05,
+                    rotation: 0.025,
+                    pitch: -6,
+                    flip: 8,
+                    offsetY: -3
+                ),
+                settleDelay: 96_000_000
+            )
+        }
+    }
+
+    private static func _legacyPlan(
         for motion: StickerEmojiEffect.Motion
     ) -> (start: EmojiPanelGlyphPose, steps: [EmojiPanelGlyphStep]) {
         let snap = Animation.spring(response: 0.20, dampingFraction: 0.62)
@@ -1095,6 +2011,28 @@ private struct EmojiPanelGlyphTile: View {
                           pose: EmojiPanelGlyphPose(rotation: -0.02, offsetX: -1),
                           animation: ease),
                     .init(delay: 100_000_000, pose: identity, animation: settle)
+                ]
+            )
+        case .lightning:
+            return (
+                EmojiPanelGlyphPose(scaleX: 0.78, scaleY: 0.78, pitch: 22),
+                [
+                    .init(
+                        delay: 16_000_000,
+                        pose: EmojiPanelGlyphPose(
+                            scaleX: 1.16,
+                            scaleY: 1.16,
+                            pitch: -14,
+                            flip: 12,
+                            offsetY: -6
+                        ),
+                        animation: snap
+                    ),
+                    .init(
+                        delay: 90_000_000,
+                        pose: identity,
+                        animation: settle
+                    )
                 ]
             )
         }

@@ -103,5 +103,33 @@ require(
     "the emoji panel must support native low, standard and high drag "
     "detents without replacing the existing glass material",
 )
+require(
+    "var pitch: CGFloat = 0" in PANELS
+    and PANELS.count("rotation3DEffect(") >= 2
+    and "axis: (x: 1, y: 0, z: 0)" in PANELS
+    and "axis: (x: 0, y: 1, z: 0)" in PANELS
+    and "private struct EmojiPanelMotionTrail: View" in PANELS
+    and "private struct EmojiPanelMotionTrace: Shape" in PANELS
+    and "traceTrigger &+= 1" in PANELS
+    and "private static func plan(\n"
+        "        for motion: StickerEmojiEffect.Motion" in PANELS
+    and "func fourBeat(" in PANELS
+    and PANELS.count("return fourBeat(") >= 15
+    and "settleDelay: UInt64 = 96_000_000" in PANELS
+    and "EmojiPanelGlyphPose(flip: 360)" in PANELS
+    and "EmojiPanelGlyphPose(rotation: .pi * 2)" in PANELS
+    and "case .lightning:" in PANELS
+    and "path.addLine(to: CGPoint(x: w * 0.46, y: h * 0.98))" in PANELS
+    and "CGPoint(x: w * 0.92, y: h * 0.18)" in PANELS
+    and "CGRect(x: w * 0.10, y: h * 0.28, width: w * 0.80, height: h * 0.44)"
+        in PANELS
+    and "for index in 0..<10" in PANELS
+    and "path.addLine(to: CGPoint(x: w * 0.52, y: h * 0.92))" in PANELS
+    and "for index in 0..<6" in PANELS,
+    "every emoji tile must own a multi-beat 3D pitch/yaw/roll choreography "
+    "and a semantic gesture trace; flip completes a true Y-axis turn, spin "
+    "completes a full turn, while blades, lightning, lunar, solar, heartbreak "
+    "and cold keep distinct traces rather than one shared explosion",
+)
 
 print("emoji-category-swipe: passed")

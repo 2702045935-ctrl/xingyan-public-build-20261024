@@ -190,6 +190,7 @@ require(
     and "case slash" in EFFECT
     and "case heartbreak" in EFFECT
     and "case cold" in EFFECT
+    and "case lightning" in EFFECT
     and "static func detect(" in EFFECT
     and "compact.count == 1" in EFFECT
     and "(0x1F311...0x1F31D).contains(value)" in EFFECT
@@ -197,6 +198,7 @@ require(
     and "value == 0x1F52A" in EFFECT
     and "value == 0x1F494" in EFFECT
     and "value == 0x1F976 || value == 0x1F9CA" in EFFECT
+    and "value == 0x26A1 || value == 0x26C8 || value == 0x1F329" in EFFECT
     and "scalar.properties.isEmojiPresentation" in EFFECT
     and "if stickerPath" in EFFECT
     and "return StickerEmojiEffect(glyph: \"\", motion: .sparkle)" in EFFECT
@@ -224,6 +226,41 @@ require(
     "every other single emoji and sticker asset must use a bounded native "
     "Core Animation micro-effect with its own rendered glyph, never replaying "
     "the thirteen fullscreen signatures",
+)
+require(
+    "var accentColor: UIColor" in EFFECT
+    and "var impactStrength: CGFloat" in EFFECT
+    and "guard motion == .pop || motion == .press else { return }" in EFFECT
+    and "private func addEmojiImpactCascade(" in EFFECT
+    and "private func addEmojiMotionSignature(" in EFFECT
+    and "private func addEmojiPhysicalRecoil(" in EFFECT
+    and "private func addSkySlashTrail(" in EFFECT
+    and "private func addSkyLightning(" in EFFECT
+    and "private func addGlideTrail(" in EFFECT
+    and "private func addOrbitTrails(" in EFFECT
+    and "private func addPendulumTrail(" in EFFECT
+    and "private func addGroundRipple(" in EFFECT
+    and "private func addSparkleGlints(" in EFFECT
+    and "private func addTrembleCrackles(" in EFFECT
+    and "private func addFlipHalo(" in EFFECT
+    and "private func addPulseEcho(" in EFFECT
+    and "private func addRadialRays(" in EFFECT
+    and "pitch: CGFloat = 0" in EFFECT
+    and "CATransform3DRotate(transform, pitch, 1, 0, 0)" in EFFECT
+    and "let startX = min(38 - center.x" in EFFECT
+    and "let endX = max(" in EFFECT
+    and "let mainStart = CGPoint(x: bounds.width * 0.27, y: -26)" in EFFECT
+    and '"emoji.lightning.main"' in EFFECT
+    and '"emoji.lightning.branch.right"' in EFFECT
+    and '"emoji.lightning.branch.left"' in EFFECT
+    and "flashFade.values = [0, 0.90, 0.14, 0.64, 0.10, 0.36, 0]" in EFFECT
+    and "particleBirthRate * 5.8" in EFFECT
+    and "emitter.emitterCells = [primaryParticles, afterglowParticles]" in EFFECT
+    and 'layer.removeAnimation(forKey: "emoji.shake.x")' in EFFECT,
+    "every emoji must keep its own semantic 3D choreography while sharing "
+    "bomb-grade launch, overshoot, recoil, afterglow and cleanup: blades cross "
+    "the sky, lightning draws a forked return-stroke flash, and only gestures "
+    "whose meaning is release use an open impact burst",
 )
 semantic_motions = (
     "pulse", "press", "glide", "spin", "tremble", "sink", "pop"
