@@ -583,6 +583,54 @@ def build_liquid_layers() -> tuple[
         transmitted_cobalt,
     )
 
+    # Controlled chromatic dispersion inside the glass body. The fixed
+    # aqua/cobalt/violet/rose family reads as colored refraction rather than
+    # a striped rainbow or a flat multi-color sticker.
+    prism_aqua = radial_light(
+        star_size,
+        (0.27, 0.24),
+        0.38,
+        (92, 235, 255),
+        106,
+    )
+    prism_aqua.putalpha(
+        ImageChops.multiply(
+            prism_aqua.getchannel("A"),
+            star_mask_image,
+        )
+    )
+    star_colour = Image.alpha_composite(star_colour, prism_aqua)
+
+    prism_violet = radial_light(
+        star_size,
+        (0.76, 0.43),
+        0.42,
+        (132, 112, 255),
+        118,
+    )
+    prism_violet.putalpha(
+        ImageChops.multiply(
+            prism_violet.getchannel("A"),
+            star_mask_image,
+        )
+    )
+    star_colour = Image.alpha_composite(star_colour, prism_violet)
+
+    prism_rose = radial_light(
+        star_size,
+        (0.62, 0.78),
+        0.27,
+        (255, 126, 205),
+        62,
+    )
+    prism_rose.putalpha(
+        ImageChops.multiply(
+            prism_rose.getchannel("A"),
+            star_mask_image,
+        )
+    )
+    star_colour = Image.alpha_composite(star_colour, prism_rose)
+
     caustic_light = radial_light(
         star_size,
         (0.36, 0.28),
@@ -669,6 +717,15 @@ def build_liquid_layers() -> tuple[
         0.74,
     )
     star_colour = Image.alpha_composite(star_colour, cool_rim)
+    violet_rim = colored_mask(
+        ImageChops.multiply(
+            rim_mask,
+            ImageOps.invert(rim_strength),
+        ),
+        (148, 118, 255),
+        0.42,
+    )
+    star_colour = Image.alpha_composite(star_colour, violet_rim)
     star_colour = Image.alpha_composite(star_colour, bright_rim)
     star = star_colour.resize(
         (SIZE, SIZE),

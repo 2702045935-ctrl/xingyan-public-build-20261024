@@ -107,6 +107,10 @@ require(
     and "(10, 116, 255)" in GENERATOR
     and "(76, 202, 255)" in GENERATOR
     and "(92, 202, 255)" in GENERATOR
+    and "(92, 235, 255)" in GENERATOR
+    and "(132, 112, 255)" in GENERATOR
+    and "(255, 126, 205)" in GENERATOR
+    and "(148, 118, 255)" in GENERATOR
     and "(255, 135, 231)" not in GENERATOR
     and "(184, 132, 255)" not in GENERATOR
     and "(2, 32, 142)" in ASSET_BUILD
@@ -117,8 +121,8 @@ require(
     and "(255, 196, 248)" not in ASSET_BUILD,
     "the Liquid Glass main star must keep a translucent ice-to-cobalt body, "
     "lower caustic, inner meniscus shadow, strong projection and crisp "
-    "specular rim while the canvas stays inside one saturated bright-blue "
-    "system without pink, orange or rainbow accents",
+    "specular rim while adding restrained aqua, violet and rose dispersion "
+    "inside one coherent colored-glass material",
 )
 require(
     "def radial_bloom(" in ASSET_BUILD
