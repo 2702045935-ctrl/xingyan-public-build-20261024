@@ -31,17 +31,20 @@ require(
     and "struct NativeUltraThinFrostedSurface" in NAV
     and "} else if #available(iOS 26.0, *) {" in NAV
     and "NativeMediaGlassMaterial(\n"
-        "                    interactive: false,\n"
+        "                    interactive: interactive,\n"
         "                    clear: true,\n"
         "                    tint: nil\n"
         "                )" in NAV
     and "NativeUltraThinFrostedSurface(showsEdge: false)" in CHAT
     and PANELS.count("NativeUltraThinFrostedSurface(") >= 3
+    and "interactive: interactive" in PANELS
+    and "adaptiveLight: true" in PANELS
     and "ChatPanelNativeGlassMaterial" in PANELS
     and "ChatEmojiPanelMaterial" in PANELS
     and "ChatPlusPanelMaterial" in PANELS,
-    "the header, input capsule and panels must share one native iOS 27 "
-    "glass surface without allocating a thick fallback chrome layer",
+    "the header and secondary panels may use clear glass, while the light "
+    "composer selects adaptive regular glass through the same zero-rebuild "
+    "native material coordinator without adding a thick fallback layer",
 )
 require(
     "python3 tools/verify-chat-glass-performance.py" in WORKFLOW,

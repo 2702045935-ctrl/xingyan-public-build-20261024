@@ -7,6 +7,7 @@ CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 FIELD = (ROOT / "Sources" / "ChatComposerField.swift").read_text(
     encoding="utf-8"
 )
+PANELS = (ROOT / "Sources" / "Panels.swift").read_text(encoding="utf-8")
 GLYPH = (ROOT / "Sources" / "ComposerQSmileGlyph.swift").read_text(
     encoding="utf-8"
 )
@@ -155,6 +156,17 @@ require(
     and "composerDockShape.stroke(" not in composer_body,
     "the text capsule and Apple-blue send control must keep the shared iOS 27 "
     "glass language while emoji and voice controls stand in their own glass frames",
+)
+require(
+    '"private var lightGlassSheen: LinearGradient"' not in PANELS
+    and "adaptiveLight: true" in PANELS
+    and "interactive: interactive" in PANELS
+    and "NativeUltraThinFrostedSurface(" in PANELS
+    and "lightGlassSheen" not in PANELS
+    and "shape.fill(lightGlassSheen)" not in PANELS
+    and "struct ChatEmojiPanelMaterial: View" in PANELS,
+    "the light composer must use Apple's real adaptive regular UIGlassEffect "
+    "instead of clear glass or a simulated gradient, white fill or fake rim",
 )
 require(
     "private var composerPlusDrawerInset: CGFloat" in CHAT

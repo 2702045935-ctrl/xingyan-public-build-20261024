@@ -17,15 +17,12 @@ struct ChatEmojiPanelMaterial: View {
     var shape: AnyShape = AnyShape(Rectangle())
     var interactive = false
 
-    @Environment(\.colorScheme) private var scheme
-
     var body: some View {
         NativeUltraThinFrostedSurface(
             shape: shape,
             showsEdge: true,
-            edgeColor: scheme == .dark
-                ? Color.white.opacity(interactive ? 0.13 : 0.10)
-                : Color.black.opacity(interactive ? 0.075 : 0.06)
+            interactive: interactive,
+            adaptiveLight: true
         )
     }
 }

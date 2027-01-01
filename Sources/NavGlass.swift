@@ -154,6 +154,8 @@ struct NativeUltraThinFrostedSurface: View {
     var shape: AnyShape = AnyShape(Rectangle())
     var showsEdge = true
     var edgeColor: Color? = nil
+    var interactive = false
+    var adaptiveLight = false
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -162,9 +164,18 @@ struct NativeUltraThinFrostedSurface: View {
         Group {
             if reduceTransparency {
                 shape.fill(C.controlSurface)
+            } else if #available(iOS 26.0, *),
+                      adaptiveLight,
+                      scheme == .light {
+                NativeMediaGlassMaterial(
+                    interactive: interactive,
+                    clear: false,
+                    tint: nil
+                )
+                .clipShape(shape)
             } else if #available(iOS 26.0, *) {
                 NativeMediaGlassMaterial(
-                    interactive: false,
+                    interactive: interactive,
                     clear: true,
                     tint: nil
                 )
@@ -175,7 +186,7 @@ struct NativeUltraThinFrostedSurface: View {
             }
         }
         .overlay {
-            if showsEdge {
+            if showsEdge && !adaptiveLight {
                 shape.stroke(
                     edgeColor
                         ?? (scheme == .dark
