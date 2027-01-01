@@ -384,11 +384,8 @@ struct XiaoxingComposerSendButton: View {
                         Circle()
                             .fill(C.accent)
                     } else {
-                        XiaoxingGlassSurface(
-                            interactive: true,
-                            clear: true
-                        )
-                            .clipShape(Circle())
+                        Circle()
+                            .fill(C.fieldBg.opacity(0.86))
                     }
                 }
             }

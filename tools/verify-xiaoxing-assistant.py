@@ -9,6 +9,12 @@ MODULE_FILES = {
     for path in MODULE.glob("*.swift")
 }
 VIEW = "\n".join(MODULE_FILES.values())
+ASSISTANT = MODULE_FILES["XiaoxingAssistantView.swift"]
+SWIFTUI_COMPOSER = ASSISTANT[
+    ASSISTANT.index("private struct XiaoxingComposerView"):
+    ASSISTANT.index("private struct XiaoxingToolSheet")
+]
+COMPOSER_FIELD = MODULE_FILES["XiaoxingComposerField.swift"]
 HOST = (ROOT / "Sources" / "XiaoxingAssistantHostView.swift").read_text(
     encoding="utf-8"
 )
@@ -124,6 +130,25 @@ require(
     "the composer must use the same native UITextView architecture as chat, "
     "with coalesced height updates and hot-state publication only when "
     "empty/content transitions change",
+)
+require(
+    "HStack(spacing: compact ? 2 : 4)" in SWIFTUI_COMPOSER
+    and SWIFTUI_COMPOSER.count("XiaoxingGlassSurface(") == 1
+    and ".xiaoxingGlass(" not in SWIFTUI_COMPOSER
+    and "Text(title)" not in SWIFTUI_COMPOSER
+    and "if !compact" not in SWIFTUI_COMPOSER
+    and "selectedCapability" not in SWIFTUI_COMPOSER
+    and "本地界面预览" not in SWIFTUI_COMPOSER
+    and "Image(systemName: symbol)\n"
+        "                .font(.system(size: 13.5, weight: .semibold))"
+    in SWIFTUI_COMPOSER
+    and "XiaoxingGlassSurface(" not in COMPOSER_FIELD
+    and "Circle()\n                            .fill(C.accent)" in COMPOSER_FIELD
+    and "Circle()\n                            .fill(C.fieldBg.opacity(0.86))"
+    in COMPOSER_FIELD,
+    "the Xiaoxing composer must keep one glass shell and one text/action "
+    "hierarchy: plain plus/voice controls, icon-only deep/search toggles, "
+    "no nested glass pills or persistent footnote, and one solid accent send button",
 )
 
 for token in (

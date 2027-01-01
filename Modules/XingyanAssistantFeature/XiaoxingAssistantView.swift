@@ -1157,7 +1157,6 @@ public struct XiaoxingAssistantView: View {
             focusToken: composerFocusToken,
             blurToken: composerBlurToken,
             pendingAttachment: pendingAttachment,
-            selectedCapability: selectedCapability,
             deepThinking: deepThinking,
             webSearch: webSearch,
             waitingReply: waitingReply,
@@ -2103,7 +2102,6 @@ private struct XiaoxingComposerView: View {
     let focusToken: UUID
     let blurToken: UUID
     let pendingAttachment: XiaoxingPendingAttachment?
-    let selectedCapability: String?
     let deepThinking: Bool
     let webSearch: Bool
     let waitingReply: Bool
@@ -2132,9 +2130,6 @@ private struct XiaoxingComposerView: View {
     }
 
     private var placeholder: String {
-        if let selectedCapability {
-            return Tr("向小星提问") + " · " + selectedCapability
-        }
         return Tr("发消息或输入你想问的…")
     }
 
@@ -2169,7 +2164,7 @@ private struct XiaoxingComposerView: View {
                 .padding(.horizontal, 2)
                 .frame(minHeight: inputMinHeight)
 
-                HStack(spacing: 6) {
+                HStack(spacing: compact ? 2 : 4) {
                     Button {
                         bridge.blur()
                         onOpenTools()
@@ -2178,10 +2173,7 @@ private struct XiaoxingComposerView: View {
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(C.label)
                             .frame(width: 34, height: 34)
-                            .xiaoxingGlass(
-                                in: Circle(),
-                                interactive: true
-                            )
+                            .contentShape(Circle())
                     }
                     .buttonStyle(XDesignPressStyle(scale: 0.94))
                     .accessibilityLabel(Tr("添加内容"))
@@ -2210,10 +2202,7 @@ private struct XiaoxingComposerView: View {
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(C.label)
                             .frame(width: 34, height: 34)
-                            .xiaoxingGlass(
-                                in: Circle(),
-                                interactive: true
-                            )
+                            .contentShape(Circle())
                     }
                     .buttonStyle(XDesignPressStyle(scale: 0.94))
                     .accessibilityLabel(Tr("语音输入"))
@@ -2235,14 +2224,14 @@ private struct XiaoxingComposerView: View {
                 )
                 .clipShape(
                     RoundedRectangle(
-                        cornerRadius: 28,
+                        cornerRadius: 24,
                         style: .continuous
                     )
                 )
             }
             .overlay {
                 RoundedRectangle(
-                    cornerRadius: 28,
+                    cornerRadius: 24,
                     style: .continuous
                 )
                 .stroke(
@@ -2258,15 +2247,8 @@ private struct XiaoxingComposerView: View {
                 y: 6
             )
             .padding(.horizontal, 12)
-            .padding(.top, 6)
-            .padding(.bottom, 10)
-
-            Text(Tr("本地界面预览 · 暂未接入智能体"))
-                .font(.system(size: 10.5, weight: .regular))
-                .foregroundStyle(C.subLabel.opacity(0.78))
-                .padding(.horizontal, 10)
-                .frame(height: 22)
-                .padding(.bottom, 7)
+            .padding(.top, 5)
+            .padding(.bottom, 8)
         }
         .background {
             LinearGradient(
@@ -2313,33 +2295,17 @@ private struct XiaoxingComposerView: View {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            HStack(spacing: 4) {
-                Image(systemName: symbol)
-                    .font(.system(size: 10.5, weight: .semibold))
-                if !compact {
-                    Text(title)
-                        .font(.system(size: 11.5, weight: .semibold))
-                        .lineLimit(1)
-                }
-            }
-            .foregroundStyle(active ? accent : C.subLabel)
-            .padding(.horizontal, compact ? 7 : 9)
-            .frame(height: 32)
-            .background(
-                active
-                    ? accent.opacity(scheme == .dark ? 0.18 : 0.10)
-                    : Color.clear,
-                in: Capsule(style: .continuous)
-            )
-            .overlay {
-                Capsule(style: .continuous)
-                    .stroke(
-                        active
-                            ? accent.opacity(0.36)
-                            : C.hairline.opacity(0.76),
-                        lineWidth: 0.55
-                    )
-            }
+            Image(systemName: symbol)
+                .font(.system(size: 13.5, weight: .semibold))
+                .foregroundStyle(active ? accent : C.subLabel)
+                .frame(width: 34, height: 34)
+                .background(
+                    active
+                        ? accent.opacity(scheme == .dark ? 0.16 : 0.10)
+                        : Color.clear,
+                    in: Circle()
+                )
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
