@@ -21,14 +21,14 @@ require(
     and "static let minimumTrailingReveal: CGFloat = 48" in SIDEBAR
     and "static func panelWidth(for containerWidth: CGFloat)" in SIDEBAR
     and "containerWidth - minimumTrailingReveal" in SIDEBAR
-    and "static let cornerRadius: CGFloat = 24" in SIDEBAR
+    and "static let cornerRadius: CGFloat = 28" in SIDEBAR
     and "struct AccountSidebarShape: Shape" in SIDEBAR,
     "account sidebar must remain a 320-point overlay with visible main-page reveal",
 )
 require(
-    "static let rowHeight: CGFloat = 52" in SIDEBAR
-    and "static let avatarSize: CGFloat = 56" in SIDEBAR
-    and "static let cardRadius: CGFloat = 16" in SIDEBAR
+    "static let rowHeight: CGFloat = 54" in SIDEBAR
+    and "static let avatarSize: CGFloat = 60" in SIDEBAR
+    and "static let cardRadius: CGFloat = 18" in SIDEBAR
     and "private var accountList: some View" in SIDEBAR
     and "private var inlineAccountSwitcher: some View" in SIDEBAR
     and SIDEBAR.count("ScrollView(showsIndicators: false)") >= 2
@@ -81,7 +81,7 @@ require(
 require(
     "private var recentActivityGroup: some View" in SIDEBAR
     and SIDEBAR.count('.accessibilityLabel(Tr("更多"))') >= 3
-    and SIDEBAR.count(".frame(minHeight: 58)") >= 3
+    and SIDEBAR.count(".frame(minHeight: 60)") >= 3
     and SIDEBAR.count(".frame(width: 28, height: 44)") >= 3
     and "private struct AccountSidebarPreviewPressStyle" in SIDEBAR
     and "route { showGames = true }" in SIDEBAR
@@ -142,6 +142,10 @@ require(
     and "Color(hex: 0x151517).opacity(0.94)" in SIDEBAR
     and "Color(hex: 0xF7F5F2).opacity(0.94)" in SIDEBAR
     and "private var cardStroke: Color" in SIDEBAR
+    and "private var panelSheen: LinearGradient" in SIDEBAR
+    and "private var cardSheen: LinearGradient" in SIDEBAR
+    and "private var cardShadow: Color" in SIDEBAR
+    and "private var panelRim: Color" in SIDEBAR
     and SIDEBAR.count(".stroke(cardStroke, lineWidth: 0.5)") >= 3
     and "(scheme == .dark ? 0.035 : 0.055)" in SIDEBAR
     and "(scheme == .dark ? 0.34 : 0.54)" in SIDEBAR
@@ -153,9 +157,7 @@ require(
     and "private func sectionTitle(_ title: String)" in SIDEBAR
     and "private func actionGroup<Content: View>" in SIDEBAR
     and "panelColorGlow" not in SIDEBAR
-    and "LinearGradient(" not in SIDEBAR.split(
-        "private struct AccountSidebarPanel: View", 1
-    )[1].split("private struct AccountSidebarPressStyle: ButtonStyle", 1)[0]
+    and SIDEBAR.count("LinearGradient(") >= 3
     and "systemTextFont(" in SIDEBAR
     and "active: isOpen" in SIDEBAR
     and "level: 0" in SIDEBAR,
@@ -177,6 +179,24 @@ require(
     and "Color.primary.opacity(" in SIDEBAR
     and "struct AccountSidebarShape: Shape" in SIDEBAR,
     "sidebar material and press states must use the shared restrained surface system",
+)
+require(
+    "private enum AccountSidebarActionTone" in SIDEBAR
+    and "private func sidebarActionGlyph" in SIDEBAR
+    and ".symbolRenderingMode(.hierarchical)" in SIDEBAR
+    and "private var profileAvatar: some View" in SIDEBAR
+    and "NativeGlassControlMaterial(" in SIDEBAR
+    and "NativeUltraThinFrostedSurface(" in SIDEBAR
+    and ".interactiveSpring(" in SIDEBAR
+    and ".scaleEffect(" in SIDEBAR
+    and "private var panelRim: Color" in SIDEBAR
+    and "cardSheen" in SIDEBAR
+    and "cardShadow" in SIDEBAR
+    and "statusTint" in SIDEBAR
+    and "current ? .isSelected : .isButton" in SIDEBAR,
+    "the iOS 27 sidebar must layer liquid-glass controls, tinted glyph "
+    "tiles, a glass avatar halo, selected-account state and native spring "
+    "press feedback instead of flat placeholder surfaces",
 )
 require(
     "python3 tools/verify-account-sidebar.py" in WORKFLOW,
