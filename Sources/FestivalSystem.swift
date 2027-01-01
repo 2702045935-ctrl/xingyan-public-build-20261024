@@ -2628,10 +2628,10 @@ struct FestivalSnowOverlay: View {
     var count: Int = 16
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.surfaceMotionActive) private var surfaceMotionActive
+    @Environment(\.scenePhase) private var scenePhase
 
     private var animationsPaused: Bool {
-        reduceMotion || !surfaceMotionActive
+        reduceMotion || scenePhase != .active
     }
 
     var body: some View {

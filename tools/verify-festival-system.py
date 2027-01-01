@@ -87,6 +87,10 @@ require(
     and "var count: Int = 16" in FESTIVAL
     and "minimumInterval: 1 / 12" in FESTIVAL
     and "paused: animationsPaused" in FESTIVAL
+    and "@Environment(\\.scenePhase) private var scenePhase" in FESTIVAL
+    and "private var animationsPaused: Bool {\n"
+        "        reduceMotion || scenePhase != .active\n"
+        "    }" in FESTIVAL
     and "let total = max(28, count * 2)" in FESTIVAL
     and "for index in 0..<total" in FESTIVAL
     and "pow(Double(fall), 1.22)" in FESTIVAL
