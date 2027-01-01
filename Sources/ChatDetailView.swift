@@ -423,7 +423,7 @@ private enum ChatChromeMetrics {
     static let headerControl: CGFloat = 44
     static let headerHorizontalInset: CGFloat = 8
     static let headerCenterMaxWidth: CGFloat = 220
-    static let headerAvatar: CGFloat = 26
+    static let headerAvatar: CGFloat = 40
     static let messagesHeaderMinHeight: CGFloat = 44
     static let floatingControl: CGFloat = 44
     static let floatingSegmentHeight: CGFloat = 44
@@ -3860,53 +3860,78 @@ struct ChatDetailView: View {
             Button {
                 if isGroup { showGroupInfo = true } else { showChatInfo = true }
             } label: {
-                HStack(spacing: 7) {
+                VStack(spacing: 4) {
                     messagesChatAvatar
                         .frame(
                             width: ChatChromeMetrics.headerAvatar,
                             height: ChatChromeMetrics.headerAvatar
                         )
+                        .overlay {
+                            Circle()
+                                .stroke(
+                                    Color.white.opacity(
+                                        scheme == .dark ? 0.18 : 0.62
+                                    ),
+                                    lineWidth: 0.7
+                                )
+                        }
+                        .shadow(
+                            color: Color.black.opacity(
+                                scheme == .dark ? 0.26 : 0.12
+                            ),
+                            radius: 8,
+                            y: 3
+                        )
 
-                    VStack(alignment: .leading, spacing: 1) {
+                    HStack(spacing: 5) {
                         Text(title)
                             .font(systemTextFont(
-                                17,
+                                15,
                                 .semibold,
-                                relativeTo: .headline
+                                relativeTo: .subheadline
                             ))
                             .foregroundStyle(adaptiveTopInk)
                             .lineLimit(1)
                             .truncationMode(.tail)
-                            .minimumScaleFactor(0.88)
-                            .allowsTightening(true)
+                            .minimumScaleFactor(0.86)
 
                         if isPeerTyping {
-                            chatTypingIndicator
-                                .transition(.opacity
-                                    .combined(with: .move(edge: .top)))
+                            Circle()
+                                .fill(
+                                    adaptiveTopAccent.opacity(0.88)
+                                )
+                                .frame(width: 6, height: 6)
                         }
                     }
+                    .padding(.horizontal, 12)
+                    .frame(height: 29)
+                    .background {
+                        messagesIdentityGlass(
+                            shape: AnyShape(
+                                Capsule(style: .continuous)
+                            )
+                        )
+                    }
+                    .contentShape(
+                        Capsule(style: .continuous)
+                    )
                 }
-                .padding(.leading, 5)
-                .padding(.trailing, 12)
-                .frame(height: 42)
+                .padding(.top, 2)
+                .padding(.bottom, 3)
                 .frame(
                     maxWidth: min(
                         ChatChromeMetrics.headerCenterMaxWidth,
-                        max(120, L.width - 136)
+                        max(132, L.width - 112)
                     )
                 )
-                .background {
-                    messagesIdentityGlass(
-                        shape: AnyShape(
-                            Capsule(style: .continuous)
-                        )
-                    )
-                }
-                .contentShape(Capsule(style: .continuous))
             }
             .buttonStyle(XDesignPressStyle(scale: 0.94))
             .accessibilityLabel(displayTitle)
+            .accessibilityValue(
+                isPeerTyping
+                    ? Text(typingIndicatorText)
+                    : Text(chatNavigationStatus)
+            )
         }
         .frame(maxWidth: .infinity)
         .frame(

@@ -160,12 +160,17 @@ require(
     in header_block
     and "minHeight: ChatChromeMetrics.messagesHeaderMinHeight,\n"
         "            alignment: .center" in header_block
-    and "HStack(spacing: 7)" in header_block
+    and "VStack(spacing: 4)" in header_block
     and "messagesChatAvatar" in header_block
+    and "ChatChromeMetrics.headerAvatar" in header_block
+    and "messagesIdentityGlass(" in header_block
+    and ".frame(height: 29)" in header_block
+    and "HStack(spacing: 5)" in header_block
+    and "Text(title)" in header_block
     and "NativeUltraThinFrostedSurface(" in header_block,
-    "the Messages header must be one native 44pt navigation row with a "
-    "UIKit interactive glass back control, symmetric video control, 26pt identity avatar, 17pt title "
-    "and a vertically centered typing subtitle",
+    "the Messages header must keep one native navigation row with UIKit "
+    "interactive glass back and video controls while centering a 40pt "
+    "identity portrait above a separate Liquid Glass name capsule",
 )
 require(
     "shape.fill(ChatTheme.bubbleMine)" in CHAT
