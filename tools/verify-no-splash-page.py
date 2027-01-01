@@ -53,14 +53,16 @@ require(
     and "UIApplication.didBecomeActiveNotification" in LIFE
     and "final class AppBackgroundCurtainView: UIView" in LIFE
     and "UIBlurEffect(style: .systemUltraThinMaterialDark)" in LIFE
-    and "UIBlurEffect(style: .systemThinMaterialDark)" in LIFE
-    and "UIImage(named: \"LaunchLogo\")" in LIFE
-    and "usingSpringWithDamping: 0.86" in LIFE
+    and "UIBlurEffect(style: .systemThinMaterialDark)" not in LIFE
+    and "UIImage(named: \"LaunchLogo\")" not in LIFE
+    and "glassCard" not in LIFE
+    and "emblem" not in LIFE
+    and "setEmblemScale" not in LIFE
     and ".curveEaseInOut" in LIFE
     and "UIAccessibility.isReduceMotionEnabled" in LIFE,
-    "closing and reopening the app must use a reversible native blur, "
-    "branded glass emblem and spring transition without stealing iOS's "
-    "system app-switcher zoom",
+    "the offscreen transition must be one reversible native frosted veil "
+    "with no star emblem, glass card, icon shadow or extra scale animation, "
+    "without stealing iOS's system app-switcher zoom",
 )
 require(
     "<key>UILaunchScreen</key>" in INFO
