@@ -87,6 +87,12 @@ require(
     and "var count: Int = 16" in FESTIVAL
     and "minimumInterval: 1 / 12" in FESTIVAL
     and "paused: animationsPaused" in FESTIVAL
+    and "let total = max(28, count * 2)" in FESTIVAL
+    and "for index in 0..<total" in FESTIVAL
+    and "pow(Double(fall), 1.22)" in FESTIVAL
+    and "let perspective = 1.18 - vertical * 0.78" in FESTIVAL
+    and "let heightFade = 1.05 - vertical * 0.58" in FESTIVAL
+    and "if index.isMultiple(of: 5), side > 0.72" in FESTIVAL
     and "Color(hex: 0x6C6E74)" in FESTIVAL
     and "Color(hex: dark ? 0xD5D7DB : 0xE0E1E4)" in FESTIVAL
     and "index.isMultiple(of: 5)" in FESTIVAL
@@ -108,8 +114,9 @@ require(
     and "festivalOccasion?.kind == .winter" in ME
     and "FestivalSnowOverlay(" in ME,
     "winter must run as one restrained graphite moonlit snow theme with no "
-    "blue cast, sparse low-cost snowfall, subtle depth and the detailed "
-    "kingdom illustration reserved for the formal festival card",
+    "blue cast, top-heavy low-cost snowfall whose flakes shrink and fade "
+    "downward with depth, and the detailed kingdom illustration reserved "
+    "for the formal festival card",
 )
 require(
     "private var chatsPageFill: Color" in CHATS

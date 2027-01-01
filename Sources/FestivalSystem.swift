@@ -2649,7 +2649,8 @@ struct FestivalSnowOverlay: View {
                     : CGFloat(
                         raw.truncatingRemainder(dividingBy: 20) / 20
                     )
-                for index in 0..<max(4, count) {
+                let total = max(28, count * 2)
+                for index in 0..<total {
                     let seed = CGFloat(index)
                     let depth = 0.42
                         + CGFloat((index * 17) % 7) / 11
@@ -2657,15 +2658,25 @@ struct FestivalSnowOverlay: View {
                         phase * (0.24 + CGFloat(index % 4) * 0.035)
                             + seed * 0.167
                     ).truncatingRemainder(dividingBy: 1)
+                    let fallProgress = CGFloat(
+                        pow(Double(fall), 1.22)
+                    )
                     let drift = sin(
                         fall * .pi * 2 + seed * 0.81
                     ) * (5 + seed.truncatingRemainder(dividingBy: 8))
                     let x = size.width * (
                         CGFloat((index * 47 + 9) % 97) / 97
                     ) + drift
-                    let y = size.height * (-0.12 + fall * 1.26)
-                    let side = (1.0 + CGFloat(index % 5) * 0.34)
+                    let y = size.height * (-0.10 + fallProgress * 1.20)
+                    let vertical = min(
+                        1,
+                        max(0, y / max(1, size.height))
+                    )
+                    let perspective = 1.18 - vertical * 0.78
+                    let heightFade = 1.05 - vertical * 0.58
+                    let side = (0.95 + CGFloat(index % 5) * 0.38)
                         * depth
+                        * perspective
 
                     if !dark {
                         context.fill(
@@ -2678,8 +2689,10 @@ struct FestivalSnowOverlay: View {
                                 )
                             ),
                             with: .color(
-                                Color(hex: 0x6C6E74)
-                                    .opacity(Double(0.08 * depth))
+                                    Color(hex: 0x6C6E74)
+                                    .opacity(
+                                        Double(0.08 * depth * heightFade)
+                                    )
                             )
                         )
                     }
@@ -2698,12 +2711,14 @@ struct FestivalSnowOverlay: View {
                                 Color.white.opacity(
                                     Double(
                                         (dark ? 0.50 : 0.54) * depth
+                                            * heightFade
                                     )
                                 ),
                                 Color(hex: dark ? 0xD5D7DB : 0xE0E1E4)
                                     .opacity(
                                         Double(
                                             (dark ? 0.20 : 0.24) * depth
+                                                * heightFade
                                         )
                                     ),
                                 Color.clear
@@ -2714,7 +2729,7 @@ struct FestivalSnowOverlay: View {
                         )
                     )
 
-                    if index.isMultiple(of: 5) {
+                    if index.isMultiple(of: 5), side > 0.72 {
                         let arm = side * 2.8
                         let rotation = phase
                             * CGFloat(index + 1)
