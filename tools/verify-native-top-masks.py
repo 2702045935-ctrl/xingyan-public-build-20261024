@@ -62,7 +62,9 @@ require(
     "NativeTopGlassMask" not in CHATS
     and "if !landscape {\n"
         "                                    NativeTopBlurMask(\n"
-        "                                        active: chatTopScrolled > 0\n"
+        "                                        active: chatTopScrolled > 0,\n"
+        "                                        tracksChatListScroll: true,\n"
+        "                                        scrollDistance: 24\n"
         "                                    )" in CHATS
     and "NativeScrollEdgeElementBridge(" not in CHATS
     and "showsNativeTopEdgeEffect" not in CHATS,
@@ -87,14 +89,21 @@ require(
     and "private var appliedActive: Bool?" in NAV
     and "private var appliedProgress: CGFloat?" in NAV
     and "var progress: CGFloat? = nil" in NAV
+    and "var tracksChatListScroll: Bool = false" in NAV
+    and "var scrollDistance: CGFloat = 24" in NAV
+    and "NativeChatListScrollRegistry.shared.chats" in NAV
+    and "\\.contentOffset" in NAV
+    and "scroll.contentOffset.y\n"
+        "                    + scroll.adjustedContentInset.top" in NAV
     and "blurView.alpha = nextProgress" in NAV
     and "blurView.alpha = 0" in NAV
     and "layer.mask = fadeMask" in NAV
     and "NativeTopBlurMask().ignoresSafeArea" not in CHATS,
     "the conversation scroll mask must stay invisible at rest, use the "
     "thinnest dark material, tint its frosted layer with the exact #101012 "
-    "conversation surface so no grey veil appears, "
-    "and keep rolling content blurred in both appearances",
+    "conversation surface so no grey veil appears, observe the native chat "
+    "list offset directly and ramp progressive blur across 24pt without "
+    "rebuilding SwiftUI during scroll",
 )
 require(
     "table.topEdgeEffect.style = .hard" in NATIVE_LIST

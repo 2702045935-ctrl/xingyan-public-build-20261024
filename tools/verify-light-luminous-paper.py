@@ -27,15 +27,19 @@ require(
     "conversation rows stay pure white",
 )
 require(
-    "Color(hex: 0xF7F7FB),\n"
-    "                    Color(hex: 0xFBFBFD),\n"
-    "                    chatsRowFill" in CHATS
+    ".init(color: chatsTopFill, location: 0)" in CHATS
+    and ".init(color: chatsTopFill, location: 0.87)" in CHATS
+    and "color: chatsTopFill.opacity(0.88)," in CHATS
+    and "color: chatsTopFill.opacity(0)," in CHATS
+    and "Color(hex: 0xF7F7FB)" not in CHATS
+    and "Color(hex: 0xFBFBFD)" not in CHATS
     and "Color(hex: 0xF4F2FF)" not in CHATS
     and "Color(hex: 0xFAF9FF)" not in CHATS
-    and "chatsIsDark\n                ? [\n"
-        "                    Color(hex: 0x101012)" in CHATS,
-    "the light conversation chrome must remove the old lilac-grey cast "
-    "without changing the #101012 dark hierarchy",
+    and "private var chatsRowFill: Color {\n"
+        "        chatsIsDark\n"
+        "            ? Color(hex: 0x101012)" in CHATS,
+    "the conversation chrome must use one exact row-base fill in light and "
+    "dark mode and fade only at its lower edge, without a lilac-grey cast",
 )
 require(
     "python3 tools/verify-light-luminous-paper.py" in WORKFLOW,

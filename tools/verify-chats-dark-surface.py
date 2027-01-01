@@ -22,11 +22,20 @@ require(
     and "chatsIsDark ? Color(hex: 0x101012) : C.chatsRowBg" in CHATS
     and "private var chatsHeaderBackdrop: some View" in CHATS
     and "chatsHeaderBackdropFill\n"
-        "                .frame(height: L.safeTop + chatsHeaderH + chatsSearchH + 16)" in CHATS
+        "                .frame(height: L.safeTop + chatsHeaderH + chatsSearchH + 24)" in CHATS
+    and ".init(color: chatsTopFill, location: 0)" in CHATS
+    and ".init(color: chatsTopFill, location: 0.87)" in CHATS
+    and ".init(\n"
+        "                    color: chatsTopFill.opacity(0.88),\n"
+        "                    location: 0.955\n"
+        "                )" in CHATS
+    and "color: chatsTopFill.opacity(0)," in CHATS
     and "NativeTopGlassMask" not in CHATS
     and "if !landscape {\n"
         "                                    NativeTopBlurMask(\n"
-        "                                        active: chatTopScrolled > 0\n"
+        "                                        active: chatTopScrolled > 0,\n"
+        "                                        tracksChatListScroll: true,\n"
+        "                                        scrollDistance: 24\n"
         "                                    )" in CHATS
     and "NativeScrollEdgeElementBridge(" not in CHATS
     and "showsNativeTopEdgeEffect" not in CHATS
@@ -51,8 +60,8 @@ require(
     and "let rowBg = isDark\n            ? UIColor(hex: 0x101012)\n            : UIColor(C.chatsRowBg)" in CHATS
     and 'UIConfig.fixedDark("chatsRowBg", 0xFFFFFF, 0x191919)' in CORE
     and "AppInfo.isIPhoneAir" not in CHATS,
-    "iOS 27 dark conversation surfaces must unify on #101012 while light "
-    "rows use the unified white surface",
+    "iOS 27 conversation surfaces must unify on the exact row fill, with a "
+    "solid portrait header that fades only across its final 24pt",
 )
 require(
     "showsDivider: true" in CHATS

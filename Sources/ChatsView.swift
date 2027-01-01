@@ -1435,17 +1435,18 @@ struct ChatsView: View {
     }
     private var chatsHeaderBackdropFill: LinearGradient {
         LinearGradient(
-            colors: chatsIsDark
-                ? [
-                    Color(hex: 0x101012),
-                    Color(hex: 0x101012),
-                    chatsRowFill
-                ]
-                : [
-                    Color(hex: 0xF7F7FB),
-                    Color(hex: 0xFBFBFD),
-                    chatsRowFill
-                ],
+            stops: [
+                .init(color: chatsTopFill, location: 0),
+                .init(color: chatsTopFill, location: 0.87),
+                .init(
+                    color: chatsTopFill.opacity(0.88),
+                    location: 0.955
+                ),
+                .init(
+                    color: chatsTopFill.opacity(0),
+                    location: 1
+                )
+            ],
             startPoint: .top,
             endPoint: .bottom
         )
@@ -2824,7 +2825,7 @@ struct ChatsView: View {
     private var chatsHeaderBackdrop: some View {
         VStack(spacing: 0) {
             chatsHeaderBackdropFill
-                .frame(height: L.safeTop + chatsHeaderH + chatsSearchH + 16)
+                .frame(height: L.safeTop + chatsHeaderH + chatsSearchH + 24)
             Spacer(minLength: 0)
         }
         .overlay(alignment: .top) {
@@ -5151,7 +5152,9 @@ struct ChatsView: View {
                                 }
                                 if !landscape {
                                     NativeTopBlurMask(
-                                        active: chatTopScrolled > 0
+                                        active: chatTopScrolled > 0,
+                                        tracksChatListScroll: true,
+                                        scrollDistance: 24
                                     )
                                         .frame(
                                             maxWidth: .infinity,

@@ -712,28 +712,176 @@ final class NativeTopBlurMaskView: UIView {
 struct NativeTopBlurMask: UIViewRepresentable {
     var active: Bool
     var progress: CGFloat? = nil
+    var tracksChatListScroll: Bool = false
+    var scrollDistance: CGFloat = 24
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+
     func makeUIView(context: Context) -> NativeTopBlurMaskView {
         let view = NativeTopBlurMaskView(frame: .zero)
-        view.apply(
+        context.coordinator.update(
+            view: view,
             dark: scheme == .dark,
             reduceTransparency: reduceTransparency,
             active: active,
-            progress: progress
+            progress: progress,
+            tracksChatListScroll: tracksChatListScroll,
+            scrollDistance: scrollDistance
         )
         return view
     }
 
     func updateUIView(_ view: NativeTopBlurMaskView, context: Context) {
-        view.apply(
+        context.coordinator.update(
+            view: view,
             dark: scheme == .dark,
             reduceTransparency: reduceTransparency,
             active: active,
-            progress: progress
+            progress: progress,
+            tracksChatListScroll: tracksChatListScroll,
+            scrollDistance: scrollDistance
         )
+    }
+
+    static func dismantleUIView(
+        _ view: NativeTopBlurMaskView,
+        coordinator: Coordinator
+    ) {
+        coordinator.stop()
+    }
+
+    final class Coordinator {
+        private weak var view: NativeTopBlurMaskView?
+        private weak var scroll: UIScrollView?
+        private var observation: NSKeyValueObservation?
+        private var retryScheduled = false
+        private var retries = 40
+        private var dark = false
+        private var reduceTransparency = false
+        private var active = false
+        private var progress: CGFloat?
+        private var tracksChatListScroll = false
+        private var scrollDistance: CGFloat = 24
+
+        func update(
+            view: NativeTopBlurMaskView,
+            dark: Bool,
+            reduceTransparency: Bool,
+            active: Bool,
+            progress: CGFloat?,
+            tracksChatListScroll: Bool,
+            scrollDistance: CGFloat
+        ) {
+            self.view = view
+            self.dark = dark
+            self.reduceTransparency = reduceTransparency
+            self.active = active
+            self.progress = progress
+            self.tracksChatListScroll = tracksChatListScroll
+            self.scrollDistance = max(1, scrollDistance)
+            guard tracksChatListScroll else {
+                observation = nil
+                scroll = nil
+                view.apply(
+                    dark: dark,
+                    reduceTransparency: reduceTransparency,
+                    active: active,
+                    progress: progress
+                )
+                return
+            }
+            attachIfNeeded()
+            publish()
+        }
+
+        func stop() {
+            observation = nil
+            scroll = nil
+            view = nil
+            retries = 0
+            retryScheduled = false
+        }
+
+        private func attachIfNeeded() {
+            if let current = NativeChatListScrollRegistry.shared.chats,
+               current.window != nil,
+               current !== scroll {
+                observation = nil
+                scroll = current
+                observeIfNeeded()
+                return
+            }
+            if let scroll, scroll.window != nil {
+                observeIfNeeded()
+                return
+            }
+            if let current = NativeChatListScrollRegistry.shared.chats,
+               current.window != nil {
+                scroll = current
+                observeIfNeeded()
+                return
+            }
+            guard !retryScheduled, retries > 0 else { return }
+            retries -= 1
+            retryScheduled = true
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 0.08
+            ) { [weak self] in
+                guard let self else { return }
+                self.retryScheduled = false
+                self.attachIfNeeded()
+                self.publish()
+            }
+        }
+
+        private func observeIfNeeded() {
+            guard let scroll, observation == nil else { return }
+            observation = scroll.observe(
+                \.contentOffset,
+                options: [.new]
+            ) { [weak self] _, _ in
+                if Thread.isMainThread {
+                    self?.publish()
+                } else {
+                    DispatchQueue.main.async {
+                        self?.publish()
+                    }
+                }
+            }
+        }
+
+        private func publish() {
+            guard let view else { return }
+            guard tracksChatListScroll, let scroll else {
+                view.apply(
+                    dark: dark,
+                    reduceTransparency: reduceTransparency,
+                    active: active,
+                    progress: progress
+                )
+                return
+            }
+            let offset = max(
+                0,
+                scroll.contentOffset.y
+                    + scroll.adjustedContentInset.top
+            )
+            let next = min(
+                1,
+                max(0, offset / max(1, scrollDistance))
+            )
+            view.apply(
+                dark: dark,
+                reduceTransparency: reduceTransparency,
+                active: next > 0.001,
+                progress: next
+            )
+        }
     }
 }
 #endif
