@@ -811,8 +811,7 @@ private struct EmojiPanelMotionTrail: View {
                 radius: 5
             )
             .allowsHitTesting(false)
-            .onChange(of: trigger) { oldValue, newValue in
-                guard newValue > oldValue else { return }
+            .onChange(of: trigger) { _ in
                 play()
             }
     }
