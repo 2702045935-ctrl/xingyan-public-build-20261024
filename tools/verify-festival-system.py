@@ -376,14 +376,18 @@ require(
 )
 require(
     "@StateObject private var festival = FestivalCenter.shared" in MAIN_TAB
+    and "if tab == 0 {\n"
+        "            if let current = festival.current {\n"
+        "                return current.theme.rowSurface(dark: dark)\n"
+        "            }" in MAIN_TAB
     and "if tab != 2, let current = festival.current" in MAIN_TAB
     and "return current.theme.canvas(\n"
         "                dark: dark\n"
         "            )" in MAIN_TAB
     and "? Color(hex: 0x151517)\n                : Color(hex: 0x101012)" in MAIN_TAB,
-    "the floating dock gap and root backdrop must use the active main-page "
-    "festival canvas in the current light or dark appearance instead of a "
-    "forced night tray",
+    "the conversation root backdrop must continue the active festival row "
+    "surface into the bottom safe area so no dark support tray is exposed, "
+    "while every other main page keeps the active festival canvas",
 )
 
 

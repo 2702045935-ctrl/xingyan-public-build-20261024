@@ -66,8 +66,10 @@ require(
     "the build must consume committed liquid-glass rasters and produce an Icon Composer package",
 )
 require(
-    'compose("#0A62E8", "#0052D9", "#66B8FF", 84)' in ASSET_BUILD
-    and 'compose("#0A62E8", "#0052D9", "#5AB4FF", 64)' in ASSET_BUILD
+    'light_base = background("#0A62E8", "#0052D9", "#66B8FF")' in ASSET_BUILD
+    and 'dark_base = background("#0A62E8", "#0052D9", "#5AB4FF")' in ASSET_BUILD
+    and 'app-icon-liquid-glass-base-1024.png' in ASSET_BUILD
+    and '"00-glass-base.png", "Tinted Glass Base", True' in PACKAGE_BUILD
     and "#20312B" not in ASSET_BUILD
     and "#101A17" not in ASSET_BUILD
     and 'p3("#0A62E8")' in PACKAGE_BUILD
@@ -127,6 +129,7 @@ require(
     "glass surround rim or extra decorative frame",
 )
 for name in (
+    "app-icon-liquid-glass-base-1024.png",
     "app-icon-liquid-star-shadow-1024.png",
     "app-icon-liquid-star-1024.png",
 ):
@@ -202,17 +205,28 @@ with tempfile.TemporaryDirectory() as temp:
         "the shared icon material must stay liquid, refractive and translucent",
     )
     require(
-        len(group.get("layers", [])) == 2
+        len(group.get("layers", [])) == 3
         and manifest.get("fill-specializations", [])[0].get("appearance") == "dark"
         and manifest.get("fill-specializations", [])[1].get("appearance") == "tinted",
-        "only the main star shadow and main star glass body may be packaged, "
-        "with dark and tinted background specializations",
+        "the icon must package the full-bleed tinted glass base, main star "
+        "shadow and main star glass body, with dark and tinted background "
+        "specializations",
     )
     require(
         {layer.get("name") for layer in group.get("layers", [])}
-        == {"Star Shadow", "Star Body"},
+        == {"Tinted Glass Base", "Star Shadow", "Star Body"},
         "the app icon must not contain orbit, decorative detail, eyes or "
-        "additional accent layers",
+        "additional accent layers; only the seamless tinted glass base and "
+        "main star may be packaged",
+    )
+    require(
+        any(
+            layer.get("name") == "Tinted Glass Base"
+            and layer.get("glass") is True
+            for layer in group.get("layers", [])
+        ),
+        "the full-bleed background layer must use the same native Liquid "
+        "Glass material as the Contacts add button",
     )
     for layer in group["layers"]:
         require(

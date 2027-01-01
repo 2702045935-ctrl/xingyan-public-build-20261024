@@ -80,6 +80,14 @@ struct MainTabView: View {
             appearance: app.appearance,
             scheme: scheme
         )
+        if tab == 0 {
+            if let current = festival.current {
+                return current.theme.rowSurface(dark: dark)
+            }
+            return dark
+                ? Color(hex: 0x101012)
+                : C.chatsRowBg
+        }
         if tab != 2, let current = festival.current {
             return current.theme.canvas(
                 dark: dark

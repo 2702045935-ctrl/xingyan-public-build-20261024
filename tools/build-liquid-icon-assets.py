@@ -96,11 +96,19 @@ def background(top: str, bottom: str, glow: str) -> Image.Image:
 
 
 def compose(top: str, bottom: str, glow: str, rim_alpha: int) -> Image.Image:
-    canvas = background(top, bottom, glow)
-    for name in (
+    return compose_from_base(
+        background(top, bottom, glow),
         "app-icon-liquid-star-shadow-1024.png",
-        "app-icon-liquid-star-1024.png",
-    ):
+        "app-icon-liquid-star-1024.png"
+    )
+
+
+def compose_from_base(
+    background_image: Image.Image,
+    *layer_names: str
+) -> Image.Image:
+    canvas = background_image.convert("RGBA")
+    for name in layer_names:
         layer = Image.open(ROOT / name).convert("RGBA")
         canvas = Image.alpha_composite(canvas, layer)
     return canvas
@@ -124,8 +132,24 @@ def main() -> None:
     # Match the tinted Liquid Glass used by the Contacts add button:
     # UIColor.dyn(0x0052D9, 0x0A62E8). The bright crown and deep base stay
     # inside that exact blue family instead of introducing a separate cyan.
-    light = compose("#0A62E8", "#0052D9", "#66B8FF", 84)
-    dark = compose("#0A62E8", "#0052D9", "#5AB4FF", 64)
+    light_base = background("#0A62E8", "#0052D9", "#66B8FF")
+    dark_base = background("#0A62E8", "#0052D9", "#5AB4FF")
+    light_base.convert("RGBA").save(
+        ROOT / "app-icon-liquid-glass-base-1024.png",
+        "PNG",
+        optimize=True,
+    )
+
+    light = compose_from_base(
+        light_base,
+        "app-icon-liquid-star-shadow-1024.png",
+        "app-icon-liquid-star-1024.png"
+    )
+    dark = compose_from_base(
+        dark_base,
+        "app-icon-liquid-star-shadow-1024.png",
+        "app-icon-liquid-star-1024.png"
+    )
     tinted = light.convert("L").convert("RGBA")
 
     save(light, "app-icon-liquid-glass-1024.png")

@@ -44,6 +44,7 @@ def main() -> None:
     assets.mkdir(parents=True)
 
     layers = [
+        ("app-icon-liquid-glass-base-1024.png", "00-glass-base.png", "Tinted Glass Base", True),
         ("app-icon-liquid-star-shadow-1024.png", "01-star-shadow.png", "Star Shadow", False),
         ("app-icon-liquid-star-1024.png", "02-star-body.png", "Star Body", True),
     ]
