@@ -525,55 +525,30 @@ public struct XiaoxingAssistantView: View {
 
     private var topBar: some View {
         ZStack {
-            HStack(spacing: 8) {
-                XiaoxingOrbMark(size: 28)
-
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(Tr("小星助手"))
-                        .font(systemTextFont(
-                            16,
-                            .semibold,
-                            relativeTo: .headline
-                        ))
-                        .foregroundStyle(C.label)
+            VStack(spacing: 1) {
+                Text(Tr("小星助手"))
+                    .font(systemTextFont(
+                        17,
+                        .semibold,
+                        relativeTo: .headline
+                    ))
+                    .foregroundStyle(C.label)
+                    .lineLimit(1)
+                HStack(spacing: 4) {
+                    Circle()
+                        .fill(
+                            serviceConnected
+                                ? Color(uiColor: .systemGreen)
+                                : (serviceStatus == Tr("连接异常")
+                                   ? Color(uiColor: .systemRed)
+                                : C.subLabel.opacity(0.64))
+                        )
+                        .frame(width: 5, height: 5)
+                    Text(Tr(serviceStatus))
+                        .font(.system(size: 10.5, weight: .medium))
+                        .foregroundStyle(C.subLabel)
                         .lineLimit(1)
-                    HStack(spacing: 4) {
-                        Circle()
-                            .fill(
-                                serviceConnected
-                                    ? Color(uiColor: .systemGreen)
-                                    : (serviceStatus == Tr("连接异常")
-                                       ? Color(uiColor: .systemRed)
-                                    : C.subLabel.opacity(0.64))
-                            )
-                            .frame(width: 5.5, height: 5.5)
-                        Text(Tr(serviceStatus))
-                            .font(systemTextFont(
-                                10.5,
-                                .medium,
-                                relativeTo: .caption2
-                            ))
-                            .foregroundStyle(C.subLabel)
-                            .lineLimit(1)
-                    }
                 }
-            }
-            .padding(.horizontal, 12)
-            .frame(height: 44)
-            .frame(maxWidth: min(176, max(130, L.width - 154)))
-            .background {
-                XiaoxingGlassSurface(
-                    interactive: true,
-                    clear: true
-                )
-            }
-            .clipShape(Capsule(style: .continuous))
-            .overlay {
-                Capsule(style: .continuous)
-                    .stroke(
-                        C.glassStroke.opacity(0.72),
-                        lineWidth: 0.5
-                    )
             }
             .accessibilityElement(children: .combine)
 
@@ -586,10 +561,6 @@ public struct XiaoxingAssistantView: View {
                         .foregroundStyle(C.label)
                         .frame(width: 42, height: 42)
                         .contentShape(Circle())
-                        .xiaoxingGlass(
-                            in: Circle(),
-                            interactive: true
-                        )
                 }
                 .buttonStyle(XDesignPressStyle(scale: 0.94))
                 .accessibilityLabel(Tr("返回"))
@@ -604,10 +575,6 @@ public struct XiaoxingAssistantView: View {
                         .foregroundStyle(C.label)
                         .frame(width: 42, height: 42)
                         .contentShape(Circle())
-                        .xiaoxingGlass(
-                            in: Circle(),
-                            interactive: true
-                        )
                 }
                 .buttonStyle(XDesignPressStyle(scale: 0.94))
                 .accessibilityLabel(Tr("历史对话"))
@@ -620,17 +587,13 @@ public struct XiaoxingAssistantView: View {
                         .foregroundStyle(C.label)
                         .frame(width: 42, height: 42)
                         .contentShape(Circle())
-                        .xiaoxingGlass(
-                            in: Circle(),
-                            interactive: true
-                        )
                 }
                 .buttonStyle(XDesignPressStyle(scale: 0.94))
                 .accessibilityLabel(Tr("新对话"))
             }
             .padding(.horizontal, 8)
         }
-        .frame(height: 50)
+        .frame(height: 48)
         .simultaneousGesture(
             TapGesture().onEnded {
                 dismissKeyboard()
@@ -695,11 +658,11 @@ public struct XiaoxingAssistantView: View {
 
     private var welcomeView: some View {
         VStack(spacing: 0) {
-            XiaoxingOrbMark(size: 72)
+            XiaoxingOrbMark(size: 64)
 
             Text(Tr("Hi，我是小星"))
                 .font(systemTextFont(
-                    28,
+                    26,
                     .semibold,
                     relativeTo: .title2
                 ))
@@ -726,7 +689,7 @@ public struct XiaoxingAssistantView: View {
                     .padding(.horizontal, 4)
 
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: 12) {
+                    HStack(alignment: .center, spacing: 8) {
                         ForEach(capabilities) { capability in
                             capabilityButton(capability)
                         }
@@ -735,7 +698,7 @@ public struct XiaoxingAssistantView: View {
                     .padding(.bottom, 2)
                 }
             }
-            .padding(.top, 28)
+            .padding(.top, 22)
 
             VStack(alignment: .leading, spacing: 11) {
                 Text(Tr("试试这样问我"))
@@ -762,7 +725,7 @@ public struct XiaoxingAssistantView: View {
             .padding(.top, 23)
         }
         .padding(.horizontal, 16)
-        .padding(.top, max(22, L.height * 0.055))
+        .padding(.top, max(16, L.height * 0.04))
         .padding(.bottom, 18)
     }
 
@@ -772,37 +735,14 @@ public struct XiaoxingAssistantView: View {
         Button {
             handleCapability(capability)
         } label: {
-            VStack(spacing: 6) {
+            HStack(spacing: 6) {
                 Image(systemName: capability.symbol)
-                    .font(.system(size: 19, weight: .semibold))
+                    .font(.system(size: 13.5, weight: .semibold))
                     .symbolRenderingMode(.monochrome)
-                    .foregroundStyle(capability.tint)
-                    .frame(width: 48, height: 48)
-                    .background {
-                        XiaoxingGlassSurface(
-                            interactive: true,
-                            clear: true
-                        )
-                        .clipShape(
-                            RoundedRectangle(
-                            cornerRadius: 16,
-                            style: .continuous
-                            )
-                        )
-                    }
-                    .overlay {
-                        RoundedRectangle(
-                            cornerRadius: 16,
-                            style: .continuous
-                        )
-                        .stroke(
-                            C.glassStroke.opacity(0.72),
-                            lineWidth: 0.5
-                        )
-                    }
+                    .foregroundStyle(C.accent)
                 Text(capability.title)
                     .font(systemTextFont(
-                        11.5,
+                        12.5,
                         .medium,
                         relativeTo: .caption1
                     ))
@@ -810,10 +750,22 @@ public struct XiaoxingAssistantView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.82)
             }
-            .frame(width: 70)
+            .padding(.horizontal, 11)
+            .frame(height: 38)
+            .background(
+                C.cardBg.opacity(scheme == .dark ? 0.78 : 0.92),
+                in: Capsule(style: .continuous)
+            )
+            .overlay {
+                Capsule(style: .continuous)
+                    .stroke(
+                        C.hairline.opacity(0.82),
+                        lineWidth: 0.5
+                    )
+            }
             .contentShape(Rectangle())
         }
-        .buttonStyle(XDesignPressStyle(scale: 0.96))
+        .buttonStyle(XDesignPressStyle(scale: 0.97))
         .accessibilityLabel(
             capability.title + "，" + capability.subtitle
         )
@@ -826,9 +778,9 @@ public struct XiaoxingAssistantView: View {
             composerBlurToken = UUID()
             send(idea.prompt, capability: idea.capability)
         } label: {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 5) {
                 Image(systemName: idea.symbol)
-                    .font(.system(size: 14.5, weight: .semibold))
+                    .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(accent)
                 Text(idea.title)
                     .font(systemTextFont(
@@ -850,28 +802,23 @@ public struct XiaoxingAssistantView: View {
             .padding(12)
             .frame(
                 maxWidth: .infinity,
-                minHeight: 86,
+                minHeight: 76,
                 alignment: .topLeading
             )
             .background(
-                XiaoxingGlassSurface(
-                    interactive: true,
-                    clear: true
-                )
-                .clipShape(
-                    RoundedRectangle(
-                        cornerRadius: 18,
-                        style: .continuous
-                    )
+                C.cardBg.opacity(scheme == .dark ? 0.84 : 0.96),
+                in: RoundedRectangle(
+                    cornerRadius: 16,
+                    style: .continuous
                 )
             )
             .overlay {
                 RoundedRectangle(
-                    cornerRadius: 18,
+                    cornerRadius: 16,
                     style: .continuous
                 )
                 .stroke(
-                    C.glassStroke.opacity(0.72),
+                    C.hairline.opacity(0.82),
                     lineWidth: 0.5
                 )
             }
@@ -2900,116 +2847,119 @@ private struct XiaoxingSettingsSheet: View {
 private struct XiaoxingAgentPreviewSheet: View {
     @Environment(\.dismiss) private var dismiss
 
-    private let agents: [(String, String, String, Color)] = [
-        ("写作搭子", "文案、改写与提纲", "square.and.pencil", C.accent),
-        ("翻译官", "多语言自然表达", "character.book.closed", C.accent),
-        ("学习伙伴", "讲概念与出练习", "graduationcap.fill", C.accent),
-        ("编程助手", "代码、调试与方案", "chevron.left.forwardslash.chevron.right", C.accent),
-        ("旅行规划", "路线、预算与清单", "map.fill", C.accent),
-        ("灵感导演", "脚本、分镜与创意", "video.fill", C.accent)
+    private let agents: [(String, String, String)] = [
+        ("写作搭子", "文案、改写与提纲", "square.and.pencil"),
+        ("翻译官", "多语言自然表达", "character.book.closed"),
+        ("学习伙伴", "讲概念与出练习", "graduationcap.fill"),
+        ("编程助手", "代码、调试与方案", "chevron.left.forwardslash.chevron.right"),
+        ("旅行规划", "路线、预算与清单", "map.fill"),
+        ("灵感导演", "脚本、分镜与创意", "video.fill")
     ]
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    HStack(spacing: 11) {
-                        Image(systemName: "person.2.fill")
-                            .font(.system(size: 19, weight: .semibold))
-                            .foregroundStyle(C.accent)
-                            .frame(width: 46, height: 46)
-                            .background(
-                                C.fieldBg,
-                                in: RoundedRectangle(
-                                    cornerRadius: 14,
-                                    style: .continuous
-                                )
-                            )
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(Tr("智能体广场"))
-                                .font(systemTextFont(
-                                    20,
-                                    .semibold,
-                                    relativeTo: .title3
-                                ))
-                                .foregroundStyle(C.label)
-                            Text(Tr("先完成入口与版式，接入模型后即可直接对话"))
-                                .font(.system(size: 12.5))
-                                .foregroundStyle(C.subLabel)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
+                VStack(alignment: .leading, spacing: 22) {
+                    VStack(alignment: .leading, spacing: 7) {
+                        Text(Tr("智能体广场"))
+                            .font(systemTextFont(
+                                28,
+                                .semibold,
+                                relativeTo: .title
+                            ))
+                            .foregroundStyle(C.label)
+                        Text(Tr("专业助手即将上线，先看看它们能做什么"))
+                            .font(systemTextFont(
+                                14.5,
+                                .regular,
+                                relativeTo: .body
+                            ))
+                            .foregroundStyle(C.subLabel)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
 
-                    LazyVGrid(
-                        columns: [
-                            GridItem(.flexible(), spacing: 11),
-                            GridItem(.flexible(), spacing: 11)
-                        ],
-                        spacing: 11
-                    ) {
-                        ForEach(Array(agents.enumerated()), id: \.offset) {
-                            _, agent in
-                            VStack(alignment: .leading, spacing: 9) {
-                                HStack {
-                                    Image(systemName: agent.2)
-                                        .font(.system(size: 18, weight: .semibold))
-                                        .foregroundStyle(agent.3)
-                                        .frame(width: 42, height: 42)
-                                        .background(
-                                            C.fieldBg,
-                                            in: RoundedRectangle(
-                                                cornerRadius: 13,
-                                                style: .continuous
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(Tr("即将接入"))
+                            .font(systemTextFont(
+                                13,
+                                .semibold,
+                                relativeTo: .footnote
+                            ))
+                            .foregroundStyle(C.subLabel)
+                            .padding(.horizontal, 2)
+
+                        LazyVGrid(
+                            columns: [
+                                GridItem(.flexible(), spacing: 14),
+                                GridItem(.flexible(), spacing: 14)
+                            ],
+                            spacing: 14
+                        ) {
+                            ForEach(Array(agents.enumerated()), id: \.offset) {
+                                _, agent in
+                                VStack(alignment: .leading, spacing: 12) {
+                                    HStack(alignment: .top) {
+                                        Image(systemName: agent.2)
+                                            .font(.system(size: 18, weight: .semibold))
+                                            .foregroundStyle(C.accent)
+                                            .frame(width: 42, height: 42)
+                                            .background(
+                                                C.fieldBg,
+                                                in: Circle()
                                             )
-                                        )
-                                    Spacer(minLength: 0)
-                                    Text(Tr("待接入"))
-                                        .font(.system(size: 10, weight: .semibold))
+                                        Spacer(minLength: 0)
+                                        Circle()
+                                            .fill(C.subLabel.opacity(0.42))
+                                            .frame(width: 6, height: 6)
+                                            .padding(.top, 7)
+                                    }
+                                    Text(Tr(agent.0))
+                                        .font(systemTextFont(
+                                            15.5,
+                                            .semibold,
+                                            relativeTo: .headline
+                                        ))
+                                        .foregroundStyle(C.label)
+                                    Text(Tr(agent.1))
+                                        .font(.system(size: 12.5))
                                         .foregroundStyle(C.subLabel)
-                                        .padding(.horizontal, 7)
-                                        .frame(height: 21)
-                                        .background(C.fieldBg, in: Capsule())
+                                        .lineLimit(2)
+                                        .lineSpacing(2)
+                                        .fixedSize(
+                                            horizontal: false,
+                                            vertical: true
+                                        )
                                 }
-                                Text(Tr(agent.0))
-                                    .font(systemTextFont(
-                                        15,
-                                        .semibold,
-                                        relativeTo: .headline
-                                    ))
-                                    .foregroundStyle(C.label)
-                                Text(Tr(agent.1))
-                                    .font(.system(size: 12))
-                                    .foregroundStyle(C.subLabel)
-                                    .lineLimit(2)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                            .padding(12)
-                            .frame(
-                                maxWidth: .infinity,
-                                minHeight: 132,
-                                alignment: .topLeading
-                            )
-                            .background(
-                                C.cardBg,
-                                in: RoundedRectangle(
-                                    cornerRadius: 18,
-                                    style: .continuous
+                                .padding(15)
+                                .frame(
+                                    maxWidth: .infinity,
+                                    minHeight: 144,
+                                    alignment: .topLeading
                                 )
-                            )
-                            .overlay {
-                                RoundedRectangle(
-                                    cornerRadius: 18,
-                                    style: .continuous
+                                .background(
+                                    C.cardBg,
+                                    in: RoundedRectangle(
+                                        cornerRadius: 20,
+                                        style: .continuous
+                                    )
                                 )
-                                .stroke(
-                                    C.hairline.opacity(0.72),
-                                    lineWidth: 0.55
-                                )
+                                .overlay {
+                                    RoundedRectangle(
+                                        cornerRadius: 20,
+                                        style: .continuous
+                                    )
+                                    .stroke(
+                                        C.hairline.opacity(0.78),
+                                        lineWidth: 0.5
+                                    )
+                                }
                             }
                         }
                     }
                 }
-                .padding(16)
+                .padding(.horizontal, 18)
+                .padding(.top, 22)
+                .padding(.bottom, 32)
             }
             .background(C.pageBg)
             .navigationTitle(Tr("智能体"))

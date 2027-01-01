@@ -149,6 +149,9 @@ private let xaEnglish: [String: String] = [
     "完成": "Done",
     "清除": "Clear",
     "智能体": "Agents",
+    "即将接入": "Coming soon",
+    "专业助手即将上线，先看看它们能做什么":
+        "Specialized assistants are coming soon. Preview what they can do.",
     "本地界面预览 · 暂未接入智能体":
         "Local UI preview · Agent not connected"
 ]

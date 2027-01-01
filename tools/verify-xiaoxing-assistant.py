@@ -14,6 +14,21 @@ SWIFTUI_COMPOSER = ASSISTANT[
     ASSISTANT.index("private struct XiaoxingComposerView"):
     ASSISTANT.index("private struct XiaoxingToolSheet")
 ]
+TOP_BAR = ASSISTANT[
+    ASSISTANT.index("private var topBar"):
+    ASSISTANT.index("private var conversationArea")
+]
+WELCOME = ASSISTANT[
+    ASSISTANT.index("private var welcomeView"):
+    ASSISTANT.index("private func capabilityButton")
+]
+WELCOME_BUTTONS = ASSISTANT[
+    ASSISTANT.index("private func capabilityButton"):
+    ASSISTANT.index("private func messageRow")
+]
+AGENT_SHEET = ASSISTANT[
+    ASSISTANT.index("private struct XiaoxingAgentPreviewSheet"):
+]
 COMPOSER_FIELD = MODULE_FILES["XiaoxingComposerField.swift"]
 HOST = (ROOT / "Sources" / "XiaoxingAssistantHostView.swift").read_text(
     encoding="utf-8"
@@ -296,9 +311,25 @@ require(
         "                            interactive: true,\n"
         "                            clear: true"
     in VIEW
-    and ".xiaoxingGlass(\n                            in: Circle(),\n                            interactive: true\n                        )"
+    and ".xiaoxingGlass(\n"
+        "                                in: Circle(),\n"
+        "                                interactive: true"
     in VIEW
     and "C.glassStroke.opacity(0.72)" in VIEW
+    and "private var topBar" in TOP_BAR
+    and "VStack(spacing: 1)" in TOP_BAR
+    and "XiaoxingGlassSurface(" not in TOP_BAR
+    and ".xiaoxingGlass(" not in TOP_BAR
+    and "HStack(alignment: .center, spacing: 8)" in WELCOME
+    and "XiaoxingGlassSurface(" not in WELCOME
+    and "XiaoxingGlassSurface(" not in WELCOME_BUTTONS
+    and "C.cardBg.opacity(scheme == .dark ? 0.78 : 0.92)"
+    in WELCOME_BUTTONS
+    and "minHeight: 76" in WELCOME_BUTTONS
+    and "VStack(alignment: .leading, spacing: 22)" in AGENT_SHEET
+    and "minHeight: 144" in AGENT_SHEET
+    and "XiaoxingGlassSurface(" not in AGENT_SHEET
+    and "Color(hex:" not in AGENT_SHEET
     and "private func dismissKeyboard()" in VIEW
     and "UIResponder.resignFirstResponder" in VIEW
     and ".simultaneousGesture(" in VIEW
@@ -306,9 +337,10 @@ require(
     and "dismissKeyboardTap.cancelsTouchesInView = false" in VIEW
     and "shouldRecognizeSimultaneouslyWith" in VIEW,
     "Xiaoxing must keep the native iOS 27 Liquid Glass material while "
-    "using one restrained system-blue accent, neutral canvas, neutral "
-    "bubbles and cards, and no rainbow gradients or purple bloom; blank "
-    "conversation taps must resign the native composer keyboard",
+    "using one restrained system-blue accent, a mainstream native title bar, "
+    "compact quick-action capsules, neutral prompt and agent cards, no "
+    "rainbow gradients or purple bloom; blank conversation taps must resign "
+    "the native composer keyboard",
 )
 
 print("xiaoxing-assistant: passed")
