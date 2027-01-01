@@ -65,11 +65,12 @@ require(
     "contacts must use the latest Apple large title with a floating glass add control",
 )
 require(
-    "tint: UIColor(hex: 0x0A84FF)" in VIEW
-    and "pressHighlight: UIColor(hex: 0x5AC8FF)" in VIEW
+    "tint: .white" in VIEW
+    and "pressHighlight: .white" in VIEW
+    and "glassTint: UIColor.dyn(0x0052D9, 0x0A62E8)" in VIEW
     and "showsGlassBackground: true" in VIEW,
-    "the contacts add button must use the native interactive glass button "
-    "itself so the material scales with the Apple blue press flash",
+    "the contacts add button must use an Apple deep-blue tinted interactive "
+    "system glass circle with a white plus and white press flash",
 )
 require(
     "ZStack(alignment: .top)" in VIEW

@@ -28,6 +28,7 @@ struct NativeNavMenuButton: UIViewRepresentable {
     let items: [NativeNavMenuAction]
     var showsGlassBackground = true
     var pressHighlight: UIColor? = nil
+    var glassTint: UIColor? = nil
 
     func makeCoordinator() -> Coordinator {
         Coordinator()
@@ -60,7 +61,10 @@ struct NativeNavMenuButton: UIViewRepresentable {
         button.menuItems = items
         button.accessibilityLabel = title
         button.accessibilityHint = Tr("轻点打开菜单")
-        button.setGlassBackground(showsGlassBackground)
+        button.setGlassAppearance(
+            enabled: showsGlassBackground,
+            tint: glassTint
+        )
     }
 
     static func dismantleUIView(_ button: NativeNavMenuControl,
@@ -197,6 +201,7 @@ final class NativeNavMenuControl: UIButton {
     private let pressHighlightGradient = CAGradientLayer()
     private var wantsGlass = false
     private var pressHighlightColor: UIColor?
+    private var glassTintColor: UIColor?
     var normalTint: UIColor = .label
     var menuItems: [NativeNavMenuAction] = []
     var onOpen: (() -> Void)?
@@ -279,8 +284,28 @@ final class NativeNavMenuControl: UIButton {
     }
 
     func setGlassBackground(_ enabled: Bool) {
+        setGlassAppearance(enabled: enabled, tint: glassTintColor)
+    }
+
+    func setGlassTint(_ color: UIColor?) {
+        setGlassAppearance(enabled: wantsGlass, tint: color)
+    }
+
+    func setGlassAppearance(enabled: Bool, tint: UIColor?) {
+        let tintChanged: Bool
+        switch (glassTintColor, tint) {
+        case (nil, nil):
+            tintChanged = false
+        case let (current?, next?):
+            tintChanged = !current.isEqual(next)
+        default:
+            tintChanged = true
+        }
+        let changed = wantsGlass != enabled || tintChanged
         wantsGlass = enabled
+        glassTintColor = tint
         glassView.isHidden = !enabled
+        guard changed else { return }
         updateGlassEffect()
         setNeedsLayout()
     }
@@ -344,7 +369,8 @@ final class NativeNavMenuControl: UIButton {
         }
         glassView.effect = nativeSystemGlassEffect(
             interactive: true,
-            dark: traitCollection.userInterfaceStyle == .dark
+            dark: traitCollection.userInterfaceStyle == .dark,
+            tint: glassTintColor
         )
     }
 

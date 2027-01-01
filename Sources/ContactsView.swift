@@ -509,7 +509,7 @@ private var funcs: [(String, String, Color, String)] {
         NativeNavMenuButton(
             title: Tr("添加"),
             symbol: "plus",
-            tint: UIColor(hex: 0x0A84FF),
+            tint: .white,
             items: [
                 NativeNavMenuAction(
                     id: "new-group",
@@ -548,7 +548,8 @@ private var funcs: [(String, String, Color, String)] {
                 }
             ],
             showsGlassBackground: true,
-            pressHighlight: UIColor(hex: 0x5AC8FF)
+            pressHighlight: .white,
+            glassTint: UIColor.dyn(0x0052D9, 0x0A62E8)
         )
         .frame(width: 44, height: 44)
         .zIndex(20)

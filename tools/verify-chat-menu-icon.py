@@ -49,6 +49,9 @@ require(
     and "path.lineWidth = 1.8" in NAV_PLUS
     and "CGAffineTransform(scaleX: 0.96, y: 0.96)" in NAV_PLUS
     and "var pressHighlight: UIColor? = nil" in NAV_PLUS
+    and "var glassTint: UIColor? = nil" in NAV_PLUS
+    and "func setGlassAppearance(enabled: Bool, tint: UIColor?)" in NAV_PLUS
+    and "tint: glassTintColor" in NAV_PLUS
     and "private let pressHighlightView = UIView()" in NAV_PLUS
     and "private let pressHighlightGradient = CAGradientLayer()" in NAV_PLUS
     and "func setPressHighlight(_ color: UIColor?)" in NAV_PLUS
