@@ -5214,7 +5214,7 @@ struct ChatsView: View {
             .onChange(of: path.count) { n in
                 if n == 0 {
                     if !landscapeSplitActive {
-                        app.tabBarDepth = 0
+                        app.resetTabBarOcclusion()
                         chatRouteStack.removeAll()
                     }
                 }

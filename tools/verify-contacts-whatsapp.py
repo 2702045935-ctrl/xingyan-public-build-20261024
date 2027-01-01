@@ -150,14 +150,19 @@ require(
     and "0xFFB340" not in VIEW
     and "let gradient: LinearGradient" not in VIEW
     and "let fill: Color" in VIEW
-    and ".fill(fill)" in QUICK_VIEW
-    and "Color.white.opacity(0.14)" in QUICK_VIEW
+    and "NativeMediaGlassSurface(" in QUICK_VIEW
+    and "interactive: true" in QUICK_VIEW
+    and "showsEdge: true" in QUICK_VIEW
+    and "tint: fill" in QUICK_VIEW
+    and ".fill(fill)" not in QUICK_VIEW
+    and "Color.white.opacity(0.14)" not in QUICK_VIEW
     and "weight: .semibold" in QUICK_VIEW
     and "LinearGradient(" not in QUICK_VIEW
     and "RadialGradient(" not in QUICK_VIEW
     and ".shadow(" not in QUICK_VIEW,
-    "contact utility icons must use bright Apple semantic colors on one "
-    "flat rounded tile without simulated gradients or glow",
+    "all five contact utility icons must use their own semantic highlight "
+    "color with the same native tinted Liquid Glass material as the add "
+    "button, without simulated gradients or glow",
 )
 require(
     "usesDarkContacts ? Color(hex: 0x101012) : C.chatsRowBg" in VIEW

@@ -552,7 +552,7 @@ final class AppState: ObservableObject {
     func returnToChatsList() {
         pendingPushChatId = nil
         openChat = nil
-        tabBarDepth = 0
+        resetTabBarOcclusion()
         wantChatsTab = true
     }
 
@@ -595,9 +595,29 @@ final class AppState: ObservableObject {
     @Published private(set) var authVersion = 0
 
     @Published var tabBarDepth = 0
+    private var tabBarOcclusionTokens: Set<UUID> = []
 
     @Published var floorFull = false
     var tabBarHidden: Bool { tabBarDepth > 0 || floorFull }
+
+    func setTabBarOccluded(_ token: UUID, _ hidden: Bool) {
+        if hidden {
+            tabBarOcclusionTokens.insert(token)
+        } else {
+            tabBarOcclusionTokens.remove(token)
+        }
+        let next = tabBarOcclusionTokens.count
+        if tabBarDepth != next {
+            tabBarDepth = next
+        }
+    }
+
+    func resetTabBarOcclusion() {
+        tabBarOcclusionTokens.removeAll(keepingCapacity: true)
+        if tabBarDepth != 0 {
+            tabBarDepth = 0
+        }
+    }
 
     @Published var appearance: String = UserDefaults.standard.string(forKey: "chris.appearance") ?? "auto"
     @Published var appearanceVeilOpacity: Double = 0
@@ -764,7 +784,7 @@ final class AppState: ObservableObject {
         scanTextResult = nil
         payScan = nil
         payScanText = ""
-        tabBarDepth = 0
+        resetTabBarOcclusion()
         floorFull = false
         OtherLogin.shared.reset()
         CallCenter.shared.resetForAccountChange()

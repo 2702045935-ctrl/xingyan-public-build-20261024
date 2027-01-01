@@ -127,7 +127,12 @@ require(
 require(
     "final class DeviceLandscapeReturnCenter" in DEVICE_NAV
     and "@Published private(set) var action: (() -> Void)?" in DEVICE_NAV
-    and "if selection == 0, let back = returnCenter.action" in DEVICE_NAV
+    and "if returnCenter.tab == selection," in DEVICE_NAV
+    and "private var registrations: [Registration] = []" in DEVICE_NAV
+    and "func deviceLandscapeBackDock(" in DEVICE_NAV
+    and ".deviceLandscapeBackDock(" in MAIN
+    and ".deviceLandscapeBackDock(" in DISCOVER
+    and "if !(landscape && usesLandscapeRailBack)" in DISCOVER
     and "private func railBackButton(" in DEVICE_NAV
     and "Image(systemName: \"chevron.left\")" in DEVICE_NAV
     and 'Text(Tr("返回"))' in DEVICE_NAV
@@ -139,9 +144,36 @@ require(
     and "private var landscapeUsesSideReturn: Bool" in CHAT
     and "!landscapeUsesSideReturn" in CHAT,
     "in landscape with the floating side rail, the single shared back "
-    "control must sit below the five navigation items for the active chat, "
-    "plus drawer and auxiliary chat presentations instead of floating at "
-    "the top of each pane",
+    "control must sit below the five navigation items for the active tab, "
+    "including chat, Moments, World destinations and Contacts navigation "
+    "instead of duplicating a floating return button at the top of a pane",
+)
+
+require(
+    "GeometryReader { viewport in\n"
+    "            NavigationStack(path: $path)" in CONTACTS
+    and "width: viewport.size.width," in CONTACTS
+    and "height: viewport.size.height," in CONTACTS
+    and "let feedWidth = max(1, available - railWidth)" in DISCOVER
+    and ".frame(\n"
+        "                            width: feedWidth,\n"
+        "                            height: proxy.size.height," in DISCOVER,
+    "landscape Moments and Contacts must constrain their right content "
+    "columns to the exact remaining viewport width so the native feed and "
+    "contact list reach the right edge without an empty strip",
+)
+
+require(
+    "private var tabBarOcclusionTokens: Set<UUID> = []" in APP
+    and "func setTabBarOccluded(_ token: UUID, _ hidden: Bool)" in APP
+    and "func resetTabBarOcclusion()" in APP
+    and "struct HidesTabBar: ViewModifier" in CORE
+    and "@Environment(\\.deviceNavigationTabIsActive)" in CORE
+    and "app.setTabBarOccluded(registration, tabIsActive)" in CORE
+    and ".environment(\\.deviceNavigationTabIsActive, tab == index)" in MAIN,
+    "portrait dock restoration must use per-view occlusion tokens scoped to "
+    "the active mounted tab so hidden landscape tabs cannot leave the bottom "
+    "bar missing after rotating back to portrait",
 )
 require(
     "@State private var chatListScrolling = false" in CHAT

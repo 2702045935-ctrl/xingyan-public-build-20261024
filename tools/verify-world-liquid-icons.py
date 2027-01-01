@@ -75,7 +75,8 @@ require(
 )
 require(
     WORLD.count("if item == .music {") >= 2
-    and "case .music:\n            ListenView()" in WORLD
+    and "case .music:\n            ListenView(\n" in WORLD
+    and "hidesLandscapeBackButton: usesLandscapeRailBack" in WORLD
     and "ListenView(onLeave: { dismiss() })" not in WORLD
     and "if sendMode {\n            libraryBody" in MUSIC
     and "playerOnlyBody" in MUSIC

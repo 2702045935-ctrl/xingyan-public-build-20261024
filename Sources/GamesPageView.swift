@@ -68,6 +68,7 @@ struct GamesPageView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.deviceNavigationTab) private var deviceNavigationTab
     @State private var games: [MiniApp] = API.shared.cachedMiniApps(kind: "game")
     @State private var shareApp: MiniApp?
 
@@ -92,6 +93,10 @@ struct GamesPageView: View {
     private var cardBg: Color { C.cardBg }
     private var ink: Color { C.label }
     private var subInk: Color { C.subLabel }
+    private var usesLandscapeRailBack: Bool {
+        deviceNavigationTab != nil
+            && DeviceAdaptiveCapabilities.isLandscapeRailReturnAvailable
+    }
     private var topBarHeight: CGFloat { L.navH + 18 }
 
     @State private var loading = API.shared.cachedMiniApps(kind: "game").isEmpty
@@ -118,6 +123,11 @@ struct GamesPageView: View {
         .toolbar(.hidden, for: .navigationBar)
         .hidesTabBar()
         .swipeBack { dismiss() }
+        .deviceLandscapeBackDock(
+            tab: deviceNavigationTab,
+            enabled: usesLandscapeRailBack,
+            action: { dismiss() }
+        )
 
         .sheet(isPresented: $showIconPick) {
             PhotoPicker { img in
@@ -333,21 +343,23 @@ struct GamesPageView: View {
 
     private var topBar: some View {
         HStack(spacing: 12) {
-            Button { dismiss() } label: {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundColor(ink)
-                    .frame(width: 40, height: 40)
-                    .background {
-                        NativeMediaGlassSurface(
-                            shape: AnyShape(Circle()),
-                            interactive: true,
-                            showsEdge: true
-                        )
-                    }
+            if !usesLandscapeRailBack {
+                Button { dismiss() } label: {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundColor(ink)
+                        .frame(width: 40, height: 40)
+                        .background {
+                            NativeMediaGlassSurface(
+                                shape: AnyShape(Circle()),
+                                interactive: true,
+                                showsEdge: true
+                            )
+                        }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Tr("返回"))
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Tr("返回"))
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(Tr("游戏"))

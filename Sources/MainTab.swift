@@ -202,6 +202,8 @@ struct MainTabView: View {
         .allowsHitTesting(tab == index)
         .accessibilityHidden(tab != index)
         .zIndex(tab == index ? 1 : 0)
+        .environment(\.deviceNavigationTab, index)
+        .environment(\.deviceNavigationTabIsActive, tab == index)
         .statusBarHidden(false)
         .environment(\.surfaceMotionActive, ambientMotionAllowed && tab == index)
     }
@@ -1760,6 +1762,8 @@ struct NavBar<Right: View>: View {
 
     let leftExtra: AnyView?
 
+    @Environment(\.deviceNavigationTab) private var deviceNavigationTab
+
     var backGlass: Bool = false
     var floating: Bool = true
 
@@ -1802,6 +1806,12 @@ struct NavBar<Right: View>: View {
 
     private var useFloating: Bool { floating && UIConfig.num("navFloating", 1) > 0 }
 
+    private var usesLandscapeRailBack: Bool {
+        back != nil
+            && deviceNavigationTab != nil
+            && DeviceAdaptiveCapabilities.isLandscapeRailReturnAvailable
+    }
+
     var body: some View {
         ZStack {
             if useFloating {
@@ -1842,7 +1852,7 @@ struct NavBar<Right: View>: View {
             }
 
             HStack(spacing: 0) {
-                if let back = back {
+                if let back = back, !usesLandscapeRailBack {
                     Button {
                         SystemHaptics.selection()
                         back()
@@ -1907,6 +1917,12 @@ struct NavBar<Right: View>: View {
             }
         }
         .frame(height: L.navH)
+        .deviceLandscapeBackDock(
+            tab: deviceNavigationTab,
+            enabled: usesLandscapeRailBack,
+            signature: "\(deviceNavigationTab ?? -1)|\(back == nil ? 0 : 1)",
+            action: { back?() }
+        )
         .navigationBarBackButtonHidden(true)
         .toolbar(.hidden, for: .navigationBar)
     }

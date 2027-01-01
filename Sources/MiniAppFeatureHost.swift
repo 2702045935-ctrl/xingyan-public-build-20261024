@@ -16,15 +16,31 @@ enum MiniAppFeature {
 }
 
 struct MiniAppsView: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.deviceNavigationTab) private var deviceNavigationTab
     var modal: Bool = false
 
     init(modal: Bool = false) {
         self.modal = modal
     }
 
+    private var usesLandscapeRailBack: Bool {
+        !modal
+            && deviceNavigationTab != nil
+            && DeviceAdaptiveCapabilities.isLandscapeRailReturnAvailable
+    }
+
     var body: some View {
-        XingyanMiniAppFeature.MiniAppCatalogView(modal: modal)
+        XingyanMiniAppFeature.MiniAppCatalogView(
+            modal: modal,
+            hidesLandscapeBack: usesLandscapeRailBack
+        )
             .hidesTabBar()
+            .deviceLandscapeBackDock(
+                tab: deviceNavigationTab,
+                enabled: usesLandscapeRailBack,
+                action: { dismiss() }
+            )
     }
 }
 

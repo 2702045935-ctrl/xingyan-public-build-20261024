@@ -9,23 +9,159 @@ enum DeviceAdaptiveCapabilities {
     static var isPad: Bool {
         UIDevice.current.userInterfaceIdiom == .pad
     }
+
+    /// True only while the root landscape shell is genuinely showing the
+    /// floating rail. A presented sheet/full-screen cover owns its navigation
+    /// hierarchy, so it must keep its own back button instead of hiding it
+    /// behind the cover.
+    static var isLandscapeRailReturnAvailable: Bool {
+        guard L.width > L.height,
+              isPad || L.width >= 600 else {
+            return false
+        }
+        let scenes = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+        let scene = scenes.first {
+            $0.activationState == .foregroundActive
+        } ?? scenes.first
+        guard let root = (
+            scene?.windows.first(where: { $0.isKeyWindow })
+                ?? scene?.windows.first
+        )?.rootViewController else {
+            return true
+        }
+        var presented = root.presentedViewController
+        while let next = presented?.presentedViewController,
+              !(presented?.isBeingDismissed ?? false) {
+            presented = next
+        }
+        return presented == nil || (presented?.isBeingDismissed ?? false)
+    }
+}
+
+private struct DeviceNavigationTabKey: EnvironmentKey {
+    static let defaultValue: Int? = nil
+}
+
+private struct DeviceNavigationTabActiveKey: EnvironmentKey {
+    static let defaultValue = true
+}
+
+extension EnvironmentValues {
+    /// The mounted root tab that owns this view. This deliberately carries
+    /// only context; modal presentation is detected separately so sheets do
+    /// not lose their own navigation controls.
+    var deviceNavigationTab: Int? {
+        get { self[DeviceNavigationTabKey.self] }
+        set { self[DeviceNavigationTabKey.self] = newValue }
+    }
+
+    /// Mounted tabs stay alive at opacity zero. A hidden tab must not keep
+    /// suppressing the active tab's portrait dock through stale modifiers.
+    var deviceNavigationTabIsActive: Bool {
+        get { self[DeviceNavigationTabActiveKey.self] }
+        set { self[DeviceNavigationTabActiveKey.self] = newValue }
+    }
 }
 
 @MainActor
 final class DeviceLandscapeReturnCenter: ObservableObject {
     static let shared = DeviceLandscapeReturnCenter()
 
-    @Published private(set) var action: (() -> Void)?
-    private var owner = UUID()
+    private struct Registration {
+        let owner: UUID
+        var tab: Int
+        var action: () -> Void
+    }
 
-    func set(owner: UUID, action: @escaping () -> Void) {
-        self.owner = owner
-        self.action = action
+    @Published private(set) var action: (() -> Void)?
+    @Published private(set) var tab: Int?
+    private var registrations: [Registration] = []
+
+    func set(
+        owner: UUID,
+        tab: Int = 0,
+        action: @escaping () -> Void
+    ) {
+        if let index = registrations.firstIndex(where: {
+            $0.owner == owner
+        }) {
+            registrations[index].tab = tab
+            registrations[index].action = action
+        } else {
+            registrations.append(
+                Registration(
+                    owner: owner,
+                    tab: tab,
+                    action: action
+                )
+            )
+        }
+        publishTop()
     }
 
     func clear(owner: UUID) {
-        guard self.owner == owner else { return }
-        action = nil
+        guard let index = registrations.firstIndex(where: {
+            $0.owner == owner
+        }) else { return }
+        registrations.remove(at: index)
+        publishTop()
+    }
+
+    private func publishTop() {
+        let top = registrations.last
+        tab = top?.tab
+        action = top?.action
+    }
+}
+
+private struct DeviceLandscapeBackDockModifier: ViewModifier {
+    let tab: Int?
+    let enabled: Bool
+    let signature: String
+    let action: () -> Void
+
+    @State private var owner = UUID()
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear { synchronize() }
+            .onChange(of: tab) { _ in synchronize() }
+            .onChange(of: enabled) { _ in synchronize() }
+            .onChange(of: signature) { _ in synchronize() }
+            .onDisappear {
+                DeviceLandscapeReturnCenter.shared.clear(owner: owner)
+            }
+    }
+
+    private func synchronize() {
+        let center = DeviceLandscapeReturnCenter.shared
+        guard enabled, let tab else {
+            center.clear(owner: owner)
+            return
+        }
+        center.set(owner: owner, tab: tab, action: action)
+    }
+}
+
+extension View {
+    /// Registers a page-level back action in the single landscape rail slot.
+    /// The action remains active only while the root landscape rail is the
+    /// topmost presentation.
+    func deviceLandscapeBackDock(
+        tab: Int?,
+        enabled: Bool,
+        signature: String = "",
+        action: @escaping () -> Void
+    ) -> some View {
+        modifier(
+            DeviceLandscapeBackDockModifier(
+                tab: tab,
+                enabled: enabled,
+                signature: signature,
+                action: action
+            )
+        )
     }
 }
 
@@ -99,7 +235,8 @@ struct DeviceNavigationRail: View {
                 railButton(index: index, item: item)
             }
 
-            if selection == 0, let back = returnCenter.action {
+            if returnCenter.tab == selection,
+               let back = returnCenter.action {
                 Rectangle()
                     .fill(
                         scheme == .dark

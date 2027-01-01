@@ -27,8 +27,14 @@ struct LiveRoom: Decodable, Identifiable, Hashable {
 struct LiveListView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.deviceNavigationTab) private var deviceNavigationTab
     @State private var rooms: [LiveRoom] = []
     @State private var loading = true
+
+    private var usesLandscapeRailBack: Bool {
+        deviceNavigationTab != nil
+            && DeviceAdaptiveCapabilities.isLandscapeRailReturnAvailable
+    }
 
     private let pageBg = Color.dyn(0x111111, 0x141419)
     private let cardBg = Color(hex: 0x1B1B1D)
@@ -40,13 +46,15 @@ struct LiveListView: View {
             ZStack {
                 Text(Tr("直播专场")).font(pf(17, .semibold)).foregroundColor(ink)
                 HStack(spacing: 0) {
-                    Button { dismiss() } label: {
-                        Image(systemName: "chevron.left")
-                            .font(.system(size: 19, weight: .medium))
-                            .foregroundColor(ink)
-                            .frame(width: 44, height: L.navH)
+                    if !usesLandscapeRailBack {
+                        Button { dismiss() } label: {
+                            Image(systemName: "chevron.left")
+                                .font(.system(size: 19, weight: .medium))
+                                .foregroundColor(ink)
+                                .frame(width: 44, height: L.navH)
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
                     Spacer(minLength: 0)
                 }
             }
@@ -74,6 +82,11 @@ struct LiveListView: View {
         .toolbar(.hidden, for: .navigationBar)
         .hidesTabBar()
         .swipeBack { dismiss() }
+        .deviceLandscapeBackDock(
+            tab: deviceNavigationTab,
+            enabled: usesLandscapeRailBack,
+            action: { dismiss() }
+        )
         .navigationDestination(for: LiveRoom.self) { r in
             LiveRoomView(room: r)
         }
@@ -141,6 +154,7 @@ struct LiveListView: View {
 struct LiveRoomView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.deviceNavigationTab) private var deviceNavigationTab
     let room: LiveRoom
     @ObservedObject private var live = LiveCenter.shared
 
@@ -151,6 +165,11 @@ struct LiveRoomView: View {
 
     @State private var confirmExit = false
     @State private var hearts: [UUID] = []
+
+    private var usesLandscapeRailBack: Bool {
+        deviceNavigationTab != nil
+            && DeviceAdaptiveCapabilities.isLandscapeRailReturnAvailable
+    }
 
     var body: some View {
         ZStack {
@@ -203,6 +222,11 @@ struct LiveRoomView: View {
         .toolbar(.hidden, for: .navigationBar)
         .hidesTabBar()
         .swipeBack { dismiss() }
+        .deviceLandscapeBackDock(
+            tab: deviceNavigationTab,
+            enabled: usesLandscapeRailBack,
+            action: { confirmExit = true }
+        )
 
         .simultaneousGesture(TapGesture(count: 2).onEnded {
             like()
@@ -248,13 +272,15 @@ struct LiveRoomView: View {
 
     private var navBar: some View {
         HStack(spacing: 10) {
-            Button { confirmExit = true } label: {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 19, weight: .medium))
-                    .foregroundColor(.white)
-                    .frame(width: 40, height: L.navH)
+            if !usesLandscapeRailBack {
+                Button { confirmExit = true } label: {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 19, weight: .medium))
+                        .foregroundColor(.white)
+                        .frame(width: 40, height: L.navH)
+                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
             Avatar(path: room.hostAvatar, size: 30, radius: 15, circle: true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(room.hostName).font(pf(14, .medium)).foregroundColor(.white)

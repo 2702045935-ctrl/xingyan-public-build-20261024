@@ -3801,11 +3801,27 @@ struct FlexIcon: View {
 
 struct HidesTabBar: ViewModifier {
     @EnvironmentObject var app: AppState
+    @Environment(\.deviceNavigationTabIsActive) private var tabIsActive
+    @State private var registration = UUID()
+    @State private var registered = false
 
     func body(content: Content) -> some View {
         content
-            .onAppear { app.tabBarDepth += 1 }
-            .onDisappear { app.tabBarDepth = max(0, app.tabBarDepth - 1) }
+            .onAppear { synchronize() }
+            .onChange(of: tabIsActive) { _ in synchronize() }
+            .onDisappear { unregister() }
+    }
+
+    private func synchronize() {
+        guard registered != tabIsActive else { return }
+        registered = tabIsActive
+        app.setTabBarOccluded(registration, tabIsActive)
+    }
+
+    private func unregister() {
+        guard registered else { return }
+        registered = false
+        app.setTabBarOccluded(registration, false)
     }
 }
 

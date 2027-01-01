@@ -415,6 +415,11 @@ private var funcs: [(String, String, Color, String)] {
             }
         )
         .background(contactsCanvas)
+        .frame(
+            maxWidth: .infinity,
+            maxHeight: .infinity,
+            alignment: .topLeading
+        )
     }
 
     private func jumpToContactSection(_ letter: String,
@@ -556,8 +561,9 @@ private var funcs: [(String, String, Color, String)] {
     }
 
     var body: some View {
-        NavigationStack(path: $path) {
-            ZStack(alignment: .top) {
+        GeometryReader { viewport in
+            NavigationStack(path: $path) {
+                ZStack(alignment: .top) {
 
                 VStack(spacing: 0) {
 
@@ -709,6 +715,11 @@ private var funcs: [(String, String, Color, String)] {
                                 )
                             }
                             .refreshable { await app.loadContacts() }
+                            .frame(
+                                maxWidth: .infinity,
+                                maxHeight: .infinity,
+                                alignment: .topLeading
+                            )
                         }
 
                         if keyword.isEmpty && !sections.isEmpty {
@@ -755,77 +766,88 @@ private var funcs: [(String, String, Color, String)] {
                                 }
                             }
                         }
-            }
-            .background(contactsBackdrop.ignoresSafeArea())
-            .overlay {
-                if festivalOccasion?.kind == .winter {
-                    VStack(spacing: 0) {
-                        Color.clear.frame(
-                            height: L.safeTop
-                                + contactsHeaderHeight
-                        )
-                        FestivalSnowOverlay(
-                            dark: usesDarkContacts,
-                            count: 14
-                        )
-                    }
                 }
-            }
-            .toolbar(.hidden, for: .navigationBar)
-            .navigationDestination(for: User.self) { user in
-                ContactCardView(user: user,
-                                onOpenChat: { chat in
-                                    pushChatRoute(chat)
-                                },
-                                onOpenMoments: { id in path.append("moments:" + id) })
-            }
-            .navigationDestination(for: Chat.self) { chat in
-                DeferredChatView(chat: chat) {
-                    popChatRoute(chat.id)
-                }
-            }
-            .navigationDestination(for: String.self) { key in
-                if key.hasPrefix("moments:") {
-                    let uid = String(key.dropFirst(8))
-                    MomentsView(target: app.contacts.first { $0.id == uid })
-                } else if key == "newFriends" {
-                    NewFriendsView()
-                } else if key == "addFriend" {
-                    AddFriendView()
-                } else if key == "newGroup" {
-                    GroupCreateView { chat in
-                        Task { @MainActor in
-                            await Task.yield()
-                            pushChatRoute(chat)
+                .frame(
+                    width: viewport.size.width,
+                    height: viewport.size.height,
+                    alignment: .topLeading
+                )
+                .background(contactsBackdrop.ignoresSafeArea())
+                .overlay {
+                    if festivalOccasion?.kind == .winter {
+                        VStack(spacing: 0) {
+                            Color.clear.frame(
+                                height: L.safeTop
+                                    + contactsHeaderHeight
+                            )
+                            FestivalSnowOverlay(
+                                dark: usesDarkContacts,
+                                count: 14
+                            )
                         }
                     }
-                } else if key == "faceGroup" {
-                    FaceGroupView { chat in
-                        Task { @MainActor in
-                            await Task.yield()
+                }
+                .toolbar(.hidden, for: .navigationBar)
+                .navigationDestination(for: User.self) { user in
+                    ContactCardView(user: user,
+                                    onOpenChat: { chat in
+                                        pushChatRoute(chat)
+                                    },
+                                    onOpenMoments: { id in path.append("moments:" + id) })
+                }
+                .navigationDestination(for: Chat.self) { chat in
+                    DeferredChatView(chat: chat) {
+                        popChatRoute(chat.id)
+                    }
+                }
+                .navigationDestination(for: String.self) { key in
+                    if key.hasPrefix("moments:") {
+                        let uid = String(key.dropFirst(8))
+                        MomentsView(target: app.contacts.first { $0.id == uid })
+                    } else if key == "newFriends" {
+                        NewFriendsView()
+                    } else if key == "addFriend" {
+                        AddFriendView()
+                    } else if key == "newGroup" {
+                        GroupCreateView { chat in
+                            Task { @MainActor in
+                                await Task.yield()
+                                pushChatRoute(chat)
+                            }
+                        }
+                    } else if key == "faceGroup" {
+                        FaceGroupView { chat in
+                            Task { @MainActor in
+                                await Task.yield()
+                                pushChatRoute(chat)
+                            }
+                        }
+                    } else if key == "myQR" {
+                        MyQRView()
+                    } else if key == "groupList" {
+                        GroupListView(onOpenChat: { chat in
+                            pushChatRoute(chat)
+                        })
+                    } else if key == "chatOnly" {
+                        ChatOnlyFriendsView { chat in
                             pushChatRoute(chat)
                         }
-                    }
-                } else if key == "myQR" {
-                    MyQRView()
-                } else if key == "groupList" {
-                    GroupListView(onOpenChat: { chat in
-                        pushChatRoute(chat)
-                    })
-                } else if key == "chatOnly" {
-                    ChatOnlyFriendsView { chat in
-                        pushChatRoute(chat)
-                    }
-                    .environmentObject(app)
-                } else if key == "starTags" {
-                    StarOrbitTagsView()
                         .environmentObject(app)
-                } else if key == "officialAccounts" {
-                    OfficialAccountsView()
-                } else {
-                    ComingSoonView(title: key)
+                    } else if key == "starTags" {
+                        StarOrbitTagsView()
+                            .environmentObject(app)
+                    } else if key == "officialAccounts" {
+                        OfficialAccountsView()
+                    } else {
+                        ComingSoonView(title: key)
+                    }
                 }
             }
+            .frame(
+                width: viewport.size.width,
+                height: viewport.size.height,
+                alignment: .topLeading
+            )
         }
         .environment(
             \.colorScheme,
@@ -1160,7 +1182,7 @@ private var funcs: [(String, String, Color, String)] {
 
     @ViewBuilder
     private func funcIcon(_ item: (String, String, Color, String), size: CGFloat) -> some View {
-        if ["newFriends", "groups", "tags", "officialAccounts"].contains(item.3) {
+        if ["newFriends", "groups", "tags", "chatOnly", "officialAccounts"].contains(item.3) {
             nativeQuickIcon(item, size: size)
         } else if let custom = IconOverrides.custom("quick." + item.3) {
             FlexIcon(custom: custom, size: size, color: .white,
@@ -1196,16 +1218,23 @@ private var funcs: [(String, String, Color, String)] {
         }
         let radius = size * 0.24
         return ZStack {
-            RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .fill(fill)
+            NativeMediaGlassSurface(
+                shape: AnyShape(
+                    RoundedRectangle(
+                        cornerRadius: radius,
+                        style: .continuous
+                    )
+                ),
+                interactive: true,
+                showsEdge: true,
+                tint: fill,
+                veilStrength: 0.18
+            )
 
             Image(systemName: symbol)
                 .font(.system(size: size * 0.46, weight: .semibold))
                 .symbolRenderingMode(.monochrome)
                 .foregroundStyle(.white.opacity(0.98))
-
-            RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.14), lineWidth: 0.5)
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)

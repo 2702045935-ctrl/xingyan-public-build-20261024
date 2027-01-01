@@ -502,9 +502,14 @@ public struct MiniAppCatalogView: View {
     @State private var requestGeneration = 0
 
     var modal: Bool = false
+    var hidesLandscapeBack: Bool = false
 
-    public init(modal: Bool = false) {
+    public init(
+        modal: Bool = false,
+        hidesLandscapeBack: Bool = false
+    ) {
         self.modal = modal
+        self.hidesLandscapeBack = hidesLandscapeBack
     }
 
     private let favKey = "mini.favorites"
@@ -580,6 +585,7 @@ public struct MiniAppCatalogView: View {
         .refreshable { await reloadCatalog() }
         .navigationTitle(Tr("小程序"))
         .navigationBarTitleDisplayMode(.large)
+        .navigationBarBackButtonHidden(hidesLandscapeBack)
         .searchable(
             text: $search,
             placement: .navigationBarDrawer(displayMode: .always),
@@ -587,7 +593,7 @@ public struct MiniAppCatalogView: View {
         )
         .toolbar(.visible, for: .navigationBar)
         .toolbar {
-            if modal {
+            if modal && !hidesLandscapeBack {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button {
                         dismiss()

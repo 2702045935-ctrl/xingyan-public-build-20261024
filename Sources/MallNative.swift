@@ -1561,6 +1561,7 @@ enum DDMallFloorCfg {
 struct MallNativeView: View {
     let app: AppState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.deviceNavigationTab) private var deviceNavigationTab
     @ObservedObject private var store = DDStore.shared
 
     @State private var tab = 0
@@ -1591,6 +1592,11 @@ struct MallNativeView: View {
 
     @State private var showScan = false
     @Environment(\.openURL) private var openURL
+
+    private var usesLandscapeRailBack: Bool {
+        deviceNavigationTab != nil
+            && DeviceAdaptiveCapabilities.isLandscapeRailReturnAvailable
+    }
 
     var body: some View {
         ZStack {
@@ -1694,6 +1700,12 @@ struct MallNativeView: View {
         .toolbar(.hidden, for: .navigationBar)
         .swipeBack { if productPath.isEmpty { dismiss() } }
         .hidesTabBar()
+        .deviceLandscapeBackDock(
+            tab: deviceNavigationTab,
+            enabled: usesLandscapeRailBack,
+            signature: "\(tab)|\(productPath.last?.id ?? "root")",
+            action: { backToMallOrClose() }
+        )
         .sheet(isPresented: $showSearch) {
             DDSearchView { p in
                 showSearch = false
@@ -1880,24 +1892,26 @@ struct MallNativeView: View {
     private var header: some View {
         VStack(spacing: 8) {
             HStack(spacing: 8) {
-                Button { backToMallOrClose() } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundColor(DDColor.ink)
-                        .frame(width: 38, height: 38)
-                        .background {
-                            Circle()
-                                .fill(DDColor.floating)
-                                .overlay {
-                                    Circle().stroke(
-                                        DDColor.cardEdge,
-                                        lineWidth: 0.5
-                                    )
-                                }
-                        }
-                        .contentShape(Circle())
+                if !usesLandscapeRailBack {
+                    Button { backToMallOrClose() } label: {
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundColor(DDColor.ink)
+                            .frame(width: 38, height: 38)
+                            .background {
+                                Circle()
+                                    .fill(DDColor.floating)
+                                    .overlay {
+                                        Circle().stroke(
+                                            DDColor.cardEdge,
+                                            lineWidth: 0.5
+                                        )
+                                    }
+                            }
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(XDesignPressStyle(scale: 0.92))
                 }
-                .buttonStyle(XDesignPressStyle(scale: 0.92))
 
                 if tab == 0 {
                     ScrollView(.horizontal, showsIndicators: false) {
@@ -4817,6 +4831,7 @@ struct MallStressView: View {
 struct DDDetailView: View {
     @EnvironmentObject private var app: AppState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.deviceNavigationTab) private var deviceNavigationTab
     @ObservedObject private var store = DDStore.shared
 
     let product: DDProduct
@@ -4846,6 +4861,11 @@ struct DDDetailView: View {
     @State private var showCoupon = false
     @State private var mediaPage = 0
     @State private var showMediaViewer = false
+
+    private var usesLandscapeRailBack: Bool {
+        deviceNavigationTab != nil
+            && DeviceAdaptiveCapabilities.isLandscapeRailReturnAvailable
+    }
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -4877,6 +4897,12 @@ struct DDDetailView: View {
         }
         .background(DDColor.page.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
+        .deviceLandscapeBackDock(
+            tab: deviceNavigationTab,
+            enabled: usesLandscapeRailBack,
+            signature: product.id,
+            action: { closeDetail() }
+        )
         .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
         .sheet(isPresented: $showOrder) {
             DDOrderSheet(product: product, group: group, spec: pickedSpec)
@@ -5118,18 +5144,20 @@ struct DDDetailView: View {
 
     private var topBar: some View {
         HStack(spacing: 10) {
-            Button {
-                SystemHaptics.soft()
-                closeDetail()
-            } label: {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundColor(DDColor.ink)
-                    .frame(width: 38, height: 38)
-                    .background { detailToolBackground }
-                    .contentShape(Rectangle())
+            if !usesLandscapeRailBack {
+                Button {
+                    SystemHaptics.soft()
+                    closeDetail()
+                } label: {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundColor(DDColor.ink)
+                        .frame(width: 38, height: 38)
+                        .background { detailToolBackground }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(XDesignPressStyle(scale: 0.92))
             }
-            .buttonStyle(XDesignPressStyle(scale: 0.92))
             Text(Tr("商品详情"))
                 .font(pf(16.5, .semibold))
                 .foregroundColor(DDColor.ink)

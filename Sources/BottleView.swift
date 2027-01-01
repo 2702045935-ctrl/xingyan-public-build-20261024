@@ -4,6 +4,7 @@ struct BottlePageView: View {
     @EnvironmentObject private var app: AppState
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.deviceNavigationTab) private var deviceNavigationTab
 
     @State private var total = 0
     @State private var showThrow = false
@@ -14,6 +15,11 @@ struct BottlePageView: View {
     @State private var fx = 0
 
     @State private var fxAt = Date()
+
+    private var usesLandscapeRailBack: Bool {
+        deviceNavigationTab != nil
+            && DeviceAdaptiveCapabilities.isLandscapeRailReturnAvailable
+    }
 
     var body: some View {
         ZStack {
@@ -63,6 +69,11 @@ struct BottlePageView: View {
         .swipeBack { dismiss() }
         .hidesTabBar()
         .statusBar(hidden: true)
+        .deviceLandscapeBackDock(
+            tab: deviceNavigationTab,
+            enabled: usesLandscapeRailBack,
+            action: { dismiss() }
+        )
         .task {
             total = await API.shared.bottleCount()
             netOK = total > 0
@@ -92,16 +103,18 @@ struct BottlePageView: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            Button { dismiss() } label: {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundColor(.white)
-                    .frame(width: 42, height: 42)
-                    .background(Color.black.opacity(0.22), in: Circle())
-                    .overlay(Circle().stroke(Color.white.opacity(0.18), lineWidth: 0.7))
+            if !usesLandscapeRailBack {
+                Button { dismiss() } label: {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundColor(.white)
+                        .frame(width: 42, height: 42)
+                        .background(Color.black.opacity(0.22), in: Circle())
+                        .overlay(Circle().stroke(Color.white.opacity(0.18), lineWidth: 0.7))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Tr("返回"))
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Tr("返回"))
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(Tr("漂流瓶"))

@@ -751,8 +751,8 @@ def build_liquid_layers() -> tuple[
 
 
 def build_icon(
-    top: tuple[int, int, int] = (22, 139, 255),
-    bottom: tuple[int, int, int] = (0, 67, 207),
+    top: tuple[int, int, int] = (10, 98, 232),
+    bottom: tuple[int, int, int] = (0, 82, 217),
     layers: tuple[
         Image.Image,
         Image.Image,

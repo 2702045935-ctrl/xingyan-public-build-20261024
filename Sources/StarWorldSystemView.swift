@@ -439,6 +439,7 @@ struct StarWorldSystemView: View {
     @EnvironmentObject private var app: AppState
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.deviceNavigationTab) private var deviceNavigationTab
     @StateObject private var festival = FestivalCenter.shared
     @ObservedObject private var musicPlayer = MusicPlayer.shared
     @ObservedObject private var musicLibrary = MusicLibrary.shared
@@ -451,6 +452,11 @@ struct StarWorldSystemView: View {
     @State private var momentPreviewPager: PhotoPager.Item?
     @State private var bottleTotal = 0
     @State private var loadingPreviews = false
+
+    private var usesLandscapeRailBack: Bool {
+        deviceNavigationTab != nil
+            && DeviceAdaptiveCapabilities.isLandscapeRailReturnAvailable
+    }
 
     private var worldIsDark: Bool {
         AppCanvas.isDark(
@@ -1484,11 +1490,28 @@ struct StarWorldSystemView: View {
     private func destination(_ route: StarWorldRoute) -> some View {
         switch route {
         case .moments: MomentsView()
-        case .channels: ChannelsView()
+        case .channels:
+            ChannelsView(
+                onBack: closeWorldRoute,
+                hidesLandscapeBack: usesLandscapeRailBack
+            )
+            .deviceLandscapeBackDock(
+                tab: deviceNavigationTab,
+                enabled: usesLandscapeRailBack,
+                action: { closeWorldRoute() }
+            )
         case .live: LiveListView()
         case .games: GamesPageView()
         case .music:
-            ListenView()
+            ListenView(
+                onLeave: closeWorldMusicRoute,
+                hidesLandscapeBackButton: usesLandscapeRailBack
+            )
+            .deviceLandscapeBackDock(
+                tab: deviceNavigationTab,
+                enabled: usesLandscapeRailBack,
+                action: { closeWorldMusicRoute() }
+            )
                 .onAppear { musicRouteActive = true }
                 .onDisappear { musicRouteActive = false }
         case .look: LookView()
@@ -1499,5 +1522,16 @@ struct StarWorldSystemView: View {
         case .news: NewsView(modal: true)
         case .bottle: BottlePageView()
         }
+    }
+
+    private func closeWorldRoute() {
+        if !navigationPath.isEmpty {
+            navigationPath.removeLast()
+        }
+    }
+
+    private func closeWorldMusicRoute() {
+        MusicSheet.shared.close()
+        closeWorldRoute()
     }
 }

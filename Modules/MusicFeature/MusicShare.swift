@@ -2014,13 +2014,16 @@ public struct ListenView: View {
     private var sendMode = false
     var onSend: ((MusicTrack) -> Void)? = nil
     var onLeave: (() -> Void)? = nil
+    var hidesLandscapeBackButton = false
 
     public init(sendMode: Bool = false,
                 onSend: ((MusicTrack) -> Void)? = nil,
-                onLeave: (() -> Void)? = nil) {
+                onLeave: (() -> Void)? = nil,
+                hidesLandscapeBackButton: Bool = false) {
         self.sendMode = sendMode
         self.onSend = onSend
         self.onLeave = onLeave
+        self.hidesLandscapeBackButton = hidesLandscapeBackButton
     }
 
     public init(sendMode: Bool,
@@ -2028,6 +2031,7 @@ public struct ListenView: View {
         self.sendMode = sendMode
         self.onSend = onSend
         self.onLeave = nil
+        self.hidesLandscapeBackButton = false
     }
 
     @State private var tracks: [MusicTrack] = API.shared.cachedMusicTracks()
@@ -4008,16 +4012,18 @@ public struct ListenView: View {
     private var musicToolbar: some ToolbarContent {
         ToolbarItem(placement: .navigationBarLeading) {
             HStack(spacing: 2) {
-                Button {
-                    leaveLibrary()
-                } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 17, weight: .semibold))
-                        .frame(width: 38, height: 38)
-                        .contentShape(Rectangle())
+                if !hidesLandscapeBackButton {
+                    Button {
+                        leaveLibrary()
+                    } label: {
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: 17, weight: .semibold))
+                            .frame(width: 38, height: 38)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Tr("返回"))
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Tr("返回"))
 
                 if !sendMode && !isAdmin {
                     Button {

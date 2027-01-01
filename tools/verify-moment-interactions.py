@@ -95,7 +95,7 @@ require(
     and "Color.white.opacity(0.07)" in NAV
     and ".mask(\n                    LinearGradient(" in NAV
     and "location: 0.56" in NAV
-    and "let landscape = L.width > L.height" in DISCOVER
+    and "private func navBar(landscape: Bool)" in DISCOVER
     and "if !landscape {\n"
         "                ScrollActiveGlassMask(\n"
         "                    base: momentsBackground,\n"

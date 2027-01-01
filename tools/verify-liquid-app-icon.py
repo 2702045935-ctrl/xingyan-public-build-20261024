@@ -66,25 +66,23 @@ require(
     "the build must consume committed liquid-glass rasters and produce an Icon Composer package",
 )
 require(
-    'compose("#168BFF", "#0043CF", "#74C8FF", 84)' in ASSET_BUILD
-    and 'compose("#0E68F2", "#04358F", "#5DBBFF", 64)' in ASSET_BUILD
+    'compose("#0A62E8", "#0052D9", "#66B8FF", 84)' in ASSET_BUILD
+    and 'compose("#0A62E8", "#0052D9", "#5AB4FF", 64)' in ASSET_BUILD
     and "#20312B" not in ASSET_BUILD
     and "#101A17" not in ASSET_BUILD
-    and 'p3("#168BFF")' in PACKAGE_BUILD
-    and 'p3("#0043CF")' in PACKAGE_BUILD
-    and 'p3("#0E68F2")' in PACKAGE_BUILD
-    and 'p3("#04358F")' in PACKAGE_BUILD
-    and "top: tuple[int, int, int] = (22, 139, 255)" in GENERATOR
-    and "bottom: tuple[int, int, int] = (0, 67, 207)" in GENERATOR
+    and 'p3("#0A62E8")' in PACKAGE_BUILD
+    and 'p3("#0052D9")' in PACKAGE_BUILD
+    and "top: tuple[int, int, int] = (10, 98, 232)" in GENERATOR
+    and "bottom: tuple[int, int, int] = (0, 82, 217)" in GENERATOR
     and 'clear_layer = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))'
     in GENERATOR
     and "icon = build_icon(layers=(clear_layer, shadow, star, clear_layer))"
     in GENERATOR
     and "app-icon-liquid-orbit-1024.png" not in ASSET_BUILD
     and "app-icon-liquid-accents-1024.png" not in ASSET_BUILD,
-    "the Liquid Glass app icon must use a saturated electric-blue canvas "
-    "instead of a washed pale sky blue, with a deep readable dark variant "
-    "and one dimensional main star instead of orbit rings or accents",
+    "the Liquid Glass app icon must use the same tinted blue family as the "
+    "Contacts add button, with one dimensional main star instead of orbit "
+    "rings or accents",
 )
 require(
     "def linear_field(" in GENERATOR
@@ -172,9 +170,9 @@ with tempfile.TemporaryDirectory() as temp:
     group = manifest["groups"][0]
     require(
         manifest.get("fill", {}).get("linear-gradient")
-        == [p3("#168BFF"), p3("#0043CF")],
-        "the light Liquid Glass icon fill must run from electric bright blue "
-        "to saturated deep Apple blue",
+        == [p3("#0A62E8"), p3("#0052D9")],
+        "the Liquid Glass icon fill must use the Contacts add button glass "
+        "palette (#0A62E8 to #0052D9)",
     )
     specializations = manifest.get("fill-specializations", [])
     dark_fill = next(
@@ -187,8 +185,9 @@ with tempfile.TemporaryDirectory() as temp:
     )
     require(
         dark_fill.get("linear-gradient")
-        == [p3("#0E68F2"), p3("#04358F")],
-        "the dark Liquid Glass icon fill must remain a deep readable Apple blue",
+        == [p3("#0A62E8"), p3("#0052D9")],
+        "the dark Liquid Glass icon fill must stay in the same Contacts "
+        "add button blue family",
     )
     require(
         group.get("lighting") == "individual"

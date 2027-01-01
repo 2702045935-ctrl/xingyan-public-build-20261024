@@ -385,6 +385,7 @@ struct NearbyPageView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.deviceNavigationTab) private var deviceNavigationTab
     @StateObject private var loc = NearbyLocator()
 
     @State private var people: [NearbyPerson] = []
@@ -426,6 +427,10 @@ struct NearbyPageView: View {
     private let subInk = Color(hex: 0x929292)
 
     private var stressMode: Bool { NearbyStressFixture.isActive }
+    private var usesLandscapeRailBack: Bool {
+        deviceNavigationTab != nil
+            && DeviceAdaptiveCapabilities.isLandscapeRailReturnAvailable
+    }
 
     private var featuredPeople: [NearbyPerson] {
         let limit = min(8, displayedPeopleCount)
@@ -489,6 +494,11 @@ struct NearbyPageView: View {
         .toolbar(.hidden, for: .navigationBar)
         .hidesTabBar()
         .swipeBack { closePage() }
+        .deviceLandscapeBackDock(
+            tab: deviceNavigationTab,
+            enabled: usesLandscapeRailBack,
+            action: { closePage() }
+        )
         .navigationDestination(isPresented: Binding(
             get: { cardUser != nil },
             set: { if !$0 { cardUser = nil } }
@@ -573,13 +583,15 @@ struct NearbyPageView: View {
                     .font(pf(17, .semibold))
                     .foregroundColor(nameInk)
                 HStack(spacing: 0) {
-                    Button { dismiss() } label: {
-                        Image(systemName: "chevron.left")
-                            .font(.system(size: 19, weight: .medium))
-                            .foregroundColor(nameInk)
-                            .frame(width: 44, height: L.navH)
+                    if !usesLandscapeRailBack {
+                        Button { dismiss() } label: {
+                            Image(systemName: "chevron.left")
+                                .font(.system(size: 19, weight: .medium))
+                                .foregroundColor(nameInk)
+                                .frame(width: 44, height: L.navH)
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
                     Spacer(minLength: 0)
 
                     Button { withAnimation(.easeOut(duration: 0.2)) { mode = (mode == 0 ? 1 : 0) } } label: {
@@ -1054,14 +1066,16 @@ struct NearbyPageView: View {
             }
 
             HStack(spacing: 0) {
-                Button { closePage() } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundColor(C.label)
-                        .frame(width: 44, height: L.navH)
-                        .contentShape(Rectangle())
+                if !usesLandscapeRailBack {
+                    Button { closePage() } label: {
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundColor(C.label)
+                            .frame(width: 44, height: L.navH)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
 
                 Spacer(minLength: 0)
 

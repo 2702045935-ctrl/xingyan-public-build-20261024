@@ -121,8 +121,11 @@ def save(image: Image.Image, name: str) -> None:
 
 
 def main() -> None:
-    light = compose("#168BFF", "#0043CF", "#74C8FF", 84)
-    dark = compose("#0E68F2", "#04358F", "#5DBBFF", 64)
+    # Match the tinted Liquid Glass used by the Contacts add button:
+    # UIColor.dyn(0x0052D9, 0x0A62E8). The bright crown and deep base stay
+    # inside that exact blue family instead of introducing a separate cyan.
+    light = compose("#0A62E8", "#0052D9", "#66B8FF", 84)
+    dark = compose("#0A62E8", "#0052D9", "#5AB4FF", 64)
     tinted = light.convert("L").convert("RGBA")
 
     save(light, "app-icon-liquid-glass-1024.png")

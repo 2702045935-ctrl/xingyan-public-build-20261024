@@ -1811,6 +1811,7 @@ struct ChatDetailView: View {
     @ObservedObject private var chatTheme = ChatThemeStore.shared
     @ObservedObject private var drafts = ChatDraftStore.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.deviceNavigationTab) private var deviceNavigationTab
     let chat: Chat
     let containedInLandscapePane: Bool
     let landscapePresentationRouter: ChatLandscapePresentationRouter?
@@ -4271,8 +4272,13 @@ struct ChatDetailView: View {
     }
 
     private var landscapeUsesSideReturn: Bool {
-        containedInLandscapePane
-            && (DeviceAdaptiveCapabilities.isPad || L.width >= 600)
+        guard L.width > L.height,
+              DeviceAdaptiveCapabilities.isPad || L.width >= 600 else {
+            return false
+        }
+        if containedInLandscapePane { return true }
+        return deviceNavigationTab != nil
+            && DeviceAdaptiveCapabilities.isLandscapeRailReturnAvailable
     }
 
     private var landscapeTopChromeHidden: Bool {
@@ -6434,6 +6440,14 @@ struct ChatDetailView: View {
             }
         }
         .environment(\.colorScheme, scheme)
+        .deviceLandscapeBackDock(
+            tab: deviceNavigationTab,
+            enabled: !containedInLandscapePane
+                && landscapeUsesSideReturn
+                && navBackAction != nil,
+            signature: navBackAction == nil ? "none" : "ready",
+            action: { navBackAction?() }
+        )
     }
 
     @ViewBuilder

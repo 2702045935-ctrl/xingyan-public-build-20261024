@@ -37,6 +37,7 @@ private struct SearchScopePressStyle: ButtonStyle {
 struct SearchAllView: View {
     @EnvironmentObject var app: AppState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.deviceNavigationTab) private var deviceNavigationTab
     @State private var q = ""
     @State private var scope = "all"
     @State private var data: SearchAllData?
@@ -52,6 +53,11 @@ struct SearchAllView: View {
     @State private var showPlugins = false
     @State private var showBrowser = false
     @State private var showDrop = false
+
+    private var usesLandscapeRailBack: Bool {
+        deviceNavigationTab != nil
+            && DeviceAdaptiveCapabilities.isLandscapeRailReturnAvailable
+    }
 
     private let scopes: [(String, String)] = [
         ("all", "全部"), ("people", "联系人"), ("groups", "群聊"),
@@ -116,9 +122,11 @@ struct SearchAllView: View {
                 .padding(.horizontal, 10)
                 .frame(height: 36)
                 .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(C.searchBg))
-                Button(Tr("取消")) { dismiss() }
-                    .font(pf(16)).foregroundColor(C.label)
-                    .buttonStyle(MenuPressStyle())
+                if !usesLandscapeRailBack {
+                    Button(Tr("取消")) { dismiss() }
+                        .font(pf(16)).foregroundColor(C.label)
+                        .buttonStyle(MenuPressStyle())
+                }
             }
             .padding(.horizontal, 12)
             .padding(.top, L.safeTop)
@@ -256,6 +264,11 @@ struct SearchAllView: View {
         .toolbar(.hidden, for: .navigationBar)
         .swipeBack { dismiss() }
         .hidesTabBar()
+        .deviceLandscapeBackDock(
+            tab: deviceNavigationTab,
+            enabled: usesLandscapeRailBack,
+            action: { dismiss() }
+        )
         .onAppear { focused = true }
         .onChange(of: q) { _ in runSearch() }
         .sheet(item: $pickedUser) { u in

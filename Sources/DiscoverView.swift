@@ -3987,6 +3987,7 @@ struct MomentsView: View {
     @Environment(\.colorScheme) private var systemScheme
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.deviceNavigationTab) private var deviceNavigationTab
 
     var target: User? = nil
 
@@ -4011,6 +4012,15 @@ struct MomentsView: View {
 
     private var isNearbyIslandFeed: Bool {
         isPublicMomentFeed && feedScope == .nearby
+    }
+
+    private var usesLandscapeRailBack: Bool {
+        deviceNavigationTab != nil
+            && DeviceAdaptiveCapabilities.isLandscapeRailReturnAvailable
+    }
+
+    private var landscapeBackSignature: String {
+        viewerIndex == nil ? "feed" : "viewer"
     }
 
     private var momentCurrentCity: String {
@@ -4329,7 +4339,9 @@ struct MomentsView: View {
                 .zIndex(12)
             }
 
-            navBar
+            navBar(
+                landscape: proxy.size.width > proxy.size.height
+            )
 
             if isPublicMomentFeed,
                feedScope == .nearby,
@@ -4396,6 +4408,18 @@ struct MomentsView: View {
         }
         .navigationBarBackButtonHidden(true)
         .toolbar(.hidden, for: .navigationBar)
+        .deviceLandscapeBackDock(
+            tab: deviceNavigationTab,
+            enabled: usesLandscapeRailBack,
+            signature: landscapeBackSignature,
+            action: {
+                if viewerIndex != nil {
+                    closeMomentReader()
+                } else {
+                    dismiss()
+                }
+            }
+        )
         .swipeBack(viewerMoment == nil) { dismiss() }
         .hidesTabBar()
 
@@ -4916,23 +4940,21 @@ struct MomentsView: View {
             let available = max(1, proxy.size.width)
             let railWidth = available
                 * landscapeMomentSplitRatio
+            let feedWidth = max(1, available - railWidth)
             ZStack(alignment: .topLeading) {
                 HStack(spacing: 0) {
                     landscapeMomentProfileRail(width: railWidth)
                         .frame(
                             width: railWidth,
-                            alignment: .top
-                        )
-                        .frame(
-                            maxHeight: .infinity,
+                            height: proxy.size.height,
                             alignment: .top
                         )
 
                     momentNativeFeed(landscape: true)
                         .frame(
-                            maxWidth: .infinity,
-                            maxHeight: .infinity,
-                            alignment: .top
+                            width: feedWidth,
+                            height: proxy.size.height,
+                            alignment: .topLeading
                         )
                         .background(
                             (isNearbyIslandFeed
@@ -4944,6 +4966,12 @@ struct MomentsView: View {
                         )
                         .ignoresSafeArea(edges: .top)
                 }
+                .frame(
+                    width: available,
+                    height: proxy.size.height,
+                    alignment: .topLeading
+                )
+                .clipped()
 
                 momentsLandscapeDivider(
                     at: railWidth,
@@ -6533,7 +6561,9 @@ struct MomentsView: View {
         return rows.isEmpty ? nil : rows.joined(separator: "\n")
     }
 
-    private var momentsNavigationControls: some View {
+    private func momentsNavigationControls(
+        landscape: Bool
+    ) -> some View {
         ZStack {
             if isPublicMomentFeed {
                 momentScopePicker
@@ -6547,27 +6577,29 @@ struct MomentsView: View {
 
             HStack(spacing: 0) {
 
-                Button { dismiss() } label: {
-                    FlexIcon(custom: IconOverrides.custom("nav.back"),
-                             size: 20, color: solid ? C.label : .white,
-                             symbol: "chevron.left", weight: .medium)
-                        .frame(width: 40, height: 40)
-                        .background {
-                            NativeMediaGlassSurface(
-                                shape: AnyShape(Circle()),
-                                interactive: true,
-                                showsEdge: true,
-                                clear: true,
-                                tint: solid
-                                    ? nil
-                                    : Color.black.opacity(0.18),
-                                veilStrength: 0.16
-                            )
-                        }
-                        .contentShape(Circle())
+                if !(landscape && usesLandscapeRailBack) {
+                    Button { dismiss() } label: {
+                        FlexIcon(custom: IconOverrides.custom("nav.back"),
+                                 size: 20, color: solid ? C.label : .white,
+                                 symbol: "chevron.left", weight: .medium)
+                            .frame(width: 40, height: 40)
+                            .background {
+                                NativeMediaGlassSurface(
+                                    shape: AnyShape(Circle()),
+                                    interactive: true,
+                                    showsEdge: true,
+                                    clear: true,
+                                    tint: solid
+                                        ? nil
+                                        : Color.black.opacity(0.18),
+                                    veilStrength: 0.16
+                                )
+                            }
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(XDesignPressStyle(scale: 0.94))
+                    .frame(width: 44, height: 44)
                 }
-                .buttonStyle(XDesignPressStyle(scale: 0.94))
-                .frame(width: 44, height: 44)
 
                 Spacer(minLength: 0)
 
@@ -7107,10 +7139,9 @@ struct MomentsView: View {
         }
     }
 
-    private var navBar: some View {
-        let landscape = L.width > L.height
-        return VStack(spacing: 0) {
-            momentsNavigationControls
+    private func navBar(landscape: Bool) -> some View {
+        VStack(spacing: 0) {
+            momentsNavigationControls(landscape: landscape)
                 .padding(.leading, L.safeLeft)
                 .padding(.trailing, L.safeRight)
 

@@ -1026,11 +1026,17 @@ struct NewsFeedView: View {
 struct NewsView: View {
     @EnvironmentObject private var app: AppState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.deviceNavigationTab) private var deviceNavigationTab
     @State private var refreshToken = 0
     @State private var official: API.OfficialAccount?
     @State private var editingOfficial: API.OfficialAccount?
 
     var modal: Bool = false
+
+    private var usesLandscapeRailBack: Bool {
+        deviceNavigationTab != nil
+            && DeviceAdaptiveCapabilities.isLandscapeRailReturnAvailable
+    }
 
     var body: some View {
         NewsFeedView(refreshToken: refreshToken)
@@ -1044,7 +1050,7 @@ struct NewsView: View {
         .toolbarBackground(Color(uiColor: .systemBackground), for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbar {
-            if modal {
+            if modal && !usesLandscapeRailBack {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button {
                         dismiss()
@@ -1087,6 +1093,11 @@ struct NewsView: View {
                 official = newsOfficial(in: list)
             }
         }
+        .deviceLandscapeBackDock(
+            tab: deviceNavigationTab,
+            enabled: modal && usesLandscapeRailBack,
+            action: { dismiss() }
+        )
         .hidesTabBar()
     }
 

@@ -105,15 +105,15 @@ require(
     and "landscapeMomentProfileRail(width: railWidth)"
     in moments_landscape
     and ".frame(\n                            width: railWidth,\n"
-        "                            alignment: .top\n"
-        "                        )\n"
-        "                        .frame(\n"
-        "                            maxHeight: .infinity,\n"
+        "                            height: proxy.size.height,\n"
         "                            alignment: .top\n"
         "                        )" in moments_landscape
     and "width: railWidth,\n"
         "                            maxHeight:" not in moments_landscape
     and "momentNativeFeed(landscape: true)" in moments_landscape
+    and "let feedWidth = max(1, available - railWidth)" in moments_landscape
+    and "width: feedWidth,\n"
+        "                            height: proxy.size.height," in moments_landscape
     and "momentsLandscapeDivider(" in moments_landscape
     and "DragGesture(" in moments_landscape,
     "Moments must combine a draggable, persisted 38–62 profile rail with "

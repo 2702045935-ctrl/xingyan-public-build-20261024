@@ -59,14 +59,14 @@ def main() -> None:
         })
 
     light_fill = {
-        "linear-gradient": [p3("#168BFF"), p3("#0043CF")],
+        "linear-gradient": [p3("#0A62E8"), p3("#0052D9")],
         "orientation": {
             "start": {"x": 0.12, "y": 0.0},
             "stop": {"x": 0.90, "y": 0.86},
         },
     }
     dark_fill = {
-        "linear-gradient": [p3("#0E68F2"), p3("#04358F")],
+        "linear-gradient": [p3("#0A62E8"), p3("#0052D9")],
         "orientation": {
             "start": {"x": 0.12, "y": 0.0},
             "stop": {"x": 0.90, "y": 0.86},

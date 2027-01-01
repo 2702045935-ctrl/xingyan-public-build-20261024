@@ -142,6 +142,7 @@ public struct ChannelsView: View {
     var startingItemID: String? = nil
     var openPublisherOnAppear = false
     var onBack: (() -> Void)? = nil
+    var hidesLandscapeBack = false
 
     @State private var items: [FeedItem] = []
 
@@ -187,13 +188,15 @@ public struct ChannelsView: View {
                 startingItems: [FeedItem]? = nil,
                 startingItemID: String? = nil,
                 openPublisherOnAppear: Bool = false,
-                onBack: (() -> Void)? = nil) {
+                onBack: (() -> Void)? = nil,
+                hidesLandscapeBack: Bool = false) {
         self.embedded = embedded
         self.active = active
         self.startingItems = startingItems
         self.startingItemID = startingItemID
         self.openPublisherOnAppear = openPublisherOnAppear
         self.onBack = onBack
+        self.hidesLandscapeBack = hidesLandscapeBack
     }
 
     public var body: some View {
@@ -743,7 +746,7 @@ public struct ChannelsView: View {
                 if embedded {
                     Color.clear
                         .frame(width: 44, height: L.navH)
-                } else {
+                } else if !hidesLandscapeBack {
                     Button {
                         if let onBack {
                             onBack()
