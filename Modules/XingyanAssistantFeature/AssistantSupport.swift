@@ -136,7 +136,6 @@ private let xaEnglish: [String: String] = [
     "最近对话": "Recent chats",
     "常用能力": "Capabilities",
     "试试这样问我": "Try asking",
-    "对话记录": "Conversations",
     "对话设置": "Chat settings",
     "智能体广场": "Agent gallery",
     "发送": "Send",

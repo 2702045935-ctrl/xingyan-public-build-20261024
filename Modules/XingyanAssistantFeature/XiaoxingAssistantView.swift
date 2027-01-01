@@ -2865,7 +2865,7 @@ private struct XiaoxingAgentPreviewSheet: View {
                             .font(systemTextFont(
                                 28,
                                 .semibold,
-                                relativeTo: .title
+                                relativeTo: .title1
                             ))
                             .foregroundStyle(C.label)
                         Text(Tr("专业助手即将上线，先看看它们能做什么"))
