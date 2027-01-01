@@ -48,7 +48,8 @@ require(
     and "gradientLayer.frame = thumbFrame" in NATIVE
     and "darkSurface ?? UIColor(hex: 0x151517)" in NATIVE
     and "darkSurface: UIColor(festivalChatsRowFill)" in CHATS
-    and "festivalOccasion?.theme.rowSurface(dark: chatsIsDark)" in CHATS
+    and "guard chatsIsDark else { return chatsRowFill }" in CHATS
+    and "festivalOccasion?.theme.rowSurface(dark: true)" in CHATS
     and "UIColor.black.withAlphaComponent(0.28)" in NATIVE
     and "gradientLayer.borderWidth = 0" in NATIVE
     and "layer.shadowOpacity = 0" in NATIVE

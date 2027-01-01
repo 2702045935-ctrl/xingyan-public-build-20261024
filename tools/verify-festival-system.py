@@ -263,12 +263,15 @@ require(
     and "FestivalAtmosphereBackdrop(" in CHATS
     and "FestivalGreetingOverlay(" in CHATS
     and 'festival.claimGreeting(' in CHATS
-    and "festivalOccasion?.theme.rowSurface(dark: chatsIsDark)" in CHATS
-    and "if let theme = festivalTheme" in CHATS
-    and "theme.conversationPreview(dark: isDark)" in CHATS
-    and "theme.conversationTime(dark: isDark)" in CHATS,
+    and "guard chatsIsDark else { return chatsRowFill }" in CHATS
+    and "festivalOccasion?.theme.rowSurface(dark: true)" in CHATS
+    and "if let theme = festivalTheme, isDark" in CHATS
+    and "theme.conversationPreview(dark: true)" in CHATS
+    and "theme.conversationTime(dark: true)" in CHATS,
     "the conversation page must switch its canvas and row hierarchy, "
-    "show the festival atmosphere and deliver the account-scoped greeting",
+    "show the festival atmosphere and deliver the account-scoped greeting "
+    "while every festival leaves the original light conversation row colors "
+    "untouched",
 )
 require(
     "@StateObject private var festival = FestivalCenter.shared" in CHAT_DETAIL

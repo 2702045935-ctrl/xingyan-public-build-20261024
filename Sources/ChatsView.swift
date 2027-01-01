@@ -1455,11 +1455,13 @@ struct ChatsView: View {
         chatsIsDark ? Color(hex: 0x8E8E96) : Color(hex: 0x8B8B91)
     }
     private var festivalChatsRowFill: Color {
-        festivalOccasion?.theme.rowSurface(dark: chatsIsDark)
+        guard chatsIsDark else { return chatsRowFill }
+        return festivalOccasion?.theme.rowSurface(dark: true)
             ?? chatsRowFill
     }
     private var festivalChatsRule: Color {
-        festivalOccasion?.theme.conversationDivider(dark: chatsIsDark)
+        guard chatsIsDark else { return chatsRule }
+        return festivalOccasion?.theme.conversationDivider(dark: true)
             ?? chatsRule
     }
     private var festivalChatsSearchFill: Color {
@@ -2368,6 +2370,10 @@ struct ChatsView: View {
         return navTitle
     }
 
+    private var scrolledChatHeaderTitle: String {
+        "\(displayedChatHeaderTitle)（\(max(0, app.chats.count))）"
+    }
+
     private var unreadTotal: Int { app.unreadForIcon }
 
     private var chatHeaderState: ChatHeaderState {
@@ -2573,7 +2579,7 @@ struct ChatsView: View {
                     Button {
                         chatHeaderAction()
                     } label: {
-                        Text(displayedChatHeaderTitle)
+                        Text(scrolledChatHeaderTitle)
                             .font(systemTextFont(
                                 17,
                                 .semibold,
@@ -2594,7 +2600,7 @@ struct ChatsView: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(XDesignPressStyle())
-                    .accessibilityLabel(displayedChatHeaderTitle)
+                    .accessibilityLabel(scrolledChatHeaderTitle)
                     .accessibilityValue(
                         headerFlashState?.detail
                             ?? chatHeaderState.detail
@@ -4742,24 +4748,24 @@ struct ChatsView: View {
             lastMessageIsMine: chat.lastMessage?.senderId == app.me?.id,
             isSelected: landscapeSelection.chatID == chat.id
         )
-        if let theme = festivalTheme {
+        if let theme = festivalTheme, isDark {
             configuration.titleColor = UIColor(
-                theme.conversationTitle(dark: isDark)
+                theme.conversationTitle(dark: true)
             )
             if !showsMusicPreview {
                 configuration.previewColor = UIColor(
-                    theme.conversationPreview(dark: isDark)
+                    theme.conversationPreview(dark: true)
                 )
             }
             configuration.timeColor = UIColor(
-                theme.conversationTime(dark: isDark)
+                theme.conversationTime(dark: true)
             )
             let festivalRow = UIColor(
-                theme.rowSurface(dark: isDark)
+                theme.rowSurface(dark: true)
             )
             configuration.rowBackground = festivalRow
             configuration.dividerColor = UIColor(
-                theme.conversationDivider(dark: isDark)
+                theme.conversationDivider(dark: true)
             )
             configuration.badgeRing = festivalRow
         }
