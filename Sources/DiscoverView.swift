@@ -2451,6 +2451,9 @@ private struct MomentNoticeEyes: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.surfaceMotionActive) private var surfaceMotionActive
+    @Environment(\.colorScheme) private var scheme
+    @State private var reactionScale: CGFloat = 1
+    @State private var reactionTask: Task<Void, Never>?
 
     private var animates: Bool {
         !reduceMotion && surfaceMotionActive
@@ -2467,27 +2470,54 @@ private struct MomentNoticeEyes: View {
         }
     }
 
+    private struct EyeMotion {
+        let blink: CGFloat
+        let lookX: CGFloat
+        let lookY: CGFloat
+        let glow: CGFloat
+        let breathe: CGFloat
+
+        static let rest = EyeMotion(
+            blink: 0,
+            lookX: 0,
+            lookY: 0,
+            glow: 0.86,
+            breathe: 1
+        )
+    }
+
     var body: some View {
         ZStack(alignment: .topTrailing) {
             TimelineView(
                 .animation(
-                    minimumInterval: 1.0 / 30.0,
+                    minimumInterval: 1.0 / 24.0,
                     paused: !animates
                 )
             ) { context in
                 let motion = eyeMotion(
                     at: animates ? context.date : nil
                 )
-                HStack(spacing: 3.8) {
+                HStack(spacing: 3.5) {
                     eye(
                         blink: motion.blink,
-                        lookX: motion.lookX
+                        lookX: motion.lookX,
+                        lookY: motion.lookY,
+                        glow: motion.glow,
+                        isLeft: true
                     )
                     eye(
                         blink: motion.blink,
-                        lookX: motion.lookX
+                        lookX: motion.lookX,
+                        lookY: motion.lookY,
+                        glow: motion.glow,
+                        isLeft: false
                     )
                 }
+                .scaleEffect(
+                    x: reactionScale * motion.breathe,
+                    y: reactionScale * motion.breathe,
+                    anchor: .center
+                )
             }
             .frame(width: 28, height: 20)
             .opacity(eyeOpacity)
@@ -2517,16 +2547,34 @@ private struct MomentNoticeEyes: View {
         }
         .frame(width: 34, height: 34)
         .accessibilityHidden(true)
+        .onChange(of: state.unreadCount) { count in
+            guard count > 0 else { return }
+            playArrivalBounce()
+        }
+        .onDisappear {
+            reactionTask?.cancel()
+            reactionTask = nil
+        }
     }
 
-    private func eye(blink: CGFloat, lookX: CGFloat) -> some View {
+    private func eye(
+        blink: CGFloat,
+        lookX: CGFloat,
+        lookY: CGFloat,
+        glow: CGFloat,
+        isLeft: Bool
+    ) -> some View {
+        let energy = state.isUnread
+            ? tint
+            : Color(hex: schemeIsDark ? 0x9DDCFF : 0x4E87E8)
         ZStack {
-            RoundedRectangle(cornerRadius: 4.6, style: .continuous)
+            RoundedRectangle(cornerRadius: 5.0, style: .continuous)
                 .fill(
                     LinearGradient(
                         colors: [
-                            tint.opacity(0.99),
-                            tint.opacity(0.78)
+                            Color(hex: 0x151923),
+                            Color(hex: 0x030407),
+                            Color(hex: 0x090B12)
                         ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
@@ -2534,42 +2582,196 @@ private struct MomentNoticeEyes: View {
                 )
 
             Ellipse()
-                .fill(Color.black.opacity(0.34))
-                .frame(width: 2.8, height: 3.4)
-                .offset(x: lookX * 1.4, y: 1.1)
+                .fill(
+                    RadialGradient(
+                        colors: [
+                            Color.white.opacity(0.98 * glow),
+                            Color(hex: 0xCFF6FF)
+                                .opacity(0.92 * glow),
+                            energy.opacity(0.68 * glow),
+                            energy.opacity(0.10),
+                            .clear
+                        ],
+                        center: UnitPoint(
+                            x: 0.50 + lookX * 0.11,
+                            y: 0.48 + lookY * 0.10
+                        ),
+                        startRadius: 0.2,
+                        endRadius: 7.4
+                    )
+                )
+                .frame(width: 7.8, height: 10.2)
 
-            Circle()
+            Ellipse()
+                .fill(
+                    RadialGradient(
+                        colors: [
+                            Color.white.opacity(0.98),
+                            Color(hex: 0xD9FAFF).opacity(0.90),
+                            energy.opacity(0.30),
+                            .clear
+                        ],
+                        center: .center,
+                        startRadius: 0.2,
+                        endRadius: 4.8
+                    )
+                )
+                .frame(width: 5.0, height: 6.8)
+                .offset(x: lookX * 1.75, y: lookY * 1.45)
+
+            Ellipse()
                 .fill(Color.white.opacity(0.96))
-                .frame(width: 1.8, height: 1.8)
+                .frame(width: 1.55, height: 2.35)
+                .rotationEffect(.degrees(-12))
                 .offset(
-                    x: lookX * 1.4 - (lookX >= 0 ? 0.68 : -0.68),
-                    y: 0.08
+                    x: lookX * 1.25 - 1.42,
+                    y: lookY * 0.72 - 2.15
                 )
         }
-        .frame(width: 9.2, height: 12.2)
+        .frame(width: 9.8, height: 12.6)
         .overlay {
-            RoundedRectangle(cornerRadius: 4.6, style: .continuous)
+            RoundedRectangle(cornerRadius: 5.0, style: .continuous)
                 .strokeBorder(
-                    Color.white.opacity(0.20),
-                    lineWidth: 0.55
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(0.42),
+                            energy.opacity(0.34),
+                            Color.white.opacity(0.10)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 0.62
                 )
         }
-        .scaleEffect(y: max(0.16, 1 - blink * 0.90))
+        .rotationEffect(.degrees(isLeft ? -1.8 : 1.4))
+        .scaleEffect(
+            x: max(0.82, 1 - blink * 0.18),
+            y: max(0.16, 1 - blink * 0.90)
+        )
+        .shadow(
+            color: energy.opacity(
+                state.isUnread ? 0.46 : 0.24
+            ),
+            radius: state.isUnread ? 3.0 : 1.8,
+            y: 0.8
+        )
     }
 
     private func eyeMotion(
         at date: Date?
-    ) -> (blink: CGFloat, lookX: CGFloat) {
-        guard let date else { return (0, 0) }
+    ) -> EyeMotion {
+        guard let date else { return .rest }
         let time = date.timeIntervalSinceReferenceDate
-        let blinkCycle = time.truncatingRemainder(dividingBy: 4.2)
-        let blink = blinkCycle < 0.22
-            ? CGFloat(sin(Double.pi * blinkCycle / 0.22))
-            : 0
-        let lookX = CGFloat(
-            sin(time * 2 * Double.pi / 3.2) * 0.82
+        let gazePeriod = 4.6
+        let gazeIndex = Int(floor(time / gazePeriod))
+        let gazePhase = time - Double(gazeIndex) * gazePeriod
+        let targetsX: [CGFloat] = [
+            0, 0.82, 0.18, -0.78, -0.16, 0.56, 0
+        ]
+        let targetsY: [CGFloat] = [
+            0, -0.18, 0.16, -0.12, -0.24, 0.10, 0
+        ]
+        let currentX = targetsX[
+            ((gazeIndex % targetsX.count) + targetsX.count)
+                % targetsX.count
+        ]
+        let previousX = targetsX[
+            (((gazeIndex - 1) % targetsX.count)
+                + targetsX.count) % targetsX.count
+        ]
+        let currentY = targetsY[
+            ((gazeIndex % targetsY.count) + targetsY.count)
+                % targetsY.count
+        ]
+        let previousY = targetsY[
+            (((gazeIndex - 1) % targetsY.count)
+                + targetsY.count) % targetsY.count
+        ]
+        let gazeT = min(1, gazePhase / 0.56)
+        let gazeEase = gazeT * gazeT * (3 - 2 * gazeT)
+
+        let blinkPeriod = 4.3
+        let blinkIndex = Int(floor(time / blinkPeriod))
+        let blinkPhase = time - Double(blinkIndex) * blinkPeriod
+        var blink = pulse(
+            blinkPhase,
+            start: 0.02,
+            duration: 0.17
         )
-        return (min(1, max(0, blink)), lookX)
+        if blinkIndex % 3 == 0 {
+            blink = max(
+                blink,
+                pulse(blinkPhase, start: 0.27, duration: 0.14)
+            )
+        }
+
+        let breathPeriod = state.isUnread ? 2.7 : 3.9
+        let breathe = 1 + CGFloat(
+            sin(time * 2 * Double.pi / breathPeriod)
+        ) * (state.isUnread ? 0.024 : 0.011)
+        let glowBase: CGFloat
+        switch state {
+        case .unread:
+            glowBase = 1
+        case .seen:
+            glowBase = 0.84
+        case .empty:
+            glowBase = 0.68
+        }
+        let glow = glowBase * (
+            0.94 + CGFloat(
+                sin(time * 2 * Double.pi / 2.35)
+            ) * 0.06
+        )
+        return EyeMotion(
+            blink: blink,
+            lookX: previousX + (currentX - previousX) * gazeEase,
+            lookY: previousY + (currentY - previousY) * gazeEase,
+            glow: glow,
+            breathe: breathe
+        )
+    }
+
+    private func pulse(
+        _ time: Double,
+        start: Double,
+        duration: Double
+    ) -> CGFloat {
+        let local = (time - start) / duration
+        guard local > 0, local < 1 else { return 0 }
+        return CGFloat(sin(Double.pi * local))
+    }
+
+    private var schemeIsDark: Bool {
+        scheme == .dark
+    }
+
+    private func playArrivalBounce() {
+        guard animates else { return }
+        reactionTask?.cancel()
+        withAnimation(
+            .interactiveSpring(
+                response: 0.18,
+                dampingFraction: 0.78,
+                blendDuration: 0.02
+            )
+        ) {
+            reactionScale = 0.84
+        }
+        reactionTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 115_000_000)
+            guard !Task.isCancelled else { return }
+            withAnimation(
+                .spring(
+                    response: 0.44,
+                    dampingFraction: 0.54,
+                    blendDuration: 0.04
+                )
+            ) {
+                reactionScale = 1
+            }
+        }
     }
 }
 

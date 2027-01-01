@@ -62,7 +62,11 @@ require(
     and "private var active: Bool { state.isUnread }" not in eyes
     and "if active {" not in eyes
     and "private var eyeOpacity: Double" in eyes
-    and ".scaleEffect(y: max(0.16, 1 - blink * 0.90))" in eyes
+    and "y: max(0.16, 1 - blink * 0.90)" in eyes
+    and "x: max(0.82, 1 - blink * 0.18)" in eyes
+    and "RadialGradient(" in eyes
+    and "lookY" in eyes
+    and "reactionScale" in eyes
     and "Capsule(style: .continuous)\n"
         "                .fill(tint.opacity(0.78))" not in eyes
     and "let time = date.timeIntervalSinceReferenceDate" in eyes
@@ -70,10 +74,9 @@ require(
     and "Capsule().fill(tint)" in eyes
     and "blinkLoop" not in VIEW
     and "glanceLoop" not in VIEW,
-    "likes, comments and replies must share one rebuilt real-state eye "
-    "notification: the eyes always stay open and blink, unread raises their "
-    "intensity and shows the real badge, and every instance uses the same "
-    "absolute time phase",
+    "likes, comments and replies must share one NOMI-style luminous eye "
+    "notification: the eyes stay open, saccade, blink and bounce with shared "
+    "absolute timing, unread raises intensity and shows the real badge",
 )
 
 print("moment-red-peak: passed")

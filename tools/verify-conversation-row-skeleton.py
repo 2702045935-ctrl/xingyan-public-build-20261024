@@ -36,7 +36,7 @@ require(
     and "private let avatarSize = NativeChatRowMetrics.avatarSize" in NATIVE
     and "private let avatarGap = NativeChatRowMetrics.avatarGap" in NATIVE
     and "private let dividerLeading = NativeChatRowMetrics.dividerLeading" in NATIVE
-    and "static let rowLeading: CGFloat = 16" in NATIVE
+    and "static let rowLeading: CGFloat = 28" in NATIVE
     and "static let avatarSize: CGFloat = 50" in NATIVE
     and "static let avatarGap: CGFloat = 12" in NATIVE,
     "native conversation rows must consume the restored previous skeleton",

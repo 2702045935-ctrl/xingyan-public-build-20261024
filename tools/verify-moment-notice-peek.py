@@ -68,7 +68,17 @@ require(
     and "!reduceMotion && surfaceMotionActive" in DISCOVER
     and "private var eyeOpacity: Double" in DISCOVER
     and "case .unread:\n            return 1" in DISCOVER
-    and ".scaleEffect(y: max(0.16, 1 - blink * 0.90))" in DISCOVER
+    and "y: max(0.16, 1 - blink * 0.90)" in DISCOVER
+    and "x: max(0.82, 1 - blink * 0.18)" in DISCOVER
+    and "let targetsX: [CGFloat]" in DISCOVER
+    and "let targetsY: [CGFloat]" in DISCOVER
+    and "let gazePeriod = 4.6" in DISCOVER
+    and "let blinkPeriod = 4.3" in DISCOVER
+    and "RadialGradient(" in DISCOVER[
+        DISCOVER.index("private struct MomentNoticeEyes: View"):
+        DISCOVER.index("private struct MomentNoticePeekCard: View")
+    ]
+    and "playArrivalBounce()" in DISCOVER
     and "private var momentNoticeAlertActive: Bool" in DISCOVER
     and "momentNoticeState.isUnread" in DISCOVER
     and "MomentNoticeEyes(\n                    state: state" in DISCOVER
@@ -83,9 +93,10 @@ require(
     and "func acknowledgeMomentNotices(_ app: AppState)" in NOTICES
     and NOTICES.count("app.clearMomentNoticeUnread()") >= 2
     and NOTICES.count("await API.shared.markMomentNoticesSeen()") >= 2,
-    "the rebuilt Life Circle eyes must stay open and blink with one shared "
-    "time phase while unread intensity and badge state derive from the "
-    "visible notice state, and "
+    "the rebuilt Life Circle eyes must use NOMI-like luminous glass orbs, "
+    "shared-time saccades, natural single/double blinks and arrival bounce "
+    "while unread intensity and badge state derive from the visible notice "
+    "state, and "
     "clearing or opening notices must synchronize list and server seen state",
 )
 require(

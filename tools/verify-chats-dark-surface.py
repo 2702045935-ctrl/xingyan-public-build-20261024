@@ -66,7 +66,7 @@ require(
         "            : UIColor.separator\n"
         "    })" in CHATS
     and "UIColor.separator.withAlphaComponent(0.58)" not in CHATS
-    and "static let dividerLeading: CGFloat = 78" in ROW,
+    and "static let dividerLeading: CGFloat = 90" in ROW,
     "light and dark chat rows must both keep the restored 78pt-grid divider "
     "with the native neutral separator tone in light mode",
 )
@@ -188,10 +188,16 @@ require(
 require(
     "private var chatTopControlInk: Color" in CHATS
     and "chatsIsDark ? Color.white : ChatListVisual.iconInk" in CHATS
+    and "private var chatMenuGlyphTint: UIColor" in CHATS
+    and "private var chatMenuGlassTint: UIColor?" in CHATS
+    and "unreadTotal > 0" in CHATS
+    and "UIColor(hex: 0x0A7CFF)" in CHATS
     and "NativeNavMenuButton(" in CHATS
     and 'symbol: "square.and.pencil"' in CHATS
-    and "tint: UIColor(chatTopControlInk)" in CHATS,
-    "dark conversation compose control must use highlight white",
+    and "tint: chatMenuGlyphTint" in CHATS
+    and "glassTint: chatMenuGlassTint" in CHATS,
+    "the conversation compose control must use adaptive neutral ink while "
+    "read and white ink on native tinted blue glass while unread",
 )
 require(
     "static var avatarSize: CGFloat { NativeChatRowMetrics.avatarSize }" in CHATS

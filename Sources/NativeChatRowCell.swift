@@ -26,11 +26,11 @@ enum NativeChatRowMetrics {
     private static var cachedContentSizeCategory: UIContentSizeCategory?
     private static var cachedFonts: [String: UIFont] = [:]
 
-    static let rowLeading: CGFloat = 16
+    static let rowLeading: CGFloat = 28
     static let rowTrailing: CGFloat = 16
     static let avatarSize: CGFloat = 50
     static let avatarGap: CGFloat = 12
-    static let dividerLeading: CGFloat = 78
+    static let dividerLeading: CGFloat = 90
     static let timeRailWidth: CGFloat = 52
     static let timeBaselineLift: CGFloat = 0
     static let titlePreviewSpacing: CGFloat = 3
@@ -606,9 +606,7 @@ final class NativeChatRowCell: UITableViewCell {
             : numericWidth * badgeScale
         unreadWidthConstraint?.constant = unread > 0 ? unreadWidth : 0
         let hasUnreadDot = configuration.isManuallyUnread || unread > 0
-        previewTrailingReserve = hasUnreadDot
-            ? ChatBadgeMetrics.dot + 6
-            : 0
+        previewTrailingReserve = 0
         previewTrailingConstraint?.constant = -rowTrailing - previewTrailingReserve
         unreadLabel.isHidden = true
         unreadFill.isHidden = true
@@ -622,8 +620,8 @@ final class NativeChatRowCell: UITableViewCell {
             unreadDot.isHidden = false
             unreadDot.backgroundColor = ChatNotificationVisual.ui
             unreadDot.layer.cornerRadius = ChatBadgeMetrics.dot / 2
-            unreadDot.layer.borderWidth = ChatBadgeMetrics.ring
-            unreadDot.layer.borderColor = configuration.rowBackground.cgColor
+            unreadDot.layer.borderWidth = 0
+            unreadDot.layer.borderColor = UIColor.clear.cgColor
             if !reduceMotion && becameVisible {
                 unreadDot.transform = CGAffineTransform(scaleX: 0.58, y: 0.58)
                 unreadDot.alpha = 0
@@ -1031,8 +1029,8 @@ final class NativeChatRowCell: UITableViewCell {
         unreadDot.isHidden = true
         unreadDot.isUserInteractionEnabled = false
         unreadDot.backgroundColor = ChatNotificationVisual.ui
-        unreadDot.layer.cornerRadius = 4.5
-        unreadDot.layer.borderWidth = ChatBadgeMetrics.ring
+        unreadDot.layer.cornerRadius = ChatBadgeMetrics.dot / 2
+        unreadDot.layer.borderWidth = 0
         unreadDot.layer.masksToBounds = true
         let previewTrailing = previewLabel.trailingAnchor.constraint(
             equalTo: foreground.trailingAnchor,
@@ -1153,8 +1151,13 @@ final class NativeChatRowCell: UITableViewCell {
             unreadBell.widthAnchor.constraint(equalToConstant: 16),
             unreadBell.heightAnchor.constraint(equalToConstant: 16),
 
-            unreadDot.trailingAnchor.constraint(equalTo: timeLabel.trailingAnchor),
-            unreadDot.centerYAnchor.constraint(equalTo: previewLabel.centerYAnchor),
+            unreadDot.leadingAnchor.constraint(
+                equalTo: foreground.leadingAnchor,
+                constant: 8
+            ),
+            unreadDot.centerYAnchor.constraint(
+                equalTo: avatarView.centerYAnchor
+            ),
             unreadDot.widthAnchor.constraint(
                 equalToConstant: ChatBadgeMetrics.dot
             ),

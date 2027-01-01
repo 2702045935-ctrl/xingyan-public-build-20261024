@@ -2505,6 +2505,24 @@ struct ChatsView: View {
         chatsIsDark ? Color.white : ChatListVisual.iconInk
     }
 
+    private var chatMenuGlyphTint: UIColor {
+        unreadTotal > 0
+            ? UIColor.white
+            : UIColor(chatTopControlInk)
+    }
+
+    private var chatMenuGlassTint: UIColor? {
+        unreadTotal > 0
+            ? UIColor(hex: 0x0A7CFF)
+            : nil
+    }
+
+    private var chatMenuPressHighlight: UIColor? {
+        unreadTotal > 0
+            ? UIColor.white
+            : nil
+    }
+
     private var chatComposeMenuItems: [NativeNavMenuAction] {
         [
             NativeNavMenuAction(
@@ -2648,13 +2666,40 @@ struct ChatsView: View {
                 Spacer(minLength: 0)
 
                 NativeNavMenuButton(
-                    title: Tr("更多"),
+                    title: unreadTotal > 0
+                        ? "\(Tr("更多")) · \(UnreadBadgeText.value(unreadTotal)) \(Tr("条未读通知"))"
+                        : Tr("更多"),
                     symbol: "square.and.pencil",
-                    tint: UIColor(chatTopControlInk),
+                    tint: chatMenuGlyphTint,
                     items: chatComposeMenuItems,
-                    showsGlassBackground: true
+                    showsGlassBackground: true,
+                    pressHighlight: chatMenuPressHighlight,
+                    glassTint: chatMenuGlassTint
                 )
                 .frame(width: 44, height: 44)
+                .overlay(alignment: .topTrailing) {
+                    if unreadTotal > 0 {
+                        nativeUnreadTotalBadge
+                            .offset(x: 3, y: -3)
+                            .transition(
+                                .scale(
+                                    scale: 0.72,
+                                    anchor: .topTrailing
+                                )
+                                .combined(with: .opacity)
+                            )
+                    }
+                }
+                .animation(
+                    reduceMotion
+                        ? nil
+                        : .interactiveSpring(
+                            response: 0.34,
+                            dampingFraction: 0.76,
+                            blendDuration: 0.04
+                        ),
+                    value: unreadTotal
+                )
 
                 Button {
                     UISelectionFeedbackGenerator().selectionChanged()

@@ -15,13 +15,20 @@ def require(condition: bool, message: str) -> None:
 require(
     "NativeNavMenuButton(" in VIEW
     and 'symbol: "square.and.pencil"' in VIEW
-    and "tint: UIColor(chatTopControlInk)" in VIEW
+    and "tint: chatMenuGlyphTint" in VIEW
     and "showsGlassBackground: true" in VIEW
+    and "pressHighlight: chatMenuPressHighlight" in VIEW
+    and "glassTint: chatMenuGlassTint" in VIEW
+    and "private var chatMenuGlyphTint: UIColor" in VIEW
+    and "private var chatMenuGlassTint: UIColor?" in VIEW
+    and "unreadTotal > 0" in VIEW
+    and "UIColor(hex: 0x0A7CFF)" in VIEW
+    and "nativeUnreadTotalBadge" in VIEW
     and "pressHighlight: UIColor(hex: 0x5AC8FF)" not in VIEW
     and ".navPlusOverlay($plusMenu" not in VIEW,
-    "the chats top-right action must use the neutral interactive native "
-    "glass menu button and rely on the system glass response instead of a "
-    "custom blue press highlight",
+    "the chats top-right action must stay neutral when read and switch to "
+    "a native tinted blue glass menu with a white glyph and unread-count "
+    "badge when notifications are present",
 )
 require(
     "struct NativeNavMenuButton: UIViewRepresentable" in NAV_PLUS

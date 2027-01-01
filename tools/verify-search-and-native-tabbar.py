@@ -115,15 +115,22 @@ require(
     and "unreadDot.backgroundColor = ChatNotificationVisual.ui" in ROW
     and "unreadLabel.isHidden = true" in ROW
     and "unreadFill.isHidden = true" in ROW
-    and "previewTrailingReserve = hasUnreadDot\n"
-        "            ? ChatBadgeMetrics.dot + 6\n"
-        "            : 0" in ROW
+    and "previewTrailingReserve = 0" in ROW
     and "unreadDot.layer.cornerRadius = ChatBadgeMetrics.dot / 2"
     in ROW
+    and "unreadDot.layer.borderWidth = 0" in ROW
+    and "unreadDot.leadingAnchor.constraint(\n"
+        "                equalTo: foreground.leadingAnchor,\n"
+        "                constant: 8\n"
+        "            )" in ROW
+    and "unreadDot.centerYAnchor.constraint(\n"
+        "                equalTo: avatarView.centerYAnchor\n"
+        "            )" in ROW
     and "unreadDot.widthAnchor.constraint(\n"
         "                equalToConstant: ChatBadgeMetrics.dot\n"
         "            )" in ROW,
-    "unread conversations must use the unified iOS blue dot under the time rail",
+    "unread conversations must use the unified iOS blue dot in the dedicated "
+    "leading gutter, vertically centered to the left of each avatar",
 )
 require(
     "isDark\n"
