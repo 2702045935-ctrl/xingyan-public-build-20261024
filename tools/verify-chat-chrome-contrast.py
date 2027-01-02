@@ -154,14 +154,17 @@ require(
     and "Text(UnreadBadgeText.value(count))" in unread
     and "messagesIdentityGlass(" in unread
     and "Capsule(style: .continuous)" in unread
-    and ".contentTransition(.numericText())" in unread
+    and ".appleNumericTextTransition()" in unread
+    and "if #available(iOS 17.0, *)" in CHAT
+    and ".contentTransition(.numericText())" in CHAT
     and "ChatHeaderButtonStyle(ink: adaptiveTopInk)" in unread
     and "clearVisibleUnreadProgress()" in unread
     and "scrollTick += 1" in unread
     and "value: count" in unread,
     "chat back and unread count must share one adaptive Messages glass "
-    "capsule with a numeric spring transition while preserving both the "
-    "back action and real jump-to-unread behavior",
+    "capsule with an iOS 17+ numeric spring transition and an iOS 16-safe "
+    "fallback while preserving both the back action and real jump-to-unread "
+    "behavior",
 )
 require(
     "static let timeInk = Color.dyn(0x62666D, 0xAEAEB2)" in CHAT

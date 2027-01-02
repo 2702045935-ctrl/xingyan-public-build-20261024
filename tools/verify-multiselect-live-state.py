@@ -76,13 +76,17 @@ require(
     and 'Tr("全选")' in CHAT
     and "private func toggleSelectAllMessages()" in CHAT
     and "private func selectionHeaderButton(" in CHAT
+    and ".appleNumericTextTransition()" in CHAT
+    and ".appleSymbolReplaceTransition()" in CHAT
+    and "if #available(iOS 17.0, *)" in CHAT
     and ".contentTransition(.numericText())" in CHAT
     and ".contentTransition(.symbolEffect(.replace))" in CHAT
     and "value: selectMode" in CHAT
     and ".transition(\n                                .asymmetric(" in CHAT,
     "the long-press multi-select page must use a dedicated iOS 27 glass "
     "selection header, live numeric count, select-all control and spring "
-    "bar presentation instead of the normal chat navigation bar",
+    "bar presentation with an iOS 16-safe fallback instead of the normal "
+    "chat navigation bar",
 )
 require(
     'selected.contains(message.id) ? "selected" : ""' not in CHAT

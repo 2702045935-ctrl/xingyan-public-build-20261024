@@ -14,6 +14,26 @@ private final class RecallTransitionGate {
     var active: Set<String> = []
 }
 
+private extension View {
+    @ViewBuilder
+    func appleSymbolReplaceTransition() -> some View {
+        if #available(iOS 17.0, *) {
+            self.contentTransition(.symbolEffect(.replace))
+        } else {
+            self
+        }
+    }
+
+    @ViewBuilder
+    func appleNumericTextTransition() -> some View {
+        if #available(iOS 17.0, *) {
+            self.contentTransition(.numericText())
+        } else {
+            self
+        }
+    }
+}
+
 private struct ChatTypingDots: View {
     let color: Color
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -3979,7 +3999,7 @@ struct ChatDetailView: View {
                         weight: .semibold
                     ))
                     .symbolRenderingMode(.hierarchical)
-                    .contentTransition(.symbolEffect(.replace))
+                    .appleSymbolReplaceTransition()
                 Text(selected.isEmpty
                     ? Tr("选择消息")
                     : "\(selected.count)")
@@ -3991,7 +4011,7 @@ struct ChatDetailView: View {
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.76)
-                    .contentTransition(.numericText())
+                    .appleNumericTextTransition()
                 if !selected.isEmpty {
                     Text(Tr("项已选择"))
                         .font(systemTextFont(
@@ -9954,79 +9974,11 @@ struct ChatDetailView: View {
     ) -> some View {
         let count = unreadPresentation.count
         return HStack(spacing: 0) {
-            Button(action: action) {
-                Image(systemName: "chevron.left")
-                    .font(.system(
-                        size: 18,
-                        weight: .semibold
-                    ))
-                    .foregroundStyle(adaptiveTopInk)
-                    .frame(
-                        width: ChatChromeMetrics.headerControl,
-                        height: ChatChromeMetrics.headerControl
-                    )
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(
-                ChatHeaderButtonStyle(ink: adaptiveTopInk)
-            )
-            .accessibilityLabel(Tr("返回"))
+            messagesBackButton(action: action)
 
             if count > 0 {
-                Rectangle()
-                    .fill(adaptiveTopInk.opacity(0.14))
-                    .frame(width: 0.7, height: 18)
-                    .transition(
-                        .scale(scale: 0.45)
-                            .combined(with: .opacity)
-                    )
-                    .accessibilityHidden(true)
-
-                Button {
-                    unreadPresentation.beginReading()
-                    clearVisibleUnreadProgress()
-                    scrollTick += 1
-                } label: {
-                    Text(UnreadBadgeText.value(count))
-                        .font(systemTextFont(
-                            17,
-                            .semibold,
-                            relativeTo: .body
-                        ))
-                        .monospacedDigit()
-                        .foregroundStyle(adaptiveTopInk)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.72)
-                        .contentTransition(.numericText())
-                        .padding(.horizontal, 11)
-                        .frame(
-                            minWidth: 32,
-                            height: ChatChromeMetrics.headerControl
-                        )
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(
-                    ChatHeaderButtonStyle(ink: adaptiveTopInk)
-                )
-                .accessibilityLabel(
-                    Tr("未读消息") + " "
-                        + UnreadBadgeText.value(count)
-                )
-                .transition(
-                    .asymmetric(
-                        insertion: .move(edge: .leading)
-                            .combined(with: .opacity)
-                            .combined(with: .scale(
-                                scale: 0.82,
-                                anchor: .leading
-                            )),
-                        removal: .opacity
-                            .combined(with: .scale(
-                                scale: 0.86,
-                                anchor: .leading
-                            ))
-                    )
-                )
+                messagesBackUnreadDivider
+                messagesBackUnreadButton(count: count)
             }
         }
         .frame(height: ChatChromeMetrics.headerControl)
@@ -10056,6 +10008,91 @@ struct ChatDetailView: View {
             value: count
         )
         .accessibilityElement(children: .contain)
+    }
+
+    private func messagesBackButton(
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: "chevron.left")
+                .font(.system(
+                    size: 18,
+                    weight: .semibold
+                ))
+                .foregroundStyle(adaptiveTopInk)
+                .frame(
+                    width: ChatChromeMetrics.headerControl,
+                    height: ChatChromeMetrics.headerControl
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(
+            ChatHeaderButtonStyle(ink: adaptiveTopInk)
+        )
+        .accessibilityLabel(Tr("返回"))
+    }
+
+    private var messagesBackUnreadDivider: some View {
+        Rectangle()
+            .fill(adaptiveTopInk.opacity(0.14))
+            .frame(width: 0.7, height: 18)
+            .transition(
+                .scale(scale: 0.45)
+                    .combined(with: .opacity)
+            )
+            .accessibilityHidden(true)
+    }
+
+    private func messagesBackUnreadButton(count: Int) -> some View {
+        Button {
+            unreadPresentation.beginReading()
+            clearVisibleUnreadProgress()
+            scrollTick += 1
+        } label: {
+            messagesBackUnreadLabel(count: count)
+        }
+        .buttonStyle(
+            ChatHeaderButtonStyle(ink: adaptiveTopInk)
+        )
+        .accessibilityLabel(
+            Tr("未读消息") + " "
+                + UnreadBadgeText.value(count)
+        )
+        .transition(
+            .asymmetric(
+                insertion: .move(edge: .leading)
+                    .combined(with: .opacity)
+                    .combined(with: .scale(
+                        scale: 0.82,
+                        anchor: .leading
+                    )),
+                removal: .opacity
+                    .combined(with: .scale(
+                        scale: 0.86,
+                        anchor: .leading
+                    ))
+            )
+        )
+    }
+
+    private func messagesBackUnreadLabel(count: Int) -> some View {
+        Text(UnreadBadgeText.value(count))
+            .font(systemTextFont(
+                17,
+                .semibold,
+                relativeTo: .body
+            ))
+            .monospacedDigit()
+            .foregroundStyle(adaptiveTopInk)
+            .lineLimit(1)
+            .minimumScaleFactor(0.72)
+            .appleNumericTextTransition()
+            .padding(.horizontal, 11)
+            .frame(
+                minWidth: 32,
+                height: ChatChromeMetrics.headerControl
+            )
+            .contentShape(Rectangle())
     }
 
     private func showTime(for message: Message) -> Bool {

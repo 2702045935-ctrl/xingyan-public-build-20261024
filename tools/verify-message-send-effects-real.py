@@ -83,6 +83,9 @@ require(
     and "private func playEcho(token: UUID, origin: CGPoint?)" in EFFECT
     and "private func playSpotlight(token: UUID)" in EFFECT
     and "private func playLasers(token: UUID)" in EFFECT
+    and "opacityRange" not in EFFECT
+    and "alphaRange = 0.46" in EFFECT
+    and "alphaRange = 0.32" in EFFECT
     and "if bounds.width < 2 || bounds.height < 2" in EFFECT
     and "case .balloons: return 4.60" in EFFECT
     and "width: 0.94," in EFFECT

@@ -2949,7 +2949,6 @@ final class StickerEffectStageView: UIView {
                 gravity: 104
             )
             [white, ice, warm].forEach {
-                $0.opacityRange = 0.82
                 $0.alphaRange = 0.46
             }
             installPoint([white, ice, warm], hold: 0.18)
@@ -4696,7 +4695,7 @@ final class StickerEffectStageView: UIView {
                 yAcceleration: -26
             )
             cell.xAcceleration = spec.drift
-            cell.opacityRange = 0.32
+            cell.alphaRange = 0.32
             return cell
         }
         addLayer(risingHearts)
