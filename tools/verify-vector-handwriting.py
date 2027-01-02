@@ -52,7 +52,7 @@ require(
     and "var onSendPayload: ((HandwritingMessagePayload) -> Void)? = nil"
     in HANDWRITING
     and "var onSend: ((UIImage) -> Void)? = nil" in HANDWRITING
-    and "if let onSendPayload" in HANDWRITING
+    and "if mode == .handwriting,\n           let onSendPayload" in HANDWRITING
     and "let image = draft.render(on: canvasBackground)" in HANDWRITING,
     "handwriting must send a bounded vector path payload and replay native "
     "CAShapeLayer strokes instead of flattening the canvas into a UIImage",
@@ -61,14 +61,16 @@ require(
     "onSendPayload: { payload in" in CHAT
     and "guard let content = payload.encodedJSON" in CHAT
     and 'kind: "handwriting"' in CHAT
-    and "sendMedia(\n                            .image(image" not in CHAT
+    and "onSend: { image in" in CHAT
+    and "sendMedia(\n                            .image(" in CHAT
+    and "nativeCamera: false" in CHAT
     and ".fullScreenCover(item: $handwritingReplayItem)" in CHAT
     and "HandwritingReplayView(item: item)" in CHAT
     and 'case "handwriting":' in CHAT
     and "model.handwriting = payload" in CHAT
     and "HandwritingReplayItem(" in CHAT,
-    "chat must persist and resend handwriting as kind=handwriting vector "
-    "content, then open a native full-screen replay destination",
+    "handwriting must persist as kind=handwriting vector content, while "
+    "doodle keeps the original image-message path",
 )
 require(
     "var handwriting: HandwritingMessagePayload?" in BUBBLE

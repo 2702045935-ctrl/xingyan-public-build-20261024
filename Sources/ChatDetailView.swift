@@ -6173,6 +6173,21 @@ struct ChatDetailView: View {
                 onCancel: {
                     showHandwriting = false
                 },
+                onSend: { image in
+                    showHandwriting = false
+                    DispatchQueue.main.asyncAfter(
+                        deadline: .now() + 0.14
+                    ) {
+                        sendMedia(
+                            .image(
+                                image,
+                                nativeCamera: false
+                            ),
+                            live: false,
+                            original: false
+                        )
+                    }
+                },
                 onSendPayload: { payload in
                     guard let content = payload.encodedJSON else {
                         return

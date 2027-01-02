@@ -2368,7 +2368,8 @@ struct MessageHandwritingPadView: View {
     }
 
     private func send() {
-        if let onSendPayload,
+        if mode == .handwriting,
+           let onSendPayload,
            let payload = draft.payload(
                mode: mode,
                background: canvasBackground
