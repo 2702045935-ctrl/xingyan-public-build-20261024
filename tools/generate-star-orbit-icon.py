@@ -379,13 +379,155 @@ def _legacy_build_liquid_layers() -> tuple[
     return downsample(orbit), downsample(shadow), downsample(star), downsample(accents)
 
 
+def build_star_glasses() -> Image.Image:
+    """A pair of restrained liquid-glass glasses with an asymmetric tilt."""
+    lens_boxes = (
+        (912, 934, 1022, 1074, 44),
+        (1026, 928, 1136, 1068, 44),
+    )
+    lens_mask = Image.new("L", (SIZE, SIZE), 0)
+    lens_mask_draw = ImageDraw.Draw(lens_mask)
+    for left, top, right, bottom, radius in lens_boxes:
+        lens_mask_draw.rounded_rectangle(
+            (left, top, right, bottom),
+            radius=radius,
+            fill=255,
+        )
+
+    glasses = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    lens_tint = diagonal_gradient(
+        SIZE,
+        (238, 252, 255),
+        (62, 166, 255),
+    ).convert("RGBA")
+    lens_tint.putalpha(
+        lens_mask.point(lambda value: int(value * 0.14))
+    )
+    glasses = Image.alpha_composite(glasses, lens_tint)
+
+    glare = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    glare_draw = ImageDraw.Draw(glare)
+    glare_draw.line(
+        ((937, 979), (968, 951)),
+        fill=(255, 255, 255, 152),
+        width=11,
+    )
+    glare_draw.line(
+        ((1050, 973), (1078, 947)),
+        fill=(255, 255, 255, 136),
+        width=10,
+    )
+    glare = glare.filter(ImageFilter.GaussianBlur(2.2))
+    glare.putalpha(
+        ImageChops.multiply(glare.getchannel("A"), lens_mask)
+    )
+    glasses = Image.alpha_composite(glasses, glare)
+
+    contact = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    contact_draw = ImageDraw.Draw(contact)
+    for left, top, right, bottom, radius in lens_boxes:
+        contact_draw.rounded_rectangle(
+            (left - 4, top - 4, right + 4, bottom + 4),
+            radius=radius + 4,
+            outline=(0, 37, 124, 154),
+            width=28,
+        )
+    contact_draw.line(
+        ((1005, 994), (1044, 994)),
+        fill=(0, 37, 124, 154),
+        width=24,
+    )
+    contact = contact.filter(ImageFilter.GaussianBlur(5.2))
+    glasses = Image.alpha_composite(glasses, contact)
+
+    rim = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    rim_draw = ImageDraw.Draw(rim)
+    for left, top, right, bottom, radius in lens_boxes:
+        rim_draw.rounded_rectangle(
+            (left - 1, top - 1, right + 1, bottom + 1),
+            radius=radius + 1,
+            outline=(62, 174, 255, 234),
+            width=24,
+        )
+    rim_draw.arc(
+        (1002, 966, 1046, 1016),
+        200,
+        340,
+        fill=(62, 174, 255, 234),
+        width=20,
+    )
+    rim_draw.line(
+        ((914, 980), (829, 968)),
+        fill=(62, 174, 255, 228),
+        width=20,
+    )
+    rim_draw.line(
+        ((1134, 974), (1219, 986)),
+        fill=(62, 174, 255, 228),
+        width=20,
+    )
+    glasses = Image.alpha_composite(glasses, rim)
+
+    specular = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    specular_draw = ImageDraw.Draw(specular)
+    for left, top, right, bottom, radius in lens_boxes:
+        specular_draw.rounded_rectangle(
+            (left, top, right, bottom),
+            radius=radius,
+            outline=(244, 253, 255, 248),
+            width=10,
+        )
+    specular_draw.arc(
+        (1003, 966, 1045, 1014),
+        204,
+        336,
+        fill=(244, 253, 255, 244),
+        width=7,
+    )
+    specular_draw.line(
+        ((916, 975), (833, 963)),
+        fill=(244, 253, 255, 244),
+        width=8,
+    )
+    specular_draw.line(
+        ((1132, 969), (1215, 981)),
+        fill=(244, 253, 255, 244),
+        width=8,
+    )
+    specular_draw.arc(
+        (928, 950, 1002, 1024),
+        192,
+        252,
+        fill=(255, 255, 255, 224),
+        width=7,
+    )
+    specular_draw.arc(
+        (1042, 944, 1116, 1018),
+        194,
+        250,
+        fill=(255, 255, 255, 214),
+        width=7,
+    )
+    for hinge_x, hinge_y in ((914, 980), (1134, 974)):
+        specular_draw.ellipse(
+            (hinge_x - 8, hinge_y - 8, hinge_x + 8, hinge_y + 8),
+            fill=(230, 251, 255, 244),
+        )
+    glasses = Image.alpha_composite(glasses, specular)
+    return glasses.rotate(
+        -2.0,
+        resample=Image.Resampling.BICUBIC,
+        center=(1024, 1000),
+    )
+
+
 def build_star_eyes() -> Image.Image:
-    """Two asymmetric glassy eyes with cold specular and lower transmission."""
+    """Thoughtful glassy eyes behind a light, handcrafted pair of glasses."""
     eye_mask = liquid_eye_mask(
         SIZE,
         (
-            (970.0, 1001.0, 42.0, 55.0, 2.35, -4.0),
-            (1077.0, 1003.0, 41.0, 53.0, 2.45, 3.0),
+            (970.0, 1002.0, 40.0, 51.0, 2.45, -5.0),
+            (1077.0, 1000.0, 39.0, 49.0, 2.55, 4.0),
         ),
     )
 
@@ -401,6 +543,22 @@ def build_star_eyes() -> Image.Image:
         0.18,
     )
     eyes = Image.alpha_composite(eyes, eye_lens)
+
+    gaze = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    gaze_draw = ImageDraw.Draw(gaze)
+    gaze_draw.ellipse(
+        (974, 974, 996, 1002),
+        fill=(4, 27, 92, 188),
+    )
+    gaze_draw.ellipse(
+        (1080, 970, 1102, 998),
+        fill=(4, 27, 92, 188),
+    )
+    gaze = gaze.filter(ImageFilter.GaussianBlur(2.8))
+    gaze.putalpha(
+        ImageChops.multiply(gaze.getchannel("A"), eye_mask)
+    )
+    eyes = Image.alpha_composite(eyes, gaze)
 
     eye_light = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     eye_light_draw = ImageDraw.Draw(eye_light)
@@ -418,12 +576,12 @@ def build_star_eyes() -> Image.Image:
     eye_spark = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     eye_spark_draw = ImageDraw.Draw(eye_spark)
     eye_spark_draw.ellipse(
-        (986, 1003, 1001, 1018),
-        fill=(161, 236, 255, 190),
+        (978, 978, 987, 989),
+        fill=(216, 248, 255, 214),
     )
     eye_spark_draw.ellipse(
-        (1085, 1007, 1099, 1021),
-        fill=(161, 236, 255, 182),
+        (1084, 974, 1093, 985),
+        fill=(216, 248, 255, 208),
     )
     eyes = Image.alpha_composite(eyes, eye_spark)
 
@@ -456,10 +614,11 @@ def build_star_eyes() -> Image.Image:
             end=(0.88, 0.98),
         ),
     )
-    return Image.alpha_composite(
+    face = Image.alpha_composite(
         eyes,
         colored_mask(eye_rim, (132, 232, 255), 0.42),
     )
+    return Image.alpha_composite(face, build_star_glasses())
 
 
 def build_liquid_layers() -> tuple[

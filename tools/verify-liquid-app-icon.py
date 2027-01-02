@@ -79,6 +79,7 @@ require(
     and 'clear_layer = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))'
     in GENERATOR
     and "def build_star_eyes() -> Image.Image:" in GENERATOR
+    and "def build_star_glasses() -> Image.Image:" in GENERATOR
     and "def liquid_eye_mask(" in GENERATOR
     and "eye_mask = liquid_eye_mask(" in GENERATOR
     and "eye_light = eye_light.filter(ImageFilter.GaussianBlur(1.25))"
@@ -87,13 +88,20 @@ require(
     in GENERATOR
     and "fill=(214, 248, 255, 224)" in GENERATOR
     and "fill=(56, 183, 255, 84)" in GENERATOR
+    and "lens_boxes = (" in GENERATOR
+    and "outline=(62, 174, 255, 234)" in GENERATOR
+    and "outline=(244, 253, 255, 248)" in GENERATOR
+    and "fill=(4, 27, 92, 188)" in GENERATOR
+    and "return Image.alpha_composite(face, build_star_glasses())" in GENERATOR
+    and "resample=Image.Resampling.BICUBIC" in GENERATOR
     and "icon = build_icon(layers=(clear_layer, shadow, star, eyes))"
     in GENERATOR
     and "app-icon-liquid-orbit-1024.png" not in ASSET_BUILD
     and "app-icon-liquid-accents-1024.png" not in ASSET_BUILD,
     "the Liquid Glass app icon must use the same tinted blue family as the "
-    "Contacts add button, with one dimensional main star instead of orbit "
-    "rings or accents",
+    "Contacts add button, with one dimensional main star, a thoughtful "
+    "upward gaze, and one pair of frosted glass spectacles instead of orbit "
+    "rings or extra accents",
 )
 require(
     "def linear_field(" in GENERATOR
