@@ -2219,6 +2219,7 @@ struct ChatDetailView: View {
     @State private var uploading = false
 
     @State private var viewer: PhotoPager.Item?
+    @State private var livePhotoViewer: LivePhotoViewerItem?
     @State private var fullTextDocument: FullScreenTextDocument?
 
     @State private var asrCache: [String: String] = [:]
@@ -3656,6 +3657,7 @@ struct ChatDetailView: View {
 
     @State private var sendingPreview: UIImage?
     @State private var sendingPreviews: [UIImage] = []
+    @State private var sendingIsLivePhoto = false
     @State private var sendingVideoURL: URL?
     @State private var pendingMediaPreviews: [String: [UIImage]] = [:]
     @State private var chatHeaderOverlayHeight: CGFloat =
@@ -6335,6 +6337,11 @@ struct ChatDetailView: View {
                 viewer = nil
             }
         }
+        .fullScreenCover(item: $livePhotoViewer) { item in
+            IOS27LivePhotoViewer(item: item) {
+                livePhotoViewer = nil
+            }
+        }
         .fullScreenCover(isPresented: $showHandwriting) {
             MessageHandwritingPadView(
                 dark: scheme == .dark,
@@ -7436,7 +7443,7 @@ struct ChatDetailView: View {
                 "font:\(AppFontPrefs.family):\(Int((AppFontPrefs.scale * 100).rounded())):\(chatTypographyRevision)"
             ].joined(separator: "|")
         case .sendingVideo:
-            return "sending-video:\(sendProgress):\(sendingPreviews.count):\(sendingPreview != nil):\(sendingVideoURL?.lastPathComponent ?? "")"
+            return "sending-video:\(sendProgress):\(sendingPreviews.count):\(sendingPreview != nil):\(sendingIsLivePhoto):\(sendingVideoURL?.lastPathComponent ?? "")"
         case .sendingFile:
             return "sending-file:\(sendingFileName):\(sendingFileBytes)"
         case .bottom:
@@ -7570,6 +7577,17 @@ struct ChatDetailView: View {
             },
             onLongPress: { [self] id, _, preview in
                 if let message = messages.first(where: { $0.id == id }) {
+                    if message.kindName == "livephoto",
+                       let item = livePhotoViewerItem(
+                           for: message,
+                           autoPlay: true
+                       ) {
+                        UIImpactFeedbackGenerator(
+                            style: .medium
+                        ).impactOccurred(intensity: 0.72)
+                        livePhotoViewer = item
+                        return
+                    }
                     openActions(
                         message,
                         previewImage: preview
@@ -7647,14 +7665,19 @@ struct ChatDetailView: View {
             } else if !message.imagePath.isEmpty {
                 openAlbum([message.imagePath], startIndex: 0)
             }
-        case "video", "livephoto":
-            let raw = message.kindName == "livephoto"
-                ? (object["video"] as? String) ?? ""
-                : (object["url"] as? String) ?? ""
+        case "video":
+            let raw = (object["url"] as? String) ?? ""
             if let url = nativePlayableVideoURL(raw) {
                 videoToPlay = url
             }
             videoPayload = message.body
+        case "livephoto":
+            if let item = livePhotoViewerItem(
+                for: message,
+                autoPlay: false
+            ) {
+                livePhotoViewer = item
+            }
         case "file":
             openFile(message.body)
         case "audio":
@@ -7735,6 +7758,33 @@ struct ChatDetailView: View {
         return URL(string: full)
     }
 
+    private func livePhotoViewerItem(
+        for message: Message,
+        autoPlay: Bool
+    ) -> LivePhotoViewerItem? {
+        let object = nativePayload(message.body)
+        let cover = (
+            (object["image"] as? String)
+                ?? (object["cover"] as? String)
+                ?? message.imagePath
+        ).trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        let video = (
+            (object["video"] as? String)
+                ?? (object["url"] as? String)
+                ?? ""
+        ).trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        guard !cover.isEmpty || !video.isEmpty else { return nil }
+        return LivePhotoViewerItem(
+            coverPath: cover,
+            videoPath: video,
+            autoPlay: autoPlay
+        )
+    }
+
     private func nativeBubbleModel(_ item: NativeGroupItem) -> NativeChatBubbleModel {
         switch item.kind {
         case .message(let message):
@@ -7756,7 +7806,10 @@ struct ChatDetailView: View {
                 for: sendingPreview?.size,
                 fallback: ChatMediaBubbleSizing.portraitBounds
             )
-            model.symbol = "play.fill"
+            model.livePhoto = sendingIsLivePhoto
+            model.symbol = sendingIsLivePhoto
+                ? "livephoto.play" : "play.fill"
+            model.detail = sendingIsLivePhoto ? Tr("实况") : ""
             model.progress = sendProgress
             return model
         case .sendingFile:
@@ -14442,6 +14495,7 @@ struct ChatDetailView: View {
 
             if !live { sendImage(img); return }
             uploading = true
+            sendingIsLivePhoto = true
             sendProgress = 0.02
             sendingPreview = img
             sendingPreviews = [img]
@@ -14482,6 +14536,7 @@ struct ChatDetailView: View {
                     appendVisibleMessage(try confirmedSentMessage(sent, kind: Tr("实况")))
                 } catch { app.show((error as? APIError)?.errorDescription ?? Tr("实况发送失败")) }
                 uploading = false
+                sendingIsLivePhoto = false
                 sendingMedia = ""
                 sendingPreview = nil
                 sendingPreviews = []

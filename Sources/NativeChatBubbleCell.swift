@@ -570,18 +570,23 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         galleryCountIcon.tintColor = .white
         galleryCountIcon.contentMode = .scaleAspectFit
         galleryCountIcon.isHidden = true
-        liveBadge.backgroundColor = UIColor.black.withAlphaComponent(0.42)
+        liveBadge.backgroundColor = UIColor.black.withAlphaComponent(0.48)
         liveBadge.layer.cornerRadius = 10
         liveBadge.layer.cornerCurve = .continuous
+        liveBadge.layer.borderWidth = 0.55
+        liveBadge.layer.borderColor = UIColor.white
+            .withAlphaComponent(0.20).cgColor
         liveBadge.isHidden = true
         liveBadgeIcon.image = UIImage(systemName: "livephoto")
         liveBadgeIcon.tintColor = .white
         liveBadgeIcon.contentMode = .scaleAspectFit
-        liveBadgeLabel.text = Tr("实况")
+        liveBadgeLabel.text = "LIVE"
         liveBadgeLabel.font = UIFontMetrics(forTextStyle: .caption1).scaledFont(
-            for: .systemFont(ofSize: 10.5, weight: .semibold)
+            for: .systemFont(ofSize: 10, weight: .bold)
         )
         liveBadgeLabel.textColor = .white
+        liveBadgeLabel.adjustsFontSizeToFitWidth = true
+        liveBadgeLabel.minimumScaleFactor = 0.76
         liveBadge.addSubview(liveBadgeIcon)
         liveBadge.addSubview(liveBadgeLabel)
 

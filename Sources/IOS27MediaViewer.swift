@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import Photos
+import AVFoundation
 
 /// Bounded, sequential Photos export used by every multi-image viewer. Only
 /// one decoded image is retained at a time so large galleries cannot spike
@@ -756,6 +757,303 @@ struct IOS27PhotoPager: View {
             shareItems = items
             showShare = true
         }
+    }
+}
+
+struct LivePhotoViewerItem: Identifiable {
+    let id = UUID()
+    let coverPath: String
+    let videoPath: String
+    var autoPlay = false
+}
+
+struct IOS27LivePhotoViewer: View {
+    let item: LivePhotoViewerItem
+    let onClose: () -> Void
+
+    @StateObject private var playback =
+        IOS27LivePhotoPlaybackController()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var liveBadge: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "livephoto")
+                .font(.system(size: 12, weight: .semibold))
+            Text("LIVE")
+                .font(systemTextFont(
+                    11,
+                    .bold,
+                    relativeTo: .caption1
+                ))
+                .tracking(0.35)
+        }
+        .foregroundStyle(Color(hex: 0xFFD60A))
+        .padding(.horizontal, 10)
+        .frame(height: 32)
+        .background {
+            NativeMediaGlassSurface(
+                shape: AnyShape(
+                    Capsule(style: .continuous)
+                ),
+                interactive: false,
+                showsEdge: true,
+                clear: false,
+                tint: Color.black.opacity(0.34),
+                veilStrength: 0.18
+            )
+        }
+        .accessibilityLabel(Tr("实况照片"))
+    }
+
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+
+            ZStack {
+                RemoteImage(
+                    path: item.coverPath,
+                    mode: .fit,
+                    maxSide: 4096
+                )
+                .opacity(playback.isPlaying ? 0 : 1)
+
+                IOS27LivePhotoPlayerLayer(player: playback.player)
+                    .opacity(playback.isPlaying ? 1 : 0)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .ignoresSafeArea()
+            .contentShape(Rectangle())
+            .onLongPressGesture(
+                minimumDuration: 0.16,
+                maximumDistance: 64,
+                pressing: { pressing in
+                    guard !item.autoPlay else { return }
+                    if pressing {
+                        UIImpactFeedbackGenerator(
+                            style: .medium
+                        ).impactOccurred(intensity: 0.72)
+                        playback.start()
+                    } else {
+                        playback.stop()
+                    }
+                },
+                perform: {}
+            )
+
+            VStack(spacing: 0) {
+                HStack {
+                    Button(action: onClose) {
+                        Image(systemName: "chevron.left")
+                            .font(.system(
+                                size: 17,
+                                weight: .semibold
+                            ))
+                            .foregroundStyle(.white)
+                            .frame(width: 42, height: 42)
+                            .contentShape(Circle())
+                            .background {
+                                NativeMediaGlassSurface(
+                                    shape: AnyShape(Circle()),
+                                    interactive: true,
+                                    showsEdge: true,
+                                    clear: false,
+                                    tint: Color.black.opacity(0.26),
+                                    veilStrength: 0.20
+                                )
+                            }
+                            .frame(width: 46, height: 46)
+                    }
+                    .buttonStyle(ApplePhotoGlassPressStyle())
+                    .accessibilityLabel(Tr("返回"))
+
+                    Spacer(minLength: 0)
+                    liveBadge
+                    Spacer(minLength: 0)
+
+                    Color.clear
+                        .frame(width: 46, height: 46)
+                }
+                .padding(.horizontal, max(12, L.safeLeft + 12))
+                .padding(.top, max(8, L.safeTop + 2))
+
+                Spacer(minLength: 0)
+
+                if !playback.isPlaying {
+                    Text(
+                        playback.failed
+                            ? Tr("实况暂时无法播放")
+                            : Tr("按住屏幕播放实况")
+                    )
+                    .font(systemTextFont(
+                        12.5,
+                        .medium,
+                        relativeTo: .footnote
+                    ))
+                    .foregroundStyle(.white.opacity(0.92))
+                    .padding(.horizontal, 13)
+                    .frame(height: 34)
+                    .background {
+                        NativeMediaGlassSurface(
+                            shape: AnyShape(
+                                Capsule(style: .continuous)
+                            ),
+                            interactive: false,
+                            showsEdge: true,
+                            clear: false,
+                            tint: Color.black.opacity(0.30),
+                            veilStrength: 0.18
+                        )
+                    }
+                    .padding(
+                        .bottom,
+                        max(22, L.safeBottom + 14)
+                    )
+                    .transition(.opacity)
+                }
+            }
+            .opacity(playback.isPlaying ? 0.001 : 1)
+            .allowsHitTesting(!playback.isPlaying)
+            .animation(
+                reduceMotion
+                    ? nil
+                    : .easeOut(duration: 0.16),
+                value: playback.isPlaying
+            )
+        }
+        .statusBarHidden(true)
+        .persistentSystemOverlays(.hidden)
+        .onAppear {
+            let clean = item.videoPath.trimmingCharacters(
+                in: .whitespacesAndNewlines
+            )
+            var url: URL?
+            if let local = LocalStore.localURL(clean),
+               FileManager.default.fileExists(atPath: local.path) {
+                url = local
+            } else if let remote = API.shared.assetURL(clean) {
+                url = remote
+            } else if clean.hasPrefix("http") {
+                url = URL(string: clean)
+            } else if !clean.isEmpty {
+                url = URL(fileURLWithPath: clean)
+            }
+            playback.prepare(url)
+            if item.autoPlay, url != nil {
+                Task { @MainActor in
+                    try? await Task.sleep(
+                        nanoseconds: 120_000_000
+                    )
+                    guard !Task.isCancelled else { return }
+                    playback.start()
+                }
+            }
+        }
+        .onDisappear {
+            playback.stop()
+        }
+    }
+}
+
+@MainActor
+private final class IOS27LivePhotoPlaybackController:
+    ObservableObject {
+    let player = AVPlayer()
+    @Published private(set) var isPlaying = false
+    @Published private(set) var failed = false
+
+    private var endObserver: NSObjectProtocol?
+    private var statusObservation: NSKeyValueObservation?
+
+    func prepare(_ url: URL?) {
+        failed = false
+        if let endObserver {
+            NotificationCenter.default.removeObserver(endObserver)
+            self.endObserver = nil
+        }
+        statusObservation?.invalidate()
+        statusObservation = nil
+        guard let url else {
+            failed = true
+            player.replaceCurrentItem(with: nil)
+            return
+        }
+        let item = AVPlayerItem(url: url)
+        player.replaceCurrentItem(with: item)
+        player.actionAtItemEnd = .pause
+        statusObservation = item.observe(
+            \.status,
+            options: [.new]
+        ) { [weak self] item, _ in
+            guard item.status == .failed else { return }
+            Task { @MainActor [weak self] in
+                self?.failed = true
+                self?.stop()
+            }
+        }
+        endObserver = NotificationCenter.default.addObserver(
+            forName: .AVPlayerItemDidPlayToEndTime,
+            object: item,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.stop()
+            }
+        }
+    }
+
+    func start() {
+        guard !failed, player.currentItem != nil else { return }
+        isPlaying = true
+        player.seek(
+            to: .zero,
+            toleranceBefore: .zero,
+            toleranceAfter: .zero
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self, self.isPlaying else { return }
+                self.player.play()
+            }
+        }
+    }
+
+    func stop() {
+        isPlaying = false
+        player.pause()
+        player.seek(
+            to: .zero,
+            toleranceBefore: .zero,
+            toleranceAfter: .zero
+        )
+    }
+}
+
+private struct IOS27LivePhotoPlayerLayer:
+    UIViewRepresentable {
+    let player: AVPlayer
+
+    final class PlayerView: UIView {
+        override class var layerClass: AnyClass {
+            AVPlayerLayer.self
+        }
+
+        var playerLayer: AVPlayerLayer {
+            layer as! AVPlayerLayer
+        }
+    }
+
+    func makeUIView(context: Context) -> PlayerView {
+        let view = PlayerView()
+        view.backgroundColor = .black
+        view.playerLayer.videoGravity = .resizeAspect
+        view.playerLayer.player = player
+        return view
+    }
+
+    func updateUIView(
+        _ view: PlayerView,
+        context: Context
+    ) {
+        view.playerLayer.player = player
     }
 }
 

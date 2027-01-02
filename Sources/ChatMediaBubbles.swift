@@ -341,35 +341,71 @@ struct LivePhotoBubble: View {
     }
 
     var body: some View {
-        Button {
-            let v = info.video
-            let full = v.hasPrefix("http") ? v : API.shared.base + v
-            if let url = URL(string: full) { onPlay(url) }
-        } label: {
-            ZStack(alignment: .topLeading) {
-                RemoteImage(path: info.image, mode: .fill, maxSide: 1600)
-                Text(Tr("实况"))
-                    .font(pfStyled(size: 11.5, weight: .semibold))
-                    .foregroundColor(.white)
-                    .padding(.horizontal, 6).padding(.vertical, 2)
-                    .background(Capsule().fill(Color.black.opacity(0.42)))
-                    .padding(7)
+        ZStack(alignment: .topLeading) {
+            RemoteImage(path: info.image, mode: .fill, maxSide: 1600)
+            HStack(spacing: 3) {
+                Image(systemName: "livephoto")
+                    .font(.system(size: 10.5, weight: .semibold))
+                Text("LIVE")
+                    .font(pfStyled(size: 10, weight: .bold))
+                    .tracking(0.3)
             }
-            .frame(width: 150, height: 200)
-            .clipShape(RoundedRectangle(cornerRadius: ChatMediaCardMetrics.radius,
-                                        style: .continuous))
+            .foregroundColor(.white)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 3)
+            .background(Capsule().fill(Color.black.opacity(0.48)))
             .overlay {
-                RoundedRectangle(cornerRadius: ChatMediaCardMetrics.radius,
-                                 style: .continuous)
-                    .stroke(ChatMediaCardMetrics.border, lineWidth: 0.6)
+                Capsule()
+                    .stroke(
+                        Color.white.opacity(0.20),
+                        lineWidth: 0.5
+                    )
             }
-            .shadow(color: ChatMediaCardMetrics.shadow,
-                    radius: ChatMediaCardMetrics.shadowRadius,
-                    y: ChatMediaCardMetrics.shadowY)
-            .contentShape(Rectangle())
+            .padding(7)
         }
-        .buttonStyle(.plain)
+        .frame(width: 150, height: 200)
+        .clipShape(
+            RoundedRectangle(
+                cornerRadius: ChatMediaCardMetrics.radius,
+                style: .continuous
+            )
+        )
+        .overlay {
+            RoundedRectangle(
+                cornerRadius: ChatMediaCardMetrics.radius,
+                style: .continuous
+            )
+            .stroke(ChatMediaCardMetrics.border, lineWidth: 0.6)
+        }
+        .shadow(
+            color: ChatMediaCardMetrics.shadow,
+            radius: ChatMediaCardMetrics.shadowRadius,
+            y: ChatMediaCardMetrics.shadowY
+        )
+        .contentShape(Rectangle())
+        .onTapGesture {
+            play()
+        }
+        .onLongPressGesture(minimumDuration: 0.16) {
+            UIImpactFeedbackGenerator(
+                style: .medium
+            ).impactOccurred(intensity: 0.72)
+            play()
+        }
         .accessibilityLabel(Tr("查看实况照片"))
+    }
+
+    private func play() {
+        let value = info.video.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        guard !value.isEmpty else { return }
+        let full = value.hasPrefix("http")
+            ? value
+            : API.shared.base + value
+        if let url = URL(string: full) {
+            onPlay(url)
+        }
     }
 }
 

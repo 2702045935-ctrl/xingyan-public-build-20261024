@@ -2407,14 +2407,22 @@ struct CallMiniWindow: View {
     @ObservedObject private var call = CallCenter.shared
     @State private var islandOrigin: CGPoint? = nil
     @State private var dragDelta: CGSize = .zero
+    @State private var islandExpanded = false
 
     var body: some View {
         GeometryReader { geo in
-            let w = min(
+            let fullWidth = min(
                 call.isVideo ? 332 : 288,
                 max(232, geo.size.width - 28)
             )
-            let h: CGFloat = call.isVideo ? 72 : 56
+            let compactWidth = min(
+                call.isVideo ? 194 : 170,
+                fullWidth
+            )
+            let fullHeight: CGFloat = call.isVideo ? 72 : 56
+            let compactHeight: CGFloat = 42
+            let w = islandExpanded ? fullWidth : compactWidth
+            let h = islandExpanded ? fullHeight : compactHeight
             let topSafe = max(geo.safeAreaInsets.top, 24)
             let minX: CGFloat = 8
             let minY = max(8, topSafe - 12)
@@ -2477,7 +2485,94 @@ struct CallMiniWindow: View {
         }
     }
 
+    @ViewBuilder
     private func islandBody(width: CGFloat, height: CGFloat) -> some View {
+        if islandExpanded {
+            expandedIslandBody(width: width, height: height)
+                .transition(.opacity)
+        } else {
+            compactIslandBody(width: width, height: height)
+                .transition(.opacity)
+        }
+    }
+
+    private func compactIslandBody(
+        width: CGFloat,
+        height: CGFloat
+    ) -> some View {
+        Button {
+            UISelectionFeedbackGenerator().selectionChanged()
+            withAnimation(
+                .interactiveSpring(
+                    response: 0.34,
+                    dampingFraction: 0.80,
+                    blendDuration: 0.03
+                )
+            ) {
+                islandExpanded = true
+            }
+        } label: {
+            HStack(spacing: 7) {
+                islandArtwork(size: call.isVideo ? 30 : 28)
+
+                if call.phase == .active {
+                    if call.isVideo {
+                        Image(systemName: call.cameraOff
+                              ? "video.slash.fill"
+                              : "video.fill")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(
+                                call.cameraOff
+                                    ? Color.white.opacity(0.54)
+                                    : Color(hex: 0x30D158)
+                            )
+                    } else {
+                        MiniCallWaveform()
+                            .frame(width: 17, height: 16)
+                    }
+                    Text(miniTimeText)
+                        .font(pfExact(12.5, .semibold))
+                        .foregroundColor(.white.opacity(0.92))
+                        .monospacedDigit()
+                        .lineLimit(1)
+                } else {
+                    Image(systemName: call.isVideo
+                          ? "video.fill" : "phone.fill")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(Color(hex: 0x30D158))
+                    Text(call.phase == .incoming
+                         ? Tr("来电") : Tr("呼叫中"))
+                        .font(pfExact(11.5, .semibold))
+                        .foregroundColor(.white.opacity(0.86))
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 6)
+            .frame(width: width, height: height)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .background(
+            Color.black,
+            in: Capsule(style: .continuous)
+        )
+        .overlay {
+            Capsule(style: .continuous)
+                .strokeBorder(
+                    Color.white.opacity(0.070),
+                    lineWidth: 0.6
+                )
+        }
+        .shadow(color: .black.opacity(0.34), radius: 18, y: 9)
+        .accessibilityLabel(Tr("展开灵动岛通话控制"))
+    }
+
+    private func expandedIslandBody(
+        width: CGFloat,
+        height: CGFloat
+    ) -> some View {
         HStack(spacing: 9) {
             Button {
                 UISelectionFeedbackGenerator().selectionChanged()

@@ -226,7 +226,12 @@ require(
 )
 require(
     "private func islandBody(width: CGFloat, height: CGFloat)" in CALL
-    and "let w = min(\n                call.isVideo ? 332 : 288" in CALL
+    and "@State private var islandExpanded = false" in CALL
+    and "let fullWidth = min(\n                call.isVideo ? 332 : 288" in CALL
+    and "let compactWidth = min(" in CALL
+    and "private func compactIslandBody(" in CALL
+    and "private func expandedIslandBody(" in CALL
+    and "islandExpanded = true" in CALL
     and "@State private var islandOrigin: CGPoint? = nil" in CALL
     and "DragGesture(minimumDistance: 10)" in CALL
     and "x: x + w / 2" in CALL
@@ -241,9 +246,9 @@ require(
     and "call.restore()" in CALL
     and ".scale(scale: 0.86, anchor: .top)" in CALL
     and "value: call.minimized" in CALL,
-    "minimized voice and video calls must become a fixed Apple-style Dynamic "
-    "Island by default while remaining draggable like PiP, with live waveform, "
-    "video preview, mute, hangup, 44pt targets and spring restore motion",
+    "minimized voice and video calls must enter a compact Apple-style Dynamic "
+    "Island, spring-expand into a draggable PiP capsule with live waveform, "
+    "video thumbnail, timer, mute, hangup, 44pt targets and restore motion",
 )
 
 print("location-call-polish: passed")

@@ -7,6 +7,9 @@ MEDIA = (ROOT / "Sources" / "ChatMediaBubbles.swift").read_text(encoding="utf-8"
 CHAT = (ROOT / "Sources" / "ChatDetailView.swift").read_text(encoding="utf-8")
 BUBBLE = (ROOT / "Sources" / "NativeChatBubbleCell.swift").read_text(encoding="utf-8")
 CORE = (ROOT / "Sources" / "Core.swift").read_text(encoding="utf-8")
+VIEWER = (ROOT / "Sources" / "IOS27MediaViewer.swift").read_text(
+    encoding="utf-8"
+)
 WORKFLOW = (ROOT / ".github" / "workflows" / "build-ios.yml").read_text(encoding="utf-8")
 
 
@@ -83,6 +86,27 @@ require(
     and "StickerImageCache.decodeAsync(" in BUBBLE,
     "visible chat images and stickers must retry failures with bounded "
     "backoff and decode sticker assets off the main thread",
+)
+require(
+    'liveBadgeLabel.text = "LIVE"' in BUBBLE
+    and "liveBadge.layer.borderWidth = 0.55" in BUBBLE
+    and 'Text("LIVE")' in MEDIA
+    and "onLongPressGesture(minimumDuration: 0.16)" in MEDIA
+    and "private func play()" in MEDIA
+    and "@State private var livePhotoViewer: LivePhotoViewerItem?" in CHAT
+    and "IOS27LivePhotoViewer(item: item)" in CHAT
+    and "private func livePhotoViewerItem(" in CHAT
+    and "autoPlay: true" in CHAT
+    and "autoPlay: false" in CHAT
+    and "struct LivePhotoViewerItem: Identifiable" in VIEWER
+    and "struct IOS27LivePhotoViewer: View" in VIEWER
+    and "onLongPressGesture(" in VIEWER
+    and "AVPlayerItemDidPlayToEndTime" in VIEWER
+    and "player.seek(\n            to: .zero" in VIEWER
+    and "AVPlayerLayer.self" in VIEWER,
+    "sent Live Photos must keep the Photos LIVE badge and open the native "
+    "press-and-hold viewer, with long press on the bubble auto-playing once "
+    "and release returning to the still frame",
 )
 require(
     "python3 tools/verify-chat-media-aspect.py" in WORKFLOW,
