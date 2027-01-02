@@ -5026,13 +5026,13 @@ struct ChatDetailView: View {
                                 scrollToLatestConversation()
                             }
                         } label: {
-                            VStack(spacing: 4) {
-                                HStack(spacing: 1) {
+                            VStack(spacing: 2) {
+                                VStack(spacing: -7) {
                                     Image(systemName: "chevron.down")
                                     Image(systemName: "chevron.down")
                                 }
                                 .font(.system(
-                                    size: 12.5,
+                                    size: 11,
                                     weight: .bold
                                 ))
                                 .symbolRenderingMode(.hierarchical)
@@ -5044,8 +5044,8 @@ struct ChatDetailView: View {
                                 )
                                 .font(systemTextFont(
                                     chatUnreadJumpCount > 0
-                                        ? 12
-                                        : 11.5,
+                                        ? 11.5
+                                        : 11,
                                     .semibold,
                                     relativeTo: .caption1
                                 ))
@@ -5059,10 +5059,10 @@ struct ChatDetailView: View {
                                     ? Color.white
                                     : C.label
                             )
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 8)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 4)
                             .frame(
-                                minWidth: 76,
+                                minWidth: 66,
                                 minHeight: chatJumpPillHeight
                             )
                             .background {
@@ -5104,8 +5104,8 @@ struct ChatDetailView: View {
                                     ? Color(uiColor: .systemBlue)
                                         .opacity(0.30)
                                     : Color.black.opacity(0.18),
-                                radius: 12,
-                                y: 6
+                                radius: 9,
+                                y: 4
                             )
                             .contentShape(
                                 Capsule(style: .continuous)
@@ -10883,7 +10883,7 @@ struct ChatDetailView: View {
     }
 
     private var chatJumpPillHeight: CGFloat {
-        L.width > L.height ? 48 : 56
+        L.width > L.height ? 38 : 44
     }
 
     private var chatJumpTrailingInset: CGFloat {

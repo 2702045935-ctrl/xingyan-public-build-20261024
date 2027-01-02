@@ -232,10 +232,13 @@ require(
     and "if nativeMessageController.scrollToBottom(animated: true)" in CHAT
     and "scroll.contentSize.height - scroll.bounds.height" in CHAT
     and "private var chatJumpPillHeight: CGFloat" in CHAT
-    and "L.width > L.height ? 48 : 56" in CHAT
+    and "L.width > L.height ? 38 : 44" in CHAT
     and "private var chatJumpTrailingInset: CGFloat" in CHAT
     and 'Image(systemName: "chevron.down")' in JUMP
     and JUMP.count('Image(systemName: "chevron.down")') == 2
+    and "VStack(spacing: -7)" in JUMP
+    and "minWidth: 66" in JUMP
+    and ".padding(.vertical, 4)" in JUMP
     and "chevron.up" not in JUMP
     and "NativeMediaGlassSurface(" in JUMP
     and "Capsule(style: .continuous)" in JUMP
@@ -250,7 +253,7 @@ require(
     and "chatJumpWallShape" not in CHAT,
     "the chat jump control must appear only after the reader leaves the "
     "bottom, matching WeChat timing, as one floating native glass capsule with "
-    "two same-direction down chevrons and an unread-count caption instead "
+    "two same-direction down chevrons stacked vertically and an unread-count caption instead "
     "of stacked up/down buttons, placed at the vertical center of the "
     "right safe edge",
 )
