@@ -5621,7 +5621,6 @@ struct ChatsView: View {
             }
 
             .onAppear {
-                updateHeaderFlash(chatHeaderState)
                 if !hasInitializedChatCache {
                     let first = chatSnapshot()
                     cachedSnapshot = first
@@ -5645,6 +5644,7 @@ struct ChatsView: View {
             .onDisappear {
                 headerFlashTask?.cancel()
                 headerFlashTask = nil
+                headerFlashState = nil
             }
             .onReceive(Realtime.shared.$event) { event in
                 guard event.tick > 0,

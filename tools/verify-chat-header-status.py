@@ -107,8 +107,21 @@ require(
     and "case .live, .updated:" in CHATS
     and "headerFlashState = nil" in CHATS
     and ".onChange(of: chatHeaderState)" in CHATS
-    and "updateHeaderFlash(chatHeaderState)" in CHATS,
+    and "updateHeaderFlash(chatHeaderState)" not in CHATS
+    and "updateHeaderFlash(state)" in CHATS,
     "terminal connected/updated states must flash once and restore the brand title",
+)
+on_change_start = CHATS.index(".onChange(of: chatHeaderState)")
+on_appear_start = CHATS.rfind(".onAppear", 0, on_change_start)
+on_disappear_start = CHATS.index(".onDisappear", on_change_start)
+on_receive_start = CHATS.index(".onReceive(Realtime.shared.$event)", on_disappear_start)
+APPEARANCE = CHATS[on_appear_start:on_change_start]
+DISAPPEARANCE = CHATS[on_disappear_start:on_receive_start]
+require(
+    "updateHeaderFlash(" not in APPEARANCE
+    and "headerFlashState = nil" in DISAPPEARANCE,
+    "returning from a chat must not replay the live connection flash, and "
+    "leaving the page must clear any interrupted flash",
 )
 require(
     'Text(app.syncing ? "正在同步…" : "同步完成")' not in MAIN
