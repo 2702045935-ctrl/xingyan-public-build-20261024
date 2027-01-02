@@ -1,16 +1,175 @@
 import SwiftUI
 import UIKit
+import CoreImage
+
+struct HandwritingPointRecord: Codable, Hashable {
+    var x: Float
+    var y: Float
+    var t: Float
+}
+
+struct HandwritingStrokeRecord: Codable, Hashable {
+    var points: [HandwritingPointRecord]
+    var color: String
+    var width: Float
+    var start: Float
+}
+
+struct HandwritingMessagePayload: Codable, Hashable {
+    static let currentVersion = 1
+    static let maximumStrokeCount = 24
+    static let maximumPointCount = 3_600
+    static let maximumDuration: Float = 120
+
+    var version: Int
+    var mode: MessageHandwritingMode
+    var aspect: Float
+    var background: String
+    var strokes: [HandwritingStrokeRecord]
+    var duration: Float
+
+    init?(
+        version: Int = HandwritingMessagePayload.currentVersion,
+        mode: MessageHandwritingMode,
+        aspect: Float,
+        background: String,
+        strokes: [HandwritingStrokeRecord],
+        duration: Float
+    ) {
+        guard version == Self.currentVersion,
+              aspect.isFinite,
+              (0.32 ... 3.2).contains(aspect),
+              Self.isValidColor(background),
+              !strokes.isEmpty,
+              strokes.count <= Self.maximumStrokeCount,
+              duration.isFinite,
+              duration >= 0,
+              duration <= Self.maximumDuration else {
+            return nil
+        }
+        var pointCount = 0
+        for stroke in strokes {
+            guard !stroke.points.isEmpty,
+                  stroke.points.count <= Self.maximumPointCount,
+                  Self.isValidColor(stroke.color),
+                  stroke.width.isFinite,
+                  (0.002 ... 0.12).contains(stroke.width),
+                  stroke.start.isFinite,
+                  (0 ... Self.maximumDuration).contains(stroke.start) else {
+                return nil
+            }
+            pointCount += stroke.points.count
+            guard pointCount <= Self.maximumPointCount else {
+                return nil
+            }
+            for point in stroke.points {
+                guard point.x.isFinite,
+                      point.y.isFinite,
+                      point.t.isFinite,
+                      (0 ... 1).contains(point.x),
+                      (0 ... 1).contains(point.y),
+                      (0 ... Self.maximumDuration).contains(point.t) else {
+                    return nil
+                }
+            }
+        }
+        self.version = version
+        self.mode = mode
+        self.aspect = aspect
+        self.background = background.uppercased()
+        self.strokes = strokes
+        self.duration = duration
+    }
+
+    init?(json: String) {
+        guard let data = json.data(using: .utf8),
+              let decoded = try? JSONDecoder().decode(
+                  Self.self,
+                  from: data
+              ),
+              let validated = HandwritingMessagePayload(
+                  version: decoded.version,
+                  mode: decoded.mode,
+                  aspect: decoded.aspect,
+                  background: decoded.background,
+                  strokes: decoded.strokes,
+                  duration: decoded.duration
+              ) else {
+            return nil
+        }
+        self = validated
+    }
+
+    var encodedJSON: String? {
+        guard let data = try? JSONEncoder().encode(self),
+              let value = String(data: data, encoding: .utf8),
+              value.utf8.count <= 160_000 else {
+            return nil
+        }
+        return value
+    }
+
+    var bubbleSourceSize: CGSize {
+        let safeAspect = max(0.32, min(3.2, CGFloat(aspect)))
+        return CGSize(width: safeAspect * 1_000, height: 1_000)
+    }
+
+    var packedPointCount: Int {
+        strokes.reduce(0) { $0 + $1.points.count }
+    }
+
+    private static func isValidColor(_ value: String) -> Bool {
+        guard value.count == 9, value.first == "#" else {
+            return false
+        }
+        return value.dropFirst().unicodeScalars.allSatisfy {
+            ($0.value >= 48 && $0.value <= 57)
+                || ($0.value >= 65 && $0.value <= 70)
+                || ($0.value >= 97 && $0.value <= 102)
+        }
+    }
+}
+
+final class HandwritingPlaybackRegistry {
+    static let shared = HandwritingPlaybackRegistry()
+
+    private let lock = NSLock()
+    private var seen: Set<String> = []
+    private var order: [String] = []
+
+    private init() {}
+
+    func claim(_ id: String) -> Bool {
+        guard !id.isEmpty else { return true }
+        lock.lock()
+        defer { lock.unlock() }
+        if seen.insert(id).inserted {
+            order.append(id)
+            if order.count > 512 {
+                let expired = order.removeFirst(order.count - 512)
+                seen.remove(expired)
+            }
+            return true
+        }
+        return false
+    }
+}
 
 private struct HandwritingStroke {
     var points: [CGPoint]
+    var times: [TimeInterval]
+    var startedAt: TimeInterval
     var color: UIColor
     var width: CGFloat
 }
 
 private enum HandwritingStrokeRenderer {
     static func path(for stroke: HandwritingStroke) -> UIBezierPath {
+        path(for: stroke.points)
+    }
+
+    static func path(for points: [CGPoint]) -> UIBezierPath {
         let path = UIBezierPath()
-        let points = stroke.points
         guard let first = points.first else { return path }
         path.move(to: first)
         guard points.count > 1 else {
@@ -68,6 +227,623 @@ private enum HandwritingStrokeRenderer {
     }
 }
 
+private enum HandwritingVectorExporter {
+    static func payload(
+        strokes: [HandwritingStroke],
+        canvasSize: CGSize,
+        mode: MessageHandwritingMode,
+        background: UIColor
+    ) -> HandwritingMessagePayload? {
+        let allPoints = strokes.flatMap(\.points)
+        guard canvasSize.width > 1,
+              canvasSize.height > 1,
+              !allPoints.isEmpty,
+              let originTime = strokes.map(\.startedAt).min() else {
+            return nil
+        }
+        var minX = CGFloat.greatestFiniteMagnitude
+        var minY = CGFloat.greatestFiniteMagnitude
+        var maxX = -CGFloat.greatestFiniteMagnitude
+        var maxY = -CGFloat.greatestFiniteMagnitude
+        var maxWidth: CGFloat = 1
+        for stroke in strokes {
+            maxWidth = max(maxWidth, stroke.width)
+            for point in stroke.points {
+                minX = min(minX, point.x)
+                minY = min(minY, point.y)
+                maxX = max(maxX, point.x)
+                maxY = max(maxY, point.y)
+            }
+        }
+        let padding = max(11, maxWidth * 1.75)
+        var crop = CGRect(
+            x: minX - padding,
+            y: minY - padding,
+            width: max(1, maxX - minX + padding * 2),
+            height: max(1, maxY - minY + padding * 2)
+        )
+        let rawAspect = crop.width / max(1, crop.height)
+        if rawAspect > 2.4 {
+            let expanded = crop.width / 2.4
+            crop = crop.insetBy(
+                dx: 0,
+                dy: -(expanded - crop.height) / 2
+            )
+        } else if rawAspect < 0.55 {
+            let expanded = crop.height * 0.55
+            crop = crop.insetBy(
+                dx: -(expanded - crop.width) / 2,
+                dy: 0
+            )
+        }
+        let minimumSide = maxWidth / 0.11
+        let cropMin = min(crop.width, crop.height)
+        if cropMin < minimumSide {
+            let expansion = minimumSide / max(1, cropMin)
+            crop = crop.insetBy(
+                dx: -(crop.width * (expansion - 1)) / 2,
+                dy: -(crop.height * (expansion - 1)) / 2
+            )
+        }
+        let tolerance = max(
+            0.72,
+            min(canvasSize.width, canvasSize.height) / 900
+        )
+        var simplified = strokes.map { stroke in
+            simplified(
+                points: stroke.points,
+                times: stroke.times,
+                tolerance: tolerance
+            )
+        }
+        let simplifiedCount = simplified.reduce(0) {
+            $0 + $1.points.count
+        }
+        if simplifiedCount > HandwritingMessagePayload.maximumPointCount {
+            let fixedCount = simplified.reduce(0) {
+                $0 + ($1.points.count <= 2 ? $1.points.count : 0)
+            }
+            let scalableCount = max(0, simplifiedCount - fixedCount)
+            let available = max(
+                0,
+                HandwritingMessagePayload.maximumPointCount - fixedCount
+            )
+            let ratio = Double(
+                min(available, scalableCount)
+            ) / Double(max(1, scalableCount))
+            simplified = simplified.map {
+                decimated(
+                    points: $0.points,
+                    times: $0.times,
+                    ratio: ratio
+                )
+            }
+        }
+        let cropMinSide = max(1, min(crop.width, crop.height))
+        var records: [HandwritingStrokeRecord] = []
+        records.reserveCapacity(strokes.count)
+        var totalDuration: Float = 0
+        for (index, stroke) in strokes.enumerated() {
+            let simplifiedStroke = simplified[index]
+            var points: [HandwritingPointRecord] = []
+            points.reserveCapacity(simplifiedStroke.points.count)
+            for pointIndex in simplifiedStroke.points.indices {
+                let point = simplifiedStroke.points[pointIndex]
+                let time = simplifiedStroke.times.indices.contains(pointIndex)
+                    ? simplifiedStroke.times[pointIndex]
+                    : Double(pointIndex) * 0.012
+                let clampedTime = min(120, max(0, time))
+                let strokeStart = min(
+                    120,
+                    max(0, stroke.startedAt - originTime)
+                )
+                points.append(
+                    HandwritingPointRecord(
+                        x: Float((point.x - crop.minX) / crop.width),
+                        y: Float((point.y - crop.minY) / crop.height),
+                        t: Float(clampedTime)
+                    )
+                )
+                totalDuration = max(
+                    totalDuration,
+                    min(120, Float(strokeStart) + Float(clampedTime))
+                )
+            }
+            records.append(
+                HandwritingStrokeRecord(
+                    points: points,
+                    color: rgbaHex(stroke.color),
+                    width: Float(stroke.width / cropMinSide),
+                    start: Float(min(120, max(0, stroke.startedAt - originTime)))
+                )
+            )
+        }
+        return HandwritingMessagePayload(
+            mode: mode,
+            aspect: Float(crop.width / crop.height),
+            background: rgbaHex(background),
+            strokes: records,
+            duration: totalDuration
+        )
+    }
+
+    private static func simplified(
+        points: [CGPoint],
+        times: [TimeInterval],
+        tolerance: CGFloat
+    ) -> (points: [CGPoint], times: [TimeInterval]) {
+        guard points.count > 2 else {
+            return normalizedSamples(points: points, times: times)
+        }
+        var keep = Array(repeating: false, count: points.count)
+        keep[0] = true
+        keep[points.count - 1] = true
+        var stack: [(Int, Int)] = [(0, points.count - 1)]
+        let threshold = tolerance * tolerance
+        while let (start, end) = stack.popLast() {
+            guard end > start + 1 else { continue }
+            let a = points[start]
+            let b = points[end]
+            let dx = b.x - a.x
+            let dy = b.y - a.y
+            let lengthSquared = max(0.000_001, dx * dx + dy * dy)
+            var farthest = start
+            var farthestDistance: CGFloat = 0
+            for index in (start + 1)..<end {
+                let p = points[index]
+                let cross = abs(
+                    dx * (p.y - a.y) - dy * (p.x - a.x)
+                )
+                let distance = cross * cross / lengthSquared
+                if distance > farthestDistance {
+                    farthestDistance = distance
+                    farthest = index
+                }
+            }
+            if farthestDistance > threshold {
+                keep[farthest] = true
+                stack.append((start, farthest))
+                stack.append((farthest, end))
+            }
+        }
+        let normalized = normalizedSamples(points: points, times: times)
+        var outputPoints: [CGPoint] = []
+        var outputTimes: [TimeInterval] = []
+        outputPoints.reserveCapacity(max(1, points.count / 2))
+        outputTimes.reserveCapacity(max(1, times.count / 2))
+        for index in points.indices where keep[index] {
+            outputPoints.append(normalized.points[index])
+            outputTimes.append(normalized.times[index])
+        }
+        return (outputPoints, outputTimes)
+    }
+
+    private static func normalizedSamples(
+        points: [CGPoint],
+        times: [TimeInterval]
+    ) -> (points: [CGPoint], times: [TimeInterval]) {
+        let safeTimes = points.indices.map { index in
+            times.indices.contains(index)
+                ? max(0, times[index])
+                : Double(index) * 0.012
+        }
+        return (points, safeTimes)
+    }
+
+    private static func decimated(
+        points: [CGPoint],
+        times: [TimeInterval],
+        ratio: Double
+    ) -> (points: [CGPoint], times: [TimeInterval]) {
+        guard points.count > 2 else { return (points, times) }
+        let count = max(
+            2,
+            min(points.count, Int(Double(points.count) * ratio))
+        )
+        let normalized = normalizedSamples(points: points, times: times)
+        var outputPoints: [CGPoint] = []
+        var outputTimes: [TimeInterval] = []
+        outputPoints.reserveCapacity(count)
+        outputTimes.reserveCapacity(count)
+        for offset in 0..<count {
+            let progress = Double(offset) / Double(max(1, count - 1))
+            let index = min(
+                points.count - 1,
+                Int((progress * Double(points.count - 1)).rounded())
+            )
+            outputPoints.append(normalized.points[index])
+            outputTimes.append(normalized.times[index])
+        }
+        return (outputPoints, outputTimes)
+    }
+
+    private static func rgbaHex(_ color: UIColor) -> String {
+        var red: CGFloat = 0
+        var green: CGFloat = 0
+        var blue: CGFloat = 0
+        var alpha: CGFloat = 1
+        if !color.getRed(
+            &red,
+            green: &green,
+            blue: &blue,
+            alpha: &alpha
+        ) {
+            let fallback = CIColor(color: color)
+            red = fallback.red
+            green = fallback.green
+            blue = fallback.blue
+            alpha = fallback.alpha
+        }
+        return String(
+            format: "#%02X%02X%02X%02X",
+            Int(max(0, min(1, red)) * 255),
+            Int(max(0, min(1, green)) * 255),
+            Int(max(0, min(1, blue)) * 255),
+            Int(max(0, min(1, alpha)) * 255)
+        )
+    }
+}
+
+private func handwritingColor(_ value: String) -> UIColor {
+    let clean = value.trimmingCharacters(
+        in: CharacterSet(charactersIn: "#")
+    )
+    guard clean.count == 8,
+          let packed = UInt64(clean, radix: 16) else {
+        return .label
+    }
+    return UIColor(
+        red: CGFloat((packed >> 24) & 0xFF) / 255,
+        green: CGFloat((packed >> 16) & 0xFF) / 255,
+        blue: CGFloat((packed >> 8) & 0xFF) / 255,
+        alpha: CGFloat(packed & 0xFF) / 255
+    )
+}
+
+final class HandwritingPlaybackView: UIView {
+    private var payload: HandwritingMessagePayload?
+    private var renderedSize = CGSize.zero
+    private var pendingAnimation = false
+    private var strokeLayers: [CAShapeLayer] = []
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isOpaque = true
+        isUserInteractionEnabled = false
+        clipsToBounds = true
+        layer.cornerCurve = .continuous
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    func configure(
+        _ payload: HandwritingMessagePayload,
+        animated: Bool
+    ) {
+        self.payload = payload
+        backgroundColor = handwritingColor(payload.background)
+        renderedSize = .zero
+        pendingAnimation = animated
+        setNeedsLayout()
+    }
+
+    func clear() {
+        payload = nil
+        pendingAnimation = false
+        renderedSize = .zero
+        strokeLayers.forEach { $0.removeFromSuperlayer() }
+        strokeLayers.removeAll(keepingCapacity: true)
+    }
+
+    func replay(animated: Bool = true) {
+        guard bounds.width > 1,
+              bounds.height > 1,
+              let payload else { return }
+        render(payload, animated: animated)
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        if bounds.size != renderedSize, let payload {
+            render(payload, animated: pendingAnimation)
+            pendingAnimation = false
+        }
+    }
+
+    private func render(
+        _ payload: HandwritingMessagePayload,
+        animated: Bool
+    ) {
+        guard bounds.width > 1, bounds.height > 1 else { return }
+        renderedSize = bounds.size
+        layer.removeAllAnimations()
+        strokeLayers.forEach { $0.removeFromSuperlayer() }
+        strokeLayers.removeAll(keepingCapacity: true)
+        let scale = min(bounds.width, bounds.height)
+        let total = max(0.35, Double(payload.duration))
+        let timeScale = total > 3.2 ? 3.2 / total : 1.0
+        let now = CACurrentMediaTime()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        for stroke in payload.strokes {
+            let points = stroke.points.map { point in
+                CGPoint(
+                    x: CGFloat(point.x) * bounds.width,
+                    y: CGFloat(point.y) * bounds.height
+                )
+            }
+            let path = HandwritingStrokeRenderer.path(
+                for: points
+            ).cgPath
+            let shape = CAShapeLayer()
+            shape.frame = bounds
+            shape.fillColor = UIColor.clear.cgColor
+            shape.strokeColor = handwritingColor(stroke.color).cgColor
+            shape.lineWidth = max(1, CGFloat(stroke.width) * scale)
+            shape.lineCap = .round
+            shape.lineJoin = .round
+            shape.path = path
+            layer.addSublayer(shape)
+            strokeLayers.append(shape)
+            let lastTime = Double(stroke.points.last?.t ?? 0)
+            if animated, !UIAccessibility.isReduceMotionEnabled {
+                shape.strokeEnd = 1
+                let reveal = CABasicAnimation(
+                    keyPath: "strokeEnd"
+                )
+                reveal.fromValue = 0
+                reveal.toValue = 1
+                reveal.beginTime = now
+                    + Double(stroke.start) * timeScale
+                reveal.duration = max(
+                    0.055,
+                    lastTime * timeScale
+                )
+                reveal.timingFunction = CAMediaTimingFunction(
+                    name: .easeInEaseOut
+                )
+                reveal.fillMode = .both
+                reveal.isRemovedOnCompletion = false
+                shape.add(reveal, forKey: "handwriting.reveal")
+            } else {
+                shape.strokeEnd = 1
+            }
+        }
+        CATransaction.commit()
+    }
+}
+
+struct HandwritingReplayItem: Identifiable {
+    let id: String
+    let payload: HandwritingMessagePayload
+}
+
+private struct HandwritingPlaybackRepresentable: UIViewRepresentable {
+    let payload: HandwritingMessagePayload
+    let token: Int
+    let animated: Bool
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+
+    func makeUIView(context: Context) -> HandwritingPlaybackView {
+        let view = HandwritingPlaybackView(frame: .zero)
+        view.configure(payload, animated: animated)
+        context.coordinator.lastToken = token
+        return view
+    }
+
+    func updateUIView(
+        _ uiView: HandwritingPlaybackView,
+        context: Context
+    ) {
+        guard context.coordinator.lastToken != token else {
+            return
+        }
+        context.coordinator.lastToken = token
+        uiView.configure(payload, animated: animated)
+    }
+
+    final class Coordinator {
+        var lastToken = -1
+    }
+}
+
+struct HandwritingReplayView: View {
+    let item: HandwritingReplayItem
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var replayToken = 0
+
+    private var title: String {
+        item.payload.mode == .doodle
+            ? Tr("画笔")
+            : Tr("手写消息")
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            let aspect = max(
+                0.32,
+                min(3.2, CGFloat(item.payload.aspect))
+            )
+            let maxWidth = max(160, proxy.size.width - 32)
+            let maxHeight = max(180, proxy.size.height - 172)
+            let height = min(maxHeight, maxWidth / aspect)
+            let width = min(maxWidth, height * aspect)
+
+            ZStack {
+                Color(hex: 0x050507)
+                    .ignoresSafeArea()
+                playbackStage(width: width, height: height)
+                controls
+            }
+        }
+        .statusBarHidden(true)
+    }
+
+    private func playbackStage(
+        width: CGFloat,
+        height: CGFloat
+    ) -> some View {
+        HandwritingPlaybackRepresentable(
+            payload: item.payload,
+            token: replayToken,
+            animated: !reduceMotion
+        )
+        .allowsHitTesting(false)
+        .frame(width: width, height: height)
+        .clipShape(
+            RoundedRectangle(
+                cornerRadius: 28,
+                style: .continuous
+            )
+        )
+        .overlay {
+            RoundedRectangle(
+                cornerRadius: 28,
+                style: .continuous
+            )
+            .stroke(
+                Color.white.opacity(0.13),
+                lineWidth: 0.7
+            )
+        }
+        .shadow(
+            color: Color.black.opacity(0.48),
+            radius: 34,
+            y: 18
+        )
+    }
+
+    private var controls: some View {
+        VStack(spacing: 0) {
+            topBar
+            Spacer(minLength: 0)
+            replayButton
+                .padding(.bottom, max(12, L.safeBottom + 10))
+        }
+    }
+
+    private var topBar: some View {
+        HStack(spacing: 10) {
+            glassIconButton(
+                symbol: "xmark",
+                label: Tr("关闭")
+            ) {
+                dismiss()
+            }
+
+            Spacer(minLength: 0)
+
+            Text(title)
+                .font(systemTextFont(
+                    16,
+                    .semibold,
+                    relativeTo: .headline
+                ))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 15)
+                .frame(height: 36)
+                .background {
+                    NativeMediaGlassSurface(
+                        shape: AnyShape(
+                            Capsule(style: .continuous)
+                        ),
+                        interactive: false,
+                        showsEdge: true,
+                        clear: true,
+                        tint: nil,
+                        liquid: true
+                    )
+                }
+
+            Spacer(minLength: 0)
+
+            glassIconButton(
+                symbol: "arrow.counterclockwise",
+                label: Tr("重播")
+            ) {
+                replay()
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.top, max(8, L.safeTop))
+    }
+
+    private var replayButton: some View {
+        Button {
+            replay()
+        } label: {
+            Label(
+                Tr("重播"),
+                systemImage: "arrow.counterclockwise"
+            )
+            .font(systemTextFont(
+                14.5,
+                .semibold,
+                relativeTo: .subheadline
+            ))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 17)
+            .frame(height: 44)
+        }
+        .buttonStyle(XDesignPressStyle(scale: 0.95))
+        .background {
+            NativeMediaGlassSurface(
+                shape: AnyShape(
+                    Capsule(style: .continuous)
+                ),
+                interactive: true,
+                showsEdge: true,
+                clear: true,
+                tint: nil,
+                liquid: true
+            )
+        }
+        .clipShape(Capsule(style: .continuous))
+    }
+
+    private func glassIconButton(
+        symbol: String,
+        label: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(
+                    size: 15,
+                    weight: .bold
+                ))
+                .foregroundStyle(.white)
+                .frame(width: 44, height: 44)
+        }
+        .buttonStyle(XDesignPressStyle(scale: 0.92))
+        .background {
+            NativeMediaGlassSurface(
+                shape: AnyShape(Circle()),
+                interactive: true,
+                showsEdge: true,
+                clear: true,
+                tint: nil,
+                liquid: true
+            )
+        }
+        .clipShape(Circle())
+        .accessibilityLabel(label)
+    }
+
+    private func replay() {
+        UIImpactFeedbackGenerator(style: .light)
+            .impactOccurred(intensity: 0.72)
+        replayToken &+= 1
+    }
+}
+
 private final class HandwritingDraft: ObservableObject {
     @Published var canUndo = false
     @Published var canRedo = false
@@ -120,6 +896,18 @@ private final class HandwritingDraft: ObservableObject {
             background: background
         )
     }
+
+    func payload(
+        mode: MessageHandwritingMode,
+        background: UIColor
+    ) -> HandwritingMessagePayload? {
+        guard let canvas else { return nil }
+        return canvas.makePayload(
+            strokes: strokes,
+            mode: mode,
+            background: background
+        )
+    }
 }
 
 private struct HandwritingCanvasRepresentable: UIViewRepresentable {
@@ -148,6 +936,8 @@ private final class HandwritingCanvasView: UIView {
     weak var draft: HandwritingDraft?
     private var strokeLayers: [CAShapeLayer] = []
     private var currentPoints: [CGPoint] = []
+    private var currentTimes: [TimeInterval] = []
+    private var currentStartedAt: TimeInterval = 0
     private var currentLayer: CAShapeLayer?
 
     override init(frame: CGRect) {
@@ -178,6 +968,8 @@ private final class HandwritingCanvasView: UIView {
     ) {
         guard let touch = touches.first, let draft else { return }
         currentPoints = [touch.location(in: self)]
+        currentStartedAt = touch.timestamp
+        currentTimes = [0]
         let layer = CAShapeLayer()
         layer.frame = bounds
         layer.fillColor = UIColor.clear.cgColor
@@ -204,6 +996,9 @@ private final class HandwritingCanvasView: UIView {
                   hypot(point.x - last.x, point.y - last.y) > 0.35
             else { continue }
             currentPoints.append(point)
+            currentTimes.append(
+                max(0, sample.timestamp - currentStartedAt)
+            )
         }
         updateCurrentPath()
     }
@@ -226,6 +1021,8 @@ private final class HandwritingCanvasView: UIView {
         guard let layer = currentLayer, let draft else { return }
         let stroke = HandwritingStroke(
             points: currentPoints,
+            times: currentTimes,
+            startedAt: currentStartedAt,
             color: draft.strokeColor,
             width: draft.strokeWidth
         )
@@ -235,16 +1032,20 @@ private final class HandwritingCanvasView: UIView {
     private func finishCurrentStroke() {
         guard let draft, !currentPoints.isEmpty else {
             currentPoints.removeAll(keepingCapacity: true)
+            currentTimes.removeAll(keepingCapacity: true)
             currentLayer = nil
             return
         }
         let stroke = HandwritingStroke(
             points: currentPoints,
+            times: currentTimes,
+            startedAt: currentStartedAt,
             color: draft.strokeColor,
             width: draft.strokeWidth
         )
         draft.finishStroke(stroke)
         currentPoints.removeAll(keepingCapacity: true)
+        currentTimes.removeAll(keepingCapacity: true)
         currentLayer = nil
     }
 
@@ -256,6 +1057,7 @@ private final class HandwritingCanvasView: UIView {
         strokeLayers.removeAll(keepingCapacity: true)
         currentLayer = nil
         currentPoints.removeAll(keepingCapacity: true)
+        currentTimes.removeAll(keepingCapacity: true)
         for stroke in strokes {
             let layer = CAShapeLayer()
             layer.frame = bounds
@@ -281,7 +1083,21 @@ private final class HandwritingCanvasView: UIView {
         strokeLayers.removeAll(keepingCapacity: true)
         currentLayer = nil
         currentPoints.removeAll(keepingCapacity: true)
+        currentTimes.removeAll(keepingCapacity: true)
         CATransaction.commit()
+    }
+
+    func makePayload(
+        strokes: [HandwritingStroke],
+        mode: MessageHandwritingMode,
+        background: UIColor
+    ) -> HandwritingMessagePayload? {
+        HandwritingVectorExporter.payload(
+            strokes: strokes,
+            canvasSize: bounds.size,
+            mode: mode,
+            background: background
+        )
     }
 
     func renderImage(
@@ -455,7 +1271,7 @@ private struct HandwritingPenSize: Identifiable {
     ]
 }
 
-enum MessageHandwritingMode: Equatable {
+enum MessageHandwritingMode: String, Codable, Hashable {
     case handwriting
     case doodle
 
@@ -481,7 +1297,8 @@ struct MessageHandwritingPadView: View {
     var subtitle: String? = nil
     var sendTitle: String = Tr("发送")
     let onCancel: () -> Void
-    let onSend: (UIImage) -> Void
+    var onSend: ((UIImage) -> Void)? = nil
+    var onSendPayload: ((HandwritingMessagePayload) -> Void)? = nil
 
     @StateObject private var draft = HandwritingDraft()
     @State private var ink: HandwritingInk = .graphite
@@ -560,9 +1377,9 @@ struct MessageHandwritingPadView: View {
                                 .medium,
                                 relativeTo: .body
                             ))
-                        Text(
+        Text(
                             mode == .handwriting
-                                ? Tr("笔迹会按原样发送")
+                                ? Tr("矢量笔迹 · 可逐笔重播")
                                 : Tr("松手后可继续画，也可以撤回")
                         )
                             .font(systemTextFont(
@@ -695,7 +1512,7 @@ struct MessageHandwritingPadView: View {
 
     private var handwritingToolBar: some View {
         VStack(spacing: 9) {
-            Text(Tr("手写模式 · 笔迹原样发送"))
+            Text(Tr("矢量笔迹 · 可逐笔重播"))
                 .font(systemTextFont(
                     12,
                     .medium,
@@ -917,7 +1734,7 @@ struct MessageHandwritingPadView: View {
     private var compactToolBar: some View {
         if mode == .handwriting {
             HStack(spacing: 8) {
-                Text(Tr("手写模式 · 笔迹原样发送"))
+                Text(Tr("矢量笔迹 · 可逐笔重播"))
                     .font(systemTextFont(
                         12,
                         .medium,
@@ -1256,7 +2073,18 @@ struct MessageHandwritingPadView: View {
     }
 
     private func send() {
-        guard let image = draft.render(on: canvasBackground) else {
+        if let onSendPayload,
+           let payload = draft.payload(
+               mode: mode,
+               background: canvasBackground
+           ) {
+            UIImpactFeedbackGenerator(style: .medium)
+                .impactOccurred(intensity: 0.86)
+            onSendPayload(payload)
+            return
+        }
+        guard let onSend,
+              let image = draft.render(on: canvasBackground) else {
             return
         }
         UIImpactFeedbackGenerator(style: .medium)

@@ -1146,27 +1146,27 @@ struct SearchPage: View {
     }
 
     private var xhsSearchHeader: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 9) {
             Button { dismiss() } label: {
                 Image(systemName: "chevron.left")
-                    .font(.system(size: 18, weight: .medium))
+                    .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(C.label)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(XDesignPressStyle(scale: 0.92))
             .accessibilityLabel(Tr("返回"))
 
-            HStack(spacing: 8) {
+            HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass")
-                    .font(.system(size: 15, weight: .medium))
+                    .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(C.subLabel)
 
                 TextField(
                     Tr(contactsOnly ? "搜索联系人" : "搜索人、消息与官方工具"),
                     text: $q
                 )
-                    .font(pfStyled(size: 15.5, weight: .regular))
+                    .font(pfStyled(size: 16.5, weight: .regular))
                     .foregroundStyle(C.label)
                     .focused($focused)
                     .submitLabel(.search)
@@ -1175,30 +1175,45 @@ struct SearchPage: View {
                 if !key.isEmpty {
                     Button { q = "" } label: {
                         Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 16))
+                            .font(.system(size: 17.5))
                             .foregroundStyle(C.subLabel)
+                            .frame(width: 30, height: 30)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(
+                        XDesignPressStyle(scale: 0.90)
+                    )
+                    .accessibilityLabel(Tr("清除"))
                 }
             }
-            .padding(.horizontal, 12)
-            .frame(height: 40)
-            .background(
-                xhsField,
-                in: RoundedRectangle(cornerRadius: 11, style: .continuous)
+            .padding(.horizontal, 15)
+            .frame(
+                height: IOS27SearchControlMetrics.prominentHeight
             )
+            .background {
+                NativeMediaGlassSurface(
+                    shape: AnyShape(
+                        Capsule(style: .continuous)
+                    ),
+                    interactive: true,
+                    showsEdge: true,
+                    clear: true,
+                    tint: nil,
+                    liquid: true
+                )
+            }
+            .contentShape(Capsule(style: .continuous))
 
             Button(Tr("取消")) { dismiss() }
                 .font(pfStyled(size: 14.5, weight: .regular))
                 .foregroundStyle(C.label)
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
-                .buttonStyle(.plain)
+                .buttonStyle(XDesignPressStyle(scale: 0.94))
                 .accessibilityLabel(Tr("取消"))
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 6)
-        .background(xhsCanvas)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .background(Color.clear)
     }
 
     private var searchVoiceDock: some View {

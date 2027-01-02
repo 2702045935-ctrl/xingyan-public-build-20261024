@@ -57,6 +57,16 @@ function searchTextForMessage(message) {
     const content = String(m.content || '');
     if (!content) return '';
     if (kind === 'text') return content;
+    if (kind === 'handwriting') {
+        try {
+            const parsed = JSON.parse(content);
+            return parsed && parsed.mode === 'doodle'
+                ? '手写 涂鸦'
+                : '手写';
+        } catch (_) {
+            return '手写';
+        }
+    }
     let parsed = null;
     if (/^[\s]*[\[{]/.test(content)) {
         try { parsed = JSON.parse(content); } catch (_) { parsed = null; }

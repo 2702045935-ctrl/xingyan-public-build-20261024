@@ -175,6 +175,7 @@ struct ChatRecordSnapshot: Codable, Hashable, Identifiable {
         switch kind.lowercased() {
         case "text": return Tr("文本")
         case "image", "images": return Tr("图片")
+        case "handwriting": return Tr("手写")
         case "video": return Tr("视频")
         case "livephoto": return Tr("实况")
         case "audio": return Tr("语音")
@@ -239,7 +240,7 @@ struct ChatRecordSnapshot: Codable, Hashable, Identifiable {
         let k = kind.isEmpty ? "text" : kind.lowercased()
         if ["text", "image", "images", "file", "video", "livephoto",
             "audio", "location", "link", "card", "music", "miniapp",
-            "note", "mall", "announce", "oa", "sysnotice"]
+            "note", "mall", "announce", "oa", "sysnotice", "handwriting"]
             .contains(k) {
             return (k, content)
         }

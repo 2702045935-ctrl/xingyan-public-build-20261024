@@ -56,6 +56,7 @@ struct NativeChatBubbleModel {
     var quote: NativeChatQuoteModel?
     var symbol = ""
     var imagePath = ""
+    var handwriting: HandwritingMessagePayload?
     var videoPreviewPath = ""
     var galleryPaths: [String] = []
     var image: UIImage?
@@ -238,6 +239,8 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
     private let quoteTextLabel = UILabel()
     private let quoteImageView = UIImageView()
     private let imageView = UIImageView()
+    private let handwritingView = HandwritingPlaybackView()
+    private let handwritingBadge = UIImageView()
     private let mediaShade = UIView()
     private let mediaGradient = CAGradientLayer()
     private let mediaMetaLabel = NativeInsetLabel()
@@ -440,6 +443,20 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         imageView.layer.cornerRadius = 18
         imageView.layer.cornerCurve = .continuous
         imageView.backgroundColor = .tertiarySystemFill
+        handwritingView.isHidden = true
+        handwritingView.layer.cornerRadius = 16
+        handwritingView.layer.cornerCurve = .continuous
+        handwritingBadge.image = UIImage(
+            systemName: "arrow.counterclockwise.circle.fill"
+        )
+        handwritingBadge.tintColor = .white
+        handwritingBadge.backgroundColor = UIColor.black
+            .withAlphaComponent(0.42)
+        handwritingBadge.layer.cornerRadius = 14
+        handwritingBadge.layer.cornerCurve = .continuous
+        handwritingBadge.clipsToBounds = true
+        handwritingBadge.isHidden = true
+        handwritingBadge.isUserInteractionEnabled = false
         galleryViews.forEach {
             $0.contentMode = .scaleAspectFill
             $0.clipsToBounds = true
@@ -682,6 +699,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         contentView.addSubview(selectionHitView)
         galleryDeckBacks.forEach { bubbleView.addSubview($0) }
         bubbleView.addSubview(imageView)
+        bubbleView.addSubview(handwritingView)
         galleryViews.forEach { bubbleView.addSubview($0) }
         bubbleView.addSubview(quoteContainer)
         bubbleView.addSubview(mediaShade)
@@ -699,6 +717,7 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         bubbleView.addSubview(mediaMetaLabel)
         bubbleView.addSubview(galleryCountIcon)
         bubbleView.addSubview(progressView)
+        bubbleView.addSubview(handwritingBadge)
 
         // 拍一拍复用气泡层绘制胶囊底色，文字必须始终位于底色之上。
         // 多选控件继续压在最上层，保证选择态不会挡住勾选反馈。
@@ -869,6 +888,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         imageRetryCount = 0
         imageLoadInFlight = false
         imageView.image = nil
+        handwritingView.clear()
+        handwritingView.isHidden = true
+        handwritingBadge.isHidden = true
         galleryViews.forEach {
             $0.image = nil
             $0.transform = .identity
@@ -1418,6 +1440,9 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             )
         }
         imageView.isHidden = true
+        handwritingView.clear()
+        handwritingView.isHidden = true
+        handwritingBadge.isHidden = true
         imageView.layer.cornerRadius = 0
         imageView.layer.cornerCurve = .circular
         imageView.backgroundColor = .clear
@@ -1678,10 +1703,11 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         case .media:
             let gallery = model.galleryPaths.count > 1
                 && !model.sticker
+            let hasHandwriting = model.handwriting != nil
             let visibleCount = ChatAlbumStackLayout.visibleCount(
                 for: model.galleryPaths.count
             )
-            imageView.isHidden = gallery
+            imageView.isHidden = gallery || hasHandwriting
             galleryViews.enumerated().forEach { index, view in
                 view.transform = .identity
                 view.isHidden = !gallery || index >= visibleCount
@@ -1695,8 +1721,11 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
                 view.isHidden = !gallery || index >= visibleCount
             }
             galleryCountIcon.isHidden = !gallery
-            mediaShade.isHidden = model.sticker || gallery
+            mediaShade.isHidden = model.sticker
+                || gallery
+                || hasHandwriting
             mediaMetaLabel.isHidden = model.sticker
+                || hasHandwriting
                 || (!gallery && model.detail.isEmpty)
         mediaMetaLabel.text = gallery
             ? "\(model.galleryPaths.count)"
@@ -1704,7 +1733,15 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         mediaMetaLabel.contentInsets = gallery
             ? UIEdgeInsets(top: 0, left: 23, bottom: 0, right: 7)
             : .zero
-            if gallery {
+            if let handwriting = model.handwriting {
+                handwritingView.isHidden = false
+                handwritingBadge.isHidden = false
+                handwritingView.configure(
+                    handwriting,
+                    animated: HandwritingPlaybackRegistry.shared
+                        .claim(model.id)
+                )
+            } else if gallery {
                 loadGalleryImages(activePage: galleryPageIndex)
                 setNeedsLayout()
                 bubbleView.bringSubviewToFront(galleryCountIcon)
@@ -2457,14 +2494,32 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
         case .media:
             imageView.frame = bubbleView.bounds
             let bounds = bubbleView.bounds
-            let gallery = model.galleryPaths.count > 1 && !model.sticker
+            let hasHandwriting = model.handwriting != nil
+            let gallery = model.galleryPaths.count > 1
+                && !model.sticker
+                && !hasHandwriting
             let layers = gallery
                 ? ChatAlbumStackLayout.layers(
                     count: model.galleryPaths.count,
                     in: bounds
                 )
                 : []
-            if gallery {
+            if hasHandwriting {
+                imageView.frame = .zero
+                handwritingView.frame = bounds
+                handwritingView.layer.cornerRadius = 16
+                handwritingView.layer.cornerCurve = .continuous
+                galleryViews.forEach {
+                    $0.isHidden = true
+                    $0.transform = .identity
+                    $0.frame = .zero
+                }
+                galleryDeckBacks.forEach {
+                    $0.isHidden = true
+                    $0.transform = .identity
+                    $0.layer.shadowPath = nil
+                }
+            } else if gallery {
                 for (index, layer) in layers.enumerated() {
                     let backing = galleryDeckBacks[index]
                     backing.transform = .identity
@@ -2506,6 +2561,14 @@ final class NativeChatBubbleCell: UICollectionViewCell, UITextViewDelegate {
             mediaShade.frame = bounds
             mediaShade.layer.cornerRadius = 18
             mediaGradient.frame = mediaShade.bounds
+            if hasHandwriting {
+                handwritingBadge.frame = CGRect(
+                    x: max(4, bounds.width - 36),
+                    y: max(4, bounds.height - 36),
+                    width: 28,
+                    height: 28
+                )
+            }
             if !liveBadge.isHidden {
                 liveBadge.frame = CGRect(
                     x: 9,

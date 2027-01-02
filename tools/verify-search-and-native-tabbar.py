@@ -4,6 +4,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CHATS = (ROOT / "Sources" / "ChatsView.swift").read_text(encoding="utf-8")
+SEARCH = (ROOT / "Sources" / "SearchPage.swift").read_text(encoding="utf-8")
+GLASS = (ROOT / "Sources" / "NavGlass.swift").read_text(encoding="utf-8")
 TAB = (ROOT / "Sources" / "NativeTabBar.swift").read_text(encoding="utf-8")
 SOLID = TAB[
     TAB.index("struct SolidNativeTabBar"):
@@ -23,14 +25,37 @@ search_block = CHATS[
     CHATS.index("private var chatsHeaderBackdrop", CHATS.index("private var chatsSearchBar"))
 ]
 require(
-    ".padding(.horizontal, 12)" in search_block
-    and "RoundedRectangle(cornerRadius: 9, style: .continuous)" in search_block
-    and ".frame(height: 36)" in search_block
+    "IOS27SearchControlMetrics.compactMaxWidth" in search_block
+    and "IOS27SearchControlMetrics.compactMinWidth" in search_block
+    and "IOS27SearchControlMetrics.compactHeight" in search_block
+    and "Capsule(style: .continuous)" in search_block
+    and "NativeMediaGlassSurface(" in search_block
+    and "liquid: true" in search_block
+    and "RoundedRectangle(cornerRadius: 9" not in search_block
     and "frame(height: chatsSearchH)" in search_block
-    and "NativeMediaGlassSurface(" not in search_block
-    and "Capsule(style: .continuous)" not in search_block,
-    "conversation search must remain a compact WeChat-style rounded field "
-    "with the standard 12pt inset",
+    and "static let compactHeight: CGFloat = 44" in GLASS
+    and "static let compactMinWidth: CGFloat = 184" in GLASS
+    and "static let compactMaxWidth: CGFloat = 264" in GLASS
+    and "static let prominentHeight: CGFloat = 50" in GLASS,
+    "portrait conversation search must use the compact iOS 27 liquid-glass "
+    "capsule with the shared compact width rail and 48pt list anchor",
+)
+search_header = SEARCH[
+    SEARCH.index("private var xhsSearchHeader"):
+    SEARCH.index("private var searchVoiceDock", SEARCH.index("private var xhsSearchHeader"))
+]
+require(
+    "IOS27SearchControlMetrics.prominentHeight" in search_header
+    and "NativeMediaGlassSurface(" in search_header
+    and "Capsule(style: .continuous)" in search_header
+    and "clear: true" in search_header
+    and "liquid: true" in search_header
+    and "RoundedRectangle(cornerRadius: 11" not in search_header
+    and "xhsField" not in search_header
+    and "frame(minWidth: 44, minHeight: 44)" in search_header
+    and 'accessibilityLabel(Tr("取消"))' in search_header,
+    "the focused search page must expand into the large 50pt native glass "
+    "field with clear-button integration instead of the old solid field",
 )
 require(
     "if #available(iOS 26.0, *) {\n            // Keep the system-drawn Liquid Glass pill"

@@ -221,7 +221,7 @@ require(
     "system-message capsules over the wallpaper",
 )
 jump_start = CHAT.index(
-    "if (!atBottomNow || chatUnreadJumpCount > 0)"
+    "if !atBottomNow\n                && !(isStarWorld && newsMode)"
 )
 JUMP = CHAT[jump_start:CHAT.index(".zIndex(55)", jump_start)]
 require(
@@ -248,7 +248,8 @@ require(
     and JUMP.count("Spacer(minLength: 0)") >= 3
     and ".padding(.bottom, chatFloatingControlBottomInset)" not in JUMP
     and "chatJumpWallShape" not in CHAT,
-    "the chat jump control must be one floating native glass capsule with "
+    "the chat jump control must appear only after the reader leaves the "
+    "bottom, matching WeChat timing, as one floating native glass capsule with "
     "two same-direction down chevrons and an unread-count caption instead "
     "of stacked up/down buttons, placed at the vertical center of the "
     "right safe edge",

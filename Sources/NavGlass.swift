@@ -331,6 +331,13 @@ struct NativeMediaGlassMaterial: UIViewRepresentable {
 }
 #endif
 
+enum IOS27SearchControlMetrics {
+    static let compactHeight: CGFloat = 44
+    static let compactMinWidth: CGFloat = 184
+    static let compactMaxWidth: CGFloat = 264
+    static let prominentHeight: CGFloat = 50
+}
+
 struct NativeMediaGlassSurface: View {
     var shape: AnyShape = AnyShape(Capsule(style: .continuous))
     var interactive = false
@@ -676,14 +683,16 @@ final class NativeTopBlurMaskView: UIView {
             : UIColor.white.withAlphaComponent(0.62)
         veilView.alpha = nextProgress
         if nextProgress > 0.001 {
-            // Use the thinnest dark system material so rolling content still
-            // blurs while the lunar 151517 header does not gain a grey veil.
+            // The conversation list uses the broader thin material so rows
+            // dissolve farther under the title and search field. Other masks
+            // keep the lighter dark treatment.
             if blurView.effect == nil {
-                blurView.effect = UIBlurEffect(
-                    style: dark
-                        ? .systemUltraThinMaterialDark
-                        : .systemThinMaterialLight
-                )
+                let style: UIBlurEffect.Style = dark
+                    ? (sameBaseVeil
+                        ? .systemThinMaterialDark
+                        : .systemUltraThinMaterialDark)
+                    : .systemThinMaterialLight
+                blurView.effect = UIBlurEffect(style: style)
             }
             if animated, canAnimate {
                 blurView.alpha = previousProgress ?? 0

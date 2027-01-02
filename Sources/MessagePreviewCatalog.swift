@@ -91,6 +91,14 @@ enum MessagePreviewCatalog {
 
         case "image", "images":
             return withQuote(label("[图片]"), enabled: hasQuote)
+        case "handwriting":
+            let mode = HandwritingMessagePayload(
+                json: content
+            )?.mode
+            return withQuote(
+                label(mode == .doodle ? "[涂鸦]" : "[手写]"),
+                enabled: hasQuote
+            )
         case "video":
             return withQuote(label("[视频]"), enabled: hasQuote)
         case "livephoto":

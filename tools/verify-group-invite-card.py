@@ -106,8 +106,11 @@ require(
 require(
     "let groupInviteControl = false" in SERVER
     and "groupInviteControl = !!card && card.cardType === 'group_invite'" in SERVER
-    and "(body.kind || 'text') !== 'text' && !groupInviteControl" in SERVER,
-    "control-only group invite cards must not be blocked by media restrictions",
+    and "(body.kind || 'text') !== 'text'" in SERVER
+    and "(body.kind || 'text') !== 'handwriting'" in SERVER
+    and "&& !groupInviteControl" in SERVER,
+    "control-only group invite cards and vector handwriting must not be "
+    "blocked by media restrictions",
 )
 require(
     "py tools/verify-group-invite-card.py" in WORKFLOW

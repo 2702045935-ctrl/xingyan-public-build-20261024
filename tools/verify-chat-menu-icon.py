@@ -84,8 +84,13 @@ require(
 require(
     "static let iconInk = Color.dyn(0x3C3C43, 0xAEAEB2)" in VIEW
     and "static let utilityIconInk = Color.dyn(0x8E8E93, 0x8E8E93)" in VIEW
-    and "Image(systemName: \"magnifyingglass\")\n                    .font(.system(size: 16, weight: .medium))" in VIEW,
-    "chat chrome icons must use the restrained system-gray icon hierarchy",
+    and "Image(systemName: \"magnifyingglass\")\n"
+        "                    .font(.system(\n"
+        "                        size: 16.5,\n"
+        "                        weight: .semibold\n"
+        "                    ))" in VIEW,
+    "chat chrome icons must use the restrained iOS 27 icon hierarchy with a "
+    "16.5pt semibold compact search glyph",
 )
 require(
     'symbol: "square.and.pencil"' in VIEW

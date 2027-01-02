@@ -35,9 +35,9 @@ require(
         "                                    NativeTopBlurMask(\n"
         "                                        active: chatTopScrolled > 0,\n"
         "                                        tracksChatListScroll: true,\n"
-        "                                        scrollDistance: 24,\n"
+        "                                        scrollDistance: 30,\n"
         "                                        sameBaseVeil: true,\n"
-        "                                        bottomOverscan: 28\n"
+        "                                        bottomOverscan: 76\n"
         "                                    )" in CHATS
     and "NativeScrollEdgeElementBridge(" not in CHATS
     and "showsNativeTopEdgeEffect" not in CHATS
@@ -108,13 +108,13 @@ require(
     and "chatsIsDark\n            ? Color.white.opacity(0.12)\n            : Color.black.opacity(0.055)" in CHATS
     and "0x121212" not in CHATS
     and "darkSearchFill" not in CHATS
-    and "RoundedRectangle(cornerRadius: 9, style: .continuous)" in CHATS
-    and ".frame(height: 36)" in CHATS
-    and ".padding(.horizontal, 12)" in CHATS
+    and "IOS27SearchControlMetrics.compactHeight" in CHATS
+    and "IOS27SearchControlMetrics.prominentHeight" in CHATS
+    and "RoundedRectangle(cornerRadius: 9, style: .continuous)" not in CHATS
     and "private func landscapeFloatingSearch(" in CHATS
-    and CHATS.count("NativeMediaGlassSurface(") == 1,
-    "portrait conversation search must keep the standard rounded field while "
-    "the landscape-only iMessage floating search is the sole glass surface",
+    and CHATS.count("NativeMediaGlassSurface(") >= 2,
+    "portrait and landscape conversation search must share the iOS 27 liquid "
+    "glass control family instead of the old solid rounded field",
 )
 require(
     '"\\(chatsIsDark)-\\(scheme)-\\(Lang.code)' in CHATS

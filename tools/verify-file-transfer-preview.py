@@ -117,7 +117,8 @@ require(
     "photo and video viewer controls must use the native media glass component",
 )
 require(
-    '["text", "image", "images", "transfer", "file"].contains(k)' in CHAT
+    '["text", "image", "images", "transfer", "file", "handwriting"]\n'
+    '            .contains(k)' in CHAT
     and 'if kind == "file"' in (
         ROOT / "Sources" / "MiscPages.swift"
     ).read_text(encoding="utf-8")

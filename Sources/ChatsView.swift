@@ -692,7 +692,7 @@ struct ChatRow: View, Equatable {
         "voicecall", "videocall", "livephoto",
         "shortvideo", "channels", "channel", "feed",
         "sysnotice", "announce", "location", "card", "music", "note",
-        "voice", "audio", "video", "image", "images", "file", "link",
+        "handwriting", "voice", "audio", "video", "image", "images", "file", "link",
         "transfer", "redpacket", "gift", "pat", "system", "sticker"
     ]
 
@@ -1171,15 +1171,10 @@ private struct ChatFilterChipPressStyle: ButtonStyle {
 private struct ChatSearchPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .overlay {
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .fill(Color.primary.opacity(configuration.isPressed ? 0.09 : 0))
-                    .allowsHitTesting(false)
-            }
             .xPressFeedback(
                 configuration.isPressed,
-                scale: 1,
-                opacity: 0.96
+                scale: 0.97,
+                opacity: 0.90
             )
     }
 }
@@ -1400,7 +1395,7 @@ struct ChatsView: View {
     private var chatsContentSideInset: CGFloat { 0 }
     private var chatFilterH: CGFloat { 42 }
     private var chatsHeaderH: CGFloat { 60 }
-    private var chatsSearchH: CGFloat { 42 }
+    private var chatsSearchH: CGFloat { 48 }
     private var pinnedStripHeight: CGFloat { 96 }
     private var chatFilterVisible: Bool { UIConfig.num("chatsOrbitFilter", 0) > 0 }
     private var chatFilterOffset: CGFloat { chatFilterVisible ? chatFilterH : 0 }
@@ -2787,34 +2782,58 @@ struct ChatsView: View {
     }
 
     private var chatsSearchBar: some View {
-        Button {
+        let compactWidth = min(
+            IOS27SearchControlMetrics.compactMaxWidth,
+            max(
+                IOS27SearchControlMetrics.compactMinWidth,
+                L.width * 0.62
+            )
+        )
+        let searchTint: Color? = festivalOccasion.map {
+            $0.theme.accent(dark: chatsIsDark)
+                .opacity(chatsIsDark ? 0.10 : 0.06)
+        }
+        return Button {
+            UISelectionFeedbackGenerator().selectionChanged()
             showSearch = true
         } label: {
-            HStack(spacing: 7) {
+            HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
-                    .font(.system(size: 16, weight: .medium))
+                    .font(.system(
+                        size: 16.5,
+                        weight: .semibold
+                    ))
                     .foregroundStyle(festivalChatsSearchInk)
                 Text(Tr("搜索"))
-                    .font(pfStyled(size: 15, weight: .regular))
+                    .font(pfStyled(
+                        size: 15.5,
+                        weight: .regular
+                    ))
                     .foregroundStyle(festivalChatsSearchInk)
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(height: 36)
+            .padding(.horizontal, 15)
+            .frame(
+                width: compactWidth,
+                height: IOS27SearchControlMetrics.compactHeight,
+                alignment: .leading
+            )
             .background {
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .fill(festivalChatsSearchFill)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 9, style: .continuous)
-                            .stroke(festivalChatsSearchBorder, lineWidth: 0.5)
-                    }
+                NativeMediaGlassSurface(
+                    shape: AnyShape(
+                        Capsule(style: .continuous)
+                    ),
+                    interactive: true,
+                    showsEdge: true,
+                    clear: true,
+                    tint: searchTint,
+                    liquid: true
+                )
             }
-            .contentShape(Rectangle())
+            .contentShape(Capsule(style: .continuous))
         }
         .buttonStyle(ChatSearchPressStyle())
         .accessibilityLabel(Tr("搜索"))
-        .padding(.horizontal, 12)
         .frame(maxWidth: chatsContentMaxWidth)
         .frame(maxWidth: .infinity)
         .frame(height: chatsSearchH)
@@ -5152,9 +5171,9 @@ struct ChatsView: View {
                                     NativeTopBlurMask(
                                         active: chatTopScrolled > 0,
                                         tracksChatListScroll: true,
-                                        scrollDistance: 24,
+                                        scrollDistance: 30,
                                         sameBaseVeil: true,
-                                        bottomOverscan: 28
+                                        bottomOverscan: 76
                                     )
                                         .frame(
                                             maxWidth: .infinity,
@@ -5627,17 +5646,17 @@ struct ChatsView: View {
         } label: {
             HStack(spacing: 7) {
                 Image(systemName: "magnifyingglass")
-                    .font(.system(size: 15.5, weight: .semibold))
+                    .font(.system(size: 16.5, weight: .semibold))
                     .foregroundStyle(C.label.opacity(0.72))
                 Text(Tr("搜索"))
-                    .font(.system(size: 16, weight: .regular))
+                    .font(.system(size: 16.5, weight: .regular))
                     .foregroundStyle(C.label.opacity(0.72))
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 16)
             .frame(
                 width: max(120, width - 24),
-                height: 44,
+                height: IOS27SearchControlMetrics.prominentHeight,
                 alignment: .leading
             )
             .background {
@@ -5654,7 +5673,7 @@ struct ChatsView: View {
         }
         .buttonStyle(XDesignPressStyle(scale: 0.97))
         .padding(.leading, 12)
-        .padding(.bottom, max(8, L.safeBottom + 8))
+        .padding(.bottom, max(10, L.safeBottom + 10))
         .accessibilityLabel(Tr("搜索"))
     }
 

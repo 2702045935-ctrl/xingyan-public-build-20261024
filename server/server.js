@@ -3059,7 +3059,8 @@ function imKindBlocked(kind) {
   if (!im.enabled) return '管理员暂时关闭了聊天';
   const map = {
     text: im.text, image: im.image, audio: im.audio, file: im.file,
-    location: im.location, redpacket: im.redpacket, transfer: im.transfer, gift: im.gift
+    handwriting: im.text, location: im.location, redpacket: im.redpacket,
+    transfer: im.transfer, gift: im.gift
   };
   if (map[kind] === false) return '这个类型的消息被管理员关闭了';
   if (kind === 'file' && im.video === false) {
@@ -8995,6 +8996,14 @@ function previewTextOf(m) {
       return '[笔记] ' + previewTextSlice(t, 30);
     }
     case 'image': return '[图片]';
+    case 'handwriting': {
+      try {
+        const o = JSON.parse(String(m.content || '{}'));
+        return o.mode === 'doodle' ? '[涂鸦]' : '[手写]';
+      } catch (err) {
+        return '[手写]';
+      }
+    }
     /* 一次发多张（九宫格）：微信列表里也是「[图片]」 */
     case 'images': return '[图片]';
     /* 公众号文章：会话列表里显示 [文章] 标题（微信就是这样） */
@@ -13812,6 +13821,62 @@ function sendPatMessage(user, chat, target) {
   }, user.id);
 }
 
+function sanitizeHandwritingPayload(raw) {
+  let o = null;
+  try { o = JSON.parse(String(raw || '{}')); } catch (err) { return ''; }
+  if (!o || (o.mode !== 'handwriting' && o.mode !== 'doodle')
+      || !Array.isArray(o.strokes) || !o.strokes.length
+      || o.strokes.length > 24) return '';
+  const color = (value) => {
+    const text = String(value || '').toUpperCase();
+    return /^#[0-9A-F]{8}$/.test(text) ? text : '';
+  };
+  const background = color(o.background);
+  const aspect = Number(o.aspect);
+  if (!background || !Number.isFinite(aspect)
+      || aspect < 0.32 || aspect > 3.2) return '';
+  let pointCount = 0;
+  let duration = 0;
+  const strokes = [];
+  for (const stroke of o.strokes) {
+    if (!stroke || !Array.isArray(stroke.points) || !stroke.points.length) {
+      return '';
+    }
+    const strokeColor = color(stroke.color);
+    const width = Number(stroke.width);
+    const start = Math.max(0, Math.min(120, Number(stroke.start) || 0));
+    if (!strokeColor || !Number.isFinite(width)
+        || width < 0.002 || width > 0.12) return '';
+    const points = [];
+    for (const point of stroke.points) {
+      const x = Number(point && point.x);
+      const y = Number(point && point.y);
+      const t = Number(point && point.t);
+      if (!Number.isFinite(x) || !Number.isFinite(y)
+          || !Number.isFinite(t)) return '';
+      pointCount += 1;
+      if (pointCount > 3600) return '';
+      const cleanT = Math.max(0, Math.min(120, t));
+      points.push({
+        x: Math.max(0, Math.min(1, x)),
+        y: Math.max(0, Math.min(1, y)),
+        t: cleanT
+      });
+      duration = Math.max(duration, start + cleanT);
+    }
+    strokes.push({ points, color: strokeColor, width, start });
+  }
+  const clean = JSON.stringify({
+    version: 1,
+    mode: o.mode,
+    aspect,
+    background,
+    strokes,
+    duration: Math.min(120, duration)
+  });
+  return clean.length <= 160000 ? clean : '';
+}
+
 function deliverMessage(user, chatId, kind, content, clientId, mentionHint, mediaExtra) {
   if (user.banned) return { error: '账号已被管理员禁用，无法发送消息' };
   refreshChatAccessStateFromDisk(false);
@@ -13860,7 +13925,9 @@ function deliverMessage(user, chatId, kind, content, clientId, mentionHint, medi
        对面收到一大段带 [图]路径 的"代码"，用户反馈的「笔记转发过去是个代码」就是它。 */
     'note',
     /* 2026-12-09：微信式合并转发，整段消息作为一条记录快照发送。 */
-    'chat_record'];
+    'chat_record',
+    /* 2027-01-02：手写改为矢量笔画消息，不再上传图片。 */
+    'handwriting'];
   const type = allowed.includes(kind) ? kind : 'text';
   /* IM 模块的开关：管理员关了哪一类就发不出去 */
   const imBlock = imKindBlocked(type);
@@ -13876,7 +13943,11 @@ function deliverMessage(user, chatId, kind, content, clientId, mentionHint, medi
   /* 安全：非文本消息（图片/文件/语音）存的只是 /uploads 路径和少量参数，
      以前允许 200 万字符，客户端一发就能把聊天记录文件撑爆，现在压到 8000。 */
   let body = str(content,
-    type === 'text' ? 4000 : (type === 'chat_record' ? 600000 : 8000));
+    type === 'text'
+      ? 4000
+      : (type === 'chat_record'
+        ? 600000
+        : (type === 'handwriting' ? 160000 : 8000)));
   /* 图片消息里塞的必须是本站图片 / 很小的 data:image，外链和脚本一律不收 */
   if (type === 'image') {
     const v = safeImageRef(body);
@@ -13935,13 +14006,17 @@ function deliverMessage(user, chatId, kind, content, clientId, mentionHint, medi
         try { content = JSON.stringify(content == null ? '' : content); }
         catch (err) { content = ''; }
       }
+      const rowKind = str(row && row.kind, 30) || 'text';
       return {
         id: str(row && row.id, 80),
         senderId: str(row && row.senderId, 80),
         senderName: str(row && row.senderName, 60),
         senderAvatar: str(row && row.senderAvatar, 500),
-        kind: str(row && row.kind, 30) || 'text',
-        content: str(content, 4000),
+        kind: rowKind,
+        content: str(
+          content,
+          rowKind === 'handwriting' ? 160000 : 4000
+        ),
         createdAt: str(row && row.createdAt, 60)
       };
     }).filter((row) => row.id);
@@ -13963,6 +14038,10 @@ function deliverMessage(user, chatId, kind, content, clientId, mentionHint, medi
       createdAt: str(o.createdAt, 60) || now(),
       records
     });
+  }
+  if (type === 'handwriting') {
+    body = sanitizeHandwritingPayload(body);
+    if (!body) return { error: '手写笔迹格式不正确' };
   }
   if (!body) return { error: '消息内容为空' };
 
@@ -26222,10 +26301,13 @@ async function handleApi(req, res, pathname, query) {
   }
   if (parts[0] === 'favorites' && method === 'POST') {
     const body = await readBody(req);
-    const kind = ['text', 'image', 'images', 'transfer', 'file']
+    const kind = ['text', 'image', 'images', 'transfer', 'file', 'handwriting']
       .indexOf(body.kind) >= 0 ? body.kind : 'text';
     /* 单条收藏最多 2 万字：以前能塞 200 万字 × 300 条，一个人就能把数据库撑爆 */
-    const content = str(body.content, 20000);
+    const content = str(
+      body.content,
+      kind === 'handwriting' ? 160000 : 20000
+    );
     if (!content) return fail(res, 422, '内容为空，收藏不了');
     if (!Array.isArray(user.favorites)) user.favorites = [];
     if (user.favorites.length >= 300) return fail(res, 429, '收藏夹最多 300 条，先删几条');
@@ -28171,7 +28253,7 @@ async function handleApi(req, res, pathname, query) {
     if (!payload || !Array.isArray(payload.chats)) return fail(res, 422, '文件内容不是聊天记录备份');
 
     const allowedKinds = ['text', 'image', 'file', 'audio', 'gift', 'transfer',
-      'location', 'redpacket', 'link', 'chat_record'];
+      'location', 'redpacket', 'link', 'chat_record', 'handwriting'];
     const MAX_TOTAL = 30000;
     let imported = 0;
     let skipped = 0;
@@ -28213,7 +28295,10 @@ async function handleApi(req, res, pathname, query) {
           seq: 0,
           senderId: String(m.senderId || user.id),
           kind,
-          content: String(m.content == null ? '' : m.content).slice(0, 8000),
+          content: String(m.content == null ? '' : m.content).slice(
+            0,
+            kind === 'handwriting' ? 160000 : 8000
+          ),
           createdAt: String(m.createdAt || now()),
           recalled: !!m.recalled
         });
@@ -28508,7 +28593,9 @@ async function handleApi(req, res, pathname, query) {
         groupInviteControl = !!card && card.cardType === 'group_invite';
       } catch (err) { }
     }
-    if ((body.kind || 'text') !== 'text' && !groupInviteControl) {
+    if ((body.kind || 'text') !== 'text'
+        && (body.kind || 'text') !== 'handwriting'
+        && !groupInviteControl) {
       const mwhy = mediaBlockedReason(user);
       if (mwhy) return fail(res, 403, mwhy);
     }

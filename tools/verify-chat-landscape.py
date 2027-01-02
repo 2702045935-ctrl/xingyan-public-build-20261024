@@ -372,7 +372,7 @@ require(
     in CHATS
     and "if showsLandscapeSearch {" in CHATS
     and "private func landscapeFloatingSearch(" in CHATS
-    and "height: 44" in LANDSCAPE_SEARCH
+    and "height: IOS27SearchControlMetrics.prominentHeight" in LANDSCAPE_SEARCH
     and "NativeMediaGlassSurface(" in LANDSCAPE_SEARCH
     and "liquid: true" in LANDSCAPE_SEARCH
     and ".overlay {" not in LANDSCAPE_SEARCH
@@ -390,9 +390,9 @@ require(
         "                                    NativeTopBlurMask(\n"
         "                                        active: chatTopScrolled > 0,\n"
         "                                        tracksChatListScroll: true,\n"
-        "                                        scrollDistance: 24,\n"
+        "                                        scrollDistance: 30,\n"
         "                                        sameBaseVeil: true,\n"
-        "                                        bottomOverscan: 28\n"
+        "                                        bottomOverscan: 76\n"
         "                                    )" in CHATS
     and "if !landscape {\n"
         "                ScrollActiveGlassMask(\n"

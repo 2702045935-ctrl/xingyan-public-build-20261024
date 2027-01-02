@@ -51,7 +51,7 @@ require(
     "upload progress must remain visible while previewing an outgoing file",
 )
 require(
-    "['text', 'image', 'images', 'transfer', 'file']" in SERVER
+    "['text', 'image', 'images', 'transfer', 'file', 'handwriting']" in SERVER
     and "private func openFavoriteFile(_ item: API.FavoriteItem)" in MISC
     and "private func isFileFavorite(_ item: API.FavoriteItem) -> Bool" in MISC
     and "if isFileFavorite(item) {\n            openFavoriteFile(item)" in MISC

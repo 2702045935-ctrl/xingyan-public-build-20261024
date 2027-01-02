@@ -62,8 +62,9 @@ require(
     "private var navTitle: String {\n        return chatListBrandTitle\n    }"
     in CHATS
     and "chatsHeaderH: CGFloat { 60 }" in CHATS
-    and "chatsSearchH: CGFloat { 42 }" in CHATS,
-    "the centered title group must stay clean with a 42pt search layer below",
+    and "chatsSearchH: CGFloat { 48 }" in CHATS,
+    "the centered title group must stay clean with the iOS 27 48pt compact "
+    "search layer below",
 )
 require(
     "private enum ChatHeaderState: Equatable" in CHATS

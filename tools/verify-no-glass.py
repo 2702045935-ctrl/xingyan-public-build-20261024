@@ -12,6 +12,8 @@ SOURCES = "\n".join(SOURCE_FILES.values())
 MUSIC = SOURCE_FILES["Modules/MusicFeature/MusicShare.swift"]
 CHAT = SOURCE_FILES["Sources/ChatDetailView.swift"]
 CHATS = SOURCE_FILES["Sources/ChatsView.swift"]
+SEARCH = SOURCE_FILES["Sources/SearchPage.swift"]
+HANDWRITING = SOURCE_FILES["Sources/MessageHandwriting.swift"]
 NAV = SOURCE_FILES["Sources/NavGlass.swift"]
 PANELS = SOURCE_FILES["Sources/Panels.swift"]
 THEMES = SOURCE_FILES["Sources/ChatThemes.swift"]
@@ -72,8 +74,12 @@ require(
     and "liquid: true" in PHOTO_EDITOR
     and "liquid: true" in WORLD
     and "private func landscapeFloatingSearch(" in CHATS
-    and CHATS.count("NativeMediaGlassSurface(") == 1
-    and CHATS.count("liquid: true") == 1
+    and CHATS.count("NativeMediaGlassSurface(") == 2
+    and CHATS.count("liquid: true") == 2
+    and SEARCH.count("NativeMediaGlassSurface(") == 2
+    and SEARCH.count("liquid: true") == 1
+    and HANDWRITING.count("NativeMediaGlassSurface(") == 3
+    and HANDWRITING.count("liquid: true") == 3
     and "NativeMediaGlassSurface(\n"
         "                                        shape: AnyShape(\n"
         "                                            Capsule(\n"
@@ -82,13 +88,13 @@ require(
         "                                        )," in CHAT
     and "tint: chatUnreadJumpCount > 0" in CHAT
     and "liquid: true" in CHAT
-    and SOURCES.count("liquid: true") == 9
+    and SOURCES.count("liquid: true") == 14
     and "NativeUltraThinFrostedSurface(" in PANELS,
     "only the mall capsule, Moments publish, clear chat bubbles, the "
     "single chat-jump capsule, the iOS 27 Photos editor tray, the "
-    "landscape World split handle, plus the landscape-only iMessage "
-    "floating search field, may opt into Liquid Glass; other chat chrome "
-    "keeps its shared iOS 27 glass wrapper",
+    "landscape World split handle, the compact/prominent iOS 27 search "
+    "controls and the vector handwriting replay chrome may opt into Liquid "
+    "Glass; other chat chrome keeps its shared iOS 27 glass wrapper",
 )
 require(
     "struct NativeFrostedHeaderMaterial" in NAV

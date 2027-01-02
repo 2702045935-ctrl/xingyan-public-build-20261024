@@ -114,8 +114,10 @@ require(
 require(
     "version: Math.max(2, Number(o.version) || 2)" in SERVER
     and "typeof content !== 'string'" in SERVER
-    and "content: str(content, 4000)" in SERVER,
-    "the server must preserve the version and normalize record payload content",
+    and "const rowKind = str(row && row.kind, 30) || 'text'" in SERVER
+    and "rowKind === 'handwriting' ? 160000 : 4000" in SERVER,
+    "the server must preserve the version and normalize record payload "
+    "content while retaining full vector handwriting rows",
 )
 require(
     "python3 tools/verify-chat-record-forward.py" in WORKFLOW,

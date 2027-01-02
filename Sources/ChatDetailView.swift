@@ -2019,6 +2019,7 @@ struct ChatDetailView: View {
     @State private var showCamera = false
     @State private var showHandwriting = false
     @State private var handwritingMode: MessageHandwritingMode = .handwriting
+    @State private var handwritingReplayItem: HandwritingReplayItem?
 
     @State private var showCameraVideo = false
     @State private var showLocation = false
@@ -2934,6 +2935,9 @@ struct ChatDetailView: View {
         case "images", "image", "file", "video", "livephoto", "location", "link":
             return m.kindName
 
+        case "handwriting":
+            return "handwriting"
+
         case "chat_record":
             return "chat_record"
 
@@ -2946,7 +2950,8 @@ struct ChatDetailView: View {
 
     private func favoritePayload(_ m: Message) -> (kind: String, content: String) {
         let k = forwardedKind(m)
-        if ["text", "image", "images", "transfer", "file"].contains(k) {
+        if ["text", "image", "images", "transfer", "file", "handwriting"]
+            .contains(k) {
             return (k, m.body)
         }
         var title = ""
@@ -2980,7 +2985,7 @@ struct ChatDetailView: View {
             return ForwardItem(kind: "text", content: message.body)
         case "image", "images", "video", "livephoto", "audio", "file",
              "location", "link", "mall", "card", "music", "miniapp",
-             "sticker":
+             "sticker", "handwriting":
             guard !body.isEmpty else { return nil }
             return ForwardItem(kind: kind, content: message.body)
         case "chat_record":
@@ -5005,7 +5010,7 @@ struct ChatDetailView: View {
                 .zIndex(60)
             }
 
-            if (!atBottomNow || chatUnreadJumpCount > 0)
+            if !atBottomNow
                 && !(isStarWorld && newsMode)
                 && !showPlusDrawer {
                 VStack {
@@ -6157,19 +6162,24 @@ struct ChatDetailView: View {
                 onCancel: {
                     showHandwriting = false
                 },
-                onSend: { image in
+                onSendPayload: { payload in
+                    guard let content = payload.encodedJSON else {
+                        return
+                    }
                     showHandwriting = false
                     DispatchQueue.main.asyncAfter(
                         deadline: .now() + 0.14
                     ) {
-                        sendMedia(
-                            .image(image, nativeCamera: false),
-                            live: false,
-                            original: false
+                        send(
+                            kind: "handwriting",
+                            content: content
                         )
                     }
                 }
             )
+        }
+        .fullScreenCover(item: $handwritingReplayItem) { item in
+            HandwritingReplayView(item: item)
         }
         .fullScreenCover(item: $fullTextDocument) { document in
             FullScreenTextReader(document: document)
@@ -7266,6 +7276,14 @@ struct ChatDetailView: View {
                 }) {
                     if pending.failed {
                         Task { await flushOutbox() }
+                    } else if pending.kind == "handwriting",
+                              let payload = HandwritingMessagePayload(
+                                  json: pending.content
+                              ) {
+                        handwritingReplayItem = HandwritingReplayItem(
+                            id: pending.id,
+                            payload: payload
+                        )
                     } else if let media = PendingMediaPayload(
                         json: pending.content
                     ), media.kind == "file", let path = media.paths.first,
@@ -7359,6 +7377,15 @@ struct ChatDetailView: View {
         switch message.kindName {
         case "image":
             openImage(message.imagePath)
+        case "handwriting":
+            if let payload = HandwritingMessagePayload(
+                json: message.body
+            ) {
+                handwritingReplayItem = HandwritingReplayItem(
+                    id: message.id,
+                    payload: payload
+                )
+            }
         case "images":
             let paths = (object["paths"] as? [String]) ?? []
             if !paths.isEmpty {
@@ -7629,6 +7656,22 @@ struct ChatDetailView: View {
             )
             model.sticker = true
             model.imageSize = CGSize(width: 112, height: 112)
+        case "handwriting":
+            guard let payload = HandwritingMessagePayload(
+                json: message.body
+            ) else {
+                model.style = .card
+                model.symbol = "scribble.variable"
+                model.title = Tr("手写消息")
+                model.detail = Tr("笔迹暂时无法显示")
+                return model
+            }
+            model.style = .media
+            model.handwriting = payload
+            model.imageSize = ChatMediaBubbleSizing.size(
+                for: payload.bubbleSourceSize,
+                fallback: CGSize(width: 220, height: 164)
+            )
         case "image":
             model.style = .media
             let path = message.imagePath
@@ -8057,6 +8100,12 @@ struct ChatDetailView: View {
                 )
             case "image", "images":
                 fullText = Tr("图片")
+            case "handwriting":
+                fullText = HandwritingMessagePayload(
+                    json: source.body
+                )?.mode == .doodle
+                    ? Tr("涂鸦")
+                    : Tr("手写消息")
             case "video":
                 fullText = Tr("视频")
             case "livephoto":
@@ -8105,6 +8154,12 @@ struct ChatDetailView: View {
             return nativeReadableText(source.body, fallback: Tr("位置"))
         case "image", "images":
             return Tr("图片")
+        case "handwriting":
+            return HandwritingMessagePayload(
+                json: source.body
+            )?.mode == .doodle
+                ? Tr("涂鸦")
+                : Tr("手写消息")
         case "video":
             return Tr("视频")
         case "livephoto":
@@ -8126,6 +8181,12 @@ struct ChatDetailView: View {
             || ["image", "images", "img", "photo", "picture"].contains(lower) {
             switch kind {
             case "image", "images": return Tr("图片")
+            case "handwriting":
+                return HandwritingMessagePayload(
+                    json: raw
+                )?.mode == .doodle
+                    ? Tr("涂鸦")
+                    : Tr("手写消息")
             case "video": return Tr("视频")
             case "livephoto": return Tr("实况")
             case "audio": return Tr("语音")

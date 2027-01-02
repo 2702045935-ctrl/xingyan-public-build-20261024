@@ -64,9 +64,9 @@ require(
         "                                    NativeTopBlurMask(\n"
         "                                        active: chatTopScrolled > 0,\n"
         "                                        tracksChatListScroll: true,\n"
-        "                                        scrollDistance: 24,\n"
+        "                                        scrollDistance: 30,\n"
         "                                        sameBaseVeil: true,\n"
-        "                                        bottomOverscan: 28\n"
+        "                                        bottomOverscan: 76\n"
         "                                    )" in CHATS
     and "NativeScrollEdgeElementBridge(" not in CHATS
     and "showsNativeTopEdgeEffect" not in CHATS,
@@ -86,6 +86,9 @@ require(
     and ".systemUltraThinMaterialLight" in NAV
     and ".systemThinMaterialDark" in NAV
     and ".systemThinMaterialLight" in NAV
+    and "sameBaseVeil\n"
+        "                        ? .systemThinMaterialDark\n"
+        "                        : .systemUltraThinMaterialDark" in NAV
     and "CAGradientLayer" in NAV
     and "blurView.effect = nil" in NAV
     and "blurView.effect = UIBlurEffect(" in NAV
