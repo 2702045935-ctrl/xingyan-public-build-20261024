@@ -948,12 +948,6 @@ struct ForwardPickerView: View {
                     content: item.content,
                     clientId: clientId
                 ))
-                app.previewOutgoingMessage(
-                    chat,
-                    clientId: clientId,
-                    kind: item.kind,
-                    content: item.content
-                )
             }
             plans.append(ForwardSendPlan(
                 chatId: chat.id,
@@ -964,6 +958,19 @@ struct ForwardPickerView: View {
         onSent()
         dismiss()
         Task { @MainActor [app] in
+            for plan in plans {
+                guard let chat = app.chats.first(where: {
+                    $0.id == plan.chatId
+                }) else { continue }
+                for item in plan.payloads {
+                    app.previewOutgoingMessage(
+                        chat,
+                        clientId: item.clientId,
+                        kind: item.kind,
+                        content: item.content
+                    )
+                }
+            }
             var delivered = 0
             var failed = 0
             await withTaskGroup(of: (Int, Int).self) { group in

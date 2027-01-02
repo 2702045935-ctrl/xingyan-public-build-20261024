@@ -73,9 +73,11 @@ require(
     and "withTaskGroup(of: (Int, Int).self)" in picker
     and "app.previewOutgoingMessage(" in picker
     and "onSent()\n        dismiss()" in picker
+    and picker.index("onSent()\n        dismiss()")
+        < picker.index("app.previewOutgoingMessage(")
     and "await app.loadChats()" in picker,
-    "forwarding behavior must remain the existing optimistic multi-target "
-    "send path",
+    "forwarding must dismiss immediately, then publish optimistic multi-target "
+    "summaries and retain the existing ordered send path",
 )
 
 require(
